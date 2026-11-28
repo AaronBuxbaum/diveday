@@ -187,6 +187,8 @@ function phase(name) {
 const CHECK_DEADLINE_MS = 40_000;
 /** How often the answer is read while it settles. */
 const POLL_MS = 1_000;
+/** How long a tab may stay "loading" before a drawn document counts as loaded. */
+const DRAWN_AFTER_MS = 5_000;
 /** How many times a form that is there, short of a box or button the lookup needs, is tried. */
 const FILL_TRIES = 5;
 
@@ -194,20 +196,55 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** True once the page's own document is drawn, whatever its images, icons or trackers are still doing. */
+function documentReadable() {
+  return document.readyState !== "loading";
+}
+
+/**
+ * Waits for the tab to finish loading. A tab held "loading" by a straggling
+ * resource (or a status event this worker never saw) is read as loaded once
+ * its document is drawn, so a lookup is not lost to a page that is already
+ * usable (#4992).
+ */
 function tabLoaded(tabId, deadline) {
   return new Promise((resolve) => {
+    const startedAt = Date.now();
     const timer = setTimeout(() => finish(false), Math.max(0, deadline - Date.now()));
+    let poller = setTimeout(poll, POLL_MS);
     let finished = false;
     function finish(loaded) {
-      if (!finished) phase(loaded ? "tab:loaded" : "tab:not-loaded");
+      if (finished) return;
       finished = true;
+      phase(loaded ? "tab:loaded" : "tab:not-loaded");
       clearTimeout(timer);
+      clearTimeout(poller);
       chrome.tabs.onUpdated.removeListener(onUpdated);
       resolve(loaded);
     }
     function onUpdated(updatedId, change) {
       if (updatedId === tabId && change.status) phase(`tab:updated:${change.status}`);
       if (updatedId === tabId && change.status === "complete") finish(true);
+    }
+    async function poll() {
+      if (finished) return;
+      try {
+        const tab = await chrome.tabs.get(tabId);
+        if (tab.status === "complete") return finish(true);
+        if (Date.now() - startedAt >= DRAWN_AFTER_MS) {
+          const [injection] = await chrome.scripting.executeScript({
+            target: { tabId },
+            func: documentReadable,
+          });
+          if (injection?.result === true) {
+            phase("tab:drawn");
+            return finish(true);
+          }
+        }
+      } catch {
+        // Gone, or a page this extension may not script yet: the next tick or the deadline.
+      }
+      if (!finished) poller = setTimeout(poll, POLL_MS);
     }
     chrome.tabs.onUpdated.addListener(onUpdated);
     chrome.tabs.get(tabId).then(
