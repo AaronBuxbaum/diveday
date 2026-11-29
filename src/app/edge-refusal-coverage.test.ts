@@ -295,6 +295,11 @@ describe("the proxy matcher skips static files and nothing else", () => {
       expect(reachesProxy(url), url).toBe(true);
   });
 
+  it("lets the Sentry tunnel skip it, and only the tunnel", () => {
+    expect(reachesProxy("/monitoring")).toBe(false);
+    expect(reachesProxy("/monitoring/anything")).toBe(true);
+  });
+
   it("still sends a static public page through the proxy", () => {
     const failures = publicRoutes.filter((route) => !isDynamic(route) && !reachesProxy(route));
     expect(failures).toEqual([]);
