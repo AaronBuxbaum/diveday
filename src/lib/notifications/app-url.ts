@@ -1,6 +1,10 @@
 /**
  * `APP_HOST` — the canonical public origin.
  *
+ * That is `https://www.dive.day`: the apex 308-redirects to it, so an apex origin
+ * here made every absolute URL the app wrote about itself (favicons, link
+ * previews) a cross-origin one that the page's own CSP refused.
+ *
  * Every bearer-token link DiveDay mails (waiver, ready, recap, verify, reset)
  * and the Stripe Connect OAuth callback are built from this, so it is derived
  * from server configuration and **never** from a request header: a
@@ -19,7 +23,7 @@ import type { NotificationEnvironment } from "./provider";
  * every bearer-token link relative. `APP_HOST` still overrides it, which is
  * what a fork, a staging deploy, or the e2e build uses.
  */
-export const APP_ORIGIN = "https://dive.day";
+export const APP_ORIGIN = "https://www.dive.day";
 
 /** The configured origin before validation: the override, or DiveDay's own. */
 export function appHost(env: NotificationEnvironment = process.env): string | undefined {

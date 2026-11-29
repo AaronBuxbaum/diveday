@@ -34,10 +34,10 @@ describe("configuredValue", () => {
  */
 describe("the compiled constants", () => {
   it("names DiveDay's own origin", () => {
-    expect(APP_ORIGIN).toBe("https://dive.day");
+    expect(APP_ORIGIN).toBe("https://www.dive.day");
     // The property that matters downstream: it survives the same validation
     // every bearer-token link is built through.
-    expect(publicAppUrl({})).toBe("https://dive.day");
+    expect(publicAppUrl({})).toBe("https://www.dive.day");
   });
 
   it("names a sender SES can actually parse", () => {
