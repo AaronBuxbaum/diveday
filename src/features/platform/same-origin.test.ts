@@ -3,7 +3,7 @@ import { isCrossSiteHeaders } from "./same-origin";
 
 describe("isCrossSiteHeaders (security review of issue #2990, M1 and L1)", () => {
   // `publicAppUrl()` is DiveDay's own origin unless APP_HOST overrides it.
-  const PUBLIC = "https://dive.day";
+  const PUBLIC = "https://www.dive.day";
   const sent = (headers: Record<string, string>) => new Headers(headers);
 
   it("refuses a cross-site navigation or call, whatever else it carries", () => {

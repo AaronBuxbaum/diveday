@@ -147,7 +147,7 @@ describe("filing a report of a missing diver", () => {
       if (notification.kind !== "incident_missing_diver") throw new Error("wrong kind");
       expect(notification).toMatchObject({ tripId: trip.id, incidentReportId: target.reportId });
       expect(notification.reportUrl).toBe(
-        `https://dive.day/shop/${ctx.shop.slug}/trips/${trip.id}/incidents/${target.reportId}`,
+        `https://www.dive.day/shop/${ctx.shop.slug}/trips/${trip.id}/incidents/${target.reportId}`,
       );
       // The fact and a link: nothing the report holds.
       const everything = JSON.stringify(notification);
@@ -334,7 +334,7 @@ describe("filing a report of a missing diver", () => {
     if (first?.kind !== "incident_missing_diver") throw new Error("wrong kind");
     expect(first.reportedAt).toEqual(missing.occurredAt);
     expect(first.emergencyUrl).toBe(
-      `https://dive.day/shop/${ctx.shop.slug}/settings/emergency-reference`,
+      `https://www.dive.day/shop/${ctx.shop.slug}/settings/emergency-reference`,
     );
   });
 

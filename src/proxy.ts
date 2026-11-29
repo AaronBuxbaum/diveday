@@ -768,7 +768,10 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
 }
 
 /**
- * **Only files that are really on disk skip the proxy** (issue #2093).
+ * **Only files that are really on disk skip the proxy** (issue #2093), and the
+ * Sentry tunnel `/monitoring`: it is a rewrite to Sentry's ingest, nothing in the
+ * proxy applies to it, and production logged 145 of its POSTs timing out at 30
+ * seconds inside the proxy.
  *
  * This used to skip every path ending `.svg`/`.png`/`.jpg`/`.ico`, which took
  * `/product/kiosk.png`, `/switching/eve.png` and `/s/<shop>/trips/x.jpg` past
@@ -781,6 +784,6 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
  */
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon\\.ico$|icon\\.png$|apple-icon\\.png$|icon-192\\.png$|icon-512\\.png$|dive-sites/|marine-life/|demo-shop/|badges/).*)",
+    "/((?!api|monitoring$|_next/static|_next/image|favicon\\.ico$|icon\\.png$|apple-icon\\.png$|icon-192\\.png$|icon-512\\.png$|dive-sites/|marine-life/|demo-shop/|badges/).*)",
   ],
 };

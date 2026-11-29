@@ -805,7 +805,7 @@ describe("publicAppUrl", () => {
   // bearer-token link relative. Only an explicit empty value still means off.
   it("falls back to DiveDay's own origin when nothing overrides it", () => {
     expect(publicAppUrl({})).toBe(APP_ORIGIN);
-    expect(APP_ORIGIN).toBe("https://dive.day");
+    expect(APP_ORIGIN).toBe("https://www.dive.day");
   });
 
   it("treats an explicitly empty APP_HOST as unconfigured", () => {

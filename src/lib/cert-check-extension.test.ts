@@ -173,6 +173,8 @@ describe("the extension's copy of the protocol", () => {
     shape?: (filled: boolean) => object | null;
     /** The page's text once searched. */
     textAfter?: string;
+    /** The tab never reports "complete", though its document is drawn (#4992). */
+    stuckLoading?: boolean;
   }) {
     const { readFileSync } = await import("node:fs");
     const vm = await import("node:vm");
@@ -184,6 +186,7 @@ describe("the extension's copy of the protocol", () => {
     // deadline takes no time here.
     let clock = 1_000_000;
     const ran: string[] = [];
+    const waiting: { cleared: boolean; due: number; fn: () => void }[] = [];
     let removed = false;
     let active: boolean | undefined;
     const worker: Record<string, unknown> = {
@@ -194,7 +197,10 @@ describe("the extension's copy of the protocol", () => {
             active = input.active;
             return { id: 1, status: "loading" };
           },
-          get: async () => ({ url: filled ? options.after : options.before, status: "complete" }),
+          get: async () => ({
+            url: filled ? options.after : options.before,
+            status: options.stuckLoading ? "loading" : "complete",
+          }),
           remove: async () => {
             removed = true;
           },
@@ -203,6 +209,7 @@ describe("the extension's copy of the protocol", () => {
         scripting: {
           executeScript: async ({ func }: { func: { name: string } }) => {
             ran.push(func.name);
+            if (func.name === "documentReadable") return [{ result: true }];
             if (func.name === "fillSsiManualForm") return [{ result: true }];
             if (func.name === "fillAgencyForm") {
               const answer =
@@ -231,12 +238,17 @@ describe("the extension's copy of the protocol", () => {
       },
       URL,
       Date: { now: () => clock },
+      // Virtual time: each tick runs the earliest timer still waiting, so a
+      // short poll fires before a long deadline however they were set.
       setTimeout: (fn: () => void, ms = 0) => {
-        const timer = { cleared: false };
+        const timer = { cleared: false, due: clock + ms, fn };
+        waiting.push(timer);
         setImmediate(() => {
-          if (timer.cleared) return;
-          clock += ms;
-          fn();
+          const next = waiting.filter((entry) => !entry.cleared).sort((x, y) => x.due - y.due)[0];
+          if (!next) return;
+          next.cleared = true;
+          clock = Math.max(clock, next.due);
+          next.fn();
         });
         return timer;
       },
@@ -293,6 +305,18 @@ describe("the extension's copy of the protocol", () => {
     expect(result.active()).toBe(true);
     expect(result.removed()).toBe(false);
     expect(result.ran).toEqual(["fillSsiManualForm"]);
+  });
+
+  /** #4992: a tab held "loading" by a straggler is read once its document is drawn. */
+  it("reads a tab that never reports complete once its document is drawn", async () => {
+    const { reply, phases } = await workerCheck({
+      agency: "ssi",
+      before: "https://my.divessi.com/online_diver_check",
+      after: "https://my.divessi.com/online_diver_check?diver_name=Lena",
+      stuckLoading: true,
+    });
+    expect(reply.ok).toBe(true);
+    expect(phases().map(([, name]) => name)).toContain("tab:drawn");
   });
 
   /** #2878: where a stalled lookup stopped, by fixed phase names and times, and nothing of the diver. */

@@ -179,8 +179,8 @@ describe("GET /s/[shopSlug]/trips/[id]/arrival-card", () => {
 
     const body = await (await card(shop.slug, trip.id, token)).text();
 
-    expect(publicAppUrl()).toBe("https://dive.day");
-    expect(body).toContain(`href="https://dive.day/s/${shop.slug}/trips/${trip.id}"`);
+    expect(publicAppUrl()).toBe("https://www.dive.day");
+    expect(body).toContain(`href="https://www.dive.day/s/${shop.slug}/trips/${trip.id}"`);
     expect(body).not.toContain("http://localhost");
   });
 
