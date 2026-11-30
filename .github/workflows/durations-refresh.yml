@@ -65,10 +65,20 @@ jobs:
       - name: Find the run to read
         id: run
         run: |
+          # GitHub's API answers an occasional 502 (run 46464647917 died on one
+          # mid-scan). Under `bash -e` that failed the whole job, so every call
+          # retries, and a run whose calls keep failing is passed over.
+          retry() {
+            for attempt in 1 2 3 4; do
+              "$@" && return 0
+              sleep $((attempt * 5))
+            done
+            return 1
+          }
           ids=()
-          for id in $(gh run list --workflow ci.yml --branch main --event push --status success --limit 20 --json databaseId --jq '.[].databaseId'); do
-            names=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/artifacts?per_page=100" --jq '.artifacts[] | select(.expired | not) | .name')
-            jobs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/jobs?per_page=100" --paginate --jq '.jobs[].name')
+          for id in $(retry gh run list --workflow ci.yml --branch main --event push --status success --limit 20 --json databaseId --jq '.[].databaseId'); do
+            names=$(retry gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/artifacts?per_page=100" --jq '.artifacts[] | select(.expired | not) | .name') || { echo "::warning::Could not list run ${id}'s artifacts; skipping it."; continue; }
+            jobs=$(retry gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/jobs?per_page=100" --paginate --jq '.jobs[].name') || { echo "::warning::Could not list run ${id}'s jobs; skipping it."; continue; }
             want_unit=$(grep -c '^Unit tests shard [0-9]*/[0-9]*$' <<<"$jobs" || true)
             if [ "$want_unit" -gt 0 ] && [ "$(grep -c '^unit-durations-' <<<"$names")" -eq "$want_unit" ]; then
               ids+=("$id")
@@ -83,12 +93,19 @@ jobs:
           echo "ids=${ids[*]}" >> "$GITHUB_OUTPUT"
       - name: Download its measurements
         run: |
+          retry() {
+            for attempt in 1 2 3 4; do
+              "$@" && return 0
+              sleep $((attempt * 5))
+            done
+            return 1
+          }
           for id in ${{ steps.run.outputs.ids }}; do
-            gh run download "$id" -p 'unit-durations-*' -D "artifacts/history/$id"
+            retry gh run download "$id" -p 'unit-durations-*' -D "artifacts/history/$id"
           done
-          gh run download "${{ steps.run.outputs.id }}" -p 'unit-durations-*' -D artifacts/unit
-          gh run download "${{ steps.run.outputs.id }}" -p 'e2e-durations-*' -D artifacts/e2e || true
-          gh run download "${{ steps.run.outputs.id }}" -p 'visual-durations-*' -D artifacts/visual || true
+          retry gh run download "${{ steps.run.outputs.id }}" -p 'unit-durations-*' -D artifacts/unit
+          retry gh run download "${{ steps.run.outputs.id }}" -p 'e2e-durations-*' -D artifacts/e2e || true
+          retry gh run download "${{ steps.run.outputs.id }}" -p 'visual-durations-*' -D artifacts/visual || true
       # A suite is folded only when every one of its shards reported: a
       # partial set would drop the missing shard's items back to their
       # estimate and make the next deal worse, not better. "Every" is the
