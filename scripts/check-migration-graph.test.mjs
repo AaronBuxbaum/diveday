@@ -66,7 +66,7 @@ const addColumn = (name) => ({
  * writes: parents and nothing else.
  */
 function snapshot({ id, prevIds, columns = [], adds = [] }) {
-  const header = { version: "9", dialect: "postgres", id, prevIds };
+  const header = { version: "10", dialect: "postgres", id, prevIds };
   if (prevIds.every((parent) => parent === ORIGIN)) {
     return {
       type: "base",

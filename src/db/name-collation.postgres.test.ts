@@ -8,7 +8,7 @@ import { courses, diveSites, gearItems, people, shops } from "./schema";
  * **The committed `people.full_name` collation, against a real server.**
  *
  * `name-collation.test.ts` proves the same thing on PGlite, and that is the
- * half that cannot settle it: PGlite is a wasm build of Postgres 18 with ICU
+ * half that cannot settle it: PGlite is a wasm build of Postgres 19 with ICU
  * compiled in, and the engine that ships is whatever CI's image and Neon
  * provide. The baseline migration's collation block hard-fails with
  * `collation "und-x-icu" for encoding "UTF8" does not exist` on a server built

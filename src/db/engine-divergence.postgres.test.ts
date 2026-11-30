@@ -210,8 +210,8 @@ const PROBES: readonly Probe[] = [
       "every behavioral fix and every deprecation between the two is untested in one " +
       "direction and unavailable in the other. Nothing else in the tree said so.",
     query: sql`select split_part(current_setting('server_version'), '.', 1) as v`,
-    pglite: "18",
-    // Named, not merely "not 18". CI's service container is `postgres:16` and
+    pglite: "19",
+    // Named, not merely "not 19". CI's service container is `postgres:16` and
     // production is Neon; a bare inequality would call the ledger healthy
     // against 15 or 17 while the prose above still claimed 16. Changing the CI
     // image means changing this line, which is the ledger working rather than

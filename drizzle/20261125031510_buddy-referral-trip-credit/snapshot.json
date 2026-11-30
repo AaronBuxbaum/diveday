@@ -1,6 +1,6 @@
 {
   "type": "diff",
-  "version": "9",
+  "version": "10",
   "dialect": "postgres",
   "id": "2edd890a-8c0c-4fb0-8ef7-b941f9d17689",
   "prevIds": [
@@ -136,7 +136,6 @@
         "where": "\"reason\" = 'referral'",
         "with": "",
         "method": "btree",
-        "concurrently": false,
         "entityType": "indexes"
       }
     },
