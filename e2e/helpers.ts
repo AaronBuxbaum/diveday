@@ -179,6 +179,9 @@ export async function openThreadStep(page: Page, step: string): Promise<Locator>
   // Direct children avoid matching nested per-card disclosures.
   const details = page.locator(`[data-thread-step="${step}"] > details`).filter({ visible: true });
   await details.waitFor();
+  // A tap before React owns the step can be undone when the thread hydrates (#4995: the "changes"
+  // step snapped back shut under a click made 100ms after it painted), so wait for the marker.
+  await expect(details).toHaveAttribute("data-hydrated", "true");
   if (await details.evaluate((element: HTMLDetailsElement) => element.open)) return details;
   await details.locator(":scope > summary").click();
   // The open attribute confirms the disclosure transition; its body can lay out later.
