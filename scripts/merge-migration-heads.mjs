@@ -42,7 +42,7 @@ const ROOT = process.env.DIVEDAY_DB_MERGE_ROOT ?? path.join(SCRIPTS, "..");
 const MIGRATIONS_DIR = path.join(ROOT, "drizzle");
 
 const require = createRequire(import.meta.url);
-const drizzleKit = path.join(path.dirname(require.resolve("drizzle-kit")), "bin.cjs");
+const drizzleKit = path.join(path.dirname(require.resolve("drizzle-kit")), "bin.js");
 
 function drizzle(args, timeoutMs) {
   return runBounded(process.execPath, [drizzleKit, ...args], {
@@ -147,7 +147,7 @@ writeFileSync(
   `${JSON.stringify(
     {
       type: "diff",
-      version: "9",
+      version: "10",
       dialect: "postgres",
       id: randomUUID(),
       prevIds: openHeads(),

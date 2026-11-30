@@ -1,10 +1,6 @@
 # One day, in minutes (pnpm 12): a version is not installable until it has been published this long.
 minimumReleaseAge: 1440
 
-# @vercel/container pins the critical-advisory tar 7.5.11 exactly; drop this once a vercel release moves it.
-overrides:
-  '@vercel/container>tar@7.5.11': '^7.5.21'
-
 patchedDependencies:
   '@vercel/analytics@2.0.1': patches/@vercel__analytics@2.0.1.patch
   next@16.4.6: patches/next@16.4.6.patch

@@ -213,12 +213,12 @@ catches that. In that case one of the two migrations has to be rewritten to
 stand on top of the other instead.
 `.trimEnd();
 
-// `drizzle-kit/bin.cjs` is not one of the package's `exports`, so it is reached
+// `drizzle-kit/bin.js` is not one of the package's `exports`, so it is reached
 // from the package's own entry point rather than resolved directly -- which
 // also keeps this working under pnpm, where `node_modules/.bin/drizzle-kit` is
 // a shim in a store path rather than a file next to the package.
 const require = createRequire(import.meta.url);
-const drizzleKit = path.join(path.dirname(require.resolve("drizzle-kit")), "bin.cjs");
+const drizzleKit = path.join(path.dirname(require.resolve("drizzle-kit")), "bin.js");
 
 // Node directly, not `npx`/`pnpm exec`: one process instead of three, no
 // network path to a registry, and no shell -- the argv above is a fixed array

@@ -38,7 +38,7 @@ import { afterEach, describe, expect, it } from "vitest";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HERE, "..");
 const SCRIPT = path.join(HERE, "merge-migration-heads.mjs");
-const DRIZZLE_KIT = path.join(REPO, "node_modules", "drizzle-kit", "bin.cjs");
+const DRIZZLE_KIT = path.join(REPO, "node_modules", "drizzle-kit", "bin.js");
 
 const dirs = [];
 afterEach(() => {
