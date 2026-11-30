@@ -147,16 +147,25 @@ export function readFailureHistory(repo, since, request, { maxRuns = Infinity } 
     request,
   );
   const perJob = [];
+  const unreadable = [];
   for (const run of runs.slice(0, maxRuns)) {
-    const jobs = pages(`repos/${repo}/actions/runs/${run.id}/jobs`, "jobs", request);
-    for (const job of jobs.filter(
-      (job) =>
-        job.conclusion === "failure" && /^(?:Playwright shard|Visual capture shard)/.test(job.name),
-    )) {
-      perJob.push(pages(`repos/${repo}/check-runs/${job.id}/annotations`, null, request));
+    // One run's jobs that GitHub will not serve after the retries (a lasting 5xx, #4999) cost the
+    // hunt that run's evidence, not the whole night: the next night reads it again. The run list
+    // itself stays fatal, since without it there is no history at all.
+    try {
+      const jobs = pages(`repos/${repo}/actions/runs/${run.id}/jobs`, "jobs", request);
+      for (const job of jobs.filter(
+        (job) =>
+          job.conclusion === "failure" &&
+          /^(?:Playwright shard|Visual capture shard)/.test(job.name),
+      )) {
+        perJob.push(pages(`repos/${repo}/check-runs/${job.id}/annotations`, null, request));
+      }
+    } catch (error) {
+      unreadable.push({ run: run.id, reason: error.message.split("\n")[0] });
     }
   }
-  return { perJob, runCount: runs.length };
+  return { perJob, runCount: runs.length, unreadable };
 }
 
 function flag(name, fallback) {
@@ -219,10 +228,17 @@ function main() {
   const repo = process.env.GITHUB_REPOSITORY ?? "AaronBuxbaum/diveday";
   const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
   try {
-    const { perJob, runCount } = readFailureHistory(repo, since, (endpoint) => ghJson(endpoint));
-    console.error(
-      `e2e-recent-failures: inspected ${runCount} failed CI runs since ${since}; Playwright and visual shards`,
+    const { perJob, runCount, unreadable } = readFailureHistory(repo, since, (endpoint) =>
+      ghJson(endpoint),
     );
+    console.error(
+      `e2e-recent-failures: inspected ${runCount - unreadable.length} of ${runCount} failed CI runs since ${since}; Playwright and visual shards`,
+    );
+    for (const { run, reason } of unreadable) {
+      console.error(
+        `e2e-recent-failures: skipped run ${run}, unreadable after retries (${reason})`,
+      );
+    }
     if (process.argv.includes("--json")) {
       console.log(JSON.stringify(rankFailedTests(perJob, { max, exists: existsSync })));
     } else {
