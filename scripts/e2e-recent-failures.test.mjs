@@ -66,6 +66,7 @@ it("distinguishes successful empty history from failed or partial pagination", a
   ).toEqual({
     perJob: [],
     runCount: 0,
+    unreadable: [],
   });
   expect(() =>
     readFailureHistory("owner/repo", "2026-10-01", () => {
@@ -227,4 +228,21 @@ describe("rankFailedTests", () => {
     expect(result.unhunted).toEqual(["e2e/staffing.spec.ts"]);
     expect(result.grep).toBeNull();
   });
+});
+
+it("skips a run whose jobs stay unreadable instead of failing the night (#4999)", async () => {
+  const { readFailureHistory } = await import("./e2e-recent-failures.mjs");
+  const request = (url) => {
+    if (url.includes("/workflows/")) return { workflow_runs: [{ id: 1 }, { id: 2 }] };
+    if (url.includes("/runs/1/jobs")) throw new Error("gh: Server Error (HTTP 502)");
+    if (url.includes("/runs/2/jobs")) {
+      return {
+        jobs: [{ id: 9, name: "Playwright shard 1", conclusion: "failure" }],
+      };
+    }
+    return [{ path: "e2e/a.spec.ts" }];
+  };
+  const history = readFailureHistory("o/r", "2026-10-01", request);
+  expect(history.perJob).toHaveLength(1);
+  expect(history.unreadable).toEqual([{ run: 1, reason: "gh: Server Error (HTTP 502)" }]);
 });
