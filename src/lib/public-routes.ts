@@ -49,6 +49,11 @@ export function publicProfilePath(shopSlug: string): string {
   return `${publicSchedulePath(shopSlug)}/me`;
 }
 
+/** One of the signed-in diver's own seats: opens its trip-prep page or recap. */
+export function publicOwnTripPath(shopSlug: string, bookingId: string): string {
+  return `${publicProfilePath(shopSlug)}/trips/${bookingId}`;
+}
+
 /**
  * The emailed link a diver taps to sign in. Outside `/s/` on purpose: the token
  * is the credential, so it sits with the other bearer-link routes whose path

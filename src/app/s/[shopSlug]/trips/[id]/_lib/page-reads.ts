@@ -13,7 +13,6 @@ import {
 } from "@/db/readiness";
 import { tripMayTakeACode } from "@/db/shop-promos";
 import { withTranslatedFields } from "@/db/shop-text-translations";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { listTripChangeEvents } from "@/db/trip-change-events";
 import {
   getTripWithBooked,
@@ -32,11 +31,9 @@ import { publicRunOf } from "@/features/trips/series-next";
 import { requestLocale } from "@/i18n/request";
 import type { auth } from "@/lib/auth";
 import { readinessLinkPath } from "@/lib/booking-capabilities";
-import { perDiverBookingPriceCents } from "@/lib/courses";
-import { publicAppUrl } from "@/lib/notifications";
-import { parsePassThroughFee } from "@/lib/pass-through-fee";
 import type { SiteCertRequirement } from "@/lib/readiness";
 import { hasSailed, seatsOnSale } from "@/lib/trips";
+import { payAtBookingFor } from "./pay-at-booking";
 
 /** The trip the page hands its client booking form, projected (`booking-form-trip.ts`). */
 export { bookingFormTrip } from "./booking-form-trip";
@@ -216,22 +213,16 @@ export async function readTripPage(
     // it is combined below).
     getTripRequirements(db, shop.id, tripId),
     getTripSiteRequirement(db, shop.id, tripId),
-    // Pay-at-booking is offered only when the shop's own Stripe account can
-    // take a charge, the trip carries a price, and a canonical origin exists
-    // for the return links; otherwise the flow is book-now-pay-later as before.
+    // Pay-at-booking: the one rule `bookSpot` asks too (`payAtBookingFor`).
     tripRead.then(async (found) => {
-      if (!found) return { stripeAccount: null, payAtBooking: false, offerCodeField: false };
-      const passThrough = parsePassThroughFee(shop.passThroughFee);
-      const perDiver = perDiverBookingPriceCents(found, found.course);
-      const payable = perDiver === null ? null : perDiver + (passThrough?.amountCents ?? 0);
-      const account = payable ? await getShopStripeAccount(db, shop.id) : null;
-      const pays = Boolean(payable && canAcceptPayments(account) && publicAppUrl());
+      const { stripeAccount, payAtBooking } = await payAtBookingFor(db, { shop, trip: found });
       return {
-        stripeAccount: account,
-        payAtBooking: pays,
-        offerCodeField: pays
-          ? await tripMayTakeACode(db, { shopId: shop.id, tripId: found.id })
-          : false,
+        stripeAccount,
+        payAtBooking,
+        offerCodeField:
+          payAtBooking && found
+            ? await tripMayTakeACode(db, { shopId: shop.id, tripId: found.id })
+            : false,
       };
     }),
     // Only say mail is on its way when it actually went, and name the waiver

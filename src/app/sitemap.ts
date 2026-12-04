@@ -13,6 +13,8 @@ import {
   FIND_YOUR_BOOKING_PATH,
   publicCoursePath,
   publicDiveSitePath,
+  publicPackagesPath,
+  publicReviewsPath,
   publicSchedulePath,
 } from "@/lib/public-routes";
 
@@ -69,6 +71,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
   for (const shop of shopRows) {
     entries.push({ path: publicSchedulePath(shop.slug), priority: 0.7 });
+    // The price list and the review archive, each only with something on it.
+    if (shop.packages) entries.push({ path: publicPackagesPath(shop.slug), priority: 0.5 });
+    if (shop.reviews) entries.push({ path: publicReviewsPath(shop.slug), priority: 0.4 });
   }
   for (const course of courseRows) {
     entries.push({

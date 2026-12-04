@@ -12,6 +12,8 @@ export type SiteFacts = {
   name: string | null;
   brandColor: string | null;
   tagline: string | null;
+  /** A longer about line the site gives besides its tagline, or null. */
+  description: string | null;
   locality: string | null;
   region: string | null;
   latitude: number | null;
@@ -301,6 +303,12 @@ export function readShopSite(html: string, morePages: readonly string[] = []): S
   const latitude = coordinate(geo.latitude, 90);
   const longitude = coordinate(geo.longitude, 180);
 
+  const tagline = clean(meta(html, "description") ?? meta(html, "og:description"), 140);
+  const description =
+    [meta(html, "description"), meta(html, "og:description")]
+      .map((value) => clean(value, 600))
+      .find((value) => value !== null && value !== tagline) ?? null;
+
   return {
     name:
       clean(meta(html, "og:site_name"), 80) ??
@@ -308,7 +316,8 @@ export function readShopSite(html: string, morePages: readonly string[] = []): S
       clean(meta(html, "application-name"), 80) ??
       clean(nameFromTitle(title), 80),
     brandColor: brandColor(html),
-    tagline: clean(meta(html, "description") ?? meta(html, "og:description"), 140),
+    tagline,
+    description,
     locality: clean(text(address.addressLocality), 80),
     region: clean(text(address.addressRegion), 40),
     latitude: latitude !== null && longitude !== null ? latitude : null,

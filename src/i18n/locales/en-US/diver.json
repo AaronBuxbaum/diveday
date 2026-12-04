@@ -962,6 +962,8 @@
     "scopeFunDives": "Courses not included",
     "useBy": "Use by {date}",
     "noExpiry": "No expiry date",
+    "buyDirect": "{shopName} sells these directly for now. Get in touch to buy one:",
+    "buyAtShop": "{shopName} sells these at the shop for now. Ask about one when you book.",
     "buy": "Buy for {amount}",
     "buying": "Opening payment…",
     "invoiceLine": "{packageName}, {count, plural, one {# dive} other {# dives}}",
@@ -5189,8 +5191,7 @@
     "description": "Your shop’s name and colors, with sample divers and boats. Preview built by DiveDay.",
     "submit": "Open the preview",
     "endedTitle": "This preview has ended",
-    "ended": "Previews stay open for a week. Reply to the email it came in, and we’ll open it again.",
-    "home": "See DiveDay"
+    "ended": "Previews stay open for a week. Reply to the email it came in, and we’ll open it again."
   },
   "diverSignIn": {
     "metaTitle": "Sign in",
@@ -5218,7 +5219,7 @@
     "seeSchedule": "See the schedule",
     "pastHeading": "Dived with us",
     "cardsHeading": "Certifications",
-    "cardsNone": "No cards on file yet. Add yours when you book.",
+    "cardsNone": "No cards on file yet. Open a trip you’ve booked to add yours.",
     "cardVerified": "Verified",
     "cardPending": "Being checked",
     "nitroxCard": "Nitrox",

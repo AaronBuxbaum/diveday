@@ -22,7 +22,7 @@ import type { TemperatureUnit } from "@/lib/temperature-units";
 import type { CustomerRegulatorServiceMonths } from "@/lib/work-orders";
 import { withdrawUnspentCapabilities } from "./capabilities";
 import type { AppDb, DbExecutor } from "./client";
-import { courses, divePackages, orders, people, shops, trips } from "./schema";
+import { courses, divePackages, orders, people, shops, tripReviews, trips } from "./schema";
 import { liveTrip } from "./trips-live";
 
 /**
@@ -75,8 +75,34 @@ export async function shopIdBySlug(db: AppDb, slug: string): Promise<string | nu
  * seasons should stay indexed, because falling out of search is worse than
  * never entering it.
  */
-export async function listShopsForSitemap(db: AppDb): Promise<{ slug: string; name: string }[]> {
-  return db.select({ slug: shops.slug, name: shops.name }).from(shops).where(listedShopScope(db));
+export async function listShopsForSitemap(
+  db: AppDb,
+): Promise<{ slug: string; name: string; packages: boolean; reviews: boolean }[]> {
+  // Whether the packages and reviews pages have anything on them
+  // (diver-public-14): a package on sale, a published review.
+  const packagesOnSale = db
+    .select({ id: divePackages.id })
+    .from(divePackages)
+    .where(
+      and(
+        eq(divePackages.shopId, shops.id),
+        isNull(divePackages.deletedAt),
+        or(isNull(divePackages.validUntil), sql`${divePackages.validUntil} >= current_date`),
+      ),
+    );
+  const publishedReviews = db
+    .select({ id: tripReviews.id })
+    .from(tripReviews)
+    .where(and(eq(tripReviews.shopId, shops.id), eq(tripReviews.isPublished, true)));
+  return db
+    .select({
+      slug: shops.slug,
+      name: shops.name,
+      packages: sql<boolean>`${shops.divePackagesEnabled} and ${exists(packagesOnSale)}`,
+      reviews: sql<boolean>`${shops.reviewsEnabled} and ${exists(publishedReviews)}`,
+    })
+    .from(shops)
+    .where(listedShopScope(db));
 }
 
 const DIVER_PICKER_LIMIT = 50;

@@ -13,7 +13,6 @@ import { busyOnLockWait } from "@/db/lock-bounds";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import { getRedeemableShopPromo } from "@/db/shop-promos";
 import { getShopBySlug } from "@/db/shops";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { getTripWithBooked } from "@/db/trips";
 import {
   consumeBookingHandoff,
@@ -34,7 +33,6 @@ import { trackEvent } from "@/lib/analytics";
 import { readinessLinkPath } from "@/lib/booking-capabilities";
 import { looksLikeBookingLinkToken } from "@/lib/booking-link-shape";
 import { nowDate } from "@/lib/clock";
-import { perDiverBookingPriceCents } from "@/lib/courses";
 import {
   declarationWithinPersonBudget,
   diveDeclarationInput,
@@ -46,7 +44,6 @@ import { groupHoldDeadline } from "@/lib/group-holds";
 import { log } from "@/lib/log";
 import { publicAppUrl } from "@/lib/notifications";
 import { isDiver, parsePartyTypes, rentsKind } from "@/lib/participant-types";
-import { parsePassThroughFee } from "@/lib/pass-through-fee";
 import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
 import { publicTripPath } from "@/lib/public-routes";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
@@ -67,6 +64,7 @@ import { validateBookingParty } from "./_lib/booking-party-fields";
 import { checkoutGearLines, persistCheckoutGear } from "./_lib/checkout-gear";
 import { issueConfirmedBookingCapability } from "./_lib/issue-confirmed-booking-capability";
 import { issueReturningDiverReceiptForBooking } from "./_lib/issue-returning-diver-receipt";
+import { payAtBookingFor } from "./_lib/pay-at-booking";
 import { recordLeadBookerLocale } from "./_lib/record-lead-booker-locale";
 import { spendSignedInCredit } from "./_lib/signed-in-diver";
 import { sendJoinMail } from "./send-join-mail";
@@ -231,11 +229,8 @@ export async function bookSpot(
   // 20260801-checkout-upsells-rental-gear): only when the shop has actually
   // priced rental gear online *and* checkout is actually going to run — a
   // shop that hasn't, or a trip/account that isn't payable, keeps today's
-  // book-first, fit-later flow with no gear step at all. This must mirror
-  // page.tsx's own `payAtBooking` computation exactly: `BookingGearFields`
-  // only renders (and only submits `gear-${index}-*`/`nitrox-${index}` fields)
-  // under that same condition, so parsing them under a looser one here would
-  // read every checkbox as unchecked and silently zero out the diver's fit.
+  // book-first, fit-later flow with no gear step at all. The page asks the
+  // same `payAtBookingFor`, so the boxes it draws are the boxes read here.
   // What each person is coming as (ADR 20261007-participant-types), checked
   // against what this departure sells rather than trusted from the form.
   const parsedTypes = parsePartyTypes(
@@ -251,20 +246,10 @@ export async function bookSpot(
     };
   }
   const partyTypes = parsedTypes.types;
-  const perDiverPriceForGear = tripForGear
-    ? perDiverBookingPriceCents(tripForGear, tripForGear.course)
-    : null;
-  const passThroughFeeForGear = parsePassThroughFee(shopNow.passThroughFee);
-  const payablePerDiverCentsForGear =
-    perDiverPriceForGear === null
-      ? null
-      : perDiverPriceForGear + (passThroughFeeForGear?.amountCents ?? 0);
-  const stripeAccountForGear = payablePerDiverCentsForGear
-    ? await getShopStripeAccount(dbi, shopNow.id)
-    : null;
-  const payAtBookingForGear = Boolean(
-    payablePerDiverCentsForGear && canAcceptPayments(stripeAccountForGear) && publicAppUrl(),
-  );
+  const { payAtBooking: payAtBookingForGear } = await payAtBookingFor(dbi, {
+    shop: shopNow,
+    trip: tripForGear,
+  });
   const groupHold = fields.groupHold === "on" && partySize > 1 && payAtBookingForGear;
   const holdUntil =
     groupHold && tripForGear ? groupHoldDeadline(nowDate(), tripForGear.startsAt) : null;
@@ -499,16 +484,25 @@ export async function bookSpot(
   const ownLocale =
     (await afterCommit("locale", () => recordLeadBookerLocale(dbi, primaryBookingId))) ?? null;
   // The confirmation and every diver's waiver, after the seats are committed:
-  // nothing in it may turn a completed booking into an error.
-  await sendJoinMail(dbi, {
-    shop: shopNow,
-    trip: tripNow,
-    lead: confirmedBooking,
-    primaryBookingId,
-    bookings: outcome.bookings,
-    ownLocale,
-    money: { chargesOnline: payAtBookingForGear && !paidWithCredit, partyTypes },
-  });
+  // nothing in it may turn a completed booking into an error. Sent after the
+  // response (diver-public-07), so the Book tap never waits on the email
+  // provider; `after()` runs at once, so the link is in her inbox before she
+  // closes the tab. The frame alone waits: its confirmation says whether the
+  // mail went, so the send must have happened before it renders.
+  const joinMail = () =>
+    afterCommit("join_mail", () =>
+      sendJoinMail(dbi, {
+        shop: shopNow,
+        trip: tripNow,
+        lead: confirmedBooking,
+        primaryBookingId,
+        bookings: outcome.bookings,
+        ownLocale,
+        money: { chargesOnline: payAtBookingForGear && !paidWithCredit, partyTypes },
+      }),
+    );
+  if (embed) await joinMail();
+  else after(joinMail);
 
   if (offersGearAtCheckout) {
     await persistCheckoutGear(dbi, {
@@ -763,56 +757,67 @@ async function startCheckoutUrl(
   };
 }
 
-export async function joinWaitlist({ shopSlug, tripId, embed }: TripRef, formData: FormData) {
+/**
+ * Join a full departure's wait list. A refusal answers in place, as
+ * `bookSpot`'s does, so the name and email the diver typed stay on the form
+ * (diver-public-12); only a join redirects, to the page that confirms it.
+ */
+export async function joinWaitlist(
+  { shopSlug, tripId, embed }: TripRef,
+  _prev: BookingFormState,
+  formData: FormData,
+): Promise<BookingFormState> {
+  const t = diverTranslator(await requestLocale());
+  const refused = (code: ErrorCode): BookingFormState => ({ error: t(ERROR_MESSAGE_KEYS[code]) });
   const ip = await clientIp();
   if (!(await checkRateLimit(rateLimitKey("waitlist", ip), RATE_LIMITS.waitlistJoin)).allowed) {
-    redirect(`${tripPagePath({ shopSlug, tripId, embed })}?error=unavailable`);
+    return refused("rate_limited");
   }
   const joiner = parseForm(waitlistForm, formData);
-  const parsed = bookSchema.safeParse(
-    joiner.ok
-      ? {
-          fullName: joiner.data["fullName-0"],
-          email: joiner.data["email-0"],
-        }
-      : {},
+  // The lead's name and email, measured as the booking form measures them,
+  // so a mistake points at its own box.
+  const lead = validateBookingParty(
+    {
+      partySize: "1",
+      phone: "",
+      promoCode: "",
+      "fullName-0": joiner.ok ? (joiner.data["fullName-0"] ?? null) : null,
+      "email-0": joiner.ok ? (joiner.data["email-0"] ?? null) : null,
+    },
+    t,
   );
+  if (!lead.ok) return lead.state;
+  const parsed = bookSchema.safeParse({
+    fullName: joiner.ok ? joiner.data["fullName-0"] : undefined,
+    email: joiner.ok ? joiner.data["email-0"] : undefined,
+  });
+  if (!parsed.success) return refused("invalid");
   // The optional "what can you dive?" pair, parsed apart from the identity
-  // fields on purpose: it is not the diver's fault if a level code arrives
-  // malformed, and a wait-list join must not be refused over an answer the form
-  // said was optional. A declaration that fails validation is simply not said.
+  // fields: a wait-list join is never refused over an answer the form said
+  // was optional. A declaration that fails validation is simply not said.
   const declaration = diveDeclarationSchema.safeParse(diveDeclarationInput(formData));
-  if (!parsed.success) {
-    redirect(`${tripPagePath({ shopSlug, tripId, embed })}?error=invalid`);
-  }
-  // How many wait together (fourth review, item 34), within the booking form's
-  // own bound. The lead's details are the entry; the party is a count.
+  // How many wait together, within the booking form's own bound. The lead's
+  // details are the entry; the party is a count.
   const partySize = z.coerce
     .number()
     .int()
     .min(1)
     .max(MAX_PUBLIC_PARTY_SIZE)
     .safeParse(joiner.ok ? joiner.data.partySize : undefined);
-  if (!partySize.success) {
-    redirect(`${tripPagePath({ shopSlug, tripId, embed })}?error=invalid`);
-  }
+  if (!partySize.success) return refused("invalid");
   const dbi = await getDb();
   const shopNow = await getShopBySlug(dbi, shopSlug);
-  if (!shopNow) {
-    redirect(`${tripPagePath({ shopSlug, tripId, embed })}?error=unavailable`);
-  }
+  if (!shopNow) return refused("unavailable");
   const outcome = await askForDeparture(dbi, {
     shopId: shopNow.id,
     tripId,
     fullName: parsed.data.fullName,
     email: parsed.data.email,
-    // No phone: the wait list asks a name and an email only (B57), so a
-    // posted number was never given under the SMS consent's words (H-20260724-channel-sends-booking-waiver).
+    // No phone: the wait list asks a name and an email only, so a posted
+    // number was never given under the SMS consent's words (H-20260724-channel-sends-booking-waiver).
     partySize: partySize.data,
-    // Bounded per *subject* address rather than per IP — the only key a
-    // rotating set of submitters cannot clear (RATE_LIMITS.declarationByPerson).
-    // An exhausted budget drops the claim; the wait-list join still succeeds,
-    // the same way a malformed declaration is simply not said.
+    // Bounded per *subject* address rather than per IP (RATE_LIMITS.declarationByPerson).
+    // An exhausted budget drops the claim; the join still succeeds.
     declaration: await declarationWithinPersonBudget(
       declaration.success ? toDiveDeclaration(declaration.data) : undefined,
       { shopId: shopNow.id, email: parsed.data.email },
@@ -825,13 +830,13 @@ export async function joinWaitlist({ shopSlug, tripId, embed }: TripRef, formDat
       `${tripPagePath({ shopSlug, tripId, embed })}?interest=${outcome.interestId}`,
     );
   }
-  const code =
+  return refused(
     outcome.reason === "trip_available"
       ? "available"
       : outcome.reason === "already_booked"
         ? "already"
-        : "unavailable";
-  redirect(`${tripPagePath({ shopSlug, tripId, embed })}?error=${code}`);
+        : "unavailable",
+  );
 }
 
 /**
