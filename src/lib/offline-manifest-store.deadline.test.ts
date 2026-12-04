@@ -5,7 +5,16 @@
 import "fake-indexeddb/auto";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import {
   appendOfflineArrival,
@@ -78,7 +87,8 @@ function indexedDbReset() {
   return new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase("diveday-offline-manifests");
     request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error ?? new Error("failed to reset IndexedDB"));
+    request.onerror = () =>
+      reject(request.error ?? new Error("failed to reset IndexedDB"));
   });
 }
 
@@ -87,7 +97,10 @@ afterEach(indexedDbReset);
 it("keeps a mixed batch intact during a maintenance pause and resends the same IDs", async () => {
   const tripId = payload.manifests[0].trip.id;
   const bookingId = payload.manifests[0].divers[0].bookingId;
-  const copy = { ...payload, checklist: { items: [{ id: "item-radio", label: "Radio check" }] } };
+  const copy = {
+    ...payload,
+    checklist: { items: [{ id: "item-radio", label: "Radio check" }] },
+  };
   await saveOfflineManifest(copy);
   await appendOfflineRollCall(tripId, {
     bookingId,
@@ -110,16 +123,25 @@ it("keeps a mixed batch intact during a maintenance pause and resends the same I
         checklistEvents: OfflineChecklistEvent[];
         arrivalEvents: OfflineArrivalEvent[];
       };
-      const ids = [...body.events, ...body.checklistEvents, ...body.arrivalEvents].map(
-        (event) => event.clientEventId,
-      );
+      const ids = [
+        ...body.events,
+        ...body.checklistEvents,
+        ...body.arrivalEvents,
+      ].map((event) => event.clientEventId);
       sent.push(ids);
-      if (paused) return HttpResponse.json({ error: "offline_sync_paused" }, { status: 503 });
+      if (paused)
+        return HttpResponse.json(
+          { error: "offline_sync_paused" },
+          { status: 503 },
+        );
       return HttpResponse.json(
         withRefreshedSyncFrame(
           copy,
           {
-            results: ids.map((clientEventId) => ({ clientEventId, status: "duplicate" })),
+            results: ids.map((clientEventId) => ({
+              clientEventId,
+              status: "duplicate",
+            })),
           },
           body,
         ),
@@ -127,7 +149,9 @@ it("keeps a mixed batch intact during a maintenance pause and resends the same I
     }),
   );
 
-  await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({ code: "sync_paused" });
+  await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({
+    code: "sync_paused",
+  });
   const retained = await loadOfflineManifest(tripId);
   expect(retained?.snapshot).toEqual(original?.snapshot);
   expect(retained?.events).toEqual(original?.events);
@@ -145,13 +169,19 @@ it("says a signed-out sync needs a sign-in, not a connection, and keeps the mark
   const tripId = payload.manifests[0].trip.id;
   const bookingId = payload.manifests[0].divers[0].bookingId;
   await saveOfflineManifest(payload);
-  await appendOfflineRollCall(tripId, { bookingId, checkpoint: "departure", status: "boarded" });
+  await appendOfflineRollCall(tripId, {
+    bookingId,
+    checkpoint: "departure",
+    status: "boarded",
+  });
   server.use(
     http.post("/api/offline-manifests/sync", () =>
       HttpResponse.json({ error: "authentication_required" }, { status: 401 }),
     ),
   );
-  await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({ code: "sign_in_required" });
+  await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({
+    code: "sign_in_required",
+  });
   const retained = await loadOfflineManifest(tripId);
   expect(retained?.events[0]?.syncStatus).toBe("pending");
 });
@@ -246,7 +276,9 @@ describe("syncOfflineManifest on a network that never answers", () => {
     const attempt = syncOfflineManifest(tripId);
     await giveUpAfter(attempt, 10_000);
     await expect(attempt).rejects.toMatchObject({ code: "sync_unreachable" });
-    expect((await loadOfflineManifest(tripId))?.events[0].syncStatus).toBe("pending");
+    expect((await loadOfflineManifest(tripId))?.events[0].syncStatus).toBe(
+      "pending",
+    );
   });
 
   /**
@@ -263,7 +295,9 @@ describe("syncOfflineManifest on a network that never answers", () => {
     server.use(
       http.post("/api/offline-manifests/sync", async ({ request }) => {
         posts += 1;
-        const body = (await request.json()) as { events: OfflineRollCallEvent[] };
+        const body = (await request.json()) as {
+          events: OfflineRollCallEvent[];
+        };
         sentIds.push(body.events.map((event) => event.clientEventId));
         if (!answer) return new Promise<never>(() => {});
         return HttpResponse.json(
@@ -316,7 +350,9 @@ describe("syncOfflineManifest on a network that never answers", () => {
     server.use(
       http.post("/api/offline-manifests/sync", async ({ request }) => {
         posts += 1;
-        const body = (await request.json()) as { events: OfflineRollCallEvent[] };
+        const body = (await request.json()) as {
+          events: OfflineRollCallEvent[];
+        };
         if (!answer) return new Promise<never>(() => {});
         return HttpResponse.json(
           withRefreshedSyncFrame(
@@ -339,7 +375,10 @@ describe("syncOfflineManifest on a network that never answers", () => {
     const second = await syncOfflineManifest(tripId);
 
     expect(second?.events).toEqual([
-      expect.objectContaining({ clientEventId: queued.clientEventId, syncStatus: "applied" }),
+      expect.objectContaining({
+        clientEventId: queued.clientEventId,
+        syncStatus: "applied",
+      }),
     ]);
   });
 
@@ -355,9 +394,12 @@ describe("syncOfflineManifest on a network that never answers", () => {
       http.post("/api/offline-manifests/sync", async ({ request }) => {
         posts += 1;
         pass += 1;
-        const body = (await request.json()) as { events: OfflineRollCallEvent[] };
+        const body = (await request.json()) as {
+          events: OfflineRollCallEvent[];
+        };
         const status = pass === 1 ? "rejected" : "applied";
-        if (pass === 1) await new Promise((resolve) => setTimeout(resolve, 10_001));
+        if (pass === 1)
+          await new Promise((resolve) => setTimeout(resolve, 10_001));
         return HttpResponse.json(
           withRefreshedSyncFrame(
             payload,
@@ -365,7 +407,9 @@ describe("syncOfflineManifest on a network that never answers", () => {
               results: body.events.map((event) => ({
                 clientEventId: event.clientEventId,
                 status,
-                ...(status === "rejected" ? { reason: "newer_event_exists" } : {}),
+                ...(status === "rejected"
+                  ? { reason: "newer_event_exists" }
+                  : {}),
               })),
             },
             { events: body.events },
@@ -404,7 +448,9 @@ describe("syncOfflineManifest on a network that never answers", () => {
     server.use(
       http.post("/api/offline-manifests/sync", async ({ request }) => {
         posts += 1;
-        const body = (await request.json()) as { events: OfflineRollCallEvent[] };
+        const body = (await request.json()) as {
+          events: OfflineRollCallEvent[];
+        };
         sentIds.push(body.events.map((event) => event.clientEventId));
         if (!answer) return new Promise<never>(() => {});
         return HttpResponse.json(
@@ -436,17 +482,24 @@ describe("syncOfflineManifest on a network that never answers", () => {
     const second = during.events[1];
     await vi.advanceTimersByTimeAsync(10_000);
     expect(await gaveUp).toMatchObject({ code: "sync_unreachable" });
-    expect((await loadOfflineManifest(tripId))?.events.map((event) => event.syncStatus)).toEqual([
-      "pending",
-      "pending",
-    ]);
+    expect(
+      (await loadOfflineManifest(tripId))?.events.map(
+        (event) => event.syncStatus,
+      ),
+    ).toEqual(["pending", "pending"]);
 
     answer = true;
     vi.useRealTimers();
     const settled = await syncOfflineManifest(tripId);
 
-    expect(sentIds).toEqual([[first.clientEventId], [first.clientEventId, second.clientEventId]]);
-    expect(settled?.events.map((event) => event.syncStatus)).toEqual(["applied", "applied"]);
+    expect(sentIds).toEqual([
+      [first.clientEventId],
+      [first.clientEventId, second.clientEventId],
+    ]);
+    expect(settled?.events.map((event) => event.syncStatus)).toEqual([
+      "applied",
+      "applied",
+    ]);
   });
 
   /**
@@ -493,9 +546,15 @@ describe("syncOfflineManifest on a network that never answers", () => {
           withRefreshedSyncFrame(
             serverPayload,
             {
-              results: ids.map((clientEventId) => ({ clientEventId, status: "duplicate" })),
+              results: ids.map((clientEventId) => ({
+                clientEventId,
+                status: "duplicate",
+              })),
             },
-            { checklistEvents: body.checklistEvents, arrivalEvents: body.arrivalEvents },
+            {
+              checklistEvents: body.checklistEvents,
+              arrivalEvents: body.arrivalEvents,
+            },
           ),
         );
       }),
@@ -514,8 +573,12 @@ describe("syncOfflineManifest on a network that never answers", () => {
       [ticked.clientEventId, arrived.clientEventId],
       [ticked.clientEventId, arrived.clientEventId],
     ]);
-    expect(settled?.checklistEvents.map((event) => event.syncStatus)).toEqual(["applied"]);
-    expect(settled?.arrivalEvents?.map((event) => event.syncStatus)).toEqual(["applied"]);
+    expect(settled?.checklistEvents.map((event) => event.syncStatus)).toEqual([
+      "applied",
+    ]);
+    expect(settled?.arrivalEvents?.map((event) => event.syncStatus)).toEqual([
+      "applied",
+    ]);
     expect(settled?.snapshot.checklist?.items[0].check?.state).toBe("checked");
     expect(settled?.snapshot.manifests[0].divers[0].checkedIn).toBe(true);
   });
@@ -552,22 +615,35 @@ it("keeps every queued event and retries the same ids after a recovery refusal",
         checklistEvents: OfflineChecklistEvent[];
         arrivalEvents: OfflineArrivalEvent[];
       };
-      const ids = [...body.events, ...body.checklistEvents, ...body.arrivalEvents].map(
-        (event) => event.clientEventId,
-      );
+      const ids = [
+        ...body.events,
+        ...body.checklistEvents,
+        ...body.arrivalEvents,
+      ].map((event) => event.clientEventId);
       sent.push(ids);
-      if (refuse) return HttpResponse.json({ error: "recovery_unavailable" }, { status: 503 });
+      if (refuse)
+        return HttpResponse.json(
+          { error: "recovery_unavailable" },
+          { status: 503 },
+        );
       return HttpResponse.json(
         withRefreshedSyncFrame(
           serverPayload,
-          { results: ids.map((clientEventId) => ({ clientEventId, status: "duplicate" })) },
+          {
+            results: ids.map((clientEventId) => ({
+              clientEventId,
+              status: "duplicate",
+            })),
+          },
           body,
         ),
       );
     }),
   );
 
-  await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({ code: "sync_unreachable" });
+  await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({
+    code: "sync_unreachable",
+  });
   const after = await loadOfflineManifest(tripId);
   expect(after?.events).toEqual(before?.events);
   expect(after?.checklistEvents).toEqual(before?.checklistEvents);
@@ -598,7 +674,10 @@ it("retains pending roll call when sync returns 401", async () => {
   );
   await expect(syncOfflineManifest(tripId)).rejects.toBeDefined();
   expect((await loadOfflineManifest(tripId))?.events).toContainEqual(
-    expect.objectContaining({ clientEventId: pending.clientEventId, syncStatus: "pending" }),
+    expect.objectContaining({
+      clientEventId: pending.clientEventId,
+      syncStatus: "pending",
+    }),
   );
 });
 
@@ -610,16 +689,26 @@ it("retains pending roll call when sync returns 401", async () => {
 describe("syncOfflineManifest and the revision DiveDay answered at", () => {
   const tripId = payload.manifests[0].trip.id;
 
-  async function syncAnswering(status: "applied" | "duplicate" | "rejected", revision?: unknown) {
+  async function syncAnswering(
+    status: "applied" | "duplicate" | "rejected",
+    revision?: unknown,
+  ) {
     server.use(
       http.post("/api/offline-manifests/sync", async ({ request }) => {
-        const body = (await request.json()) as { events: OfflineRollCallEvent[] };
+        const body = (await request.json()) as {
+          events: OfflineRollCallEvent[];
+        };
         return HttpResponse.json(
           withRefreshedSyncFrame(
             payload,
             {
-              results: body.events.map((event) => ({ clientEventId: event.clientEventId, status })),
-              ...(revision === undefined ? {} : { snapshotRevisions: { [tripId]: revision } }),
+              results: body.events.map((event) => ({
+                clientEventId: event.clientEventId,
+                status,
+              })),
+              ...(revision === undefined
+                ? {}
+                : { snapshotRevisions: { [tripId]: revision } }),
             },
             { events: body.events },
           ),
@@ -649,8 +738,12 @@ describe("syncOfflineManifest and the revision DiveDay answered at", () => {
 
   it("keeps none on a refused event, or from an answer that carries no usable revision", async () => {
     await queueOne();
-    expect((await syncAnswering("rejected", 7))[0]).toMatchObject({ syncStatus: "rejected" });
-    expect((await loadOfflineManifest(tripId))?.events[0]?.syncedAtRevision).toBeUndefined();
+    expect((await syncAnswering("rejected", 7))[0]).toMatchObject({
+      syncStatus: "rejected",
+    });
+    expect(
+      (await loadOfflineManifest(tripId))?.events[0]?.syncedAtRevision,
+    ).toBeUndefined();
     for (const unusable of [undefined, "7", -1, 1.5]) {
       await indexedDbReset();
       await queueOne();
@@ -659,4 +752,25 @@ describe("syncOfflineManifest and the revision DiveDay answered at", () => {
       expect(event?.syncedAtRevision).toBeUndefined();
     }
   });
+});
+
+it("says the shop changed when the server answers 409 shop_changed, and keeps the marks", async () => {
+  const tripId = payload.manifests[0].trip.id;
+  const bookingId = payload.manifests[0].divers[0].bookingId;
+  await saveOfflineManifest(payload);
+  await appendOfflineRollCall(tripId, {
+    bookingId,
+    checkpoint: "departure",
+    status: "boarded",
+  });
+  server.use(
+    http.post("/api/offline-manifests/sync", () =>
+      HttpResponse.json({ error: "shop_changed" }, { status: 409 }),
+    ),
+  );
+  await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({
+    code: "shop_changed",
+  });
+  const retained = await loadOfflineManifest(tripId);
+  expect(retained?.events[0]?.syncStatus).toBe("pending");
 });
