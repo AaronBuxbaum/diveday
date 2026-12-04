@@ -1,6 +1,6 @@
 import type { DemoRoleId } from "@/lib/demo-roles";
-import { escapeHtml } from "@/lib/html";
 import { getMigrationGuide } from "@/lib/migration-guides";
+import { escapeHtml } from "@/lib/platform/html";
 import type { SetupCurrentSystem } from "@/lib/setup-requests";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import type { NotificationEmail } from "./email";
@@ -113,7 +113,7 @@ type UsageCeilingAlertEmailInput = {
 /**
  * What the provider does at this ceiling, in the founder's own words.
  *
- * The mapping lives here rather than in `@/lib/cost-guardrails` on purpose:
+ * The mapping lives here rather than in `@/lib/platform/cost-guardrails` on purpose:
  * the registry holds the code, this file — the terminal renderer — picks the
  * sentence, which is the same division `readinessStatusText` applies to every
  * status in the product.

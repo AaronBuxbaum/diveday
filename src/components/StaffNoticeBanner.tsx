@@ -3,7 +3,7 @@ import { type NoticeTone, noticeRole } from "@/components/ui/tone";
 
 /**
  * The shared render half of the `?notice=` banner pattern (see
- * `src/lib/staff-notices.ts`): the `mb-6`-spaced wrapper and the
+ * `src/lib/platform/staff-notices.ts`): the `mb-6`-spaced wrapper and the
  * tone→role mapping that most notice banners across `/shop/**` already
  * rendered identically, one hand-copied `<div className="mb-6">…</div>`
  * at a time. Pages whose banner has its own layout (an inline undo button,

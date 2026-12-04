@@ -11,8 +11,8 @@ import {
 } from "@/db/waivers";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { storeMedicalClearanceDocument } from "@/lib/storage";
+import { checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { storeMedicalClearanceDocument } from "@/lib/platform/storage";
 import { isDoctorFormUpload } from "./doctor-form-upload";
 import { referralRefLabel } from "./referral-labels";
 

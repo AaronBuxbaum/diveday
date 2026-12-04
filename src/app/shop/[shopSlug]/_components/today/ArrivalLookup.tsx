@@ -5,7 +5,7 @@ import type { ArrivalElsewhere, CheckInQueueRow } from "@/features/boarding/chec
 import { presenceText } from "@/i18n/presence-labels";
 import { readinessStatusText, readinessStatusTone } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { formatShortDate, formatTime, formatWeekdayTime } from "@/lib/time/format";
 import { counterRowId } from "../../trips/[id]/_arrivals/focus";
 import { ArrivalSearch } from "./ArrivalSearch";

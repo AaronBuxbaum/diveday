@@ -98,7 +98,7 @@ and an unlabelled issue has none.
 **What this bot publishes, and the invariant that lets it.** A filed issue names every URL the
 probe fired on and links a screenshot of it, on a public tracker, from a public artifact. That is
 only safe because of a property that is currently invisible in the code: **the walk never opens a
-live capability URL.** On every `CAPABILITY_ROUTE_PREFIXES` route (`src/lib/capability-urls.ts`) the
+live capability URL.** On every `CAPABILITY_ROUTE_PREFIXES` route (`src/lib/platform/capability-urls.ts`) the
 URL *is* the credential, so one capture of a real `/ready/<token>` page — or one issue body quoting
 that path — hands whoever reads it a working waiver link. The walk's single bearer-token stop is
 `/waivers/not-a-real-token`, which was never valid and is there to see what a dead link looks like.

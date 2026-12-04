@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { MOTION_RUNGS } from "@/lib/motion";
+import { MOTION_RUNGS } from "@/lib/platform/motion";
 
 /**
  * **The motion language, checked against the stylesheet that carries it.**

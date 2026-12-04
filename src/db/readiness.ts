@@ -12,6 +12,7 @@ import {
   type ParticipantType,
   participantPriceCents,
 } from "@/lib/participant-types";
+import { isUuid } from "@/lib/platform/uuid";
 import type {
   CardUnreviewRefusal,
   CertificationLevel,
@@ -39,7 +40,6 @@ import {
   trainingDiveReach,
   trainingSiteAttributionKnown,
 } from "@/lib/training-mark";
-import { isUuid } from "@/lib/uuid";
 import {
   bookingRecordLapsed,
   effectiveReleaseForRiderSeat,

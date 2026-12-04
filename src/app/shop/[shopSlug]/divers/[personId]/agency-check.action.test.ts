@@ -42,7 +42,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { refresh } = await import("next/cache");

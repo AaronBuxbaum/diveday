@@ -1,4 +1,4 @@
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /** A roll-call checkpoint as the manifest's URL spells it, or null for anything else. */
 export function manifestCheckpointParam(value: string | undefined): string | null {

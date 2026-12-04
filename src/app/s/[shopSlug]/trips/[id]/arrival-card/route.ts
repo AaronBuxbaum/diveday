@@ -10,12 +10,12 @@ import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { courseDaysForMeetings } from "@/lib/courses";
 import { publicAppUrl } from "@/lib/notifications";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { uuidParam } from "@/lib/platform/uuid";
 import { publicTripPath } from "@/lib/public-routes";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
 import { type ShopAddressParts, shopAddressLines } from "@/lib/shop-address";
 import { formatShortDate, formatTime, formatTimeRangeTz } from "@/lib/time/format";
-import { uuidParam } from "@/lib/uuid";
 
 /**
  * A deliberately boring HTML download: it is a saved post-booking place card,

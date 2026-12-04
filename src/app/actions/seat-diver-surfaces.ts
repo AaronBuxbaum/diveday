@@ -3,7 +3,7 @@ import type {
   SeatDiverRefusal,
   SeatDiverRefusalDetail,
 } from "@/features/bookings/seat-diver";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import type { TripAdmissionGateScope } from "@/lib/trip-admission-gate";
 
 /**
@@ -130,7 +130,7 @@ export type SeatSurface = {
  * carrying `?`, `#`, or a slash would still rewrite the query the notice is
  * appended to, or point at a different route than the one named. This used to
  * be a local `segment()` helper doing the same job; it is `shopPath`'s job now
- * (src/lib/staff-notices.ts), so every staff URL in the app escapes the same
+ * (src/lib/platform/staff-notices.ts), so every staff URL in the app escapes the same
  * way.
  */
 const tripPath = ({ shopSlug, tripId }: SeatLanding) => shopPath(shopSlug, "trips", tripId);

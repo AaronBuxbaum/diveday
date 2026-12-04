@@ -5,7 +5,7 @@ import { buttonClass } from "@/components/ui/button";
 import { noticeRole } from "@/components/ui/tone";
 import type { Shop } from "@/db/schema";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { emailFreshReadinessLinkAction } from "../booking-actions";
 
 /**
@@ -56,7 +56,7 @@ export function ExpiredLink({
   sent?: string;
 }) {
   // `noticeFromParam`, not `RESCUE_NOTICES[sent]` — `sent` is attacker-supplied
-  // and a bare lookup walks the prototype (src/lib/staff-notices.ts).
+  // and a bare lookup walks the prototype (src/lib/platform/staff-notices.ts).
   const notice = noticeFromParam(sent, RESCUE_NOTICES);
   return (
     <DeadLink t={t} next={t("ready.expiredBody")} shop={shop}>

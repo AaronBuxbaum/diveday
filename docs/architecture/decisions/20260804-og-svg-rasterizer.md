@@ -11,7 +11,7 @@ request time now — renders the same way: satori emits SVG, and `@vercel/og`
 (bundled into `next/og`) rasterizes that SVG to PNG. It prefers **sharp** for
 that step and falls back to its bundled resvg WASM only when `import("sharp")`
 fails. Sharp resolves in this app, because the upload pipeline needs it
-(`src/lib/storage/process-image.ts`), so the sharp path is always the one taken.
+(`src/lib/platform/storage/process-image.ts`), so the sharp path is always the one taken.
 
 Next's image optimizer, the first time it runs in a process
 (`next/dist/server/image-optimizer.js`, `getSharp()`), does this:

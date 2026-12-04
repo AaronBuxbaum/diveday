@@ -1,4 +1,4 @@
-import { configuredValue } from "@/lib/configured";
+import { configuredValue } from "@/lib/platform/configured";
 import type { Notification } from "./kinds";
 import { notificationSchema } from "./kinds";
 import {

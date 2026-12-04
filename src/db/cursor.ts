@@ -1,4 +1,4 @@
-import { isUuid } from "@/lib/uuid";
+import { isUuid } from "@/lib/platform/uuid";
 
 /**
  * Opaque keyset cursors for paged lists. A cursor is a base64url-encoded JSON

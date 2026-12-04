@@ -23,7 +23,7 @@ A `backup-export` feature module (`src/features/records/backup-export/`, ADR
 the shop-wide `trips.ics` from `calendar-sync` — never a second bundle format to drift.
 
 - **Destination**: one per shop (`shop_backup_destinations`) — S3-compatible endpoint, region,
-  bucket, prefix, access key id, and the secret access key **sealed** with `src/lib/secret-box.ts`
+  bucket, prefix, access key id, and the secret access key **sealed** with `src/lib/platform/secret-box.ts`
   (the `shop_whatsapp_accounts` precedent). No code path returns the plaintext; the opener is not
   exported from the module's `index.ts`. Endpoints are HTTPS-only and refuse
   loopback/link-local/private hosts (SSRF posture — the server makes this request).
@@ -31,7 +31,7 @@ the shop-wide `trips.ics` from `calendar-sync` — never a second bundle format 
   pinned to AWS's published example signatures in tests. **No new runtime dependency** — the AWS
   SDK's ambient credential resolution (env vars, shared files, IMDS) must never run against a
   *shop's* credential, and the needed surface is one signed request.
-  The signing primitives are shared with media storage in `src/lib/storage/s3-signing.ts`; this is
+  The signing primitives are shared with media storage in `src/lib/platform/storage/s3-signing.ts`; this is
   code reuse only. Backup-export retains its own endpoint, addressing, credential and PUT policy,
   and the media adapter retains its own origin, object-key, read and delete checks.
 - **Cadence and idempotency**: a weekly Vercel cron (`/api/cron/backup-export`, Mondays 04:00 UTC,

@@ -4,7 +4,7 @@ import {
 } from "@/app/api/offline-manifests/staff-context";
 import { getShopOfflineErasureEpoch } from "@/db/shops";
 import { verifyRosterConfirmation } from "@/features/boarding/offline-manifest-snapshots";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /** Verify the session for the roster already delivered, without returning roster data. */
 export async function POST(request: Request, { params }: { params: Promise<{ tripId: string }> }) {

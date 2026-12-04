@@ -20,7 +20,7 @@ import {
   readExternalRefundAmount,
   readPaymentMarkForm,
 } from "@/lib/payment-marks";
-import { noticeUrl } from "@/lib/staff-notices";
+import { noticeUrl } from "@/lib/platform/staff-notices";
 import { requireRosterBooking, tripPath } from "./roster-booking";
 
 const paymentStatusSchema = z.enum(["unpaid", "deposit_paid", "paid", "waived", "refunded"]);

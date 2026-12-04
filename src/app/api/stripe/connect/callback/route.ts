@@ -11,7 +11,7 @@ import {
   STRIPE_CONNECT_STATE_COOKIE,
   stripeConnectCallbackUrl,
 } from "@/lib/payments/connect";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * Stripe's one fixed OAuth redirect target. The signed-in staff session and

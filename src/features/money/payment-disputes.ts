@@ -14,7 +14,7 @@ import {
 import { findStripePaymentTarget } from "@/db/stripe-payment-targets";
 import { lockedTipFor, recordTipLostDispute } from "@/db/tip-reversals";
 import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
-import { isUuid } from "@/lib/uuid";
+import { isUuid } from "@/lib/platform/uuid";
 
 /**
  * Stripe's dispute statuses that mean the bank has decided, or the inquiry is

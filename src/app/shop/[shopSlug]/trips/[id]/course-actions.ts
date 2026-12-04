@@ -23,9 +23,9 @@ import { recordCourseMaterialsDone } from "@/features/training/course-materials"
 import { recordCourseNextStep } from "@/features/training/course-next-step";
 import { recordCourseStepDone } from "@/features/training/course-progress";
 import { DECLARABLE_CERTIFICATION_LEVELS } from "@/lib/dive-declaration";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
-import { uuidParam } from "@/lib/uuid";
 import { requireRosterBooking, tripPath } from "./roster-booking";
 
 /**

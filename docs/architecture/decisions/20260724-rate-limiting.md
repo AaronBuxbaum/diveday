@@ -12,7 +12,7 @@ per-source abuse control. PR #139 explicitly deferred per-token/IP recap limits 
 
 ## Decision
 
-- **A new first-party seam (`src/lib/rate-limit.ts`), not a vendor.** No distributed rate-limiting
+- **A new first-party seam (`src/lib/platform/rate-limit.ts`), not a vendor.** No distributed rate-limiting
   service (Upstash, Vercel KV/Firewall) is configured for this app today, and adding one is a new
   runtime dependency this ticket has no mandate to introduce. An in-process token bucket closes the
   actual gap the review named — no coordinated abuse control at all — without that new dependency.
@@ -72,7 +72,7 @@ per-source abuse control. PR #139 explicitly deferred per-token/IP recap limits 
   as few as one worker (`E2E_WORKER_COUNT`), replaying dozens of sign-ins/bookings from every spec
   file through one shared server and one shared `127.0.0.1` "IP." Real throttling there would fail
   unrelated tests for having no bug, only shared state — so `playwright.config.ts` sets this env var
-  the same way it sets `DIVEDAY_CLOCK`, and `src/lib/rate-limit.ts` refuses to honor it whenever a
+  the same way it sets `DIVEDAY_CLOCK`, and `src/lib/platform/rate-limit.ts` refuses to honor it whenever a
   real `DATABASE_URL` is configured, so it can never reach production. *Amended 2026-09-02:*
   `pnpm dev` sets it as well, defaulting rather than forcing (`${DIVEDAY_RATE_LIMIT_DISABLED-1}`),
   because `scripts/screenshot.mjs` signs in through the real form against that server and the
@@ -95,7 +95,7 @@ per-source abuse control. PR #139 explicitly deferred per-token/IP recap limits 
 ## Consequences
 
 - Every public write boundary the review named now has a bounded, generic-failure, fail-open rate
-  limit. `src/lib/rate-limit.test.ts` and `src/lib/request-ip.test.ts` deterministically cover burst,
+  limit. `src/lib/platform/rate-limit.test.ts` and `src/lib/platform/request-ip.test.ts` deterministically cover burst,
   refill, cross-key isolation, the fail-open path, and header parsing.
 - The per-instance limitation is real: a sufficiently distributed attacker (many source IPs, many
   serverless instances) is not stopped by this alone. See the runbook for what to do in a suspected

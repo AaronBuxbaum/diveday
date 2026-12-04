@@ -39,7 +39,8 @@ import {
   REFUSED_SHOP_SLUG_HEADER,
   REQUEST_PATH_HEADER,
 } from "@/lib/embed-routes";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { shopSlugFromPublicPath } from "@/lib/public-routes";
 import {
   encodeReferralCookie,
@@ -48,7 +49,6 @@ import {
   REFERRAL_COOKIE_MAX_AGE,
   REFERRAL_COOKIE_PATH,
 } from "@/lib/referrals";
-import { runtimeMode } from "@/lib/runtime-mode";
 import { readSessionCookieCache } from "@/lib/session-cookie-cache";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 
@@ -319,7 +319,7 @@ const refusedQueries = new Map<string, { lastReportedAt: number; swallowed: numb
 
 /**
  * The refused-statement line, bounded — the damper shape `reportStoreFailure`
- * in `src/lib/rate-limit.ts` already uses.
+ * in `src/lib/platform/rate-limit.ts` already uses.
  *
  * **Why this branch and not its neighbour.** A stranger reaches this one at
  * will: the slugs below go to Postgres unfiltered and length-unbounded on
@@ -358,7 +358,7 @@ const refusedQueries = new Map<string, { lastReportedAt: number; swallowed: numb
  * roughly 152 with CloudWatch's per-event overhead, so on the order of 35M
  * such requests a month still sit inside the 5 GB always-free allowance. Each
  * of those requests already costs a Vercel invocation and a Neon read, and the
- * `vercel_spend` and `neon_compute` ceilings in `src/lib/cost-guardrails.ts`
+ * `vercel_spend` and `neon_compute` ceilings in `src/lib/platform/cost-guardrails.ts`
  * meet that long first. The bound exists because an unbounded
  * attacker-triggered write is the wrong shape, not because the bill was large.
  *
@@ -735,7 +735,7 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
   // itself is guarded.
   const cspOptions: CspOptions = {
     denyFraming: !isEmbedRequest,
-    // `?.trim() || null`, not `?? null`: src/lib/storage/blob-host.ts trims the
+    // `?.trim() || null`, not `?? null`: src/lib/platform/storage/blob-host.ts trims the
     // same variables, and a policy that rejects " us-east-1" while the storage
     // adapter accepts it writes regional URLs the policy admits nothing for —
     // #1263's own failure reached through a different door. `||` rather than

@@ -8,7 +8,7 @@ import { getDoctorReferral, getWaiverForToken } from "@/db/waivers";
 import { partySeatWaiverKey } from "@/features/bookings/seat-claims";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 import { DoctorReferralBody } from "../../../../../../waivers/[token]/doctor/DoctorReferralBody";
 import { revealMinorDoctorAnswers, sendMinorDoctorForm } from "../../../../party-waiver-actions";
 

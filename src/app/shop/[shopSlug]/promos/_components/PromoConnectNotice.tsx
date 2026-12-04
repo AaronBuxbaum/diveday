@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PaymentsConnectCta } from "@/components/PaymentsConnectCta";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * **"Connect Stripe before creating a code", where it is true.** It is about

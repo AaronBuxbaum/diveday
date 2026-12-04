@@ -9,8 +9,8 @@ import type {
   TripLastMinutePromoRecipientItem,
 } from "@/features/money/trip-promos";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
+import type { FormNotice } from "@/lib/platform/staff-notices";
 import { promoDiscountOf } from "@/lib/promo-codes";
-import type { FormNotice } from "@/lib/staff-notices";
 import { formatDateTimeTz, formatMoneyScanned } from "@/lib/time/format";
 import { whoWantsInHref } from "@/lib/trip-clock";
 

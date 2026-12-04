@@ -3,7 +3,7 @@
 import { type ChangeEvent, useEffect, useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { ErrorToast } from "@/components/Toast";
-import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from "@/lib/storage/limits";
+import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from "@/lib/platform/storage/limits";
 
 export const IMAGE_ACCEPT = ALLOWED_IMAGE_CONTENT_TYPES.join(",");
 
@@ -68,7 +68,7 @@ const TILE_SIZE: Record<ImageTileShape, string> = {
  * **A photo is picked from a tile in the photo grid, and the tile then shows
  * the photo.** The pick is checked for type and size before the form is
  * submitted, so a bad file is refused at once. That check only saves a round
- * trip. The server (`storeImage` in `src/lib/storage/index.ts`) re-validates on
+ * trip. The server (`storeImage` in `src/lib/platform/storage/index.ts`) re-validates on
  * receipt and remains the authority. A rejected pick clears the input, so a
  * submit cannot carry a file the user was just told is invalid (CR-011).
  *

@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, isNotNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Client } from "pg";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import type { AppDb } from "./client";
@@ -40,7 +40,7 @@ export const LISTEN_IDLE_CLOSE_MS = 120_000;
 /**
  * Ceiling on concurrent subscribers in one warm instance — a safety valve, not
  * a routine bound, and the same shape as `MAX_BUCKETS` in
- * `src/lib/rate-limit.ts`: a documented degrade under a load nobody expects,
+ * `src/lib/platform/rate-limit.ts`: a documented degrade under a load nobody expects,
  * rather than an unbounded structure nobody is watching.
  *
  * At this feature's stated workload (ADR 20260804-manifest-push-transport: ~3

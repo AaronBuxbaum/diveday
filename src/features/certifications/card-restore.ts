@@ -9,8 +9,8 @@ import {
   cardUndoCutoff,
   cardUndoRefusal,
 } from "@/features/certifications/card-undo";
+import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 
 /** What a card's Undo did. Codes, never sentences. */
 export type CardRestoreOutcome =

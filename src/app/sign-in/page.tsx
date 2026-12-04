@@ -17,8 +17,8 @@ import { setUpHref } from "@/lib/funnel";
 import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications/app-url";
 import { isOfflineManifestReturn } from "@/lib/offline-manifests";
 import { pendingCookie, readPendingHandle, signInOrigins } from "@/lib/pending-sign-in";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { publicSchedulePath, shopSlugFromStaffUrl } from "@/lib/public-routes";
-import { runtimeMode } from "@/lib/runtime-mode";
 import { authenticate, cancelSignIn, confirmSignIn } from "./actions";
 import { SignInStatus } from "./SignInStatus";
 

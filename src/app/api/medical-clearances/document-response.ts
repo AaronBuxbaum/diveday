@@ -13,7 +13,7 @@ export const MEDICAL_CLEARANCE_PREFIX = "medical-clearances";
 
 /**
  * What the uploader can actually have stored: a re-encoded image, or a PDF
- * proven by its magic bytes (`src/lib/storage/index.ts`). Anything else means
+ * proven by its magic bytes (`src/lib/platform/storage/index.ts`). Anything else means
  * the object is not what the route thinks it is, and it goes out as bytes
  * rather than as a type the browser might act on.
  */

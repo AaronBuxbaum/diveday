@@ -46,7 +46,7 @@ tap a chronological queue cannot offer.
   `truncated` disclosure. A blocker list never truncates in silence.
 - `/shop/[shopSlug]/blockers` becomes a **308** to `?view=departures`, carrying `?page=` across. A
   bookmarked page 3 lands on page 3.
-- The registry (`src/lib/staff-destinations.ts`) keeps a `blockers` destination, because the
+- The registry (`src/lib/platform/staff-destinations.ts`) keeps a `blockers` destination, because the
   registry is the only place a destination may be declared and staff still ask for it by name — but
   it is now `navGroup: null` with a `query` of `?view=departures`. It stays in ⌘K (the `g b`
   sequence it also kept was retired with every other shortcut on 2026-08-11 —

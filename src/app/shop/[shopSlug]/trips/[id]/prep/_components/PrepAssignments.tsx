@@ -8,7 +8,7 @@ import { gearItemKindLabel } from "@/i18n/gear-labels";
 import { rentalFitLineText } from "@/i18n/rental-labels";
 import { nitroxTanksApproved } from "@/lib/dive-prep";
 import { scopedId } from "@/lib/element-id";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import {

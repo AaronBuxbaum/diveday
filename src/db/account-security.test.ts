@@ -8,7 +8,7 @@ import {
   openSecret,
   secretKeyFingerprint,
   secretKeyFromEnvironment,
-} from "@/lib/secret-box";
+} from "@/lib/platform/secret-box";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { recoveryCodeHashes, TOTP_STEP_SECONDS, totpCode } from "@/lib/totp";
 import { fileScopedShopContext } from "@/test/db";

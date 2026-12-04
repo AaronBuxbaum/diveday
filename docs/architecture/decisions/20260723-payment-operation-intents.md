@@ -131,5 +131,5 @@ instead of converging on the first.
 
 The reconciliation read is now the `payment_operation` kind of `listUnfinished`
 (`src/db/unfinished.ts`), and the five-minute window is `ATTEMPT_RULES.payment_operation` in
-`src/lib/attempts.ts` (`PAYMENT_CLAIM_STALE_AFTER_MS` for the claims). `listStuckPaymentOperations`
+`src/lib/platform/attempts.ts` (`PAYMENT_CLAIM_STALE_AFTER_MS` for the claims). `listStuckPaymentOperations`
 and `STALE_AFTER_MS` are gone; what this ADR says of them holds for their replacements.

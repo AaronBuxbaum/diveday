@@ -1,5 +1,5 @@
-import { configuredValue } from "@/lib/configured";
 import { inboundReplyAddress } from "@/lib/inbox";
+import { configuredValue } from "@/lib/platform/configured";
 import type { NotificationEnvironment } from "./provider";
 
 /**
@@ -10,7 +10,7 @@ import type { NotificationEnvironment } from "./provider";
  * verified domain and every subdomain of it, so no second identity, no second
  * DKIM set, and the MX record is the only DNS the inbound path needs. A value
  * the repository already knows, compiled in beside the code that reads it
- * (`src/lib/configured.ts`); `EMAIL_INBOUND_DOMAIN` survives only as an
+ * (`src/lib/platform/configured.ts`); `EMAIL_INBOUND_DOMAIN` survives only as an
  * override for a fork or a self-hosted instance, and set *empty* it switches
  * the reply-to address off — every shop's mail then goes out with the
  * confirmed front-desk `Reply-To` it carried before, and nothing routes back.

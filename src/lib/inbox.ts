@@ -1,8 +1,8 @@
 import { phoneDigits } from "@/lib/person-fields";
 import { toE164 } from "@/lib/phone";
+import { isUuid } from "@/lib/platform/uuid";
 import { HOUR_MS } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
-import { isUuid } from "@/lib/uuid";
 
 /**
  * The rules of the shop inbox, free of any framework (ADR

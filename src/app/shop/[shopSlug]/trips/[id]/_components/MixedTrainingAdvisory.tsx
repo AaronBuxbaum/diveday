@@ -3,7 +3,7 @@ import { proseLinkClass } from "@/components/ui/button";
 import { getDb } from "@/db/client";
 import { mixedTrainingAdvisories } from "@/features/safety/mixed-training-advisory";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { formatPlannedDateTimeTz } from "@/lib/time/format";
 
 export async function MixedTrainingForTrip({

@@ -15,7 +15,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { DESK_ONLY_CODES } from "@/lib/activity";
-import type { DraftFields } from "@/lib/form-drafts";
+import type { DraftFields } from "@/lib/platform/form-drafts";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
@@ -415,7 +415,7 @@ export const diveNotMadeEvents = pgTable(
  * person typed into one form, kept a day and applied when they next open it,
  * on any device. One row per person and form; `saved_at` is bumped on every
  * write and read by the retention prune. `fields` holds the draftable subset
- * only (`src/lib/form-drafts.ts`): never a payment detail or a medical answer.
+ * only (`src/lib/platform/form-drafts.ts`): never a payment detail or a medical answer.
  */
 export const formDrafts = pgTable(
   "form_drafts",

@@ -34,8 +34,8 @@ import {
 } from "@/lib/address-lookup";
 import { isShopCurrency, type ShopCurrency } from "@/lib/money";
 import { publicAppUrl } from "@/lib/notifications";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { publicSchedulePath } from "@/lib/public-routes";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
 import { parseSeasonStart } from "@/lib/season";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

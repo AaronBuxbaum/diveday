@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setupRequests } from "@/db/schema";
 import { recordSetupRequest } from "@/features/reports/funnel";
-import { ONBOARDING_EMAIL } from "@/lib/platform-mail";
+import { ONBOARDING_EMAIL } from "@/lib/platform/platform-mail";
 import { SETUP_REQUESTS_PER_HOUR } from "@/lib/setup-requests";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -34,7 +34,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/features/money/pricing-offer", () => ({
   requestPricingOffer: vi.fn(async () => ({
     plan: "flat_monthly",
@@ -42,19 +42,19 @@ vi.mock("@/features/money/pricing-offer", () => ({
     basisPoints: 0,
   })),
 }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn() };
 });
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
 vi.mock("@/lib/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/notifications")>();
   return { ...actual, notify: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/rate-limit");
-const { trackEvent } = await import("@/lib/analytics");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
+const { trackEvent } = await import("@/lib/platform/analytics");
 const { notify } = await import("@/lib/notifications");
 const { submitSetupRequestAction } = await import("./actions");
 

@@ -17,7 +17,7 @@ import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests
 import { manifestCausalContexts } from "./roll-call-causal-store";
 import { rollCallEvents, tripScheduleDays } from "./schema";
 
-vi.mock("@/lib/log", () => ({ log: vi.fn() }));
+vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 const MINUTE = 60_000;
 
 it("keeps shared server crew reads out of the causal context transport", async () => {

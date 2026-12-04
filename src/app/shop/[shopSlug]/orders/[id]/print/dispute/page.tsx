@@ -8,9 +8,9 @@ import {
 } from "@/features/money/dispute-sheet";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { PACKET_PAPER } from "@/lib/print-sheets";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
 import { SheetDocument } from "../../../../print/_components/SheetDocument";
 import { ShopSheet, sheetPrinted } from "../../../../print/_components/ShopSheet";
 import { DisputeSheetPaper } from "./_components/DisputeSheetPaper";

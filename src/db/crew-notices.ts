@@ -6,14 +6,14 @@ import {
   type CrewNoticeChange,
   netCrewNotices,
 } from "@/lib/crew-notices";
-import { log } from "@/lib/log";
 import {
   type Notification,
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
 } from "@/lib/notifications";
-import { shopPath } from "@/lib/staff-notices";
+import { log } from "@/lib/platform/log";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { sendNotification } from "./notifications";

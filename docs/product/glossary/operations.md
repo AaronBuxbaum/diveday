@@ -701,7 +701,7 @@
   and [20260724-export-bundled-photos](../../architecture/decisions/20260724-export-bundled-photos.md).
 - **Backup destination** — the S3-compatible bucket a shop points its weekly backup at: endpoint,
   region, bucket, optional key prefix, and a credential of the shop's own, whose secret half is
-  sealed at rest (`src/lib/secret-box.ts`) and never shown back to anyone. One per shop, gated
+  sealed at rest (`src/lib/platform/secret-box.ts`) and never shown back to anyone. One per shop, gated
   like the export download because what it receives is the full **export bundle** (with the
   shop-wide `trips.ics` riding along). Configured at Settings → Backups.
   See [20260804-shop-owned-backup-export](../../architecture/decisions/20260804-shop-owned-backup-export.md).
@@ -1584,7 +1584,7 @@
   aboard" that a non-rejected source states — silently demoting a missing diver to "awaiting" is the
   one direction that takes an alarm off the screen — while it still may never resurrect a superseded
   "aboard", which is the stale optimism reconciliation exists to overrule.
-- **Boat mode** — the high-contrast palette (navy and safety yellow, Atkinson Hyperlegible) for reading a screen on deck (ADR 20261001-logbook, decision 6). By day it is light, white ground and navy ink, because sun washes a dark screen out; with the device in its dark scheme it is Night Dive, navy ground and white ink (H-20261006-boat-mode-dark-sun). The roll call always wears it; anyone can put the rest of a device in it from the staff identity menu (`src/lib/boat-mode.ts`). A manual switch only: there is no light sensor, water lock or glare skin. The roll call's **touch guard** is separate from it and always on.
+- **Boat mode** — the high-contrast palette (navy and safety yellow, Atkinson Hyperlegible) for reading a screen on deck (ADR 20261001-logbook, decision 6). By day it is light, white ground and navy ink, because sun washes a dark screen out; with the device in its dark scheme it is Night Dive, navy ground and white ink (H-20261006-boat-mode-dark-sun). The roll call always wears it; anyone can put the rest of a device in it from the staff identity menu (`src/lib/platform/boat-mode.ts`). A manual switch only: there is no light sensor, water lock or glare skin. The roll call's **touch guard** is separate from it and always on.
 - **Boarding observation** — the desk's "They're here" for a diver whose seat was released as not here (issue #4474): a `boarding_observations` row, written first in a short transaction that takes no departure, seat or schedule lock and is keyed by the tap's own key, so a retry, a double tap or an offline replay writes one row. The seat comes back in a second step under the departure's lock, measured like any seat (both capacity limits and the course gates): at once with a one-second wait, again after the response, and by the hourly `dock-observations` scan, so a busy departure or a stopped worker leaves a pending row the next pass applies. While open it counts as a held seat, so nobody can sell the place meanwhile. Sightings are measured against the seats actually held, earliest first, so two waiting sightings never hold places from each other. When the boat has no room or the session has no instructor to spare, it stays open as a **conflict** with its reason, shown on the departure's guest list and as a flag on the Trips board, and it takes the next seat to open; a missing course card or an age under the course's, a seat moved, removed or erased, or a called-off boat closes the wait but keeps the row. The automatic passes never seat a diver once the boat has sailed (`boat_left`); a staffer's Try again still may. Every new reason and every dismissal writes a trail line. `src/db/boarding-observations.ts`, `src/lib/boarding-observations.ts`.
 - **Booked twice** — one person on two departures whose hours overlap, with a seat on at least one side (a divemaster booked as a diver on the other boat, or one diver holding two seats): a warning on both departures and on the Trips board, read from committed rows after every move, never a refusal. Crew on two overlapping boats is still refused at the write (**Crew clash**). `personClashesByTrip`, `src/db/person-clashes.ts`.
 - **Boarding** — the fast pre-departure pass: get every ready diver aboard before the boat leaves,
@@ -2469,7 +2469,7 @@
   names Claude.
 - **Unfinished work** — work DiveDay or the shop still has to finish for someone, in one grammar
   (issue #2703): `pending` until it is done or attested, `in_flight` while a call is out, then
-  `done` or `failed` with a reason. Each ledger keeps its own status word and `src/lib/attempts.ts`
+  `done` or `failed` with a reason. Each ledger keeps its own status word and `src/lib/platform/attempts.ts`
   places it (`LEDGER_STATES`); the rule for when each kind is stuck, and when Today raises it, is
   `ATTEMPT_RULES`. Five kinds today: payment operations still in flight past five minutes, media
   deletes that failed or died mid-call, processor erasures still owed to a diver, a

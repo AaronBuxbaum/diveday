@@ -34,7 +34,7 @@ thing the storage could do.
 and refreshes its expiry, superseding nothing and inserting nothing.
 
 To make that possible, `waiver_records` gains `token_sealed`: the same token sealed with
-AES-256-GCM under `SECRET_ENCRYPTION_KEY` (`src/lib/secret-box.ts`, already how a shop's WhatsApp
+AES-256-GCM under `SECRET_ENCRYPTION_KEY` (`src/lib/platform/secret-box.ts`, already how a shop's WhatsApp
 credential is stored). `token_hash` is unchanged and is still what every lookup matches.
 
 "Live" is four conditions, and each is load-bearing:

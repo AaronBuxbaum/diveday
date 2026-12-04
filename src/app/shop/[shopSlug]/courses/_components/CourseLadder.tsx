@@ -4,7 +4,7 @@ import { CompactDisclosureRow } from "@/components/ui/disclosure";
 import { ShopNotice } from "@/components/ui/outcome";
 import type { LadderStep } from "@/features/training/course-ladder";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { formatShortDate } from "@/lib/time/format";
 
 /** What an invite from the course ladder did (`inviteToCourseSessionAction`). */

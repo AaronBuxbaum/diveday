@@ -1,8 +1,8 @@
 import { isPlausibleDateOfBirth } from "@/lib/age";
-import { unguardFormula } from "@/lib/csv-formula";
 import { partitionImportRows } from "@/lib/import-identity";
+import { unguardFormula } from "@/lib/platform/csv-formula";
+import { trimmedOrNull } from "@/lib/platform/text";
 import type { SizedRentalKind } from "@/lib/rentals";
-import { trimmedOrNull } from "@/lib/text";
 import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 import {
   cardNumber,

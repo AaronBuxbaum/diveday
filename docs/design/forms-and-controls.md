@@ -477,7 +477,7 @@ emitted by several. Two pieces close that:
   vanish into a section nothing renders.
 
 The page resolves the notice once, hands each form its own with `noticeForForm`
-(`src/lib/staff-notices.ts`), and keeps whatever is left for the page banner — including anything
+(`src/lib/platform/staff-notices.ts`), and keeps whatever is left for the page banner — including anything
 homed to a section this staffer's role means the page never rendered. Worked examples: the trip
 Overview and guest lists (`resolveTripNotice`), and Settings, which got there first with its own
 `?saved=<section>` (`SettingsPage.tsx`'s `SectionNotice`).
@@ -1178,7 +1178,7 @@ short labels onto two lines and strands the odd item of an odd-length group in a
 which reads as a layout bug rather than a menu. The "More" menu in `ShopNavLinks.tsx` that taught
 this left with the nav of nouns (ADR 20260919-one-idea, slice 23b). The two menus in the staff
 chrome now are the phone tab bar's More menu in `src/components/ShopSectionNav.tsx` (the sections
-the four tabs leave out, read from `src/lib/staff-destinations.ts`) and
+the four tabs leave out, read from `src/lib/platform/staff-destinations.ts`) and
 `src/components/ShopIdentityMenu.tsx` (calendar feed, language and sign-out). Both are one column.
 Both keep a row on one line with a panel minimum width (`min-w-48`, `min-w-44`) rather than
 `whitespace-nowrap` on the row, which holds only while every label fits that width.

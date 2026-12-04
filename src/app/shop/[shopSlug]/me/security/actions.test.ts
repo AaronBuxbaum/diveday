@@ -10,7 +10,7 @@ import {
 import type { AppDb } from "@/db/client";
 import { beginPasskeyRegistration, registerAccountPasskey } from "@/db/passkeys";
 import { accountSessions, accountStepUps, people, personRoles, userAccounts } from "@/db/schema";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { TOTP_STEP_SECONDS, totpCode } from "@/lib/totp";
 import { fileScopedShopContext } from "@/test/db";

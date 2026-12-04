@@ -135,7 +135,7 @@ recorded before they were final.
   resource, and both trust-policy conditions are asserted by a test, but it is the first thing to
   look at if the RUM bill ever looks wrong.
 - **Vital field names are a contract**, the same way event codes became one. `$.lcp` in a metric
-  filter and `field: "lcp"` in `src/lib/observability/web-vitals.ts` must agree, and the infra test
+  filter and `field: "lcp"` in `src/lib/platform/observability/web-vitals.ts` must agree, and the infra test
   reads the source file to make sure they do.
 - **Per-route attribution is per page *load*.** LCP, FCP and TTFB belong to the load; INP and CLS
   accumulate across any soft navigations that followed and are attributed to the entry route. A

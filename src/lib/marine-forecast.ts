@@ -1,6 +1,6 @@
-import { externalHttpBlocked, type Fetch } from "./seam";
+import { externalHttpBlocked, type Fetch } from "./platform/seam";
+import { AsyncTtlCache } from "./platform/ttl-lru";
 import { nowDate, nowMs } from "./time/clock";
-import { AsyncTtlCache } from "./ttl-lru";
 /** Open-Meteo supplies sea-surface temperature only ten days ahead. */
 export const AUTOMATED_FORECAST_WINDOW_DAYS = 10;
 

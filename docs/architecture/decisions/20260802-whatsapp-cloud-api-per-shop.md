@@ -51,7 +51,7 @@ Two facts about the WhatsApp Cloud API constrain the design further:
   deliberately **no** `whatsAppProviderFromEnvironment` counterpart to `smsProviderFromEnvironment`:
   a provider is built from a row, and there are as many live senders as connected shops.
 
-- **The access token is encrypted at rest** with AES-256-GCM via a new `src/lib/secret-box.ts`,
+- **The access token is encrypted at rest** with AES-256-GCM via a new `src/lib/platform/secret-box.ts`,
   keyed by `SECRET_ENCRYPTION_KEY` (32 base64 bytes). This is the first genuine secret DiveDay holds
   on a shop's behalf and the reason that key now exists. A Stripe *account id* is a public
   identifier, useless without DiveDay's own platform key; a Meta access token **is** the capability,

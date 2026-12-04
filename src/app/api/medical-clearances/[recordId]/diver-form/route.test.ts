@@ -26,8 +26,8 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/storage", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/storage")>();
+vi.mock("@/lib/platform/storage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/storage")>();
   return { ...actual, readS3Object: vi.fn() };
 });
 
@@ -39,7 +39,7 @@ vi.mock("@/db/operations", async (importOriginal) => {
 const { auth } = await import("@/lib/auth");
 const { recordDiverActivity } = await import("@/db/operations");
 const { getDb } = await import("@/db/client");
-const { readS3Object } = await import("@/lib/storage");
+const { readS3Object } = await import("@/lib/platform/storage");
 const { GET: getDiverForm } = await import("./route");
 const { GET: getEvaluation } = await import("../route");
 

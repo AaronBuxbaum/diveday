@@ -23,7 +23,7 @@ import {
 import { parseForm } from "@/features/platform/form-parse";
 import { freeTimeEndsAt } from "@/lib/billing/standing";
 import { publicAppUrl } from "@/lib/notifications";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 
 /**

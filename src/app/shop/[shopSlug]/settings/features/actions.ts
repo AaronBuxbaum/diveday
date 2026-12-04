@@ -9,7 +9,7 @@ import { getDb } from "@/db/client";
 import { setShopSwitches } from "@/db/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import type { FeatureRowGate } from "./feature-rows";
 import { planFeatureSave } from "./save-plan";
 

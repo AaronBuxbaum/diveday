@@ -5,8 +5,6 @@ import { queuedFlySafeCorrectionState } from "@/db/fly-safe-correction";
 import { isTransactionExecutor } from "@/db/query-helpers";
 import { bookings, notificationSendQueue, people, waiverRecords } from "@/db/schema";
 import { livePerson } from "@/db/trips-live";
-import { errorClassToken } from "@/lib/error-token";
-import { log } from "@/lib/log";
 import {
   type Notification,
   type NotificationDelivery,
@@ -17,7 +15,14 @@ import {
   notificationSubjectEmail,
   notificationSubjectPhone,
 } from "@/lib/notifications";
-import { openSecret, type SecretKey, sealSecret, secretKeyFromEnvironment } from "@/lib/secret-box";
+import { errorClassToken } from "@/lib/platform/error-token";
+import { log } from "@/lib/platform/log";
+import {
+  openSecret,
+  type SecretKey,
+  sealSecret,
+  secretKeyFromEnvironment,
+} from "@/lib/platform/secret-box";
 import { nowDate } from "@/lib/time/clock";
 import {
   DAILY_TICK_INTERVAL_MS,

@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { getDb } from "@/db/client";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import {
   dispatchDueIntegrationDeliveries,
   INTEGRATION_DELIVERY_SETTLEMENT_RESERVE_MS,

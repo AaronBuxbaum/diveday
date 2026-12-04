@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { AA_TEXT_CONTRAST, BRAND_DARK_GROUND, BRAND_DARK_SURFACE, contrastRatio } from "./brand";
+import {
+  AA_TEXT_CONTRAST,
+  BRAND_DARK_GROUND,
+  BRAND_DARK_SURFACE,
+  contrastRatio,
+} from "@/lib/brand";
 
 /**
  * **The night palette, drawn** — ADR 20260901-diveday-reimagined, slice 13j.

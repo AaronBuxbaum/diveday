@@ -207,7 +207,7 @@ describe("re-importing our own computer-dive export", () => {
   it.each(["=SUM(A1)", "@cmd", "  =x", "＝x", "'Tis"])(
     "returns the device %j as typed",
     async (device) => {
-      const { buildCsv } = await import("@/lib/csv");
+      const { buildCsv } = await import("@/lib/platform/csv");
       const csv = buildCsv(
         ["local_start", "utc_offset", "device", "source_id", "duration_seconds", "max_depth_m"],
         [["2026-01-01T12:00:00", "unknown", device, "=7", 1800, 20]],

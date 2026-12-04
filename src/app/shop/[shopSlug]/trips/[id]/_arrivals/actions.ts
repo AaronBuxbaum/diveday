@@ -16,9 +16,9 @@ import {
 import { turnBookingAway } from "@/features/boarding/turn-away";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl } from "@/lib/staff-notices";
+import { noticeUrl } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { TURN_AWAY_REASONS } from "@/lib/turn-away";
-import { uuidParam } from "@/lib/uuid";
 import { requireRosterBooking } from "../roster-booking";
 import { counterQueuePath } from "./focus";
 
@@ -44,7 +44,7 @@ function bookingIdFrom(formData: FormData, back: string): string {
  * arguments.
  *
  * **And the `bookingId` every one of them reads is shape-checked before it is
- * spent, not merely checked for empty** (`uuidParam`, src/lib/uuid.ts). These
+ * spent, not merely checked for empty** (`uuidParam`, src/lib/platform/uuid.ts). These
  * ids land in `eq(bookings.id, …)` a few frames later, and Postgres does not
  * coerce a malformed literal there — it raises `invalid input syntax for type
  * uuid`. So a truncated id took the counter down with an error page at exactly

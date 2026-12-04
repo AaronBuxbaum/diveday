@@ -13,8 +13,8 @@ import { getAuth } from "@/lib/auth";
 import { publicAppUrl } from "@/lib/notifications";
 import { type PasswordConfirmErrorCode, passwordConfirmSchema } from "@/lib/onboarding";
 import { hashPassword } from "@/lib/password-hashing";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 import { nowDate } from "@/lib/time/clock";
 
 /**

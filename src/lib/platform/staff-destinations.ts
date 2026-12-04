@@ -1,6 +1,6 @@
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import { destinationSwitches } from "./feature-coverage";
-import { ALL_SWITCHES_ON, type ShopSwitchesOn } from "./shop-features";
+import { destinationSwitches } from "@/lib/feature-coverage";
+import { ALL_SWITCHES_ON, type ShopSwitchesOn } from "@/lib/shop-features";
 
 /**
  * Every place a staff member can go inside `/shop/<shopSlug>`, in one list.

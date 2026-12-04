@@ -11,8 +11,8 @@ import {
 } from "@/db/training-marks";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { requireRosterBooking, tripPath } from "./roster-booking";
 import { requireTripConfig } from "./trip-config";
 

@@ -18,7 +18,7 @@ import { ORDER_STATUS_KEYS, ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { waiverRowStateText, waiverRowStateTone } from "@/i18n/waiver-labels";
 import { type CounterRentalWaiverStanding, counterRentalWaiverFlag } from "@/lib/counter-rentals";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatCalendarDateRange } from "@/lib/time/format";
 import type { ShopWaiverStanding } from "@/lib/waivers";

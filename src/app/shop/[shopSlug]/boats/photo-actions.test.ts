@@ -34,7 +34,7 @@ vi.mock("@/features/crew-and-boats/boats/store", () => ({
   replaceBoatPhoto: mocks.replace,
 }));
 vi.mock("@/db/media-deletions", () => ({ queueAndAttemptMediaDeletion: mocks.queue }));
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/platform/storage", () => ({
   MAX_SHOP_HERO_BYTES: 5 * 1024 * 1024,
   storeShopHeroImage: mocks.upload,
 }));

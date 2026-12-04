@@ -14,9 +14,9 @@ import { requireStaffSession } from "@/features/accounts/session";
 import { markMessageRunningLate } from "@/features/boarding/running-late";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
-import { uuidParam } from "@/lib/uuid";
 
 /** A row's "⋯" posts its message id, and Done/Reopen says which (issue #2233). */
 const messageForm = z.object({ messageId: z.string().default(""), done: z.string().optional() });
@@ -75,7 +75,7 @@ export async function deleteInboxMessageAction(formData: FormData): Promise<void
 
   // A posted id is caller-controlled, so it is narrowed before it reaches a
   // `uuid` comparison — an unparseable one would otherwise be a 500 rather
-  // than a refusal (src/lib/uuid.ts). It answers `gone` rather than a code of
+  // than a refusal (src/lib/platform/uuid.ts). It answers `gone` rather than a code of
   // its own: a string that is not an id names no row, which is the same thing
   // a wrong-tenant or already-deleted id means, and the staffer's next move is
   // identical either way.

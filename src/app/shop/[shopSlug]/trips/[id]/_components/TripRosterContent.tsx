@@ -19,7 +19,7 @@ import type { BookableDiver } from "@/lib/diver-choice-types";
 import { currencySymbol, toShopCurrency } from "@/lib/money";
 import type { PaperWaiverAction } from "@/lib/paper-waiver-form";
 import type { MarkRetry } from "@/lib/payment-marks";
-import { type FormNotice, noticeForForm, shopPath } from "@/lib/staff-notices";
+import { type FormNotice, noticeForForm, shopPath } from "@/lib/platform/staff-notices";
 import { formatShortDate } from "@/lib/time/format";
 import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { isFull, seatsOnSale, spotsRemaining } from "@/lib/trips";

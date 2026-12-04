@@ -6,8 +6,8 @@ import {
   STAFF_DESTINATION_COVERAGE,
   STAFF_SHELL_COVERAGE,
 } from "./feature-coverage";
+import { STAFF_DESTINATIONS } from "./platform/staff-destinations";
 import { ALL_SWITCHES_ON, SHOP_FEATURE_COLUMNS, SHOP_FEATURES } from "./shop-features";
-import { STAFF_DESTINATIONS } from "./staff-destinations";
 
 /**
  * **The guard** (Aaron, 2026-10-23): a feature a shop could run without gets

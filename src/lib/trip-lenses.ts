@@ -8,7 +8,7 @@
  * them comes from `src/i18n`.
  */
 
-import { slugFrom } from "./slug";
+import { slugFrom } from "./platform/slug";
 
 /** The shape `trip_lenses.slug` holds: lowercase words joined by single hyphens. */
 const LENS_SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;

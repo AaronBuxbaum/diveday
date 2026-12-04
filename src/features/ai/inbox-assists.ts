@@ -23,7 +23,7 @@ import {
   type ThreadLine,
 } from "@/lib/assists/inbox";
 import { deskTimeValue } from "@/lib/desk-hours";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { formatMoneyCents, formatShortDate, formatTime } from "@/lib/time/format";
 import { seatsOnSale, spotsRemaining } from "@/lib/trips";

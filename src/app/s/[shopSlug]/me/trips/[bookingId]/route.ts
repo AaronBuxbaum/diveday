@@ -3,8 +3,8 @@ import { getDb } from "@/db/client";
 import { openOwnTrip } from "@/features/accounts/diver-profile";
 import { currentDiver } from "@/features/accounts/diver-sign-in";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
+import { isUuid } from "@/lib/platform/uuid";
 import { publicProfilePath, publicSignInPath } from "@/lib/public-routes";
-import { isUuid } from "@/lib/uuid";
 
 /**
  * A My profile trip row: the signed-in diver's own trip-prep page, or the

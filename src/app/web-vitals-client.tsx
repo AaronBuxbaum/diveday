@@ -2,7 +2,7 @@
 
 import { useReportWebVitals } from "next/web-vitals";
 import { useEffect, useRef } from "react";
-import { WEB_VITAL_NAMES, type WebVitalName } from "@/lib/observability/web-vitals";
+import { WEB_VITAL_NAMES, type WebVitalName } from "@/lib/platform/observability/web-vitals";
 import { redactCapabilityUrl } from "./observability";
 
 /**

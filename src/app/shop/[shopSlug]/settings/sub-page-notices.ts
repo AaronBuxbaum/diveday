@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { NoticeMessages } from "@/lib/staff-notices";
+import type { NoticeMessages } from "@/lib/platform/staff-notices";
 import type { BillingNotice } from "./billing/actions";
 import type { EmergencyReferenceNotice } from "./boat-actions";
 import type { DockDayNotice } from "./dock-day/actions";

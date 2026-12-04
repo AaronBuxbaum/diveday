@@ -157,7 +157,7 @@ function ResolvedShopPageHeader({
   /**
    * Below depth 1 the eyebrow is the page's way back up, a breadcrumb rather
    * than a second strip of chrome, and its href is read off the URL by
-   * `EyebrowWayUp` (`src/lib/staff-routes.ts`): the words name the parent, the
+   * `EyebrowWayUp` (`src/lib/platform/staff-routes.ts`): the words name the parent, the
    * route tree says where it is. At depth 1 the same words stand unlinked.
    *
    * `returnTo` only when a query says the page was opened from somewhere that

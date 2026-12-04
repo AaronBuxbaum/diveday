@@ -1,5 +1,5 @@
 import { authSecret } from "@/lib/auth-secret";
-import { deriveLabelKey, signPayload, tagMatches } from "@/lib/signed-token";
+import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
 import { nowMs } from "@/lib/time/clock";
 
 const PURPOSE = "schedule-move-result-v1";

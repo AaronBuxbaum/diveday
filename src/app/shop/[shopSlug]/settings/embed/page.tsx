@@ -14,7 +14,7 @@ import { brandDisplayFontFamily, DIVEDAY_BRAND_COLOR, isBrandDisplayFontCode } f
 import { EMBED_KINDS, type EmbedKind, PLATFORMS, type Platform } from "@/lib/embed-snippets";
 import { WEBSITE_LEDGER_ID } from "@/lib/migration-guides";
 import { publicAppUrl } from "@/lib/notifications";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { publicSchedulePath } from "@/lib/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { formatDayParts, formatTime } from "@/lib/time/format";

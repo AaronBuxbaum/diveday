@@ -1,6 +1,6 @@
 import { verifyScheduleMoveResult } from "@/features/trips/schedule-move-result";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { formatCalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**

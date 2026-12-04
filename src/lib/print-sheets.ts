@@ -9,8 +9,8 @@
  * **A sheet reads what its page reads.** Nothing here is stored copy.
  */
 
+import { shopPath } from "./platform/staff-notices";
 import { publicSchedulePath } from "./public-routes";
-import { shopPath } from "./staff-notices";
 
 /**
  * The paper a sheet is drawn to. A sheet is drawn to the paper it is meant

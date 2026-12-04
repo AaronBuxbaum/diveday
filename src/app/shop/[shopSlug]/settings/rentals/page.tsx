@@ -6,7 +6,7 @@ import {
 } from "@/features/gear/rental-settings-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { RentalsForm } from "../_components/editors/RentalsForm";
 import { SettingsEditorPage } from "../_components/SettingsEditorPage";
 import { rentalsNoticeMessages } from "../sub-page-notices";

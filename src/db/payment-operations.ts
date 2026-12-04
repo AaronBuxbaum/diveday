@@ -1,5 +1,5 @@
 import { and, eq, gt, inArray, isNotNull, isNull, like, lt, or, type SQL } from "drizzle-orm";
-import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/attempts";
+import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import type { PaymentOperationIntent, PaymentOperationKind } from "./schema";

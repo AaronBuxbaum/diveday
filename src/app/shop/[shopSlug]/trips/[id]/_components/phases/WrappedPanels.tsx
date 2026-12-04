@@ -6,7 +6,7 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { StatusMark } from "@/components/ui/StatusMark";
 import type { TripMoney } from "@/features/money/trip-money";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {

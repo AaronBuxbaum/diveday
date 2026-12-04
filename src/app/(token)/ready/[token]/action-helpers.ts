@@ -8,8 +8,8 @@ import { recordDiverOwnLocale } from "@/db/people";
 import { getReadyPageData, type ReadyPageData } from "@/features/boarding/ready";
 import { requestFirstHandLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 
 /**
  * The transactional half of the diver's readiness page, shared. Every action is

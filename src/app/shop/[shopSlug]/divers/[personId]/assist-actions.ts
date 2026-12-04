@@ -6,8 +6,8 @@ import { bookingAskFromMessage } from "@/features/ai/booking-ask-assists";
 import { draftReplyOutcome, translateReplyFor } from "@/features/ai/inbox-assists";
 import { recordFormDraftIfVacant } from "@/features/platform/form-drafts";
 import { REPLY_BODY_MAX_LENGTH } from "@/lib/inbox";
+import { uuidParam } from "@/lib/platform/uuid";
 import { callPanelHref } from "@/lib/took-a-call";
-import { uuidParam } from "@/lib/uuid";
 import { isLiveStaff } from "./action-helpers";
 
 /**

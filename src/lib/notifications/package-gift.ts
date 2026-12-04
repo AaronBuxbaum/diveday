@@ -1,7 +1,7 @@
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { escapeHtml } from "@/lib/html";
 import { firstNameOf } from "@/lib/person-name";
+import { escapeHtml } from "@/lib/platform/html";
 import type { NotificationEmail } from "./email";
 
 // i18n-exempt-file: the terminal renderer for the gift mail (issue #4629), on

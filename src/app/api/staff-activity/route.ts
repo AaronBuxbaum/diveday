@@ -7,7 +7,7 @@ import { isQuietDemoDevice, QUIET_DEMO_COOKIE } from "@/features/demo/quiet-demo
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";
 import { auth } from "@/lib/auth";
 import { isStaff } from "@/lib/authz";
-import { withE2EApiTiming } from "@/lib/observability/query-timing";
+import { withE2EApiTiming } from "@/lib/platform/observability/query-timing";
 
 /** Check the server's deadline without treating a background read as activity. */
 async function getStaffActivity(request: Request) {

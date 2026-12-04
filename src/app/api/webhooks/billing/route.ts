@@ -14,7 +14,7 @@ import {
   releaseStripeWebhookEventClaim,
 } from "@/features/platform/webhook-events";
 import { logWebhookRefusal } from "@/features/platform/webhook-refusal";
-import { type LogContext, log } from "@/lib/log";
+import { type LogContext, log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
 /**

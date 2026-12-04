@@ -20,8 +20,8 @@ import { requestFirstHandLocale, requestLocale } from "@/i18n/request";
 import { readTypedMoney } from "@/lib/forgiving-fields";
 import { majorToMinor } from "@/lib/money";
 import { publicAppUrl } from "@/lib/notifications";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 import { parseReviewRating } from "@/lib/reviews";
 import { uploadRecapPhotos } from "./photo-upload";
 

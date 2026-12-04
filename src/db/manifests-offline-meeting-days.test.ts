@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { nowMs } from "@/lib/time/clock";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
 import { rollCallEvents, tripAssignments, tripScheduleDays } from "./schema";
 
-vi.mock("@/lib/log", () => ({ log: vi.fn() }));
+vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
 /**
  * **Causal evidence is scoped to the explicitly selected meeting day** (issue #3905,

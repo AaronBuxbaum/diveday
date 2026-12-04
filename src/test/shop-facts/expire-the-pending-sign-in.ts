@@ -8,7 +8,7 @@ import {
   readPendingHandle,
   signInOrigins,
 } from "@/lib/pending-sign-in";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { FactRefused } from "./refusal";
 
 /**

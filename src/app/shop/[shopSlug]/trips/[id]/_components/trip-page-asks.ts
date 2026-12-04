@@ -2,7 +2,7 @@ import type { AppDb } from "@/db/client";
 import { previewPartyPayment } from "@/features/money/payment-marks";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { readMarkRetry, readPartyAsk } from "@/lib/payment-marks";
-import { type FormNotice, noticeForForm } from "@/lib/staff-notices";
+import { type FormNotice, noticeForForm } from "@/lib/platform/staff-notices";
 import { deskFormNotice } from "../_arrivals/notices";
 import type { PartyPreview } from "./roster-model";
 import { resolveTripNotice } from "./TripNoticeBanner";

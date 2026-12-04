@@ -6,9 +6,9 @@ import {
   QUIET_DEMO_PARAM,
   quietDemoToken,
 } from "@/features/demo/quiet-demo-device";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 

@@ -13,7 +13,7 @@ import type { PlanTerms } from "@/lib/billing/pricing-plans";
 import type { DemoLanding } from "@/lib/demo-landings";
 import type { DemoRoleId } from "@/lib/demo-roles";
 import { callHref, type FunnelSource, setUpHref } from "@/lib/funnel";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 
 /**
  * The funnel's two doors, in the one order they are ever offered: **the demo
@@ -39,7 +39,7 @@ import { SUPPORT_EMAIL } from "@/lib/platform-mail";
  *
  * So order, weight, labels, the pending label and the funnel tag are decided
  * here and are not props. A page chooses only where the pair sits and how big
- * it is — the same move `src/lib/staff-destinations.ts` made for the staff nav,
+ * it is — the same move `src/lib/platform/staff-destinations.ts` made for the staff nav,
  * for the same reason: a new page cannot invent a third arrangement without
  * editing this file, where the decision is written down.
  *

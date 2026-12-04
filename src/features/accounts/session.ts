@@ -9,13 +9,13 @@ import { type getShopById, shopByIdCached } from "@/db/shops";
 import { type ShopClock, shopClock } from "@/features/day/shop-clock";
 import { auth, type DiveDaySession } from "@/lib/auth";
 import { isStaff } from "@/lib/authz";
-import { reportRenderQueries } from "@/lib/observability/query-timing";
+import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
 import {
   type LandedRefusalNotice,
   noticeUrl,
   shopPath,
   type TodayRefusalNotice,
-} from "@/lib/staff-notices";
+} from "@/lib/platform/staff-notices";
 
 /**
  * Server-side staff gate for /shop surfaces. The proxy already blocks these

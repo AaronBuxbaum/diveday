@@ -15,7 +15,7 @@ import { perDiverBookingPriceCents } from "@/lib/courses";
 import { type DepthUnit, depthInUnit } from "@/lib/depth-units";
 import { meetingPointLine, meetingPointOfRows } from "@/lib/meeting-point";
 import { toShopCurrency } from "@/lib/money";
-import { type FormNotice, noticeForForm, shopPath } from "@/lib/staff-notices";
+import { type FormNotice, noticeForForm, shopPath } from "@/lib/platform/staff-notices";
 import {
   type TemperatureUnit,
   temperatureInUnit,

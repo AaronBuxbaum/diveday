@@ -9,7 +9,7 @@ import { STAFF_ROUTES, type StaffRouteKey, staffRouteAt, wayUpHref } from "./sta
  * that derives its parent from the URL cannot omit it, so the one thing left
  * to hold is that the tree and the file system list the same pages.
  */
-const SHOP_DIR = join(import.meta.dirname, "..", "app", "shop", "[shopSlug]");
+const SHOP_DIR = join(import.meta.dirname, "..", "..", "app", "shop", "[shopSlug]");
 
 function pageDirectories(directory = SHOP_DIR): string[] {
   const entries = readdirSync(directory, { withFileTypes: true });

@@ -1,6 +1,6 @@
 import { readTypedMoney } from "./forgiving-fields";
 import { majorToMinor } from "./money";
-import { uuidParam } from "./uuid";
+import { uuidParam } from "./platform/uuid";
 
 /**
  * **The roster's Paid mark** (batch 6 item 1, H-decision "a hand-marked

@@ -1,19 +1,19 @@
 import { NextResponse } from "next/server";
 import { redactCapabilityUrl } from "@/app/observability";
 import { flushLogs } from "@/features/platform/log-shipping";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import {
   mutationDurationLogContext,
   normalizeBeaconPath,
   webVitalsLogContext,
-} from "@/lib/observability/web-vitals";
+} from "@/lib/platform/observability/web-vitals";
 import {
   mutationDurationBeaconSchema,
   webVitalsBeaconSchema,
-} from "@/lib/observability/web-vitals-beacon";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
-import { utf8ByteLength } from "@/lib/text";
+} from "@/lib/platform/observability/web-vitals-beacon";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { utf8ByteLength } from "@/lib/platform/text";
 
 /**
  * Where the browser's Core Web Vitals land — DiveDay's own Speed Insights

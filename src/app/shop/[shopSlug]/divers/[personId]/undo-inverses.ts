@@ -16,7 +16,7 @@ import { restoreDiver } from "@/features/people/divers";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import type { UndoOfferOf } from "@/features/platform/undo";
 import { cardOwner, isPersonErased } from "@/features/platform/undo-subjects";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { backTo, requireDiverActionContext } from "./action-helpers";
 
 /** Where each outcome of a card's Undo lands, beside the card list. */

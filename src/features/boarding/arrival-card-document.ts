@@ -3,7 +3,7 @@
  * Text fields are escaped here; callers must escape user values in supplied HTML.
  */
 
-import { escapeHtml } from "@/lib/html";
+import { escapeHtml } from "@/lib/platform/html";
 
 export { escapeHtml };
 

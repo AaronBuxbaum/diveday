@@ -23,11 +23,11 @@ import {
   normalizeMmsi,
   normalizeWorkingChannel,
 } from "@/lib/emergency-reference";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { MAX_SHOP_HERO_BYTES, storeShopHeroImage } from "@/lib/platform/storage";
+import { uuidParam } from "@/lib/platform/uuid";
 import { parseServiceWindow } from "@/lib/service-window";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { MAX_SHOP_HERO_BYTES, storeShopHeroImage } from "@/lib/storage";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
-import { uuidParam } from "@/lib/uuid";
 import { registerBlock } from "../register-block";
 import { boatRowId } from "./certificate-error";
 

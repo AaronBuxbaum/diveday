@@ -7,7 +7,7 @@ vi.mock("@/features/accounts/session", () => ({
     session: { user: { shopId: "shop-1", roles: ["owner"] } },
   })),
 }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/notifications", () => ({ retryBookingConfirmation: vi.fn() }));
 vi.mock("@/db/notification-deliveries", () => ({ listNotificationDeliveryIssues: vi.fn() }));
 

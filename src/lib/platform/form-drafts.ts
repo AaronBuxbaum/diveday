@@ -1,5 +1,5 @@
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import { DAY_MS } from "./time/clock";
+import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * Nothing you typed is lost (ADR 20260906-before-you-ask, decision 3).

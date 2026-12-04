@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isUuid } from "./platform/uuid";
 import {
   buddyCreditEntryId,
   MAX_BUDDY_CREDIT_CENTS,
@@ -7,7 +8,6 @@ import {
   validBuddyCreditCents,
   validTripCreditAmount,
 } from "./trip-credit";
-import { isUuid } from "./uuid";
 
 describe("promotional trip credit arithmetic", () => {
   it("accepts only positive bounded integer cents", () => {

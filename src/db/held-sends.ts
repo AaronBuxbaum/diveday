@@ -6,7 +6,7 @@ import {
   heldSendRunAt,
   isHeldSendDue,
 } from "@/lib/held-sends";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import type { AppDb } from "./client";
 import type { ConditionsNoticeOutcome } from "./conditions-notices";

@@ -24,8 +24,8 @@ import {
   type StructuredCall,
   type StructuredResult,
 } from "@/lib/claude/structured";
-import { periodBounds } from "@/lib/cost-guardrails";
-import { log } from "@/lib/log";
+import { periodBounds } from "@/lib/platform/cost-guardrails";
+import { log } from "@/lib/platform/log";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
@@ -134,7 +134,7 @@ export async function shopClaudeSpendMicroUsd(
 /**
  * Every shop's recorded spend over `[start, end)`, in USD: the number the
  * platform's usage guardrail compares with its ceiling (`anthropic_spend` in
- * `src/lib/cost-guardrails.ts`).
+ * `src/lib/platform/cost-guardrails.ts`).
  */
 export async function claudeSpendUsdBetween(db: AppDb, start: Date, end: Date): Promise<number> {
   const [row] = await db

@@ -1,6 +1,6 @@
-import type { PaletteAct, PaletteAnswerView } from "@/lib/search-results";
+import type { PaletteAct, PaletteAnswerView } from "@/lib/platform/search-results";
 
-export type { PaletteAct, PaletteAnswerView } from "@/lib/search-results";
+export type { PaletteAct, PaletteAnswerView } from "@/lib/platform/search-results";
 
 import {
   pointingLabelCopy,
@@ -9,8 +9,8 @@ import {
 } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type BlockerFix, blockerFixFor } from "@/lib/blockers";
-import { resolveCopy } from "@/lib/copy";
 import { formatTypedDate, readTypedDate } from "@/lib/forgiving-fields";
+import { resolveCopy } from "@/lib/platform/copy";
 import type { ReadinessBlocker, ReadinessStatus } from "@/lib/readiness";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { formatShortDate, formatTime } from "@/lib/time/format";

@@ -7,9 +7,9 @@ import { canPersonMergeDiver, getDiverMergePage } from "@/features/people/diver-
 import { resolveDiverNotice } from "@/i18n/diver-notice-text";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { noticeForForm, shopPath } from "@/lib/staff-notices";
+import { noticeForForm, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { formatDateTimeTz } from "@/lib/time/format";
-import { uuidParam } from "@/lib/uuid";
 import { readSamePersonAction } from "./assist-action";
 import { MergePreview } from "./MergePreview";
 

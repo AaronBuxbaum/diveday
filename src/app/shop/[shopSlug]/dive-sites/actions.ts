@@ -3,7 +3,7 @@
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { importTemplateFromForm } from "./site-forms";
 import { requireSiteEditor } from "./site-gate";
 

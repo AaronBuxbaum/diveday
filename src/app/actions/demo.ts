@@ -33,10 +33,10 @@ import { DEMO_BYPASS_PASSWORD } from "@/lib/demo-bypass";
 import { demoLandingFrom, demoLandingPath } from "@/lib/demo-landings";
 import { DEMO_ROLE_IDS, type DemoRoleId } from "@/lib/demo-roles";
 import { eventSource } from "@/lib/funnel";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { publicSchedulePath } from "@/lib/public-routes";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
-import { runtimeMode } from "@/lib/runtime-mode";
 import { nowDate } from "@/lib/time/clock";
 // A plain module, deliberately not a second server action — see its own file
 // comment: exporting it from here would publish it as an unauthenticated

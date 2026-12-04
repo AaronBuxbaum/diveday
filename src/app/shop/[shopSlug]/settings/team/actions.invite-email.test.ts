@@ -35,9 +35,9 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn() };
 });
 vi.mock("@/db/notifications", async (importOriginal) => {
@@ -47,7 +47,7 @@ vi.mock("@/db/notifications", async (importOriginal) => {
 
 const { getDb } = await import("@/db/client");
 const { auth } = await import("@/lib/auth");
-const { checkRateLimit } = await import("@/lib/rate-limit");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 const { sendNotification } = await import("@/db/notifications");
 const { inviteStaffAction } = await import("./actions");
 

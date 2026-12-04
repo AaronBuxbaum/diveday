@@ -38,20 +38,20 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { staffTideWindowText } from "@/i18n/tide-labels";
-import { trackEvent } from "@/lib/analytics";
 import { parseDockDayRhythm } from "@/lib/diver-planning";
 import { formatWallTime } from "@/lib/forgiving-fields";
 import { MAX_DECISION_HOURS, MAX_MINIMUM_BOOKINGS, MIN_DECISION_HOURS } from "@/lib/minimum-seats";
 import { minorToMajor } from "@/lib/money";
+import { trackEvent } from "@/lib/platform/analytics";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { isValidWeekdaySet, MAX_INTERVAL_WEEKS } from "@/lib/recurrence";
-import { shopPath } from "@/lib/staff-notices";
 import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { formatTime } from "@/lib/time/format";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { laterHoursFromForm, MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trip-days";
 import { tripDetailsPatch } from "@/lib/trip-details";
 import { MAX_COURSE_DIVES } from "@/lib/trip-dive-limits";
-import { uuidParam } from "@/lib/uuid";
 import { builderCourseOptions } from "./_components/builder-course-options";
 import type { BuilderPattern, BuilderTideWindowInput } from "./_components/ScheduleBuilder";
 import { addRefusalLanding, landAfterAdd } from "./add-landing";
@@ -83,7 +83,7 @@ const removeDepartureForm = z.object({ tripId: z.uuid() });
 // refuses a slug that is not the session's shop, and the escaping stays as the
 // second layer: an unescaped slug traverses out of the `/shop/` namespace, and
 // one carrying a `?` swallows the `?builder=` code appended after it
-// (src/lib/staff-notices.ts).
+// (src/lib/platform/staff-notices.ts).
 const boardPath = (shopSlug: string) => shopPath(shopSlug, "schedule", "board");
 
 /**

@@ -22,7 +22,7 @@
  */
 
 import { and, eq, gte, ilike, inArray, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
-import { containsPattern } from "@/lib/like-pattern";
+import { containsPattern } from "@/lib/platform/like-pattern";
 import { fareCheckout } from "./checkout-purpose";
 import type { DbExecutor } from "./client";
 import type { ShopOrderFilter } from "./orders";

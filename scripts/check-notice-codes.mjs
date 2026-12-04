@@ -26,7 +26,7 @@ import { filesUnder } from "./files-under.mjs";
  * production until a human reports "it just doesn't do anything".
  *
  * Two shapes are checked, because after the migration to
- * `noticeUrl`/`noticeCode` (src/lib/staff-notices.ts) most codes no longer sit
+ * `noticeUrl`/`noticeCode` (src/lib/platform/staff-notices.ts) most codes no longer sit
  * next to the literal text `notice=`:
  *
  * 1. **`notice=<literal>`** anywhere in the guarded roots — the raw query
@@ -95,7 +95,7 @@ const allowed = new Set([
   // its whole job is proving that a `snake_case` domain reason comes out kebab
   // and that a code trying to smuggle a second `notice=` comes out inert. Given
   // only canonical codes it would assert nothing.
-  path.normalize("src/lib/staff-notices.test.ts"),
+  path.normalize("src/lib/platform/staff-notices.test.ts"),
 ]);
 
 async function walk(relativeDirectory) {
@@ -429,7 +429,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "Rename the code to kebab-case (`not_authorized` -> `not-authorized`) at BOTH ends: the emitter, and every destination page's `Record<code, …>` notice map that resolves it. Grep the code before and after — a map entry left behind renders no banner at all, which looks exactly like a dead link and fails nothing.",
     );
     console.error(
-      "Build the URL with `noticeUrl(path, code, extra?)` from src/lib/staff-notices.ts rather than a template string; it encodes the value and normalises the casing of a runtime `result.reason` for you.",
+      "Build the URL with `noticeUrl(path, code, extra?)` from src/lib/platform/staff-notices.ts rather than a template string; it encodes the value and normalises the casing of a runtime `result.reason` for you.",
     );
     process.exit(1);
   }

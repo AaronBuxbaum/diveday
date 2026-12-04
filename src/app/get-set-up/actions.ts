@@ -10,9 +10,9 @@ import { countSetupRequestsSince, recordSetupRequest } from "@/features/reports/
 import { sendSetupRequestReceipt } from "@/features/shop-setup/setup-request-receipts";
 import { requestLocale } from "@/i18n/request";
 import { eventSource, SET_UP_SENT_PATH } from "@/lib/funnel";
-import { log } from "@/lib/log";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { log } from "@/lib/platform/log";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 import {
   parseSetupRequest,
   SETUP_CURRENT_SYSTEMS,

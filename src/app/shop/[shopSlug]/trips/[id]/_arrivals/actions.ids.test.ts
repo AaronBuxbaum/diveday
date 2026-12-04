@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { noticeUrl } from "@/lib/staff-notices";
+import { noticeUrl } from "@/lib/platform/staff-notices";
 import { redirectedTo, staffSession } from "@/test/staff-session";
 import { counterQueuePath } from "./focus";
 

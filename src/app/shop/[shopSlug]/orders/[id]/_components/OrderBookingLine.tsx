@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { OrderBookingContext } from "@/features/money/order-booking";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 
 /**

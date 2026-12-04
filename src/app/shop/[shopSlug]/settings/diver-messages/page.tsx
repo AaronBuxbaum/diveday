@@ -12,7 +12,7 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { DIVER_LOCALES, isDiverLocale, toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { settingsPaneClass } from "../_components/settings-pane";
 
 /** Static metadata resolves before locale negotiation, so it stays English. */

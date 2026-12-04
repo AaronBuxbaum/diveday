@@ -16,13 +16,18 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { verifyAccountLinkPath } from "@/lib/account-tokens";
 import { getAuth } from "@/lib/auth";
 import { isDemoAccountEmail } from "@/lib/demo-identity";
-import { log } from "@/lib/log";
 import { publicAppUrl } from "@/lib/notifications";
 import { onboardSchema } from "@/lib/onboarding";
-import { alertRecipient } from "@/lib/platform-mail";
-import { checkRateLimit, RATE_LIMIT_MESSAGE, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { log } from "@/lib/platform/log";
+import { alertRecipient } from "@/lib/platform/platform-mail";
+import {
+  checkRateLimit,
+  RATE_LIMIT_MESSAGE,
+  RATE_LIMITS,
+  rateLimitKey,
+} from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 import {
   isSetupLinkTokenShape,
   SETUP_LINK_COOKIE,

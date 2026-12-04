@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireShopSurface } from "@/features/accounts/session";
 import { markShopSetupHidden } from "@/features/shop-setup/setup-facts";
 import { canManageShopSettings } from "@/lib/authz";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * **Hide the setup checklist** (desk-ops-01): the owner has seen enough of it. Settings people

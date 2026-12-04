@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shops";
 import { requireStaffSession } from "@/features/accounts/session";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * **`/shop`, the installed app's `start_url`** (src/app/manifest.ts; issue

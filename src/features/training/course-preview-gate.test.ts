@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { redactCapabilityUrl } from "@/lib/capability-urls";
+import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 import { nowMs } from "@/lib/time/clock";
 import {
   COURSE_PREVIEW_PARAM,

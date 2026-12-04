@@ -7,7 +7,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { staffShopRoot } from "@/lib/staff-destinations";
+import { staffShopRoot } from "@/lib/platform/staff-destinations";
 
 /**
  * The marketing header's markup, with the session already resolved to one

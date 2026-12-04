@@ -17,8 +17,8 @@ import {
 } from "@/features/money/shop-subscriptions";
 import type { PricingConfig } from "@/lib/billing/pricing-plans";
 import { billableFrom } from "@/lib/billing/standing";
-import { log } from "@/lib/log";
 import type { CheckoutProvider } from "@/lib/payments/checkout";
+import { log } from "@/lib/platform/log";
 import { addMonths, type MonthRef, monthKey } from "@/lib/time/calendar";
 import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 

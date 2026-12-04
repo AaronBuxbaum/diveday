@@ -12,10 +12,10 @@ import { customerAddressFromForm } from "@/features/money/payments";
 import { formValue, readForm, text, trimmedText } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import { addPanelHref } from "@/lib/add-panel";
 import { majorToMinor } from "@/lib/money";
 import type { InvoiceCustomerAddress } from "@/lib/payments/invoicing";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { addPanelHref } from "@/lib/platform/add-panel";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import {
   invoiceAttemptFromForm,
   invoiceRowIsBlank,
@@ -63,7 +63,7 @@ export async function createOrderAction(formData: FormData) {
   const db = await getDb();
   // `shopPath`, not a template: the slug rides in on the session but is still
   // an ordinary string being spliced into a redirect target, and every segment
-  // it builds is escaped (src/lib/staff-notices.ts).
+  // it builds is escaped (src/lib/platform/staff-notices.ts).
   const orders = shopPath(session.user.shopSlug, "orders");
   // The Orders index with its add panel open: where a refusal lands, beside the form.
   const newOrder = addPanelHref(orders);

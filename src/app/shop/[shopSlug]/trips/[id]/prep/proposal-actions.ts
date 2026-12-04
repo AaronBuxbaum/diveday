@@ -9,7 +9,7 @@ import { getTripWithBooked } from "@/db/trips";
 import { requireStaffSession } from "@/features/accounts/session";
 import { screenGearPicks } from "@/features/trips/trip-prep";
 import { tripReservationWindow } from "@/lib/gear";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * The most picks one confirm carries: a full liveaboard's divers times every

@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { MAX_IMAGE_MB } from "@/lib/storage";
+import { MAX_IMAGE_MB } from "@/lib/platform/storage";
 import { savePersonPhotoAction } from "../photo-actions";
 import { DiverPhotoControl } from "./DiverPhotoControl";
 

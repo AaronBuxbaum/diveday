@@ -9,7 +9,7 @@ import {
 } from "@/db/medical-alerts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 
 export type ShowSeatMedicalAlertResult =
   | { ok: true; text: string }

@@ -1,6 +1,6 @@
 import type { AfterStateProps } from "@/features/after-the-dive/recap-after-state";
 import type { DiverMessageKey } from "@/i18n/messages";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 
 /**
  * Notice keys, not sentences — the query string names an outcome and the page
@@ -38,7 +38,7 @@ const TIP_NOTICES: Record<string, { tone: "success" | "danger"; key: DiverMessag
  * What the after-dive page says about the form the diver just sent, read from its own redirect.
  *
  * `noticeFromParam`, never a bare `REVIEW_NOTICES[params.review]` — all three params are
- * attacker-supplied and a bare lookup walks the prototype (src/lib/staff-notices.ts).
+ * attacker-supplied and a bare lookup walks the prototype (src/lib/platform/staff-notices.ts).
  *
  * One review ask, not two: the "share it on Google too" door only lights up right after an
  * on-page submission went through, and while it is lit the form's own submit steps back to

@@ -16,7 +16,6 @@ import type { DiverLocale } from "@/i18n/settings";
 import { readinessLinkPath, readinessWaiverLinkPath } from "@/lib/booking-capabilities";
 import { readLearningMaterials } from "@/lib/courses";
 import { packsLogbook } from "@/lib/diver-planning";
-import { log } from "@/lib/log";
 import {
   type Notification,
   notificationProviderSignal,
@@ -25,6 +24,7 @@ import {
 } from "@/lib/notifications";
 import { confirmationExtras } from "@/lib/notifications/confirmation-extras";
 import type { ParticipantType } from "@/lib/participant-types";
+import { log } from "@/lib/platform/log";
 
 function emailUrl(path: string): string | undefined {
   const origin = publicAppUrl();

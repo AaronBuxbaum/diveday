@@ -638,7 +638,7 @@ carries an `sms` channel for the day it lands.
 Not built into the app, on purpose — `aaron@dive.day` is a hosted mailbox and `legal@dive.day`
 forwards to the lawyer. `support@dive.day` (general contact) and `onboarding@dive.day` (trial →
 paid upgrades) are the two addresses the app itself renders on public and staff surfaces
-(`src/lib/platform-mail.ts`) — both route to the same small team as `aaron@`, just without a named
+(`src/lib/platform/platform-mail.ts`) — both route to the same small team as `aaron@`, just without a named
 individual's address attached to a support promise (see the product-owner decision retiring
 founder-direct support in docs/product/human-decisions/README.md). Attachments, threading, search,
 replying, and mobile all come from the mail provider rather than from us.

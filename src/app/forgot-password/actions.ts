@@ -10,8 +10,8 @@ import { findActiveAccountByEmail } from "@/db/user-accounts";
 import { toDiverLocale } from "@/i18n/settings";
 import { resetPasswordLinkPath } from "@/lib/account-tokens";
 import { publicAppUrl } from "@/lib/notifications";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 
 const requestSchema = z.object({ email: z.string().trim().email().max(150) });
 

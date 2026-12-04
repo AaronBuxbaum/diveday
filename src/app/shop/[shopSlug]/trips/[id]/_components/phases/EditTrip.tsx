@@ -7,7 +7,7 @@ import type { AppDb } from "@/db/client";
 import { listDepartureBoardedByTrip } from "@/db/manifests";
 import type { TripGuests } from "@/features/trips/trip-guests";
 import { repeatsRowText } from "@/i18n/series-sentences";
-import { type FormNotice, noticeForForm, shopPath } from "@/lib/staff-notices";
+import { type FormNotice, noticeForForm, shopPath } from "@/lib/platform/staff-notices";
 import type { detailsReadRows } from "../details-rows";
 import { safetyRecordShown } from "../safety-record-shown";
 import { TripAboutLinks } from "../TripAboutLinks";

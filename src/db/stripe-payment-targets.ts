@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { log } from "@/lib/log";
 import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
+import { log } from "@/lib/platform/log";
 import { recordCheckoutPaymentIntent } from "./checkouts";
 import type { AppDb } from "./client";
 import { recordOrderPaymentIntent, stripeInvoiceOf } from "./orders";

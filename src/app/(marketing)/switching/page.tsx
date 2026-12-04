@@ -18,7 +18,7 @@ import { requestLocale } from "@/i18n/request";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
 import { sharedLinkCard } from "@/lib/marketing";
 import { MIGRATION_GUIDES } from "@/lib/migration-guides";
-import { SWITCH_EMAIL } from "@/lib/platform-mail";
+import { SWITCH_EMAIL } from "@/lib/platform/platform-mail";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { HubGuideRow } from "./_components/HubGuideRow";
 import {

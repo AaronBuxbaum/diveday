@@ -1,7 +1,7 @@
 import { and, asc, eq, exists, gt, isNull, lte, or, sql } from "drizzle-orm";
-import { log } from "@/lib/log";
 import { verifyOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
 import { offlineEventInstant, offlineEventOutOfBounds } from "@/lib/offline-events";
+import { log } from "@/lib/platform/log";
 import {
   PRE_DEPARTURE_CHECK_RETRACTION_SUPERSEDED,
   type PreDepartureCheckStatus,

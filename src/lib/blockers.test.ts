@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { blockerLabelCopy } from "@/i18n/today-labels";
 import { blockerFixFor } from "./blockers";
-import { resolveCopy } from "./copy";
+import { resolveCopy } from "./platform/copy";
 import type { ReadinessBlocker } from "./readiness";
 
 const t = staffTranslator("en-US");

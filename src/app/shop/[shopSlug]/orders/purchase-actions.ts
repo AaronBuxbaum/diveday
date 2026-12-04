@@ -11,8 +11,8 @@ import { createLocalOrder } from "@/features/money/local-orders";
 import { recordPurchase, recordPurchaseRefund } from "@/features/money/recorded-purchases";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { purchaseAmount } from "@/lib/purchase-lines";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
 import { orderRowsFromForm } from "./_lib/order-form";
 
 export type PurchaseActionState = { error: "invalid" | "not_authorized" | null };

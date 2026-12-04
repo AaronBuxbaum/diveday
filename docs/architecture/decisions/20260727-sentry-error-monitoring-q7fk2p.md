@@ -27,7 +27,7 @@ Two different problems, two different fits:
 kind (`src/lib/notifications/index.ts`, email in `src/lib/notifications/email.ts`) fires once, from
 the same post-commit `after()` block in `onboardAction` that already sends the owner's welcome
 mail — independent of `APP_HOST` being configured, since it carries no link. It routes to
-`alerts@dive.day` (`ALERT_EMAIL`, `src/lib/platform-mail.ts`), a new hosted mailbox alongside
+`alerts@dive.day` (`ALERT_EMAIL`, `src/lib/platform/platform-mail.ts`), a new hosted mailbox alongside
 `aaron@` and `legal@` (same pattern as
 [20260726-hosted-mailboxes-for-platform-mail](20260726-hosted-mailboxes-for-platform-mail.md)).
 Zero new dependency, zero new cost.

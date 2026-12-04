@@ -51,7 +51,7 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
 - **Date interests** (`interests` with `scope = 'date'`, `src/db/interests.ts`, `src/db/interest-dates.ts`): `course_id`
   is nullable and `interests_scope_columns` refuses a row naming neither a course nor an interest (ADR
   20261017-one-interest-with-a-scope).
-- **Integrations**: rows in `src/features/shop-setup/integrations/store.ts` (credentials sealed by `src/lib/secret-box.ts`)
+- **Integrations**: rows in `src/features/shop-setup/integrations/store.ts` (credentials sealed by `src/lib/platform/secret-box.ts`)
   and `src/db/integration-events.ts` (the at-least-once outbox); OAuth state in
   `integration_oauth_states`, consumed once and bound to the shop **and** the person who started it.
 

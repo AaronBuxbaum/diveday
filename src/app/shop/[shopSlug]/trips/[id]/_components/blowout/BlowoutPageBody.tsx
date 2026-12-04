@@ -10,7 +10,7 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz, formatShortDate, formatTimeRangeTz } from "@/lib/time/format";

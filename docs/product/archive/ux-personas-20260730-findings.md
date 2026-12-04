@@ -1433,7 +1433,7 @@ direction.
 152. **[S] Shared flash-notice helper.** ~11 files re-implement the `?notice=` →
     `{tone, copy}` map with tone drift for the same outcomes. One `noticeFromParam` helper
     + shared banner component.
-    **Done — UXP session, 2026-07-31.** `src/lib/staff-notices.ts` + `StaffNoticeBanner`;
+    **Done — UXP session, 2026-07-31.** `src/lib/platform/staff-notices.ts` + `StaffNoticeBanner`;
     migrated the files that fit the common shape.
 153. **[L] Split the schedule route.** `/schedule` becomes the public, canonical,
     embeddable page (calendar, list, reviews, last-minute form); the staff builder + KPI

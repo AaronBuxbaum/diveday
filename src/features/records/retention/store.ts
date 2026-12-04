@@ -46,7 +46,7 @@ import {
 } from "@/db/schema/index";
 import { DESK_ONLY_CODES } from "@/lib/activity";
 import { purposesNaming } from "@/lib/capabilities";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import {
   ACCOUNT_TOKEN_RETENTION_DAYS,

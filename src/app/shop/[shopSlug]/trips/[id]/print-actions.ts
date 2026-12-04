@@ -3,8 +3,8 @@
 import { getDb } from "@/db/client";
 import { getTripWithBooked } from "@/db/trips";
 import { requireShopSurface } from "@/features/accounts/session";
-import { trackEvent } from "@/lib/analytics";
-import { uuidParam } from "@/lib/uuid";
+import { trackEvent } from "@/lib/platform/analytics";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * Record the Trip surface's complete trip-packet action. The printable route

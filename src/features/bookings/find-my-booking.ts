@@ -13,9 +13,9 @@ import {
 } from "@/features/bookings/your-days";
 import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/booking-capabilities";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
-import { log } from "@/lib/log";
 import { notificationProviderSignal, recipientLocale } from "@/lib/notifications";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
+import { log } from "@/lib/platform/log";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { nowDate } from "@/lib/time/clock";
 
 /**

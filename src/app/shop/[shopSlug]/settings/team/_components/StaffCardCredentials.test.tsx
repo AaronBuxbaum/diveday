@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { Role } from "@/lib/authz";
-import type { FormNotice } from "@/lib/staff-notices";
+import type { FormNotice } from "@/lib/platform/staff-notices";
 import type { CardCredential } from "../credential-rows";
 import { TEAM_FORMS } from "../notices";
 import { StaffCardCredentials } from "./StaffCardCredentials";

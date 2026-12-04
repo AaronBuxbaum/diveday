@@ -1,5 +1,4 @@
 import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/marine-life-catalog";
-import { unguardFormula } from "@/lib/csv-formula";
 import { MAX_ENTERED_DEPTH_METERS } from "@/lib/depth-units";
 import { DIVE_SITE_DIFFICULTIES, type DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
 import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "@/lib/dive-site-landmarks";
@@ -14,8 +13,9 @@ import {
   widestRow,
 } from "@/lib/import";
 import { normalizeImportKey } from "@/lib/import-key";
+import { unguardFormula } from "@/lib/platform/csv-formula";
+import { isManagedStorageUrl } from "@/lib/platform/storage/blob-host";
 import { parseServiceWindow, type ServiceWindow } from "@/lib/service-window";
-import { isManagedStorageUrl } from "@/lib/storage/blob-host";
 import { TIDE_PREFERENCES, type TidePreference } from "@/lib/tides";
 import { MAX_SITE_IMAGES } from "./rules";
 

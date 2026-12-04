@@ -1,7 +1,7 @@
 import { isBuddyReferralIdShape } from "@/features/bookings/buddy-links";
 import { authSecret } from "@/lib/auth-secret";
-import { deriveLabelKey, signPayload, tagMatches } from "@/lib/signed-token";
-import { isUuid } from "@/lib/uuid";
+import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
+import { isUuid } from "@/lib/platform/uuid";
 
 /**
  * **The signing half of the buddy seat** (ADR 20260908-one-hand, decision 6,

@@ -19,7 +19,7 @@ import {
 } from "@/features/gear/rental-note";
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * The diver record's assists: a card photo into the add-a-card form

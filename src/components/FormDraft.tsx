@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_BOX } from "@/components/ui/card";
 import { fill } from "@/i18n/fill";
-import { type DraftFields, draftableFields, type FormDraftKind } from "@/lib/form-drafts";
+import { type DraftFields, draftableFields, type FormDraftKind } from "@/lib/platform/form-drafts";
 import { applyFormFields } from "./apply-form-fields";
 import {
   forgetFormDraft,

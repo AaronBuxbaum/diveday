@@ -13,8 +13,8 @@ import {
 import { seatHeld } from "@/db/trips";
 import { isStaff } from "@/lib/authz";
 import { isRecoveryOutcome, type RecoveryOutcome } from "@/lib/disruption-recovery";
+import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 
 type Input = {
   shopId: string;

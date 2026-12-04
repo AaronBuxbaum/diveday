@@ -2,7 +2,7 @@ import { customerGearDueText, customerGearPieceText } from "@/i18n/customer-gear
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import type { GearServiceKind } from "@/lib/gear";
-import { escapeHtml } from "@/lib/html";
+import { escapeHtml } from "@/lib/platform/html";
 import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { shortenForText } from "@/lib/work-order-follow-up";

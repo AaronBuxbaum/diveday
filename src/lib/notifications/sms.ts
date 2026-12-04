@@ -1,6 +1,6 @@
 import { PublishCommand, SNSClient } from "@aws-sdk/client-sns";
 import { z } from "zod";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { awsProviderErrorInfo } from "./aws-error-info";
 import type { CourtesyDelivery } from "./courtesy";
 

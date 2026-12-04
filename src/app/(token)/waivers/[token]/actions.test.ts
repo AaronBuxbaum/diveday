@@ -20,15 +20,15 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 vi.mock("@/db/waiver-issue", () => ({ emailFreshWaiverLink: vi.fn() }));
 vi.mock("@/db/waivers", () => ({ staleWaiverRecordForToken: vi.fn() }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
 const { emailFreshWaiverLink } = await import("@/db/waiver-issue");
 const { staleWaiverRecordForToken } = await import("@/db/waivers");
-const { checkRateLimit, RATE_LIMITS } = await import("@/lib/rate-limit");
+const { checkRateLimit, RATE_LIMITS } = await import("@/lib/platform/rate-limit");
 const { emailFreshWaiverLinkAction } = await import("./actions");
 
 const TOKEN = "stale-token";

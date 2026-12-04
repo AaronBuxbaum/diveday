@@ -1,5 +1,4 @@
 "use client";
-import { log } from "./log";
 import {
   OfflineStorageBlocked,
   offlineBlobStore,
@@ -37,6 +36,7 @@ import {
   withMedicalAlertWords,
 } from "./offline-manifests";
 import { askToKeepOfflineCopiesOnce } from "./offline-storage-persistence";
+import { log } from "./platform/log";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "./roll-call-protocol";
 import { nowDate } from "./time/clock";
 

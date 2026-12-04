@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { type DiverLocale, isDiverLocale } from "@/i18n/settings";
-import { log } from "@/lib/log";
 import { personNamesMatch } from "@/lib/person-name";
+import { log } from "@/lib/platform/log";
 import type { DbExecutor } from "./client";
 import { storedPhone } from "./person-phone";
 import { isUniqueConstraintViolation } from "./query-helpers";

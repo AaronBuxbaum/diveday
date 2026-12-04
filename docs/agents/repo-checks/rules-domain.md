@@ -21,7 +21,7 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
   recorded act, never a gate (ADR 20260804-day-closeout).
 - **Notifications**: `src/lib/notifications/` (SES email, SNS SMS, Meta Cloud API WhatsApp);
   `courtesy.ts` picks WhatsApp-or-SMS; delivery/retry state in `src/db/notifications/`. A shop's
-  own WhatsApp sender: `whatsapp-signup.ts`, tokens sealed by `src/lib/secret-box.ts`.
+  own WhatsApp sender: `whatsapp-signup.ts`, tokens sealed by `src/lib/platform/secret-box.ts`.
 - **Offline manifests**: `src/lib/offline-manifests.ts` + `offline-manifest-store.ts` (encrypted
   IndexedDB); worker `src/worker/manifest-sw.ts`. Two API routes, deliberately not one:
   `api/offline-manifests/upcoming` answers with the whole 48-hour board, `identity` answers
@@ -46,10 +46,10 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
 - **Auth**: `src/lib/auth.ts` (better-auth + credentials plugin) / `auth-secret.ts` / `authz.ts` +
   `session.ts`; edge layer in `src/proxy.ts`. `/shop/**` is staff-only end to end — there is no
   public-route allowlist any more. The proxy is convenience, not the security boundary.
-- **Staff destinations**: one registry, `src/lib/staff-destinations.ts` — path, permission gate,
+- **Staff destinations**: one registry, `src/lib/platform/staff-destinations.ts` — path, permission gate,
   badge source, and the nav **section** each destination lights (ADR 20261001-logbook). The nav is
   the sections, by name, always on screen; the search is a shortcut, never the only door.
-- **Staff notices**: `src/lib/staff-notices.ts` — `noticeUrl(path, code, extra?)` writes,
+- **Staff notices**: `src/lib/platform/staff-notices.ts` — `noticeUrl(path, code, extra?)` writes,
   `noticeFromParam` reads, `shopPath(slug, ...segments)` builds. `noticeUrl` percent-encodes every
   value, merges `&bid=`/`&count=`/`&form=`, keeps an existing query and `#fragment`, and normalises
   the code to kebab; `shopPath` escapes each segment, which is what stops a client-supplied slug

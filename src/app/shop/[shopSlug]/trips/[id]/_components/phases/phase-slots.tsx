@@ -5,7 +5,7 @@ import { compassText } from "@/i18n/compass-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { DepthUnit } from "@/lib/depth-units";
 import type { AutomatedMarineForecast } from "@/lib/marine-forecast";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { type TemperatureUnit, temperatureUnitFor } from "@/lib/temperature-units";
 import { formatMoneyScanned } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";

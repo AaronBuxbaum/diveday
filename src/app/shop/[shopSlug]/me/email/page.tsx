@@ -8,7 +8,7 @@ import { getStaffEmailPage } from "@/features/messages/staff-email-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { deskTimeOn } from "@/lib/desk-hours";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { formatTime, formatTimeZoneName } from "@/lib/time/format";
 import { PhoneAlerts } from "../../_components/PhoneAlerts";

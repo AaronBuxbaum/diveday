@@ -1,5 +1,5 @@
 import { isDemoAccountEmail } from "@/lib/demo-identity";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 /**
  * The demo sign-in bypass, and *only* the demo sign-in bypass.

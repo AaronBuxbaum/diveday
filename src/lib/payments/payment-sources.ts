@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { stripeAnsweredStatus, stripeRequest } from "./stripe-client";
 import { type StripeKeySource, StripeKeyUnavailableError, secretKeyForCall } from "./stripe-keys";
 import { logStripeRequestThrew } from "./stripe-request-log";

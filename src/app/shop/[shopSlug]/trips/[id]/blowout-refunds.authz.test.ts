@@ -6,8 +6,8 @@ import { setBookingPayment } from "@/db/payments";
 import { trips } from "@/db/schema";
 import { createTrip, createTripSeries, getTripWithBooked } from "@/db/trips";
 import { editSeriesCadence } from "@/db/trips-series";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { weekdaySetFrom } from "@/lib/recurrence";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";
@@ -43,7 +43,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/refunds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/refunds")>();
   return {

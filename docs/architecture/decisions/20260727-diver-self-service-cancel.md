@@ -67,7 +67,7 @@ trip fills, or was never actually available, between page load and submit.
   `rescheduleMyBookingAction` issues a new `"readiness"` capability for the destination booking and
   redirects the diver straight to it.
 - **Rate-limited harder than the rest of the readiness page.** `RATE_LIMITS.bookingSelfCancel` (5/hr,
-  `src/lib/rate-limit.ts`) gates both actions, tighter than the general `capabilityAction` bucket
+  `src/lib/platform/rate-limit.ts`) gates both actions, tighter than the general `capabilityAction` bucket
   (60/hr) every other `/ready` action uses — cancel and reschedule are irreversible and, when paid,
   move money, so they get their own tighter ceiling on top of the token-verification rate limit
   `contextFor()` already applies.

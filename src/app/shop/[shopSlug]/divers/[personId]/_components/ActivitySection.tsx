@@ -3,7 +3,7 @@ import { Pager, staffPagerWords } from "@/components/Pager";
 import type { OffsetPage } from "@/db/paging";
 import { activityLine } from "@/i18n/activity-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 
 /**

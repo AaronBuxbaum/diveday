@@ -10,7 +10,7 @@
  * belongs in a message the staffer did not write.
  */
 export type TellUsMailtoInput = {
-  /** Where the message goes: `SUPPORT_EMAIL` (src/lib/platform-mail.ts). */
+  /** Where the message goes: `SUPPORT_EMAIL` (src/lib/platform/platform-mail.ts). */
   to: string;
   subject: string;
   /** The body's opening line, already holding the path. */

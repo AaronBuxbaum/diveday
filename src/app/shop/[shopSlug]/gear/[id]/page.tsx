@@ -23,11 +23,11 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { gearServiceState, reservationPhase } from "@/lib/gear";
-import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { uuidParam } from "@/lib/uuid";
 import {
   checkOutGearReservationAction,
   releaseGearReservationAction,

@@ -1,7 +1,6 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, notificationDeliveries, waiverRecords } from "@/db/schema";
-import { log } from "@/lib/log";
 import type {
   CourtesyDelivery,
   Notification,
@@ -9,6 +8,7 @@ import type {
   NotificationProvider,
 } from "@/lib/notifications";
 import { isOnceOnlyDeliveryKind, ONCE_ONLY_LIVE_PREDICATE } from "@/lib/once-only-delivery-kinds";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import type { NotificationRetryPolicy } from "./queue";
 import { sendNotification } from "./send";

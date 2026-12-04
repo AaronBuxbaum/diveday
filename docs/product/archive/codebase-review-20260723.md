@@ -273,7 +273,7 @@ not an estimate.
 - **Why PR review should have caught it:** storage trusts caller-supplied MIME type rather than file
   bytes. Deleting a recap photo removes the database row but not the public Blob object. Uploaded
   photos can also retain EXIF location/device metadata.
-- **Owned paths:** `src/lib/storage/**`, recap/course/card deletion paths, media tests and retention
+- **Owned paths:** `src/lib/platform/storage/**`, recap/course/card deletion paths, media tests and retention
   documentation.
 - **Acceptance criteria:**
   - decode or magic-byte validate supported formats, constrain dimensions, strip metadata, and

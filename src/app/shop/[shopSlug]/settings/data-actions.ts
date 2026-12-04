@@ -11,7 +11,7 @@ import {
   dischargeProcessorErasure,
   retryProcessorErasure,
 } from "@/features/records/processor-erasure";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /* -------------------------------------------------------------------------- *
  * Data-compliance queues (the "Data" group)

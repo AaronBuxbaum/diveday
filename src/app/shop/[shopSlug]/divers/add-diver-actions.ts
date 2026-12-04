@@ -11,14 +11,14 @@ import { createDiver, findSimilarDivers } from "@/features/people/divers";
 import { discardFormDraft } from "@/features/platform/form-drafts";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { ADD_ONE, addPanelHref } from "@/lib/add-panel";
 import {
   blankableDiverEmailSchema,
   blankableDiverNameSchema,
   diverPhoneSchema,
 } from "@/lib/person-fields";
+import { ADD_ONE, addPanelHref } from "@/lib/platform/add-panel";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { readParty } from "@/lib/seat-party-form";
-import { shopPath } from "@/lib/staff-notices";
 
 const newDiverContextForm = z.object({
   surface: z.string().optional(),

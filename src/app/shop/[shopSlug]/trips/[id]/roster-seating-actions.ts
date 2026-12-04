@@ -41,16 +41,16 @@ import {
   text,
 } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { trackEvent } from "@/lib/analytics";
 import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
 import { PARTICIPANT_TYPES } from "@/lib/participant-types";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { trackEvent } from "@/lib/platform/analytics";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 import { signTripAdmissionGate, tripGateBinding } from "@/lib/trip-admission-gate";
 import { whoWantsInHref } from "@/lib/trip-clock";
-import { uuidParam } from "@/lib/uuid";
 import { refundNotice } from "./refund-notice";
 import { removeSeat, requireRosterBooking, tripPath } from "./roster-booking";
 

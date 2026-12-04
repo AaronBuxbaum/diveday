@@ -8,7 +8,7 @@ import { trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shops";
 import { createTrip } from "@/db/trips";
 import { liveTrip } from "@/db/trips-live";
-import { queryTimingLogger, withQueryStats } from "@/lib/observability/query-timing";
+import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/query-timing";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { phaseCountingDb, report } from "@/test/render-phases";
@@ -45,10 +45,10 @@ vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => ({ get: () => undefined })),
   headers: vi.fn(async () => new Headers()),
 }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/platform/rate-limit")>()),
   checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
 }));
 

@@ -3,7 +3,7 @@
 // rendering surface resolves from the staff bundle.
 import type { ReactNode } from "react";
 import { DiveDayGlyph, trimmedViewBox } from "@/components/DiveDayIcon";
-import type { StaffDestinationId } from "@/lib/staff-destinations";
+import type { StaffDestinationId } from "@/lib/platform/staff-destinations";
 
 /**
  * One stroke icon per staff destination, for the surfaces that show the

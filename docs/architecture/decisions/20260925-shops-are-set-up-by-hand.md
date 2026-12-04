@@ -26,9 +26,9 @@ everyone else.
   of the two keys written in this repository means no shop can be created by anyone. Outside production a fixed key keeps `pnpm dev`
   zero-setup; the e2e fleet pins its own (`E2E_ONBOARD_SETUP_KEY`, `e2e/servers.ts`).
 - **Without the key, `/onboard` says where to write.** One sentence and a mail to
-  `onboarding@dive.day` (`ONBOARDING_EMAIL`, `src/lib/platform-mail.ts`). The page is `noindex` and
+  `onboarding@dive.day` (`ONBOARDING_EMAIL`, `src/lib/platform/platform-mail.ts`). The page is `noindex` and
   out of the sitemap. `?setup=` is a capability query parameter, redacted from telemetry
-  (`src/lib/capability-urls.ts`).
+  (`src/lib/platform/capability-urls.ts`).
 - **Every public "Start a trial" becomes "Get set up"**: the second door beside the demo in
   `FunnelCtas`, and sign-in's "Need a shop?" line, are a `mailto:` to the same inbox with the
   subject written. The switching guides' signed-out import door is removed, since the concierge band

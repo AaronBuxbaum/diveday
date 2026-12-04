@@ -46,12 +46,12 @@ import { requestLocale } from "@/i18n/request";
 import { sendLimitWords } from "@/i18n/shared-sentences";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { daySpineSummaryText } from "@/i18n/today-labels";
-import { trackEvent } from "@/lib/analytics";
-import { FORM_DRAFT_RESUME_SUFFIX } from "@/lib/form-drafts";
 import { publicAppUrl } from "@/lib/notifications";
-import { reportRenderQueries } from "@/lib/observability/query-timing";
+import { trackEvent } from "@/lib/platform/analytics";
+import { FORM_DRAFT_RESUME_SUFFIX } from "@/lib/platform/form-drafts";
+import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
+import { type NoticeCodeOf, noticeFromParam } from "@/lib/platform/staff-notices";
 import { publicSchedulePath } from "@/lib/public-routes";
-import { type NoticeCodeOf, noticeFromParam } from "@/lib/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { formatMonthDay, formatTime, formatWeekday } from "@/lib/time/format";
 import { utcToWallTime } from "@/lib/time/zoned";
@@ -221,7 +221,7 @@ async function TodayBody({
   const t = staffTranslator(locale);
   // `Object.hasOwn`, not `AUTH_NOTICES[notice]`: `notice` is an attacker-supplied
   // query param, and a bare lookup resolves `?notice=constructor` off the
-  // prototype (src/lib/staff-notices.ts).
+  // prototype (src/lib/platform/staff-notices.ts).
   const authNoticeKey = noticeFromParam(notice, AUTH_NOTICES);
 
   const now = nowDate();

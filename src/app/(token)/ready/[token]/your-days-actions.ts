@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { openYourDay } from "@/features/bookings/your-days";
-import { isUuid } from "@/lib/uuid";
+import { isUuid } from "@/lib/platform/uuid";
 import { contextFor } from "./action-helpers";
 
 /** What one row answers when it cannot open: the row it was, and a code the row words. */

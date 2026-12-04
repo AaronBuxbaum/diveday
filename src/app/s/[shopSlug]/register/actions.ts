@@ -13,10 +13,10 @@ import { selfRegistrationReleaseDelivery } from "@/features/people/self-registra
 import { blankAsAbsent, parseForm } from "@/features/platform/form-parse";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { log } from "@/lib/log";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
+import { log } from "@/lib/platform/log";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
-import { clientIp } from "@/lib/request-ip";
 import {
   hasContactPath,
   SELF_DECLARED_AGENCIES,
@@ -85,7 +85,7 @@ export async function registerAtShopAction(
   // address drain a counter's 120/hr allowance and leave a real walk-in
   // throttled — the exact denial the shop bucket exists to prevent
   // (`security-reviewer`, #1236). Every other paired bucket in
-  // `src/lib/rate-limit.ts` goes this way round for the same reason.
+  // `src/lib/platform/rate-limit.ts` goes this way round for the same reason.
   if (
     !(await checkRateLimit(rateLimitKey("self-register-ip", ip), RATE_LIMITS.selfRegisterByIp))
       .allowed

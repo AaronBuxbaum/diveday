@@ -22,11 +22,11 @@ import { isStepUpPurpose, safeStepUpReturnPath } from "@/features/accounts/secur
 import { requireShopSurface } from "@/features/accounts/session";
 import { parseForm, readForm, single, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
-import { runtimeMode } from "@/lib/runtime-mode";
-import { sealSecret, secretKeyFromEnvironment } from "@/lib/secret-box";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { sealSecret, secretKeyFromEnvironment } from "@/lib/platform/secret-box";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 const RECOVERY_CODES_COOKIE = "diveday_totp_recovery_codes";
 

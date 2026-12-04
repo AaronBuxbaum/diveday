@@ -7,7 +7,7 @@ import type { DbExecutor } from "./client";
  *
  * Nothing bounded a lock wait before 2026-10-13 except the WhatsApp number claim
  * (`whatsapp-accounts.ts`), and the pool sets no default
- * (`src/lib/db-pool-config.ts`). So a staff tap queued behind a held seat waited
+ * (`src/lib/platform/db-pool-config.ts`). So a staff tap queued behind a held seat waited
  * until its own function was killed, and the holder could be a transaction
  * waiting on Stripe (`createTipCheckout`). Failing in five seconds turns that
  * into an error the staffer sees and can retry (fourth review, row 17).

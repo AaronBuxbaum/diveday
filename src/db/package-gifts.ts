@@ -1,6 +1,6 @@
 import { aliasedTable, and, asc, eq, isNull, lte } from "drizzle-orm";
-import { log } from "@/lib/log";
 import { type NotificationProvider, publicAppUrl, recipientLocale } from "@/lib/notifications";
+import { log } from "@/lib/platform/log";
 import { publicSchedulePath } from "@/lib/public-routes";
 import { isWithinSendWindow } from "@/lib/send-window";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";

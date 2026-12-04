@@ -30,13 +30,13 @@ vi.mock("next/headers", () => nextHeadersStub({ headers: { "x-forwarded-for": CA
 // Partially mocked so a test can empty the bucket: the real token bucket would
 // need sixty calls to say no, and what is worth pinning is the refusal, not
 // the arithmetic (`rate-limit.test.ts` owns that).
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
-const { checkRateLimit, RATE_LIMITS, rateLimitKey } = await import("@/lib/rate-limit");
+const { checkRateLimit, RATE_LIMITS, rateLimitKey } = await import("@/lib/platform/rate-limit");
 const { GET } = await import("./route");
 
 /**

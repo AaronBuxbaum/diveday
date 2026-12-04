@@ -19,9 +19,9 @@ import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { translationBoxId } from "@/lib/assists/shop-translate";
 import { toShopCurrency } from "@/lib/money";
+import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { publicCoursePath } from "@/lib/public-routes";
-import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
 import { loadTranslationBox } from "../../../_components/ShopTextTranslation";
 import { draftCourseSummaryAction } from "../../../content-assist-actions";
 import { SpanishBox } from "../../../dive-sites/_components/SiteAssists";
@@ -126,7 +126,7 @@ export default async function EditCoursePage({
   // `Object.hasOwn`, not `messages[notice]` / `errors[error]`: both params are
   // attacker-supplied, and a bare lookup walks the prototype —
   // `?notice=constructor` resolved to a *function*, which React then tried to
-  // render as a child (src/lib/staff-notices.ts).
+  // render as a child (src/lib/platform/staff-notices.ts).
   const noticeText = noticeFromParam(notice, messages);
   const errorText = noticeFromParam(error, errors);
 

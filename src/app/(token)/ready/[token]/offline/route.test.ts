@@ -11,12 +11,12 @@ vi.mock("@/features/boarding/ready", () => ({
   getReadyPageData: (...args: unknown[]) => getReadyPageData(...args),
 }));
 const checkRateLimit = vi.fn();
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/platform/rate-limit", () => ({
   checkRateLimit: (...args: unknown[]) => checkRateLimit(...args),
   rateLimitKey: (...parts: string[]) => parts.join(":"),
   RATE_LIMITS: { capabilityAction: { limit: 60, windowSeconds: 3600 } },
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: async () => "203.0.113.9" }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "203.0.113.9" }));
 vi.mock("@/db/shops", () => ({
   getShopBySlug: async () => ({ packingList: ["Reef-safe sunscreen"], briefingMinutes: 15 }),
 }));

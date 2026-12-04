@@ -4,7 +4,7 @@ import {
 } from "@/app/api/offline-manifests/staff-context";
 import { listTripIdsInOfflineManifestWindow } from "@/db/trips";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
-import { withE2EApiTiming } from "@/lib/observability/query-timing";
+import { withE2EApiTiming } from "@/lib/platform/observability/query-timing";
 import { speaksRollCallProtocol } from "@/lib/roll-call-protocol";
 import { nowDate } from "@/lib/time/clock";
 

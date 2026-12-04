@@ -7,7 +7,7 @@ import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { makeDockBoardLink, turnOffDockBoard } from "@/features/boarding/dock-board";
 import { publicAppUrl } from "@/lib/notifications";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import type { BoardLinkState } from "./board-panel-types";
 

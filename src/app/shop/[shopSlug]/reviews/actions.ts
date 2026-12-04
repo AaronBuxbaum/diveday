@@ -18,11 +18,11 @@ import {
 } from "@/features/after-the-dive/reviews";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { isUuid } from "@/lib/platform/uuid";
 import { publicReviewsPath, publicSchedulePath } from "@/lib/public-routes";
 import { CREW_THANKS_RULINGS } from "@/lib/reviews";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
 import { nowDate } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 
 /* -------------------------------------------------------------------------- *
  * The moderation queue's mutations, answered **in place**.
@@ -114,7 +114,7 @@ export async function reviewRowAction(
   const session = await requireStaffSession();
   // `shopPath`, not a template: the slug rides in on the session but is still
   // an ordinary string being spliced into a path, and every segment it builds
-  // is escaped (src/lib/staff-notices.ts).
+  // is escaped (src/lib/platform/staff-notices.ts).
   const reviews = shopPath(session.user.shopSlug, "reviews");
   const parsed = parseForm(reviewRowForm, formData);
   if (!parsed.ok) return { ok: false, reviewId: "", reason: "error" };
@@ -273,7 +273,7 @@ export async function markPulseAddressedAction(formData: FormData) {
     session.user.personId,
   );
   // `noticeUrl`, never a hand-built string: it escapes the value and normalises
-  // the code to kebab (src/lib/staff-notices.ts).
+  // the code to kebab (src/lib/platform/staff-notices.ts).
   if (!marked) redirect(noticeUrl(reviews, "error"));
   revalidateAndRedirect(reviews, noticeUrl(reviews, "pulse-addressed"));
 }

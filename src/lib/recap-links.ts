@@ -1,7 +1,7 @@
+import { isUuid } from "@/lib/platform/uuid";
 import { DAY_MS } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 import { authSecret } from "./auth-secret";
-import { deriveLabelKey, signPayload, tagMatches } from "./signed-token";
+import { deriveLabelKey, signPayload, tagMatches } from "./platform/signed-token";
 import { nowMs } from "./time/clock";
 
 /**

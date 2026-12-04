@@ -49,7 +49,7 @@ const MANUAL_PATH = join(process.cwd(), ".env.manual");
 
 const parse = parseDotenv;
 
-/** `KEY_BYTES` in src/lib/secret-box.ts: what `openssl rand -base64 32` decodes to. */
+/** `KEY_BYTES` in src/lib/platform/secret-box.ts: what `openssl rand -base64 32` decodes to. */
 const SEALING_KEY_BYTES = 32;
 
 const failures = [];
@@ -85,7 +85,7 @@ if (process.env.VERCEL_ENV === "production") {
     );
   }
   // Set is not enough for the sealing keys: the app reads a value that does not decode to 32 bytes
-  // as no usable key (`parseKey` in src/lib/secret-box.ts), so a mistyped or truncated paste locks
+  // as no usable key (`parseKey` in src/lib/platform/secret-box.ts), so a mistyped or truncated paste locks
   // out every two-factor staffer exactly as a missing one does. Decoded the same lenient way.
   // A well-formed but wrong key needs the stored data to see: `scripts/check-sealing-keys.ts`
   // trial-opens it after `db:migrate` (issue #2999).

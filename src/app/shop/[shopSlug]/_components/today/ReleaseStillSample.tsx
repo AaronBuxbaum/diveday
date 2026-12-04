@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import { liveReleaseIsSample } from "@/features/shop-setup/first-run";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { canManageWaiverTemplates, type Role } from "@/lib/authz";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * **"Read your release", standing on Today until the shop does** (fourth UX

@@ -44,7 +44,7 @@ merchant-of-record model bookings use.
   takes only a `bookingId` and looks up `shopId` from that booking's own row — the same "never trust a
   client-supplied tenant id" rule the booking-capability system already follows, since the recap
   flow's only credential is a signed token that resolves to a `bookingId` (`verifyRecapToken`).
-- **Rate-limited per booking, like the recap photo upload.** `tipStart` (`src/lib/rate-limit.ts`) caps
+- **Rate-limited per booking, like the recap photo upload.** `tipStart` (`src/lib/platform/rate-limit.ts`) caps
   attempts per booking — a public, token-auth endpoint that creates real Stripe Checkout sessions needs
   its own abuse control, independent of the shop's own rate limits.
 - **A `no_show` booking gets no recap at all, tip included (Codex finding — supersedes this ADR's

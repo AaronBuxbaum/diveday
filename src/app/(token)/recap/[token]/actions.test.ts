@@ -48,7 +48,7 @@ vi.mock("@/features/after-the-dive/recap/recap-photos.store", async (importOrigi
   };
 });
 vi.mock("@/features/after-the-dive/reviews/store", () => ({ submitTripReview: vi.fn() }));
-vi.mock("@/lib/storage", () => ({ storeRecapImage: vi.fn(), deleteStoredImage: vi.fn() }));
+vi.mock("@/lib/platform/storage", () => ({ storeRecapImage: vi.fn(), deleteStoredImage: vi.fn() }));
 vi.mock("@/db/tips", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/tips")>();
   return {
@@ -62,21 +62,21 @@ vi.mock("@/i18n/request", () => ({
   requestFirstHandLocale: vi.fn(async () => "en-US"),
   requestLocale: vi.fn(async () => "en-US"),
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/db/recap-links", () => ({ openRecapLink: vi.fn(async () => null) }));
 vi.mock("@/features/platform/navigation", () => ({
   revalidateAndRedirect: vi.fn((_path: string, to: string) => {
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
 const { submitRecapPulse } = await import("@/features/after-the-dive/recap/recap-pulses.store");
 const { openRecapLink } = await import("@/db/recap-links");
-const { checkRateLimit } = await import("@/lib/rate-limit");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 const { startTipCheckout } = await import("@/db/tips");
 const { isRecapOpen } = await import("@/features/after-the-dive/recap/store");
 const { addRecapPhoto, canAddRecapPhoto, unshareRecapPhoto } = await import(
@@ -84,7 +84,7 @@ const { addRecapPhoto, canAddRecapPhoto, unshareRecapPhoto } = await import(
 );
 const { recordDiverOwnLocaleForBooking } = await import("@/db/people");
 const { submitTripReview } = await import("@/features/after-the-dive/reviews/store");
-const { storeRecapImage } = await import("@/lib/storage");
+const { storeRecapImage } = await import("@/lib/platform/storage");
 const {
   startTipAction,
   submitRecapPulseAction,

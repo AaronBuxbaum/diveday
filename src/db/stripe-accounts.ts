@@ -1,6 +1,5 @@
 import { and, eq, isNull, lte, ne, type SQL } from "drizzle-orm";
 import { cache } from "react";
-import { log } from "@/lib/log";
 import { type ShopCurrency, toShopCurrency } from "@/lib/money";
 import type { AccountStatusResult } from "@/lib/payments/connect";
 import {
@@ -14,6 +13,7 @@ import {
   mayOfferPayment,
   type StripeAccountHolder,
 } from "@/lib/payments/stripe-keys";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { DEMO_SHOP_SLUG } from "./demo-shop";

@@ -74,7 +74,7 @@ describe("reading the three lists out of source text", () => {
   /** The real file is the one that has to parse, and it holds all three lists. */
   it("finds all three lists in the tree as it stands", async () => {
     const [urls, capabilities] = await Promise.all([
-      read("src/lib/capability-urls.ts"),
+      read("src/lib/platform/capability-urls.ts"),
       read("src/db/booking-capabilities.ts"),
     ]);
 
@@ -208,7 +208,7 @@ describe("what it leaves alone", () => {
   it("passes on the runbook and the lists as they stand", async () => {
     const [runbook, urls, capabilities] = await Promise.all([
       read("docs/engineering/capability-telemetry-runbook.md"),
-      read("src/lib/capability-urls.ts"),
+      read("src/lib/platform/capability-urls.ts"),
       read("src/db/booking-capabilities.ts"),
     ]);
 
@@ -216,13 +216,13 @@ describe("what it leaves alone", () => {
       {
         name: "CAPABILITY_ROUTE_PREFIXES",
         label: "route prefix",
-        file: "src/lib/capability-urls.ts",
+        file: "src/lib/platform/capability-urls.ts",
         members: parseArrayMembers(urls, "CAPABILITY_ROUTE_PREFIXES"),
       },
       {
         name: "CAPABILITY_QUERY_PARAMS",
         label: "query parameter",
-        file: "src/lib/capability-urls.ts",
+        file: "src/lib/platform/capability-urls.ts",
         members: parseArrayMembers(urls, "CAPABILITY_QUERY_PARAMS"),
       },
       {

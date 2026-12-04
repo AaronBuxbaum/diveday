@@ -1,4 +1,4 @@
-import { isRecentKind, MAX_RECENTS, type RecentKind } from "@/lib/recent-refs";
+import { isRecentKind, MAX_RECENTS, type RecentKind } from "@/lib/platform/recent-refs";
 
 /**
  * **What this staffer opened from ⌘K, on this device** (fifth loop, item 13).

@@ -13,7 +13,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { canQuoteCharter } from "@/lib/authz";
 import { addDepartureHref } from "@/lib/date-requests";
 import { displayStoredPhone } from "@/lib/forgiving-fields";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { RequestDayGroup, requestAdviceLines } from "../../requests/_components/RequestDayGroup";
 import { RequestDayPlan } from "../../requests/_components/RequestDayPlan";

@@ -12,7 +12,7 @@ import {
   waveHeightInUnit,
 } from "@/lib/depth-units";
 import { type AutomatedMarineForecast, hasCrewPrediction } from "@/lib/marine-forecast";
-import type { FormNotice } from "@/lib/staff-notices";
+import type { FormNotice } from "@/lib/platform/staff-notices";
 import {
   maxEnteredTemperature,
   minEnteredTemperature,

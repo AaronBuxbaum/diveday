@@ -25,7 +25,7 @@ import {
 } from "@/features/sites/dive-sites";
 import { MAX_IMPORT_BYTES } from "@/lib/import";
 import { mapImportColumns, parseImportColumnMapping } from "@/lib/import-column-mapping";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 export type FileImportReview = {
   error?: string;

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { noticeCode } from "@/lib/staff-notices";
+import { noticeCode } from "@/lib/platform/staff-notices";
 
 /**
  * **A refusal that lands here has to say something.**
@@ -12,7 +12,7 @@ import { noticeCode } from "@/lib/staff-notices";
  * person id outside the shop with `unknown_person`, and neither code had an
  * entry in either of this page's notice maps — so the staffer who tapped got a
  * reload and silence, which is the one outcome a refusal may never have
- * (`src/lib/staff-notices.ts` names the same failure in its own header).
+ * (`src/lib/platform/staff-notices.ts` names the same failure in its own header).
  *
  * The fit-keep's half is a compile error now: `EVENING_NOTICES` is typed
  * against `ConfirmRentalFitOutcome`. This covers what no type can see — the

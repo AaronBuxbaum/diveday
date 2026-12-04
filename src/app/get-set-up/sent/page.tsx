@@ -5,7 +5,7 @@ import { MarketingFooter } from "@/components/MarketingFooter";
 import { buttonClass, proseLinkClass } from "@/components/ui/button";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { setupSentAdvice } from "@/lib/setup-requests";
 import { SetUpDemoDoor } from "../_components/SetUpDemoDoor";
 

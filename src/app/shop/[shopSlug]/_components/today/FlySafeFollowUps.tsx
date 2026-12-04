@@ -5,7 +5,7 @@ import { TONE_PANEL_CLASS } from "@/components/ui/card";
 import type { AppDb } from "@/db/client";
 import { listShopFlySafeFollowUps } from "@/db/fly-safe-correction";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { acknowledgeFlySafeAction } from "./fly-safe-follow-up-actions";
 
 /**

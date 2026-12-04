@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBearerToken } from "./bearer-tokens";
-import { redactCapabilityUrl } from "./capability-urls";
+import { redactCapabilityUrl } from "./platform/capability-urls";
 import {
   isSetupLinkTokenShape,
   SETUP_LINK_PARAM,

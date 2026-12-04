@@ -13,12 +13,12 @@
  * silently mis-linking.
  */
 
-import { configuredValue } from "@/lib/configured";
+import { configuredValue } from "@/lib/platform/configured";
 import type { NotificationEnvironment } from "./provider";
 
 /**
  * DiveDay's own public origin. Compiled in rather than deployed as
- * configuration -- see `src/lib/configured.ts` for why, and note that this is
+ * configuration -- see `src/lib/platform/configured.ts` for why, and note that this is
  * the value a *missing* `APP_HOST` now resolves to, where it used to leave
  * every bearer-token link relative. `APP_HOST` still overrides it, which is
  * what a fork, a staging deploy, or the e2e build uses.

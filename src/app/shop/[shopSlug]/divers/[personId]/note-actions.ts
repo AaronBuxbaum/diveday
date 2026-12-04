@@ -6,7 +6,7 @@ import { addDiverNote, deleteDiverNote } from "@/db/operations";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { undoParams } from "@/features/platform/undo";
-import { noticeUrl } from "@/lib/staff-notices";
+import { noticeUrl } from "@/lib/platform/staff-notices";
 import { backTo, requireDiverActionContext } from "./action-helpers";
 
 const noteForm = z.object({ note: text() });

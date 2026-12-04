@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  * never in a function. It was three literals in `next.config.ts`, and nothing
  * in this repository read that file. A future edit that appends
  * `{ hostname: "*.cloudfront.net" }` beside the derived list would leave
- * `src/lib/storage/index.test.ts` passing and `pnpm check:repo` silent.
+ * `src/lib/platform/storage/index.test.ts` passing and `pnpm check:repo` silent.
  *
  * So this reads the config object itself. It is the only test that does, and
  * the import is by absolute path because the file sits outside the `@/` alias.

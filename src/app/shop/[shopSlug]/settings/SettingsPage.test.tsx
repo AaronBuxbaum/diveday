@@ -14,7 +14,7 @@ import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { CONNECTION_PROVIDERS, CONNECTION_STATES } from "@/features/shop-setup/connections/rules";
 import type { DiveDaySession } from "@/lib/auth";
 import type { Role } from "@/lib/authz";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { fileScopedShopContext } from "@/test/db";
 import {
   ariaLabelsIn,
@@ -151,7 +151,7 @@ describe("settings findability", () => {
     // Settings to add a colleague found no card. Discounts went the other way
     // once Money gave it a tab (ADR 20261001-logbook): one destination behind
     // two menus is the duplicate control principle 8 rules out
-    // (src/lib/staff-destinations.ts).
+    // (src/lib/platform/staff-destinations.ts).
     const hrefs = hrefsIn(await renderSettings("owner"));
     expect(hrefs).toContain(`/shop/${SHOP_SLUG}/settings/team`);
     expect(hrefs).not.toContain(`/shop/${SHOP_SLUG}/promos`);

@@ -11,7 +11,7 @@
  * result a search engine has already indexed.
  */
 
-import { slugFrom } from "./slug";
+import { slugFrom } from "./platform/slug";
 
 /** The shape `dive_sites.slug` holds: lowercase words joined by single hyphens. */
 const DIVE_SITE_SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;

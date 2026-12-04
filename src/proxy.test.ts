@@ -129,7 +129,7 @@ async function run(req: NextRequest): Promise<Response> {
  * module scope — that is what makes the bound per instance — so a test that
  * expects the first line of a fresh instance has to say so, or it passes or
  * fails on file order. The `vi.hoisted` `existence` stub survives
- * `vi.resetModules()`, which is what makes this safe (`src/lib/rate-limit.test.ts`
+ * `vi.resetModules()`, which is what makes this safe (`src/lib/platform/rate-limit.test.ts`
  * leans on the same thing).
  */
 async function freshProxy(): Promise<typeof proxy> {
@@ -319,7 +319,7 @@ describe("the public namespace's edge refusal", () => {
   /**
    * Every structured line `log()` wrote while `act` ran, parsed back.
    *
-   * `src/lib/log.ts` writes over `console.error`/`console.warn`, so this reads
+   * `src/lib/platform/log.ts` writes over `console.error`/`console.warn`, so this reads
    * what a log drain would receive — which is the point of the assertions
    * below: what is *absent* from the shipped line matters as much as what is
    * in it.

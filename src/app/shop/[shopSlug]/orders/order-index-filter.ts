@@ -1,7 +1,7 @@
 import { ORDER_DEFAULT_RANGE_DAYS, type ShopOrderFilter } from "@/db/orders";
 import { orderStatus } from "@/db/schema";
+import { uuidParam } from "@/lib/platform/uuid";
 import { wallTimeToUtc } from "@/lib/time/zoned";
-import { uuidParam } from "@/lib/uuid";
 
 /** The Orders index's own URL parameters, as the toolbar and the links into it write them. */
 export type OrderIndexParams = {

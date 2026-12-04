@@ -16,7 +16,7 @@ import { gearItemKindLabel } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { GEAR_KIND_ORDER, type GearItemKind } from "@/lib/gear";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";
@@ -37,7 +37,7 @@ import * as rentOut from "./rentals/_components/RentOutPanel";
 
 /** `?notice=` codes this page redirects back to itself with. Read through
  * `noticeFromParam`, never a bare `NOTICES[notice]` — the param is
- * attacker-supplied (src/lib/staff-notices.ts). */
+ * attacker-supplied (src/lib/platform/staff-notices.ts). */
 const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
   added: { tone: "success", key: "gear.notice.added" },
   restored: { tone: "success", key: "gear.notice.restored" },

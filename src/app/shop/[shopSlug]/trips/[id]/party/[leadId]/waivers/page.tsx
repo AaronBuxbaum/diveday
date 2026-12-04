@@ -13,9 +13,9 @@ import { type PartyChannel, readPartyReached } from "@/features/bookings/party-r
 import { getPartyWaiverQueue, type PartyWaiverState } from "@/features/waivers/party-waiver-queue";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { cachedListFormat } from "@/lib/time/intl-cache";
-import { uuidParam } from "@/lib/uuid";
 import { issuePartyWaiverQrAction } from "./actions";
 
 export const instant = true;

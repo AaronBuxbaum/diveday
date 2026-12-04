@@ -222,7 +222,7 @@ says "trial" below, read it as that door.
 - **Both doors appear in every closing band**, `/pricing`'s included.
 - **The pair is one component**: `src/app/_components/FunnelCtas.tsx`. Order, weight, labels, the
   pending label and the funnel tag are decided there and are not props — a page chooses only where
-  the pair sits and how big it is. This is the same move `src/lib/staff-destinations.ts` made for
+  the pair sits and how big it is. This is the same move `src/lib/platform/staff-destinations.ts` made for
   the staff nav, for the same reason: without it a new page invents a third arrangement, silently,
   and each page still reviews as fine on its own.
 
@@ -688,7 +688,7 @@ substrate:
 ## Measuring which story converts
 
 Page views alone can't tell us whether a page persuaded anyone, so both marketing conversions are
-typed events in `src/lib/analytics.ts`, each carrying the same `source` tag naming the page that
+typed events in `src/lib/platform/analytics.ts`, each carrying the same `source` tag naming the page that
 sent the visitor:
 
 | Event | Fired by | Meaning |

@@ -3,13 +3,13 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { EYEBROW_CLASS, EyebrowBackLink } from "@/components/ShopPageHeader";
-import { wayUpHref } from "@/lib/staff-routes";
+import { wayUpHref } from "@/lib/platform/staff-routes";
 
 /**
  * **The eyebrow, linked to the page above this one, read off the URL**
  * (issue #2748, principle 10).
  *
- * The href comes from the route tree (`src/lib/staff-routes.ts`) and the
+ * The href comes from the route tree (`src/lib/platform/staff-routes.ts`) and the
  * current pathname, never from the page: a page has one way up and the URL
  * already says what it is. Where the tree gives no parent (depth 1, a
  * section's own home) the words stand as a plain eyebrow.

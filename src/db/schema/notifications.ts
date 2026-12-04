@@ -275,7 +275,7 @@ export const notificationSendQueue = pgTable(
       .references(() => shops.id),
     idempotencyKey: text("idempotency_key").notNull().unique(),
     /**
-     * The queued notification, **sealed** (`src/lib/secret-box.ts`), never
+     * The queued notification, **sealed** (`src/lib/platform/secret-box.ts`), never
      * plaintext — the same promise
      * `shop_whatsapp_accounts.access_token_sealed` makes, and for the same
      * reason. Half the notification kinds carry a capability URL in a field
@@ -698,7 +698,7 @@ export const shopWhatsappAccounts = pgTable(
      */
     wabaId: text("waba_id"),
     /**
-     * The shop's Meta access token, sealed with AES-256-GCM (`src/lib/secret-box.ts`)
+     * The shop's Meta access token, sealed with AES-256-GCM (`src/lib/platform/secret-box.ts`)
      * — never plaintext. This column is the reason `SECRET_ENCRYPTION_KEY` exists:
      * a token here can send messages as the shop's business, so a database dump
      * must not be enough to use it.

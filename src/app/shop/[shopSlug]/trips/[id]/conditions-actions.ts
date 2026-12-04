@@ -13,7 +13,7 @@ import { editTripConditions } from "@/db/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { depthToMeters, maxEnteredVisibility } from "@/lib/depth-units";
-import { noticeUrl } from "@/lib/staff-notices";
+import { noticeUrl } from "@/lib/platform/staff-notices";
 import {
   maxEnteredTemperature,
   minEnteredTemperature,

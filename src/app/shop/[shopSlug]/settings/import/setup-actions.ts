@@ -10,7 +10,7 @@ import {
   dismissSetupLine,
   readWebsiteForSetup,
 } from "@/features/shop-setup/website-setup";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 const siteForm = z.object({ site: z.string().max(500).default("") });
 const lineForm = z.object({ key: z.string().max(64).default("") });

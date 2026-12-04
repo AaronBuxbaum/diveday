@@ -7,7 +7,7 @@ import {
   shops,
   shopWhatsappAccounts,
 } from "@/db/schema/index";
-import { keyringOpensSamples, sealSecret } from "@/lib/secret-box";
+import { keyringOpensSamples, sealSecret } from "@/lib/platform/secret-box";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { sealedSecretSamples } from "./sealed-secret-samples";

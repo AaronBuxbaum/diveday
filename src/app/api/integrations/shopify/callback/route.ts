@@ -10,7 +10,7 @@ import {
   shopifyConfigFromEnvironment,
 } from "@/features/shop-setup/integrations";
 import { publicAppUrl } from "@/lib/notifications";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 function destination(request: Request, slug: string, notice: string) {
   const url = new URL(shopPath(slug, "settings", "integrations"), request.url);

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { parseCspReports } from "@/features/platform/csp-reports";
 import { flushLogs } from "@/features/platform/log-shipping";
-import { log } from "@/lib/log";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
-import { utf8ByteLength } from "@/lib/text";
+import { log } from "@/lib/platform/log";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { utf8ByteLength } from "@/lib/platform/text";
 
 /**
  * Where a browser posts what the Content-Security-Policy blocked (issue #718).

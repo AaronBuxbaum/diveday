@@ -1,4 +1,4 @@
-import type { RecentKind } from "@/lib/recent-refs";
+import type { RecentKind } from "@/lib/platform/recent-refs";
 import type {
   DiverHit,
   GearHit,
@@ -6,7 +6,7 @@ import type {
   SearchResults,
   TripHit,
   WorkOrderHit,
-} from "@/lib/search-results";
+} from "@/lib/platform/search-results";
 import type { CommandPaletteCopy, PaletteGroup, PaletteItem } from "./CommandPalette";
 import { PaletteGlyph } from "./PaletteGlyph";
 import type { StoredRecent } from "./palette-recents";

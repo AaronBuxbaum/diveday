@@ -11,12 +11,12 @@ vi.mock("./dispatcher", () => ({
   dispatchDueIntegrationDeliveries: vi.fn(),
   INTEGRATION_DELIVERY_SETTLEMENT_RESERVE_MS: 1_000,
 }));
-vi.mock("@/lib/log", () => ({ log: vi.fn() }));
+vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
 const { after } = await import("next/server");
 const { getDb } = await import("@/db/client");
 const { dispatchDueIntegrationDeliveries } = await import("./dispatcher");
-const { log } = await import("@/lib/log");
+const { log } = await import("@/lib/platform/log");
 const {
   dispatchIntegrationsAfterResponse,
   WRITE_PATH_DISPATCH_LIMIT,

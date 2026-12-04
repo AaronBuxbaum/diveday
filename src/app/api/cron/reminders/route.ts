@@ -6,7 +6,7 @@ import { cleanupPrivatePersonPhotos } from "@/features/people/person-photo";
 import { cronRoute } from "@/features/platform/cron-route";
 import { sentry } from "@/features/platform/sentry-server";
 import { retryPendingProcessorErasures } from "@/features/records/processor-erasure";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { DAY_MS } from "@/lib/time/clock";
 import { DAILY_TICK_CRONTAB } from "@/lib/time/cron-schedule";
 

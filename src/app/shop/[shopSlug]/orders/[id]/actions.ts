@@ -10,7 +10,7 @@ import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import { majorToMinor } from "@/lib/money";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { postedOrderId, postedRefundAmount } from "./order-form";
 import { afterOrderRefunded } from "./refund-activity";
 

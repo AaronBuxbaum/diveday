@@ -7,8 +7,8 @@ import {
   privatePersonPhotoNotFound,
   privatePersonPhotoResponse,
 } from "@/lib/person-photo";
-import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/storage";
-import { isUuid } from "@/lib/uuid";
+import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/platform/storage";
+import { isUuid } from "@/lib/platform/uuid";
 
 export async function GET(
   _request: Request,

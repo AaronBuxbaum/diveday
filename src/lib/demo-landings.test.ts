@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { staffDestinationGates } from "./authz";
 import { DEMO_LANDINGS, demoLandingFrom, demoLandingPath } from "./demo-landings";
 import { FEATURE_PAGES } from "./feature-pages";
-import { visibleStaffDestinations } from "./staff-destinations";
+import { visibleStaffDestinations } from "./platform/staff-destinations";
 
 describe("DEMO_LANDINGS", () => {
   it("holds only landings a door uses", () => {

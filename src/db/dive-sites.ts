@@ -34,7 +34,7 @@ import {
   mergedDiveSiteTemplateSnapshot,
 } from "@/lib/dive-site-template-sync";
 import type { DiveMode } from "@/lib/diver-planning";
-import { containsPattern } from "@/lib/like-pattern";
+import { containsPattern } from "@/lib/platform/like-pattern";
 import type { CertificationLevel } from "@/lib/readiness";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
 import { briefingInUnit, SITE_PROSE_FIELDS, siteProseInUnit } from "@/lib/site-prose-units";

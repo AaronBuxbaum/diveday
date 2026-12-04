@@ -11,7 +11,7 @@ import {
 } from "@/db/seed/medical-alert";
 import { listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { queryTimingLogger, withQueryStats } from "@/lib/observability/query-timing";
+import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/query-timing";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import {

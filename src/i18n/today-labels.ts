@@ -1,7 +1,7 @@
 import type { MediaDeletionKind, PaymentOperationKind } from "@/db/schema";
 import type { BlockerLabelRef } from "@/lib/blockers";
-import { type Copy, resolveCopy } from "@/lib/copy";
 import type { DepthUnit } from "@/lib/depth-units";
+import { type Copy, resolveCopy } from "@/lib/platform/copy";
 import type { ReadinessBlocker, ReadinessBlockerCode } from "@/lib/readiness";
 import type { RollCallGapReason } from "@/lib/roll-call-gaps";
 import type { TemperatureUnit } from "@/lib/temperature-units";

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications";
+import { DEFAULT_SENDER } from "@/lib/notifications/ses";
+import { CONNECT_CLIENT_ID } from "@/lib/payments/connect";
 import { configuredValue } from "./configured";
-import { APP_ORIGIN, publicAppUrl } from "./notifications";
-import { DEFAULT_SENDER } from "./notifications/ses";
-import { CONNECT_CLIENT_ID } from "./payments/connect";
 
 describe("configuredValue", () => {
   it("uses the compiled default when nothing overrides it", () => {

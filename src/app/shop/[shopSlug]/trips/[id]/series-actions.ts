@@ -16,14 +16,14 @@ import {
 } from "@/db/trips";
 import { checkbox, formValue, readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import {
   isValidWeekdaySet,
   MAX_INTERVAL_WEEKS,
   MIN_INTERVAL_WEEKS,
   weekdaySetFrom,
 } from "@/lib/recurrence";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { requireTripConfig } from "./trip-config";

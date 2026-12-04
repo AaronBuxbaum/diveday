@@ -1,7 +1,7 @@
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { type SiteListFilters, siteListHref } from "@/features/sites/dive-sites";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * **Your sites / DiveDay catalog, as one toggle** on both views, in place of a

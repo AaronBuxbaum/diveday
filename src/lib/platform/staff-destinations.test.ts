@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { STAFF_DESTINATION_COVERAGE } from "./feature-coverage";
-import { ALL_SWITCHES_ON, type ShopSwitch, type ShopSwitchesOn } from "./shop-features";
+import { STAFF_DESTINATION_COVERAGE } from "@/lib/feature-coverage";
+import { ALL_SWITCHES_ON, type ShopSwitch, type ShopSwitchesOn } from "@/lib/shop-features";
 import {
   currentStaffDestination,
   currentStaffSection,
@@ -120,7 +120,16 @@ describe("the one word per destination", () => {
   const bundle = (name: string) =>
     JSON.parse(
       readFileSync(
-        path.join(import.meta.dirname, "..", "i18n", "locales", "en-US", "staff", `${name}.json`),
+        path.join(
+          import.meta.dirname,
+          "..",
+          "..",
+          "i18n",
+          "locales",
+          "en-US",
+          "staff",
+          `${name}.json`,
+        ),
         "utf8",
       ),
     ) as Record<string, unknown>;

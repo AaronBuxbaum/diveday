@@ -1,6 +1,6 @@
 import { and, eq, or } from "drizzle-orm";
-import { log } from "@/lib/log";
 import type { Notification, NotificationDelivery } from "@/lib/notifications";
+import { log } from "@/lib/platform/log";
 import type { DbExecutor } from "./client";
 import { notificationHeldForRehearsal, REHEARSAL_HELD_DELIVERY } from "./rehearsals";
 import { emailBounces } from "./schema";

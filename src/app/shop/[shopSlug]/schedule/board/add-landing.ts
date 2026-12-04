@@ -2,10 +2,10 @@ import type { AppDb } from "@/db/client";
 import { countShopTrips } from "@/db/trips";
 import { carryInterests } from "@/features/bookings/interest-roll";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import type { TripDetailsResult } from "@/lib/trip-details";
-import { uuidParam } from "@/lib/uuid";
 
 const boardPath = (shopSlug: string) => shopPath(shopSlug, "schedule", "board");
 

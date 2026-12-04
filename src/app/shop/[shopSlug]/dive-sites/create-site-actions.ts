@@ -16,7 +16,7 @@ import {
   submittedValues,
 } from "@/features/sites/dive-sites";
 import { readRequiredSpecialties } from "@/features/waivers/requirement-form";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import type { SiteFormState } from "./_components/SiteFormShell";
 import { siteFormExtras } from "./site-forms";
 import { requireSiteEditor } from "./site-gate";

@@ -4,7 +4,7 @@ import { resetDemoSchedule } from "@/db/seed";
 import { DEMO_SHOP_BRAND } from "@/db/seed/shop-brand";
 import { getShopBySlug } from "@/db/shops";
 import { QUIET_DEMO_COOKIE, quietDemoToken } from "@/features/demo/quiet-demo-device";
-import { ALERT_EMAIL } from "@/lib/platform-mail";
+import { ALERT_EMAIL } from "@/lib/platform/platform-mail";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 
@@ -63,19 +63,19 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true })) };
 });
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
 vi.mock("@/db/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));
 
 const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/rate-limit");
-const { trackEvent } = await import("@/lib/analytics");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
+const { trackEvent } = await import("@/lib/platform/analytics");
 const { sendNotification } = await import("@/db/notifications");
 const { enterDemoAction } = await import("./demo");
 

@@ -58,7 +58,7 @@ with no confirm at all," for all sources. Recorded as a decision in
   path (idempotent for an already-`verified` card — it just stamps `reviewedAt`). The roster surfaces
   a soft "N to confirm" badge (`summarizeDivers`). Confirming never changes gating; it only clears the
   nudge. The imported provenance stays forever.
-- **PDF import documents.** `storeImportWaiverDocument` (`src/lib/storage/index.ts`) now accepts a PDF
+- **PDF import documents.** `storeImportWaiverDocument` (`src/lib/platform/storage/index.ts`) now accepts a PDF
   as well as an image. Routing is by the actual bytes (`%PDF-` magic), never the caller's
   content-type claim: a PDF skips the `sharp` decode/re-encode pipeline (which can't decode a PDF and
   would only ever emit JPEG) and is stored as-is with an `application/pdf` content-type and `.pdf`

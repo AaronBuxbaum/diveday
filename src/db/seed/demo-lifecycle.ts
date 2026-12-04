@@ -146,7 +146,7 @@ import {
   workOrderLines,
   workOrders,
 } from "@/db/schema";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 
 /**

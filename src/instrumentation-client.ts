@@ -1,5 +1,5 @@
 import { browserSentry } from "@/app/sentry-client";
-import { makeZodJitless } from "@/lib/zod-jitless";
+import { makeZodJitless } from "@/lib/platform/zod-jitless";
 
 // Zod's `new Function` probe was the `script-src` "eval" violation every staff
 // page reported (see `makeZodJitless`). Off in the browser only — the server

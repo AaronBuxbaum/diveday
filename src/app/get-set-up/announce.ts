@@ -2,11 +2,11 @@ import { getDb } from "@/db/client";
 import type { SetupRequest } from "@/db/schema";
 import { markSetupRequestNotified } from "@/features/reports/funnel";
 import { issueSetupLink } from "@/features/shop-setup/setup-links";
-import { trackEvent } from "@/lib/analytics";
 import { eventSource } from "@/lib/funnel";
-import { log } from "@/lib/log";
 import { notify, publicAppUrl } from "@/lib/notifications";
-import { ONBOARDING_EMAIL } from "@/lib/platform-mail";
+import { trackEvent } from "@/lib/platform/analytics";
+import { log } from "@/lib/platform/log";
+import { ONBOARDING_EMAIL } from "@/lib/platform/platform-mail";
 import { setupLinkPath } from "@/lib/setup-links";
 import { SETUP_CURRENT_SYSTEMS, type SetupCurrentSystem } from "@/lib/setup-requests";
 

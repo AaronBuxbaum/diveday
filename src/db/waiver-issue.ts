@@ -5,7 +5,6 @@ import {
   seatAddressIsLeadTyped,
 } from "@/lib/booking-capabilities";
 import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
-import { log } from "@/lib/log";
 import {
   type CourtesyProviders,
   type NotificationProvider,
@@ -17,6 +16,7 @@ import {
   smsRecipient,
   waiverLinkText,
 } from "@/lib/notifications";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { endOfLocalDay } from "@/lib/time/zoned";
 import { bookingAddress, bookingRecipient } from "./booking-address";

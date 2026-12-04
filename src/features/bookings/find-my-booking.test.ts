@@ -61,15 +61,15 @@ vi.mock("@/db/notifications", () => ({
 // process-wide in-memory bucket keyed by email) is out of scope for most of
 // these tests — mocked to always-allow here, and overridden per-test below
 // for the two tests that are specifically about this limiter.
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return {
     ...actual,
     checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
   };
 });
 
-const { checkRateLimit } = await import("@/lib/rate-limit");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.

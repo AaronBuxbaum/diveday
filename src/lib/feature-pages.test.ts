@@ -11,7 +11,7 @@ import {
   relatedFeaturePages,
 } from "./feature-pages";
 import { capabilityGroup, hubOnlyCapabilityGroups, productCapabilityIndex } from "./marketing";
-import { visibleStaffDestinations } from "./staff-destinations";
+import { visibleStaffDestinations } from "./platform/staff-destinations";
 
 describe("the feature page registry", () => {
   it("holds one page per slug, in the slug list's order", () => {

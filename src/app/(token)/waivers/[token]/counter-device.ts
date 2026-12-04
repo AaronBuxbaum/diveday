@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { CAPABILITY_POLICY } from "@/lib/capabilities";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 /**
  * **The phone a counter link was saved on** (issue #4064). Any phone opens a

@@ -58,8 +58,11 @@ import type { RentalItemKind } from "@/lib/dive-prep";
 import { type PreparedImport, type PreparedRow, parseImportedMoney } from "@/lib/import";
 import { importIdentityConflicts, sameImportIdentity } from "@/lib/import-identity";
 import { phoneForStorage } from "@/lib/phone";
+import {
+  storeImportReceiptDocument,
+  storeImportWaiverDocument,
+} from "@/lib/platform/storage/index";
 import { NOTHING_RENTED } from "@/lib/rentals";
-import { storeImportReceiptDocument, storeImportWaiverDocument } from "@/lib/storage/index";
 import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent, isUnclearedReferral } from "@/lib/waivers";

@@ -6,7 +6,7 @@
 ## Context
 
 [ADR 20260724-rate-limiting](20260724-rate-limiting.md) shipped an in-process token bucket
-(`src/lib/rate-limit.ts`) explicitly as an interim measure: on the stated Vercel serverless target,
+(`src/lib/platform/rate-limit.ts`) explicitly as an interim measure: on the stated Vercel serverless target,
 each cold-started function instance has its own fresh buckets, so the sign-in throttle (20/15min per
 IP, 8/15min per email) and every other configured limit is close to a no-op against a distributed
 credential-stuffing or abuse run bounded only by function fan-out. That ADR's own text names the
@@ -18,7 +18,7 @@ security audit re-confirming the gap.
 
 - **Upstash Redis, via its REST API — no SDK package.** Matches this codebase's existing pattern for
   Stripe webhook verification (`src/features/money/payments/webhook.ts`) and Vercel Blob uploads
-  (`src/lib/storage/index.ts`), both of which call the vendor's HTTP API directly with `fetch` rather
+  (`src/lib/platform/storage/index.ts`), both of which call the vendor's HTTP API directly with `fetch` rather
   than add and audit an SDK dependency for a handful of calls. Upstash's REST API is a plain
   `POST` with a JSON command array and a bearer token — no client library needed. This *is* still a
   new runtime dependency in the sense the repo's hard rules mean (a new hosted, billed, third-party
@@ -83,7 +83,7 @@ security audit re-confirming the gap.
 
 ## Consequences
 
-- Every rate limit configured in `RATE_LIMITS` (`src/lib/rate-limit.ts`) is now a real global ceiling
+- Every rate limit configured in `RATE_LIMITS` (`src/lib/platform/rate-limit.ts`) is now a real global ceiling
   once `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` are provisioned in production, not a
   per-instance one. Provisioning those two env vars is an operational follow-up outside this PR's
   scope (billing/plan selection is a product decision, not an engineering one) — until they're set,
@@ -100,7 +100,7 @@ security audit re-confirming the gap.
   `UPSTASH_REDIS_REST_*` names above are the ones this ADR shipped with.
 - `checkRateLimit` is now `async`; any future call site must `await` it. A missed `await` would type-error
   (`Promise<RateLimitResult>` has no `.allowed`), not silently misbehave.
-- `src/lib/rate-limit.test.ts` covers the Lua script's behavior via a fake `fetch` that mirrors the
+- `src/lib/platform/rate-limit.test.ts` covers the Lua script's behavior via a fake `fetch` that mirrors the
   server-side token-bucket math (burst, refill, and — the one property that matters — two
   independently-constructed store instances sharing state through the same backend), plus the
   fail-open path for a non-2xx response and malformed body, and bounded header/body stalls.

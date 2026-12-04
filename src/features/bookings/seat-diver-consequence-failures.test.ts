@@ -44,8 +44,8 @@ vi.mock("@/db/waiver-issue", async (importOriginal) => {
     },
   };
 });
-vi.mock("@/lib/log", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/log")>();
+vi.mock("@/lib/platform/log", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/log")>();
   return { ...actual, log: logged };
 });
 

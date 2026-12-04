@@ -26,9 +26,9 @@ import {
   MINIMUM_SEATS_DECISION_HOURS_DEFAULT,
 } from "@/lib/minimum-seats";
 import { currencyFractionDigits, maxPriceMajor, minorToMajor } from "@/lib/money";
+import type { FormNotice } from "@/lib/platform/staff-notices";
+import { MAX_IMAGE_MB } from "@/lib/platform/storage/limits";
 import { offeredRentableItems } from "@/lib/rentals";
-import type { FormNotice } from "@/lib/staff-notices";
-import { MAX_IMAGE_MB } from "@/lib/storage/limits";
 import { formatMoneyCents } from "@/lib/time/format";
 import { toDateInputValue, toTimeInputValue, type WallTime } from "@/lib/time/zoned";
 import type { MeetingDayHours } from "@/lib/trip-days";

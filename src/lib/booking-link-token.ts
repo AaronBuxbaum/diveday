@@ -1,6 +1,6 @@
 import { BOOKING_LINK_TOKEN_SHAPE } from "./booking-link-shape";
-import { deriveLabelKey, signPayload, tagMatches } from "./signed-token";
-import { isUuid } from "./uuid";
+import { deriveLabelKey, signPayload, tagMatches } from "./platform/signed-token";
+import { isUuid } from "./platform/uuid";
 
 /**
  * **A booking link's token is computed from its row, never stored** (ADR

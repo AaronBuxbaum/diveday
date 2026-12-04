@@ -19,7 +19,7 @@ here"): no always-on compute.** Scale-to-zero stays on at the pilot. Only the re
 
 A connection that fails to open (a timeout or a socket error, never a refusal like a wrong
 password) is tried once more before an error shows; a statement that may have run is never retried
-(`retryConnectOnce` in `src/lib/db-pool-config.ts`, wired in `src/db/client.ts`). The ADR's revisit
+(`retryConnectOnce` in `src/lib/platform/db-pool-config.ts`, wired in `src/db/client.ts`). The ADR's revisit
 line no longer names a shop going live as a trigger, and its 2026-10-23 amendment says not to
 propose always-on again without evidence that a desk saw a cold-start error the retry did not
 absorb.

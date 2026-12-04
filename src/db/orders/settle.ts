@@ -1,6 +1,6 @@
 import { and, eq, gt, isNull, sum } from "drizzle-orm";
-import { log } from "@/lib/log";
 import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "../client";
 import { recordOrderCollection } from "../collection-ledger";

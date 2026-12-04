@@ -37,7 +37,7 @@ const MISSING_TRIP_ID = "00000000-0000-4000-8000-000000000000";
 /**
  * The only tokens the walk may put in a capability URL, and they are all dead.
  *
- * On every `CAPABILITY_ROUTE_PREFIXES` route (`src/lib/capability-urls.ts`) the
+ * On every `CAPABILITY_ROUTE_PREFIXES` route (`src/lib/platform/capability-urls.ts`) the
  * URL *is* the credential, and this bot publishes a screenshot of every surface
  * it finds something on plus an issue body naming each path — to a public
  * tracker and a public artifact. One capture of a real `/ready/<token>` page,

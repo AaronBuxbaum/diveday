@@ -7,7 +7,7 @@ import { and, asc, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm
 import { alias } from "drizzle-orm/pg-core";
 import { guardianSignatureOf } from "@/lib/guardian";
 import { flaggedMedicalPrompts } from "@/lib/medical";
-import { isUuid } from "@/lib/uuid";
+import { isUuid } from "@/lib/platform/uuid";
 import { verifyWaiverIntegrity, type WaiverSealedFields } from "@/lib/waiver-integrity";
 import type { DbExecutor } from "./client";
 import { offsetPage, PAGE_SIZE } from "./paging";

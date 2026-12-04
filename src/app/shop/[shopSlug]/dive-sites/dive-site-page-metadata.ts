@@ -4,8 +4,8 @@ import { getDiveSite, getGlobalDiveSiteTemplate } from "@/db/dive-sites";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
-import { uuidParam } from "@/lib/uuid";
+import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
+import { uuidParam } from "@/lib/platform/uuid";
 
 export async function catalogPageMetadata(
   shopSlug: string,

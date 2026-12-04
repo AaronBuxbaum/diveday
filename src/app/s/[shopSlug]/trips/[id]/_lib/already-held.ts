@@ -6,8 +6,8 @@ import {
   tellSeatAlreadyHeld,
 } from "@/features/bookings/seat-already-held";
 import type { DiverLocale } from "@/i18n/settings";
-import { trackEvent } from "@/lib/analytics";
-import { log } from "@/lib/log";
+import { trackEvent } from "@/lib/platform/analytics";
+import { log } from "@/lib/platform/log";
 
 /**
  * **An address that already holds a seat, or a party rolled back because one

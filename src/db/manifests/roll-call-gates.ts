@@ -6,7 +6,6 @@ import type { CLIENT_EVENT_CONFLICT } from "@/db/offline-replay";
 import { newestMarkFirst } from "@/db/roll-call-order";
 import { crewMarks, seatMarks } from "@/db/roll-call-subject";
 import { activityEvents, bookings, people, rollCallEvents, shops, trips } from "@/db/schema";
-import { log } from "@/lib/log";
 import {
   type RETRACTION_SUPERSEDED,
   type RollCallCheckpoint,
@@ -14,6 +13,7 @@ import {
   rollCallNoteAllowed,
 } from "@/lib/manifests";
 import { verifyOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
+import { log } from "@/lib/platform/log";
 import type { RollCallEventStatus } from "@/lib/roll-call";
 
 export type RecordRollCallOutcome =

@@ -19,8 +19,8 @@ vi.mock("@/db/shops", () => ({ getShopById: vi.fn() }));
 vi.mock("@/db/authz", () => ({ canPersonReadMedicalClearanceDocument: vi.fn() }));
 vi.mock("@/db/waivers", () => ({ getMedicalClearanceDocument: vi.fn() }));
 vi.mock("@/db/operations", () => ({ recordDiverActivity: vi.fn(async () => true) }));
-vi.mock("@/lib/storage", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/storage")>();
+vi.mock("@/lib/platform/storage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/storage")>();
   return { ...actual, readS3Object: vi.fn() };
 });
 
@@ -30,7 +30,7 @@ const { getShopById } = await import("@/db/shops");
 const { canPersonReadMedicalClearanceDocument } = await import("@/db/authz");
 const { getMedicalClearanceDocument } = await import("@/db/waivers");
 const { recordDiverActivity } = await import("@/db/operations");
-const { readS3Object } = await import("@/lib/storage");
+const { readS3Object } = await import("@/lib/platform/storage");
 const { GET } = await import("./route");
 
 const SHOP = { id: "shop-1", slug: "blue-mantis" };

@@ -19,7 +19,7 @@ import {
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { publicAppUrl } from "@/lib/notifications";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * Configure, test, and disconnect a shop's backup destination (docs ADR
@@ -44,7 +44,7 @@ import { noticeUrl, shopPath } from "@/lib/staff-notices";
  *
  * Spelled lower-case kebab, because on this page the code *is* the message-bundle
  * key — the banner renders `backup.notice.<code>` — so a fork between the two
- * spellings shows a staffer nothing at all (src/lib/staff-notices.ts).
+ * spellings shows a staffer nothing at all (src/lib/platform/staff-notices.ts).
  */
 export type Notice =
   | "saved"

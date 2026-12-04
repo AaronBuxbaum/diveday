@@ -126,7 +126,7 @@ const horizonSlot = cache(
  * straight through, so every call runs its own pass, exactly as before. Where
  * the shell and the page render in separate passes, they still read twice -
  * see the note on {@link inHorizonReadiness}; the `render.db_queries` line
- * (`src/lib/observability/query-timing.ts`) is how to tell which is happening.
+ * (`src/lib/platform/observability/query-timing.ts`) is how to tell which is happening.
  */
 export function sharedInHorizonReadiness(
   db: AppDb,

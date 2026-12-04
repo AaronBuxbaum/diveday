@@ -3,8 +3,8 @@ import type { HowItWent, HowItWentCount, HowItWentMeta } from "@/features/day/ho
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { BrandDisplayFontCode } from "@/lib/brand";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { PACKET_PAPER } from "@/lib/print-sheets";
-import { shopPath } from "@/lib/staff-notices";
 import {
   formatDateWithYear,
   formatTime,

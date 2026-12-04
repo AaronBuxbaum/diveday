@@ -1,7 +1,7 @@
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { z } from "zod";
-import { log } from "@/lib/log";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { log } from "@/lib/platform/log";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { setupReceiptOutcome } from "@/lib/setup-request-receipts";
 import { awsProviderErrorInfo } from "./aws-error-info";
 import type { Notification } from "./kinds";
@@ -112,7 +112,7 @@ function unsubscribeUrlOf(notification: Notification): string | undefined {
  * the mail client. Deliberately `/unsubscribe/<token>/one-click`, not
  * `/api/unsubscribe/<token>`: the URL's first path segment has to stay
  * `"unsubscribe"` so the bearer token remains covered by the existing
- * `CAPABILITY_ROUTE_PREFIXES` telemetry redaction (`src/lib/capability-urls.ts`)
+ * `CAPABILITY_ROUTE_PREFIXES` telemetry redaction (`src/lib/platform/capability-urls.ts`)
  * — an `/api/...` sibling would have shipped the raw token to Sentry on any
  * server error (security review finding on this task). Same token, different
  * path, so no second URL needs threading through the notification schema and

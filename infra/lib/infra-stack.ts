@@ -158,7 +158,7 @@ const MEDIA_UPLOADER_USER_NAME = "diveday-media-uploader";
 /**
  * The media key prefixes CloudFront is allowed to serve.
  *
- * Mirrors the six public `keyPrefix` values in `src/lib/storage/index.ts`
+ * Mirrors the six public `keyPrefix` values in `src/lib/platform/storage/index.ts`
  * (`storeCourseImage`, `storeRecapImage`, `storeDiveSiteImage`,
  * `storeShopLogo`, `storeShopHeroImage`, `storeArrivalImage`). The three it
  * deliberately omits -- `import-waivers`, `import-receipts` and
@@ -197,7 +197,7 @@ const PUBLIC_MEDIA_PREFIXES = [
 /**
  * The one private prefix the app reads back (issue #1283). Named here because
  * it is both an IAM scope below and the prefix `storeMedicalClearanceDocument`
- * writes under (`src/lib/storage/index.ts`); the two are a pair, and a rename
+ * writes under (`src/lib/platform/storage/index.ts`); the two are a pair, and a rename
  * on one side that misses the other silently turns every retrieval into a 403.
  * Deliberately absent from {@link PUBLIC_MEDIA_PREFIXES} -- reading it back is
  * a permission-gated route, never an edge behaviour.
@@ -219,7 +219,7 @@ const MEDICAL_CLEARANCE_PREFIX = "medical-clearances";
  * two lists answer different questions and neither is derivable from the other.
  *
  * `infra/lib/media-distribution.test.ts` asserts this equals the `keyPrefix`
- * values in `src/lib/storage/index.ts`, read out of that file rather than
+ * values in `src/lib/platform/storage/index.ts`, read out of that file rather than
  * restated -- because the failure mode of a short list is silent. On a missing
  * prefix `s3ImageStorageProvider.upload` sees a non-ok response and returns
  * `{ status: "failed" }` rather than throwing, so the first symptom is a shop's
@@ -623,7 +623,7 @@ export class InfraStack extends cdk.Stack {
     // these thresholds specifically.
     // The operational mailbox, not a personal inbox: every other alert path in
     // the product already terminated here (`ALERT_EMAIL` in
-    // src/lib/platform-mail.ts, Sentry issue alerts, the cron monitor's missed
+    // src/lib/platform/platform-mail.ts, Sentry issue alerts, the cron monitor's missed
     // check-in), and the AWS cost alerts were the one that still landed
     // somewhere else. Kept as a context override so a fork or a second account
     // can point it elsewhere without editing the stack (OPS-4).
@@ -2834,7 +2834,7 @@ exports.handler = async (event) => {
         ],
         onFailure:
           "CloudFormation refusing the alias with InvalidViewerCertificate means the certificate is not ISSUED, is not in us-east-1, or does not cover the name -- check all three before re-deploying. A CNAMEAlreadyExists means the name is claimed by another distribution in any AWS account, including one of yours.",
-        note: "Do the DNS CNAME *before* the deploy, not after. The deploy is what flips MEDIA_PUBLIC_URL_BASE to the new name, and a name that does not resolve yet means every photo 404s in the window between. Pre-pilot, the reverse ordering costs a redeploy rather than an incident, but there is no reason to take it. Rows written before this ran keep their cloudfront.net URLs and keep working, but stop being recognised as our own storage by src/lib/storage/blob-host.ts, which gates deletion and the ingest allowlist -- which is fine on a pre-pilot database and is exactly the breakage this action exists to stop happening again later.",
+        note: "Do the DNS CNAME *before* the deploy, not after. The deploy is what flips MEDIA_PUBLIC_URL_BASE to the new name, and a name that does not resolve yet means every photo 404s in the window between. Pre-pilot, the reverse ordering costs a redeploy rather than an incident, but there is no reason to take it. Rows written before this ran keep their cloudfront.net URLs and keep working, but stop being recognised as our own storage by src/lib/platform/storage/blob-host.ts, which gates deletion and the ingest allowlist -- which is fine on a pre-pilot database and is exactly the breakage this action exists to stop happening again later.",
       },
       {
         id: "ses-inbound-rule-set-active",
@@ -4465,7 +4465,7 @@ exports.handler = async () => {
     ) {
       throw new Error(
         `mediaDomainName ${JSON.stringify(domainName)} is not a hostname. It is interpolated ` +
-          "into MEDIA_PUBLIC_URL_BASE, which src/lib/storage/blob-host.ts turns into an origin " +
+          "into MEDIA_PUBLIC_URL_BASE, which src/lib/platform/storage/blob-host.ts turns into an origin " +
           "allowlist, next.config.ts turns into an image-optimizer allowlist, and " +
           "src/features/platform/content-security-policy.ts turns into an img-src source.",
       );
@@ -4490,7 +4490,7 @@ exports.handler = async () => {
     //
     // Not exploitable today, and the reason is worth stating so nobody relaxes
     // it by accident: every object under the six public prefixes goes through
-    // `storeImage` -> `processImage` (src/lib/storage/index.ts), which refuses
+    // `storeImage` -> `processImage` (src/lib/platform/storage/index.ts), which refuses
     // anything outside `ALLOWED_IMAGE_CONTENT_TYPES`, re-encodes to JPEG and
     // forces a `.jpg` name, so no attacker-controlled HTML or SVG can be stored
     // where the CDN can serve it. A PDF only ever lands under `import-*` or

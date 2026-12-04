@@ -4,8 +4,8 @@ import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { deleteSafetyDrill, recordSafetyDrill } from "@/features/safety/safety-drills";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * **The drill log's two acts** (loop 5, row 2): log a drill, delete one

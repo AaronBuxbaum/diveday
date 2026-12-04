@@ -8,7 +8,7 @@ import { configuredPricing, termsFor } from "../src/lib/billing/pricing-plans";
 import { FEATURE_PAGE_SLUGS, featurePagePath } from "../src/lib/feature-pages";
 import { capabilityGroup, productCapabilityIndex } from "../src/lib/marketing";
 import { MIGRATION_GUIDES } from "../src/lib/migration-guides";
-import { SWITCH_EMAIL } from "../src/lib/platform-mail";
+import { SWITCH_EMAIL } from "../src/lib/platform/platform-mail";
 import { expect, test } from "./fixtures";
 
 import { mintOnboardFormPath } from "./setup-link";

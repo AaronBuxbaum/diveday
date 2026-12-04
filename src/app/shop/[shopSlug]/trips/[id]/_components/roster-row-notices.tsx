@@ -7,7 +7,7 @@ import { diveRecencyText } from "@/i18n/readiness-labels";
 import { diveRecencyIsNotable } from "@/lib/dive-recency";
 import { heldSeatBlockers } from "@/lib/identity-match";
 import { isDiver } from "@/lib/participant-types";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 import type { RosterSeat } from "./roster-seat";
 import { SeatEmergencyContact } from "./SeatEmergencyContact";

@@ -4,7 +4,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/query-helpers";
 import { integrationSyncRecords, orders, shopIntegrations, shops } from "@/db/schema";
 import { isStaff } from "@/lib/authz";
-import { resolveSecretKey, sealSecret } from "@/lib/secret-box";
+import { resolveSecretKey, sealSecret } from "@/lib/platform/secret-box";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import {
   listSquareLocations,

@@ -21,7 +21,7 @@ import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabelRecord } from "@/i18n/staff-role-labels";
 import { type Role, STAFF_ROLES } from "@/lib/authz";
-import { type FormNotice, noticeForForm, noticeFromParam } from "@/lib/staff-notices";
+import { type FormNotice, noticeForForm, noticeFromParam } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { cachedListFormat } from "@/lib/time/intl-cache";

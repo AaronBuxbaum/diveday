@@ -7,7 +7,7 @@ import {
   markIntegrationDeliveryDelivered,
   markIntegrationDeliveryFailed,
 } from "@/db/integration-events";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { IntegrationDeliveryDeadlineError } from "./delivery-deadline";
 import { deliverQuickBooksEvent, quickBooksConfigFromEnvironment } from "./quickbooks";
 import { markIntegrationError, markIntegrationHealthy } from "./store";

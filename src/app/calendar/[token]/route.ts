@@ -11,7 +11,7 @@ import {
 } from "@/features/crew-and-boats/calendar-sync";
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { reportRenderQueries, withQueryStats } from "@/lib/observability/query-timing";
+import { reportRenderQueries, withQueryStats } from "@/lib/platform/observability/query-timing";
 import { nowDate } from "@/lib/time/clock";
 
 /**

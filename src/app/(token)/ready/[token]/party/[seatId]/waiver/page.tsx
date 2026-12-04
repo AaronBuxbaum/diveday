@@ -9,7 +9,7 @@ import { doctorPageOpen, getWaiverForToken } from "@/db/waivers";
 import { partySeatWaiverKey } from "@/features/bookings/seat-claims";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 import { isUnresolvedMedicalHold } from "@/lib/waivers";
 import { completedMedicalState } from "../../../../../waivers/[token]/completed-medical-state";
 import {

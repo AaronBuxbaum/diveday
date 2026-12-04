@@ -19,7 +19,7 @@ import { MENU_PANEL } from "@/components/ui/menu";
 import { SEGMENT_CORNER } from "@/components/ui/segmented";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
-import { motionMs } from "@/lib/motion";
+import { motionMs } from "@/lib/platform/motion";
 import {
   currentStaffSection,
   isStaffDestinationPage,
@@ -29,7 +29,7 @@ import {
   type StaffNavItem,
   type StaffSection,
   staffDestinationHref,
-} from "@/lib/staff-destinations";
+} from "@/lib/platform/staff-destinations";
 
 /**
  * **The staff nav: the shop's sections, by name, always on screen** — ADR

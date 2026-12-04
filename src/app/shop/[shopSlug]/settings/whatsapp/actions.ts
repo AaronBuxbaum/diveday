@@ -25,7 +25,7 @@ import {
   metaLanguageCode,
   whatsAppRecipient,
 } from "@/lib/notifications/whatsapp";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -44,7 +44,7 @@ import { nowDate } from "@/lib/time/clock";
  *
  * Spelled lower-case kebab, because on this page the code *is* the message-bundle
  * key — the banner renders `whatsapp.notice.<code>` — so a fork between the two
- * spellings shows a staffer nothing at all (src/lib/staff-notices.ts).
+ * spellings shows a staffer nothing at all (src/lib/platform/staff-notices.ts).
  *
  * Exported so `page.tsx` can type its tone map `Record<NoticeCodeOf<Notice |
  * WhatsAppConnectRefusal>, NoticeTone>`: a member added here with no tone entry

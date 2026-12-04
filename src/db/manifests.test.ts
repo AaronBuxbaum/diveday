@@ -8,9 +8,9 @@ import { ageOnDate, birthdayCallout } from "@/lib/age";
 import { STAFF_ROLES } from "@/lib/authz";
 import { isWaiverCode } from "@/lib/blockers";
 import { tripReservationWindow } from "@/lib/gear";
-import { log } from "@/lib/log";
 import { type RollCallCheckpoint, rollCallCompleteness } from "@/lib/manifests";
 import { serializeManifests } from "@/lib/offline-manifests";
+import { log } from "@/lib/platform/log";
 import type { RollCallCausalContext } from "@/lib/roll-call-causality";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate, nowMs } from "@/lib/time/clock";
@@ -52,7 +52,7 @@ import { createTrip, getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "./waivers";
 
-vi.mock("@/lib/log", () => ({ log: vi.fn() }));
+vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
 // Copy the context actually rendered before a fixture's ordinary next tap.
 function capturedBasis(context: RollCallCausalContext | undefined) {

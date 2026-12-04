@@ -13,7 +13,7 @@ import {
   revokeCalendarFeeds,
 } from "@/features/crew-and-boats/calendar-sync";
 import { parseForm } from "@/features/platform/form-parse";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import type { FeedIssueState } from "./feed-panel-types";
 
 /**

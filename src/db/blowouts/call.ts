@@ -29,7 +29,6 @@ import { seatNotCancelled } from "@/db/trips-queries";
 import { rollCallStartedOn, setTripStatus } from "@/db/trips-record";
 import { parseBlowoutPreferences } from "@/lib/blowout-preferences";
 import { departureUnderway } from "@/lib/day-blowout";
-import { log } from "@/lib/log";
 import {
   departureCallMoney,
   type Notification,
@@ -38,6 +37,7 @@ import {
   recipientLocale,
 } from "@/lib/notifications";
 import type { CheckoutProvider } from "@/lib/payments/checkout";
+import { log } from "@/lib/platform/log";
 import { publicSchedulePath, publicTripPath } from "@/lib/public-routes";
 import { nowDate } from "@/lib/time/clock";
 

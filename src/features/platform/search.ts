@@ -1,4 +1,4 @@
-import type { CourseHit, DiveSiteHit, SearchResults } from "@/lib/search-results";
+import type { CourseHit, DiveSiteHit, SearchResults } from "@/lib/platform/search-results";
 
 export type {
   CourseHit,
@@ -8,7 +8,7 @@ export type {
   OrderHit,
   SearchResults,
   TripHit,
-} from "@/lib/search-results";
+} from "@/lib/platform/search-results";
 
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
@@ -27,8 +27,8 @@ import {
 import { tripPrimarySiteId } from "@/db/trip-primary-site";
 import { liveTrip } from "@/db/trips";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { containsPattern } from "@/lib/like-pattern";
-import type { RecentRef } from "@/lib/recent-refs";
+import { containsPattern } from "@/lib/platform/like-pattern";
+import type { RecentRef } from "@/lib/platform/recent-refs";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "@/lib/time/format";
 

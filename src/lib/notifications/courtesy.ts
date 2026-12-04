@@ -1,5 +1,5 @@
 import { diverTranslator } from "@/i18n/messages";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { NOTIFICATION_PROVIDER_TIMEOUT_MS } from "./provider";
 
 const COURTESY_CHANNEL_TIMEOUT_MS = NOTIFICATION_PROVIDER_TIMEOUT_MS / 2;

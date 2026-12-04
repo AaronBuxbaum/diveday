@@ -45,7 +45,7 @@ that, on the product owner's call (2026-08-27).
 
 **Carry vercel/analytics#208 as `patches/@vercel__analytics@2.0.1.patch` and delete the shim.**
 
-`trackEvent` (`src/lib/analytics.ts`) passes a `beforeSend` on every call. It runs the page URL
+`trackEvent` (`src/lib/platform/analytics.ts`) passes a `beforeSend` on every call. It runs the page URL
 through `redactCapabilityUrl` — the same function the browser SDK wrappers use, so both halves of
 the app agree on what a capability URL is — and returns `null`, withholding the event entirely, if
 it ever cannot.
@@ -82,7 +82,7 @@ package and the version, and it cannot be skipped. Whoever bumps the dependency 
 release carries `beforeSend` natively; if it does, they delete the patch and change nothing else,
 because the call site is already written against the upstream contract.
 
-`src/lib/analytics.test.ts` proves the redaction against **the hook's contract** rather than against
+`src/lib/platform/analytics.test.ts` proves the redaction against **the hook's contract** rather than against
 the SDK's source, so it keeps working either way — before the release and after it.
 
 ## Alternatives considered
@@ -112,7 +112,7 @@ do by default.
   CI's `pnpm install --frozen-lockfile` applies it like any other install.
 - Bumping `@vercel/analytics` is now a deliberate act with a decision attached to it. That is the
   point.
-- `src/lib/capability-urls.ts` stays exactly where it is: it is the shared definition and the
+- `src/lib/platform/capability-urls.ts` stays exactly where it is: it is the shared definition and the
   browser seam still needs it.
 - Issue #622 closes. The upstream pull request stays open on its own merits — it is a contribution
   worth landing for every other caller with a token in a URL, and this patch is what DiveDay does

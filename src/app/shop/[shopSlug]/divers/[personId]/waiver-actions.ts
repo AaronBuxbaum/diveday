@@ -13,8 +13,8 @@ import {
 import { formValue, readForm, text, trimmedText } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import type { PaperWaiverFormState } from "@/lib/paper-waiver-form";
-import { storeMedicalClearanceDocument } from "@/lib/storage";
-import { uuidParam } from "@/lib/uuid";
+import { storeMedicalClearanceDocument } from "@/lib/platform/storage";
+import { uuidParam } from "@/lib/platform/uuid";
 import { backTo, requireDiverActionContext, successUrl } from "./action-helpers";
 
 /**

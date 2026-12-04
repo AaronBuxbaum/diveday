@@ -43,7 +43,7 @@ describe("modules still mint and verify the tokens they always did", () => {
   });
 
   it("recap links", async () => {
-    const m = await import("./recap-links");
+    const m = await import("@/lib/recap-links");
     expect(m.signRecapToken(BOOKING, 0)).toBe(MINTED.recap);
     expect(m.verifyRecapToken(MINTED.recap)).toEqual({ bookingId: BOOKING, epoch: 0 });
     expect(m.verifyRecapToken(`${MINTED.recap.slice(0, -1)}é`)).toBeNull();
@@ -58,7 +58,7 @@ describe("modules still mint and verify the tokens they always did", () => {
   });
 
   it("trip-admission gate", async () => {
-    const m = await import("./trip-admission-gate");
+    const m = await import("@/lib/trip-admission-gate");
     expect(m.signTripAdmissionGate(GATE_REFUSAL, GATE_SCOPE, GATE_NOW)).toBe(MINTED.gate);
     expect(m.verifyTripAdmissionGate(MINTED.gate, GATE_SCOPE, GATE_NOW)).not.toBeNull();
     expect(
@@ -74,7 +74,7 @@ describe("modules still mint and verify the tokens they always did", () => {
   });
 
   it("offline erasure epoch", async () => {
-    const m = await import("./offline-erasure-epoch");
+    const m = await import("@/lib/offline-erasure-epoch");
     const input = { shopId: "s", tripId: "t", snapshotId: BOOKING, epoch: 3, snapshotRevision: 2 };
     expect(m.signOfflineErasureEpoch(input)).toBe(MINTED.epoch);
     expect(m.verifyOfflineErasureEpoch({ token: MINTED.epoch, ...input })).toBe(3);

@@ -20,10 +20,10 @@ import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import { tellOwnersPaymentsRestricted } from "@/features/money/stripe-restricted";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import type { LogContext } from "@/lib/log";
 import { invoicePaymentIntentId } from "@/lib/payments/invoicing";
 import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
 import { fromStripeAmount, fromStripeAmountOrNull } from "@/lib/payments/stripe-amounts";
+import type { LogContext } from "@/lib/platform/log";
 import { refundFailureReasonOf } from "./refund-failure-reason";
 import {
   type checkoutSessionObjectSchema,

@@ -1,6 +1,6 @@
 import { sayWords, sendLimitWords } from "@/i18n/shared-sentences";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { NoticeMessages } from "@/lib/staff-notices";
+import type { NoticeMessages } from "@/lib/platform/staff-notices";
 
 /** Built per request; see `NoticeMessages`. */
 export function noticeMessages(t: StaffTranslator): NoticeMessages {

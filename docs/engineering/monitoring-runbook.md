@@ -29,7 +29,7 @@ notification. The only new piece is the recipient:
 
 `alerts@dive.day` exists as of 2026-08-06, set up the same way `aaron@dive.day` and
 `legal@dive.day` were — see "DiveDay's own addresses" in `ses-email-runbook.md`. `ALERT_EMAIL` in
-`src/lib/platform-mail.ts` already points there, so there is nothing left to wire in the app.
+`src/lib/platform/platform-mail.ts` already points there, so there is nothing left to wire in the app.
 
 ## Error monitoring (Sentry)
 

@@ -19,12 +19,12 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { reservationPhase } from "@/lib/gear";
+import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
+import { noticeCountParam, noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { PACKET_PAPER } from "@/lib/print-sheets";
-import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
-import { noticeCountParam, noticeFromParam, shopPath } from "@/lib/staff-notices";
 import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { uuidParam } from "@/lib/uuid";
 import { SheetDocument } from "../../../print/_components/SheetDocument";
 import { sheetPrinted } from "../../../print/_components/ShopSheet";
 import { GearReturnPane } from "../../../trips/[id]/prep/_components/GearReturnPane";

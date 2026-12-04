@@ -11,7 +11,7 @@
  * codes, not copy).
  */
 
-import { trimmedOrNull } from "@/lib/text";
+import { trimmedOrNull } from "@/lib/platform/text";
 export type ShopAddressParts = {
   street: string | null;
   locality: string | null;

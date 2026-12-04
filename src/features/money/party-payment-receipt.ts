@@ -11,8 +11,8 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { log } from "@/lib/log";
 import { type NotificationProvider, recipientLocale } from "@/lib/notifications/index";
+import { log } from "@/lib/platform/log";
 
 /**
  * **A group's card checkout, told to the lead once Stripe says it is paid**

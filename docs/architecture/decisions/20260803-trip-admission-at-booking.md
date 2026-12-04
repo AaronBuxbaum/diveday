@@ -149,7 +149,7 @@ is known — a booking on an ungated trip pays nothing new beyond the two.
 refusal to words needs an entry: `src/app/actions/seat-diver-surfaces.ts` (done — the trip/roster
 doors get their own notice, the counter's `coarse` collapse folds it into `walkin_unavailable`), the
 notice maps on the trip page, the global add-booking page, and the diver record, and the
-`booking_blocked` reason union in `src/lib/analytics.ts`.
+`booking_blocked` reason union in `src/lib/platform/analytics.ts`.
 
 **The structured refusal reaches the words** (added 2026-08-03). The blocker list above is
 this decision's stated

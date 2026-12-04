@@ -16,7 +16,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 
 - **Where a diver can go**: `src/components/PublicShopNav.tsx`, assembled in
   `src/app/s/[shopSlug]/layout.tsx`; never a per-page cross-link.
-- **Where staff can go**: a destination goes in `src/lib/staff-destinations.ts`, never in a
+- **Where staff can go**: a destination goes in `src/lib/platform/staff-destinations.ts`, never in a
   consumer (`src/components/ShopSectionNav.tsx`, `src/components/search/CommandPalette.tsx`).
 - **Bearer-token pages**: read [the capability runbook](../../docs/engineering/capability-telemetry-runbook.md)
   first; no structured data or telemetry carrying the token.
@@ -30,7 +30,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
   `"use server"` file writes none by hand (`check-declared-actions.mjs`);
   an Undo is an undo offer (`src/features/platform/undo.ts`) with a registry inverse. Seating a diver: `src/app/actions/seat-diver.ts`.
 - **Adding one usually uses a panel on its object's index**, opened by `?add=`
-  (`src/components/AddPanel.tsx`, `src/lib/add-panel.ts`). Long forms that warrant draft protection
+  (`src/components/AddPanel.tsx`, `src/lib/platform/add-panel.ts`). Long forms that warrant draft protection
   can use a create page; the dive-site editor is one.
 - **The builder is the one place a trip is created**; another reading of the schedule is a view in
   `schedule/_components/ScheduleViews.tsx`.

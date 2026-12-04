@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 import { EmbedChromeCollapse } from "../../../_components/EmbedChromeCollapse";
 import { publicTripMetadata } from "../../../trips/[id]/_lib/page-metadata";
 import { TripDetailPage } from "../../../trips/[id]/TripDetail";

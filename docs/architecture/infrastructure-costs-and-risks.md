@@ -45,7 +45,7 @@ monthly run rate. The report retains this history separately with its source and
 
 ## Budget alerts do not prove quota headroom
 
-The [registry](../../src/lib/cost-guardrails.ts) contains owner-chosen alert budgets. The 300
+The [registry](../../src/lib/platform/cost-guardrails.ts) contains owner-chosen alert budgets. The 300
 compute-unit-hour Neon threshold is not a quoted Free allowance. Org-level consumption sums
 multiple projects; it cannot establish a production project's remaining allowance. GiB-months
 are cumulative consumption, not current-size storage. A successful low budget reading must not

@@ -2,7 +2,7 @@ import { MoreMenu } from "@/components/MoreMenu";
 import { buttonClass } from "@/components/ui/button";
 import { menuRowClass } from "@/components/ui/menu";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /** The files for the report currently on screen. */
 export function ReportExportMenu({

@@ -18,7 +18,7 @@
  */
 
 import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/marine-life-catalog";
-import { safeJson } from "./safe-json";
+import { safeJson } from "./platform/safe-json";
 
 /**
  * The most species one site's guide may hold. Eight fills two rows of the

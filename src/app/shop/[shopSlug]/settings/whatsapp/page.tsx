@@ -16,8 +16,8 @@ import { whatsAppSignupConfigFromEnvironment } from "@/features/messages/whatsap
 import { requestLocale } from "@/i18n/request";
 import { ownerOrManagerWords, sayWords } from "@/i18n/shared-sentences";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { secretKeyFromEnvironment } from "@/lib/secret-box";
-import type { NoticeCodeOf } from "@/lib/staff-notices";
+import { secretKeyFromEnvironment } from "@/lib/platform/secret-box";
+import type { NoticeCodeOf } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { settingsPaneClass } from "../_components/settings-pane";
 import {
@@ -42,7 +42,7 @@ export const metadata: Metadata = { title: "WhatsApp — DiveDay" };
 
 // Every key here is also a `whatsapp.notice.<code>` key in the staff bundle —
 // the banner below looks the words up by the code itself — so the two are
-// renamed together or the banner renders nothing (src/lib/staff-notices.ts).
+// renamed together or the banner renders nothing (src/lib/platform/staff-notices.ts).
 //
 // The `satisfies` is what makes a missing tone a `pnpm typecheck` failure
 // rather than a silent no-banner: `NoticeCodeOf` is the kebab spelling of the
@@ -126,7 +126,7 @@ export default async function WhatsAppSettingsPage({
           }`}
           // A refused connection has to interrupt rather than queue behind
           // whatever a screen reader is already reading — same tone→role rule
-          // as `noticeRole` (src/lib/staff-notices.ts), which this hand-rolled
+          // as `noticeRole` (src/lib/platform/staff-notices.ts), which this hand-rolled
           // banner predates.
           role={NOTICE_TONE[banner] === "danger" ? "alert" : "status"}
         >

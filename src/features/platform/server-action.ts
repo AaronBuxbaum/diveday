@@ -9,7 +9,7 @@ import {
 } from "@/features/accounts/session";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { type NoticeCodeOf, noticeCode, noticeUrl, shopPath } from "@/lib/staff-notices";
+import { type NoticeCodeOf, noticeCode, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /* -------------------------------------------------------------------------- *
  * One declared server action (issue #2763)

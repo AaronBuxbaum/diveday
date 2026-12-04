@@ -6,7 +6,7 @@ import {
   type RateLimitConfig,
   type RateLimitStore,
   rateLimitKey,
-} from "@/lib/rate-limit";
+} from "@/lib/platform/rate-limit";
 import { nowMs } from "@/lib/time/clock";
 
 /**

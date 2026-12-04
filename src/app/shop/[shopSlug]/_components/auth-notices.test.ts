@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { sayWords } from "@/i18n/shared-sentences";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { LANDED_REFUSAL_NOTICES, TODAY_REFUSAL_NOTICES } from "@/lib/staff-notices";
+import { LANDED_REFUSAL_NOTICES, TODAY_REFUSAL_NOTICES } from "@/lib/platform/staff-notices";
 import { AUTH_NOTICES } from "./auth-notices";
 
 /**

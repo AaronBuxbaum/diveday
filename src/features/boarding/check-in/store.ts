@@ -29,13 +29,13 @@ import {
   offlineEventInstant,
   offlineEventOutOfBounds,
 } from "@/lib/offline-events";
+import { isUuid } from "@/lib/platform/uuid";
 import { hasArrived, type StandingArrival } from "@/lib/presence";
 import { priorVisitStanding } from "@/lib/prior-visits";
 import type { ReadinessResult } from "@/lib/readiness";
 import { runningLateShown } from "@/lib/running-late";
 import { nowDate } from "@/lib/time/clock";
 import type { TurnAwayReason } from "@/lib/turn-away";
-import { isUuid } from "@/lib/uuid";
 
 export type CheckInQueueRow = {
   bookingId: string;

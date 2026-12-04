@@ -2,7 +2,7 @@ import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { deskTimeOn } from "@/lib/desk-hours";
 import { displayStoredPhone } from "@/lib/forgiving-fields";
-import { escapeHtml } from "@/lib/html";
+import { escapeHtml } from "@/lib/platform/html";
 import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { formatTime } from "@/lib/time/format";

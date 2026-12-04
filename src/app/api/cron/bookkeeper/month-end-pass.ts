@@ -11,13 +11,13 @@ import {
   tellOwnersAboutBookkeeper,
   withdrawBookkeeperClaimStop,
 } from "@/features/money/bookkeeper";
-import { log } from "@/lib/log";
 import {
   type NotificationDelivery,
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
 } from "@/lib/notifications";
+import { log } from "@/lib/platform/log";
 import { monthKey } from "@/lib/time/calendar";
 import { monthEndFiles } from "../../../shop/[shopSlug]/reports/download/month-end-files";
 

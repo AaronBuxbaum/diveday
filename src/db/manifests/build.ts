@@ -22,7 +22,6 @@ import { welcomeCueInputsByBooking } from "@/db/welcome-cues";
 import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/age";
 import { rentalFitLine } from "@/lib/dive-prep";
 import { seatName } from "@/lib/held-seat";
-import { log } from "@/lib/log";
 import {
   type BuddyTeammate,
   boardedBefore,
@@ -39,6 +38,7 @@ import {
 } from "@/lib/manifests";
 import type { ParticipantType } from "@/lib/participant-types";
 import { diverPhotoDisplayPath } from "@/lib/person-photo";
+import { log } from "@/lib/platform/log";
 import { foldRollCallEvidence } from "@/lib/roll-call-causality";
 import { runningLateShown } from "@/lib/running-late";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

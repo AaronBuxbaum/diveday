@@ -12,8 +12,8 @@ import { parseDiveSiteSlug } from "@/lib/dive-site-slug";
 import { EMBED_TRIP_SEGMENT, isEmbedSegment } from "@/lib/embed-routes";
 import { getFeaturePage } from "@/lib/feature-pages";
 import { getMigrationGuide } from "@/lib/migration-guides";
+import { uuidParam } from "@/lib/platform/uuid";
 import { PUBLIC_SHOP_PREFIX } from "@/lib/public-routes";
-import { uuidParam } from "@/lib/uuid";
 
 export type PublicRouteShape =
   | { kind: "shop"; shopSlug: string }

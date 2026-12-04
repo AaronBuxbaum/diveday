@@ -23,7 +23,7 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { toShopCurrency } from "@/lib/money";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import {
   addMonths,
   clampMonth,

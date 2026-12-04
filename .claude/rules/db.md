@@ -33,7 +33,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   copy fails to compile (ADR 20260813-marine-life-is-diveday-copy).
 - **Date interests** (`interests`, `scope = 'date'`): a row names a course or an interest
   (`interests_scope_columns`) and never creates a person (H-20260724-one-person-per-email).
-- **Integrations** are sealed by `src/lib/secret-box.ts`; OAuth state is single-use and bound to
+- **Integrations** are sealed by `src/lib/platform/secret-box.ts`; OAuth state is single-use and bound to
   shop and person.
 
 ## Two kinds of module

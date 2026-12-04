@@ -9,7 +9,7 @@ import { addInternalNote, deleteInternalNote, restoreInternalNote } from "@/db/o
 import { requireShopSurface } from "@/features/accounts/session";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl } from "@/lib/staff-notices";
+import { noticeUrl } from "@/lib/platform/staff-notices";
 import { requireRosterBooking, tripPath } from "./roster-booking";
 
 const addNoteForm = z.object({ bookingId: text(), note: text() });

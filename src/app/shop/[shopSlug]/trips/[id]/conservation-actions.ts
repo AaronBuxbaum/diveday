@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { type ConservationResult, recordTripConservation } from "@/features/sites/conservation";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 export type ConservationActionResult = ConservationResult & {
   targetId?: string;

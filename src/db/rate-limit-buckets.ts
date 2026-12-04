@@ -1,5 +1,5 @@
 import { lt, sql } from "drizzle-orm";
-import type { RateLimitStore } from "@/lib/rate-limit";
+import type { RateLimitStore } from "@/lib/platform/rate-limit";
 import { type DbExecutor, getDb } from "./client";
 import { rateLimitBuckets } from "./schema";
 

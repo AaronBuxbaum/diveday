@@ -314,7 +314,7 @@ columns — `claimed_at` (nullable, the claim) and `occurred_at` (the evidence) 
 deleted. Neither pass left an open residual; DATA-H1 survives only as a human gate.
 
 **Defense-in-depth notes.** SEC-D1: rate limiting per-instance and fail-open without Upstash, and
-the fail-open `catch` in `src/lib/rate-limit.ts:242` still swallows store errors with zero signal.
+the fail-open `catch` in `src/lib/platform/rate-limit.ts:242` still swallows store errors with zero signal.
 SEC-D2: `x-forwarded-for` trust is Vercel-assumption-load-bearing. SEC-D3 **closed 2026-08-06**: the offline manifest store's
 cross-shop purge ran only from the online autosave path, which mounts in the staff shop layout, so a
 captain who lived on the offline shell never ran one; the shell now purges on load and on every
@@ -615,7 +615,7 @@ migrations, and incident response; fail-closed cron auth.
 - **OPS-9 (Medium). Closed 2026-08-06.** One correction to the finding: **Resend is not used** —
   SES has been the sole email provider since 20260803-ses-sole-email-provider, and SES spend is
   already inside the AWS budget. The real gap was Vercel and Neon, and both now have a ceiling
-  registry (`src/lib/cost-guardrails.ts`) polled by a daily cron that mails the founder alert inbox
+  registry (`src/lib/platform/cost-guardrails.ts`) polled by a daily cron that mails the founder alert inbox
   once per ceiling per period. Alert-only, mirroring the AWS posture — nothing auto-disables. A
   probe with no credentials reports `not_configured`, never `ok`, because a monitor that reports
   healthy because it could not measure is worse than none

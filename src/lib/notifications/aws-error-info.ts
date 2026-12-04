@@ -1,4 +1,4 @@
-import { thrownErrorToken } from "@/lib/error-token";
+import { thrownErrorToken } from "@/lib/platform/error-token";
 
 export type AwsProviderErrorInfo = {
   retryable: boolean;

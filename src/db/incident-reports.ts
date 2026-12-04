@@ -32,9 +32,9 @@ import {
   mayStartIncidentReport,
   mayWriteIncidentReport,
 } from "@/lib/incident-reports";
-import { log } from "@/lib/log";
 import type { NotificationProvider } from "@/lib/notifications";
 import { OFFLINE_EVENT_SKEW_MS } from "@/lib/offline-events";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { loadActiveStaffRoles } from "./authz";
 import type { AppDb, DbExecutor } from "./client";

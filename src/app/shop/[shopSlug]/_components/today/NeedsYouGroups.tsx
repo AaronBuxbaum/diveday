@@ -4,7 +4,7 @@ import { tapTargetLinkClass } from "@/components/ui/button";
 import { LedgerGroup } from "@/components/ui/ledger";
 import { groupByDeparture, type NeedsYouReading, type TodayAction } from "@/features/day/today";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { formatTime } from "@/lib/time/format";
 import { FormattedWords } from "./FormattedWords";
 import { rankBoatRows } from "./spine-reading";

@@ -13,9 +13,9 @@ import {
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { requestFirstHandLocale } from "@/i18n/request";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
-import { storeRecapImage } from "@/lib/storage";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { storeRecapImage } from "@/lib/platform/storage";
 
 /**
  * The recap photo upload, shared by the two doors that take one: the recap

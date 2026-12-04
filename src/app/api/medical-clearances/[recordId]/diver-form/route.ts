@@ -5,8 +5,8 @@ import { getShopById } from "@/db/shops";
 import { getDiverMedicalForm } from "@/db/waivers";
 import { auth } from "@/lib/auth";
 import { isStaff } from "@/lib/authz";
-import { log } from "@/lib/log";
-import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/storage";
+import { log } from "@/lib/platform/log";
+import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/platform/storage";
 import {
   MEDICAL_CLEARANCE_PREFIX,
   medicalDocumentResponse,

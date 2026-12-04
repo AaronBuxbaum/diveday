@@ -21,9 +21,9 @@ import {
 import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
 import type { Role } from "@/lib/authz";
 import { BLOCKER_ACTIONS, blockerDestination, isWaiverCode, primaryBlocker } from "@/lib/blockers";
-import { resolveCopy } from "@/lib/copy";
 import type { DiveIntentCount } from "@/lib/dive-intent";
 import type { CrewIncompleteReason } from "@/lib/manifests";
+import { resolveCopy } from "@/lib/platform/copy";
 import type { ReadinessBlocker } from "@/lib/readiness";
 import { ROLL_CALL_GAP_KINDS, type RollCallGapReason } from "@/lib/roll-call-gaps";
 import type { SeasonStart } from "@/lib/season";

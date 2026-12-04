@@ -12,7 +12,7 @@ import {
   toShopAddressFields,
   WORLD_BOUNDING_BOX,
 } from "@/lib/address-lookup";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 
 /**
  * Address suggestions from Amazon Location Service (ADR

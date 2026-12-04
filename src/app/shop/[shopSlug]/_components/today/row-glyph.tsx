@@ -3,7 +3,7 @@ import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import type { LedgerRowKindTone } from "@/components/ui/ledger";
 import { StatusMark } from "@/components/ui/StatusMark";
 import type { ACTION_KIND_META, TodayAction } from "@/features/day/today";
-import type { StaffDestinationId } from "@/lib/staff-destinations";
+import type { StaffDestinationId } from "@/lib/platform/staff-destinations";
 
 /*
  * A Needs you row's leading mark, shared by Today's rows and a departure's

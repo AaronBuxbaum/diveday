@@ -17,8 +17,8 @@ import { sendDueCheckoutRecoveries } from "@/features/money/checkout-recovery";
 import { grantBuddyCredits } from "@/features/money/trip-credit";
 import { sentry } from "@/features/platform/sentry-server";
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
-import { errorClassToken, errorCodeToken } from "@/lib/error-token";
-import { log } from "@/lib/log";
+import { errorClassToken, errorCodeToken } from "@/lib/platform/error-token";
+import { log } from "@/lib/platform/log";
 import { sweepMinimumSeats } from "./minimum-seats";
 
 /**

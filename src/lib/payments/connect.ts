@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { configuredValue } from "@/lib/configured";
+import { configuredValue } from "@/lib/platform/configured";
 import { stripeAnsweredStatus, stripeRequest } from "./stripe-client";
 import { logStripeRequestThrew } from "./stripe-request-log";
 
@@ -47,7 +47,7 @@ type PaymentEnvironment = Readonly<Record<string, string | undefined>>;
  * DiveDay's Connect application, from the platform's own Stripe Connect OAuth
  * settings. Not a secret and not per-deployment -- it names the application a
  * shop is connecting *to* -- so it is compiled in rather than deployed as
- * configuration (see `src/lib/configured.ts`). `STRIPE_CONNECT_CLIENT_ID`
+ * configuration (see `src/lib/platform/configured.ts`). `STRIPE_CONNECT_CLIENT_ID`
  * still overrides it, which is what a fork with its own Connect application
  * sets; the paired secret key stays an environment secret, so a fork that sets
  * only one of the two still gets `disabledConnectProvider` rather than a

@@ -11,7 +11,7 @@ import { sectionCardClass } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { requireShopSurface } from "@/features/accounts/session";
 import { canPersonViewShopReports, listStaffCredentials } from "@/features/safety/safety-report";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { monthKey, monthLabel } from "@/lib/time/calendar";
 import { MonthFigures } from "../reports/_components/MonthFigures";
 import { SafetyLists } from "./_components/SafetyLists";

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { recentParam } from "@/lib/recent-refs";
-import type { SearchResults } from "@/lib/search-results";
+import { recentParam } from "@/lib/platform/recent-refs";
+import type { SearchResults } from "@/lib/platform/search-results";
 import { keepRecents, readRecents } from "./palette-recents";
 import { NO_RECENTS, type PaletteRecents } from "./palette-start-rows";
 

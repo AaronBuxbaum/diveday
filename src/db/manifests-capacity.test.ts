@@ -10,7 +10,7 @@ import { boats, trips } from "./schema";
 import { getTripRoster } from "./trips";
 import { completeWaiver, issueWaiverRequest } from "./waivers";
 
-vi.mock("@/lib/log", () => ({ log: vi.fn() }));
+vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
 describe("manifest capacity warnings (in-memory PGlite)", () => {
   it("reports trip and boat over-capacity independently as roll call changes", async () => {

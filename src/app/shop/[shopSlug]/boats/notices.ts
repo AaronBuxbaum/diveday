@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type NoticeMessages, noticeFromParam } from "@/lib/staff-notices";
+import { type NoticeMessages, noticeFromParam } from "@/lib/platform/staff-notices";
 
 /** `/boats` — `createBoatAction`, `updateBoatAction`, `deleteBoatAction`. */
 export function boatNoticeMessages(t: StaffTranslator): NoticeMessages {

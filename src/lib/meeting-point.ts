@@ -1,4 +1,4 @@
-import { trimmedOrNull } from "@/lib/text";
+import { trimmedOrNull } from "@/lib/platform/text";
 import { type ShopAddressParts, shopAddressLines, shopMapQuery } from "./shop-address";
 
 /**

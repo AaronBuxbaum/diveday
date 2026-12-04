@@ -4,8 +4,8 @@ import {
   staffDestination,
   staffDestinationHref,
   staffShopRoot,
-} from "@/lib/staff-destinations";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/platform/staff-destinations";
+import { shopPath } from "@/lib/platform/staff-notices";
 import type { StaffTranslator } from "./staff-messages";
 
 /** The staff roles Today's first-visit orientation card has its own content for. */

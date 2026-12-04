@@ -17,9 +17,12 @@ import {
   parseBrandColor,
   WELCOME_TEXT_MAX,
 } from "@/lib/brand";
+import { storeShopHeroImage, storeShopLogoImage } from "@/lib/platform/storage";
+import {
+  MAX_NEW_SHOPFRONT_PHOTOS_PER_SAVE,
+  MAX_SHOPFRONT_PHOTOS,
+} from "@/lib/platform/storage/limits";
 import { publicSchedulePath } from "@/lib/public-routes";
-import { storeShopHeroImage, storeShopLogoImage } from "@/lib/storage";
-import { MAX_NEW_SHOPFRONT_PHOTOS_PER_SAVE, MAX_SHOPFRONT_PHOTOS } from "@/lib/storage/limits";
 import { nowDate } from "@/lib/time/clock";
 import { SETTINGS_GATE } from "./action-gates";
 

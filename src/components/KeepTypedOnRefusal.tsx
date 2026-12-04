@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { type DraftFieldPolicy, draftableFields } from "@/lib/form-drafts";
+import { type DraftFieldPolicy, draftableFields } from "@/lib/platform/form-drafts";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { applyFormFields } from "./apply-form-fields";
 import { KEPT_PREFIX, keptTypedKey } from "./kept-typed-scope";

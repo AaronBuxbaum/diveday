@@ -1,6 +1,6 @@
 import { getDb } from "@/db/client";
-import { log } from "@/lib/log";
 import { notificationProviderFromEnvironment, notify, recipientLocale } from "@/lib/notifications";
+import { log } from "@/lib/platform/log";
 import { type SetupReceiptOutcome, setupReceiptOutcome } from "@/lib/setup-request-receipts";
 import {
   claimSetupRequestReceipt,

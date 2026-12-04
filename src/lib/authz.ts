@@ -6,7 +6,7 @@
  */
 
 import type { EmergencyReadWindow } from "./medical-alert";
-import type { StaffDestinationGates } from "./staff-destinations";
+import type { StaffDestinationGates } from "./platform/staff-destinations";
 
 export const ALL_ROLES = [
   "owner",

@@ -9,6 +9,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { packsLogbook } from "@/lib/diver-planning";
 import { meetingPointOfRows } from "@/lib/meeting-point";
 import { publicAppUrl, recipientLocale } from "@/lib/notifications";
+import { shopPath } from "@/lib/platform/staff-notices";
 import {
   PAPER_PASS_PAPER,
   PAPER_PASS_RECEIPT_PAPER,
@@ -16,7 +17,6 @@ import {
   passCodePayload,
   storefrontAddress,
 } from "@/lib/print-sheets";
-import { shopPath } from "@/lib/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateWithYear, formatTime } from "@/lib/time/format";
 import { SheetCode } from "../../../print/_components/SheetCode";

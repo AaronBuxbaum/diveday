@@ -83,7 +83,7 @@ which is why it is stored.
 | barcode | **none** | — |
 | `serialNumber` | the `wallet_passes` row id | — |
 | `authenticationToken` | a bearer token from `createBearerToken()` (Apple requires ≥ 16 characters); only its hash is stored | `src/lib/bearer-tokens.ts` |
-| `webServiceURL` | `${origin}/api/wallet` (https; Apple refuses http outside a developer-mode device) | `src/lib/configured.ts` |
+| `webServiceURL` | `${origin}/api/wallet` (https; Apple refuses http outside a developer-mode device) | `src/lib/platform/configured.ts` |
 | `passTypeIdentifier`, `teamIdentifier`, `organizationName` | env; the shop's name | env |
 
 The Google object (`genericObject`) mirrors it: `cardTitle` the shop's name, `header` the title,

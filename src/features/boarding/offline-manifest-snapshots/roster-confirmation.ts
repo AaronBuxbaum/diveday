@@ -1,6 +1,6 @@
 import { authSecret } from "@/lib/auth-secret";
+import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
 import { isRollCallCheckpoint } from "@/lib/roll-call";
-import { deriveLabelKey, signPayload, tagMatches } from "@/lib/signed-token";
 
 const nonceShape = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Binding = {

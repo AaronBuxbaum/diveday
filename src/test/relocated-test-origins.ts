@@ -103,16 +103,18 @@ export const RELOCATED_TEST_ORIGINS: Readonly<Record<string, string>> = {
   "src/features/messages/whatsapp-signup/rules.test.ts":
     "src/lib/notifications/whatsapp-signup.test.ts",
   "src/features/platform/log-shipping/cloudwatch-batch.test.ts":
-    "src/lib/observability/cloudwatch-batch.test.ts",
+    "src/lib/platform/observability/cloudwatch-batch.test.ts",
   "src/features/platform/log-shipping/cloudwatch-config.test.ts":
-    "src/lib/observability/cloudwatch-config.test.ts",
+    "src/lib/platform/observability/cloudwatch-config.test.ts",
   "src/features/platform/log-shipping/cloudwatch.test.ts":
-    "src/lib/observability/cloudwatch.test.ts",
+    "src/lib/platform/observability/cloudwatch.test.ts",
   "src/features/platform/render-connection.test.ts":
-    "src/lib/observability/render-connection.test.ts",
-  "src/features/platform/runtime-cache.test.ts": "src/lib/observability/runtime-cache.test.ts",
-  "src/features/platform/sentry-browser.test.ts": "src/lib/observability/sentry-browser.test.ts",
-  "src/features/platform/sentry-server.test.ts": "src/lib/observability/sentry.test.ts",
+    "src/lib/platform/observability/render-connection.test.ts",
+  "src/features/platform/runtime-cache.test.ts":
+    "src/lib/platform/observability/runtime-cache.test.ts",
+  "src/features/platform/sentry-browser.test.ts":
+    "src/lib/platform/observability/sentry-browser.test.ts",
+  "src/features/platform/sentry-server.test.ts": "src/lib/platform/observability/sentry.test.ts",
   "src/features/trips/off-season.test.ts": "src/lib/off-season.test.ts",
   "src/features/boarding/offline-manifest-snapshots/store.test.ts":
     "src/db/offline-manifest-snapshots.test.ts",
@@ -204,8 +206,8 @@ export const RELOCATED_TEST_ORIGINS: Readonly<Record<string, string>> = {
   "src/features/day/staff-home.test.ts": "src/lib/staff-home.test.ts",
   "src/features/money/stale-package-invoices.test.ts": "src/db/stale-package-invoices.test.ts",
   "src/features/platform/storage/dive-site-photos.test.ts":
-    "src/lib/storage/dive-site-photos.test.ts",
-  "src/features/platform/storage/ingest-url.test.ts": "src/lib/storage/ingest-url.test.ts",
+    "src/lib/platform/storage/dive-site-photos.test.ts",
+  "src/features/platform/storage/ingest-url.test.ts": "src/lib/platform/storage/ingest-url.test.ts",
   "src/features/money/stripe-restricted.test.ts": "src/db/stripe-restricted.test.ts",
   "src/features/platform/test-clock.test.ts": "src/lib/test-clock.test.ts",
   "src/features/trips/thin-boats/store.test.ts": "src/db/thin-boats.test.ts",

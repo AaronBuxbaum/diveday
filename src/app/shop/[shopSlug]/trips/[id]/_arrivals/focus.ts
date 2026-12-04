@@ -1,4 +1,4 @@
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /** Return counter notices to the departure roster. `shopPath` safely builds
  * the route from the caller-supplied shop slug and trip ID.

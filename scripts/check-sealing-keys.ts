@@ -11,7 +11,7 @@
  * one locks out every staffer with two-factor sign-in, because their secrets no longer open.
  *
  * It trial-opens every enabled two-factor secret and compares each recovery-code key fingerprint
- * with the pair (`keyringOpensStored`, src/lib/secret-box.ts). It reads and never writes, and it
+ * with the pair (`keyringOpensStored`, src/lib/platform/secret-box.ts). It reads and never writes, and it
  * prints the variables' names and a count of accounts: never a key, a fingerprint, an account or a
  * secret. It also trial-opens the oldest stored WhatsApp token, connector credential envelope and
  * backup destination key (`keyringOpensSamples`; issue #3022): a wrong key there breaks that
@@ -32,7 +32,7 @@ import {
   keyringOpensStored,
   SECRET_KEY_VARIABLE,
   secretKeyFromEnvironment,
-} from "@/lib/secret-box";
+} from "@/lib/platform/secret-box";
 
 import { sealedSamplesFailureText, sealingKeysFailureText } from "./sealing-keys-message.mjs";
 

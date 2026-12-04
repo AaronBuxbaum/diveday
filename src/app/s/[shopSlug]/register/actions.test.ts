@@ -16,12 +16,12 @@ vi.mock("@/features/people/self-registration", () => ({
   deliverSelfRegistrationWaiver: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/features/people/self-registration-delivery", () => ({
   selfRegistrationReleaseDelivery: vi.fn(async () => "send"),
 }));
-vi.mock("@/lib/rate-limit", async (original) => ({
-  ...(await original<typeof import("@/lib/rate-limit")>()),
+vi.mock("@/lib/platform/rate-limit", async (original) => ({
+  ...(await original<typeof import("@/lib/platform/rate-limit")>()),
   checkRateLimit: vi.fn(async () => ({ allowed: true })),
 }));
 const { registerAtShopAction } = await import("./actions");

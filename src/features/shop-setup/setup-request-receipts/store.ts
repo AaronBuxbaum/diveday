@@ -1,7 +1,7 @@
 import { and, count, eq, gt, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { setupRequests } from "@/db/schema/index";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import type { SetupReceiptOutcome } from "@/lib/setup-request-receipts";
 import { SETUP_REQUESTS_PER_HOUR } from "@/lib/setup-requests";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";

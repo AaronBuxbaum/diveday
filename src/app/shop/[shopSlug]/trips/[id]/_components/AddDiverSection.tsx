@@ -8,7 +8,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { rentalFitLine } from "@/lib/dive-prep";
 import type { BookableDiver, SimilarDiver } from "@/lib/diver-choice-types";
 import { newDiverHref } from "@/lib/person-fields";
-import type { FormNotice } from "@/lib/staff-notices";
+import type { FormNotice } from "@/lib/platform/staff-notices";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 
 /** The date request a band was opened from, reduced to what the forms carry. */

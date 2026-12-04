@@ -3,7 +3,7 @@ import { AGENCY_KEYS } from "@/app/shop/[shopSlug]/divers/[personId]/_components
 import { buttonClass } from "@/components/ui/button";
 import type { CardToValidate } from "@/features/certifications/agency-processing";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { formatShortDate } from "@/lib/time/format";
 import { cardName } from "./card-name";
 

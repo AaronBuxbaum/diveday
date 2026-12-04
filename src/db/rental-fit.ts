@@ -1,6 +1,7 @@
 import { and, asc, count, eq, isNull, or } from "drizzle-orm";
 import type { PrepDiver } from "@/lib/dive-prep";
 import { seatName } from "@/lib/held-seat";
+import { trimmedOrNull } from "@/lib/platform/text";
 import {
   NOTHING_RENTED,
   offeredRentalFitFields,
@@ -11,7 +12,6 @@ import {
   type SizedRentalKind,
   toRentableKinds,
 } from "@/lib/rentals";
-import { trimmedOrNull } from "@/lib/text";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { verifiedNitroxPersonIds } from "./nitrox";

@@ -1,5 +1,5 @@
 import { decodeCapabilityId, encodeCapabilityId } from "@/lib/booking-link-token";
-import { deriveLabelKey, signPayload, tagMatches } from "@/lib/signed-token";
+import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
 
 /**
  * **A boat's tag: one stable link per hull** (glossary, "Boat tag").

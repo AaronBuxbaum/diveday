@@ -10,8 +10,8 @@ import { personClashesAfterMove } from "@/db/person-clashes";
 import { changeTripCrewOutcome, moveTripCrewMember, type TripCrewChange } from "@/db/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 export async function updateTripCrewAction(
   shopSlug: string,

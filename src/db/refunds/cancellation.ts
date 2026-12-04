@@ -18,11 +18,11 @@ import { bookingCheckouts, bookings, paymentOperationIntents, trips } from "@/db
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
 import { releaseTripCreditForBooking } from "@/db/trip-credit-release";
-import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/attempts";
 import { refundOnCancellation } from "@/lib/deposits";
-import { log } from "@/lib/log";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import type { CheckoutProvider } from "@/lib/payments/checkout";
+import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
 /**

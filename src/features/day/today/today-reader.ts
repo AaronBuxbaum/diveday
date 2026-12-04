@@ -49,11 +49,11 @@ import {
   unitsUnconfirmedSubjectText,
 } from "@/i18n/today-labels";
 import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
-import { raisedOnTodayBefore } from "@/lib/attempts";
 import type { Role } from "@/lib/authz";
 import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/divemaster-ratio";
 import { emergencyCardHasNumbers } from "@/lib/emergency-reference";
 import { operationalWindow } from "@/lib/operational-window";
+import { raisedOnTodayBefore } from "@/lib/platform/attempts";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { meetsOnShopDay } from "@/lib/trip-days";

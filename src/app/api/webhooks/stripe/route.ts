@@ -32,11 +32,11 @@ import {
 } from "@/features/platform/webhook-events";
 import { logWebhookRefusal } from "@/features/platform/webhook-refusal";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import { errorCauseTokens, errorClassToken } from "@/lib/error-token";
-import { type LogContext, log } from "@/lib/log";
 import { stripeSessionIsSettled } from "@/lib/payments/checkout";
 import { fromStripeAmountOrNull } from "@/lib/payments/stripe-amounts";
 import { demoStripeAccount, platformKeyIsLive } from "@/lib/payments/stripe-keys";
+import { errorCauseTokens, errorClassToken } from "@/lib/platform/error-token";
+import { type LogContext, log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
 export async function POST(request: Request) {

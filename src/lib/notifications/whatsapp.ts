@@ -1,9 +1,9 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { type DiverLocale, isDiverLocale } from "@/i18n/settings";
-import { thrownErrorToken } from "@/lib/error-token";
-import { log } from "@/lib/log";
-import { safeJson } from "@/lib/safe-json";
+import { thrownErrorToken } from "@/lib/platform/error-token";
+import { log } from "@/lib/platform/log";
+import { safeJson } from "@/lib/platform/safe-json";
 import type { CourtesyDelivery, CourtesyMessage, CourtesyProvider } from "./courtesy";
 import { smsRecipient } from "./sms";
 

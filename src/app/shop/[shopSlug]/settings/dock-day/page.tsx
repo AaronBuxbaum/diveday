@@ -8,7 +8,7 @@ import { canPersonManageShopSettings, getDockDayPage } from "@/features/boarding
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { DeskPayment } from "@/lib/desk-payment";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import {
   CrewLeadFields,
   DockDayFields,

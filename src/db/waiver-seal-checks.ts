@@ -11,7 +11,7 @@ import {
   type SQLWrapper,
   sql,
 } from "drizzle-orm";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { waiverIntegrityVerdict } from "@/lib/waiver-integrity";
 import type { DbExecutor } from "./client";
 import { waiverRecords } from "./schema";

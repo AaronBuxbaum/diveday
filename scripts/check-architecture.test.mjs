@@ -186,12 +186,12 @@ describe("the seams", () => {
 describe("an index is a door", () => {
   it("refuses a file past the index of any src/lib or src/db directory that has one", async () => {
     const root = await fixture({
-      "src/lib/storage/index.ts": "export const upload = 1;\n",
-      "src/lib/storage/limits.ts": "export const MAX = 1;\n",
-      "src/lib/storage/s3.ts": 'import { MAX } from "./limits";\n',
-      "src/app/page.tsx": 'import { MAX } from "@/lib/storage/limits";\n',
+      "src/lib/platform/storage/index.ts": "export const upload = 1;\n",
+      "src/lib/platform/storage/limits.ts": "export const MAX = 1;\n",
+      "src/lib/platform/storage/s3.ts": 'import { MAX } from "./limits";\n',
+      "src/app/page.tsx": 'import { MAX } from "@/lib/platform/storage/limits";\n',
       "src/components/Ok.tsx":
-        'import { upload } from "@/lib/storage";\nimport { x } from "@/lib/storage/index";\n',
+        'import { upload } from "@/lib/platform/storage";\nimport { x } from "@/lib/platform/storage/index";\n',
       "src/db/schema/index.ts": "export {};\n",
       "src/db/schema/people.ts": "export {};\n",
       "src/lib/other.ts": 'import type { P } from "@/db/schema/people";\n',
@@ -203,7 +203,7 @@ describe("an index is a door", () => {
     });
     expect(flat(await collectViolations(root)).sort()).toEqual([
       expect.stringContaining(
-        'src/app/page.tsx: imports @/lib/storage/limits \u2014 src/lib/storage is a module, reach it through "@/lib/storage"',
+        'src/app/page.tsx: imports @/lib/platform/storage/limits \u2014 src/lib/platform/storage is a module, reach it through "@/lib/platform/storage"',
       ),
       expect.stringContaining(
         'src/db/demo-refresh.ts: imports ./seed/boat-at-sea \u2014 src/db/seed is a module, reach it through "@/db/seed"',
@@ -612,7 +612,7 @@ describe("ruleSplit", () => {
     expect(split.map(({ count }) => count)).toEqual([3, 1]);
     expect(split[0].modules).toEqual([
       ["src/lib/notifications", 2],
-      ["src/lib/storage", 1],
+      ["src/lib/platform/storage", 1],
     ]);
     expect(renderRuleSplit(split)[0]).toContain("most reached: src/lib/notifications 2");
     expect(renderRuleSplit(split)[1]).toBe("- 1: src/lib is the framework-free domain layer");

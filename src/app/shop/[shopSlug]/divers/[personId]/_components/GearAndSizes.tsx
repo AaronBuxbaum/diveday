@@ -11,13 +11,13 @@ import { rentableItemLabel, rentalFitLineText, rentalItemLabel } from "@/i18n/re
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { suitChoiceLabel } from "@/i18n/suit-choice-labels";
 import { rentalFitLine } from "@/lib/dive-prep";
+import { shopPath } from "@/lib/platform/staff-notices";
 import {
   defaultSuitChoice,
   offeredRentableItems,
   offeredSuitChoices,
   SUIT_KINDS,
 } from "@/lib/rentals";
-import { shopPath } from "@/lib/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { readGearNoteAction } from "../card-assist-actions";

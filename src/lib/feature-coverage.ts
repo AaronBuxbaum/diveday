@@ -1,5 +1,5 @@
+import type { StaffDestinationId } from "./platform/staff-destinations";
 import type { ShopSwitch } from "./shop-features";
-import type { StaffDestinationId } from "./staff-destinations";
 
 /**
  * **Is this a feature a shop could run without?** (Aaron, 2026-10-23: "when

@@ -4,7 +4,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { formatReportMoney, type MonthlyReport } from "@/features/reports/reporting";
 import type { ShopYearCell, ShopYearSummary } from "@/features/reports/shop-year";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatMonthDay, monthNames, shortMonthNames } from "@/lib/time/format";
 import { type MonthFigure, MonthFigures } from "./MonthFigures";

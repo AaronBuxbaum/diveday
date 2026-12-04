@@ -3,7 +3,7 @@ import { dateRequestPartyOnDeparture } from "@/db/date-request-offer-bookings";
 import { type DateInterestRow, listDateInterestsByIds } from "@/db/interest-dates";
 import { getBookableDiver, isSeatedOnTrip } from "@/features/people/divers";
 import type { BookableDiver } from "@/lib/diver-choice-types";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * The date request a departure's add band was opened from (`?add=1&request=`,

@@ -30,7 +30,7 @@ import { getTripOverview } from "@/features/trips/trip-overview";
 import { loadTripSharedReads } from "@/features/trips/trip-shared-reads";
 import { latestTripStage } from "@/features/trips/trip-stages";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { queryTimingLogger, withQueryStats } from "@/lib/observability/query-timing";
+import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/query-timing";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { phaseCountingDb, report } from "@/test/render-phases";
@@ -41,7 +41,7 @@ import { phaseCountingDb, report } from "@/test/render-phases";
  *
  * Each block replays the database half of one render against the seeded shop,
  * through the same counting logger production installs
- * (`src/lib/observability/query-timing.ts`), and pins a ceiling at what it
+ * (`src/lib/platform/observability/query-timing.ts`), and pins a ceiling at what it
  * costs today. The ceilings are tripwires, not targets: a change that adds a
  * statement to one of these renders should have to say so here.
  *

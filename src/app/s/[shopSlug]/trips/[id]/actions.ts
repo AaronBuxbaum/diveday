@@ -22,7 +22,6 @@ import { recordShopMilestone } from "@/features/reports/founder-metrics";
 import { diverTranslator } from "@/i18n/messages";
 import { tripRequirementList } from "@/i18n/readiness-labels";
 import { requestFirstHandLocale, requestLocale } from "@/i18n/request";
-import { trackEvent } from "@/lib/analytics";
 import { readinessLinkPath } from "@/lib/booking-capabilities";
 import {
   declarationWithinPersonBudget,
@@ -35,8 +34,10 @@ import { groupHoldDeadline } from "@/lib/group-holds";
 import { publicAppUrl } from "@/lib/notifications";
 import { isDiver, parsePartyTypes, rentsKind } from "@/lib/participant-types";
 import { diverEmailSchema } from "@/lib/person-fields";
+import { trackEvent } from "@/lib/platform/analytics";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 import { publicTripPath } from "@/lib/public-routes";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
 import { partnerFromReferralCookie, REFERRAL_COOKIE } from "@/lib/referrals";
 import {
   checkoutRentableItems,
@@ -45,7 +46,6 @@ import {
   type RentableItemKind,
   withOneSuit,
 } from "@/lib/rentals";
-import { clientIp } from "@/lib/request-ip";
 import { unionRequirements } from "@/lib/requirement";
 import { nowDate } from "@/lib/time/clock";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";

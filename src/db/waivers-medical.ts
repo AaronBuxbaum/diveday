@@ -13,9 +13,9 @@ import {
   type PublishedMedicalForm,
   referralItems,
 } from "@/lib/medical";
+import { isUuid } from "@/lib/platform/uuid";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 import { awaitsPhysician, doctorPageWithinTrip, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers";
 import { loadActiveStaffRoles } from "./authz";
 import type { AppDb, DbExecutor } from "./client";
@@ -718,7 +718,7 @@ export async function retireMedicalRefusal(
  * refuses it), and asking for one anyway means the read matches the state the
  * route claims to be showing rather than whatever the column happens to hold.
  *
- * Returns the URL rather than the bytes. Fetching is `src/lib/storage`'s job
+ * Returns the URL rather than the bytes. Fetching is `src/lib/platform/storage`'s job
  * and `src/db` has no business signing an S3 request; keeping the split means
  * this stays a plain, testable read. The diver's id rides along because the
  * route has to write who opened their file onto their own record.
@@ -730,7 +730,7 @@ export async function getMedicalClearanceDocument(
 ): Promise<{ url: string; personId: string } | null> {
   // An id Postgres cannot parse raises 22P02 rather than selecting nothing, and
   // the throw would escape the route as a 500 where it promises a uniform 404.
-  // The house rule is written at `src/lib/uuid.ts`: an unparseable id names no
+  // The house rule is written at `src/lib/platform/uuid.ts`: an unparseable id names no
   // row, which is a 404.
   if (!isUuid(recordId)) return null;
   const [row] = await db
@@ -887,7 +887,7 @@ export async function rejectDiverMedicalForm(
  * **The doctor's form a diver sent, for staff to open** (issue #2797, ADR
  * 20261024-diver-sent-doctors-form). Shop-scoped in the query, never through
  * an erased record, and the diver's id rides along for the trail the route
- * writes. A URL, never bytes: fetching is `src/lib/storage`'s job.
+ * writes. A URL, never bytes: fetching is `src/lib/platform/storage`'s job.
  */
 export async function getDiverMedicalForm(
   db: DbExecutor,

@@ -6,8 +6,8 @@ import { consumeBookkeeperConfirmation } from "@/features/money/bookkeeper";
 import { confirmContactLinkPath } from "@/features/people/contact-email-confirmation";
 import { consumeShoreAlertConfirmation } from "@/features/safety/shore-alert-tokens";
 import { consumeShopContactEmailConfirmation } from "@/features/shop-setup/shop-contact-email";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 import { nowDate } from "@/lib/time/clock";
 
 /**

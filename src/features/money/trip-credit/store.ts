@@ -10,6 +10,7 @@ import { lockTripCreditPerson, tripCreditBalance } from "@/db/trip-credit-ledger
 import { liveTrip } from "@/db/trips";
 import { isStaff } from "@/lib/authz";
 import { seatCheckoutCharge } from "@/lib/deposits";
+import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 import {
   STAFF_TRIP_CREDIT_REASONS,
@@ -17,7 +18,6 @@ import {
   safeTripCreditBalance,
   validTripCreditAmount,
 } from "@/lib/trip-credit";
-import { isUuid } from "@/lib/uuid";
 import { unsupportedTripCreditSource } from "./sources";
 
 type Scope = {

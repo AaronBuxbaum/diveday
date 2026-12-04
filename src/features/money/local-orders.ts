@@ -8,6 +8,7 @@ import type { NewOrderLineItem } from "@/db/orders";
 import { activityEvents, orderLineItems, orders, people, shops } from "@/db/schema";
 import { getShopCurrency } from "@/db/stripe-accounts";
 import { isStaff } from "@/lib/authz";
+import { isUuid } from "@/lib/platform/uuid";
 import {
   ancillaryFingerprint,
   ancillaryTotals,
@@ -15,7 +16,6 @@ import {
   type ReceiptMethod,
 } from "@/lib/purchase-lines";
 import { nowDate } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 
 const invalid = { ok: false, reason: "invalid" } as const;
 class AttemptConflict extends Error {}

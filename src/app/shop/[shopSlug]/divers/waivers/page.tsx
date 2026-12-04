@@ -11,8 +11,8 @@ import {
 } from "@/features/waivers/waivers-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { SignedRecordsSection } from "./_components/SignedRecordsSection";
 
 export const instant = true;

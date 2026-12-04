@@ -12,7 +12,7 @@ import {
 } from "@/db/pre-departure-check";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { registerBlock } from "../register-block";
 
 function backTo(shopSlug: string): string {

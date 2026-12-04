@@ -22,9 +22,9 @@ import {
   openJoinSignStep,
   settleJoinWaiverDelivery,
 } from "@/db/waiver-issue";
-import { trackEvent } from "@/lib/analytics";
-import { log } from "@/lib/log";
 import type { ParticipantType } from "@/lib/participant-types";
+import { trackEvent } from "@/lib/platform/analytics";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import type { TripAdmissionRefusal } from "@/lib/trip-admission";
 import { hasSailed } from "@/lib/trips";

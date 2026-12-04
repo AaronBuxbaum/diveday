@@ -1,7 +1,11 @@
 import { urgencyFor } from "@/features/day/today-urgency";
 import { emergencyCardBlankText, lostItemsWaitingText } from "@/i18n/today-labels";
-import { staffDestination, staffDestinationHref, staffShopRoot } from "@/lib/staff-destinations";
-import { shopPath } from "@/lib/staff-notices";
+import {
+  staffDestination,
+  staffDestinationHref,
+  staffShopRoot,
+} from "@/lib/platform/staff-destinations";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { HOUR_MS } from "@/lib/time/clock";
 import { formatRelativeDay } from "@/lib/time/format";
 import { hasSailed } from "@/lib/trips";

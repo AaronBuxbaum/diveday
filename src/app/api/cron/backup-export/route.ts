@@ -8,8 +8,8 @@ import {
 } from "@/features/records/backup-export";
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { log } from "@/lib/log";
 import { publicAppUrl } from "@/lib/notifications";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
 /**

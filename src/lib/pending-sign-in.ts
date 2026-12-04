@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { runtimeMode } from "./runtime-mode";
+import { runtimeMode } from "./platform/runtime-mode";
 
 export const PENDING_SIGN_IN_TTL_SECONDS = 300;
 export const PENDING_SIGN_IN_ATTEMPTS = 5;

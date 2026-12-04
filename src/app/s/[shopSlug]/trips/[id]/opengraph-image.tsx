@@ -7,9 +7,9 @@ import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 import { diverTranslator } from "@/i18n/messages";
 import { perDiverBookingPriceCents } from "@/lib/courses";
 import { toShopCurrency } from "@/lib/money";
+import { uuidParam } from "@/lib/platform/uuid";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { seatsOnSale, spotsRemaining } from "@/lib/trips";
-import { uuidParam } from "@/lib/uuid";
 
 // i18n-exempt-file: link-preview card rendered for crawlers with no visitor
 // locale context, the same carve-out as the root `opengraph-image.tsx`. The

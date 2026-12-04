@@ -1,5 +1,5 @@
 import { foldText } from "./agency-check";
-import { escapeRegExp } from "./escape-regexp";
+import { escapeRegExp } from "./platform/escape-regexp";
 
 /**
  * **Has a course student finished the agency's eLearning?** (H-20261008-padi-elearning-check, ADR

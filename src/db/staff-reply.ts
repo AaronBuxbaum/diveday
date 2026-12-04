@@ -8,7 +8,6 @@ import {
   whatsAppReopenSentAt,
   whatsAppReplyWindowOpen,
 } from "@/lib/inbox";
-import { log } from "@/lib/log";
 import {
   type NotificationProvider,
   recipientLocale,
@@ -16,6 +15,7 @@ import {
   threadableMessageId,
   whatsAppReopenText,
 } from "@/lib/notifications";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "./client";
 import { getInboundMessage, lastInboundAt, recordStaffReply } from "./inbound-messages";

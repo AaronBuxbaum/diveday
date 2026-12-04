@@ -1,6 +1,6 @@
 # Capability telemetry runbook
 
-Every prefix in `CAPABILITY_ROUTE_PREFIXES` (`src/lib/capability-urls.ts`)
+Every prefix in `CAPABILITY_ROUTE_PREFIXES` (`src/lib/platform/capability-urls.ts`)
 carries a bearer capability in the path itself — anyone holding the URL has the
 access it grants. Today that is `/waivers`, `/ready`, `/recap`, `/verify`,
 `/email-sign-in`, `/diver-sign-in`, `/reset-password`, `/invite`, `/confirm-contact`, `/claim`, `/calendar` and `/unsubscribe`. **That list is the
@@ -179,7 +179,7 @@ the answer stays safe if that changes.
 
 In order of preference:
 
-1. **Import conversions offline.** `src/lib/analytics.ts` already measures both
+1. **Import conversions offline.** `src/lib/platform/analytics.ts` already measures both
    marketing conversions server-side (`demo_entered`, `setup_requested`) with a
    funnel tag per surface, and `src/lib/funnel.ts` registers the vocabulary. That
    is a better instrument than a browser pixel — it cannot be blocked and cannot
@@ -245,14 +245,14 @@ authority over anything sent server to server, and reading the rule above as
 "one file is the boundary" is how the next leak gets built.
 
 That was not hypothetical. A security review of this section on 2026-08-14 found a live one:
-`trackEvent` (`src/lib/analytics.ts`) calls `@vercel/analytics/server`, whose `track` composes the
+`trackEvent` (`src/lib/platform/analytics.ts`) calls `@vercel/analytics/server`, whose `track` composes the
 event's page URL **itself** — from Vercel's request context, falling back to the `Referer` header —
 with no parameter a caller can pass a redacted value through. `trackEvent` runs while rendering
 `/waivers/[token]` (`waiver_signed`), from `/ready/[token]`'s actions, and from `/claim/[token]`'s
 seat-claim path, so those raw capability URLs were reaching Vercel Analytics in the clear.
 
 It is closed, and since 2026-08-27 it is closed through a **supported hook rather than an
-undocumented global**. `trackEvent` (`src/lib/analytics.ts`) passes the SDK a `beforeSend` that runs
+undocumented global**. `trackEvent` (`src/lib/platform/analytics.ts`) passes the SDK a `beforeSend` that runs
 the page URL through the same `redactCapabilityUrl` the browser SDKs use, and returns `null` —
 withholding the event entirely — if it ever cannot. That option does not exist in any published
 `@vercel/analytics`: it is `patches/@vercel__analytics@2.0.1.patch`, carrying
@@ -269,7 +269,7 @@ silently by quietly resuming the leak.
 
 Three consequences worth carrying forward:
 
-- **The definition of a capability URL lives in `src/lib/capability-urls.ts`**, re-exported by
+- **The definition of a capability URL lives in `src/lib/platform/capability-urls.ts`**, re-exported by
   `src/app/observability.ts`. Both halves of the app redact through one function, which is the only
   way they can be relied on to agree. `src/lib` may not import `src/app`, which is why it lives there.
 - **The hook covers more than the shim did.** The shim edited `requestContext.url`; `beforeSend`
@@ -278,7 +278,7 @@ Three consequences worth carrying forward:
 - **The patch is pinned to `@vercel/analytics@2.0.1` on purpose.** Bumping the dependency makes the
   patch key stop matching and `pnpm install` say so, which is the intended alarm: whoever bumps it
   checks whether the release carries `beforeSend` natively, and if it does, deletes the patch and
-  changes nothing else. `src/lib/analytics.test.ts` proves the redaction against the hook's contract
+  changes nothing else. `src/lib/platform/analytics.test.ts` proves the redaction against the hook's contract
   rather than against the SDK's source, so it keeps working either way.
 
 The rule that follows, and the one to apply to the next such sender: **any server-to-server
@@ -335,7 +335,7 @@ public one. Nothing in this repository or in the
 [manual-actions registry](manual-actions.md) configures a log drain, so by
 default nothing forwards these lines onward — but a drain is a dashboard
 setting with no diff, so confirm rather than assume. The app's own structured
-`log()` output (`src/lib/log.ts`) writes over `console.*` and lands in the same
+`log()` output (`src/lib/platform/log.ts`) writes over `console.*` and lands in the same
 store, which is why that module is careful never to log a key or a token
 itself. Adding a drain would copy raw capability URLs into whatever it points
 at, with that system's retention and that system's access list — see
@@ -454,7 +454,7 @@ Stated precisely, because an overstated control is worse than an admitted gap.
 ### The gap the redaction itself still has
 
 **The redaction gap this section recorded is closed.** `"unsubscribe"` is on
-`CAPABILITY_ROUTE_PREFIXES` (`src/lib/capability-urls.ts`) and the redaction is
+`CAPABILITY_ROUTE_PREFIXES` (`src/lib/platform/capability-urls.ts`) and the redaction is
 pinned by a case in `src/app/observability.test.ts`, whose own doc comment calls
 itself "the guard that would have caught `/unsubscribe/[token]`". So the raw
 token no longer reaches Analytics, Speed Insights or Sentry.

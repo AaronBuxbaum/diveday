@@ -315,7 +315,7 @@ Operationally distinct from §2 in every way that matters during an incident:
 
 | Property | Reality |
 | --- | --- |
-| Who holds it | The shop. Endpoint, bucket, and credentials are the shop's own (AWS S3, Cloudflare R2, Backblaze B2, MinIO — anything SigV4). DiveDay stores the secret key AES-sealed (`src/lib/secret-box.ts`, same posture as WhatsApp tokens) and never returns it, even to the shop. |
+| Who holds it | The shop. Endpoint, bucket, and credentials are the shop's own (AWS S3, Cloudflare R2, Backblaze B2, MinIO — anything SigV4). DiveDay stores the secret key AES-sealed (`src/lib/platform/secret-box.ts`, same posture as WhatsApp tokens) and never returns it, even to the shop. |
 | Coverage | Only shops that configured a destination. This is a product feature, not a platform guarantee — never count it as "DiveDay has offsite backups". |
 | Cadence / idempotency | Weekly, at most one succeeded scheduled delivery per shop per ISO week. Scheduled objects include the attempt number (`<prefix>/diveday-backup-<slug>-<ISO week>-attempt-<n>.zip`), and manual objects include the delivery id (`<prefix>/diveday-backup-<slug>-<ISO week>-manual-<delivery-id>.zip`), so overlapping or expired uploads cannot replace a newer attempt. |
 | Failure handling | Every attempt is a row in `shop_backup_deliveries` with a coded outcome, shown in the shop's own delivery history. A live claim skips another scheduled run; an expired claim can be retried, and a late attempt is marked Replaced with its object key if its upload already landed. Manual runs remain independent and each has a unique object key. A failed week is retried on the next weekly tick — never inside the same pass. A Sentry cron monitor (`diveday-backup-export`) plus a per-failure Sentry event cover the DiveDay side. |
@@ -489,8 +489,8 @@ Photos are still the gap §3 describes: the dump carries the blob *URLs*, not th
 ## 3. Media object storage posture
 
 The `diveday-media` S3 bucket is where every uploaded image and imported waiver document lives,
-written through the seam in `src/lib/storage/` and recognised by `isManagedStorageUrl`
-(`src/lib/storage/blob-host.ts`), which matches the configured bucket's own origins and nothing
+written through the seam in `src/lib/platform/storage/` and recognised by `isManagedStorageUrl`
+(`src/lib/platform/storage/blob-host.ts`), which matches the configured bucket's own origins and nothing
 else. It replaced Vercel Blob on 2026-08-26 (AWS-8).
 
 The stack enables versioning and expires noncurrent versions after 30 days. Current objects do

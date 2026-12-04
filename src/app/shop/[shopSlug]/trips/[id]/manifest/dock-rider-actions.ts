@@ -12,7 +12,7 @@ import {
 } from "@/features/boarding/dock-rider";
 import { blankAsAbsent, parseForm, single } from "@/features/platform/form-parse";
 import { diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * The Boat tab's "Add a rider" (batch 4, D6). Its own file so the manifest's

@@ -5,8 +5,8 @@ export type { RecapPulseCategory } from "@/lib/recap-pulse-category";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, people, recapPulseCategory, recapPulses, trips } from "@/db/schema/index";
+import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 
 /**
  * **The private pulse** — delight report D40 (issue #1200), slice 16i of ADR

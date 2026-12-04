@@ -9,7 +9,7 @@ import {
   type StaffDestinationId,
   type StaffDestinationLabels,
   type StaffDestinationTitles,
-} from "@/lib/staff-destinations";
+} from "@/lib/platform/staff-destinations";
 import type { CommandPaletteCopy } from "./search/CommandPalette";
 
 /**

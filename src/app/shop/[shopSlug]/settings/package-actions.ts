@@ -10,7 +10,7 @@ import { formValue, text, trimmedText } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";
 import { validateDivePackage } from "@/lib/dive-packages";
 import { majorToMinor, toShopCurrency } from "@/lib/money";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 import { SETTINGS_AND_PAYMENT_GATES } from "./action-gates";
 
 const packageForm = z.object({

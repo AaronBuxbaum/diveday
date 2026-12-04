@@ -4,6 +4,7 @@ import { cronRoute } from "@/features/platform/cron-route";
 import { sentry } from "@/features/platform/sentry-server";
 import { collectUsageSamples } from "@/features/platform/usage";
 import { claimUsageAlert, releaseUsageAlert } from "@/features/platform/usage-alert-ledger";
+import { notify } from "@/lib/notifications";
 import {
   type CeilingEvaluation,
   ceilingAlertKey,
@@ -11,9 +12,8 @@ import {
   evaluateCeilings,
   isAlertingLevel,
   periodBounds,
-} from "@/lib/cost-guardrails";
-import { notify } from "@/lib/notifications";
-import { alertRecipient } from "@/lib/platform-mail";
+} from "@/lib/platform/cost-guardrails";
+import { alertRecipient } from "@/lib/platform/platform-mail";
 import { nowDate } from "@/lib/time/clock";
 
 /**

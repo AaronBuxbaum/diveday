@@ -11,8 +11,8 @@ import {
   fetchExportPhotos,
   zipExportBundle,
 } from "@/lib/export";
+import { uuidParam } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
-import { uuidParam } from "@/lib/uuid";
 
 /**
  * One diver's own record, as a ZIP — the subject-access-request answer #726

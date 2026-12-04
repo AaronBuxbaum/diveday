@@ -9,9 +9,9 @@ import {
 import { getDb } from "@/db/client";
 import { shopIdBySlug } from "@/db/shops";
 import { looksLikeBookingLinkToken } from "@/lib/booking-link-shape";
+import { isUuid } from "@/lib/platform/uuid";
 import { RETURNING_DIVER_DEVICE_TOKEN_PATTERN } from "@/lib/returning-diver";
 import { nowDate } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 
 const MAX_DEVICE_SLOTS_PER_REQUEST = 32;
 

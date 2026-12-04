@@ -12,7 +12,7 @@ import {
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { openGraphSite } from "@/lib/site-metadata";
 
 // `instant = true`: navigating here paints immediately, with this segment's
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
  * code: the sub-processors off `src/app/observability-client.tsx` and the
  * notification adapters, the retention windows off `RETENTION_DAYS`
  * (`src/features/records/retention/rules.ts`), the capability-URL redaction off
- * `src/lib/capability-urls.ts`. Nothing is aspirational, and where a policy is
+ * `src/lib/platform/capability-urls.ts`. Nothing is aspirational, and where a policy is
  * genuinely unsettled the page says *that* rather than inventing a number.
  *
  * The operator and Massachusetts governing law are confirmed on #4323 (Aaron, 2026-11-11).
@@ -240,7 +240,7 @@ async function PrivacyBody({ locale }: { locale: DiverLocale }) {
         {/* The one action on the page, so it is a real mailto rather than an
             address a reader has to select and copy. `t.rich` because the link
             has to wrap the address *inside* the sentence — the address itself
-            stays `SUPPORT_EMAIL` (src/lib/platform-mail.ts) rather than being
+            stays `SUPPORT_EMAIL` (src/lib/platform/platform-mail.ts) rather than being
             typed into two locale bundles where it could drift. */}
         <p>
           {t.rich("marketing.privacy.contact.body", {

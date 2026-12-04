@@ -1,8 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { divePackages, type IntegrationCredentials, shops } from "@/db/schema";
-import { escapeHtml } from "@/lib/html";
 import { minorToMajor, toShopCurrency } from "@/lib/money";
+import { escapeHtml } from "@/lib/platform/html";
 import { type RentalPricing, toRentableKinds } from "@/lib/rentals";
 import {
   getShopIntegration,

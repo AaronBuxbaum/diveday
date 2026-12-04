@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { cache } from "react";
-import { log } from "@/lib/log";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { log } from "@/lib/platform/log";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 /**
  * Count statements through Drizzle's logger and time them at the driver.

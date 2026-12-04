@@ -305,7 +305,7 @@ serves it. Computed nightly and mailed to the founder each Monday with the activ
 - **Retention:** weekly active shop-days; month-1 and month-3 logo retention (≥90% / ≥80%
   targets for the founding cohort). Retention over feature count, per the vision.
 - **Funnel:** `/switching` guide visits → trial shops created → pilot/founding conversions
-  (instrumented via the existing `src/lib/analytics.ts` seam).
+  (instrumented via the existing `src/lib/platform/analytics.ts` seam).
 - **Quality:** open safety-severity defects (must be zero to exit any phase); support hours per
   shop per week (caps the cohort).
 

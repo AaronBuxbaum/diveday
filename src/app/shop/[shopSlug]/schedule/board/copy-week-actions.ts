@@ -6,8 +6,8 @@ import { recordShopActivity } from "@/db/shop-activity";
 import { copyWeekFromYearBefore } from "@/db/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { trackEvent } from "@/lib/analytics";
-import { shopPath } from "@/lib/staff-notices";
+import { trackEvent } from "@/lib/platform/analytics";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 

@@ -12,7 +12,7 @@ before adding anything:
 
 - Both events are already typed and already fire. `trial_started` (`src/app/onboard/actions.ts`) and
   `demo_entered` (`src/app/actions/demo.ts`) are members of the `AnalyticsEvent` union in
-  `src/lib/analytics.ts`, each carrying a `FunnelSource` tag from the closed registry in
+  `src/lib/platform/analytics.ts`, each carrying a `FunnelSource` tag from the closed registry in
   `src/lib/funnel.ts` (ADR 20260723-event-instrumentation).
 - A trial start already alerts. `new_account_alert` mails `ALERT_EMAIL` from a deferred `after()`
   block in `onboardAction` (ADR 20260727-sentry-error-monitoring-q7fk2p).
@@ -52,7 +52,7 @@ when the response ends in `redirect`, which this action always does. That fixes 
 above and takes a telemetry round trip off the path a visitor is waiting on.
 
 **`OPS_ALERT_EMAIL` overrides the destination**, resolved through `alertRecipient()` in
-`src/lib/platform-mail.ts` and used by *both* alerts. Unset — the normal case for the deployment
+`src/lib/platform/platform-mail.ts` and used by *both* alerts. Unset — the normal case for the deployment
 that actually is DiveDay — it falls back to the compiled-in `ALERT_EMAIL`. It is an address, not a
 credential, and is exempted from `check:env`'s required-key sweep for the same reason `PLACES_*` is:
 absent is a supported state.

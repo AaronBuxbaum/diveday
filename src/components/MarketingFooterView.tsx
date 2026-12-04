@@ -3,8 +3,8 @@ import { Wordmark } from "@/components/Logo";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
-import { staffShopRoot } from "@/lib/staff-destinations";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import { staffShopRoot } from "@/lib/platform/staff-destinations";
 
 /**
  * Every footer link is a 44px target with the control radius, so its focus

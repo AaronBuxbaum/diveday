@@ -8,8 +8,8 @@ import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { parseReferralPaper } from "@/features/training/referral-student";
 import { markReferralStudent, recordReferralPaper } from "@/features/training/referral-students";
-import { noticeUrl } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { requireRosterBooking, tripPath } from "./roster-booking";
 
 const referralForm = z.object({ bookingId: text(), act: text(), paper: text() });

@@ -7,7 +7,7 @@ import {
   sealSecret,
   secretKeyFingerprint,
   secretKeyFromEnvironment,
-} from "@/lib/secret-box";
+} from "@/lib/platform/secret-box";
 import { HOUR_MS, MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 import {
   createTotpSecret,

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { redirectedTo, staffSession } from "@/test/staff-session";
 
 /**
@@ -11,7 +11,7 @@ import { redirectedTo, staffSession } from "@/test/staff-session";
  * of them lands in an `eq(<uuid column>, …)` clause a few frames later.
  * Postgres does not coerce a bad literal there; it raises `invalid input
  * syntax for type uuid`, so the staffer gets an error page where the notice
- * this action already has is the honest answer (`uuidParam`, src/lib/uuid.ts).
+ * this action already has is the honest answer (`uuidParam`, src/lib/platform/uuid.ts).
  *
  * The database is deliberately unreachable below: `getDb` throws, so an action
  * that lost its guard fails loudly here rather than passing on a truncated id.
@@ -28,7 +28,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/bookings", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings")>();
   return { ...actual, getShopBookingTripId: vi.fn(), cancelBooking: vi.fn() };

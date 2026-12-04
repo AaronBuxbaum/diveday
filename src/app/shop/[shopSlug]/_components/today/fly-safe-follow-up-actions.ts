@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { acknowledgeFlySafeFollowUp } from "@/db/fly-safe-correction";
 import { requireShopSurface } from "@/features/accounts/session";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * Staff attest to resolving the advice; this is not an email delivery receipt.

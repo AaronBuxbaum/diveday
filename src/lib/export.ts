@@ -8,11 +8,15 @@
 
 import { createHash } from "node:crypto";
 import { strToU8, zipSync } from "fflate";
-import { buildCsv, type CsvValue } from "./csv";
+import { buildCsv, type CsvValue } from "./platform/csv";
 
-export { buildCsv, type CsvValue, csvCell } from "./csv";
+export { buildCsv, type CsvValue, csvCell } from "./platform/csv";
 
-import { isManagedStorageUrl, mediaStorageConfigFromEnvironment, readS3Object } from "./storage";
+import {
+  isManagedStorageUrl,
+  mediaStorageConfigFromEnvironment,
+  readS3Object,
+} from "./platform/storage";
 import { cachedFormatter } from "./time/intl-cache";
 
 export type ExportTable = {

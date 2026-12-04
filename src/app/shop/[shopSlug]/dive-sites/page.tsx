@@ -26,7 +26,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { canEditDiveSites } from "@/lib/authz";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { CatalogView } from "./_components/CatalogView";
 import { SiteLibraryLayout } from "./_components/SiteLibraryLayout";
 import { SiteLibraryLedger } from "./_components/SiteLibraryLedger";
@@ -36,7 +36,7 @@ import { catalogPageMetadata } from "./dive-site-page-metadata";
 
 /** `?notice=` codes this page redirects back to itself with. Read through
  * `noticeFromParam`, never a bare `NOTICES[notice]` — the param is
- * attacker-supplied (src/lib/staff-notices.ts). */
+ * attacker-supplied (src/lib/platform/staff-notices.ts). */
 const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
   deleted: { tone: "success", key: "diveSites.list.siteDeletedNotice" },
 };

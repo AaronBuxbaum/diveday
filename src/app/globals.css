@@ -568,7 +568,7 @@ html[data-device-text-size] legend {
     /*
      * The night washes, each a hue of its own so the signal reads as itself
      * on it: primary 6.30, success 7.40, warning 7.99, danger 6.42, amber
-     * deep 9.24. `src/lib/night-palette.test.ts` holds every pair.
+     * deep 9.24. `src/lib/platform/night-palette.test.ts` holds every pair.
      */
     --accent-tint: #33240f;
     --primary-tint: #12303a;
@@ -644,7 +644,7 @@ html[data-device-text-size] legend {
    * A material has a small number of speeds; ten is a list of decisions
    * (ADR 20260907-nothing-from-nowhere, decision 2).
    *
-   * `motionMs()` in `src/lib/motion.ts` is the same ladder for JS, and
+   * `motionMs()` in `src/lib/platform/motion.ts` is the same ladder for JS, and
    * `motion-tokens.test.ts` reads these three lines to prove the two agree —
    * so a timer names a rung and cannot drift from the CSS it must outlast.
    *
@@ -1046,10 +1046,10 @@ body {
  * navy ground, white ink, yellow actions, for a dawn or night departure. No
  * new switch chooses between them; the phone's own setting does.
  *
- * Every pair clears 6:1, held by `src/lib/boat-palette.test.ts`. There is no
+ * Every pair clears 6:1, held by `src/lib/platform/boat-palette.test.ts`. There is no
  * ambient-light switch and no separate glare skin. Anyone can put a whole
  * device in Boat mode from the identity menu, which sets the class on
- * `<html>` (`src/lib/boat-mode.ts`); `:root.boat-mode` outranks the dark
+ * `<html>` (`src/lib/platform/boat-mode.ts`); `:root.boat-mode` outranks the dark
  * scheme's `:root` block.
  */
 :root.boat-mode,

@@ -1,4 +1,4 @@
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 
 /** Every inbound webhook route DiveDay answers. The `webhook` field on the line. */

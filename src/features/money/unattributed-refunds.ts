@@ -15,8 +15,8 @@ import {
 } from "@/db/schema/index";
 import { recordShopActivityWithin } from "@/db/shop-activity";
 import { capturedPaymentStatuses } from "@/lib/payment-source";
+import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 
 /**
  * **A dashboard refund on a party checkout, waiting for staff to name the

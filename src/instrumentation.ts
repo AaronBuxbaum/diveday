@@ -1,6 +1,6 @@
 import type { captureRequestError } from "@sentry/nextjs";
 import { SENTRY_DSN } from "@/features/platform/sentry-dsn";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 /**
  * Runs once per server instance before it accepts requests. APP_HOST is
@@ -27,12 +27,12 @@ export async function register() {
   const [{ after }, { recordLogLine, setFlushDeferrer }, { setLogSink }] = await Promise.all([
     import("next/server"),
     import("@/features/platform/log-shipping"),
-    import("@/lib/log"),
+    import("@/lib/platform/log"),
   ]);
   setFlushDeferrer((task) => {
     after(task);
   });
-  // And the shipper itself, for the same reason one line up. `src/lib/log.ts`
+  // And the shipper itself, for the same reason one line up. `src/lib/platform/log.ts`
   // used to import `recordLogLine` directly, which put
   // `@aws-sdk/client-cloudwatch-logs` in the browser: `src/i18n/on-error.ts` is
   // the ICU error handler every translator carries, so every Client Component
@@ -48,7 +48,7 @@ export async function register() {
   // and unit tests have no database to share, so they keep the in-process store.
   if (runtimeMode().realDatabase) {
     const [{ setDefaultRateLimitStore }, { postgresRateLimitStore }] = await Promise.all([
-      import("@/lib/rate-limit"),
+      import("@/lib/platform/rate-limit"),
       import("@/db/rate-limit-buckets"),
     ]);
     setDefaultRateLimitStore(postgresRateLimitStore(), "postgres");

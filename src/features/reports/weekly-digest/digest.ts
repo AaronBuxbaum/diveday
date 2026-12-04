@@ -34,8 +34,6 @@ import { tripIdsNeverSentLastMinuteDeal, tripIdsSuitedToADeal } from "@/features
 import { mondayReadFor } from "@/features/reports/monday-read";
 import { getMonthlyReport } from "@/features/reports/reporting";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { errorClassToken } from "@/lib/error-token";
-import { log } from "@/lib/log";
 import {
   type Notification,
   type NotificationDelivery,
@@ -44,8 +42,10 @@ import {
   recipientLocale,
   type WeeklyDigestEmailSection,
 } from "@/lib/notifications";
+import { errorClassToken } from "@/lib/platform/error-token";
+import { log } from "@/lib/platform/log";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { BLOCKER_CATEGORY } from "@/lib/readiness";
-import { shopPath } from "@/lib/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import type { TodayActionKind } from "@/lib/today-kinds";
 import {

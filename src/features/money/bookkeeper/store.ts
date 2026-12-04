@@ -10,13 +10,13 @@ import { sendNotification } from "@/db/notifications";
 import { ownerLogins, roleLogins } from "@/db/owner-logins";
 import { activityEvents, people, shops } from "@/db/schema/index";
 import { createBearerToken, hashBearerToken } from "@/lib/bearer-tokens";
-import { log } from "@/lib/log";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
 } from "@/lib/notifications/index";
-import { shopPath } from "@/lib/staff-notices";
+import { log } from "@/lib/platform/log";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { BOOKKEEPER_CONFIRMATION_TTL_MS, bookkeeperMonthOnSet } from "./rules";
 

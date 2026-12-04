@@ -8,8 +8,8 @@ import { FieldActions, FormStatus, SearchField } from "@/components/ui/form";
 import type { NoticeTone } from "@/components/ui/tone";
 import type { listDiverSummaries } from "@/features/people/divers";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { ADD_PARAM } from "@/lib/add-panel";
 import { diverSearchPrefill } from "@/lib/person-fields";
+import { ADD_PARAM } from "@/lib/platform/add-panel";
 import { addCounterRentalPersonAction } from "../actions";
 import { counterRentalFormPath, RENT_OUT_PANEL } from "../rental-form";
 

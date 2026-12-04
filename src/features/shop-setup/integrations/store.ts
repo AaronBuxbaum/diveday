@@ -11,7 +11,12 @@ import {
   type ShopIntegration,
   shopIntegrations,
 } from "@/db/schema/index";
-import { openSecret, resolveSecretKey, type SecretKey, sealSecret } from "@/lib/secret-box";
+import {
+  openSecret,
+  resolveSecretKey,
+  type SecretKey,
+  sealSecret,
+} from "@/lib/platform/secret-box";
 import { nowDate } from "@/lib/time/clock";
 
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;

@@ -14,8 +14,8 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { diverRecordIsClear } from "@/features/people/diver-record";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { isStaff } from "@/lib/authz";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * Where on the record a form's outcome should put the reader.

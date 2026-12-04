@@ -9,9 +9,9 @@ import {
   REQUIRABLE_CERTIFICATION_LEVELS,
   type RequirableCertificationLevel,
 } from "@/lib/certification-levels";
-import type { Copy } from "@/lib/copy";
 import type { DiveRecencyBand } from "@/lib/dive-recency";
 import { firstNameOf } from "@/lib/person-name";
+import type { Copy } from "@/lib/platform/copy";
 import type { ReadinessBlocker, ReadinessBlockerCode, ReadinessStatus } from "@/lib/readiness";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { TripAdmissionRefusal } from "@/lib/trip-admission";

@@ -38,7 +38,7 @@
  * fails if a species is missing one.
  */
 
-import { runtimeMode } from "./runtime-mode";
+import { runtimeMode } from "./platform/runtime-mode";
 
 /**
  * The committed variant widths, chosen for the four boxes the app actually

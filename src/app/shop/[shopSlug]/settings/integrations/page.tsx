@@ -17,9 +17,9 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { ownerOrManagerWords, sayWords } from "@/i18n/shared-sentences";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
-import { secretKeyFromEnvironment } from "@/lib/secret-box";
-import { type NoticeMessages, noticeFromParam } from "@/lib/staff-notices";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import { secretKeyFromEnvironment } from "@/lib/platform/secret-box";
+import { type NoticeMessages, noticeFromParam } from "@/lib/platform/staff-notices";
 import { settingsPaneClass } from "../_components/settings-pane";
 import {
   startQuickBooksConnectionAction,

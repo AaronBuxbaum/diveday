@@ -46,7 +46,7 @@ free-form image URLs from the certification forms?
   import step and the `global_courses` tables were removed. Every course is now pre-filled with the
   default page copy at creation — the default is the starting point, no catalog to import from._
 - **Course media reuses the storage seam with its own key prefix.** `storeCourseImage` sits beside
-  `storeCardImage` in `src/lib/storage/`, sharing validation (≤5 MB, JPG/PNG/WebP/HEIC) and writing
+  `storeCardImage` in `src/lib/platform/storage/`, sharing validation (≤5 MB, JPG/PNG/WebP/HEIC) and writing
   under `courses/` rather than `cards/`.
 - **Course pages may carry image URLs; cards still may not.** 20260719-card-photo-only stands for
   certification evidence. Marketing photos are not evidence: a template ships bundled art as a

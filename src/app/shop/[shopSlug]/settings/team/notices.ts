@@ -4,7 +4,7 @@ import { type Role, STAFF_ROLES } from "@/lib/authz";
  * Which form on the team page a `?notice=` belongs to.
  *
  * The page has one invite form and, per teammate, three more — roles,
- * languages, an emergency contact. `src/lib/staff-notices.ts` already answers
+ * languages, an emergency contact. `src/lib/platform/staff-notices.ts` already answers
  * *what happened*; this answers *where that answer belongs*, so the page can
  * hand each form its own outcome with `noticeForForm` instead of resolving
  * sixty codes into one banner under the `<h1>`.
@@ -80,7 +80,7 @@ const ROW_FORM_PREFIXES = ["roles:", "contact:", "languages:", "credential:"] as
  * thing that produced the refusal is what took its row off the page (a
  * teammate deleted from another tab, say). Left alone, that refusal would
  * render nowhere at all, and a silent refusal is the one outcome a refusal must
- * never be (`noticeCode`, src/lib/staff-notices.ts).
+ * never be (`noticeCode`, src/lib/platform/staff-notices.ts).
  */
 export function teamNoticeOnRoster(form: string, personIds: readonly string[]): string {
   const prefix = ROW_FORM_PREFIXES.find((candidate) => form.startsWith(candidate));

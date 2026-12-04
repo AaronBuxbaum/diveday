@@ -15,7 +15,7 @@ import { requireStaffSession } from "@/features/accounts/session";
 import { checkbox, formValue, readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { majorToMinor, minorToMajor, toShopCurrency } from "@/lib/money";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
@@ -33,7 +33,7 @@ async function requirePromoManager() {
   );
   // `shopPath`, not a template: the slug rides in on the session but is still
   // an ordinary string being spliced into a redirect target, and every segment
-  // it builds is escaped (src/lib/staff-notices.ts).
+  // it builds is escaped (src/lib/platform/staff-notices.ts).
   const promos = shopPath(session.user.shopSlug, "promos");
   if (!allowed) revalidateAndRedirect(promos, noticeUrl(promos, "not-authorized"));
   // Promo codes switched off (the Features page): the codes section is gone,

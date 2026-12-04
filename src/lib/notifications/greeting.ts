@@ -1,6 +1,6 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import { escapeHtml } from "@/lib/html";
 import { firstNameOf } from "@/lib/person-name";
+import { escapeHtml } from "@/lib/platform/html";
 
 /** The recipient's localized greeting in plain text and HTML text-node form. */
 export function notificationGreeting(

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { listFlySafeFollowUps } from "@/db/fly-safe-correction";
 import { listTripUnitsToCheckIn } from "@/db/gear";
 import { listTripIncidentReports } from "@/db/incident-reports";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { readManifestView } from "../../manifest/_components/manifest-view";
 import { QUIET_ACTION } from "../trip-ink";
 import { closeOutItems } from "../wrapped-close-out";

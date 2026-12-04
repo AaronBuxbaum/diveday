@@ -8,7 +8,7 @@ import { presenceText } from "@/i18n/presence-labels";
 import { depthAdvisoryIn } from "@/lib/findings";
 import type { TripManifest } from "@/lib/manifests";
 import { isDiver } from "@/lib/participant-types";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { DiveParticipationControl } from "./DiveParticipationControl";
 import { DiverFacts, diverBlockerText } from "./DiverFacts";
 import type { DiverRollCallContext } from "./diver-roll-call-context";

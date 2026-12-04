@@ -4,9 +4,9 @@ import { z } from "zod";
 import { requireStaffSession } from "@/features/accounts/session";
 import { formValue, readForm } from "@/features/platform/form-parse";
 import { AGENCY_CHECKS } from "@/lib/agency-check";
-import { log } from "@/lib/log";
 import { agencyCheckReportContext, PAGE_SHAPE_LOG_EVENT } from "@/lib/page-shape";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
+import { log } from "@/lib/platform/log";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 
 /**
  * Why a check the extension could not finish ended, for DiveDay's log: the

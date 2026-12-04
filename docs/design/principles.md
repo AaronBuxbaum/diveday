@@ -219,7 +219,7 @@ stagger cannot survive it.
 decision 2). The tree held ten durations with one token among them, and every JS timer that had to
 outlast a keyframe was that keyframe's number copied into another file under a comment asking the
 next reader to keep the two in step. Three rungs now, declared in `@theme` and stated again in
-`src/lib/motion.ts`, with `motion-tokens.test.ts` reading the stylesheet to prove they agree:
+`src/lib/platform/motion.ts`, with `motion-tokens.test.ts` reading the stylesheet to prove they agree:
 
 | Rung | | What takes it |
 | --- | --- | --- |
@@ -473,7 +473,7 @@ to *look for* anything. Content leads; chrome defers. Concretely:
   where a section has parts — Schedule's Week and Crew, Inbox's Messages, Date requests and
   Reviews, Money's Orders, Discounts and Reports — they are tabs under the title, each a page of
   its own carrying `aria-current`. Inbox's and Money's tabs come from `STAFF_SECTION_TABS` in
-  `src/lib/staff-destinations.ts` and read `STAFF_DESTINATION_LABEL_KEYS`, so a tab is literally
+  `src/lib/platform/staff-destinations.ts` and read `STAFF_DESTINATION_LABEL_KEYS`, so a tab is literally
   the string ⌘K renders. Never a second copy of that word in the page's own bundle. Where a page
   still names itself something other than its nav word ("Counter check-in"), or where every page
   in a section wears the section's name, the name goes in `STAFF_DESTINATION_TITLE_KEYS` so ⌘K
@@ -495,9 +495,9 @@ to *look for* anything. Content leads; chrome defers. Concretely:
   link stranded under the header. Both put navigation at the weight of the act the page is for —
   the order detail spent two secondary buttons on it, the blow-out one, beside the danger button
   that cancels a boat. The link's href is never written by the page: the route tree
-  (`src/lib/staff-routes.ts`) holds every staff page, a page's parent is its URL's nearest ancestor
+  (`src/lib/platform/staff-routes.ts`) holds every staff page, a page's parent is its URL's nearest ancestor
   page unless its node says the URL lies, and the eyebrow reads it off the pathname (issue #2748).
-  `src/lib/staff-routes.test.ts` walks the staff tree and fails on a page with no node.
+  `src/lib/platform/staff-routes.test.ts` walks the staff tree and fails on a page with no node.
   The four trip surfaces were the case that named it. They are the deepest pages in the staff app,
   and their first header link was the Overview/Guests/Manifest/Prep strip — which moves you
   *sideways* between one departure's own pages and never back to the board. A crew member finishing
@@ -561,7 +561,7 @@ Placeholders and empty date/time masks use full-strength `--muted`; editable ren
 use a sunken fill and muted ink instead of dimming the whole field. Do not describe these scoped
 measurements as WCAG conformance, in docs, a page, or a PR description.
 
-**What CI checks.** `src/lib/text-contrast.test.ts` checks the token/fill matrix and empty-field
+**What CI checks.** `src/lib/platform/text-contrast.test.ts` checks the token/fill matrix and empty-field
 rules; `e2e/text-contrast.spec.ts` checks computed colors, alpha and ancestor opacity on named
 public/staff samples in both schemes. `pnpm check:tinted-ink` also guards opaque tinted fills.
 There is no broad automated accessibility scan; the axe scans were removed on 2026-10-24.

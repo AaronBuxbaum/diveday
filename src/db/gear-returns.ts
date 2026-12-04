@@ -4,12 +4,12 @@
  */
 import { and, asc, eq, gte, inArray, isNotNull, lt, type SQL } from "drizzle-orm";
 import type { GearItemKind } from "@/lib/gear";
+import { trimmedOrNull } from "@/lib/platform/text";
 import {
   SIZED_RENTAL_FIT_COLUMN,
   type SizedRentalKind,
   sizedRentalKindOfGearKind,
 } from "@/lib/rentals";
-import { trimmedOrNull } from "@/lib/text";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "./client";

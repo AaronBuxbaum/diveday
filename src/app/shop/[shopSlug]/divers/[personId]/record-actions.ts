@@ -10,8 +10,8 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { undoParams } from "@/features/platform/undo";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { eraseGuardianEmail } from "@/features/records/guardian-erasure";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { backTo, requireDiverActionContext } from "./action-helpers";
 
 /**

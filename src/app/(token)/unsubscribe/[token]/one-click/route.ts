@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { unsubscribeByToken } from "@/features/messages/unsubscribe";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 
 /**
  * RFC 8058 one-click unsubscribe: the target of the `List-Unsubscribe` /
@@ -17,7 +17,7 @@ import { clientIp } from "@/lib/request-ip";
  *
  * Nested under `/unsubscribe/[token]/` rather than `/api/unsubscribe/[token]`
  * specifically so it stays covered by the existing `"unsubscribe"` entry in
- * `CAPABILITY_ROUTE_PREFIXES` (`src/lib/capability-urls.ts`) — that redaction
+ * `CAPABILITY_ROUTE_PREFIXES` (`src/lib/platform/capability-urls.ts`) — that redaction
  * check only ever inspects the URL's first path segment, and
  * `observability.test.ts`'s `tokenRoutesOnDisk` guard fails the build if a
  * `[token]` directory ever sits deeper than that check can reach. An

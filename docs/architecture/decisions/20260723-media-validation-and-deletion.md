@@ -6,7 +6,7 @@
 ## Context
 
 [The 2026-07-23 codebase review](../../product/archive/codebase-review-20260723.md) (CR-012)
-found two related problems in `src/lib/storage/index.ts` and its callers:
+found two related problems in `src/lib/platform/storage/index.ts` and its callers:
 
 - **`storeImage` trusted the caller-supplied `contentType` string.** Nothing decoded the bytes or
   looked at the actual file signature — a disguised file (any bytes at all, given a `.jpg` name and
@@ -26,7 +26,7 @@ found two related problems in `src/lib/storage/index.ts` and its callers:
 
 ### Validation, sanitization, and re-encoding
 
-- **`sharp` (`src/lib/storage/process-image.ts`) decodes every upload before it can be stored.**
+- **`sharp` (`src/lib/platform/storage/process-image.ts`) decodes every upload before it can be stored.**
   `processImage` is the new authoritative check `storeImage` runs after its existing cheap
   content-type/size gate: it decodes the actual bytes, checks the *real* decoded format against an
   allow-list (`jpeg`/`png`/`webp`/`heif` — `heif` covers HEIC, the format a recent iPhone photo
@@ -77,7 +77,7 @@ found two related problems in `src/lib/storage/index.ts` and its callers:
   wants a bounded, scheduled retry mechanism, and this app already has exactly that shape running
   daily for reminders/recaps with the same `CRON_SECRET` fail-closed gate.
 - **`queueMediaDeletion` only queues a URL that could plausibly have been written by this seam's own
-  provider** — `isManagedBlobUrl` (`src/lib/storage/index.ts`) checks the URL's hostname against
+  provider** — `isManagedBlobUrl` (`src/lib/platform/storage/index.ts`) checks the URL's hostname against
   Vercel Blob's public-object-URL suffix and rejects anything else, silently (returns `null`, queues
   nothing). This closes a real gap a `security-reviewer` pass on the first version of this ticket
   found: every seeded shop's courses start pre-filled with DiveDay's default template content, whose
@@ -152,5 +152,5 @@ found two related problems in `src/lib/storage/index.ts` and its callers:
 
 The owner-visible list is now the `media_deletion` kind of `listUnfinished`
 (`src/db/unfinished.ts`): a `failed` row at any age and a `pending` row past
-`ATTEMPT_RULES.media_deletion`'s five minutes (`src/lib/attempts.ts`). `listPendingMediaDeletions`
+`ATTEMPT_RULES.media_deletion`'s five minutes (`src/lib/platform/attempts.ts`). `listPendingMediaDeletions`
 and `STALE_PENDING_AFTER_MS` are gone; the scheduled retry reads the same filter.

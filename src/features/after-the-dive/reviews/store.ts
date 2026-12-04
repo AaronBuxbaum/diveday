@@ -36,6 +36,7 @@ import {
 } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { crewThanksChoice, isCrewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
+import { isUuid } from "@/lib/platform/uuid";
 import {
   type CrewThanksRuling,
   EMPTY_REVIEW_AGGREGATE,
@@ -47,7 +48,6 @@ import {
   reviewerDisplayName,
 } from "@/lib/reviews";
 import { nowDate } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 
 /**
  * Reviews from divers who provably dived. The write path is a booking's own

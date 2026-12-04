@@ -1,6 +1,6 @@
 /**
  * **One reader for unfinished work** (issue #2703): every row a ledger still
- * owes someone, asked in the attempt grammar of `src/lib/attempts.ts`.
+ * owes someone, asked in the attempt grammar of `src/lib/platform/attempts.ts`.
  *
  * A kind is a filter, not a module: `payment_operation` is the intents still in
  * flight past the payment window, `media_deletion` the deletes that failed or
@@ -22,15 +22,15 @@
 
 import { and, asc, desc, eq, inArray, isNull, lt, not, or, type SQL, sql } from "drizzle-orm";
 import { type PgColumn, unionAll } from "drizzle-orm/pg-core";
+import type { CancelledBy, OwedAfterCancelReason } from "@/lib/owed-after-cancel";
+import { capturedPaymentStatuses } from "@/lib/payment-source";
 import {
   type LedgerKind,
   raisedOnTodayBefore,
   stuckBefore,
   type UnfinishedKind,
   unfinishedStatuses,
-} from "@/lib/attempts";
-import type { CancelledBy, OwedAfterCancelReason } from "@/lib/owed-after-cancel";
-import { capturedPaymentStatuses } from "@/lib/payment-source";
+} from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "./client";
 import { heldUnattributedRefund, immediatePaymentReconciliation } from "./payment-operations";

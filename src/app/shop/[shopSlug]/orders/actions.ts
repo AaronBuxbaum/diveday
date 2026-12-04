@@ -10,8 +10,8 @@ import { refundPaidAfterCloseCheckout } from "@/features/money/checkouts-paid-af
 import { attributeUnattributedRefund } from "@/features/money/unattributed-refunds";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 const refundForm = z.object({ checkoutId: z.string().default("") });
 

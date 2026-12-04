@@ -9,7 +9,7 @@ import type { InboxSeat } from "@/features/messages/inbox-seats";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { type InboxIntent, isInboxIntent } from "@/lib/assists/inbox";
 import { type InboxChannel, inboxMessageAnchor } from "@/lib/inbox";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { formatNearDay, formatShortDate, formatTime, formatWeekdayTime } from "@/lib/time/format";
 import { InboxRowActs } from "./InboxRowActs";
 

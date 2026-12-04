@@ -1,6 +1,6 @@
 import { keptTypedScope } from "@/components/kept-typed-scope";
-import { addPanelHref } from "@/lib/add-panel";
-import { shopPath } from "@/lib/staff-notices";
+import { addPanelHref } from "@/lib/platform/add-panel";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * Shape of the rent-out form, shared by the page that draws it and the action

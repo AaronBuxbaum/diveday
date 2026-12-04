@@ -10,7 +10,7 @@ import {
 } from "@/features/messages/email-events";
 import { gateSnsWebhook } from "@/features/messages/sns-webhook";
 import { recordBookkeeperDeliveryOutcome } from "@/features/money/bookkeeper";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
 /**

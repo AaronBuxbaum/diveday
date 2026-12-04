@@ -22,7 +22,7 @@ import {
   deriveDarkBrandTheme,
   WELCOME_TEXT_MAX,
 } from "@/lib/brand";
-import { MAX_IMAGE_MB } from "@/lib/storage/limits";
+import { MAX_IMAGE_MB } from "@/lib/platform/storage/limits";
 import { saveProfileAction } from "../../website-actions";
 import { BrandColorField } from "../BrandColorField";
 import { BrandLooks } from "../BrandLooks";

@@ -34,7 +34,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 // The real gate, behind a mocked `auth()`: `requireShopSurface` re-reads the
 // staffer's live roles from the seeded database, as it does in production.
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { auth } = await import("@/lib/auth");

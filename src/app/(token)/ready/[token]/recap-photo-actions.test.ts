@@ -34,14 +34,14 @@ vi.mock("@/features/after-the-dive/recap/recap-photos.store", async (importOrigi
     addRecapPhoto: vi.fn(async () => ({ ok: true, photo: { id: "photo" } })),
   };
 });
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/platform/storage", () => ({
   storeRecapImage: vi.fn(async () => ({ status: "stored", url: "https://img/reef.jpg" })),
   deleteStoredImage: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({ requestFirstHandLocale: vi.fn(async () => "en-US") }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 vi.mock("@/db/recap-links", () => ({
@@ -56,7 +56,7 @@ vi.mock("./action-helpers", () => ({
 }));
 
 const { addRecapPhoto } = await import("@/features/after-the-dive/recap/recap-photos.store");
-const { storeRecapImage } = await import("@/lib/storage");
+const { storeRecapImage } = await import("@/lib/platform/storage");
 const { uploadRecapPhotoFromReadyAction } = await import("./recap-photo-actions");
 
 const BOOKING_ID = "0f2a9c1e-1111-4222-8333-444444444444";

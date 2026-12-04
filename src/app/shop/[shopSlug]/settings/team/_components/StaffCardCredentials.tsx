@@ -8,7 +8,7 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { Role } from "@/lib/authz";
 import { rolesMissingCredential } from "@/lib/crew-roles";
-import type { FormNotice } from "@/lib/staff-notices";
+import type { FormNotice } from "@/lib/platform/staff-notices";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { type CardCredential, CREDENTIALED_ROLES } from "../credential-rows";
 

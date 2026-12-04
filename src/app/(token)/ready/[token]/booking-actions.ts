@@ -24,12 +24,12 @@ import { formValue, parseForm, readForm, single, text } from "@/features/platfor
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { diverTranslator } from "@/i18n/messages";
 import { describeCheckoutLine } from "@/i18n/participant-labels";
-import { trackEvent } from "@/lib/analytics";
-import { log } from "@/lib/log";
 import { publicAppUrl, recipientLocale } from "@/lib/notifications";
 import { diverNameSchema } from "@/lib/person-fields";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { trackEvent } from "@/lib/platform/analytics";
+import { log } from "@/lib/platform/log";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 import { nowDate } from "@/lib/time/clock";
 import { formatPlannedDateTimeTz } from "@/lib/time/format";
 import {

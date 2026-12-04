@@ -21,15 +21,15 @@ import {
 } from "@/features/bookings/booking-cancelled-notice";
 import { partyCounts, settleReleasedPartySeats } from "@/features/bookings/self-cancel-settle";
 import { refundCancelledSeat } from "@/features/money/owed-cancellation-refunds";
-import { trackEvent } from "@/lib/analytics";
 import { normalizeEmailAddress, normalizePhoneAddress } from "@/lib/inbox";
-import { log } from "@/lib/log";
 import {
   type NotificationProvider,
   type ReplyKeywordAnswer,
   recipientLocale,
   replyKeywordText,
 } from "@/lib/notifications";
+import { trackEvent } from "@/lib/platform/analytics";
+import { log } from "@/lib/platform/log";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 

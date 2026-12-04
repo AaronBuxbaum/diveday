@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTripLens } from "@/features/trips/trip-lenses";
-import { queryTimingLogger, withQueryStats } from "@/lib/observability/query-timing";
+import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/query-timing";
 import { EVERY_WEEKDAY, weekdaySetFrom } from "@/lib/recurrence";
 import { calendarDateWeekday } from "@/lib/time/calendar-date";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";

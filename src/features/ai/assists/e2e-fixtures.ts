@@ -10,7 +10,7 @@ import { MONDAY_READ_SYSTEM, mondayReadFixture } from "@/features/reports/monday
 import { SITE_BRIEF_SYSTEM, siteBriefFixture } from "@/features/sites/site-brief";
 import { SHOP_TRANSLATE_SYSTEM, shopTranslateFixture } from "@/lib/assists/shop-translate";
 import type { ClaudeMessage, ClaudeProvider, ClaudeRequest } from "@/lib/claude/provider";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { FRONT_FIXTURES } from "./front-fixtures";
 
 /**

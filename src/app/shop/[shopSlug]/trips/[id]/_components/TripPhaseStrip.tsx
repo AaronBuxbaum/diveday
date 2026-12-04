@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { CLOCK_PHASES, type ClockPhase, phaseStanding } from "@/lib/trip-clock";
 import type { PhaseStripCopy } from "./trip-clock-copy";
 

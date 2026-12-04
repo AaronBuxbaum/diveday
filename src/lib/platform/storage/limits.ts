@@ -1,9 +1,9 @@
 /**
  * Image upload constraints shared by server-side validation
- * (`src/lib/storage/index.ts`) and client-side pre-checks (form components
+ * (`src/lib/platform/storage/index.ts`) and client-side pre-checks (form components
  * under `src/app/**`). Split into its own file, with no server-only imports,
  * specifically so a "use client" component can import it directly rather than
- * pulling in `src/lib/storage/index.ts`, which reads `process.env` for the
+ * pulling in `src/lib/platform/storage/index.ts`, which reads `process.env` for the
  * Blob token and has no business being in a client bundle (CR-011).
  */
 export const ALLOWED_IMAGE_CONTENT_TYPES = [

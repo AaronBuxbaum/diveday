@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { and, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
-import { log } from "@/lib/log";
 import { seatIsHeld } from "@/lib/no-show";
 import {
   type Notification,
@@ -9,6 +8,7 @@ import {
   notificationProviderSignal,
   recipientLocale,
 } from "@/lib/notifications";
+import { log } from "@/lib/platform/log";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "./client";

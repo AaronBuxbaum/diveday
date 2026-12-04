@@ -237,14 +237,14 @@ const tree = new Map([
     ].join("\n"),
   ],
   ["src/lib/courses.ts", 'export function courseTitle() {\n  return "course";\n}'],
-  ["src/lib/text.ts", "export function slugify(s) {\n  return s;\n}"],
+  ["src/lib/platform/text.ts", "export function slugify(s) {\n  return s;\n}"],
   ["src/lib/orphan.ts", "export const unused = 1;"],
   ["src/i18n/index.ts", "export function t(key) {\n  return key;\n}"],
   ["src/proxy.ts", 'import { courseTitle } from "@/lib/courses";\nexport const x = courseTitle;'],
   [
     "src/db/seed/index.ts",
     [
-      'import { slugify } from "@/lib/text";',
+      'import { slugify } from "@/lib/platform/text";',
       'import { seedRentals } from "./rentals";',
       "export const seed = slugify;",
       "export async function seedDemo(db) {",
@@ -398,8 +398,10 @@ describe("following an edit name by name", () => {
 
   it("captures everything when an edit reaches the proxy or the seed", () => {
     expect(bySymbol(["src/lib/courses.ts"]).all).toMatch(/src\/proxy\.ts/);
-    const lines = new Map([["src/lib/text.ts", new Set([2])]]);
-    expect(bySymbol(["src/lib/text.ts"], { lines }).all).toMatch(/src\/db\/seed\/index\.ts/);
+    const lines = new Map([["src/lib/platform/text.ts", new Set([2])]]);
+    expect(bySymbol(["src/lib/platform/text.ts"], { lines }).all).toMatch(
+      /src\/db\/seed\/index\.ts/,
+    );
   });
 
   it("follows a schema edit to the pages that read the table, never through the seed", () => {

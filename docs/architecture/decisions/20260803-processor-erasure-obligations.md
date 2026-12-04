@@ -249,6 +249,6 @@ alone, which now holds every send's row.
 ## Amendment 2026-11-03: one reader for unfinished work (issue #2703)
 
 The Settings panel's read is now the `processor_erasure` kind of `listUnfinished`
-(`src/db/unfinished.ts`): an `owed` row is `pending` in the attempt grammar (`src/lib/attempts.ts`)
+(`src/db/unfinished.ts`): an `owed` row is `pending` in the attempt grammar (`src/lib/platform/attempts.ts`)
 and listed at any age. `listOwedProcessorErasures` is gone. The automatic retry and its attempt cap
 are unchanged.

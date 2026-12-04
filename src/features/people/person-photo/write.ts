@@ -16,7 +16,7 @@ import {
 import { lockSeatDeparture } from "@/db/seat-locks";
 import { lockTripRevisionNotificationFence } from "@/db/trip-revision-notification-fence";
 import { isStaff } from "@/lib/authz";
-import { allocatePrivatePersonPhoto, uploadPrivatePersonPhoto } from "@/lib/storage";
+import { allocatePrivatePersonPhoto, uploadPrivatePersonPhoto } from "@/lib/platform/storage";
 
 type Actor =
   | { kind: "readiness"; token: string }

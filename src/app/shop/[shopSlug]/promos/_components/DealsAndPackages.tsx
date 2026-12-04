@@ -21,7 +21,7 @@ import { listDivePackages } from "@/db/dive-packages";
 import { packageDivesOwedAt } from "@/features/reports/report-lines";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { MAX_PACKAGE_DIVE_COUNT } from "@/lib/dive-packages";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { formatMoneyScanned } from "@/lib/time/format";
 import { createDivePackageAction, deleteDivePackageAction } from "../../settings/package-actions";

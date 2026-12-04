@@ -7,9 +7,9 @@ import { getShopById } from "@/db/shops";
 import { getShopCurrency, getShopTaxEnabled } from "@/db/stripe-accounts";
 import { liveTrip } from "@/db/trips-live";
 import { checkoutCharge, seatCheckoutCharge } from "@/lib/deposits";
-import { log } from "@/lib/log";
 import { isDiver } from "@/lib/participant-types";
 import { parsePassThroughFee, passThroughTotalCents } from "@/lib/pass-through-fee";
+import { log } from "@/lib/platform/log";
 
 /** What a fresh attempt right now would charge, for comparison against a stored session. */
 type CurrentCharge = {

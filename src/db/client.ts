@@ -6,8 +6,12 @@ import { drizzle as drizzleNodePostgres } from "drizzle-orm/node-postgres";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { Pool } from "pg";
-import { getDbPoolConfig, listenForPoolErrors, retryConnectOnce } from "@/lib/db-pool-config";
-import { queryTimingLogger, withStatementTiming } from "@/lib/observability/query-timing";
+import {
+  getDbPoolConfig,
+  listenForPoolErrors,
+  retryConnectOnce,
+} from "@/lib/platform/db-pool-config";
+import { queryTimingLogger, withStatementTiming } from "@/lib/platform/observability/query-timing";
 import { closePglite } from "./close-pglite";
 import { withExplicitSslMode } from "./connection-string";
 import { acquireDataDirLock } from "./data-dir-lock";
@@ -88,7 +92,7 @@ async function init(): Promise<AppDb> {
       // Sized for serverless: every concurrent cold instance gets its own
       // `Pool`, so pg's un-tuned default (`max: 10`, no timeouts) multiplies
       // badly against Neon's shared per-database connection cap. See
-      // src/lib/db-pool-config.ts for the reasoning behind each value and
+      // src/lib/platform/db-pool-config.ts for the reasoning behind each value and
       // their env-var overrides.
       ...getDbPoolConfig(),
     });
@@ -96,7 +100,7 @@ async function init(): Promise<AppDb> {
     // listener is an uncaught exception that ends the process.
     listenForPoolErrors(pool);
     // A connection that times out (a suspended Neon compute waking up) is tried once more before
-    // anyone sees an error; a statement never is (src/lib/db-pool-config.ts, H-20261023-no-always-on-database).
+    // anyone sees an error; a statement never is (src/lib/platform/db-pool-config.ts, H-20261023-no-always-on-database).
     retryConnectOnce(pool);
     // Same schema, same query-builder surface as the PGlite driver below;
     // the driver classes differ only in how they execute over the wire.

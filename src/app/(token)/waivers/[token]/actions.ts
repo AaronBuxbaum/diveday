@@ -11,8 +11,8 @@ import {
   waiverLinkDoor,
 } from "@/db/waivers";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 import { counterDevice, keepCounterDevice } from "./counter-device";
 import {
   autosaveWaiverDraftThrough,

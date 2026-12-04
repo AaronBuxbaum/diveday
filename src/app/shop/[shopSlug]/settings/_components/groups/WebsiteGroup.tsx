@@ -8,7 +8,7 @@ import {
   MAX_IMAGE_MB,
   MAX_NEW_SHOPFRONT_PHOTOS_PER_SAVE,
   MAX_SHOPFRONT_PHOTOS,
-} from "@/lib/storage/limits";
+} from "@/lib/platform/storage/limits";
 import { saveShopPhotosAction } from "../../website-actions";
 import { SettingsDoorRow, SettingsRow } from "../SettingsRows";
 import { SectionNotice, SettingsGroup, type SettingsView, WEBSITE_GROUP } from "./kit";

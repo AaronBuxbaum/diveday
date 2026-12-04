@@ -1,6 +1,6 @@
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/order-limits";
+import { isUuid } from "@/lib/platform/uuid";
 import { MINUTE_MS } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 import {
   INVOICE_ROW_FIELDS,
   type InvoiceRow,

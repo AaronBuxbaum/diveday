@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { motionMs } from "@/lib/motion";
+import { motionMs } from "@/lib/platform/motion";
 
 // Matches the `.toast-dismiss` keyframe duration in globals.css. Kept as a
 // timer (not `onAnimationEnd`) because the reduced-motion kill-switch there

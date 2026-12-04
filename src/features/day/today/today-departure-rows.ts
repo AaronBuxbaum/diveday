@@ -27,8 +27,8 @@ import {
 } from "@/i18n/today-labels";
 import { PREP_SECTION_ID } from "@/lib/element-id";
 import { lastMinuteEntryMatchesTripDate } from "@/lib/interests";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { publicTripPath } from "@/lib/public-routes";
-import { shopPath } from "@/lib/staff-notices";
 import { whoWantsInHref } from "@/lib/trip-clock";
 import {
   blockedDiverActions,

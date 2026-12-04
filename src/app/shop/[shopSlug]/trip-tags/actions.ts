@@ -8,9 +8,9 @@ import { requireStaffSession } from "@/features/accounts/session";
 import { formValue, readForm, trimmedText } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { createTripLens, deleteTripLens, renameTripLens } from "@/features/trips/trip-lenses";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { LENS_NAME_MAX } from "@/lib/trip-lenses";
-import { uuidParam } from "@/lib/uuid";
 import { registerBlock } from "../register-block";
 
 /** A tag's name as typed, trimmed and cut to the longest a tag may be. */

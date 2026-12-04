@@ -53,7 +53,7 @@ not alert him (`/api/demo/quiet?setup=<key>`).
 - **The demo-quiet proof becomes its own key**, `DEMO_QUIET_KEY`, at `/api/demo/quiet?key=<key>`.
   It is still a standing secret, because it marks a browser for 400 days, but it opens nothing but
   a quiet browser: a leaked copy costs the founder some alerts, never a shop. `key` joins `setup`
-  in the telemetry redaction list (`src/lib/capability-urls.ts`).
+  in the telemetry redaction list (`src/lib/platform/capability-urls.ts`).
 - **A workstation prints the link** when the mail did not leave (`NODE_ENV` not production and no
   `DATABASE_URL`), because a dev run has no inbox. A deployment never does.
 

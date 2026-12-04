@@ -55,7 +55,7 @@ Operational posture: [backup-and-restore runbook](../../../../docs/engineering/b
 
 Everything importable from outside is re-exported by `./index.ts`. Deep imports are a
 `pnpm check:architecture` failure. Deliberately **not** exported: anything that returns a
-plaintext secret access key — the credential is sealed on the way in (`src/lib/secret-box.ts`)
+plaintext secret access key — the credential is sealed on the way in (`src/lib/platform/secret-box.ts`)
 and opened only inside `run-backup.ts`, at the moment of a signed upload.
 
 ## May import

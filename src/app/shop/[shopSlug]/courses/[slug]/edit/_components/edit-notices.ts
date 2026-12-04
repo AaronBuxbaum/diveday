@@ -1,11 +1,11 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { MAX_ELEARNING_CODE_LENGTH, MAX_ELEARNING_CODES_PER_PASTE } from "@/lib/course-codes";
-import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/storage/limits";
+import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/platform/storage/limits";
 
 /**
  * The course editor's `?notice=` and `?error=` sentences, keyed by the codes
  * `./actions.ts` redirects with. Read through `noticeFromParam`, never a bare
- * lookup: both params are attacker-supplied (src/lib/staff-notices.ts).
+ * lookup: both params are attacker-supplied (src/lib/platform/staff-notices.ts).
  */
 export function courseEditNotices(t: StaffTranslator) {
   // No `shown`/`hidden` entry: the visibility form below the save bar neither

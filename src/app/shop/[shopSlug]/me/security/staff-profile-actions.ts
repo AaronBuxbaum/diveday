@@ -8,9 +8,9 @@ import {
   ownStaffProfile,
   writeOwnStaffProfile,
 } from "@/features/public-site/public-staff-profiles";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { storeStaffProfileImage } from "@/lib/platform/storage";
 import { publicStaffProfileSchema } from "@/lib/public-staff-profile";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { storeStaffProfileImage } from "@/lib/storage";
 
 export async function saveStaffProfileAction(shopSlug: string, form: FormData) {
   const { session, db } = await requireShopSurface(shopSlug);

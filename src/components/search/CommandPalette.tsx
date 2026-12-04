@@ -10,15 +10,15 @@ import { GroupLabel } from "@/components/ui/group-label";
 import { LayerScrim } from "@/components/ui/layer";
 import { useDialogBehaviour } from "@/components/ui/useDialogBehaviour";
 import type { GearItemStatus } from "@/lib/gear";
-import { motionMs } from "@/lib/motion";
-import type { SearchResults } from "@/lib/search-results";
+import { motionMs } from "@/lib/platform/motion";
+import type { SearchResults } from "@/lib/platform/search-results";
 import {
   type StaffDestinationGates,
   type StaffDestinationLabels,
   type StaffDestinationTitles,
   staffDestinationHref,
   staffPaletteDestinations,
-} from "@/lib/staff-destinations";
+} from "@/lib/platform/staff-destinations";
 import { PaletteGlyph } from "./PaletteGlyph";
 import { hintKeyClass, PaletteLegend } from "./PaletteLegend";
 import { PaletteSearchField } from "./PaletteSearchField";
@@ -134,7 +134,7 @@ export type CommandPaletteCopy = {
   hintClose: string;
   close: string;
   /**
-   * The same destination labels the nav renders (src/lib/staff-destinations.ts).
+   * The same destination labels the nav renders (src/lib/platform/staff-destinations.ts).
    * One record, so "Go to Board" here and "Board" in the header can never
    * become two different words for the same page.
    */

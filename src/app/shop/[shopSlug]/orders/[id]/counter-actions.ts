@@ -18,9 +18,9 @@ import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import { isStaff } from "@/lib/authz";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { nowMs } from "@/lib/time/clock";
-import { uuidParam } from "@/lib/uuid";
 import { recordPaymentNotice } from "./order-detail-keys";
 import { postedCollection, postedOrderId, postedRoom } from "./order-form";
 

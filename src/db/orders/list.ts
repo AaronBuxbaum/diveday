@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, gte, ilike, inArray, lt, or } from "drizzle-orm";
-import { containsPattern } from "@/lib/like-pattern";
+import { containsPattern } from "@/lib/platform/like-pattern";
 import type { DbExecutor } from "../client";
 import { offsetPage, PAGE_SIZE } from "../paging";
 import { personNameMatch } from "../person-search";

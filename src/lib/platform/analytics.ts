@@ -1,10 +1,10 @@
 import { type BeforeSend, track as vercelTrack } from "@vercel/analytics/server";
 import type { BookingRefusal } from "@/db/bookings";
+import type { DemoRoleId } from "@/lib/demo-roles";
+import type { FunnelSource } from "@/lib/funnel";
+import type { RollCallCheckpoint } from "@/lib/manifests";
 import { redactCapabilityUrl } from "./capability-urls";
-import type { DemoRoleId } from "./demo-roles";
-import type { FunnelSource } from "./funnel";
 import { log } from "./log";
-import type { RollCallCheckpoint } from "./manifests";
 import { externalHttpBlocked } from "./seam";
 
 /**

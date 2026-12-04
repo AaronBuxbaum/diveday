@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
-import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/attempts";
+import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { heldRows } from "@/test/held-sends";

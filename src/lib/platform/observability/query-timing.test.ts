@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { trips } from "@/db/schema";
 import { getShopById } from "@/db/shops";
-import { setLogSink } from "@/lib/log";
+import { setLogSink } from "@/lib/platform/log";
 import { seededShopContext } from "@/test/db";
 import {
   QUERY_TIMING_EVENT,

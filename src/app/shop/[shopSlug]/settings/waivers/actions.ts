@@ -22,7 +22,7 @@ import {
   COURSE_FORM_BODY_MIN,
   COURSE_FORM_TITLE_MAX,
 } from "@/lib/course-forms";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { readPostedShopQuestions, type ShopQuestion } from "@/lib/waiver-questions";
 import {
   type ReleaseFormRefusal,

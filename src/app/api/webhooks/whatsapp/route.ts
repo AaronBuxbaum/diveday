@@ -14,7 +14,7 @@ import {
   whatsAppChallengeResponse,
 } from "@/features/messages/whatsapp-webhook";
 import { logWebhookRefusal } from "@/features/platform/webhook-refusal";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
 /**

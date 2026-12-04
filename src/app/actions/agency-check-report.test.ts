@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("@/lib/log", () => ({ log: vi.fn() }));
+vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
 const { requireStaffSession } = await import("@/features/accounts/session");
-const { log } = await import("@/lib/log");
+const { log } = await import("@/lib/platform/log");
 const { reportAgencyCheckPageAction, sendCertCheckTryReportAction } = await import(
   "./agency-check-report"
 );
-const { RATE_LIMITS } = await import("@/lib/rate-limit");
+const { RATE_LIMITS } = await import("@/lib/platform/rate-limit");
 
 /**
  * A failed check's report: one log line, from a signed-in staffer, and never

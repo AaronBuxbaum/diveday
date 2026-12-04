@@ -2,7 +2,6 @@ import { eq } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { shops } from "@/db/schema";
 import { notificationHeldBeforeSend } from "@/db/send-holds";
-import { log } from "@/lib/log";
 import {
   type Notification,
   type NotificationDelivery,
@@ -14,6 +13,7 @@ import {
 } from "@/lib/notifications";
 import { currentSendActor, type SendActor, sentByFor } from "@/lib/notifications/send-actor";
 import { shopVoiceOf } from "@/lib/notifications/shop-voice";
+import { log } from "@/lib/platform/log";
 import {
   type NotificationRetryPolicy,
   notificationProviderForDb,

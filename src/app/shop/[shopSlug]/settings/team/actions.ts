@@ -36,11 +36,11 @@ import { staffRoleLabels } from "@/i18n/staff-role-labels";
 import { inviteLinkPath } from "@/lib/account-tokens";
 import { type Role, STAFF_ROLES } from "@/lib/authz";
 import { RENEWAL_DATE_REQUIRED_KINDS } from "@/lib/crew-roles";
-import { log } from "@/lib/log";
 import { publicAppUrl } from "@/lib/notifications";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
+import { log } from "@/lib/platform/log";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { COMMON_SPOKEN_LANGUAGES } from "@/lib/spoken-languages";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**
@@ -60,7 +60,7 @@ async function withinInviteSendLimit(kind: "invite" | "invite-resend", personId:
  * This page's own path, with the slug escaped. It arrives on the session, but
  * every action here is a POST endpoint whose id ships to the browser, so the
  * path is built rather than interpolated — see `shopPath` in
- * src/lib/staff-notices.ts.
+ * src/lib/platform/staff-notices.ts.
  */
 function teamPath(shopSlug: string): string {
   return shopPath(shopSlug, "settings", "team");

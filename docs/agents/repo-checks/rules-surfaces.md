@@ -12,7 +12,7 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
   `src/app/s/[shopSlug]/layout.tsx` and rendered by `src/components/PublicShopChrome.tsx`. Add a
   public destination there, never as a per-page cross-link; the whole header is dropped in
   a frame (`/s/<slug>/embed/**`).
-- **Where staff can go**: derive from `src/lib/staff-destinations.ts`, a registry of
+- **Where staff can go**: derive from `src/lib/platform/staff-destinations.ts`, a registry of
   destinations each filed under one **section** — Today, Schedule, Divers, Inbox, Money, Safety, Courses,
   Gear, Settings (ADR 20261001-logbook). It has **two** consumers:
   `src/components/ShopSectionNav.tsx` (the labelled sidebar from `lg` up, the phone tab bar below
@@ -153,7 +153,7 @@ with `space-y-10` rather than per-section `mt-*`. See
 **Beside the form, never in a banner at the top of the page.** Field-level refusals go on the field
 (`Field`'s `error` prop, which wires `aria-invalid`/`aria-describedby`); form-level ones go in the
 action row (`FormStatus`), with `FieldErrorFocus` to move the cursor to the offending box. A page's
-`?notice=` is routed to the form that produced it by `noticeForForm` (`src/lib/staff-notices.ts`);
+`?notice=` is routed to the form that produced it by `noticeForForm` (`src/lib/platform/staff-notices.ts`);
 the page banner is left for what is genuinely about the page.
 
 **And it has to be on screen, or it said nothing.** Putting the outcome in its own section fixed a

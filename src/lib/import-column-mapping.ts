@@ -1,4 +1,3 @@
-import { buildCsv } from "./csv";
 import {
   MAX_IMPORT_BYTES,
   MAX_IMPORT_CELL_LENGTH,
@@ -7,6 +6,7 @@ import {
   parseCsv,
   widestRow,
 } from "./import";
+import { buildCsv } from "./platform/csv";
 
 /** Positional mapping keeps repeated source headers distinguishable. No column may disappear. */
 export function mapImportColumns(csv: string, mapping: unknown, allowed: readonly string[]) {

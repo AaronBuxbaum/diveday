@@ -16,7 +16,7 @@ import type { Shop } from "@/db/schema";
 import { type SiteListFilters, siteListHref } from "@/features/sites/dive-sites";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { joinFacts } from "@/lib/time/format";
 import { importDiveSiteTemplateAction } from "../actions";
 import { cachedCatalogMapRows } from "../catalog-map-cache";

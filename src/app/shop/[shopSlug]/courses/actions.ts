@@ -9,7 +9,7 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { CARD_KINDS, setCardProcessed } from "@/features/certifications/agency-processing";
 import { createInvitationUnderCooldown } from "@/features/crew-and-boats/invite-suggestions";
 import { ladderInviteRefusal } from "@/features/training/course-ladder";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 
 const inviteSchema = z.object({ personId: z.uuid(), tripId: z.uuid() });

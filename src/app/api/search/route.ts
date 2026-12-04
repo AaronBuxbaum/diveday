@@ -11,7 +11,7 @@ import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { auth } from "@/lib/auth";
 import { isStaff } from "@/lib/authz";
-import { parseRecentParam } from "@/lib/recent-refs";
+import { parseRecentParam } from "@/lib/platform/recent-refs";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 

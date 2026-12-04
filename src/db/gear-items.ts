@@ -5,7 +5,7 @@
 import { and, count, eq, gte, isNotNull, isNull, or } from "drizzle-orm";
 import { isSafetyKitKind } from "@/lib/boat-safety";
 import type { GearItemKind, GearItemStatus } from "@/lib/gear";
-import { trimmedOrNull } from "@/lib/text";
+import { trimmedOrNull } from "@/lib/platform/text";
 import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";

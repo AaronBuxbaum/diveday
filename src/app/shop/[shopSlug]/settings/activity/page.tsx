@@ -14,16 +14,16 @@ import {
 import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "@/i18n/activity-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import {
   isShopActivityKind,
   SHOP_ACTIVITY_KINDS,
   type ShopActivityKind,
   shopActivityDay,
 } from "@/lib/shop-activity";
-import { shopPath } from "@/lib/staff-notices";
 import { formatDateTimeTz, formatDateWithYear, formatTimeZoneName } from "@/lib/time/format";
 import { wallTimeToUtc } from "@/lib/time/zoned";
-import { uuidParam } from "@/lib/uuid";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { ActivityToolbar } from "./_components/ActivityToolbar";
 

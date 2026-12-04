@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { ALERTING_LEVELS, CEILING_UNITS, COST_PROVIDERS } from "@/lib/cost-guardrails";
 import { COURSE_INQUIRY_EXPERIENCE } from "@/lib/course-inquiry";
 import { DEMO_ROLE_IDS } from "@/lib/demo-roles";
 import { getMigrationGuide } from "@/lib/migration-guides";
+import { ALERTING_LEVELS, CEILING_UNITS, COST_PROVIDERS } from "@/lib/platform/cost-guardrails";
 import {
   isSingleLineText,
   SETUP_CURRENT_SYSTEMS,
@@ -214,7 +214,7 @@ export const usageCeilingAlertSchema = z.object({
   kind: z.literal("operator_alert"),
   event: z.literal("usage_ceiling"),
   to: emailAddressSchema,
-  /** `CostCeiling.id` from `@/lib/cost-guardrails` — also what keys the alert. */
+  /** `CostCeiling.id` from `@/lib/platform/cost-guardrails` — also what keys the alert. */
   ceilingId: z.string().trim().min(1).max(60),
   provider: z.enum(COST_PROVIDERS),
   metric: z.string().trim().min(1).max(60),

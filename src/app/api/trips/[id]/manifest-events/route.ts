@@ -8,8 +8,8 @@ import {
 import { getTripWithBooked } from "@/db/trips";
 import { auth } from "@/lib/auth";
 import { isStaff } from "@/lib/authz";
-import { log } from "@/lib/log";
-import { uuidParam } from "@/lib/uuid";
+import { log } from "@/lib/platform/log";
+import { uuidParam } from "@/lib/platform/uuid";
 
 // Node runtime, not Edge: the shared LISTEN client (src/db/manifest-events.ts)
 // needs the `pg` driver. See ADR 20260726-manifest-push-refresh. Cache
@@ -74,7 +74,7 @@ const AT_CAPACITY_RETRY_MS = 60_000;
 
 /**
  * Minimum gap between two "at capacity" log lines from one instance, for the
- * same reason `reportStoreFailure` in `src/lib/rate-limit.ts` damps its own:
+ * same reason `reportStoreFailure` in `src/lib/platform/rate-limit.ts` damps its own:
  * the line fires exactly when the instance is already under the load that
  * produced it, and every turned-away viewer comes back every
  * {@link AT_CAPACITY_RETRY_MS} to be turned away again. Undamped that is one

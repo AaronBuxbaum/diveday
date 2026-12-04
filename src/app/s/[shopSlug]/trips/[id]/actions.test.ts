@@ -30,7 +30,7 @@ const capabilityIssueHook = vi.hoisted(() => ({
  * request's IP and locale are stubbed; `createBookingParty` is the real one,
  * wrapped in a spy so a test can also read what the action asked of it, and
  * the rate limiter is spied the same way so a test can count tokens. The
- * bucket mechanics themselves are `src/lib/rate-limit.test.ts`'s.
+ * bucket mechanics themselves are `src/lib/platform/rate-limit.test.ts`'s.
  */
 
 const ctx = fileScopedShopContext();
@@ -66,7 +66,7 @@ vi.mock("@/db/booking-capabilities", async (importOriginal) => {
     }),
   };
 });
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/features/platform/sentry-server", () => ({ sentry: { captureException: vi.fn() } }));
 vi.mock("@/features/bookings/booking-handoff", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/bookings/booking-handoff")>();
@@ -94,16 +94,16 @@ vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US" as const),
   requestFirstHandLocale: vi.fn(async () => "en-US" as const),
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
 const { getDb } = await import("@/db/client");
 const { redirect } = await import("next/navigation");
 const { createBookingParty } = await import("@/db/bookings");
-const { checkRateLimit, RATE_LIMITS } = await import("@/lib/rate-limit");
+const { checkRateLimit, RATE_LIMITS } = await import("@/lib/platform/rate-limit");
 const { bookSpot, joinWaitlist } = await import("./actions");
 const { cookies } = await import("next/headers");
 const { sentry } = await import("@/features/platform/sentry-server");

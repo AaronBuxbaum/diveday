@@ -34,8 +34,8 @@ Today, notifications, offline manifests, auth). What they do not say:
 - **Optional features**: `src/lib/shop-features.ts` (the switches) and
   `src/lib/feature-coverage.ts` (every destination and `shops` boolean, a switch or a written
   `core` reason). A new feature a shop could run without gets a switch, default on.
-- **Staff destinations** are one registry, `src/lib/staff-destinations.ts` (ADR 20261001-logbook).
-- **Staff notices**: `noticeUrl`, `noticeFromParam`, `shopPath` in `src/lib/staff-notices.ts`;
+- **Staff destinations** are one registry, `src/lib/platform/staff-destinations.ts` (ADR 20261001-logbook).
+- **Staff notices**: `noticeUrl`, `noticeFromParam`, `shopPath` in `src/lib/platform/staff-notices.ts`;
   never hand-build the string (notice-code guard).
 - **Feature areas**: `src/features/<area>/` with a README (owns, does not own, invariants); a
   concept is `<area>/<concept>.ts` or a folder whose `index.ts` is its door, and
@@ -58,7 +58,7 @@ Today, notifications, offline manifests, auth). What they do not say:
 - **`src/lib` and `src/db` return codes, not sentences**; a registry feeding the UI holds bundle
   keys: `pnpm check:domain-strings` (ADR 20260731-domain-layer-copy-leaks).
   A renderer (the page, `src/lib/notifications/**`, the file) is the only module that imports a
-  translator; the rest returns a `Copy` (`src/lib/copy.ts`) it resolves: `pnpm check:architecture`
+  translator; the rest returns a `Copy` (`src/lib/platform/copy.ts`) it resolves: `pnpm check:architecture`
   ratchets the files still importing one (issue #2772).
 - **Every formatter takes a required `timeZone`**; a value with no instant says `"UTC"`
   (`src/lib/time/calendar-date.ts`): Biome rule `timezone`. Every `Intl` formatter comes from

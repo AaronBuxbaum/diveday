@@ -6,14 +6,14 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { staffDestinationGates } from "@/lib/authz";
-import { shopSwitchesOn } from "@/lib/shop-features";
 import {
   STAFF_DESTINATION_LABEL_KEYS,
   STAFF_SECTION_TAB_LABEL_KEYS,
   staffDestinationHref,
   staffSectionTabs,
   staffShopRoot,
-} from "@/lib/staff-destinations";
+} from "@/lib/platform/staff-destinations";
+import { shopSwitchesOn } from "@/lib/shop-features";
 import { InboxTabs } from "./InboxTabs";
 
 async function Shell({

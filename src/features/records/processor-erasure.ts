@@ -43,9 +43,9 @@ import {
   shopStripeAccounts,
 } from "@/db/schema/index";
 import { customerProviderFromEnvironment } from "@/db/stripe-providers";
-import { log } from "@/lib/log";
 import type { CustomerProvider } from "@/lib/payments/customers";
 import { ERASURE_FAILURE_DETAIL } from "@/lib/payments/erasure-failure";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
 /**

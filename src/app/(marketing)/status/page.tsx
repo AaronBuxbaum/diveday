@@ -5,7 +5,7 @@ import { MarketingFooter, MarketingFooterFallback } from "@/components/Marketing
 import { checkDatabase } from "@/features/platform/health";
 import { overallPlatformStatus, type PlatformComponent } from "@/features/platform/platform-status";
 import { requestLocale } from "@/i18n/request";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { openGraphSite } from "@/lib/site-metadata";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";

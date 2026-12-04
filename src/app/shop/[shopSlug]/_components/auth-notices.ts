@@ -1,8 +1,8 @@
 import { ownerOrManagerWords, type StaffWords } from "@/i18n/shared-sentences";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import type { TodayRefusalNotice } from "@/lib/staff-notices";
+import type { TodayRefusalNotice } from "@/lib/platform/staff-notices";
 
-// The words for every `TodayRefusalNotice` (`src/lib/staff-notices.ts`), in
+// The words for every `TodayRefusalNotice` (`src/lib/platform/staff-notices.ts`), in
 // `shared.refusal.*`: a code with no entry here is a compile error. These are the explanatory landings for authorization refusals elsewhere in
 // the app that redirect a non-owner/manager back to Today (task 82, UX
 // persona 11 "Kai") rather than teleporting silently.

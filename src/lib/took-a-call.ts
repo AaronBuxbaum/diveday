@@ -23,7 +23,7 @@
  *
  * Kebab because these reach a `?notice=`-shaped URL and the outcome codes and
  * notice codes are read side by side (`NOTICE_CODE_PATTERN`,
- * src/lib/staff-notices.ts).
+ * src/lib/platform/staff-notices.ts).
  */
 export type CallOutcome = "date-request" | "waitlist";
 

@@ -13,8 +13,8 @@ import { checkbox, readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { emergencyContactSchema } from "@/lib/contact";
 import { blankableDiverEmailSchema, diverPhoneSchema } from "@/lib/person-fields";
-import { noticeUrl } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { requireRosterBooking, tripPath } from "./roster-booking";
 
 const confirmIdentityForm = z.object({

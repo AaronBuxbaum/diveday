@@ -58,7 +58,7 @@ const uiModules = readdirSync(path.join(ROOT, UI))
   .filter((name) => /\.tsx?$/.test(name) && !isTest(name))
   .map((name) => `${UI}/${name}`);
 
-const ALLOWED_LIB = new Set(["@/lib/motion"]);
+const ALLOWED_LIB = new Set(["@/lib/platform/motion"]);
 
 function importsDomain(file: string): boolean {
   return specifiers(readFileSync(path.join(ROOT, file), "utf8")).some(

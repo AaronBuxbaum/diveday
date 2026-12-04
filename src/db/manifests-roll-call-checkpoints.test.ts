@@ -6,7 +6,7 @@ import {
 import { getTripManifests, recordRollCall } from "./manifests";
 import { completeWaiver, issueWaiverRequest } from "./waivers";
 
-vi.mock("@/lib/log", () => ({ log: vi.fn() }));
+vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
 describe("roll call across checkpoints (in-memory PGlite)", () => {
   it("keeps the departure mark when a newer mark lands at a later checkpoint", async () => {

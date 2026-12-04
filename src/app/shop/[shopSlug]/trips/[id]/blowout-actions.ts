@@ -16,10 +16,10 @@ import {
 } from "@/features/trips/recovery-activities";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { trackEvent } from "@/lib/analytics";
 import { parseBlowoutPreferences } from "@/lib/blowout-preferences";
 import { isRecoveryOutcome } from "@/lib/disruption-recovery";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { trackEvent } from "@/lib/platform/analytics";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { blowoutPath } from "./_components/blowout/blowout-path";
 

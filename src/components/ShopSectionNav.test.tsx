@@ -5,12 +5,12 @@ import { Activity, useEffect } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ALL_SWITCHES_ON } from "@/lib/shop-features";
 import {
   type StaffDestinationGates,
   staffNavSections,
   staffShopRoot,
-} from "@/lib/staff-destinations";
+} from "@/lib/platform/staff-destinations";
+import { ALL_SWITCHES_ON } from "@/lib/shop-features";
 import { LIVE_REFRESH_INTERVAL_MS, LiveRefresh } from "./LiveRefresh";
 import { type ShopSectionNavCopy, ShopSidebar, ShopTabBar } from "./ShopSectionNav";
 

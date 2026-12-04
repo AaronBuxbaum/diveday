@@ -1,7 +1,7 @@
 import type { DbExecutor } from "@/db/client";
 import { getDb } from "@/db/client";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * **A register's write gate** (issue #2659, glossary "Register and setting"):

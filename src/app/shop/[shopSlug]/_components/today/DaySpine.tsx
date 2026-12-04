@@ -36,8 +36,8 @@ import {
 } from "@/features/day/today";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { ACTION_KIND_KEYS } from "@/i18n/today-labels";
-import { FORM_DRAFT_LABEL_KEYS, type FormDraftKind } from "@/lib/form-drafts";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
+import { FORM_DRAFT_LABEL_KEYS, type FormDraftKind } from "@/lib/platform/form-drafts";
 import { nowDate } from "@/lib/time/clock";
 import { formatMoneyScanned, formatMonthDay, formatShortDate, formatTime } from "@/lib/time/format";
 import { AllClearLine } from "./AllClearLine";

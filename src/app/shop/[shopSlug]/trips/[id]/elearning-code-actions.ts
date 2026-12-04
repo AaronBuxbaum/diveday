@@ -7,8 +7,8 @@ import { issueCourseCode, releaseCourseCode } from "@/db/course-codes";
 import { requireShopSurface } from "@/features/accounts/session";
 import { formValue, readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { requireRosterBooking, tripPath } from "./roster-booking";
 
 const elearningCodeForm = z.object({ bookingId: text(), give: formValue() });

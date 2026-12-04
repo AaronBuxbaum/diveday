@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { contrastRatio } from "./brand";
+import { contrastRatio } from "@/lib/brand";
 
 /**
  * **Boat mode, both palettes** — ADR 20261001-logbook, decision 6, as amended

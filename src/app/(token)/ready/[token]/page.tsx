@@ -13,8 +13,8 @@ import { checklistDetailText } from "@/i18n/readiness-summary-labels";
 import { requestLocale } from "@/i18n/request";
 import { threadNextKey } from "@/i18n/thread-labels";
 import { seatRentalItems } from "@/lib/participant-types";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { nitroxAvailableOn } from "@/lib/rentals";
-import { noticeFromParam } from "@/lib/staff-notices";
 import {
   buildThreadSteps,
   isDiveDay,

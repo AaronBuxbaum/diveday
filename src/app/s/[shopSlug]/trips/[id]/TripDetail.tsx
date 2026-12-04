@@ -23,12 +23,12 @@ import { boatToName, conditionsChangedSinceBooking } from "@/lib/diver-planning"
 import { minimumSeatsState } from "@/lib/minimum-seats";
 import { toShopCurrency } from "@/lib/money";
 import { parsePassThroughFee } from "@/lib/pass-through-fee";
+import { uuidParam } from "@/lib/platform/uuid";
 import { publicGroupRequestPath, publicTripPath } from "@/lib/public-routes";
 import { unionRequirements } from "@/lib/requirement";
 import { shopDayOf } from "@/lib/shop-day";
 import { nowDate } from "@/lib/time/clock";
 import { isFull, schedulePartySize, spotsRemaining } from "@/lib/trips";
-import { uuidParam } from "@/lib/uuid";
 import { BookingFinePrint } from "./_components/BookingFinePrint";
 import { BookingSentLanding } from "./_components/BookingSentLanding";
 import { BookSpotSection } from "./_components/BookSpotSection";

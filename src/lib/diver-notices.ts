@@ -1,7 +1,7 @@
 import type { DiverMergeRefusal } from "@/db/diver-merge";
 import type { SendStaffReplyRefusal, SendWhatsAppReopenRefusal } from "@/db/staff-reply";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import type { FormNotice, NoticeCodeOf } from "@/lib/staff-notices";
+import type { FormNotice, NoticeCodeOf } from "@/lib/platform/staff-notices";
 
 /**
  * A notice that names something the staffer can go and fix carries the link to

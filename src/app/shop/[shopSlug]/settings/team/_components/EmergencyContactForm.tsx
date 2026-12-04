@@ -2,7 +2,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldActions, FieldGrid, FormStatus } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { noticeForForm } from "@/lib/staff-notices";
+import type { noticeForForm } from "@/lib/platform/staff-notices";
 import { saveStaffEmergencyContactAction } from "../actions";
 
 /** One crew member's emergency contact: a name and a number, either may stay blank. */

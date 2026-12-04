@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { periodBounds, type UsageSample } from "@/lib/cost-guardrails";
-import { type Environment, externalHttpBlocked, type Fetch } from "@/lib/seam";
+import { periodBounds, type UsageSample } from "@/lib/platform/cost-guardrails";
+import { type Environment, externalHttpBlocked, type Fetch } from "@/lib/platform/seam";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {

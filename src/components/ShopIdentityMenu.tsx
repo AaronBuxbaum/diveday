@@ -10,9 +10,9 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { MENU_PANEL, MENU_TICK, MENU_TICK_GUTTER, menuRowClass } from "@/components/ui/menu";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
-import { isBoatModeOn, setBoatMode } from "@/lib/boat-mode";
-import { motionMs } from "@/lib/motion";
-import { tellUsMailto, tellUsPath } from "@/lib/tell-us";
+import { isBoatModeOn, setBoatMode } from "@/lib/platform/boat-mode";
+import { motionMs } from "@/lib/platform/motion";
+import { tellUsMailto, tellUsPath } from "@/lib/platform/tell-us";
 import { forgetThisDevice } from "./forget-device";
 
 export type ShopIdentityMenuCopy = {

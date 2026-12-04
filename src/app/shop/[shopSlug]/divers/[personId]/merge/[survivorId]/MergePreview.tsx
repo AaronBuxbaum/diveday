@@ -18,7 +18,7 @@ import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { isMinorOnDate } from "@/lib/age";
 import { displayStoredPhoneWhole } from "@/lib/forgiving-fields";
 import { normalizePersonName } from "@/lib/person-name";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import {
   calendarDateInTimezone,
   formatCalendarDate,

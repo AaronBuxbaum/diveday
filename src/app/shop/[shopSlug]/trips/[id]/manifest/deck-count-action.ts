@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
 import { requireShopSurface } from "@/features/accounts/session";
 import { parseDeckCount, recordDeckCount } from "@/features/boarding/deck-counts";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import type { ManifestActionContext } from "./actions";
 
 /** A deck count's answer: saved, a number the crew can fix, or "try again". */

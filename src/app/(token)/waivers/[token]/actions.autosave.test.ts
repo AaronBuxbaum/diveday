@@ -37,9 +37,9 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 vi.mock("@/i18n/request", async (importOriginal) => {
@@ -63,7 +63,7 @@ vi.mock("next/headers", () => ({
 }));
 
 const { getDb } = await import("@/db/client");
-const { checkRateLimit, rateLimitKey } = await import("@/lib/rate-limit");
+const { checkRateLimit, rateLimitKey } = await import("@/lib/platform/rate-limit");
 const { closedCounterCode } = await import("@/db/waivers");
 const { autosaveWaiverDraftAction } = await import("./actions");
 

@@ -7,7 +7,7 @@ import { setSeatSoldEmailChoice } from "@/features/bookings/seat-sold-alerts";
 import { setHowItWentEmailChoice } from "@/features/day/how-it-went";
 import { setAfterHoursPingChoice } from "@/features/messages/desk-pings";
 import { setWeeklyDigestChoice } from "@/features/reports/weekly-digest";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * The staffer's own answer to the Monday email. Whose answer it is comes from

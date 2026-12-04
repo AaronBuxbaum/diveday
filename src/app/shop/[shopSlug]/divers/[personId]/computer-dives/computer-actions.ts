@@ -12,7 +12,7 @@ import {
   previewComputerFiles,
   restoreComputerDive,
 } from "@/features/after-the-dive/computer-dives";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 
 async function context(shopSlug: string, personId: string) {
   if (!uuidParam(personId)) notFound();

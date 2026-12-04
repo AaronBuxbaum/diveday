@@ -742,7 +742,7 @@ sharp edge worth knowing before deleting a user.
 one step **locks out every account that turned on two-factor**: sign-in demands the second factor and
 nothing can check it. It also seals WhatsApp tokens, connector credentials, backup destinations,
 reusable waiver links and queued notifications, which degrade instead. The app therefore reads two
-keys (`src/lib/secret-box.ts`): `SECRET_ENCRYPTION_KEY` seals and opens, and
+keys (`src/lib/platform/secret-box.ts`): `SECRET_ENCRYPTION_KEY` seals and opens, and
 `SECRET_ENCRYPTION_KEY_PREVIOUS` only opens.
 
 1. Copy the current `SECRET_ENCRYPTION_KEY` out of `.env.local` into `.env.manual` as
@@ -902,7 +902,7 @@ it, and `MEDIA_PUBLIC_URL_BASE` is that domain. Set, it also answers on a name D
 distribution, not a name we control: a stack recreated after a `cdk destroy`, moved to another
 account, or migrated to another region gets a different one, and on that day every course photo,
 dive-site image, shop logo and recap picture ever written breaks at once. Worse than breaks — those
-rows also stop matching `managedStorageOrigins` (`src/lib/storage/blob-host.ts`), which is what gates
+rows also stop matching `managedStorageOrigins` (`src/lib/platform/storage/blob-host.ts`), which is what gates
 media deletion and the public-page ingest allowlist. A CNAME is the one thing that makes the stored
 URL outlive the distribution behind it. [region-migration.md](region-migration.md) already lists
 `MEDIA_PUBLIC_URL_BASE` among the values a region move changes; this is how it stops being one.

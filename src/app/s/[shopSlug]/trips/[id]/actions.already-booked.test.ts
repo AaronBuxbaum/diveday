@@ -42,18 +42,18 @@ vi.mock("@/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/client")>()),
   getDb: vi.fn(async () => ctx.db),
 }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US" as const),
   requestFirstHandLocale: vi.fn(async () => "en-US" as const),
 }));
-vi.mock("@/lib/log", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/log")>()),
+vi.mock("@/lib/platform/log", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/platform/log")>()),
   log: vi.fn(),
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/platform/rate-limit")>()),
   checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
 }));
 // The real senders, handed a recording provider instead of SES.
@@ -76,7 +76,7 @@ const { eq } = await import("drizzle-orm");
 const { bookings, people } = await import("@/db/schema");
 const { createTrip } = await import("@/db/trips-create");
 const { HOUR_MS, nowDate } = await import("@/lib/time/clock");
-const { log } = await import("@/lib/log");
+const { log } = await import("@/lib/platform/log");
 const { messageFor } = await import("@/lib/notifications/render");
 const { bookSpot } = await import("./actions");
 

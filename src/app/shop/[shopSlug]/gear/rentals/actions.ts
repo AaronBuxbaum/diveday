@@ -41,7 +41,7 @@ import {
   blankableDiverNameSchema,
   diverPhoneSchema,
 } from "@/lib/person-fields";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {

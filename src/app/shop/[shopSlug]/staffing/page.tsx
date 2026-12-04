@@ -11,7 +11,7 @@ import { WeekPager } from "@/components/ui/week-pager";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDateRange } from "@/lib/time/format";
 import { shiftWeek, WEEK_PARAM, weekStartOf } from "@/lib/week-board";
 import { ScheduleViews, scheduleViewsCopy } from "../schedule/_components/ScheduleViews";

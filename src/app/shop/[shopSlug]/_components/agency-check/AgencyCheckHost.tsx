@@ -38,7 +38,7 @@ import {
   type AgencyCheckQueueSummary,
   runAgencyCheckQueue,
 } from "@/lib/agency-check-queue";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { AgencyListedOffer, agencyListedForm } from "./AgencyListedOffer";

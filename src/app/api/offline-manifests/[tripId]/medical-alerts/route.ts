@@ -4,8 +4,8 @@ import { getShopById } from "@/db/shops";
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";
 import { auth } from "@/lib/auth";
 import { isStaff } from "@/lib/authz";
+import { uuidParam } from "@/lib/platform/uuid";
 import { speaksRollCallProtocol } from "@/lib/roll-call-protocol";
-import { uuidParam } from "@/lib/uuid";
 
 /** Per-session and medical: never held by any cache. */
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;

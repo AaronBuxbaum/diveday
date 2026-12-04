@@ -26,7 +26,6 @@ import { bookings, rollCallEvents, trips } from "@/db/schema";
 import { lockSeatDeparture } from "@/db/seat-locks";
 import { liveTrip } from "@/db/trips-live";
 import { heldSeatCounts, seatNotCancelled, sellableCapacity } from "@/db/trips-queries";
-import { log } from "@/lib/log";
 import {
   isRollCallCheckpoint,
   isTurnedAwaySeat,
@@ -38,6 +37,7 @@ import { seatIsHeld } from "@/lib/no-show";
 import { offlineEventInstant } from "@/lib/offline-events";
 import { offlineRollCallWitnessEnabled } from "@/lib/offline-roll-call-witness";
 import { seatRefusal } from "@/lib/participant-types";
+import { log } from "@/lib/platform/log";
 import type { RollCallEventStatus, RollCallSubjectKind } from "@/lib/roll-call";
 import { type RollCallIntent, rollCallIntentKey } from "@/lib/roll-call-causality";
 import { type ReadinessSnapshot, readinessSnapshotOf } from "@/lib/roll-call-readiness";

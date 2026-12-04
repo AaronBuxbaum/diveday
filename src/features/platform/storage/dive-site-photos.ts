@@ -7,8 +7,8 @@ import {
   MAX_SITE_LANDMARKS,
   parseDiveSiteLandmarks,
 } from "@/lib/dive-site-landmarks";
-import { safeJson } from "@/lib/safe-json";
-import { storeDiveSiteImage } from "@/lib/storage";
+import { safeJson } from "@/lib/platform/safe-json";
+import { storeDiveSiteImage } from "@/lib/platform/storage";
 
 /**
  * The dive-site briefing's photos, as files a staffer picks.

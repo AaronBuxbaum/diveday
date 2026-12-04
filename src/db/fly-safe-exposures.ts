@@ -1,4 +1,4 @@
-import { openSecret, sealSecret, secretKeyFromEnvironment } from "@/lib/secret-box";
+import { openSecret, sealSecret, secretKeyFromEnvironment } from "@/lib/platform/secret-box";
 
 /** A numeric reminder exposure; no recipient is recoverable for legacy records. */
 export type FlySafeExposure = {

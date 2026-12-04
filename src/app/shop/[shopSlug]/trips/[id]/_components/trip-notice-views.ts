@@ -1,4 +1,4 @@
-import type { FormNotice } from "@/lib/staff-notices";
+import type { FormNotice } from "@/lib/platform/staff-notices";
 
 /**
  * **Where a save's answer lands.** The About forms redirect to the departure

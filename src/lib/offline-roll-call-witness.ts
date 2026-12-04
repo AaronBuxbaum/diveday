@@ -1,7 +1,7 @@
 import { authSecret } from "./auth-secret";
+import { runtimeMode } from "./platform/runtime-mode";
+import { deriveLabelKey, signPayload, tagMatches } from "./platform/signed-token";
 import { rollCallEvidenceIdPattern } from "./roll-call-causality";
-import { runtimeMode } from "./runtime-mode";
-import { deriveLabelKey, signPayload, tagMatches } from "./signed-token";
 
 type Scope = {
   shopId: string;

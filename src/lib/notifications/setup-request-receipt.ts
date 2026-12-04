@@ -1,7 +1,7 @@
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { escapeHtml } from "@/lib/html";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { escapeHtml } from "@/lib/platform/html";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import type { NotificationEmail } from "./email";
 
 // i18n-exempt-file: terminal email renderer; fixed copy resolves through the recipient's bundle.

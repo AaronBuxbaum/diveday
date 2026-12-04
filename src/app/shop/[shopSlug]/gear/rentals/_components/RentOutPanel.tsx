@@ -9,7 +9,6 @@ import { getCounterRentalNewPage } from "@/features/gear/counter-rental-new-page
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { addPanelCloseHref, addPanelOpen } from "@/lib/add-panel";
 import { isMinorOnDate } from "@/lib/age";
 import {
   checkCounterRentalWindow,
@@ -22,11 +21,12 @@ import {
 } from "@/lib/counter-rentals";
 import { GEAR_KIND_ORDER, type GearItemKind, gearServiceKeepsUnitBack } from "@/lib/gear";
 import { currencyFractionDigits, minorToMajor, toShopCurrency } from "@/lib/money";
-import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { addPanelCloseHref, addPanelOpen } from "@/lib/platform/add-panel";
+import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { uuidParam } from "@/lib/uuid";
 import { InvoiceAddressFields } from "../../../orders/_components/InvoiceAddressFields";
 import { CounterRentalWaiverLine } from "../../_components/CounterRentalWaiverLine";
 import { createCounterRentalAction } from "../actions";

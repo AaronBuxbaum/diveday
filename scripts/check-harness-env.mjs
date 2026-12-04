@@ -3,7 +3,7 @@ import path from "node:path";
 import process from "node:process";
 
 /**
- * Product code asks `runtimeMode()` (src/lib/runtime-mode.ts) whether it is
+ * Product code asks `runtimeMode()` (src/lib/platform/runtime-mode.ts) whether it is
  * running under the e2e harness; only that file knows how the harness is
  * switched on (issue #2781). `DIVEDAY_E2E` and `DIVEDAY_CLOCK` read anywhere
  * else in `src/` fail here, so the 11 files that each spelled their own
@@ -16,7 +16,7 @@ import process from "node:process";
 const ROOT = process.cwd();
 const IS_TEST = /\.test\.tsx?$|^src\/test\//;
 const HARNESS = /\b(?:process\.)?env(?:\.|\[["'])(DIVEDAY_E2E|DIVEDAY_CLOCK)\b(?!_)/;
-const SEAM = "src/lib/runtime-mode.ts";
+const SEAM = "src/lib/platform/runtime-mode.ts";
 
 const REMAINING = new Set([
   "src/features/platform/test-clock.ts", // writes the clock, the one place that sets it
@@ -52,7 +52,7 @@ async function main() {
   const stale = [...REMAINING].filter((file) => !reading.has(file));
   if (violations.length > 0) {
     console.error(
-      `DIVEDAY_E2E / DIVEDAY_CLOCK read outside src/lib/runtime-mode.ts:\n${violations.map((v) => `- ${v}`).join("\n")}\nAdd a field to runtimeMode() and read that.`,
+      `DIVEDAY_E2E / DIVEDAY_CLOCK read outside src/lib/platform/runtime-mode.ts:\n${violations.map((v) => `- ${v}`).join("\n")}\nAdd a field to runtimeMode() and read that.`,
     );
   }
   if (stale.length > 0) {

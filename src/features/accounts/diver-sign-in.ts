@@ -9,8 +9,8 @@ import {
 import { sendNotification } from "@/db/notifications";
 import { DIVER_SESSION_TTL_MS } from "@/lib/capabilities";
 import { type NotificationProvider, publicAppUrl, recipientLocale } from "@/lib/notifications";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { diverSignInLinkPath, publicSchedulePath } from "@/lib/public-routes";
-import { runtimeMode } from "@/lib/runtime-mode";
 
 /**
  * **A diver's own sign-in** (ADR 20261125-diver-sign-in): the emailed link, the

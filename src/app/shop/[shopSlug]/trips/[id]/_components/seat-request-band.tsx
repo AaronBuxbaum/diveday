@@ -4,8 +4,8 @@ import type { AppDb } from "@/db/client";
 import { getBookableDiver } from "@/features/people/divers";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { BookableDiver } from "@/lib/diver-choice-types";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { readSeatRequest, type SeatRequest } from "../_lib/seat-request";
 import type { SeatRequestContext } from "./AddDiverSection";
 

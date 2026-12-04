@@ -8,8 +8,8 @@ import { claimStaffInvite, getAccountContact } from "@/db/user-accounts";
 import { getAuth } from "@/lib/auth";
 import { type PasswordConfirmErrorCode, passwordConfirmSchema } from "@/lib/onboarding";
 import { hashPassword } from "@/lib/password-hashing";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 
 /**
  * Consumes the invite token and activates the account atomically — a

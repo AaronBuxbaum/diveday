@@ -24,13 +24,13 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { auth } from "@/lib/auth";
 import { isStaff, staffDestinationGates } from "@/lib/authz";
 import { REFUSED_SHOP_SLUG_HEADER, REQUEST_PATH_HEADER } from "@/lib/embed-routes";
+import { shopPath } from "@/lib/platform/staff-notices";
 import {
   FIND_YOUR_BOOKING_PATH,
   publicSchedulePath,
   shopSlugFromPublicPath,
 } from "@/lib/public-routes";
 import { shopSwitchesOn } from "@/lib/shop-features";
-import { shopPath } from "@/lib/staff-notices";
 import { LazyStaffActivity } from "./LazyStaffActivity";
 
 /**

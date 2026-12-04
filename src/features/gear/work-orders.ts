@@ -24,7 +24,7 @@ import {
 } from "@/db/schema/index";
 import { STAFF_ROLES } from "@/lib/authz";
 import type { GearItemKind, GearItemStatus, GearServiceKind } from "@/lib/gear";
-import { trimmedOrNull } from "@/lib/text";
+import { trimmedOrNull } from "@/lib/platform/text";
 import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {

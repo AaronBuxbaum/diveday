@@ -8,8 +8,8 @@ import {
   SEAT_WAITING_CONFLICTS,
 } from "@/lib/boarding-observations";
 import type { CourseAdmissionRefusal } from "@/lib/course-admission";
-import { log } from "@/lib/log";
 import { isDiver, seatRefusal } from "@/lib/participant-types";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips";
 import { loadActiveStaffRoles } from "./authz";

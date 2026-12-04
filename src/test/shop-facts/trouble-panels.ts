@@ -14,7 +14,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { recordProcessorErasureObligations } from "@/features/records/processor-erasure";
-import { ATTEMPT_RULES } from "@/lib/attempts";
+import { ATTEMPT_RULES } from "@/lib/platform/attempts";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
 

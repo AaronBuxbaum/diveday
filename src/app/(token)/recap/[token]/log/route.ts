@@ -8,8 +8,8 @@ import {
   diveLogUddf,
 } from "@/features/after-the-dive/dive-log-export";
 import { recapPageStateCached } from "@/features/after-the-dive/recap";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 import { nowDate } from "@/lib/time/clock";
 
 /**

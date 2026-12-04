@@ -2,7 +2,7 @@ import Link from "next/link";
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
 import { FIGURE_INLINE_CLASS, SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { scopedId } from "@/lib/element-id";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { counterRowId } from "../../_arrivals/focus";
 import type { PrepView } from "./prep-view";
 

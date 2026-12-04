@@ -1,6 +1,6 @@
 # Rate-limiting runbook
 
-`src/lib/rate-limit.ts` is the shared per-source abuse-control seam for every
+`src/lib/platform/rate-limit.ts` is the shared per-source abuse-control seam for every
 public write boundary named in CR-013 — onboarding, sign-in, recap photo
 uploads, wait-list joins, bookings, and every action behind a booking
 capability token (readiness, waiver, schedule-confirmation) — plus everything
@@ -13,7 +13,7 @@ paragraph, is the list.
 
 Every policy below is written as `` `RATE_LIMITS.name` (capacity/window) ``.
 Those figures are **checked against the code** by a guard in
-`src/lib/rate-limit.test.ts`: a number edited here without editing
+`src/lib/platform/rate-limit.test.ts`: a number edited here without editing
 `RATE_LIMITS`, a number edited there without editing this table, or a policy
 added to `RATE_LIMITS` and never documented here, all fail `pnpm check`. Do not
 paraphrase a figure into prose — write it in that exact form or the guard
@@ -186,7 +186,7 @@ that code, not a sentence).
 
 ## How the limiter works
 
-Token bucket (`src/lib/rate-limit.ts`): each key gets a burst allowance
+Token bucket (`src/lib/platform/rate-limit.ts`): each key gets a burst allowance
 (`capacity`) that refills continuously (`refillPerMs`), not a fixed window —
 a legitimate user who used their burst a minute ago already has a little
 budget back, rather than waiting for a hard window edge. `checkRateLimit` is
@@ -262,7 +262,7 @@ everyone, so the key is rarely the question.
 
 ## Adjusting a limit
 
-Change the relevant entry in `RATE_LIMITS` (`src/lib/rate-limit.ts`) —
+Change the relevant entry in `RATE_LIMITS` (`src/lib/platform/rate-limit.ts`) —
 every policy is defined in that one object so the numbers stay reviewable in
 a single diff. There is no separate config file or environment variable for
 the thresholds themselves. **Update the table above in the same change**: the

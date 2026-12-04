@@ -22,7 +22,7 @@ export const HANDOFF_TTL_MS = 10 * MINUTE_MS;
  * The query key the booking page reads the handoff off. Its own word, not
  * `from`: that one is the marketing attribution tag on the same routes, and
  * this one is a bearer credential — it sits on the telemetry redaction list
- * (`src/lib/capability-urls.ts`), which `from` could not.
+ * (`src/lib/platform/capability-urls.ts`), which `from` could not.
  */
 export const HANDOFF_QUERY_PARAM = "handoff";
 /** One cold-email link per diver per hour (H-20260906-diveday-fill-already-knows b), keyed on the delivery row. */

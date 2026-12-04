@@ -17,9 +17,9 @@ import {
 } from "@/features/boarding/offline-manifest-snapshots";
 import { auth } from "@/lib/auth";
 import { isStaff } from "@/lib/authz";
-import { log } from "@/lib/log";
 import { ROLL_CALL_NOTE_MAX, type RollCallCheckpoint } from "@/lib/manifests";
 import type { OfflineManifestUpcomingResponse } from "@/lib/offline-manifests";
+import { log } from "@/lib/platform/log";
 import { ROLL_CALL_EVENT_STATUSES } from "@/lib/roll-call";
 import { clientRollCallEvidenceId, rollCallEvidenceIdPattern } from "@/lib/roll-call-causality";
 import { speaksRollCallProtocol } from "@/lib/roll-call-protocol";

@@ -2,9 +2,9 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { reviewReplies, tripReviews } from "@/db/schema/index";
 import { recordShopActivity } from "@/db/shop-activity";
+import { isUuid } from "@/lib/platform/uuid";
 import { normalizeReviewReply } from "@/lib/reviews";
 import { nowDate } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 
 /**
  * **The shop's public reply under a review** (batch 4, K2; glossary "Review

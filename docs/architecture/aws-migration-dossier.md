@@ -58,7 +58,7 @@ So this is not a greenfield migration. It is finishing one that is most of the w
 
 | Vendor | What we buy | How coupled the code is |
 | --- | --- | --- |
-| **Vercel** | Compute, CDN, image optimizer, five cron schedules, Blob object storage, Analytics, Speed Insights, DNS, per-PR preview deploys, instant rollback, build-time migrations | Deep but *seam-shaped*. Named couplings: `vercel.json` crons, `scripts/vercel-build.mjs`, `src/lib/storage/` + `blob-host.ts` + `next.config.ts` `remotePatterns`, `src/lib/analytics.ts`, `src/app/observability-client.tsx`, `src/lib/request-ip.ts` (trusted-proxy policy), `src/lib/time/cron-schedule.ts` (asserts lockstep with `vercel.json`), `VERCEL_GIT_COMMIT_SHA` in `/api/health`, `maxDuration` budgets on the streaming and cron routes |
+| **Vercel** | Compute, CDN, image optimizer, five cron schedules, Blob object storage, Analytics, Speed Insights, DNS, per-PR preview deploys, instant rollback, build-time migrations | Deep but *seam-shaped*. Named couplings: `vercel.json` crons, `scripts/vercel-build.mjs`, `src/lib/platform/storage/` + `blob-host.ts` + `next.config.ts` `remotePatterns`, `src/lib/platform/analytics.ts`, `src/app/observability-client.tsx`, `src/lib/platform/request-ip.ts` (trusted-proxy policy), `src/lib/time/cron-schedule.ts` (asserts lockstep with `vercel.json`), `VERCEL_GIT_COMMIT_SHA` in `/api/health`, `maxDuration` budgets on the streaming and cron routes |
 | **Neon** | Production Postgres, PITR, branch-from-timestamp restore, LISTEN/NOTIFY for the manifest stream | Only through `DATABASE_URL`/`DATABASE_URL_UNPOOLED` and the documented connection ceiling ([realtime-manifest-events-runbook.md](../engineering/realtime-manifest-events-runbook.md)). The driver is stock `drizzle-orm/node-postgres` |
 | **Sentry** | Thrown exceptions (server + client), source-map symbolication, release attribution, issue grouping, one cron monitor | `next.config.ts` `withSentryConfig`, `src/instrumentation*.ts`, `src/app/global-error.tsx`, one explicit check-in in `/api/cron/reminders` |
 | **Upstash** | Distributed rate-limit store — **currently unset**, so the in-memory store is what runs | One `RateLimitStore` implementation behind an interface |
@@ -165,7 +165,7 @@ do now anyway*.
 | Captures client-side uncaught exceptions and rejections | Needs a new `/api/errors` route and a small client handler | Buildable, and cheap |
 | Cron check-in ("did the tick run at all") | A missing-data alarm on a per-pass success metric answers the same question | Buildable, and cheap |
 
-**Money:** Sentry is on the free tier — the `sentry_errors` ceiling in `src/lib/cost-guardrails.ts`
+**Money:** Sentry is on the free tier — the `sentry_errors` ceiling in `src/lib/platform/cost-guardrails.ts`
 is 50,000 events/month. Leaving saves **$0**. This is a lock-in and data-residency decision, not a
 cost one.
 
@@ -275,7 +275,7 @@ is currently both cheaper and better at the thing we most need it to be good at.
 
 ### AWS-8 — Object storage: Vercel Blob → S3 + CloudFront *(Delivered)*
 
-**Status: Delivered 2026-08-27**, a day after the writing half. Vercel Blob has been completely removed and replaced by AWS S3 (`MediaStorageBucket` + `diveday-media-uploader` IAM User with SigV4 signed requests in `src/lib/storage/s3.ts`), and reads now go through a CloudFront distribution in front of it.
+**Status: Delivered 2026-08-27**, a day after the writing half. Vercel Blob has been completely removed and replaced by AWS S3 (`MediaStorageBucket` + `diveday-media-uploader` IAM User with SigV4 signed requests in `src/lib/platform/storage/s3.ts`), and reads now go through a CloudFront distribution in front of it.
 
 **What the reading half had to work around, because it shapes the design.** For a day this heading said "S3 + CloudFront" and "Delivered" while only S3 existed: the bucket was `BLOCK_ALL` with no policy and no distribution, `MEDIA_PUBLIC_URL_BASE` pointed at the bucket's own REST endpoint, and that URL is what the app stores in every `*_image_url` column and renders to browsers — so every photo uploaded since the cutover answered **403 to every viewer** (issue #1013). The obvious fix was not available: this one flat bucket also holds `import-waivers/` and `import-receipts/`, imported medical and financial scans read only server-side by the export bundler, and keys are namespaced by content type rather than by shop. A public-read bucket policy would have published them.
 
@@ -285,7 +285,7 @@ So the distribution serves an **allowlist**: an Origin Access Control, a bucket 
 
 **Still true of the bucket:** no versioning, so a deleted or overwritten object is gone — the same posture Vercel Blob had, recorded in `docs/engineering/backup-and-restore-runbook.md` §3.
 
-The seam is provider-neutral: `ImageStorageProvider` in `src/lib/storage/`, `isManagedStorageUrl` in `blob-host.ts`, and S3 `remotePatterns` in `next.config.ts`. S3 bucket `diveday-media` and the scoped IAM uploader credential exist in the stack.
+The seam is provider-neutral: `ImageStorageProvider` in `src/lib/platform/storage/`, `isManagedStorageUrl` in `blob-host.ts`, and S3 `remotePatterns` in `next.config.ts`. S3 bucket `diveday-media` and the scoped IAM uploader credential exist in the stack.
 
 **Buys:** Moves all media assets (course media, recap memories, dive site briefing imagery, shop logos, imported waiver scans) into DiveDay's AWS system of record. Cuts storage cost by 6.5x ($0.023/GB in S3 vs $0.15/GB in Blob) and eliminates Vercel Blob as a vendor dependency. Diver certification card uploads were retired in ADR 20260811-retire-the-digital-card.
 
@@ -317,7 +317,7 @@ If AWS-5 happens, CloudFront + AWS WAF puts IP and rate rules at the edge, which
 better home for abuse control than the in-process token bucket — and it makes the (currently
 unconfigured) Upstash store unnecessary, retiring a vendor nobody has had to pay yet.
 
-`src/lib/request-ip.ts`'s trusted-proxy policy must change in the same commit:
+`src/lib/platform/request-ip.ts`'s trusted-proxy policy must change in the same commit:
 `x-vercel-forwarded-for` gives way to CloudFront's viewer address with a trusted-hop count. Getting
 this wrong turns per-IP rate limiting into per-*CDN* rate limiting, which is an outage.
 
@@ -333,7 +333,7 @@ shared first-load JS budget improves, and there is one fewer place a capability 
 Speed Insights is already redundant with the Core Web Vitals pipeline; Analytics page views are
 already redundant with RUM.
 
-**The one real gap:** `src/lib/analytics.ts`'s typed custom events (`staff_recovery`,
+**The one real gap:** `src/lib/platform/analytics.ts`'s typed custom events (`staff_recovery`,
 `blockers_surfaced`, `checkout_abandoned`, …) call `track` from `@vercel/analytics/server`. They
 need a new sink — `log()` plus metric filters, using machinery `infra/lib/observability.ts` already
 has. Keep the typed event vocabulary exactly as it is; change only the sink.

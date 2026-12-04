@@ -10,9 +10,9 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { isPlausibleDateOfBirth } from "@/lib/age";
 import { WHATSAPP_REOPEN_MESSAGES } from "@/lib/inbox";
 import { blankableDiverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { uuidParam } from "@/lib/platform/uuid";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
-import { uuidParam } from "@/lib/uuid";
 import { backTo, requireDiverActionContext } from "./action-helpers";
 
 const personSchema = z.object({

@@ -2,8 +2,8 @@ import { redirect } from "next/navigation";
 import { cancelBooking, getShopBookingTripId } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * **A roster row's booking belongs to the roster it was posted from.**

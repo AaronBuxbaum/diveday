@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
+import { nowMs } from "@/lib/time/clock";
 import { log } from "./log";
-import { nowMs } from "./time/clock";
 
 /**
  * A shared per-source abuse-control seam for public write boundaries

@@ -6,7 +6,7 @@ import {
   shops,
   shopWhatsappAccounts,
 } from "@/db/schema/index";
-import type { SealedSecretSample } from "@/lib/secret-box";
+import type { SealedSecretSample } from "@/lib/platform/secret-box";
 
 /**
  * One stored value of each sealed-secret kind the deploy's key check samples

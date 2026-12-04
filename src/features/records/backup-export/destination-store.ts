@@ -2,7 +2,12 @@ import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import type { ShopBackupDestination } from "@/db/schema";
 import { shopBackupDestinations } from "@/db/schema";
-import { openSecret, resolveSecretKey, type SecretKey, sealSecret } from "@/lib/secret-box";
+import {
+  openSecret,
+  resolveSecretKey,
+  type SecretKey,
+  sealSecret,
+} from "@/lib/platform/secret-box";
 import { nowDate } from "@/lib/time/clock";
 import type { S3Credentials } from "./s3-client";
 

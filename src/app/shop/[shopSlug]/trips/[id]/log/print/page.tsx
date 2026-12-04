@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireShopSurface } from "@/features/accounts/session";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 import { DepartureLogPage } from "../DepartureLogPage";
 export const instant = true;
 export const metadata = { title: "Print departure log — DiveDay" };

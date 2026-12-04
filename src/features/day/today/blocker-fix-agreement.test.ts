@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { blockerLabelCopy } from "@/i18n/today-labels";
 import { BLOCKER_ACTIONS, blockerFixFor } from "@/lib/blockers";
-import { resolveCopy } from "@/lib/copy";
+import { resolveCopy } from "@/lib/platform/copy";
 import type {
   ReadinessBlocker,
   ReadinessBlockerCode,

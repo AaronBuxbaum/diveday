@@ -36,7 +36,7 @@ import {
   parseCourseTemplateSnapshot,
 } from "@/lib/course-template-sync";
 import { type CourseContent, canonicalAgency } from "@/lib/courses";
-import { containsPattern } from "@/lib/like-pattern";
+import { containsPattern } from "@/lib/platform/like-pattern";
 import { REFRESHER_TEMPLATE_SLUGS } from "@/lib/re-entry";
 import type { CertificationLevel } from "@/lib/readiness";
 import { type RentableItemKind, toIncludedRentalKinds } from "@/lib/rentals";

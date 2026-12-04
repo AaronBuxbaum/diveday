@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { canPersonReadPrivateRecapPulse } from "@/db/authz";
 import type { AppDb } from "@/db/client";
 import { listOpenRecapPulses } from "@/features/after-the-dive/recap";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * **Who on the crew may read the private pulses** (issue #1410, the reasoning

@@ -21,7 +21,7 @@ import {
   INCIDENT_TEXT_MAX,
   type IncidentDraftFields,
 } from "@/lib/incident-reports";
-import type { FormNotice } from "@/lib/staff-notices";
+import type { FormNotice } from "@/lib/platform/staff-notices";
 import { toDateInputValue, toTimeInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { HANDOVER_KIND_KEYS } from "./incident-words";
 

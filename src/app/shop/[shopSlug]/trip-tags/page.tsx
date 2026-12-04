@@ -11,7 +11,7 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { canPersonManageTripTags, getTripTagsPage } from "@/features/trips/trip-tags-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { LENS_NAME_MAX } from "@/lib/trip-lenses";
 import { registerPaneClass } from "../_components/register-pane";
 import { createTripLensAction, deleteTripLensAction, updateTripLensAction } from "./actions";

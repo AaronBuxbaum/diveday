@@ -5,13 +5,13 @@ import { roleLogins } from "@/db/owner-logins";
 import { bookings, inboundMessages, shops, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { moveAskAlertDue } from "@/lib/inbox";
-import { log } from "@/lib/log";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
 } from "@/lib/notifications/index";
-import { shopPath } from "@/lib/staff-notices";
+import { log } from "@/lib/platform/log";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 export type MoveAskAlertOutcome =
   | { status: "not_soon" | "demo" | "no_origin" | "not_found" | "failed" }

@@ -9,7 +9,7 @@ import {
 } from "@/features/records/backup-export";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { NoticeCodeOf } from "@/lib/staff-notices";
+import type { NoticeCodeOf } from "@/lib/platform/staff-notices";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { BackupsSection, deliveryErrorText } from "../export/_components/BackupsSection";
 import type { Notice } from "../export/actions";
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Backups — DiveDay" };
 
 // Every key here is also a `backup.notice.<code>` key in the staff bundle —
 // the banner below looks the words up by the code itself — so the two are
-// renamed together or the banner renders nothing (src/lib/staff-notices.ts).
+// renamed together or the banner renders nothing (src/lib/platform/staff-notices.ts).
 //
 // The `satisfies` is what makes a missing tone a `pnpm typecheck` failure
 // rather than a silent no-banner: `NoticeCodeOf` is the kebab spelling of the
@@ -89,7 +89,7 @@ export default async function BackupsSettingsPage({
       {/* Page-level on purpose, even though every code below is a backup-form
           outcome: the form that produced it sits far down a long page, and a
           server redirect lands the reader back at the top. Same tone→role rule
-          as `noticeRole` in src/lib/staff-notices.ts — a refused destination is
+          as `noticeRole` in src/lib/platform/staff-notices.ts — a refused destination is
           a refusal and has to interrupt, not murmur as an ambient `status`. */}
       {/* Successful delivery and removal are shown from stored destination/history
           state below, never asserted from a hand-editable notice query. */}

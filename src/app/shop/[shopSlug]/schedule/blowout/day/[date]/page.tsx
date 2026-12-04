@@ -29,11 +29,11 @@ import {
   dayBlowoutPicked,
   isDayBlowoutPick,
 } from "@/lib/day-blowout";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { formatCalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { formatTimeRangeTz } from "@/lib/time/format";
-import { uuidParam } from "@/lib/uuid";
 import { blowoutPath } from "../../../../trips/[id]/_components/blowout/blowout-path";
 import {
   NonBoatAlternativesPicker,

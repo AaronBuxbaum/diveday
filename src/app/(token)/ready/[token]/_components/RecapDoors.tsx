@@ -11,7 +11,7 @@ import type { fieldGuideCards } from "@/i18n/marine-life-labels";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
 import { capturePhoto } from "@/lib/marine-life-tiles";
 import { currencySymbol, minorToMajor, type ShopCurrency } from "@/lib/money";
-import { MAX_IMAGE_MB } from "@/lib/storage/limits";
+import { MAX_IMAGE_MB } from "@/lib/platform/storage/limits";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { ShareWithBoatTick } from "./ShareWithBoatTick";
 import { TipAmountPicker } from "./TipAmountPicker";

@@ -10,9 +10,9 @@ import { canPersonManageWaiverTemplates, getWaiversPage } from "@/features/waive
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { OPERATIONAL_HORIZON_DAYS } from "@/lib/operational-window";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { formatShortDate } from "@/lib/time/format";
-import { uuidParam } from "@/lib/uuid";
 import { DEFAULT_WAIVER_BODY, isSampleRelease } from "@/lib/waivers";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { BlankReleaseLink } from "./_components/BlankReleaseLink";

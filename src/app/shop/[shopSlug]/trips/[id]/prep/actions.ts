@@ -20,7 +20,7 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { screenGearPicks } from "@/features/trips/trip-prep";
 import { PREP_SECTION_ID } from "@/lib/element-id";
 import { GEAR_RETURN_OUTCOMES, tripReservationWindow } from "@/lib/gear";
-import { type NoticeCodeOf, noticeUrl, shopPath } from "@/lib/staff-notices";
+import { type NoticeCodeOf, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * A gear refusal's `?notice=` code, one entry per reason the domain can answer.

@@ -13,7 +13,7 @@ import {
 } from "@/features/messages/inbox-page";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { formatTimeZoneGeneric } from "@/lib/time/format";
 import { InboxRow } from "../../inbox/_components/InboxRow";
@@ -27,7 +27,7 @@ import { draftInboxResponseAction } from "../../inbox/assist-actions";
 /**
  * `?notice=` codes this page redirects back to itself with. Read through
  * `noticeFromParam`, never a bare `NOTICES[notice]` — the param is
- * attacker-supplied (src/lib/staff-notices.ts).
+ * attacker-supplied (src/lib/platform/staff-notices.ts).
  *
  * A delete has two outcomes: the row went, or it was not there to go. `gone`
  * covers a second click on a row a colleague already deleted, an id belonging

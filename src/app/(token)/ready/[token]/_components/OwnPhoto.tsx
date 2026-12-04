@@ -4,7 +4,7 @@ import type { ReadyPageHead } from "@/features/boarding/ready-head";
 import { getDiverPhotoState } from "@/features/people/person-photo";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { MAX_IMAGE_MB } from "@/lib/storage";
+import { MAX_IMAGE_MB } from "@/lib/platform/storage";
 import { saveOwnPhotoAction } from "../person-photo-actions";
 import { OwnPhotoControl } from "./OwnPhotoControl";
 import { YourDays } from "./YourDays";

@@ -9,7 +9,7 @@ import { GroupLabel } from "@/components/ui/group-label";
 import { QueryForm } from "@/components/ui/QueryForm";
 import type { SignedRecordView, SignedWaiverEntry, WaiverIntegrityAuditPage } from "@/db/waivers";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { SignatureLog } from "./SignatureLog";
 
 /**

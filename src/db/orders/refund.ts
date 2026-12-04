@@ -1,6 +1,6 @@
 import { and, eq, gte } from "drizzle-orm";
-import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/attempts";
 import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "../client";
 import {

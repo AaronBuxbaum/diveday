@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { keptTypedKey } from "@/components/KeepTypedOnRefusal";
-import { draftableFields, FORM_DRAFT_FIELD_MAX } from "@/lib/form-drafts";
+import { draftableFields, FORM_DRAFT_FIELD_MAX } from "@/lib/platform/form-drafts";
 import { nowMs } from "@/lib/time/clock";
 import {
   CART_CONFIRMED_FIELD,

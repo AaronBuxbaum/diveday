@@ -9,7 +9,7 @@
  * that must be right are testable without an SDK anywhere near them.
  */
 
-import { utf8ByteLength } from "@/lib/text";
+import { utf8ByteLength } from "@/lib/platform/text";
 
 /** One line, already serialized by `log()`. */
 export type LogRecord = {

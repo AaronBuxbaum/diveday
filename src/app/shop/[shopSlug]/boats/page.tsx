@@ -23,7 +23,7 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { canPersonManageBoats, getBoatsPage } from "@/features/crew-and-boats/boats-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { registerPaneClass } from "../_components/register-pane";

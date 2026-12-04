@@ -27,12 +27,12 @@ import {
   signingDate,
 } from "@/lib/guardian";
 import { personNamesMatch } from "@/lib/person-name";
+import { deriveLabelKey } from "@/lib/platform/signed-token";
 import {
   inPersonAttestationProvider,
   localTypedConsentProvider,
   namesakeAttestationProvider,
 } from "@/lib/signatures";
-import { deriveLabelKey } from "@/lib/signed-token";
 import {
   type CalendarDate,
   calendarDateInTimezone,

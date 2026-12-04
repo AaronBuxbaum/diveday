@@ -1,5 +1,5 @@
 import { deriveBrandTheme, deriveDarkBrandTheme } from "@/lib/brand";
-import { escapeHtml } from "@/lib/html";
+import { escapeHtml } from "@/lib/platform/html";
 
 // i18n-exempt-file: the terminal renderer for outbound email — no downstream
 // React component picks words for a sent message, so this file resolves its

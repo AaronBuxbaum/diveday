@@ -6,7 +6,7 @@ import { getShopById } from "@/db/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 const body = z.object({ heldId: z.uuid() });
 

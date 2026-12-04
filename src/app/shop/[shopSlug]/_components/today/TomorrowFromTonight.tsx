@@ -4,7 +4,7 @@ import { GroupLabel } from "@/components/ui/group-label";
 import { dayLoadOutLine } from "@/i18n/load-out-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { DayLoadOut } from "@/lib/closeout-kinds";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import type { EveningReading } from "./DaySpine";
 import { DayTakings } from "./DayTakings";
 

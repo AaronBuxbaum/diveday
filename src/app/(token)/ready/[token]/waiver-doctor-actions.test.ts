@@ -6,7 +6,7 @@ import { listStaff } from "@/db/trips";
 import { completeWaiver } from "@/db/waivers-completion";
 import { recordMedicalEvaluation } from "@/db/waivers-medical";
 import { issueWaiverRequest } from "@/db/waivers-requests";
-import { MAX_IMAGE_BYTES } from "@/lib/storage/limits";
+import { MAX_IMAGE_BYTES } from "@/lib/platform/storage/limits";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,
@@ -28,9 +28,9 @@ vi.mock("@/i18n/request", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/i18n/request")>();
   return { ...actual, requestFirstHandLocale: vi.fn(async () => null) };
 });
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return {
     ...actual,
     checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
@@ -39,8 +39,8 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => {
 });
 // The storage seam, not the database: the bytes' own checks are
 // `storeMedicalClearanceDocument`'s contract, tested where it lives.
-vi.mock("@/lib/storage", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/storage")>();
+vi.mock("@/lib/platform/storage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/storage")>();
   return { ...actual, storeMedicalClearanceDocument: vi.fn() };
 });
 vi.mock("@/db/media-deletions", async (importOriginal) => {
@@ -50,9 +50,9 @@ vi.mock("@/db/media-deletions", async (importOriginal) => {
 
 const { getDb } = await import("@/db/client");
 const { checkRateLimit, checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } = await import(
-  "@/lib/rate-limit"
+  "@/lib/platform/rate-limit"
 );
-const { storeMedicalClearanceDocument } = await import("@/lib/storage");
+const { storeMedicalClearanceDocument } = await import("@/lib/platform/storage");
 const { queueAndAttemptMediaDeletion } = await import("@/db/media-deletions");
 const { sendDoctorFormFromReady } = await import("./waiver-actions");
 

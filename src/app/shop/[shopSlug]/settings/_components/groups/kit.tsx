@@ -5,7 +5,7 @@ import { noticeRole } from "@/components/ui/tone";
 import type { requireShopSurface } from "@/features/accounts/session";
 import type { ConnectionState } from "@/features/shop-setup/connections";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import type { NoticeMessage } from "@/lib/staff-notices";
+import type { NoticeMessage } from "@/lib/platform/staff-notices";
 import { SETTINGS_GROUPS, type SectionId } from "../../settings-groups";
 
 /**

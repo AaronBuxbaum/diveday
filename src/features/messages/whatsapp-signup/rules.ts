@@ -1,9 +1,9 @@
 import { randomInt } from "node:crypto";
 import { z } from "zod";
-import { thrownErrorToken } from "@/lib/error-token";
-import { log } from "@/lib/log";
 import { GRAPH_API_ORIGIN, GRAPH_API_VERSION } from "@/lib/notifications/index";
-import { safeJson } from "@/lib/safe-json";
+import { thrownErrorToken } from "@/lib/platform/error-token";
+import { log } from "@/lib/platform/log";
+import { safeJson } from "@/lib/platform/safe-json";
 
 /**
  * Meta **Embedded Signup**: the onboarding half of the WhatsApp channel (docs

@@ -20,7 +20,6 @@ import {
 } from "@/features/gear/work-orders";
 import { parseForm, single } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { ADD_ONE, addPanelHref } from "@/lib/add-panel";
 import {
   GEAR_KIND_ORDER,
   GEAR_SERVICE_KINDS,
@@ -28,7 +27,8 @@ import {
   type GearServiceKind,
 } from "@/lib/gear";
 import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { ADD_ONE, addPanelHref } from "@/lib/platform/add-panel";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {

@@ -2,7 +2,7 @@ import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { homewardCheckpointGap } from "@/lib/checkpoint-gaps";
 import type { TripManifest } from "@/lib/manifests";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { formatShortDate, formatTime } from "@/lib/time/format";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { boatStageOf, type MeetingWindow } from "@/lib/trip-phase";

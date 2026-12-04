@@ -45,7 +45,7 @@ export const shopBackupDestinations = pgTable("shop_backup_destinations", {
    */
   accessKeyId: text("access_key_id").notNull(),
   /**
-   * The secret access key, sealed with AES-256-GCM (`src/lib/secret-box.ts`) —
+   * The secret access key, sealed with AES-256-GCM (`src/lib/platform/secret-box.ts`) —
    * never plaintext, exactly like `shop_whatsapp_accounts.access_token_sealed`.
    * It is a live credential to storage the shop owns; a database dump must not
    * be enough to use it, and no code path ever returns it to a caller or a UI.

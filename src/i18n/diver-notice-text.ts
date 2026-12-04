@@ -1,7 +1,7 @@
 import { tripAdmissionRefusalText } from "@/i18n/readiness-labels";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { type DiverNotice, diverNoticeForm, NOTICE_KEYS, NOTICE_LINKS } from "@/lib/diver-notices";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { verifyTripAdmissionGate } from "@/lib/trip-admission-gate";
 
 /**

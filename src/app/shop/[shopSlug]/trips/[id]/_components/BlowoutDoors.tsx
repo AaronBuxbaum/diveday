@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { canPersonCallDayBlowout } from "@/db/authz";
 import { getDb } from "@/db/client";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { blowoutPath } from "./blowout/blowout-path";
 

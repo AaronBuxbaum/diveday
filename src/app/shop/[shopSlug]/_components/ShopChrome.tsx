@@ -27,7 +27,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { auth } from "@/lib/auth";
 import { isStaff, staffDestinationGates } from "@/lib/authz";
 import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo-roles";
-import { reportRenderQueries } from "@/lib/observability/query-timing";
+import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
 import { ALL_SWITCHES_ON, shopSwitchesOn } from "@/lib/shop-features";
 import { nowDate } from "@/lib/time/clock";
 import { formatTime } from "@/lib/time/format";
@@ -118,7 +118,7 @@ const loadShopChrome = cache(async (shopSlug: string) => {
   // the "slug and session agree" invariant above.
   if (session?.user && !shop) notFound();
   // The shell renders in a pass of its own (`src/features/boarding/blockers.ts`), so it
-  // reports its own line; see `src/lib/observability/query-timing.ts`.
+  // reports its own line; see `src/lib/platform/observability/query-timing.ts`.
   if (ownShop) reportRenderQueries("/shop/[shopSlug] (chrome)", after, { fallback: true });
 
   const showBanner = shop?.isDemo ?? false;

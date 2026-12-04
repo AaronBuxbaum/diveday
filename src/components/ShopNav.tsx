@@ -5,14 +5,14 @@ import { ShopIdentityMenu } from "@/components/ShopIdentityMenu";
 import { localeEndonym } from "@/i18n/language-labels";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import {
   type StaffDestinationGates,
   type StaffNavOffers,
   staffDestination,
   staffNavSections,
   staffShopRoot,
-} from "@/lib/staff-destinations";
+} from "@/lib/platform/staff-destinations";
 import { commandPaletteCopy, signOutAction } from "./command-palette-props";
 import {
   type NavBlockedCount,

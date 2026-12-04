@@ -4,7 +4,7 @@ import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { useDialogBehaviour } from "@/components/ui/useDialogBehaviour";
-import { motionMs } from "@/lib/motion";
+import { motionMs } from "@/lib/platform/motion";
 
 /** Where a scrim holds its panel: the middle, the foot of the screen, or the palette's upper third. */
 export type LayerAnchor = "center" | "bottom" | "top";

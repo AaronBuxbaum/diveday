@@ -9,7 +9,7 @@ import type { splitDiverStatus } from "@/features/people/diver-status";
 import type { LastKnownDive } from "@/features/people/last-dive";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { DiverNotice } from "@/lib/diver-notices";
-import { noticeForForm } from "@/lib/staff-notices";
+import { noticeForForm } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { counterRentalFormPath } from "../../../gear/rentals/rental-form";
 import { ActivitySection } from "./ActivitySection";

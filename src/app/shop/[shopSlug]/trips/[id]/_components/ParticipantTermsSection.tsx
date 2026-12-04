@@ -13,7 +13,7 @@ import {
 } from "@/lib/money";
 import { MAX_DIVER_SEATS } from "@/lib/participant-terms";
 import { diverSeatLimit } from "@/lib/participant-types";
-import { type FormNotice, noticeForForm } from "@/lib/staff-notices";
+import { type FormNotice, noticeForForm } from "@/lib/platform/staff-notices";
 import { formatMoneyCents } from "@/lib/time/format";
 import { saveParticipantTermsAction } from "../terms-actions";
 import type { TripAboutRow } from "./TripAboutSection";

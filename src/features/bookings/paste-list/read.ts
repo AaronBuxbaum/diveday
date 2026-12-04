@@ -1,4 +1,3 @@
-import { unguardFormula } from "@/lib/csv-formula";
 import {
   importFieldForHeader,
   MAX_IMPORT_BYTES,
@@ -13,6 +12,7 @@ import {
   diverEmailSchema,
   phoneDigits,
 } from "@/lib/person-fields";
+import { unguardFormula } from "@/lib/platform/csv-formula";
 
 /**
  * **A trip's passenger list, pasted onto one departure** ("Try it Saturday",

@@ -25,6 +25,7 @@ import {
 import { isEmbedWidget } from "@/lib/embed-routes";
 import { toShopCurrency } from "@/lib/money";
 import { publicAppUrl } from "@/lib/notifications";
+import { uuidParam } from "@/lib/platform/uuid";
 import {
   publicCoursePath,
   publicCoursesPath,
@@ -36,7 +37,6 @@ import { nowDate } from "@/lib/time/clock";
 import { formatMoneyScanned, formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { acceptsNewDivers, capacityLabel, seatsOnSale } from "@/lib/trips";
-import { uuidParam } from "@/lib/uuid";
 import { DepartureCard } from "./_components/DepartureCard";
 import { EmbedHeightReporter } from "./_components/EmbedHeightReporter";
 

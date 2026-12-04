@@ -9,7 +9,7 @@ import { getShopById, shopHasFeatureOn } from "@/db/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import { recordLostItem, setLostItemStatus, tellLostItemOwner } from "@/features/day/lost-items";
 import { parseForm, readForm, single, text } from "@/features/platform/form-parse";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * **Lost and found** (batch 4, J2): recorded from a departure's Boat tab,

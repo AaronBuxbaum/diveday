@@ -114,5 +114,5 @@ cancelled, which is a consumer-protection question in most jurisdictions rather 
 The derived residue is now the `shop_cancellation_refund` kind of `listUnfinished`
 (`src/db/unfinished.ts`), with the same predicate, forfeit carve-out and null-as-stale bound.
 Today's one-day delay is `ATTEMPT_RULES.shop_cancellation_refund.todayAfterMs`
-(`src/lib/attempts.ts`); Orders still lists the money at once. `listOwedShopCancellationRefunds` and
+(`src/lib/platform/attempts.ts`); Orders still lists the money at once. `listOwedShopCancellationRefunds` and
 `OWED_REFUND_STALE_AFTER_MS` are gone. There is still no stored `refund_owed` state.

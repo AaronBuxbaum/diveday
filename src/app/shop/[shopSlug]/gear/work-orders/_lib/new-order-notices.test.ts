@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { NEW_ORDER_NOTICES } from "./new-order-notices";
 
 describe("new work-order notices", () => {

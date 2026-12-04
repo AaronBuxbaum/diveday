@@ -21,9 +21,9 @@ remaining scope is dive-site media only.
 
 - **Ingest at save time, not at render time.** `src/features/platform/storage/ingest-url.ts`'s `ingestImageUrl`
   fetches a staff-pasted URL once, server-side, and re-stores it through the same
-  validate/decode/strip-metadata/re-encode/upload pipeline (`storeImage` in `src/lib/storage/
+  validate/decode/strip-metadata/re-encode/upload pipeline (`storeImage` in `src/lib/platform/storage/
   index.ts`) every direct upload already goes through — reusing CR-012's machinery rather than
-  building a second one. `src/lib/storage/ingest-dive-site-media.ts` composes this across all three
+  building a second one. `src/lib/platform/storage/ingest-dive-site-media.ts` composes this across all three
   dive-site fields, first checking `resolveDiveSiteImageUrl` so a known bundled-Commons attribution
   photo keeps resolving to its local path without a wasted fetch.
 - **SSRF defenses:** http(s) scheme only; DNS-resolve the hostname and reject if *any* resolved
@@ -70,7 +70,7 @@ remaining scope is dive-site media only.
 
 ## Consequences
 
-- `src/features/platform/storage/ingest-url.test.ts`, `src/lib/storage/ingest-dive-site-media.test.ts` cover the
+- `src/features/platform/storage/ingest-url.test.ts`, `src/lib/platform/storage/ingest-dive-site-media.test.ts` cover the
   SSRF defenses (private/reserved ranges for both address families, redirect refusal, DNS-failure
   handling), the size bounds (Content-Length pre-check and streamed abort), and the
   not-configured/rejected distinction deterministically, without a real network call.
@@ -91,7 +91,7 @@ surface on this path at all, and — the residual gap above — nothing for a DN
 rebind. It also removes the failure mode nobody had a good answer for: a pasted link that worked at
 save time and 404s (or changes) six months later, on a briefing page a diver reads before a dive.
 
-What went with it: `src/lib/storage/ingest-dive-site-media.ts`, `splitMediaUrls`, and
+What went with it: `src/lib/platform/storage/ingest-dive-site-media.ts`, `splitMediaUrls`, and
 `src/lib/dive-site-media.ts`'s bundled-Commons resolver, whose only caller was the ingest path (the
 seeded demo rows write their local `/dive-sites/…` paths directly). What stays: `ingestImageUrl` and
 every SSRF defense in it, because contact-import waiver documents (`src/features/records/import/store.ts`, ADR

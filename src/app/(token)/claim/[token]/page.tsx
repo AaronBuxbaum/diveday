@@ -21,8 +21,8 @@ import {
 import { type DiverMessageKey, type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { tripRequirementList } from "@/i18n/readiness-labels";
 import { requestLocale } from "@/i18n/request";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { unionRequirements } from "@/lib/requirement";
-import { noticeFromParam } from "@/lib/staff-notices";
 import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 import { claimSeatAction } from "./actions";
 

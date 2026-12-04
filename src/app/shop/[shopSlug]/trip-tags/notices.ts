@@ -1,6 +1,6 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { NoticeMessages } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import type { NoticeMessages } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /** `/trip-tags` — the three `TripLens` actions. */
 export function lensNoticeMessages(t: StaffTranslator): NoticeMessages {

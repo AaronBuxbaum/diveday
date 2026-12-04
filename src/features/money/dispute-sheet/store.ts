@@ -15,8 +15,8 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema/index";
+import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 import { assembleDisputeSheet, DISPUTE_ACTIVITY_CODES, type DisputeSheet } from "./rules";
 
 /** The page's gate, re-exported so the sheet page reads through this one module. */

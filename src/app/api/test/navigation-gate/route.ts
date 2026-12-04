@@ -4,7 +4,7 @@ import {
   releaseNavigationGate,
   testRouteRefused,
 } from "@/features/platform/e2e-test-routes";
-import { isUuid } from "@/lib/uuid";
+import { isUuid } from "@/lib/platform/uuid";
 
 // E2E-only synchronization. The normal test-route guard refuses both a
 // missing harness token and any environment where the test doors are closed.

@@ -27,7 +27,7 @@ import {
   PAGE_TEXT_MAX_LENGTH,
 } from "@/lib/agency-check";
 import { versionAtLeast } from "@/lib/cert-check-extension";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { requireDiverActionContext } from "./action-helpers";

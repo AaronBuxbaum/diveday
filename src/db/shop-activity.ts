@@ -2,14 +2,14 @@ import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { type ActivityEntry, DESK_ONLY_CODES } from "@/lib/activity";
 import { STAFF_ROLES } from "@/lib/authz";
 import type { BoatPaperField } from "@/lib/boat-safety";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
+import { isUuid } from "@/lib/platform/uuid";
 import {
   activityCodesOfKind,
   type ShopActivityKind,
   type ShopActivitySource,
 } from "@/lib/shop-activity";
 import { nowDate } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 import type { AppDb, DbExecutor } from "./client";
 import { offsetPage, PAGE_SIZE } from "./paging";
 import {

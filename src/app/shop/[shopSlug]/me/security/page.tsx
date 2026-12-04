@@ -24,9 +24,9 @@ import {
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { openSecret, secretKeyFromEnvironment } from "@/lib/secret-box";
-import { STAFF_DESTINATION_LABEL_KEYS, staffDestination } from "@/lib/staff-destinations";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { openSecret, secretKeyFromEnvironment } from "@/lib/platform/secret-box";
+import { STAFF_DESTINATION_LABEL_KEYS, staffDestination } from "@/lib/platform/staff-destinations";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz, formatRelativeDay } from "@/lib/time/format";
 import { staffPageClass } from "../../_components/staff-page";

@@ -10,9 +10,9 @@ import {
   partyAgesUnconfirmed,
   partyLeftReason,
 } from "@/lib/party-teams";
+import { isUuid } from "@/lib/platform/uuid";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 import { requireActiveStaffId } from "./authz";
 import type { AppDb, DbExecutor } from "./client";
 import { isLockWaitRefusal } from "./lock-bounds";

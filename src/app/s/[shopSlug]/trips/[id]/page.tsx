@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 import { TripDetailPage } from "./TripDetail";
 
 // Both routes share their content; only actual route props reach a page default.

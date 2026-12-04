@@ -233,7 +233,7 @@ Existing safeguards worth preserving:
   current measurements; Today is allowed 74 statements in that test and the trip render 68.
 - `src/db/query-helpers.ts:30-37` runs query fan-out concurrently on a pool and sequentially in
   transactions. Do not replace it with indiscriminate `Promise.all`.
-- `src/lib/db-pool-config.ts:36-81` already selects a 10-client Neon pooler pool versus five
+- `src/lib/platform/db-pool-config.ts:36-81` already selects a 10-client Neon pooler pool versus five
   direct clients, with idle/connect timeouts. `src/db/client.ts:39-44,85-118` memoizes startup,
   clears failed initialization, and closes failed production pools.
 - `src/db/dev-bootstrap.ts:33-71` already avoids repeated seeding with one indexed existence
@@ -444,7 +444,7 @@ Consolidated under INF-05 below; this is one recommendation, not a second work i
 ### DB-13 — General statement execution has no application-defined server deadline (P2)
 
 **Confirmed application config; database role/provider defaults are unknown.**
-`src/lib/db-pool-config.ts:34-81` configures pool size and connection/idle timeouts only;
+`src/lib/platform/db-pool-config.ts:34-81` configures pool size and connection/idle timeouts only;
 `src/db/lock-bounds.ts:31` applies only a lock-wait timeout. An explicit statement timeout
 appears in the WhatsApp transaction (`src/db/whatsapp-accounts.ts:322-324`), not as a general
 request-query policy. A connected but expensive query can occupy a backend long after a
@@ -728,7 +728,7 @@ The stale risks are independently contradicted by current code:
   (`src/db/manifest-events.ts:114-126`); idle connections close after 120 seconds (`:37`).
 - Production rate limiting requires the Upstash pair in the environment registry
   (`config/env-registry.mjs:774-786`) and emits a warning on unexpected fallback
-  (`src/lib/rate-limit.ts:232-248`). The static report cannot establish that production currently
+  (`src/lib/platform/rate-limit.ts:232-248`). The static report cannot establish that production currently
   uses memory.
 - `docs/architecture/infrastructure-costs-and-risks.md` still recommends a delivered S3 migration,
   describes a daily dump although the actual schedule is weekly
@@ -744,7 +744,7 @@ readings carry their provenance; current source topology cannot silently drift f
 
 **P1 if production is Free; otherwise P2 measurement work; confirmed conditional mismatch.**
 
-`src/lib/cost-guardrails.ts:140-153` warns at 40% of 300 CU-hours, i.e. **120 CU-hours**.
+`src/lib/platform/cost-guardrails.ts:140-153` warns at 40% of 300 CU-hours, i.e. **120 CU-hours**.
 The registry explicitly says these are owner-chosen guardrails, not provider allowances. That is a
 valid budget, but does not make it a quota exhaustion warning. The current official Neon pricing
 page lists **100 CU-hours monthly per project**, and 1 GB storage per Free project:
@@ -768,7 +768,7 @@ Do not automatically shut down bookings to save money; alert-only posture is del
 
 **P2; confirmed model mismatch; medium effort, actual billing owner needs account verification.**
 
-`src/lib/cost-guardrails.ts:203-218` measures `conversations` with a 1,000 ceiling and marks the
+`src/lib/platform/cost-guardrails.ts:203-218` measures `conversations` with a 1,000 ceiling and marks the
 reading console-only. `scripts/cost-report.mjs:67-73` describes utility/marketing conversations
 above 1,000 free service conversations. Current official pricing describes charging per delivered
 message, with category and market differentiation:
@@ -802,7 +802,7 @@ or that every successful request currently waits for logs; most use Next's post-
 
 **P2; confirmed observability gap; medium effort.**
 
-`src/lib/observability/query-timing.ts:20-37` explicitly drops counts outside render passes or an
+`src/lib/platform/observability/query-timing.ts:20-37` explicitly drops counts outside render passes or an
 explicit `withQueryStats` scope; `:184-187` avoids misleading zero counts in route handlers/actions.
 Render measurements are good, but background fan-out, webhook reconciliation and retries can
 become the largest operational database workloads. Existing cron logs include useful item counts,
@@ -915,7 +915,7 @@ merely package tidiness.
 ### OPS-01 — Put a real deadline around the distributed rate-limit request (P1, S)
 
 **Confirmed missing application deadline; user impact requires a stalled provider.**
-`src/lib/rate-limit.ts:159-177` awaits the Upstash fetch and response JSON without an abort signal.
+`src/lib/platform/rate-limit.ts:159-177` awaits the Upstash fetch and response JSON without an abort signal.
 The outer policy handles a rejected promise, but cannot fail open or closed while that promise is
 still pending. Tests at `rate-limit.test.ts:81-126` simulate thrown/rejected failures, not a stalled
 connection. This shared boundary sits in front of public writes, so a limiter intended to protect

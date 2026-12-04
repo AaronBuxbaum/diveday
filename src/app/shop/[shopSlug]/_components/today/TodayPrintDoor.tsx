@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /** The paper day: one document holding every departure of today, as the header's one action. */
 export function TodayPrintDoor({ shopSlug, t }: { shopSlug: string; t: StaffTranslator }) {

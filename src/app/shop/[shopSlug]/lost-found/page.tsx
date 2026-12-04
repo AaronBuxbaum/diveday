@@ -11,7 +11,7 @@ import { listOpenLostItems } from "@/features/day/lost-items";
 import { fill } from "@/i18n/fill";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { formatShortDate } from "@/lib/time/format";
 
 // `instant = true`: this segment's `loading.tsx` paints while the list

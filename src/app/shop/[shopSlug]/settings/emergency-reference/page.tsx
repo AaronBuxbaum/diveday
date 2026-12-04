@@ -6,7 +6,7 @@ import {
 } from "@/features/safety/emergency-reference-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { EmergencyReferenceForm } from "../_components/editors/BoatsSitesEditors";
 import { SettingsEditorPage } from "../_components/SettingsEditorPage";
 import { emergencyReferenceNoticeMessages } from "../sub-page-notices";

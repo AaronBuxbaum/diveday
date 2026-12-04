@@ -10,7 +10,7 @@ import {
   parseSmsReply,
 } from "@/features/messages/sms-webhook";
 import { gateSnsWebhook } from "@/features/messages/sns-webhook";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
 /**

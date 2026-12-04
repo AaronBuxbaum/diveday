@@ -8,9 +8,9 @@ import {
 } from "@/lib/activity";
 import { seatName } from "@/lib/held-seat";
 import type { RosterChangeCode } from "@/lib/incident-export";
+import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 import type { TurnAwayReason } from "@/lib/turn-away";
-import { isUuid } from "@/lib/uuid";
 import type { AppDb, DbExecutor } from "./client";
 import { offsetPage, PAGE_SIZE } from "./paging";
 import { writeTargetPersonId } from "./people";

@@ -284,7 +284,7 @@ qualitatively informative at n=1, and a single conversion is not.
   (`/waivers/[token]`, `/ready/[token]`, `/recap/[token]`, `/calendar/[token]`) — so a tag installed
   the way its own setup wizard describes ships live capability URLs attached to signed waivers and
   medical answers. If conversion tracking is ever wanted, import it offline from the server-side
-  `demo_entered` / `trial_started` events in `src/lib/analytics.ts`; a browser tag mounts only through
+  `demo_entered` / `trial_started` events in `src/lib/platform/analytics.ts`; a browser tag mounts only through
   `Observability`, with tokened routes excluded outright rather than redacted. **Remarketing from any
   tokened route is refused outright** — an audience built from `/waivers/[token]` visitors is an
   advertising audience of people who signed a medical form, and no redaction fixes that. The rule and

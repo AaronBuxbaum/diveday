@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { openSecret } from "@/lib/secret-box";
+import { openSecret } from "@/lib/platform/secret-box";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import type { AppDb, DbExecutor } from "./client";

@@ -6,7 +6,7 @@ import {
   staffDestinationHref,
   staffShopRoot,
   visibleStaffDestinations,
-} from "./staff-destinations";
+} from "./platform/staff-destinations";
 
 /**
  * **Where a marketing door drops a visitor inside the demo.** A feature page

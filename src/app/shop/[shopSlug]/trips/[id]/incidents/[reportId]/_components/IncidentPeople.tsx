@@ -5,7 +5,7 @@ import { ChoiceFieldset, ChoiceRow, controlClass, Field, FormStatus } from "@/co
 import type { IncidentPersonLine } from "@/db/incident-reports";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { INCIDENT_INVOLVEMENTS, INCIDENT_SHORT_TEXT_MAX } from "@/lib/incident-reports";
-import type { FormNotice } from "@/lib/staff-notices";
+import type { FormNotice } from "@/lib/platform/staff-notices";
 import { INVOLVEMENT_KEYS, PERSON_KIND_KEYS } from "./incident-words";
 
 type Editing = {

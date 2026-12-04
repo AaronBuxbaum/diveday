@@ -46,12 +46,12 @@ vi.mock("@/db/trips", () => ({
   ],
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/platform/rate-limit", () => ({
   checkRateLimit: async () => ({ allowed: true }),
   RATE_LIMITS: { capabilityAction: {} },
   rateLimitKey: () => "key",
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: async () => "127.0.0.1" }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "127.0.0.1" }));
 const { GET } = await import("./route");
 const download = () =>
   GET(new NextRequest(`http://localhost/s/school/trips/${tripId}/arrival-card?booking=${token}`), {

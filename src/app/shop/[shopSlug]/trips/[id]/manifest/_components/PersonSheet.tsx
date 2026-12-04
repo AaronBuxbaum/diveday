@@ -7,7 +7,7 @@ import { groupLabelClass } from "@/components/ui/group-label";
 import { LayerScrim } from "@/components/ui/layer";
 import { SHEET_PANEL_CLASS, SheetHeader } from "@/components/ui/sheet";
 import { useDialogBehaviour } from "@/components/ui/useDialogBehaviour";
-import { motionMs } from "@/lib/motion";
+import { motionMs } from "@/lib/platform/motion";
 import type { PersonStatusTone } from "./person-status-tone";
 
 /**

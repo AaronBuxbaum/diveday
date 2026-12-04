@@ -14,7 +14,7 @@ import { canPersonManageSafetyChecklist, listChecklistItems } from "@/db/pre-dep
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import type { NoticeMessages } from "@/lib/staff-notices";
+import type { NoticeMessages } from "@/lib/platform/staff-notices";
 import { registerPaneClass } from "../_components/register-pane";
 import {
   addChecklistItemAction,

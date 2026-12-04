@@ -2,7 +2,7 @@ import { ImageFileInput } from "@/components/ImageFileInput";
 import { removablePhotoGridClass } from "@/components/RemovablePhoto";
 import { Field, FieldGrid } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { MAX_IMAGE_MB, MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/storage/limits";
+import { MAX_IMAGE_MB, MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/platform/storage/limits";
 import { CoursePhotoCell } from "./CoursePhotoCell";
 import { CourseSection, type CourseSectionRef } from "./CourseSection";
 import type { EditableCourse } from "./course-types";

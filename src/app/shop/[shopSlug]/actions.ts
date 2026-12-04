@@ -29,10 +29,10 @@ import {
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { deleteStoredImage, storeRecapImage } from "@/lib/storage";
-import { uuidParam } from "@/lib/uuid";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { deleteStoredImage, storeRecapImage } from "@/lib/platform/storage";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * **The shop home's evening acts** (ADR 20260827-clearwater-surface-language,

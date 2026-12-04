@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { foundItemsText } from "@/features/day/lost-items";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * Something the crew found against this diver's seat, still waiting (fifth

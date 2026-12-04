@@ -19,7 +19,7 @@ import {
   purgeMintedDemoShops,
   resetDemoSchedule,
 } from "@/db/seed";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import { nowMs } from "@/lib/time/clock";
 
 /**

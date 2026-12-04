@@ -31,8 +31,8 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 const stored = vi.hoisted(() => ({ n: 0 }));
-vi.mock("@/lib/storage", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/storage")>();
+vi.mock("@/lib/platform/storage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/storage")>();
   return {
     ...actual,
     storeDiveSiteImage: vi.fn(async () => ({

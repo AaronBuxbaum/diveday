@@ -1,7 +1,7 @@
 import { RowLink, Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
 import type { getOrdersIndex } from "@/features/money/orders-index";
 import type { StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { isManagedStorageUrl } from "@/lib/storage";
+import { isManagedStorageUrl } from "@/lib/platform/storage";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 
 type ImportedRows = NonNullable<

@@ -15,7 +15,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
 import { type PlanTerms, termsFor } from "@/lib/billing/pricing-plans";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { openGraphSite } from "@/lib/site-metadata";
 
 // `instant = true` — see the note on `/privacy`, and ADR
@@ -165,7 +165,7 @@ async function TermsBody({ locale, percentPlan }: { locale: DiverLocale; percent
         {/* The one action on the page, so it is a real mailto rather than an
             address a reader has to select and copy. `t.rich` because the link
             has to wrap the address *inside* the sentence — the address itself
-            stays `SUPPORT_EMAIL` (src/lib/platform-mail.ts) rather than being
+            stays `SUPPORT_EMAIL` (src/lib/platform/platform-mail.ts) rather than being
             typed into two locale bundles where it could drift. */}
         <p>
           {t.rich("marketing.terms.contact.body", {

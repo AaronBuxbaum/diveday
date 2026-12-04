@@ -2,7 +2,7 @@
 
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BOAT_MODE_CLASS } from "@/lib/boat-mode";
+import { BOAT_MODE_CLASS } from "@/lib/platform/boat-mode";
 import { TOUCH_REFUSED_EVENT } from "./roll-call-touch-guard";
 
 /** How long the line stays: read at a glance, gone before the next name. */

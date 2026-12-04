@@ -18,7 +18,7 @@ import { shops } from "./core";
  * **Every Claude call, one row each** (ADR 20261018-claude-assists,
  * `src/features/ai/assists/store.ts`). The per-shop monthly cap sums `cost_micro_usd` over the
  * shop's rows since the first of the UTC month, and the usage guardrail sums it
- * across shops against the platform ceiling (`src/lib/cost-guardrails.ts`).
+ * across shops against the platform ceiling (`src/lib/platform/cost-guardrails.ts`).
  *
  * Codes and numbers only: `feature` is the assist's machine key (`inbox_draft`),
  * `outcome` is `StructuredOutcome` (`ok`, `refused`, …) and `error_code` a

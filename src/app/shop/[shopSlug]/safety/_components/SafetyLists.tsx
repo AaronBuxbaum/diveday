@@ -5,7 +5,7 @@ import type { IncidentReportLine } from "@/db/incident-reports";
 import type { SafetyMonth } from "@/features/safety/safety-report";
 import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "@/i18n/incident-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz, formatEvidenceDateTimeTz, formatShortDate } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 

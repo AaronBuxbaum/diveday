@@ -31,9 +31,9 @@ import {
   isIncidentInvolvement,
   parseIncidentDraft,
 } from "@/lib/incident-reports";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
-import { uuidParam } from "@/lib/uuid";
 import { manifestCheckpointParam } from "./[reportId]/_components/manifest-return";
 
 /**

@@ -11,7 +11,7 @@ import {
   squareConfigFromEnvironment,
 } from "@/features/shop-setup/integrations";
 import { publicAppUrl } from "@/lib/notifications";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 export async function GET(request: Request) {
   const session = await requireStaffSession();

@@ -7,8 +7,8 @@ import { getOrderableCustomer, type NewCounterOrderInput, recordCounterOrder } f
 import { activityEvents, orders, people } from "@/db/schema";
 import { getShopCurrency } from "@/db/stripe-accounts";
 import { canManageOrders, isStaff } from "@/lib/authz";
+import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
-import { isUuid } from "@/lib/uuid";
 import { remainingCounterReceipt } from "./rules";
 
 /** Local receipt recording never creates a payment, invoice, email or card request. */

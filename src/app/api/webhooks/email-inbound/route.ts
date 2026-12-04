@@ -9,8 +9,8 @@ import { inboundMailStoreFromEnvironment } from "@/features/messages/inbound-mai
 import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords";
 import { gateSnsWebhook } from "@/features/messages/sns-webhook";
 import { normalizeEmailAddress, parseInboundReplyToken, sesMessageIdFromHeader } from "@/lib/inbox";
-import { log } from "@/lib/log";
 import { inboundEmailDomain } from "@/lib/notifications";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
 /**

@@ -17,7 +17,7 @@ import { WEB_VITAL_NAMES, WEB_VITALS } from "./web-vitals";
  *
  * The constants stay put rather than moving here, because
  * `infra/lib/observability.test.ts` greps `field: "..."` out of
- * `src/lib/observability/web-vitals.ts` by path to prove the CloudWatch metric
+ * `src/lib/platform/observability/web-vitals.ts` by path to prove the CloudWatch metric
  * filters name fields the log line actually writes. Splitting the other way
  * would have left that guard reading an empty file and passing.
  */

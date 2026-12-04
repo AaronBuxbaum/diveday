@@ -5,9 +5,9 @@ import type { DepthUnit } from "@/lib/depth-units";
 import type { DeskPayment } from "@/lib/desk-payment";
 import type { DockDayRhythm } from "@/lib/diver-planning";
 import type { EmergencyReference } from "@/lib/emergency-reference";
-import { containsPattern } from "@/lib/like-pattern";
 import type { ShopCurrency } from "@/lib/money";
 import type { NitroxFillMethod } from "@/lib/nitrox-fill";
+import { containsPattern } from "@/lib/platform/like-pattern";
 import type { RentalPricing } from "@/lib/rentals";
 import type { SeasonStart } from "@/lib/season";
 import {

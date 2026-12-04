@@ -22,13 +22,13 @@ import {
   canManageStaffAccounts,
   canManageWaiverTemplates,
 } from "@/lib/authz";
-import { configuredValue } from "@/lib/configured";
 import { toShopCurrency } from "@/lib/money";
 import { publicAppUrl } from "@/lib/notifications";
 import { CONNECT_CLIENT_ID } from "@/lib/payments/connect";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
-import { type NoticeMessages, noticeFromParam } from "@/lib/staff-notices";
-import { MAX_IMAGE_MB, MAX_SHOPFRONT_PHOTOS } from "@/lib/storage/limits";
+import { configuredValue } from "@/lib/platform/configured";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import { type NoticeMessages, noticeFromParam } from "@/lib/platform/staff-notices";
+import { MAX_IMAGE_MB, MAX_SHOPFRONT_PHOTOS } from "@/lib/platform/storage/limits";
 import { BookingsGroup } from "./_components/groups/BookingsGroup";
 import { DataGroup } from "./_components/groups/DataGroup";
 import { FeaturesGroup } from "./_components/groups/FeaturesGroup";
@@ -176,7 +176,7 @@ export default async function SettingsPage({
     ? await shopHasPricedRecords(db, session.user.shopId)
     : false;
   // Asks the same resolvers the Connect flow itself asks, never the raw
-  // variables: two of these three are compiled in now (src/lib/configured.ts),
+  // variables: two of these three are compiled in now (src/lib/platform/configured.ts),
   // so reading `process.env` directly would report "not configured" on a
   // deployment where the flow works perfectly. Only the secret key is a real
   // environment secret with nothing to fall back to.
@@ -195,7 +195,7 @@ export default async function SettingsPage({
   const canManageMessaging = canManageMessagingSettings(session.user.roles);
   const canExport = canExportShopData(session.user.roles);
   // The same gates the nav registry hangs Team and the waiver template off
-  // (src/lib/staff-destinations.ts), so a divemaster who has neither is never
+  // (src/lib/platform/staff-destinations.ts), so a divemaster who has neither is never
   // shown a door that would bounce them (ADR
   // 20260724-role-gated-surfaces-hide-not-explain). Both pages re-check.
   const canManageTeam = canManageStaffAccounts(session.user.roles);

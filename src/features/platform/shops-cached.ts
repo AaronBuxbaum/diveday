@@ -17,7 +17,7 @@ import { getShopBySlug } from "@/db/shops";
  * page under them read it again in `generateMetadata` and once more in its
  * body. Five `select * from shops where slug = $1` for a row that cannot have
  * changed between the first and the last, against a pool capped at five
- * connections (`DEFAULT_POOL_MAX`, `src/lib/db-pool-config.ts`) — on the one
+ * connections (`DEFAULT_POOL_MAX`, `src/lib/platform/db-pool-config.ts`) — on the one
  * page a stranger loads most often. Nothing was broken by it; it was cost.
  *
  * **Why this is a second reader rather than a memo around the first.**

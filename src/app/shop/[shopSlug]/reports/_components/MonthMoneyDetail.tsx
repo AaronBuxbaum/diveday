@@ -5,7 +5,7 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { payoutSentence } from "@/features/money/payouts";
 import type { MonthMoneyDetail as Detail, RevenueLine } from "@/features/reports/report-lines";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /** Each revenue line's name in the staff bundle. */
 export const BY_LINE_KEYS = {

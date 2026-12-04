@@ -61,7 +61,7 @@ Resend Idempotency-Key ever carrying the bearer secret itself.
 atomically, so a corporate link-prescanner's GET prefetch can't burn a one-time token before the
 person clicks it.
 
-**New rate limits** (`src/lib/rate-limit.ts`): `passwordResetRequestByIp` and
+**New rate limits** (`src/lib/platform/rate-limit.ts`): `passwordResetRequestByIp` and
 `passwordResetRequestByEmail` (same two-net shape as sign-in), and `accountTokenAction` for the
 verify-confirm/reset-submit actions — a narrower ceiling than `capabilityAction`'s boat-WiFi-
 sized allowance, since an account token is one person's, never a shared dock connection's.

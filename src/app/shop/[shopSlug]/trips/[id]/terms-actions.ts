@@ -15,8 +15,8 @@ import { checkbox, formValue, readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { readRequiredSpecialties } from "@/features/waivers/requirement-form";
 import { parseParticipantTerms } from "@/lib/participant-terms";
+import { noticeUrl } from "@/lib/platform/staff-notices";
 import { paymentGateIsUnclearable, REQUIRABLE_CERTIFICATION_LEVELS } from "@/lib/readiness";
-import { noticeUrl } from "@/lib/staff-notices";
 import { tripPath } from "./roster-booking";
 import { requireTripConfig } from "./trip-config";
 

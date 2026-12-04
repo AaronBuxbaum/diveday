@@ -63,7 +63,7 @@ const serverEnv = {
   // The fleet can run as few as one worker (E2E_WORKER_COUNT), sharing one
   // server and one 127.0.0.1 "IP" across every spec file — real per-IP
   // throttling there would fail unrelated tests on nothing but replayed
-  // shared state. src/lib/rate-limit.ts reads this and, like DIVEDAY_CLOCK
+  // shared state. src/lib/platform/rate-limit.ts reads this and, like DIVEDAY_CLOCK
   // above, ignores it whenever a real DATABASE_URL is set.
   DIVEDAY_RATE_LIMIT_DISABLED: "1",
   AUTH_TRUST_HOST: "true",
@@ -99,7 +99,7 @@ const serverEnv = {
   VAPID_PRIVATE_KEY: "UUxI4O8-FbRouAevSmBQ6o18hgE4nSG3qwvJTfKc-ls",
   VAPID_SUBJECT: "mailto:e2e@dive.day",
   // Names the bucket that media URLs belong to, without the credentials to
-  // reach it. `isManagedStorageUrl` (src/lib/storage/blob-host.ts) derives
+  // reach it. `isManagedStorageUrl` (src/lib/platform/storage/blob-host.ts) derives
   // "one of ours" from the configured bucket rather than from a hostname
   // suffix, and it gates `queueMediaDeletion` -- so with no bucket named, the
   // stuck-deletion row that `/api/test/seed-trouble-states` exists to create

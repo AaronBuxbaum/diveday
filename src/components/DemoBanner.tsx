@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { MENU_PANEL } from "@/components/ui/menu";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 
 /** One role's row, resolved server-side (name is data, the title is translated copy). */
 interface DemoRoleInfo {

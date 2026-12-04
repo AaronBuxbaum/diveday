@@ -8,7 +8,6 @@ import {
   departureNoteProblem,
   foldDepartureNote,
 } from "@/lib/departure-notes";
-import { log } from "@/lib/log";
 import {
   type CourtesyProvider,
   departureNoteText,
@@ -20,6 +19,7 @@ import {
   smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/notifications";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { bookingRecipient } from "./booking-address";
 import { type IssuedCapability, issueBookingCapabilities } from "./booking-capabilities";

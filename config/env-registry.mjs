@@ -63,7 +63,7 @@
  * had to be written quoted, and the quotes arrived at SES as part of the
  * address: every production email failed for an unknown stretch while dev, CI,
  * and the tests stayed green (issue #517). So those values moved into the code
- * that reads them, behind `src/lib/configured.ts`, and their variables survive
+ * that reads them, behind `src/lib/platform/configured.ts`, and their variables survive
  * only as overrides for a fork or a self-hosted instance: `override` rows,
  * which name the variable and go nowhere.
  *
@@ -192,7 +192,7 @@ export const ENV_GROUPS = [
       "connection used for schema migrations (`pnpm db:migrate`), since DDL over a",
       "transaction-mode pooler is unreliable; it falls back to DATABASE_URL.",
       "The three DATABASE_POOL_* values tune the request-time pool for load testing",
-      "or a different plan; each falls back to a default in src/lib/db-pool-config.ts.",
+      "or a different plan; each falls back to a default in src/lib/platform/db-pool-config.ts.",
     ],
     keys: [
       {
@@ -212,7 +212,7 @@ export const ENV_GROUPS = [
         key: "DATABASE_POOL_MAX",
         from: "manual",
         targets: VERCEL,
-        absent: "the pool size is src/lib/db-pool-config.ts's default",
+        absent: "the pool size is src/lib/platform/db-pool-config.ts's default",
       },
       {
         key: "DATABASE_POOL_IDLE_TIMEOUT_MS",
@@ -353,7 +353,7 @@ export const ENV_GROUPS = [
         key: "SES_FROM_EMAIL",
         from: "override",
         targets: NOWHERE,
-        absent: "mail is sent from the sender compiled into src/lib/configured.ts",
+        absent: "mail is sent from the sender compiled into src/lib/platform/configured.ts",
       },
     ],
   },
@@ -370,7 +370,7 @@ export const ENV_GROUPS = [
         from: "manual",
         targets: LOCAL_AND_VERCEL,
         absent:
-          "both alerts go to the ALERT_EMAIL mailbox in src/lib/platform-mail.ts, which is the right answer for every deployment that *is* DiveDay. Only a fork, a staging deploy, or a self-hosted instance has one to set",
+          "both alerts go to the ALERT_EMAIL mailbox in src/lib/platform/platform-mail.ts, which is the right answer for every deployment that *is* DiveDay. Only a fork, a staging deploy, or a self-hosted instance has one to set",
       },
     ],
   },
@@ -544,7 +544,8 @@ export const ENV_GROUPS = [
         key: "STRIPE_CONNECT_CLIENT_ID",
         from: "override",
         targets: NOWHERE,
-        absent: "Connect onboarding uses the client id compiled into src/lib/configured.ts",
+        absent:
+          "Connect onboarding uses the client id compiled into src/lib/platform/configured.ts",
       },
     ],
   },
@@ -874,7 +875,7 @@ export const ENV_GROUPS = [
     seam: "cloudwatch-logs",
     doc: [
       "Structured-log shipping to CloudWatch Logs (ADR 20260806-cloudwatch-log-shipping,",
-      "docs/engineering/cloudwatch-observability-runbook.md). Every line src/lib/log.ts",
+      "docs/engineering/cloudwatch-observability-runbook.md). Every line src/lib/platform/log.ts",
       "already writes to stdout is also buffered and sent to CLOUDWATCH_LOG_GROUP,",
       "where it stays queryable for a month and where the metric filters in",
       "infra/lib/observability.ts count the codes worth alarming on. Its own IAM user",
@@ -997,7 +998,7 @@ export const ENV_GROUPS = [
       "Provider usage guardrails (ADR 20260806-provider-usage-guardrails,",
       "docs/engineering/cost-guardrails-runbook.md). GET /api/cron/usage polls Vercel's",
       "and Neon's own usage APIs daily and emails ALERT_EMAIL when a ceiling in",
-      "src/lib/cost-guardrails.ts is approached. Alert-only: nothing is ever disabled",
+      "src/lib/platform/cost-guardrails.ts is approached. Alert-only: nothing is ever disabled",
       "or throttled. Prefixed USAGE_ rather than VERCEL_/NEON_ because VERCEL_ is the",
       "namespace Vercel injects its own system variables into.",
       "",
@@ -1125,7 +1126,7 @@ export const ENV_GROUPS = [
         // allowlists derive from this single value (the CSP img-src in
         // src/features/platform/content-security-policy.ts, the image-optimizer patterns in
         // next.config.ts, and isManagedStorageUrl in
-        // src/lib/storage/blob-host.ts), and media URLs are stored absolute, so
+        // src/lib/platform/storage/blob-host.ts), and media URLs are stored absolute, so
         // changing it strands every row written before the change.
       },
     ],
@@ -1416,7 +1417,7 @@ export const ENV_GROUPS = [
   {
     seam: null,
     doc: [
-      "DiveDay's public origin. Compiled into src/lib/configured.ts; the variable is",
+      "DiveDay's public origin. Compiled into src/lib/platform/configured.ts; the variable is",
       "an override for a fork or a self-hosted instance.",
     ],
     keys: [
@@ -1424,7 +1425,7 @@ export const ENV_GROUPS = [
         key: "APP_HOST",
         from: "override",
         targets: NOWHERE,
-        absent: "links and redirects use the origin compiled into src/lib/configured.ts",
+        absent: "links and redirects use the origin compiled into src/lib/platform/configured.ts",
       },
     ],
   },

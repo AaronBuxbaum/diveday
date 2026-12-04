@@ -8,7 +8,7 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { rentalItemLabel } from "@/i18n/rental-labels";
 import { type PrepGrouping, prepLineKey } from "@/lib/dive-prep";
 import { scopedId } from "@/lib/element-id";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { foldFitAtCheckIn } from "./fit-at-check-in";
 import {
   diveRecencyLine,

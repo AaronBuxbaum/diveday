@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { authSecret } from "@/lib/auth-secret";
-import { deriveLabelKey } from "@/lib/signed-token";
+import { deriveLabelKey } from "@/lib/platform/signed-token";
 import { MINUTE_MS } from "@/lib/time/clock";
 
 /**

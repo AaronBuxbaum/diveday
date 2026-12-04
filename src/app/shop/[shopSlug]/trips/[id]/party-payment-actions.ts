@@ -9,7 +9,7 @@ import { markPartyPaid, previewPartyPayment } from "@/features/money/payment-mar
 import { formValue, readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { readManualPaymentMark } from "@/lib/payment-marks";
-import { noticeUrl } from "@/lib/staff-notices";
+import { noticeUrl } from "@/lib/platform/staff-notices";
 import { requireRosterBooking, tripPath } from "./roster-booking";
 
 /** A field read as its first value turned to a string, or `null` when absent. */

@@ -16,9 +16,9 @@ import {
 } from "@/db/schema/index";
 import { findStripePaymentTarget } from "@/db/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/tip-reversals";
-import { log } from "@/lib/log";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
+import { log } from "@/lib/platform/log";
 
 /**
  * **A refund Stripe accepted and later reported failed or canceled** (issue

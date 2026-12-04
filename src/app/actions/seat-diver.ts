@@ -23,11 +23,11 @@ import {
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { PARTICIPANT_TYPES, type ParticipantType } from "@/lib/participant-types";
 import { blankableDiverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { PARTY_FIRST_ROW, PARTY_NEW_PERSON, readParty } from "@/lib/seat-party-form";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
 import type { TripAdmissionRefusal } from "@/lib/trip-admission";
 import { signTripAdmissionGate } from "@/lib/trip-admission-gate";
-import { uuidParam } from "@/lib/uuid";
 import {
   SEAT_BUSY_NOTICE,
   SEAT_SURFACES,

@@ -16,7 +16,7 @@ import { getRecapPageState } from "@/features/after-the-dive/recap/store";
 import { buildAfterStateProps } from "@/features/after-the-dive/recap-after-state";
 import { getReadyPageHead } from "@/features/boarding/ready-head";
 import { diverTranslator } from "@/i18n/messages";
-import { queryTimingLogger, withQueryStats } from "@/lib/observability/query-timing";
+import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/query-timing";
 import { EVERY_WEEKDAY } from "@/lib/recurrence";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
