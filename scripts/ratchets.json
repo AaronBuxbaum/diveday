@@ -2305,18 +2305,6 @@
     "//": "Line counts of the files under src/app, src/components, src/db, src/lib, src/features, src/i18n, src/worker, e2e, scripts and the test files under src, scripts still over 900 lines, the size scripts/guard-read.mjs refuses to read whole. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
     "//absorbed": [
       {
-        "why": "Merge of main (#2547, #2575 to #2580) into the test-split layer: the widened guard (test files, code-line limit) meets files that grew on main after this layer forked",
-        "files": {
-          "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "961 -> 971",
-          "src/db/bookings.test.ts": "3384 -> 3418",
-          "src/db/checkouts.test.ts": "2839 -> 2912",
-          "src/db/orders.test.ts": "3097 -> 3163",
-          "src/features/after-the-dive/recap/store.test.ts": "2114 -> 2138",
-          "src/features/crew-and-boats/staffing-week/rules.test.ts": "979 -> 1115",
-          "src/lib/waivers.test.ts": "1188 -> 1205"
-        }
-      },
-      {
         "why": "merge of opportunities batch 6 (#2596, #2597) into the code review runtime layer: the Stripe webhook route and its test, the trip actions authz test and DetailsSection grew on that side",
         "files": {
           "src/features/bookings/seat-claims/store.test.ts": "1004 -> 1047"
@@ -2405,7 +2393,6 @@
           "e2e/waivers.spec.ts": "0 -> 1600",
           "scripts/check-voice.mjs": "0 -> 1645",
           "scripts/dev-server.mjs": "0 -> 1177",
-          "scripts/e2e-affected.mjs": "0 -> 979",
           "scripts/migrate-region.mjs": "0 -> 1137",
           "scripts/migrate-region.test.mjs": "0 -> 1072",
           "scripts/pixel-probe/analyze.mjs": "0 -> 2042",
@@ -2413,7 +2400,6 @@
           "scripts/post-deploy-wizard.test.mjs": "0 -> 1068",
           "scripts/reg-suit-publish-bundle.mjs": "0 -> 1089",
           "scripts/reg-suit-publish-bundle.test.mjs": "0 -> 1350",
-          "scripts/verify-push.mjs": "0 -> 925",
           "scripts/visual-affected.mjs": "0 -> 1270",
           "scripts/visual-affected.test.mjs": "0 -> 1003",
           "scripts/visual-report-lib.test.mjs": "0 -> 915"
@@ -2438,7 +2424,7 @@
     "e2e/waivers.spec.ts": 1600,
     "scripts/check-voice.mjs": 1645,
     "scripts/dev-server.mjs": 1177,
-    "scripts/e2e-affected.mjs": 979,
+    "scripts/e2e-affected.mjs": 954,
     "scripts/migrate-region.mjs": 1137,
     "scripts/migrate-region.test.mjs": 1072,
     "scripts/pixel-probe/analyze.mjs": 2042,
@@ -2446,7 +2432,7 @@
     "scripts/post-deploy-wizard.test.mjs": 1068,
     "scripts/reg-suit-publish-bundle.mjs": 1089,
     "scripts/reg-suit-publish-bundle.test.mjs": 1350,
-    "scripts/verify-push.mjs": 925,
+    "scripts/verify-push.mjs": 917,
     "scripts/visual-affected.mjs": 1270,
     "scripts/visual-affected.test.mjs": 1003,
     "scripts/visual-report-lib.test.mjs": 915,
