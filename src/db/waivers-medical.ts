@@ -41,7 +41,7 @@ import { activeStaffAttestorId } from "./waivers-in-person";
 
 /**
  * **Which way the physician answered.** The RSTC Physician's Evaluation Form
- * has two outcomes, and until issue #1283 DiveDay modelled only the first.
+ * has two outcomes.
  *
  * `not_cleared` is not a weaker clearance: it is the absence of one, recorded.
  * The hold stands either way it is written down — what changes is that the
@@ -69,7 +69,7 @@ export type MedicalEvaluationResult =
       alreadyRecorded: boolean;
       /**
        * Set only when the answer was written from a letter that predates the
-       * referral it answers (issue #2616): the earlier referral that covered it,
+       * referral it answers: the earlier referral that covered it,
        * and how many of the diver's live seats that referral still holds. The
        * letter answers the open record only, so those seats stay blocked until
        * the desk records the letter against them too, and the surface says so.
@@ -91,7 +91,7 @@ export type MedicalEvaluationResult =
         | "answer_already_recorded"
         /**
          * The diver-sent form was ticked as the evidence with no physician's
-         * name typed from it (issue #2797, domain review 1): a tick alone
+         * name typed from it: a tick alone
          * would clear a diver on a photo of anything.
          */
         | "diver_form_physician_required"
@@ -106,7 +106,7 @@ export type MedicalEvaluationResult =
          * The letter predates the answers it is supposed to clear. A physician
          * evaluation written in March cannot clear a stent placed in June, and
          * a shop handed a stale letter should be told so rather than have it
-         * recorded as a fresh clearance (`dive-domain-expert` review, #1252).
+         * recorded as a fresh clearance.
          */
         | "evaluation_predates_disclosure"
         /** An evaluation dated after today is a typo, not a clearance. */
@@ -127,13 +127,12 @@ export type MedicalEvaluationResult =
  * A cheap read the surface runs **before** it stores a physician's evaluation.
  * Without it, uploading first and refusing second left the most sensitive file
  * the product holds sitting in the bucket with no row pointing at it — reachable
- * by neither the media-deletion ledger nor `anonymizeDiver`, which walks rows
- * (security review H2). The honest-mistake path was the bad one: a staffer opens
+ * by neither the media-deletion ledger nor `anonymizeDiver`, which walks rows.
+ * The honest-mistake path was the bad one: a staffer opens
  * the wrong diver's record, uploads a real evaluation, and is told there is
  * nothing to clear.
  *
- * **Not the same question as `isUnresolvedMedicalHold`, and the difference is
- * the point of issue #1283.** That one asks *may this diver board* — a refusal
+ * **Not the same question as `isUnresolvedMedicalHold`.** That one asks *may this diver board* — a refusal
  * leaves it `true`, because the block stands. This one asks *is there an answer
  * outstanding*, and a refusal makes it `false`: the answer arrived. Reading
  * either for the other's question inverts a safety property in one direction or
@@ -171,7 +170,7 @@ function signatureInstant(record: WaiverRecord): Date {
 
 /**
  * **The earliest earlier referral a physician's letter could have been written
- * for** (issue #2616), or null when there is none.
+ * for**, or null when there is none.
  *
  * A diver whose release was referred, and who re-signs the same "yes" before
  * the shop records the physician's letter, holds two open referrals; the letter

@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  type SafetyCredential,
-  type SafetyMonthInput,
-  summarizeSafetyMonth,
-} from "./rules";
+import { type SafetyCredential, type SafetyMonthInput, summarizeSafetyMonth } from "./rules";
 
 const sailing = new Date("2026-10-03T13:00:00Z");
 const input = (credentials: SafetyCredential[]): SafetyMonthInput => ({

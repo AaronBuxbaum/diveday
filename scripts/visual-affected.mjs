@@ -136,7 +136,7 @@ const SCHEMA = /^src\/db\/schema(?:\/|\.ts$)/;
  * cannot reach, and the PostCSS config decides how the tokens compile.
  */
 export const THEME =
-  /^(?:src\/app\/globals\.css|src\/lib\/brand\.ts|src\/components\/BrandStyle\.tsx|src\/app\/_brand\/colors\.ts|postcss\.config\.mjs)$/;
+  /^(?:src\/app\/globals\.css|src\/lib\/shop-setup\/brand\.ts|src\/components\/BrandStyle\.tsx|src\/app\/_brand\/colors\.ts|postcss\.config\.mjs)$/;
 
 /** A dark-mode capture, by the describe its title carries (`dark mode`, `dark mode — …`). */
 const DARK = / › dark mode(?: [^›]*)? › /;

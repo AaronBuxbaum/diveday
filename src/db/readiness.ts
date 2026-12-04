@@ -125,7 +125,7 @@ export async function upsertTripRequirements(
     requiresPayment: boolean;
     /**
      * Staff ticked "keep Open Water" on a level that is still the default: the
-     * level stands as chosen without being changed (issue #3911).
+     * level stands as chosen without being changed.
      */
     keepLevelAsChosen?: boolean;
   },
@@ -141,8 +141,7 @@ export async function upsertTripRequirements(
     if (!trip || !(await tripDetailsAreEditable(tx, input.shopId, input.tripId))) return null;
     // The default stays the default only while the level is unchanged: the
     // form re-sends the select with every save, so ticking payment is not
-    // choosing a level, and changing it is (issue #3872; dock review of #3909).
-    // Read against the stored row, inside the one statement.
+    // choosing a level, and changing it is. Read against the stored row, inside the one statement.
     const [requirement] = await tx
       .insert(tripRequirements)
       .values({ ...requirementInput, minimumCertificationIsDefault: false })
@@ -235,8 +234,7 @@ export async function getTripSiteRequirement(
  * the contract the caller needs, because the rule on the public schedule is
  * that a departure asking nothing of anybody renders nothing at all: "no card
  * needed" on every ordinary reef charter is the absence of a rule dressed up as
- * a rule, which is what got "Payment: not required" deleted from the staff
- * summary (issue #695, docs/design/principles.md).
+ * a rule (docs/design/principles.md).
  *
  * The site half reads every ordered dive (`trip_dives`, the only place a
  * planned site lives), for the reason `combineSiteRequirements` exists at all:
@@ -354,7 +352,7 @@ export type NewCertification = {
    * is true of, and without this stamp a number typed on a phone would inherit
    * the one-tap "Mark certified" a colleague's transcription gets — laundering
    * an invented card into `verified`, which is the state readiness, the fill
-   * gate and every depth ceiling read (`security-reviewer`, 2026-08-20).
+   * gate and every depth ceiling read.
    */
   selfDeclaredAt?: Date;
 };
@@ -431,8 +429,8 @@ export type NewShopIssuedCertification = {
    * Picked by the instructor at the moment of the tap, never derived from
    * `courses.minimumCertificationLevel` — that field is the course's
    * *prerequisite* ("what do you need to get in"), not its *outcome* ("what
-   * do you get for finishing"). The outcome is `courses.certifies_level`
-   * (issue #2059), which only pre-selects the roster's choice; the tap decides.
+   * do you get for finishing"). The outcome is `courses.certifies_level`,
+   * which only pre-selects the roster's choice; the tap decides.
    * Deriving one from the other would silently mint an Advanced Open Water
    * graduate an Open Water card (`minimumCertificationLevel` on an AOW
    * session), or fail outright on an entry-level course, whose prerequisite

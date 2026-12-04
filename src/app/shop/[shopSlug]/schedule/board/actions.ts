@@ -393,7 +393,7 @@ export async function addDepartureAction(shopSlug: string, formData: FormData) {
   if (!parsed.success) return await invalid();
   // The interest ids a Requests link carried are navigation context, not authority:
   // the writer reads each one inside this shop's date interests, so a shareable URL
-  // or a hand-built POST reaches nothing outside it (issue #1679).
+  // or a hand-built POST reaches nothing outside it.
   const {
     title,
     description,
@@ -434,12 +434,11 @@ export async function addDepartureAction(shopSlug: string, formData: FormData) {
   }
   const crewPersonIds = crewPersonIdsFrom(formData);
   if (!crewPersonIds) return await invalid();
-  // One date per later day when the course skips days (third UX review, item
-  // 10). Absent or empty is the consecutive run; `meetingDaysFor` checks the
-  // rest, so a list that disagrees with the count is refused there.
+  // One date per later day when the course skips days. Absent or empty is the consecutive
+  // run; `meetingDaysFor` refuses a list that disagrees with the count.
   const laterDates = z.array(z.string()).safeParse(formData.getAll("meetingDate"));
   if (!laterDates.success) return await invalid();
-  // Each later day's own hours (#2558); none is day one's on every day.
+  // Each later day's own hours; none is day one's on every day.
   const laterHours = laterHoursFromForm(
     formData.getAll("meetingStart"),
     formData.getAll("meetingEnd"),
@@ -544,8 +543,7 @@ export async function addDepartureAction(shopSlug: string, formData: FormData) {
       timeZone: shop.timezone,
       template: { startsAt, endsAt, scheduleDays },
     });
-    // Issue #3915: a later week on a hull in the yard refuses the whole run,
-    // and the notice names that week's first day (dock review S4).
+    // A later week on a hull in the yard refuses the whole run; the notice names that week's first day.
     if (isSeriesBoatOutOfService(series)) {
       await trackEvent({ name: "schedule_builder_action", action: "add", outcome: "invalid" });
       redirect(`${back}&builder=series-boat-out-of-service&on=${series.firstDay}${returnWeek}`);
@@ -727,11 +725,8 @@ async function addPatternDeparture(
 }
 
 /**
- * **What moving this departure will cost**, fetched when a staff member opens
- * the Move panel (issue #1203, D43). Same shape as `loadBuilderOptionsAction`
- * above and for the same reason: a board page carries a page of departures, and
- * seven counts per row for panels that are all closed is a query bill nobody
- * asked for. One departure, on the path that opens it.
+ * **What moving this departure will cost**, fetched when the Move panel opens: a board page
+ * carries a page of departures, and seven counts per closed panel is a query bill nobody asked for.
  *
  * **Reads only** — the boundary this feature is defined by. It calls no
  * mutation, writes nothing, and the move that follows is not conditioned on
@@ -750,11 +745,8 @@ export async function loadMovePreflightAction(
    * either field is empty or half-typed — which is the shape a date or time
    * input holds until every segment is filled.
    *
-   * The parts of the preview that depend on it are the two crew lines (issue
-   * #1310), so the panel re-calls this as the fields change rather than once
-   * on mount. A native date or time input publishes a value only when it is
-   * complete, so that is at most a handful of calls per open panel and needs
-   * no debounce — deliberately not `input`-per-keystroke against a text field.
+   * The two crew lines depend on it, so the panel re-calls this as the fields change. A native
+   * date or time input publishes only a complete value, so it needs no debounce.
    */
   target: { date: string; startTime: string } | null = null,
 ): Promise<MovePreflight | null> {
@@ -819,10 +811,8 @@ export async function moveDepartureAction(shopSlug: string, formData: FormData) 
     actorPersonId: session.user.personId,
     write: { code: "departure_moved", tripId: parsed.data.tripId },
   });
-  // **Tell the divers** (ux review 2026-10-11, item 1): every booked seat
-  // hears the new time after the same eight-second hold every staff send
-  // takes; the board shows count-free progress with Undo. Nothing
-  // is held for a departure with nobody on it.
+  // **Tell the divers**: every booked seat hears the new time after the eight-second hold every
+  // staff send takes. Nothing is held for a departure with nobody on it.
   const notice = await holdRescheduleNotice(db, {
     shopId: shop.id,
     tripId: parsed.data.tripId,

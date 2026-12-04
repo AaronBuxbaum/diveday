@@ -35,7 +35,7 @@ const NOT_LOGIC = [
 ];
 
 /** Whole directories of money logic. */
-const MONEY_DIRS = [/^src\/lib\/payments\//, /^src\/lib\/billing\//, /^src\/features\/money\//];
+const MONEY_DIRS = [/^src\/lib\/money\/(?:payments|billing)\//, /^src\/features\/money\//];
 
 /** The money tables' query modules in src/db. */
 const MONEY_DB = /^src\/db\/(?:checkouts|refunds|promo-caps|payments|orders|trip-credit)[^/]*\.ts$/;

@@ -66,15 +66,7 @@ import { WeekLedger } from "./_components/WeekLedger";
 // Request reads stream inside the loading boundary (ADR 20260804-instant-navigation).
 export const instant = true;
 
-/**
- * **One gap between the storefront's sections** (pixel-craft class 4, K-176).
- * Each section spaced itself with its own `mt-*`, and the week opened 40px
- * under the band where the shelves, the boats, the reviews, the three asks
- * and the off-season ask opened 48px under theirs: "Schedule" stood 8px
- * closer to the panels above it than any other heading to its neighbour.
- * Spelled once, and the route's `loading.tsx` opens its week at the same
- * 48px.
- */
+/** One gap between the storefront's sections; `loading.tsx` opens its week at the same 48px. */
 const SECTION_GAP = "mt-12";
 
 /**
