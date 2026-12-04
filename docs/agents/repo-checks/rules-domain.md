@@ -11,7 +11,7 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
   admission may never refuse someone readiness would clear. Both compose the same effective
   requirement via `getTripSiteRequirement`.
 - **Payments and orders** (Stripe Connect): `src/lib/payments/` (checkout, connect, invoicing,
-  promotions, webhook); order/refund state in `src/db/orders.ts`, `payments.ts`, `checkouts.ts`,
+  promotions, webhook); order/refund state in `src/db/orders/`, `payments.ts`, `checkouts.ts`,
   `refunds.ts`, `stripe-accounts.ts`. Discount codes: shop-wide in `src/lib/promo-codes.ts` +
   `src/db/shop-promos.ts`; one-trip last-minute deals in `src/features/money/trip-promos.ts`. Both resolve in
   `bookSpot`; Stripe owns the arithmetic.

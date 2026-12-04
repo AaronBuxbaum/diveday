@@ -179,7 +179,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "no card checkout",
   },
   {
-    file: "src/db/orders.ts",
+    file: "src/db/orders/create.ts",
     holds: "notRehearsal()",
     why: "no invoice",
   },

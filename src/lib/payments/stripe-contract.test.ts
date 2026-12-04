@@ -384,7 +384,7 @@ describe("invoicing provider against real Invoice payloads", () => {
    *
    * Against the shape Stripe actually returns today there is no payment intent
    * to find, so the provider reports `not_refundable` — and `refundOrder`
-   * (src/db/orders.ts) reads any non-`refunded` status as a failed operation,
+   * (src/db/orders/) reads any non-`refunded` status as a failed operation,
    * marks the payment operation failed and returns null. A staff member asks
    * for a refund on an invoiced order and no money moves.
    *

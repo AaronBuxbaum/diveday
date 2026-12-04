@@ -14,7 +14,7 @@ import { seedFacts } from "./shop-facts";
  * ## The boundary this spec stops at
  *
  * A *successful* order cannot be produced in this fleet, and that is a property
- * of the environment rather than a gap in the test. `createOrder` (src/db/orders.ts)
+ * of the environment rather than a gap in the test. `createOrder` (src/db/orders/create.ts)
  * writes its durable payment-intent row, then calls Stripe to create the real
  * invoice, and only inserts the local `orders` row once Stripe confirms. The
  * fleet sets no `STRIPE_SECRET_KEY`, so `invoicingProviderFromEnvironment()`

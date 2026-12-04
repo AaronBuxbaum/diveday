@@ -138,6 +138,20 @@
   },
   "comment-history": {
     "//": "Issue numbers, ISO dates and review-item citations inside src comments, per file. Written by `node scripts/check-comment-history.mjs --write`. Each number may only go down — see .claude/rules/comments.md.",
+    "//absorbed": [
+      {
+        "why": "split of src/db/orders.ts into src/db/orders/: the same comments moved file by file, none added",
+        "files": {
+          "src/db/orders/counter.ts": "0 -> 5",
+          "src/db/orders/customers.ts": "0 -> 2",
+          "src/db/orders/ledger.ts": "0 -> 2",
+          "src/db/orders/list.ts": "0 -> 8",
+          "src/db/orders/packages.ts": "0 -> 1",
+          "src/db/orders/refund.ts": "0 -> 4",
+          "src/db/orders/settle.ts": "0 -> 7"
+        }
+      }
+    ],
     "src/app/_brand/colors.ts": 1,
     "src/app/_components/ClosingCtaSkeleton.tsx": 1,
     "src/app/_components/DiverDoor.tsx": 3,
@@ -1214,7 +1228,13 @@
     "src/db/nitrox.ts": 6,
     "src/db/notifications.ts": 38,
     "src/db/operations.ts": 25,
-    "src/db/orders.ts": 29,
+    "src/db/orders/counter.ts": 5,
+    "src/db/orders/customers.ts": 2,
+    "src/db/orders/ledger.ts": 2,
+    "src/db/orders/list.ts": 8,
+    "src/db/orders/packages.ts": 1,
+    "src/db/orders/refund.ts": 4,
+    "src/db/orders/settle.ts": 7,
     "src/db/package-gifts.ts": 2,
     "src/db/paging.ts": 2,
     "src/db/payment-operations.ts": 2,
@@ -2367,12 +2387,6 @@
     "//": "Line counts of the files under src/app, src/components, src/db, src/lib, src/features, src/i18n, src/worker, e2e, scripts and the test files under src, scripts still over 900 lines, the size scripts/guard-read.mjs refuses to read whole. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
     "//absorbed": [
       {
-        "why": "merge of opportunities batch 6 (#2596, #2597) into the code review runtime layer: the Stripe webhook route and its test, the trip actions authz test and DetailsSection grew on that side",
-        "files": {
-          "src/features/bookings/seat-claims/store.test.ts": "1004 -> 1047"
-        }
-      },
-      {
         "why": "merge of the stack top into fourth-review layer r4-1: both sides added to these files",
         "files": {
           "src/features/bookings/seat-claims/store.test.ts": "1047 -> 1478"
@@ -2535,7 +2549,6 @@
     "src/db/notifications.ts": 2197,
     "src/db/operations.ts": 1125,
     "src/db/orders.test.ts": 3176,
-    "src/db/orders.ts": 3071,
     "src/db/participant-types.test.ts": 1192,
     "src/db/person-columns.ts": 1825,
     "src/db/readiness.test.ts": 1323,

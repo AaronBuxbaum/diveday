@@ -36,7 +36,7 @@ Invoicing joins the H-20260724-staff-role-reach owner/manager family.
   1. `orders/new/page.tsx` redirects a denied viewer to the Orders index with `?notice=not_authorized`;
   2. `createOrderAction`, now an exported action in a sibling `actions.ts`, re-checks live roles and
      refuses the same way;
-  3. `createOrder` (`src/db/orders.ts`) re-runs the check itself against `input.createdByPersonId`,
+  3. `createOrder` (`src/db/orders/create.ts`) re-runs the check itself against `input.createdByPersonId`,
      answering authorization before it reads anything else and returning a new
      `not_authorized` outcome. An invoice that has left for a real customer is not something a later
      apology recalls — the same reason `anonymizeDiver` keeps a gate inside its own transaction.

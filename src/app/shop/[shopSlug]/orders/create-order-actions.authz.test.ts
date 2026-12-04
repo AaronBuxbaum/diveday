@@ -26,7 +26,7 @@ const ctx = fileScopedShopContext();
  * These run the real action against a real seeded shop and pin both halves: the
  * refusal notice, *and* that no order row appeared. There is a second gate
  * underneath — `createOrder` re-runs the same live-role check inside
- * `src/db/orders.ts`, so deleting the action's gate line turns the notice
+ * `src/db/orders/`, so deleting the action's gate line turns the notice
  * assertions below red while the database still refuses, which is what defense
  * in depth is supposed to look like.
  */

@@ -23,7 +23,7 @@ straight to `booking_checkouts.checkout_url` (`src/app/s/[shopSlug]/trips/[id]/p
 passes through `startBookingCheckout` at all. Fixing only the reuse branch would have left the
 most-travelled path handing over the old figure.
 
-**Refunding an order (PAY-L3).** `refundOrder` (src/db/orders.ts) read `orders.status` with a plain
+**Refunding an order (PAY-L3).** `refundOrder` (src/db/orders/refund.ts) read `orders.status` with a plain
 `SELECT`, and if it said `paid`, called Stripe. Two staff taps — two tabs, a double-submitted form, a
 retry after a slow response — both read `paid`, both minted their own payment-operation intent, and
 therefore both carried their own distinct `Idempotency-Key`. The distinct key is deliberate and must

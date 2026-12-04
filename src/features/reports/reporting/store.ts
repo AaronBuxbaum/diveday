@@ -93,7 +93,7 @@ const ACTIVE_BOOKING_STATUSES = ["booked"] as const;
  * constant is safe: what is summed is `amount_cents`, and that column holds
  * **what the shop still has**, not what it once charged. A partial refund
  * lowers it by exactly the amount that went back (`applyOrderUpdate`,
- * src/db/orders.ts), so revenue subtracts the refunded money by arithmetic
+ * src/db/orders/), so revenue subtracts the refunded money by arithmetic
  * rather than by inferring it from a status word. Leaving the state out
  * instead would have taken the *retained* portion to zero as well — a shop
  * that handed back $30 of a $200 charge would have reported $0 for that seat

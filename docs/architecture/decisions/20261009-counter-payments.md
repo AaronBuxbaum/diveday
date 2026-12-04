@@ -19,7 +19,7 @@ Stripe-settled order does.
   (`stripe_invoice`, `cash`, `card_machine`), NOT NULL, default `stripe_invoice`. The three Stripe
   ids are nullable, and the check constraint `orders_stripe_ids_match_collection` requires all three
   on a `stripe_invoice` order and none on any other.
-- **`recordCounterOrder`** (`src/db/orders.ts`) writes the order already `paid`:
+- **`recordCounterOrder`** (`src/db/orders/counter.ts`) writes the order already `paid`:
   `amount_paid_cents = total_cents = Σ quantity × unit_amount_cents`, `tax_cents = 0` (the figure is
   what was collected, tax included), `finalized_at = paid_at = now`, its line items, package
   entitlements and the `order.paid` integration event, in one transaction. No Stripe call, no email,
@@ -59,7 +59,7 @@ Stripe-settled order does.
 Fourth UX review, items 18 and 19. Two gaps in "money the shop took":
 
 - **Record payment on an open order.** A diver invoiced $340 walks in and pays cash. The order was
-  a Stripe invoice and stayed Open forever. `recordPaymentOnOpenOrder` (`src/db/orders.ts`)
+  a Stripe invoice and stayed Open forever. `recordPaymentOnOpenOrder` (`src/db/orders/counter.ts`)
   **claims the row first**: under its lock, an open `stripe_invoice` takes the counter method as
   its `collection` while it stays `open`, and that commits. Then it marks the invoice paid out of
   band at Stripe (`markInvoicePaidOutOfBand`, so Stripe stops asking; a diver who paid online a

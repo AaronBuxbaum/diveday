@@ -102,7 +102,7 @@ Packages tab in the public nav only while there is one. A diver picks one, gives
 email, and is sent to Stripe's hosted invoice page.
 
 The purchase is an ordinary order on the shop's connected account, raised by
-`createDiverPackageOrder` in `src/db/orders.ts`, so `invoice.paid` grants the dives through the
+`createDiverPackageOrder` in `src/db/orders/packages.ts`, so `invoice.paid` grants the dives through the
 same `grantPackageEntitlementsForPaidOrder` a staff-raised invoice uses. Nothing about the grant is
 new. Because no staff member raises it, the function makes its own guarantees in place of the role
 check: the price is the package row's, the only line is one `dive_package` at quantity one, Stripe

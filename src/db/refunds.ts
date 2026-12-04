@@ -115,7 +115,7 @@ type BookingRefundClaim<Outcome> =
 
 /**
  * Claim the sole in-flight refund of one *booking*, under that booking row's
- * own lock — the booking-level twin of `claimOrderRefund` (src/db/orders.ts).
+ * own lock — the booking-level twin of `claimOrderRefund` (src/db/orders/refund.ts).
  *
  * Before this, both cancellation paths read the seat's retained balance with a
  * plain `getBookingPayment`, minted an intent — and therefore a fresh
