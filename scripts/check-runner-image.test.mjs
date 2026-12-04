@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import {
   findCacheKeyDrift,
   findRunnerDrift,
+  MAC_RUNNER_IMAGE,
+  MAC_WORKFLOW,
   PLAYWRIGHT_CACHE_ACTION,
   RUNNER_IMAGE,
   RUNNER_PICK,
@@ -44,6 +46,17 @@ describe("findRunnerDrift", () => {
       "    # runs-on: ubuntu-latest was here",
     ].join("\n");
     expect(findRunnerDrift([["a.yml", text]])).toEqual([]);
+  });
+});
+
+describe("the iOS shell's macOS image", () => {
+  it("passes the named macOS image in the shell's own workflow", () => {
+    expect(findRunnerDrift([[MAC_WORKFLOW, `    runs-on: ${MAC_RUNNER_IMAGE}\n`]])).toEqual([]);
+  });
+
+  it("refuses it in any other workflow, and a moving macOS label in the shell's", () => {
+    expect(findRunnerDrift([["ci.yml", `    runs-on: ${MAC_RUNNER_IMAGE}\n`]])).toHaveLength(1);
+    expect(findRunnerDrift([[MAC_WORKFLOW, "    runs-on: macos-latest\n"]])).toHaveLength(1);
   });
 });
 

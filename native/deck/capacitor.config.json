@@ -1,0 +1,14 @@
+{
+  "appId": "day.dive.deck",
+  "appName": "DiveDay Deck",
+  "webDir": "www",
+  "server": {
+    "url": "https://www.dive.day/shop",
+    "errorPath": "offline.html"
+  },
+  "ios": {
+    "contentInset": "always",
+    "limitsNavigationsToAppBoundDomains": true,
+    "scrollEnabled": true
+  }
+}

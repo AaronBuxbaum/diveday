@@ -1,0 +1,68 @@
+# DiveDay Deck, the crew iOS shell (native/deck, ADR 20260804-ios-native-shell).
+#
+# Builds the shell for the simulator with signing off, so no Apple account is
+# needed, then photographs it on an iPhone and an iPad: Today and the Deck with
+# signal, then the Deck and Today with the app server stopped. The PNGs and a
+# summary are the run's artifact. Runs only when the shell or the storage port
+# under it changes, or by hand.
+
+name: Deck iOS
+
+on:
+  pull_request:
+    paths:
+      - "native/**"
+      - "src/lib/offline-blob-store/**"
+      - "src/lib/offline-manifest-store.ts"
+      - ".github/workflows/deck-ios.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deck-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    name: Build the Deck shell and photograph it
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Install the shell's own packages
+        working-directory: native/deck
+        run: pnpm install --ignore-workspace --frozen-lockfile
+      - name: Generate the Xcode project
+        working-directory: native/deck
+        env:
+          DECK_SERVER_URL: http://localhost:3000/
+        run: node scripts/ios-project.mjs
+      - name: Build for the simulator, unsigned
+        timeout-minutes: 30
+        working-directory: native/deck
+        run: node scripts/build-simulator.mjs
+      - name: Install idb, which taps inside the simulator
+        run: |
+          brew tap facebook/fb
+          brew install facebook/fb/idb-companion
+          pipx install fb-idb
+      - name: Photograph iPhone and iPad, online and offline
+        timeout-minutes: 45
+        working-directory: native/deck
+        run: node scripts/capture-simulator.mjs
+      - name: Put the summary on the run
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f native/deck/screenshots/summary.md ]; then
+            cat native/deck/screenshots/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: deck-ios-screenshots
+          path: native/deck/screenshots/
+          if-no-files-found: warn
+          retention-days: 14

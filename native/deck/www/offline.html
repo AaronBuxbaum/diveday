@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DiveDay Deck</title>
+    <style>
+      :root { color-scheme: light dark; --ink: #0b2530; --paper: #f6f3ec; --quiet: #4d6470; }
+      @media (prefers-color-scheme: dark) { :root { --ink: #eef3f4; --paper: #0d1b22; --quiet: #9db1ba; } }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--paper); color: var(--ink);
+        font: 17px/1.45 -apple-system, system-ui, sans-serif; padding: 0 24px; box-sizing: border-box; }
+      main { max-width: 26rem; }
+      h1 { font-size: 1.5rem; margin: 0 0 0.5rem; }
+      p { margin: 0 0 1.25rem; color: var(--quiet); }
+      button { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 0.8rem 1.4rem; background: var(--ink); color: var(--paper); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title">No signal</h1>
+      <p id="body">Open the Deck once with signal and your boats stay on this iPad or iPhone.</p>
+      <button id="retry" type="button">Try again</button>
+    </main>
+    <script>
+      // scripts/ios-project.mjs writes the shell's start URL here at sync.
+      const start = "__DECK_SERVER_URL__";
+      document.getElementById("retry").addEventListener("click", () => location.replace(start));
+      if ((navigator.language || "").toLowerCase().startsWith("es")) {
+        document.documentElement.lang = "es";
+        document.getElementById("title").textContent = "Sin señal";
+        document.getElementById("body").textContent =
+          "Abre el Deck una vez con señal y tus barcos se quedan en este iPad o iPhone.";
+        document.getElementById("retry").textContent = "Reintentar";
+      }
+    </script>
+  </body>
+</html>
