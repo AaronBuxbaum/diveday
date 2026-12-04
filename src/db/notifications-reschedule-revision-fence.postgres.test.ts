@@ -1,8 +1,8 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
-import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
 import { advanceClock } from "@/test/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { createBooking } from "./bookings";

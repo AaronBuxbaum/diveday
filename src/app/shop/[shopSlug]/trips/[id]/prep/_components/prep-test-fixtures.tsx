@@ -9,7 +9,7 @@ import {
   type PrepDiver,
   type PrepGrouping,
   type RentalFit,
-} from "@/lib/dive-prep";
+} from "@/lib/trips/dive-prep";
 import { PrepBody } from "./PrepBody";
 import type { PrepView } from "./prep-view";
 

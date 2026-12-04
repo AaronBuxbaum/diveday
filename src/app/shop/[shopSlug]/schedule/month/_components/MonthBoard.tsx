@@ -5,7 +5,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatTime } from "@/lib/time/format";
 import { cachedFormatter } from "@/lib/time/intl-cache";
-import { isSoldOut, seatFill } from "@/lib/week-seats";
+import { isSoldOut, seatFill } from "@/lib/trips/week-seats";
 
 /** How many departures a day's square lists before it says how many more. */
 const SHOWN_PER_DAY = 3;

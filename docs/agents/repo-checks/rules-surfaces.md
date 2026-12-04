@@ -57,7 +57,7 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
 - **A departure is five phases of one clock, plus Edit trip** (ADR 20261117-trip-page-clock,
   amending 20261001-logbook decision 3): `trips/[id]/page.tsx` shows Filling, Getting ready,
   Check-in, On the water or Wrapped up, picked by `?phase=` or, absent it, `clockPhaseOf`
-  (`src/lib/trip-clock.ts`, built on `tripPhaseOf`); `?view=edit` is Edit trip. Each phase is a
+  (`src/lib/trips/trip-clock.ts`, built on `tripPhaseOf`); `?view=edit` is Edit trip. Each phase is a
   panel in `_components/phases/`; the header (`TripHeader`), the strip (`TripPhaseStrip`) and the
   sentence (`trip-sentence.ts`, read through `trip-frame.ts`) are shared by all of them and by
   Gear (`prep/`, the packing list). The strip names the kind of work, never where people are:

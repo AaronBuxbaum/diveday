@@ -17,10 +17,10 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { DIVE_RECENCY_BANDS } from "@/lib/certifications/dive-recency";
 import { WELCOME_HELLOS } from "@/lib/day/welcome-cue";
-import { DIVE_INTENTS } from "@/lib/dive-intent";
-import { cleanDietaryNote, DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
 import { nowDate } from "@/lib/time/clock";
 import { RE_ENTRY_ASKS, reEntryOffersFor } from "@/lib/training/re-entry";
+import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
+import { cleanDietaryNote, DIETARY_NOTE_MAX } from "@/lib/trips/lunch-aboard";
 import { base, bounceTarget, contextFor } from "./action-helpers";
 
 /**

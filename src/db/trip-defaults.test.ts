@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { weekdaySetFrom } from "@/lib/recurrence";
+import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import {
   createTrip,

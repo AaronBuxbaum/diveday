@@ -27,7 +27,7 @@ export type RepeatFieldsCopy = {
   weekdayNames: string[];
 };
 
-/** Sunday-first day numbers, matching `src/lib/recurrence.ts`'s bit order. */
+/** Sunday-first day numbers, matching `src/lib/trips/recurrence.ts`'s bit order. */
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 /**

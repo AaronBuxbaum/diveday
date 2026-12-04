@@ -21,7 +21,7 @@ import {
   PROFILE_MINUTES,
   SAMPLE_PROFILE,
 } from "@/lib/after-the-dive/dive-profile-sample";
-import { STAGE_WORD_KEYS } from "@/lib/trip-stages";
+import { STAGE_WORD_KEYS } from "@/lib/trips/trip-stages";
 
 /**
  * Each fallback takes `locale` as a plain prop rather than reading

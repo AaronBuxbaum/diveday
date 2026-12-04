@@ -1,6 +1,5 @@
 import { and, desc, eq, exists, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
-import { pushIsLive } from "@/lib/departure-clock";
 import { manifestChangedPush, type StaffPushWords } from "@/lib/messages/notifications";
 import { recipientLocale } from "@/lib/messages/notifications/kind-fields";
 import {
@@ -9,6 +8,7 @@ import {
   webPushConfig,
 } from "@/lib/messages/notifications/web-push";
 import { nowDate } from "@/lib/time/clock";
+import { pushIsLive } from "@/lib/trips/departure-clock";
 import type { AppDb } from "./client";
 import {
   people,

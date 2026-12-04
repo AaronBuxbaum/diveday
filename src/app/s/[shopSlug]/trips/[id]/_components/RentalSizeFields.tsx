@@ -35,7 +35,7 @@ const DRYSUIT_SIZES = ["XS", "S", "M", "MS", "MT", "L", "LS", "LT", "XL", "XLS",
  * the stored value survives only until the diver touches the box — at which
  * point a grid value overwrites the one field on the fit that reaches the
  * packing list verbatim (`drysuit_size` in `src/db/schema.ts`, read by
- * `src/lib/dive-prep.ts`, where a neoprene-sock fleet records "ML, rock boot
+ * `src/lib/trips/dive-prep.ts`, where a neoprene-sock fleet records "ML, rock boot
  * 9"). Silent data loss, and the crew find out at the dock.
  *
  * Off-grid values are intentional: the staff field stays free text for other

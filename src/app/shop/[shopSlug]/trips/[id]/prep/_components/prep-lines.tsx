@@ -6,8 +6,8 @@ import { diveRecencyText } from "@/i18n/readiness-labels";
 import { rentalItemLabel } from "@/i18n/rental-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { diveRecencyIsNotable } from "@/lib/certifications/dive-recency";
-import { type PrepLineDiver, type PrepPiece, UNSIZED_ITEM_KINDS } from "@/lib/dive-prep";
 import type { GearItemStatus } from "@/lib/gear/gear";
+import { type PrepLineDiver, type PrepPiece, UNSIZED_ITEM_KINDS } from "@/lib/trips/dive-prep";
 
 /**
  * **How the packing list says a piece, a unit and a diver's kit** — the words
@@ -194,7 +194,7 @@ const pieceDetail = (t: StaffTranslator, piece: PrepPiece) => {
  * nothing while the fit behind it still records a suit. The size stays too,
  * because it is what the conversation with the diver is about. Nothing
  * else changes: the weight check and the fin sizing follow `divesDry`, what
- * the diver wears, not the catalog (`src/lib/dive-prep.ts`).
+ * the diver wears, not the catalog (`src/lib/trips/dive-prep.ts`).
  */
 export const pieceSize = (t: StaffTranslator, piece: PrepPiece) => {
   const detail = pieceDetail(t, piece);

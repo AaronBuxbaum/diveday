@@ -26,10 +26,10 @@ import {
   ungatedNitroxNamedDetailText,
 } from "@/i18n/today-labels";
 import { lastMinuteEntryMatchesTripDate } from "@/lib/bookings/interests";
-import { PREP_SECTION_ID } from "@/lib/element-id";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { publicTripPath } from "@/lib/public-site/public-routes";
-import { whoWantsInHref } from "@/lib/trip-clock";
+import { PREP_SECTION_ID } from "@/lib/trips/element-id";
+import { whoWantsInHref } from "@/lib/trips/trip-clock";
 import {
   blockedDiverActions,
   collapseEmailDeliveries,

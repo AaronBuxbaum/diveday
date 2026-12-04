@@ -76,7 +76,7 @@ which is why it is stored.
 | `auxiliaryFields` | boat · diver's name | trip boat, `people` |
 | `backFields` | meeting place (`meetingPointLabel`/`Address`, else the shop's address), crew (`tripPublicCrew`), sites (`listTripDives`), the shop's phone, the one sentence about the plan moving | as named |
 | `relevantDate` | the dock call instant (ISO 8601) | derived |
-| `expirationDate` | the trip's return plus one day (`hasReturned` semantics, `src/lib/trips.ts`) | derived |
+| `expirationDate` | the trip's return plus one day (`hasReturned` semantics, `src/lib/trips/trips.ts`) | derived |
 | `voided` | `true` when the booking is cancelled, the trip deleted, or the diver erased | derived |
 | colours | `backgroundColor` = theme `primary`, `foregroundColor` and `labelColor` = theme `primaryForeground`, as `rgb(r, g, b)` | `BrandTheme` |
 | images | `icon.png` / `icon@2x.png` / `icon@3x.png` = DiveDay's bubble mark, bundled under the module; no `logo.png` in v1, `logoText` carries the shop | bundled |

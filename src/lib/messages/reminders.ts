@@ -8,8 +8,8 @@
  */
 
 import type { ChecklistState } from "@/lib/boarding/readiness-summary";
-import { hasCrossed, rungOffsetMs } from "@/lib/departure-clock";
 import { HOUR_MS } from "@/lib/time/clock";
+import { hasCrossed, rungOffsetMs } from "@/lib/trips/departure-clock";
 
 /** The cadence kinds, kept in sync with the `notification_kind` enum. */
 export type ReminderKind = "trip_reminder_7d" | "trip_reminder_24h";

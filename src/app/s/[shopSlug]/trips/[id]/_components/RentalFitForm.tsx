@@ -45,7 +45,7 @@ import type { RentalFit } from "./types";
  * The drysuit is here for a different reason from the two acronyms: it is the
  * one tick that silently answers a second question. The packing list gives a
  * drysuit renter no boots line at all, because a rental drysuit usually has
- * its boots vulcanised on (`src/lib/dive-prep.ts`'s `rentedItems`), and a
+ * its boots vulcanised on (`src/lib/trips/dive-prep.ts`'s `rentedItems`), and a
  * diver who packs their own boots against a suit that already has them, or
  * turns up expecting to be handed a pair, finds out at the dock. Saying it on
  * the tick is the only place a diver ever reads it.

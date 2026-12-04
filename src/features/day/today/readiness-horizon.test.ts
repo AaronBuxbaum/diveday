@@ -5,8 +5,8 @@ import { listCheckInQueue } from "@/features/boarding/check-in/store";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { type OperationalWindow, operationalWindow } from "@/lib/day/operational-window";
-import { arrivalsWindow } from "@/lib/departure-clock";
 import { nowDate } from "@/lib/time/clock";
+import { arrivalsWindow } from "@/lib/trips/departure-clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { countBlockedDiversNextBoatDay, getTodayWork } from "./index";
 

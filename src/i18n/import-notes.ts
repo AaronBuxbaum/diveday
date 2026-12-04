@@ -1,4 +1,4 @@
-import type { RentalItemKind } from "@/lib/dive-prep";
+import type { RentalItemKind } from "@/lib/trips/dive-prep";
 import { rentalItemLabel } from "./rental-labels";
 import { staffTranslator } from "./staff-messages";
 

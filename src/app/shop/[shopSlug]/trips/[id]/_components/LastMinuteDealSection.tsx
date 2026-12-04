@@ -12,7 +12,7 @@ import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { promoDiscountOf } from "@/lib/money/promo-codes";
 import type { FormNotice } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz, formatMoneyScanned } from "@/lib/time/format";
-import { whoWantsInHref } from "@/lib/trip-clock";
+import { whoWantsInHref } from "@/lib/trips/trip-clock";
 
 const STATUS_TONE: Record<TripLastMinutePromo["status"], BadgeTone> = {
   active: "success",

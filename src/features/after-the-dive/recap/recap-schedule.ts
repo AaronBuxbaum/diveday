@@ -1,10 +1,10 @@
-import { rungTime } from "@/lib/departure-clock";
 import { HOUR_MS } from "@/lib/time/clock";
+import { rungTime } from "@/lib/trips/departure-clock";
 
 /**
  * When the automatic recap goes out. Its delay is the departure clock's
  * `recap_due` rung (four hours past the scheduled return, `recapIsDue` in
- * `src/lib/departure-clock.ts`); what lives here is the per-trip override a
+ * `src/lib/trips/departure-clock.ts`); what lives here is the per-trip override a
  * staffer's unpause writes. Staff can send the recap by hand at any time on an
  * ended trip.
  */

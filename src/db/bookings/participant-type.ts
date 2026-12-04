@@ -36,7 +36,7 @@ import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { seatListPriceCents } from "@/lib/money/deposits";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { nowDate } from "@/lib/time/clock";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 import { tripAdmissionFor } from "./course-seats";
 import { releasePackageCoverageForBooking, settleConfirmedPackageCoverage } from "./packages";
 

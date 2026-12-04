@@ -5,11 +5,11 @@ import { PersonSearchForm } from "@/components/seat-diver/PersonSearchForm";
 import { FormStatus } from "@/components/ui/form";
 import { rentalFitLineText } from "@/i18n/rental-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { rentalFitLine } from "@/lib/dive-prep";
 import type { BookableDiver, SimilarDiver } from "@/lib/people/diver-choice-types";
 import { newDiverHref } from "@/lib/people/person-fields";
 import type { FormNotice } from "@/lib/platform/staff-notices";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { rentalFitLine } from "@/lib/trips/dive-prep";
 
 /** The date request a band was opened from, reduced to what the forms carry. */
 export type SeatRequestContext = {

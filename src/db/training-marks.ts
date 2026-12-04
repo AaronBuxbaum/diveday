@@ -4,7 +4,7 @@ import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { nowDate } from "@/lib/time/clock";
 import { outstandingCourseForms } from "@/lib/training/course-forms";
 import { type TrainingMarkProblem, trainingMarkProblem } from "@/lib/training/training-mark";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 import { loadActiveStaffRoles } from "./authz";
 import type { AppDb, DbExecutor } from "./client";
 import { courseFormSignaturesForBookings, requiredCourseFormsForTrips } from "./course-forms";

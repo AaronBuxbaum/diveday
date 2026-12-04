@@ -28,8 +28,8 @@ import {
   minimumSeatsFinding,
   preDepartureFinding,
 } from "./findings";
-import { minimumSeatsState } from "./minimum-seats";
 import { courseCrewGap } from "./training/course-ratios";
+import { minimumSeatsState } from "./trips/minimum-seats";
 
 const BLOCKER_CODES = Object.keys(BLOCKER_CATEGORY) as ReadinessBlockerCode[];
 

@@ -1,4 +1,4 @@
-import type { PrepLine, PrepLineDiver } from "@/lib/dive-prep";
+import type { PrepLine, PrepLineDiver } from "@/lib/trips/dive-prep";
 
 /** One diver whose pieces are all fitted in person, said once. */
 export type FitAtCheckInRow = {

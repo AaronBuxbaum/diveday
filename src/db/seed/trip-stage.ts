@@ -4,7 +4,7 @@ import { people, tripAssignments, tripDives, tripStageEvents, trips } from "@/db
 import { liveTrip } from "@/db/trips-live";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
-import type { TripStage } from "@/lib/trip-stages";
+import type { TripStage } from "@/lib/trips/trip-stages";
 import { DEMO_SHOP_TIMEZONE } from "./clock";
 
 /** Boarding opens this long before the lines come off. */

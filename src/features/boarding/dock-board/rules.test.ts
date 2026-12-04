@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TripStage } from "@/lib/trip-stages";
+import type { TripStage } from "@/lib/trips/trip-stages";
 import { boardDepartureStage, boardName, boardNamesShown, boardRoster } from "./rules";
 
 const HOUR = 60 * 60 * 1000;

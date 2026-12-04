@@ -19,8 +19,6 @@ import {
 import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
 import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
 import type { CertificationCardRowState } from "@/lib/certifications/certification-cards";
-import { DIVE_INTENTS } from "@/lib/dive-intent";
-import type { RentalItemKind } from "@/lib/dive-prep";
 import {
   GEAR_ITEM_STATUSES,
   type GearItemKind,
@@ -31,7 +29,6 @@ import { type RentableItemKind, SUIT_CHOICES } from "@/lib/gear/rentals";
 import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
 import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
-import { PLAN_CHANGE_REASONS } from "@/lib/plan-change";
 import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/safety/boat-safety";
 import { INCIDENT_KINDS, INCIDENT_SEVERITIES } from "@/lib/safety/incident-reports";
 import {
@@ -43,6 +40,9 @@ import type { DepthUnit } from "@/lib/sites/depth-units";
 import { DIVE_SITE_DIFFICULTIES } from "@/lib/sites/dive-site-difficulty";
 import { CARDINAL_DIRECTIONS, SEA_STATES, WIND_STATES } from "@/lib/sites/marine-forecast";
 import type { TemperatureUnit } from "@/lib/sites/temperature-units";
+import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
+import type { RentalItemKind } from "@/lib/trips/dive-prep";
+import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
 import { stripComments } from "@/test/source";
 import { labelModuleSources, messageKeyMaps } from "../../scripts/label-map-source.mjs";
 import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "./activity-labels";

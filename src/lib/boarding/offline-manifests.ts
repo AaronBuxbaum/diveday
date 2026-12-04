@@ -6,7 +6,7 @@ import type { BoatSafetySection } from "@/lib/safety/boat-safety";
 import type { DepartureEmergencyReference } from "@/lib/safety/emergency-reference";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import { medicalWarningDays } from "@/lib/waivers";
 // Dependency-free, like `./roll-call` below — see the note there.
 import { type ArrivalStatus, latestArrival } from "./arrival";
@@ -162,7 +162,7 @@ export type OfflineManifestPayload = {
   /**
    * **Where each later meeting day's roll call begins** (issue #3904, ADR
    * 20261104-roll-call-by-meeting-day), as ISO instants, one per day after the
-   * first (`rollCallDayStarts`, `src/lib/trip-days.ts`). Absent or empty is a
+   * first (`rollCallDayStarts`, `src/lib/trips/trip-days.ts`). Absent or empty is a
    * departure that meets once, which every older copy is: an additive field
    * with no `OFFLINE_MANIFEST_RECORD_VERSION` bump, since a bump purges the
    * roll call a captain has queued and not synced. The saved results are the

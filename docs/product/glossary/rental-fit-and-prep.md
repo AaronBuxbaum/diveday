@@ -367,7 +367,7 @@
   line as one in ours. A piece the shop has since dropped from its **rental catalog** is the one
   line here that carries a reason rather than only a size: it stays on the list and on every other
   surface that reads the fit and says the shop no longer rents it, while the diver's weights and
-  fins still read as a drysuit diver's. Rules in `src/lib/dive-prep.ts`.
+  fins still read as a drysuit diver's. Rules in `src/lib/trips/dive-prep.ts`.
 - **Diver profile** — the shop's person-first operational record. A diver profile gathers contact
   details, certification evidence, rental fit, and bookings; cards are not managed as an unrelated
   certification inbox.

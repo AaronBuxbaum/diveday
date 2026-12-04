@@ -50,7 +50,7 @@ export async function readManifestView({
   tripId: string;
   requestedCheckpoint?: string;
   buddyError?: string;
-  /** Set when several departures share one document (`src/lib/element-id.ts`). */
+  /** Set when several departures share one document (`src/lib/trips/element-id.ts`). */
   idPrefix?: string;
   /** Only from "Print with medical alerts" (issue #2990), which recorded the print first. */
   printedMedicalAlerts?: PrintedMedicalAlerts;

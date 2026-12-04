@@ -6,7 +6,7 @@ import {
   type TripSitesSnapshot,
   tripChangeSnapshotsEqual,
   tripSitesSnapshot,
-} from "@/lib/trip-change-events";
+} from "@/lib/trips/trip-change-events";
 import type { AppDb, DbExecutor } from "./client";
 import { diveSites, tripChangeEvents, trips } from "./schema";
 import { liveTrip } from "./trips-live";

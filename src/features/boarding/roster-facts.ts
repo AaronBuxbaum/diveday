@@ -5,7 +5,7 @@ import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { sharedInHorizonReadiness } from "@/features/boarding/blockers";
 import { type AboardBlockerKind, aboardBlockerKind } from "@/lib/boarding/readiness";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **The four facts a roster row carries beside a name** — ADR

@@ -33,11 +33,11 @@ import {
 } from "@/lib/public-site/public-routes";
 import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
 import { diveSitePageJsonLd } from "@/lib/public-site/structured-data";
-import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
 import { parseDiveSiteSlug } from "@/lib/sites/dive-site-slug";
 import { nowDate } from "@/lib/time/clock";
 import { formatShortDate, formatTimeRange } from "@/lib/time/format";
-import { capacityLabel } from "@/lib/trips";
+import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/trips/service-window";
+import { capacityLabel } from "@/lib/trips/trips";
 
 // `instant = true`: the frame paints from this segment's `loading.tsx` while
 // every request-scoped read below streams into it (ADR

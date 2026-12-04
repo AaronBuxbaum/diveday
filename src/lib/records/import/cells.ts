@@ -33,7 +33,7 @@ export function freeText(value: string | null): string | null {
  * left the bug standing for everything between the two numbers — but the real
  * argument is that the importer never invents a value. A cut-off size is a
  * plausible-looking wrong size that reaches the packing list verbatim
- * (`src/lib/dive-prep.ts`) and is acted on at the dock, while a size DiveDay
+ * (`src/lib/trips/dive-prep.ts`) and is acted on at the dock, while a size DiveDay
  * does not hold is a gap the product already chases: `rentalFitCompleteness`
  * names the missing piece, and the diver's own gear form asks for it again in a
  * box that cannot exceed the cap. The declined cell is named and quoted on the

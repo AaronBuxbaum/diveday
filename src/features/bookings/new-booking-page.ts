@@ -9,7 +9,7 @@ import {
   calendarDateInTimezone,
   shiftCalendarDate,
 } from "@/lib/time/calendar-date";
-import { seatsOnSale } from "@/lib/trips";
+import { seatsOnSale } from "@/lib/trips/trips";
 
 /**
  * How many departures the picker offers at once. A page, not a shop's whole

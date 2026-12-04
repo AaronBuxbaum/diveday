@@ -10,13 +10,13 @@ import {
   widestRow,
 } from "@/lib/records/import";
 import { normalizeImportKey } from "@/lib/records/import-key";
-import { parseServiceWindow, type ServiceWindow } from "@/lib/service-window";
 import { MAX_ENTERED_DEPTH_METERS } from "@/lib/sites/depth-units";
 import { DIVE_SITE_DIFFICULTIES, type DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
 import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "@/lib/sites/dive-site-landmarks";
 import { parseRoutePoints, parseRouteZoom, type RoutePoint } from "@/lib/sites/dive-site-route";
 import { DOCK_DAY_LIMITS } from "@/lib/sites/diver-planning";
 import { TIDE_PREFERENCES, type TidePreference } from "@/lib/sites/tides";
+import { parseServiceWindow, type ServiceWindow } from "@/lib/trips/service-window";
 import { MAX_SITE_IMAGES } from "./rules";
 
 /**

@@ -6,7 +6,6 @@ import { bookings, type LostItem, lostItems, people, shops, trips } from "@/db/s
 import { stopListedSmsProvider } from "@/db/sms-opt-outs";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
-import { containsLink } from "@/lib/departure-notes";
 import {
   type CourtesyProvider,
   lostItemText,
@@ -18,6 +17,7 @@ import {
   smsRecipient,
 } from "@/lib/messages/notifications";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { containsLink } from "@/lib/trips/departure-notes";
 
 /**
  * **Lost and found** (batch 4, J2): what the crew finds aboard after a

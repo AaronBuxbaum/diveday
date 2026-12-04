@@ -7,7 +7,7 @@ import {
 } from "@/lib/messages/notifications";
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import type { AppDb } from "./client";
 import { type DepartureCallChannels, departureCallTexter } from "./departure-call-texts";
 import { sendNotification } from "./notifications";

@@ -1,7 +1,7 @@
 import { and, asc, count, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
-import { effectiveMinimum, MINIMUM_SEATS_DECISION_HOURS_DEFAULT } from "@/lib/minimum-seats";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { effectiveMinimum, MINIMUM_SEATS_DECISION_HOURS_DEFAULT } from "@/lib/trips/minimum-seats";
 import { bookingAddress } from "./booking-address";
 import type { AppDb } from "./client";
 import { flushUrgentCrewNotices, recordCrewCalledOff } from "./crew-notices";
@@ -16,7 +16,7 @@ import { firstYardDayOn, seatNotCancelled, tripSellableSeatsSql } from "./trips-
 
 /**
  * The minimum-head-count sweep: cancel every departure whose decision moment
- * has passed while it is still short (src/lib/minimum-seats.ts).
+ * has passed while it is still short (src/lib/trips/minimum-seats.ts).
  *
  * One pass, cross-shop, run as the `minimum-seats` scan of the hourly shop tick
  * (`src/features/platform/shop-tick`). It is the

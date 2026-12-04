@@ -14,7 +14,7 @@ import {
 } from "@/lib/boarding/readiness";
 import { identityReasonMessage } from "@/lib/people/identity-match";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **What is still open about this diver, and the one fix for each** — the

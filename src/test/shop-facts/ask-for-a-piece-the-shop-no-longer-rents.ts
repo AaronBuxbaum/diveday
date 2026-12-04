@@ -21,7 +21,7 @@ import { people, rentalFitProfiles } from "@/db/schema/index";
  *
  * **Not seeded into blue-mantis**, which is the rule this route exists for
  * (`.claude/rules/e2e.md`, `.claude/rules/db.md`). The reach is the argument:
- * `rentalFitLine` (`src/lib/dive-prep.ts`) feeds the roll call, the offline
+ * `rentalFitLine` (`src/lib/trips/dive-prep.ts`) feeds the roll call, the offline
  * manifest and the diver record from these same pieces, so a demo carrying
  * this standing would print an oddity nobody can clear on the boat manifest,
  * and a marker a crew meets every morning is a marker they stop reading.

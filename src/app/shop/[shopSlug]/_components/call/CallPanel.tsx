@@ -35,7 +35,7 @@ import {
 } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { formatShortDate, formatTime, formatTimeRange } from "@/lib/time/format";
-import { seatsOnSale, spotsRemaining } from "@/lib/trips";
+import { seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
 import { tookACallAction } from "../../call-actions";
 import { CallNoteSlot } from "./CallNoteSlot";
 import type { DeparturePickerDay } from "./DeparturePicker";

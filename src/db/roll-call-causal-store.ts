@@ -14,7 +14,7 @@ import {
 } from "@/lib/boarding/roll-call-causality";
 import { carriedMissing, manifestRollCallView, standingByDay } from "@/lib/boarding/roll-call-days";
 import { nowDate } from "@/lib/time/clock";
-import { rollCallDayOf, rollCallDayStarts } from "@/lib/trip-days";
+import { rollCallDayOf, rollCallDayStarts } from "@/lib/trips/trip-days";
 import type { DbExecutor } from "./client";
 import { crewMarks, seatMarks } from "./roll-call-subject";
 import {

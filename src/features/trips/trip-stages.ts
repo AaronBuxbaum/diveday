@@ -12,8 +12,8 @@ import {
   isHomewardStage,
 } from "@/lib/boarding/checkpoint-gaps";
 import { nowDate } from "@/lib/time/clock";
-import { departureStage } from "@/lib/trip-phase";
-import type { TripStage, TripStageReading } from "@/lib/trip-stages";
+import { departureStage } from "@/lib/trips/trip-phase";
+import type { TripStage, TripStageReading } from "@/lib/trips/trip-stages";
 
 /**
  * **The stage ledger's one writer and its three readers** — ADR

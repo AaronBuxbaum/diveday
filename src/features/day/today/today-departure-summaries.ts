@@ -34,13 +34,13 @@ import { type CrewIncompleteReason, rollCallCompleteness } from "@/lib/boarding/
 import type { AvailabilityBlock } from "@/lib/crew-and-boats/crew-requests";
 import { effectiveCrewRoles, groupCrewAssignments } from "@/lib/crew-and-boats/crew-roles";
 import type { WelcomeCue } from "@/lib/day/welcome-cue";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
-import type { DiveIntentCount } from "@/lib/dive-intent";
 import { HOUR_MS } from "@/lib/time/clock";
 import { perDiverBookingPriceCents } from "@/lib/training/courses";
-import { boatStageOf, tripPhaseOf } from "@/lib/trip-phase";
-import type { TripStageReading } from "@/lib/trip-stages";
-import { hasSailed } from "@/lib/trips";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
+import type { DiveIntentCount } from "@/lib/trips/dive-intent";
+import { boatStageOf, tripPhaseOf } from "@/lib/trips/trip-phase";
+import type { TripStageReading } from "@/lib/trips/trip-stages";
+import { hasSailed } from "@/lib/trips/trips";
 import { siteLine } from "./today-weather";
 
 /** A departure happening today, with just enough to know whether it can sail. */

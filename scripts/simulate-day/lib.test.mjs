@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rollCallCheckpoints } from "../../src/lib/boarding/roll-call";
-import { rungOffsetMs } from "../../src/lib/departure-clock";
+import { rungOffsetMs } from "../../src/lib/trips/departure-clock";
 import {
   DAY_STATES,
   dayTimeline,

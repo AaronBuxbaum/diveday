@@ -5,10 +5,10 @@ import type { NoticeTone } from "@/components/ui/tone";
 import type { TripUnitToCheckIn } from "@/db/gear";
 import type { TripPrep } from "@/features/trips/trip-prep";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import type { PrepGrouping } from "@/lib/dive-prep";
-import { scopedId } from "@/lib/element-id";
 import { shopOffersNitrox } from "@/lib/gear/rentals";
 import { noticeCountParam, noticeFromParam } from "@/lib/platform/staff-notices";
+import type { PrepGrouping } from "@/lib/trips/dive-prep";
+import { scopedId } from "@/lib/trips/element-id";
 import { assignmentCounts } from "./assignment-counts";
 import { PrepAssignedPaper, PrepAssignments } from "./PrepAssignments";
 import { PrepBackFromBoat } from "./PrepBackFromBoat";
@@ -126,7 +126,7 @@ export function PrepBody({
    * empty and offering the way to fill it, so nothing stands here at all.
    */
   emptyState?: ReactNode;
-  /** See `src/lib/element-id.ts`: set on the paper day, absent on a route. */
+  /** See `src/lib/trips/element-id.ts`: set on the paper day, absent on a route. */
   idPrefix?: string;
   /** The trip packet's paper (`TripPacket`, B03): no notice, no controls. */
   paper?: boolean;

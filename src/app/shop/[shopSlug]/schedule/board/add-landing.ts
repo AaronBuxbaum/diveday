@@ -5,7 +5,7 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
-import type { TripDetailsResult } from "@/lib/trip-details";
+import type { TripDetailsResult } from "@/lib/trips/trip-details";
 
 const boardPath = (shopSlug: string) => shopPath(shopSlug, "schedule", "board");
 

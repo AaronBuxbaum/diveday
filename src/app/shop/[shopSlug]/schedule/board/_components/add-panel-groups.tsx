@@ -20,7 +20,7 @@ import {
   MAX_MINIMUM_BOOKINGS,
   MIN_DECISION_HOURS,
   MINIMUM_SEATS_DECISION_HOURS_DEFAULT,
-} from "@/lib/minimum-seats";
+} from "@/lib/trips/minimum-seats";
 
 import type {
   BuilderCopy,

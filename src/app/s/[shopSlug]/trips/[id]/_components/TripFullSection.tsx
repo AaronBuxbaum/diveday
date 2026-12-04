@@ -11,7 +11,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { embedCalendarPath } from "@/lib/public-site/embed-routes";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
-import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
+import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { ErrorNotice } from "./BookingNotices";
 import { INITIAL_BOOKING_STATE } from "./BookSpotSection";
 

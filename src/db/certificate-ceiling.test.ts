@@ -9,7 +9,7 @@ import {
   NEXT_DIVE_CANDIDATE_WINDOW,
   nextDiveForBooking,
 } from "@/features/people/next-dive";
-import { weekdaySetFrom } from "@/lib/recurrence";
+import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import { cancelBooking, createBooking, createBookingParty, restoreBooking } from "./bookings";
 import type { AppDb } from "./client";

@@ -18,7 +18,7 @@ import {
   type CourseCrewGapCourse,
   courseCrewGap,
 } from "@/lib/training/course-ratios";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 
 /**
  * **Staffing read as a week** — people down the side, the shop's seven days

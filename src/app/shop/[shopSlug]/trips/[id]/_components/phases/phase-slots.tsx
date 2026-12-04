@@ -9,7 +9,7 @@ import type { AutomatedMarineForecast } from "@/lib/sites/marine-forecast";
 import { type TemperatureUnit, temperatureUnitFor } from "@/lib/sites/temperature-units";
 import { formatMoneyScanned } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
-import type { ClockPhase } from "@/lib/trip-clock";
+import type { ClockPhase } from "@/lib/trips/trip-clock";
 import { admissionDisplay } from "../admission-display";
 import { blowoutPath } from "../blowout/blowout-path";
 import type { FixListPhase } from "../guest-fix-rows";

@@ -19,7 +19,7 @@ import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
 import { clearWaiverDrafts } from "@/db/waiver-drafts";
 import { WAIVER_STATE_COLUMNS } from "@/db/waiver-record-columns";
 import { nowDate } from "@/lib/time/clock";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 
 /**
  * **The third answer to a held seat: it is another diver already on file**

@@ -1,7 +1,6 @@
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
-import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
 import {
   heldSendPayloadSchema,
   heldSendRunAt,
@@ -23,6 +22,7 @@ import {
   smsRecipient,
 } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
+import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
 import { bookingAddress, bookingRecipient } from "./booking-address";
 import { issueBookingCapability } from "./booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";

@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import type { MinimumSeatsState } from "@/lib/minimum-seats";
+import type { MinimumSeatsState } from "@/lib/trips/minimum-seats";
 import { dayProfileFacts } from "./TripDayPlan";
 import { TripPaperSheet } from "./TripPaperSheet";
 import type { DiveBriefing, Shop, Trip, TripMeetingDay } from "./types";

@@ -17,8 +17,8 @@ import { buildAfterStateProps } from "@/features/after-the-dive/recap-after-stat
 import { getReadyPageHead } from "@/features/boarding/ready-head";
 import { diverTranslator } from "@/i18n/messages";
 import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/query-timing";
-import { EVERY_WEEKDAY } from "@/lib/recurrence";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { EVERY_WEEKDAY } from "@/lib/trips/recurrence";
 import { seededShopContext } from "@/test/db";
 import { phaseCountingDb, report } from "@/test/render-phases";
 

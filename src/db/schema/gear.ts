@@ -128,7 +128,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
        * Most rental drysuits have their boots vulcanised on, so this size
        * answers for them too — there is no boot piece to pull off the rack
        * separately, which is why `rents_drysuit` pushes one packing piece where
-       * `rents_wetsuit` pushes two (`src/lib/dive-prep.ts`). A fleet stocking
+       * `rents_wetsuit` pushes two (`src/lib/trips/dive-prep.ts`). A fleet stocking
        * neoprene-sock suits worn with separate rock boots says so in this same
        * free text ("ML, rock boot 9"): no column records a rock-boot size, so
        * this is the one size field with no companion column or packing piece for

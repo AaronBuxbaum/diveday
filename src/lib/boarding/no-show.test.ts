@@ -112,7 +112,7 @@ describe("noShowClaim", () => {
   it("is about the seat while the boat is still there, late included", () => {
     expect(noShowClaim({ startsAt: DEPARTURE, now: DEPARTURE })).toBe("frees_seat");
     // The hour every "has it sailed?" question in this codebase allows,
-    // because boats run late (`hasSailed`, src/lib/trips.ts).
+    // because boats run late (`hasSailed`, src/lib/trips/trips.ts).
     expect(
       noShowClaim({
         startsAt: DEPARTURE,

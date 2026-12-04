@@ -9,7 +9,7 @@ import {
 } from "@/lib/sites/tides";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **The tide at every site a departure visits** — ADR 20260907-noaa-tide-predictions.

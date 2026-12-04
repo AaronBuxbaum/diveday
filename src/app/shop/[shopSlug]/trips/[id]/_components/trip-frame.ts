@@ -1,12 +1,12 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { dockCallAt } from "@/lib/boarding/dock-call";
 import type { ReadinessResult } from "@/lib/boarding/readiness";
+import { isSameCalendarDay } from "@/lib/time/format";
 import {
   type MeetingPointShopRow,
   type MeetingPointTripRow,
   meetingPointOfRows,
-} from "@/lib/meeting-point";
-import { isSameCalendarDay } from "@/lib/time/format";
+} from "@/lib/trips/meeting-point";
 import {
   CLOCK_PHASES,
   type ClockPhase,
@@ -17,9 +17,9 @@ import {
   readyFrom,
   sentencePhaseOf,
   shownClockPhase,
-} from "@/lib/trip-clock";
-import { boatStageOf, finalHomeSaid, type tripPhaseOf } from "@/lib/trip-phase";
-import { seatsOnSale, soldElsewhere } from "@/lib/trips";
+} from "@/lib/trips/trip-clock";
+import { boatStageOf, finalHomeSaid, type tripPhaseOf } from "@/lib/trips/trip-phase";
+import { seatsOnSale, soldElsewhere } from "@/lib/trips/trips";
 import { tripFacts } from "./TripHeader";
 import { phaseStripCopy } from "./trip-clock-copy";
 import { tripHeaderDaySpan } from "./trip-header-price";

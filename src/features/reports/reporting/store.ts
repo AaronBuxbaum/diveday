@@ -48,12 +48,12 @@ import type { ShopYearDay, ShopYearInput } from "@/features/reports/shop-year";
 import { canViewShopReports } from "@/lib/accounts/authz";
 import { emptyParticipantCounts } from "@/lib/bookings/participant-types";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { seatListPriceCents } from "@/lib/money/deposits";
 import type { MonthRef } from "@/lib/time/calendar";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { shopDaysBounds, shopMonthBounds, wallTimeToUtc } from "@/lib/time/zoned";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import type { MonthlyReportInput, ReportTrip } from "./rules";
 
 /**

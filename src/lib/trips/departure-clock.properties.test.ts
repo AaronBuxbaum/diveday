@@ -1,5 +1,5 @@
 /**
- * Properties of the departure clock ladder (src/lib/departure-clock.ts): the
+ * Properties of the departure clock ladder (src/lib/trips/departure-clock.ts): the
  * rungs keep their order for every departure, so a departure only ever moves
  * forward through its phases. Example tests: departure-clock.test.ts.
  */

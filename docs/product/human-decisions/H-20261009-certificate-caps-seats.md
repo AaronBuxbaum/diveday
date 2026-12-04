@@ -22,7 +22,7 @@ Whether the certificate refuses; which saves it refuses; and what happens to a b
 - **The point of sale is the ceiling.** The booking transaction sells at most the lower of the departure's `capacity` and its boat's certificate, read under the trip-row lock (`sellableCapacity`, `src/db/trips-queries.ts`); a roster undo, a no-show undo and the wait list measure the same number. A copied departure and every date a series rolls forward start at the certificate, and "apply to the rest of the series" gives a date on a smaller hull the details with its seats capped at the certificate; only a date holding more seats than that, or with a roll call past the new dive count, is left alone (#2322).
 - Capacity and the certificate count the same people: everyone aboard who is not crew (`boatSafetyNotices` counts passengers crew excluded), so they compare directly.
 
-Built in `boatSeatsRefusal` and `sellableSeats` (`src/lib/safety/boat-safety.ts`), `tripDetailsPatch` (`src/lib/trip-details.ts`) and `sellableCapacity` (`src/db/trips-queries.ts`); recorded as an amendment on [20260804-boat-resource-model](../../architecture/decisions/20260804-boat-resource-model.md).
+Built in `boatSeatsRefusal` and `sellableSeats` (`src/lib/safety/boat-safety.ts`), `tripDetailsPatch` (`src/lib/trips/trip-details.ts`) and `sellableCapacity` (`src/db/trips-queries.ts`); recorded as an amendment on [20260804-boat-resource-model](../../architecture/decisions/20260804-boat-resource-model.md).
 
 ## Amendment 2026-10-26 — configured capacity is advisory
 

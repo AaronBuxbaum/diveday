@@ -172,7 +172,7 @@ Read, in this order, before writing code:
 4. The current code the slice touches: src/app/(token)/ready/[token]/page.tsx and
    src/app/s/[shopSlug]/trips/[id]/_components/TripActions.tsx (where Add to calendar lives),
    src/db/booking-capabilities.ts (verifyBookingCapability), src/features/boarding/ready.ts (getReadyPageData),
-   src/features/trips/trip-stages.ts (latestTripStage), src/features/trips/trip-calendar.ts and src/lib/trip-revision.ts
+   src/features/trips/trip-stages.ts (latestTripStage), src/features/trips/trip-calendar.ts and src/lib/trips/trip-revision.ts
    (how the calendar reads trips.revision), src/lib/shop-setup/brand.ts (deriveBrandTheme),
    src/lib/accounts/bearer-tokens.ts, src/features/crew-and-boats/calendar-sync/ (the feature-module shape and README to
    copy), src/app/api/cron/trip-series/route.ts (the cron pattern: CRON_SECRET gate, Sentry

@@ -1,7 +1,7 @@
 import { isDiver, type ParticipantType, rentsGear } from "@/lib/bookings/participant-types";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 import type { ChecklistState, DiverChecklistItem } from "./readiness-summary";
 
 /**

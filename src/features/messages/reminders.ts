@@ -30,7 +30,6 @@ import type { ReadinessResult } from "@/lib/boarding/readiness";
 import { buildDiverChecklist, reminderReadiness } from "@/lib/boarding/readiness-summary";
 import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
-import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
 import {
   type CourtesyProvider,
   type CourtesyResult,
@@ -59,6 +58,7 @@ import { log } from "@/lib/platform/log";
 import { temperatureUnitFor } from "@/lib/sites/temperature-units";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { readLearningMaterials } from "@/lib/training/courses";
+import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
 
 const REMINDER_KINDS: ReminderKind[] = TRIP_REMINDER_CADENCES.map((c) => c.kind);
 

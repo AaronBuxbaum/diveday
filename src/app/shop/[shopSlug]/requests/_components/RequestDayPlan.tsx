@@ -11,7 +11,7 @@ import { WEEK_PARAM, weekStartOf } from "@/lib/crew-and-boats/week-board";
 import { shopPath } from "@/lib/platform/staff-notices";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { formatTime } from "@/lib/time/format";
-import { whoWantsInHref } from "@/lib/trip-clock";
+import { whoWantsInHref } from "@/lib/trips/trip-clock";
 
 /** A comparison of recorded facts, never a promise that a party can board. */
 export function RequestDayPlan({

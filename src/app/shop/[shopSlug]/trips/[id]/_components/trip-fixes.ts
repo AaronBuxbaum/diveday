@@ -2,8 +2,8 @@ import { boatWorkItems, boatWorkText } from "@/features/crew-and-boats/boat-work
 import type { getTripOverview } from "@/features/trips/trip-overview";
 import { overRatioPulseKey } from "@/i18n/crew-gap-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { PREP_SECTION_ID } from "@/lib/element-id";
 import { shopPath } from "@/lib/platform/staff-notices";
+import { PREP_SECTION_ID } from "@/lib/trips/element-id";
 import type { FixListPhase, TripFix } from "./guest-fix-rows";
 import { boatClashText } from "./trip-crew-notes";
 

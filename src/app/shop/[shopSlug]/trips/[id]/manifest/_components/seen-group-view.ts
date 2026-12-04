@@ -4,7 +4,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { seenChipSlugs, seenSiteFor } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import { deleteSightingAction, type ManifestActionContext, recordSightingAction } from "../actions";
 import type { ManifestSpecies } from "./manifest-species";
 

@@ -7,10 +7,10 @@ import { trips } from "@/db/schema";
 import { createTrip, createTripSeries, getTripWithBooked } from "@/db/trips";
 import { editSeriesCadence } from "@/db/trips-series";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
-import { weekdaySetFrom } from "@/lib/recurrence";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";
+import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

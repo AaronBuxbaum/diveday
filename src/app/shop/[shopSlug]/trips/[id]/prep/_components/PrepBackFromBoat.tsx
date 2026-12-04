@@ -2,8 +2,8 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { TripUnitToCheckIn } from "@/db/gear";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { scopedId } from "@/lib/element-id";
 import { pullStartsTicked } from "@/lib/gear/gear";
+import { scopedId } from "@/lib/trips/element-id";
 import { returnTripGearUnitAction } from "../actions";
 import { GearReturnPane } from "./GearReturnPane";
 

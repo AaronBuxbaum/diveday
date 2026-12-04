@@ -6,7 +6,7 @@ import { ConnectivityStatus, type ConnectivityStatusCopy } from "@/components/Co
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { scopedId } from "@/lib/element-id";
+import { scopedId } from "@/lib/trips/element-id";
 import type { SightingResult } from "../actions";
 import { SeenSaid, type SeenSaidCopy } from "./SeenSaid";
 

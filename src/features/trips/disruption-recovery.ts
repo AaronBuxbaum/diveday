@@ -12,9 +12,9 @@ import {
 } from "@/db/schema";
 import { seatHeld } from "@/db/trips";
 import { isStaff } from "@/lib/accounts/authz";
-import { isRecoveryOutcome, type RecoveryOutcome } from "@/lib/disruption-recovery";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
+import { isRecoveryOutcome, type RecoveryOutcome } from "@/lib/trips/disruption-recovery";
 
 type Input = {
   shopId: string;

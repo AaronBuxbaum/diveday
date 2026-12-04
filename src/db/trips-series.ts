@@ -19,22 +19,7 @@ import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
-import {
-  isValidWeeklyPattern,
-  SERIES_HORIZON_DAYS,
-  seriesFiresOn,
-  seriesOccurrenceDates,
-  type TripRecurrenceFrequency,
-  type WeekdaySet,
-} from "@/lib/recurrence";
 import { seatsWithinCertificate } from "@/lib/safety/boat-safety";
-import {
-  boatServiceWindow,
-  firstHeldDayInWindow,
-  HULL_NOT_IN_SHOP,
-  hullHeldSpans,
-  type ServiceWindow,
-} from "@/lib/service-window";
 import {
   type CalendarDate,
   calendarDateInTimezone,
@@ -44,7 +29,22 @@ import {
 } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime, type WallTime, wallTimeToUtc } from "@/lib/time/zoned";
-import { tripSiteList, tripSiteListChanged } from "@/lib/trip-revision";
+import {
+  isValidWeeklyPattern,
+  SERIES_HORIZON_DAYS,
+  seriesFiresOn,
+  seriesOccurrenceDates,
+  type TripRecurrenceFrequency,
+  type WeekdaySet,
+} from "@/lib/trips/recurrence";
+import {
+  boatServiceWindow,
+  firstHeldDayInWindow,
+  HULL_NOT_IN_SHOP,
+  hullHeldSpans,
+  type ServiceWindow,
+} from "@/lib/trips/service-window";
+import { tripSiteList, tripSiteListChanged } from "@/lib/trips/trip-revision";
 import { departuresMayBeAtSea } from "./aboard-at-sea";
 import { type BlowoutRefundMode, callDayBlowout } from "./blowouts";
 import type { AppDb, AppTransaction, DbExecutor } from "./client";
@@ -600,7 +600,7 @@ type MaterializedWindow = {
 export type NewTripSeries = Omit<NewTrip, "startsAt" | "endsAt" | "scheduleDays"> & {
   frequency: TripRecurrenceFrequency;
   intervalWeeks: number;
-  /** Which weekdays each firing week departs on (src/lib/recurrence.ts bitmask). */
+  /** Which weekdays each firing week departs on (src/lib/trips/recurrence.ts bitmask). */
   weekdays: WeekdaySet;
   /** Shop-local date the cadence is counted from — the phase, not necessarily a departure. */
   anchorDate: CalendarDate;

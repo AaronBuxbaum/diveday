@@ -1,6 +1,6 @@
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { HOUR_MS } from "@/lib/time/clock";
-import { hasReturned } from "@/lib/trips";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
+import { hasReturned } from "@/lib/trips/trips";
 
 /**
  * **Earliest flight** after a dive day (issue #1425, N-04). This advisory

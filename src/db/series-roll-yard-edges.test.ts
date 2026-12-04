@@ -1,9 +1,9 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
-import { weekdaySetFrom } from "@/lib/recurrence";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { wallTimeToUtc } from "@/lib/time/zoned";
+import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import { boats, shops, trips } from "./schema";
 import { createTripSeriesOrRefusal, isSeriesBoatOutOfService, rollSeriesForward } from "./trips";

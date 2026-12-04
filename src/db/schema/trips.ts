@@ -14,8 +14,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { PLAN_CHANGE_REASONS } from "@/lib/plan-change";
-import type { TripDefaultField } from "@/lib/trip-defaults";
+import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
+import type { TripDefaultField } from "@/lib/trips/trip-defaults";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
 import { courses } from "./courses";
@@ -67,7 +67,7 @@ export const tripSeries = pgTable(
     intervalWeeks: integer("interval_weeks").notNull().default(1),
     /**
      * Which weekdays each firing week departs on, as the bitmask
-     * `src/lib/recurrence.ts` defines: bit 0 Sunday … bit 6 Saturday. "Every
+     * `src/lib/trips/recurrence.ts` defines: bit 0 Sunday … bit 6 Saturday. "Every
      * day" is all seven bits, which is why there is no separate daily cadence.
      *
      * The app always writes a real set. The `0` default exists only so the
@@ -498,7 +498,7 @@ export const trips = pgTable(
      * Set, they are a **published promise**: the booking page states the
      * minimum and the exact moment the answer arrives, and a weekly sweep
      * cancels the departure at that moment if it is still short
-     * (src/lib/minimum-seats.ts, src/db/trips-minimum.ts). A null
+     * (src/lib/trips/minimum-seats.ts, src/db/trips-minimum.ts). A null
      * `minimum_decision_hours` beside a set minimum reads as the default
      * window rather than as "no deadline", so a shop can name a minimum
      * without having to have an opinion about the window.
@@ -617,7 +617,7 @@ export const trips = pgTable(
      * `src/features/trips/trip-calendar.ts` (issue #1165, delight report D05).
      *
      * **Exactly two edits bump it**: a change to `starts_at`, and a change to
-     * the list of dive sites the day visits (`src/lib/trip-revision.ts` holds
+     * the list of dive sites the day visits (`src/lib/trips/trip-revision.ts` holds
      * that rule, with no database in it). `moveTrip`, `editTrip`,
      * `applyDetailsToFutureSeries` and the demo refresh are the writers.
      *
@@ -765,7 +765,7 @@ export const trips = pgTable(
     // refused the capacity edit by a constraint about something else, and the
     // honest reading of a minimum above capacity is "every seat" rather than
     // "this can never run" — `effectiveMinimum` clamps it on read
-    // (src/lib/minimum-seats.ts). The bounds here are only the ones that make
+    // (src/lib/trips/minimum-seats.ts). The bounds here are only the ones that make
     // a stored value meaningless: a minimum of zero is no minimum, and a
     // decision window of zero hours is the departure itself.
     check(

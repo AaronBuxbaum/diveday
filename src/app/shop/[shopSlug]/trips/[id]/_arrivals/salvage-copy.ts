@@ -2,7 +2,7 @@ import type { SailedRebooking } from "@/features/bookings/sailed-rebooking";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { SalvageOffer } from "@/lib/boarding/no-show";
 import { shopPath } from "@/lib/platform/staff-notices";
-import { whoWantsInHref } from "@/lib/trip-clock";
+import { whoWantsInHref } from "@/lib/trips/trip-clock";
 import type { NoShowSalvageCopy } from "./NoShowScript";
 
 /** Build salvage wording and links. The money line is descriptive and links to

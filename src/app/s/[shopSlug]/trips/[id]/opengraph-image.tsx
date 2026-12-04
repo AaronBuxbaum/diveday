@@ -9,7 +9,7 @@ import { toShopCurrency } from "@/lib/money/money";
 import { uuidParam } from "@/lib/platform/uuid";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { perDiverBookingPriceCents } from "@/lib/training/courses";
-import { seatsOnSale, spotsRemaining } from "@/lib/trips";
+import { seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
 
 // i18n-exempt-file: link-preview card rendered for crawlers with no visitor
 // locale context, the same carve-out as the root `opengraph-image.tsx`. The

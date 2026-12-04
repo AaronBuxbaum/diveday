@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { controlClass, DateField, Field } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
-import { MAX_MEETING_DAY_GAP_DAYS, type MeetingDayHours } from "@/lib/trip-days";
+import { MAX_MEETING_DAY_GAP_DAYS, type MeetingDayHours } from "@/lib/trips/trip-days";
 
 export type MeetingDaysCopy = {
   daysLabel: string;

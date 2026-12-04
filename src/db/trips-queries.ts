@@ -22,8 +22,12 @@ import { alias } from "drizzle-orm/pg-core";
 import { SEAT_WAITING_CONFLICTS } from "@/lib/boarding/boarding-observations";
 import type { SeatCounts } from "@/lib/bookings/participant-types";
 import { shiftWeek, weekDates } from "@/lib/crew-and-boats/week-board";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { sellableSeats } from "@/lib/safety/boat-safety";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { shopDayBounds, shopDaysBounds, wallTimeToUtc } from "@/lib/time/zoned";
+import { perDiverBookingPriceCents } from "@/lib/training/courses";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import {
   boatServiceWindow,
   firstHeldDayInWindow,
@@ -32,16 +36,12 @@ import {
   hullHeldSpans,
   type ServiceWindow,
   serviceWindowFrom,
-} from "@/lib/service-window";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
-import { nowDate } from "@/lib/time/clock";
-import { shopDayBounds, shopDaysBounds, wallTimeToUtc } from "@/lib/time/zoned";
-import { perDiverBookingPriceCents } from "@/lib/training/courses";
+} from "@/lib/trips/service-window";
 import {
   summarizeTripDiveSites,
   type TripDiveSiteRef,
   type TripDiveSiteSummary,
-} from "@/lib/trip-dives";
+} from "@/lib/trips/trip-dives";
 import type { AppDb, DbExecutor } from "./client";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { offsetPage } from "./paging";

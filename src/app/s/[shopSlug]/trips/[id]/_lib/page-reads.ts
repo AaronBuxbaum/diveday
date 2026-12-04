@@ -32,7 +32,7 @@ import { requestLocale } from "@/i18n/request";
 import type { auth } from "@/lib/accounts/auth";
 import type { SiteCertRequirement } from "@/lib/boarding/readiness";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
-import { hasSailed, seatsOnSale } from "@/lib/trips";
+import { hasSailed, seatsOnSale } from "@/lib/trips/trips";
 import { payAtBookingFor } from "./pay-at-booking";
 
 /** The trip the page hands its client booking form, projected (`booking-form-trip.ts`). */

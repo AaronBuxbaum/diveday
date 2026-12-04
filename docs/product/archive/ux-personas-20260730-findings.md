@@ -393,7 +393,7 @@ default waiver body are hardcoded English** (`src/lib/medical.ts`, `src/lib/waiv
 an otherwise fully translated Spanish page — the highest-stakes untranslated text in the product
 (sign-off pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit per AGENTS.md, but the gap deserves a visible interim note). The
 capacity pill on four surfaces returns raw English from the domain layer (`capacityLabel()` in
-`src/lib/trips.ts` — "1 spot left"), while a correctly pluralized `fallback.spotsLeft` key sits
+`src/lib/trips/trips.ts` — "1 spot left"), while a correctly pluralized `fallback.spotsLeft` key sits
 unused. Booking validation errors are hardcoded English in the server action
 (`schedule/[id]/actions.ts`: "Enter a name.", "Enter a valid email address." …). Currency is
 hardcoded USD across checkout, format defaults, and tip presets. Sentences are assembled from
@@ -404,7 +404,7 @@ built in English in the domain layer (`src/db/checkouts/`, `src/lib/training/cou
 ### Tasks
 
 31. **[S] Localize the capacity pill.** Replace `capacityLabel()`'s English strings
-    (`src/lib/trips.ts`) with a code return (`{ kind: "full" | "left", remaining }`) and move
+    (`src/lib/trips/trips.ts`) with a code return (`{ kind: "full" | "left", remaining }`) and move
     wording into `diver.json`/`staff.json` (the plural-ready `fallback.spotsLeft` pattern already
     exists). Domain layer returns codes, not sentences — this is the ADR
     20260731-domain-layer-copy-leaks pattern; run `pnpm check:domain-strings --write` to bank

@@ -2,7 +2,7 @@
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { PrepPiece } from "@/lib/dive-prep";
+import type { PrepPiece } from "@/lib/trips/dive-prep";
 import {
   careLine,
   diveRecencyLine,

@@ -2,7 +2,10 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { activityLine } from "@/i18n/activity-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { MINIMUM_SEATS_DECISION_HOURS_DEFAULT, minimumSeatsDecisionAt } from "@/lib/minimum-seats";
+import {
+  MINIMUM_SEATS_DECISION_HOURS_DEFAULT,
+  minimumSeatsDecisionAt,
+} from "@/lib/trips/minimum-seats";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { createBooking } from "./bookings";
 import { activityEvents, crewNotices, trips } from "./schema";

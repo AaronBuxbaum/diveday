@@ -125,7 +125,7 @@ async function composeTripPacket({
 
   // **Ids scoped to this departure.** The day's document holds one of these
   // per boat, and a repeated `aria-labelledby` target would point every
-  // heading at the first boat's (`src/lib/element-id.ts`).
+  // heading at the first boat's (`src/lib/trips/element-id.ts`).
   const idPrefix = tripId;
   const now = nowDate();
   const [vessels, manifest, prep] = await Promise.all([

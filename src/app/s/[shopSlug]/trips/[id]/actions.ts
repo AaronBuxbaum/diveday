@@ -48,7 +48,7 @@ import { publicTripPath } from "@/lib/public-site/public-routes";
 import { partnerFromReferralCookie, REFERRAL_COOKIE } from "@/lib/public-site/referrals";
 import { unionRequirements } from "@/lib/requirement";
 import { nowDate } from "@/lib/time/clock";
-import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
+import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { ERROR_MESSAGE_KEYS, type ErrorCode } from "./_components/types";
 import { answerAlreadyHeld } from "./_lib/already-held";
 import {

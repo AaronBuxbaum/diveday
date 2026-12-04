@@ -10,7 +10,7 @@ import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { RETURNING_DIVER_MEMORY_MS, saveReturningDiver } from "@/lib/bookings/returning-diver";
 import { loadReturningDiver } from "@/lib/bookings/returning-diver.test-support";
 import { nowDate } from "@/lib/time/clock";
-import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
+import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { renderDiver } from "@/test/intl";
 import { BookingPartyFields } from "./BookingPartyFields";
 

@@ -36,7 +36,7 @@ import {
   perDiverBookingPriceCents,
   resolveCourseContentDepths,
 } from "@/lib/training/courses";
-import { acceptsNewDivers, capacityLabel, seatsOnSale } from "@/lib/trips";
+import { acceptsNewDivers, capacityLabel, seatsOnSale } from "@/lib/trips/trips";
 import { DepartureCard } from "./_components/DepartureCard";
 import { EmbedHeightReporter } from "./_components/EmbedHeightReporter";
 

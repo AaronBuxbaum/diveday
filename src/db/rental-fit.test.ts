@@ -1,8 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { rentalFitLine } from "@/lib/dive-prep";
 import { NOTHING_RENTED, RENTABLE_ITEMS, rentalFitCompleteness } from "@/lib/gear/rentals";
 import { nowDate } from "@/lib/time/clock";
+import { rentalFitLine } from "@/lib/trips/dive-prep";
 import { fileScopedShopContext } from "@/test/db";
 import { cancelBooking, createBooking } from "./bookings";
 import type { AppDb } from "./client";

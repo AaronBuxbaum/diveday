@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { HOUR_MS } from "@/lib/time/clock";
 import { formatWeekdayTime } from "@/lib/time/format";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import {
   DEFAULT_FLY_SAFE_HOURS,
   type FlySafeInput,

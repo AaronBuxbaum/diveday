@@ -16,7 +16,7 @@ import {
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { nowDate } from "@/lib/time/clock";
 import { shopMonthBounds } from "@/lib/time/zoned";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 import {
   type SafetyCrewMember,
   type SafetyMonth,

@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { weekdaySetFrom } from "@/lib/recurrence";
+import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
 import { upsertExecutedDive } from "./executed-dives";

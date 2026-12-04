@@ -32,10 +32,10 @@ import { hasArrived, type StandingArrival } from "@/lib/boarding/presence";
 import type { ReadinessResult } from "@/lib/boarding/readiness";
 import { runningLateShown } from "@/lib/boarding/running-late";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
-import { arrivalsWindow } from "@/lib/departure-clock";
 import { priorVisitStanding } from "@/lib/people/prior-visits";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
+import { arrivalsWindow } from "@/lib/trips/departure-clock";
 
 export type CheckInQueueRow = {
   bookingId: string;

@@ -1,14 +1,6 @@
 import { and, asc, count, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 import {
-  DEPARTURE_NOTES_PER_DEPARTURE,
-  type DepartureNoteBlock,
-  type DepartureNoteProblem,
-  departureNoteBlock,
-  departureNoteProblem,
-  foldDepartureNote,
-} from "@/lib/departure-notes";
-import {
   type CourtesyProvider,
   departureNoteText,
   type NotificationProvider,
@@ -21,6 +13,14 @@ import {
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
+import {
+  DEPARTURE_NOTES_PER_DEPARTURE,
+  type DepartureNoteBlock,
+  type DepartureNoteProblem,
+  departureNoteBlock,
+  departureNoteProblem,
+  foldDepartureNote,
+} from "@/lib/trips/departure-notes";
 import { bookingRecipient } from "./booking-address";
 import { type IssuedCapability, issueBookingCapabilities } from "./booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";

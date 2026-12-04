@@ -43,14 +43,14 @@ import {
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import { signTripAdmissionGate, tripGateBinding } from "@/lib/bookings/trip-admission-gate";
-import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
 import { trackEvent } from "@/lib/platform/analytics";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
-import { whoWantsInHref } from "@/lib/trip-clock";
+import { DIETARY_NOTE_MAX } from "@/lib/trips/lunch-aboard";
+import { whoWantsInHref } from "@/lib/trips/trip-clock";
 import { refundNotice } from "./refund-notice";
 import { removeSeat, requireRosterBooking, tripPath } from "./roster-booking";
 

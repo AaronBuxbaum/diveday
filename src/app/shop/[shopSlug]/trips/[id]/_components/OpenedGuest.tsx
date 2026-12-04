@@ -11,8 +11,8 @@ import { CERTIFICATION_LEVEL_KEYS, STAFF_DIVE_RECENCY_KEYS } from "@/i18n/readin
 import { rentalFitLineText } from "@/i18n/rental-labels";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { certificationRank } from "@/lib/certifications/certification-levels";
-import { rentalFitLine } from "@/lib/dive-prep";
 import { formatDateTimeTz } from "@/lib/time/format";
+import { rentalFitLine } from "@/lib/trips/dive-prep";
 import { GuestFact } from "./GuestFact";
 import { GuestRequirements } from "./GuestRequirements";
 import {

@@ -11,7 +11,7 @@ import { juniorRuleForAge } from "@/lib/certifications/junior-rule";
 import { JUNIOR_MINIMUM_AGE } from "@/lib/people/age";
 import { suggestEmailTypo } from "@/lib/people/email-typo";
 import type { DepthUnit } from "@/lib/sites/depth-units";
-import { initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
+import { initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { emptyMember, usePartyMembers } from "./use-party-members";
 
 // **One slot per bookable seat, derived rather than listed.** This was a

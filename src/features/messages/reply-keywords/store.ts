@@ -31,7 +31,7 @@ import {
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 
 import {
   CONFIRMATION_WINDOW_MS,

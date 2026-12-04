@@ -12,7 +12,7 @@ import {
   waiverTemplates,
 } from "@/db/schema/index";
 import { seatIsHeld } from "@/lib/boarding/no-show";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import { isCompletedWaiverCurrent } from "@/lib/waivers";
 
 /**

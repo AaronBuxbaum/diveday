@@ -38,8 +38,8 @@ import {
 } from "@/lib/boarding/roll-call-population";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { perDiverBookingPriceCents } from "@/lib/training/courses";
-import { meetingDayWindows, rollCallDayStarts } from "@/lib/trip-days";
-import { hasReturned } from "@/lib/trips";
+import { meetingDayWindows, rollCallDayStarts } from "@/lib/trips/trip-days";
+import { hasReturned } from "@/lib/trips/trips";
 
 /**
  * How long an unclosed head count is still *dock work* (DOM-H3). Two days: long

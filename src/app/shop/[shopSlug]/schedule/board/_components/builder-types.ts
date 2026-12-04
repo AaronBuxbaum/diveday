@@ -345,7 +345,7 @@ export type BuilderMoreOptions = {
    * where the negotiated locale lives.
    */
   weekdayNames: string[];
-  /** Meeting-day bounds for a multi-day departure (src/lib/trip-days.ts). */
+  /** Meeting-day bounds for a multi-day departure (src/lib/trips/trip-days.ts). */
   minDays: number;
   maxDays: number;
   /** The per-dive cards' own words, shared with the trip editor. */

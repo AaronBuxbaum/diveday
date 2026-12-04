@@ -33,7 +33,7 @@ import {
   calendarDateWeekday,
   calendarDaysBetween,
   shiftCalendarDate,
-} from "./time/calendar-date";
+} from "@/lib/time/calendar-date";
 
 /**
  * Still one frequency: a weekday set plus a week interval expresses daily,

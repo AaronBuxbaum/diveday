@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Certification } from "@/db/schema";
+import type { CertRequirementSource } from "@/lib/boarding/readiness";
+import type { TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
 import {
   BLOWOUT_MAX_OFFERS,
   BLOWOUT_OFFER_HORIZON_DAYS,
@@ -7,8 +9,6 @@ import {
   type BlowoutDiverContext,
   qualifyingAlternatives,
 } from "./blowout";
-import type { CertRequirementSource } from "./boarding/readiness";
-import type { TripAdmissionEvidence } from "./bookings/trip-admission";
 
 const NOW = new Date("2026-08-04T12:00:00.000Z");
 const CANCELLED_TRIP_ID = "00000000-0000-4000-8000-00000000dead";

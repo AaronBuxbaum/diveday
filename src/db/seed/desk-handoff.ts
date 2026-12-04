@@ -14,7 +14,7 @@ import {
 } from "@/db/schema";
 import { recordTripChangeEvent } from "@/db/trip-change-events";
 import { nowDate } from "@/lib/time/clock";
-import { tripArrivalSnapshot } from "@/lib/trip-change-events";
+import { tripArrivalSnapshot } from "@/lib/trips/trip-change-events";
 import { at } from "./clock";
 
 /**

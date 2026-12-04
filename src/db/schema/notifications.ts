@@ -81,7 +81,7 @@ export const notificationKind = pgEnum("notification_kind", [
   "trip_blowout",
   // "This one did not fill." Sent per booking when the minimum-head-count
   // sweep cancels a departure whose deadline passed while it was still short
-  // (src/lib/minimum-seats.ts). Tracked per booking like every other trip
+  // (src/lib/trips/minimum-seats.ts). Tracked per booking like every other trip
   // message, so a shop can see who was told.
   "trip_minimum_not_met",
   // One seat canceled, by the diver or the shop, with what happened to the

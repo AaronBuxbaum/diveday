@@ -14,7 +14,7 @@ the first Saturday's "back aboard" closed the second's count (#2557). It amends
 ## Decision
 
 - **A result belongs to the meeting day it was taken on**, by `occurred_at` (`rollCallDayOf`,
-  `src/lib/trip-days.ts`). Day two's boundary is halfway from day one's end to its start, never
+  `src/lib/trips/trip-days.ts`). Day two's boundary is halfway from day one's end to its start, never
   after that start. A one-day trip reads as before.
 - **Each begun day is its own head count** (`listRollCallGaps`), with its own diver, crew and dock
   rows, newest day first. A day has begun when its window opens, or when its boundary has passed

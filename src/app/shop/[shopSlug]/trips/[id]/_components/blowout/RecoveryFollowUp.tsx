@@ -5,9 +5,9 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 import type { BlowoutDiverState } from "@/db/blowouts";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { RECOVERY_OUTCOMES } from "@/lib/disruption-recovery";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz } from "@/lib/time/format";
+import { RECOVERY_OUTCOMES } from "@/lib/trips/disruption-recovery";
 import { recordRecoveryFollowUpAction } from "../../blowout-actions";
 
 export function RecoveryFollowUp({

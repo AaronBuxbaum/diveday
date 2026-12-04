@@ -16,7 +16,7 @@ import { rollCallCheckpoints } from "@/lib/boarding/manifests";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 import { withDemoCrewEvidence } from "./crew-evidence";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "./roll-call-evidence";
 

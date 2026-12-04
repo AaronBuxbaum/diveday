@@ -1,6 +1,6 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import { nowDate } from "@/lib/time/clock";
-import { finalHomeSaid, tripPhaseOf } from "@/lib/trip-phase";
+import { finalHomeSaid, tripPhaseOf } from "@/lib/trips/trip-phase";
 import type { DbExecutor } from "./client";
 import { shops, tripScheduleDays, tripStageEvents, trips } from "./schema";
 import { liveTrip } from "./trips-live";

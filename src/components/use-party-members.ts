@@ -9,7 +9,7 @@ import {
   snapshotReturningDiverClearGenerations,
   subscribeToReturningDiverClears,
 } from "@/lib/bookings/returning-diver";
-import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
+import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 
 export type PartyMember = { fullName: string; email: string };
 

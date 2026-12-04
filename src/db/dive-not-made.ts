@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { isStaff } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
-import { rollCallDayOf, rollCallDayStarts } from "@/lib/trip-days";
+import { rollCallDayOf, rollCallDayStarts } from "@/lib/trips/trip-days";
 import { boatHasLeft } from "./aboard-at-sea";
 import { loadActiveStaffRoles } from "./authz";
 import type { AppDb, DbExecutor } from "./client";

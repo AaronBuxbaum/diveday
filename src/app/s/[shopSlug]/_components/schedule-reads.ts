@@ -14,8 +14,8 @@ import { listShelfCourses } from "@/features/training/courses";
 import { listTripLenses } from "@/features/trips/trip-lenses";
 import { EMPTY_REVIEW_AGGREGATE } from "@/lib/after-the-dive/reviews";
 import { shopDayBounds } from "@/lib/time/zoned";
-import { resolveLens } from "@/lib/trip-lenses";
-import { seatsOnSale } from "@/lib/trips";
+import { resolveLens } from "@/lib/trips/trip-lenses";
+import { seatsOnSale } from "@/lib/trips/trips";
 
 /**
  * **Has this shop ever run a departure** — which is not what `hasUpcoming` asks.

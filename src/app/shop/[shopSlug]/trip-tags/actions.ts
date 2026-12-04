@@ -10,7 +10,7 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { createTripLens, deleteTripLens, renameTripLens } from "@/features/trips/trip-lenses";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
-import { LENS_NAME_MAX } from "@/lib/trip-lenses";
+import { LENS_NAME_MAX } from "@/lib/trips/trip-lenses";
 import { registerBlock } from "../register-block";
 
 /** A tag's name as typed, trimmed and cut to the longest a tag may be. */

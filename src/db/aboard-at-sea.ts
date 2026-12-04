@@ -1,7 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { departureUnderway } from "@/lib/day-blowout";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { departureUnderway } from "@/lib/trips/day-blowout";
+import { hasSailed } from "@/lib/trips/trips";
 import type { AppDb, DbExecutor } from "./client";
 import { onTheWaterByRollCall } from "./manifests";
 import { effectiveCausalRowsForDb } from "./roll-call-causal-store";

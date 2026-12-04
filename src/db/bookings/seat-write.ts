@@ -30,7 +30,7 @@ import {
 import { personNamesMatch } from "@/lib/people/person-name";
 import { partnerReferralSlug } from "@/lib/public-site/referrals";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import {
   type CourseSessionRead,
   courseSeatRefusal,

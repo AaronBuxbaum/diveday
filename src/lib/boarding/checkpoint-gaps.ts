@@ -187,7 +187,7 @@ export function plannedDivesWithout(gap: CheckpointGap): number {
   return rollCallCheckpointOrdinal(gap.checkpoint) - 1;
 }
 
-/** The stages that say the diving is over (`TRIP_STAGES`, src/lib/trip-stages.ts). */
+/** The stages that say the diving is over (`TRIP_STAGES`, src/lib/trips/trip-stages.ts). */
 const HOMEWARD_STAGES = ["heading_in", "home"] as const;
 
 export function isHomewardStage(stage: string): stage is (typeof HOMEWARD_STAGES)[number] {

@@ -4,7 +4,6 @@ import { withLocalizedTemplateCopy } from "@/features/training/course-template-l
 import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { courseDepthFormat, diveSiteDepthText } from "@/i18n/unit-labels";
-import type { MinimumSeatsState } from "@/lib/minimum-seats";
 import { toShopCurrency } from "@/lib/money/money";
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import {
@@ -14,6 +13,7 @@ import {
   formatTimeRangeTz,
 } from "@/lib/time/format";
 import { perDiverBookingPriceCents, resolveCourseContentDepths } from "@/lib/training/courses";
+import type { MinimumSeatsState } from "@/lib/trips/minimum-seats";
 import { PublicPaperSheet, PaperRule as Rule } from "../../../_components/PublicPaperSheet";
 import { CourseAdmission } from "../../../courses/[slug]/_components/CourseHero";
 import { CoursePlan, courseDayPlan, type DayProfileFacts, dayRhythmLine } from "./TripDayPlan";

@@ -66,12 +66,12 @@ describe("coverage-floors", () => {
       total: summaryEntry(1, 2),
       "/home/runner/work/diveday/diveday/src/lib/boarding/readiness.ts": summaryEntry(166, 171),
       "/Users/ci/actions-runner/_work/diveday/diveday/src/db/bookings.ts": summaryEntry(3, 4),
-      "src/lib/trips.ts": summaryEntry(0, 0),
+      "src/lib/trips/trips.ts": summaryEntry(0, 0),
     });
     expect(current).toEqual({
       "src/lib/boarding/readiness.ts": 97.07,
       "src/db/bookings.ts": 75,
-      "src/lib/trips.ts": 100,
+      "src/lib/trips/trips.ts": 100,
     });
   });
 

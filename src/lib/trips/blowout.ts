@@ -1,12 +1,12 @@
-import type { SiteCertRequirement } from "./boarding/readiness";
+import type { SiteCertRequirement } from "@/lib/boarding/readiness";
 import {
   offeredParticipantTypes,
   type ParticipantType,
   seatRefusal,
-} from "./bookings/participant-types";
-import { decideTripAdmission, type TripAdmissionEvidence } from "./bookings/trip-admission";
-import { type CourseSeatInTraining, inTrainingBefore } from "./training/in-training";
-import type { TripLevelRequirement } from "./training/training-mark";
+} from "@/lib/bookings/participant-types";
+import { decideTripAdmission, type TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
+import { type CourseSeatInTraining, inTrainingBefore } from "@/lib/training/in-training";
+import type { TripLevelRequirement } from "@/lib/training/training-mark";
 
 /**
  * **Which departures a blown-out diver should actually be offered.**

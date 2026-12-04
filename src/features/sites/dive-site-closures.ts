@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { diveSites } from "@/db/schema/index";
-import type { ServiceWindow } from "@/lib/service-window";
+import type { ServiceWindow } from "@/lib/trips/service-window";
 
 /**
  * **A site closed this month** (loop 5, row 5; glossary "Site closure"). One

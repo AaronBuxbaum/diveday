@@ -115,7 +115,7 @@ course with no photo (`src/components/CourseWavePlaceholder.tsx` — the SPEC na
 the reviews shelf and the archive's ledger rows (`src/components/ShopReviews.tsx` /
 `ShopReviews.test.tsx`), and the accent star fill (`src/components/StarRating.tsx` /
 `StarRating.test.tsx`, whose default keeps staff on amber). `pinnedNextDeparture` became
-`nextBookableDeparture` in `src/lib/trips.ts`: the pin used to stand down whenever the week's own
+`nextBookableDeparture` in `src/lib/trips/trips.ts`: the pin used to stand down whenever the week's own
 first row already had room, and decision 8 makes the next boat the page's subject instead — so the
 card always renders and the week keeps its row. Two deliberate departures from the SPEC, both
 argued in the pull request: the hero carries **no contact line** (the footer has carried phone,

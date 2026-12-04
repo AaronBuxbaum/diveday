@@ -95,7 +95,7 @@ export const lostItems = pgTable(
  * (`src/db/departure-notes.ts`). An Undo inside the hold writes nothing here.
  *
  * The body is the staffer's own words, checked before it is held
- * (`departureNoteProblem`, `src/lib/departure-notes.ts`): one line, short, and
+ * (`departureNoteProblem`, `src/lib/trips/departure-notes.ts`): one line, short, and
  * no link of their own.
  */
 export const departureNotes = pgTable(

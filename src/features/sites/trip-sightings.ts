@@ -19,7 +19,7 @@ import {
   sightingWindowStart,
 } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **The living reef** — what a crew saw, per departure and per site, and what a

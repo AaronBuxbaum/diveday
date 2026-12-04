@@ -5,9 +5,9 @@ import { reviewManifestChange } from "@/lib/boarding/manifest-change-review";
 import { blockCoversMeetings } from "@/lib/crew-and-boats/crew-requests";
 import { countInWaterCrew, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { shopDayOf } from "@/lib/day/shop-day";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { nowDate } from "@/lib/time/clock";
-import { hasReturned, hasSailed } from "@/lib/trips";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
+import { hasReturned, hasSailed } from "@/lib/trips/trips";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "./client";
 import { clearCrewAwayAcknowledgements } from "./crew-away-acknowledgements";
@@ -1022,7 +1022,7 @@ export type TripCrewOutcome = { ok: true } | { ok: false; refusal: TripCrewRefus
  * already on a boat stays where it is, on the manifest and in the crew ratio;
  * and every roll-call writer refuses someone removed, so crew still aboard
  * could not be counted back in. The diver record's Remove refuses while this
- * is above zero. "Home" is `hasReturned` (`src/lib/trips.ts`): the scheduled
+ * is above zero. "Home" is `hasReturned` (`src/lib/trips/trips.ts`): the scheduled
  * return plus the departure buffer.
  */
 export async function countCrewDeparturesNotHome(

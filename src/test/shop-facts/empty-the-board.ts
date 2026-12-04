@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { trips } from "@/db/schema/index";
 import { createTrip, liveTrip } from "@/db/trips";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import { FactRefused } from "./refusal";
 
 export const offSeasonArgs = z

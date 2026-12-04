@@ -1,6 +1,6 @@
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 import type { InWaterCrewRole } from "./crew-roles";
 
 /**

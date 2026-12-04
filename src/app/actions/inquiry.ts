@@ -17,7 +17,7 @@ import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-l
 import { clientIp } from "@/lib/platform/request-ip";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { COURSE_INQUIRY_EXPERIENCE, type InquiryFormState } from "@/lib/training/course-inquiry";
-import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
+import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 
 /** A `<input type="date">` value, refused unless it is a date that exists. */
 const calendarDate = z.string().refine(isValidCalendarDate);

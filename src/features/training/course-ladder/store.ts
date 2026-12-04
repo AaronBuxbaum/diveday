@@ -33,9 +33,9 @@ import {
   type CertificationLevel,
   certificationRank,
 } from "@/lib/certifications/certification-levels";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { sellableSeats } from "@/lib/safety/boat-safety";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { courseLadderSince, ladderExclusion, nextCourseFor } from "./rules";
 
 /** One person who finished a course here and has not booked its next step. */

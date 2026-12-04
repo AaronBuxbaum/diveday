@@ -44,7 +44,7 @@ import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { sellableSeats } from "@/lib/safety/boat-safety";
 import { nowDate } from "@/lib/time/clock";
 import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import { courseSeatRefusal, tripAdmissionFor } from "./course-seats";
 import { releasePackageCoverageForBooking, settlePackageCoverage } from "./packages";
 import { tripTakesSeatFrom } from "./seat-write";

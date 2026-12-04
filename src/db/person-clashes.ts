@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias, unionAll } from "drizzle-orm/pg-core";
 import { nowDate } from "@/lib/time/clock";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 import type { DbExecutor } from "./client";
 import { bookings, people, tripAssignments, tripScheduleDays, trips } from "./schema";
 import { legWindow, windowsOverlap } from "./trips-clashes";

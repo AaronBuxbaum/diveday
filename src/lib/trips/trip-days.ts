@@ -41,14 +41,18 @@
  * (`laterHours`), defaulting to day one's.
  */
 
-import { type CalendarDate, calendarDaysBetween, isValidCalendarDate } from "./time/calendar-date";
+import {
+  type CalendarDate,
+  calendarDaysBetween,
+  isValidCalendarDate,
+} from "@/lib/time/calendar-date";
 import {
   addCalendarDays,
   parseWallTime,
   toTimeInputValue,
   utcToWallTime,
   type WallTime,
-} from "./time/zoned";
+} from "@/lib/time/zoned";
 import { hasReturned } from "./trips";
 
 /** A departure meets on at least one day, by definition. */

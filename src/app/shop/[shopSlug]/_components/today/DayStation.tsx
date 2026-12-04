@@ -17,7 +17,7 @@ import { sayHelloSentences } from "@/i18n/welcome-cue-labels";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { formatMoneyScanned, formatTime } from "@/lib/time/format";
-import { STAGE_WORD_KEYS } from "@/lib/trip-stages";
+import { STAGE_WORD_KEYS } from "@/lib/trips/trip-stages";
 import { FormattedWords } from "./FormattedWords";
 
 /**

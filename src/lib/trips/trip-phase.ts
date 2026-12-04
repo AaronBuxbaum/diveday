@@ -1,6 +1,6 @@
+import { DAY_MS } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { DEPARTURE_BUFFER_MS } from "./departure-clock";
-import { DAY_MS } from "./time/clock";
-import { shopDayBounds } from "./time/zoned";
 import { meetingDayWindows, onTheWaterDay } from "./trip-days";
 import type { TripStage } from "./trip-stages";
 import { hasReturned, hasSailed } from "./trips";

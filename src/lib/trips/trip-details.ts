@@ -1,7 +1,7 @@
-import { paymentGateIsUnclearable } from "./boarding/readiness";
-import { majorToMinor, maxPriceMinor, toShopCurrency } from "./money/money";
-import { isValidCalendarDate } from "./time/calendar-date";
-import { parseWallTime, wallTimeToUtc } from "./time/zoned";
+import { paymentGateIsUnclearable } from "@/lib/boarding/readiness";
+import { majorToMinor, maxPriceMinor, toShopCurrency } from "@/lib/money/money";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { type MeetingDayHours, meetingDaysFor, wallWindowEnd } from "./trip-days";
 
 /**

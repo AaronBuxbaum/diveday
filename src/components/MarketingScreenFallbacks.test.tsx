@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { WalkTyped } from "@/components/WalkTyped";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { STAGE_WORD_KEYS } from "@/lib/trip-stages";
+import { STAGE_WORD_KEYS } from "@/lib/trips/trip-stages";
 import {
   CheckoutFallback,
   RegisterFallback,

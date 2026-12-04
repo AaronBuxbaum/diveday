@@ -13,7 +13,7 @@ import { tripPacketPath } from "@/lib/print-sheets";
 import { depthInUnit } from "@/lib/sites/depth-units";
 import { seenSiteFor } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import { readManifestView } from "../../manifest/_components/manifest-view";
 import { recordTripPrintPdfAction } from "../../print-actions";
 import { PrintTripBundleButton } from "../PrintTripBundleButton";

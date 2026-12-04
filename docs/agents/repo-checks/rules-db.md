@@ -25,7 +25,7 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
   prune, `src/app/api/cron/retention/` is the weekly surface. The `stripe_webhook_events` window is
   asserted against Stripe's retry horizon, not merely commented.
 - **Recurring trips**: materialization in `src/db/trips-series.ts`, cadence math in
-  `src/lib/recurrence.ts`. A run has **no limit** (`trip_series.ends_on` null keeps going into a
+  `src/lib/trips/recurrence.ts`. A run has **no limit** (`trip_series.ends_on` null keeps going into a
   rolling `SERIES_HORIZON_DAYS` window). Every instance is an ordinary independent `trips` row — a
   deleted one leaves a `trip_series_skips` row so the roll never puts it back, and a moved one keeps
   its `series_occurrence_date` so the roll never re-fills the slot it left. **Narrowing a cadence

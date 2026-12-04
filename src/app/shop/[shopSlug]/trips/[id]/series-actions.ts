@@ -18,14 +18,14 @@ import { checkbox, formValue, readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { log } from "@/lib/platform/log";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   isValidWeekdaySet,
   MAX_INTERVAL_WEEKS,
   MIN_INTERVAL_WEEKS,
   weekdaySetFrom,
-} from "@/lib/recurrence";
-import { isValidCalendarDate } from "@/lib/time/calendar-date";
-import { nowDate } from "@/lib/time/clock";
+} from "@/lib/trips/recurrence";
 import { requireTripConfig } from "./trip-config";
 
 // Series-wide operations. A series is materialized as independent trips

@@ -1,6 +1,6 @@
 import type { TripChangeEvent } from "@/db/trip-change-events";
 import { siteRunsLine } from "@/lib/sites/site-runs";
-import { tripSiteNames } from "@/lib/trip-change-events";
+import { tripSiteNames } from "@/lib/trips/trip-change-events";
 import { type DiverTranslator, diverTranslator } from "./messages";
 
 function valueText(value: unknown): string | null {

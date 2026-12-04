@@ -3,8 +3,8 @@ import { tapTargetLinkClass } from "@/components/ui/button";
 import { SectionCard, TONE_PANEL_CLASS } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { rentalItemLabel, statedSizesText } from "@/i18n/rental-labels";
-import { scopedId } from "@/lib/element-id";
 import { cachedListFormat } from "@/lib/time/intl-cache";
+import { scopedId } from "@/lib/trips/element-id";
 import type { PrepView } from "./prep-view";
 
 /** Who the list cannot pack for yet: sizes missing, seats held, fits only staff can do. */

@@ -1,4 +1,4 @@
-import { HOUR_MS } from "./time/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /**
  * **The departure's clock**: every window measured from when a departure is
@@ -50,7 +50,7 @@ import { HOUR_MS } from "./time/clock";
  * gone at `startsAt + 1h` exactly; two — the roster's "ahead" flag and the
  * diver record's — held it upcoming for that one millisecond longer. Nothing
  * depended on the difference, which is the point: it is the shape of a
- * decision nobody made. `hasSailed` (`src/lib/trips.ts`) settles it on the majority reading.
+ * decision nobody made. `hasSailed` (`src/lib/trips/trips.ts`) settles it on the majority reading.
  */
 export const DEPARTURE_BUFFER_MS = HOUR_MS;
 

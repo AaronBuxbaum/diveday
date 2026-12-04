@@ -29,7 +29,7 @@ export const departTripArgs = z
  * names, so a spec cannot quietly re-time somebody else's boat.
  *
  * `minutesAgo` is how long ago it left. Under 60 leaves it inside the standing
- * one-hour late-arrival buffer (`hasSailed`, src/lib/trips.ts), the
+ * one-hour late-arrival buffer (`hasSailed`, src/lib/trips/trips.ts), the
  * seat-still-sellable half of the door; past 60 it is gone. The whole trip
  * slides, `endsAt` keeping its duration, because a boat that left earlier gets
  * home earlier.

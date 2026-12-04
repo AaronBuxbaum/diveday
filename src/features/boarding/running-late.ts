@@ -5,7 +5,7 @@ import { recordDeskLine, recordDiverActivity } from "@/db/operations";
 import { bookings, people, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { canSayRunningLate, RUNNING_LATE_LEAD_MS } from "@/lib/boarding/running-late";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { pingCrewAboutDiver } from "./diver-pings";
 
 /**

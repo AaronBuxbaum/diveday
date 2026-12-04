@@ -26,15 +26,14 @@ import {
   rentsKind,
 } from "@/lib/bookings/participant-types";
 import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
-import { DAY_MS } from "@/lib/time/clock";
-import type { GearItemKind } from "./gear/gear";
+import type { GearItemKind } from "@/lib/gear/gear";
 import {
   rentalFitCompleteness,
   SIZED_RENTAL_KINDS,
   type SizedRentalKind,
   toRentableKinds,
-} from "./gear/rentals";
-import { nowDate } from "./time/clock";
+} from "@/lib/gear/rentals";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 
 export type RentalItemKind =
   | "bcd"

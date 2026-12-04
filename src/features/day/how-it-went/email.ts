@@ -4,7 +4,6 @@ import { sendNotification } from "@/db/notifications";
 import { ownerLogins } from "@/db/owner-logins";
 import { people, rollCallEvents, shops, trips, userAccounts } from "@/db/schema";
 import { liveTrip, notRehearsal } from "@/db/trips";
-import { rungOffsetMs } from "@/lib/departure-clock";
 import {
   type NotificationProvider,
   notificationTripTitle,
@@ -14,6 +13,7 @@ import {
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { rungOffsetMs } from "@/lib/trips/departure-clock";
 
 /**
  * **The owner's How it went email** (glossary, "How it went"): one email per

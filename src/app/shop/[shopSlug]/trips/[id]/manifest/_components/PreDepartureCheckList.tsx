@@ -6,7 +6,7 @@ import { cardSummaryClass, sectionCardClass } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { StatusMark } from "@/components/ui/StatusMark";
 import { useClearConfirmation } from "@/components/useClearConfirmation";
-import { scopedId } from "@/lib/element-id";
+import { scopedId } from "@/lib/trips/element-id";
 import type { PreDepartureCheckResult } from "../actions";
 import {
   type SnagAction,

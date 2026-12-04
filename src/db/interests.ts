@@ -19,7 +19,7 @@ import { nowDate } from "@/lib/time/clock";
 import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { courseRatioRefusal } from "@/lib/training/course-admission";
 import type { CourseInquiryExperience } from "@/lib/training/course-inquiry";
-import { hasSailed, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
+import { hasSailed, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { courseStudentSeatCap } from "./bookings";
 import { issueCapability, verifyCapability } from "./capabilities";
 import { specialtyCardSpecialty } from "./card-columns";

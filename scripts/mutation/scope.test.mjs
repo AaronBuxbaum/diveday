@@ -37,7 +37,7 @@ describe("classifyScope", () => {
     for (const file of [
       "src/lib/boarding/readiness.test.ts",
       "src/db/seed/payments.ts",
-      "src/lib/recurrence.ts",
+      "src/lib/trips/recurrence.ts",
       "src/features/crew-and-boats/calendar-sync/feed-store.ts",
       "src/app/shop/[shopSlug]/orders/[id]/refund-activity.ts",
       "src/test/shop-facts/seed-failed-refund.ts",

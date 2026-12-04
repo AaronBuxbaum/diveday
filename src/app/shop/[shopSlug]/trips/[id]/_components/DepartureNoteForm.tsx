@@ -7,7 +7,11 @@ import { SendHold, type SendHoldCopy } from "@/components/SendHold";
 import { buttonClass } from "@/components/ui/button";
 import { Field, FieldActions, FormStatus, textareaClassFor } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
-import { DEPARTURE_NOTE_MAX, departureNoteProblem, foldDepartureNote } from "@/lib/departure-notes";
+import {
+  DEPARTURE_NOTE_MAX,
+  departureNoteProblem,
+  foldDepartureNote,
+} from "@/lib/trips/departure-notes";
 import type { HoldDepartureNoteResult } from "../departure-note-actions";
 
 export type DepartureNoteRefusalCopy = {

@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { tripLenses, trips } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
-import { lensSlugFrom } from "@/lib/trip-lenses";
+import { lensSlugFrom } from "@/lib/trips/trip-lenses";
 
 /**
  * **The demo shop's trip tags** — ADR

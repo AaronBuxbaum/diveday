@@ -7,7 +7,7 @@ import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { isHomewardStage } from "@/lib/boarding/checkpoint-gaps";
-import type { TripStage } from "@/lib/trip-stages";
+import type { TripStage } from "@/lib/trips/trip-stages";
 import type { TripStageResult } from "../actions";
 
 /**

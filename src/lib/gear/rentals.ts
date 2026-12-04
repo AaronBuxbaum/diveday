@@ -3,7 +3,7 @@
  * staff), the shop settings catalog, and the persistence actions read this list
  * so the checkbox set, the stored columns, and the shop's offer never drift
  * apart. "boots" is deliberately absent: it is not selected on its own but rides
- * along with a wetsuit in the prep list (src/lib/dive-prep.ts).
+ * along with a wetsuit in the prep list (src/lib/trips/dive-prep.ts).
  *
  * Nitrox fills are a separate concept, kept out of this list: most shops don't
  * fill Nitrox at all, and unlike the items above a fill has no size or
@@ -522,7 +522,7 @@ export function nitroxCardWanted(
  * `regulator`, `dive_computer`, `gopro`, `torch` and `smb` are
  * deliberately absent: none has a `rental_fit_profiles` size column, so renting
  * one can never leave a fit half-filled. `boots` has no checkbox of its own — it rides
- * along with the wetsuit (`src/lib/dive-prep.ts`), so a suit with no shoe size
+ * along with the wetsuit (`src/lib/trips/dive-prep.ts`), so a suit with no shoe size
  * is as much of a loose end as a suit with no suit size. The `drysuit` is here
  * since issue 1414 and is the exception among the add-ons: it has a size column, on
  * its own scale, and the vulcanised boots most rental suits carry need no shoe
@@ -530,7 +530,7 @@ export function nitroxCardWanted(
  * here either — that size rides in the drysuit's own free text, the one size
  * field with no companion column or packing piece for what it implies, so the
  * only one whose free text is load-bearing beyond the size itself
- * (`src/lib/dive-prep.ts`; every size reaches the packing list verbatim).
+ * (`src/lib/trips/dive-prep.ts`; every size reaches the packing list verbatim).
  * The `hood` and `gloves` joined it with a free-text size each (H-20261007-hood-glove-sizes, issue
  * #1816): each by size and thickness ("M, 5 mm" for a hood, "L, 3 mm" for gloves).
  *
@@ -562,7 +562,7 @@ export type SizedRentalKind = (typeof SIZED_RENTAL_KINDS)[number];
  * staff fit editor is free text — a neoprene-sock fleet records "ML, rock boot
  * 9" in `drysuit_size`, the one size field with no companion column or packing
  * piece for what it implies, so the only one whose free text is load-bearing
- * beyond the size itself (`src/db/schema.ts`, read by `src/lib/dive-prep.ts`,
+ * beyond the size itself (`src/db/schema.ts`, read by `src/lib/trips/dive-prep.ts`,
  * which reaches the packing list verbatim like every other size). The
  * diver's own gear form then **re-submits whatever staff stored**, so a cap
  * tighter on the diver's side fails `safeParse` and redirects `?error=fit` on

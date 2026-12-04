@@ -19,7 +19,7 @@ import { normalizeEmailAddress } from "@/lib/messages/inbox";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import { releasePackageCoverageForBooking } from "./packages";
 
 /**

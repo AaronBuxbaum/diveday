@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { trips } from "@/db/schema/index";
 import { createTripSeries } from "@/db/trips-series";
-import { weekdaySetFrom } from "@/lib/recurrence";
+import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import { nextPublicTripInSeries, publicRunOf } from "./series-next";
 

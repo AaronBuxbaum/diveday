@@ -109,7 +109,9 @@ describe("classifyTestFile", () => {
   });
 
   it("puts src/lib in lib unless the file owns its module registry", () => {
-    expect(classifyTestFile("src/lib/trips.test.ts", `import { x } from "./trips";`)).toBe("lib");
+    expect(classifyTestFile("src/lib/trips/trips.test.ts", `import { x } from "./trips";`)).toBe(
+      "lib",
+    );
     expect(classifyTestFile("src/lib/money/payments/a.test.ts", `import { x } from "./a";`)).toBe(
       "lib",
     );

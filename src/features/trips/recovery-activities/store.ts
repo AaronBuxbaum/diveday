@@ -17,8 +17,8 @@ import {
 } from "@/db/schema";
 import { isStaff } from "@/lib/accounts/authz";
 import { isUuid } from "@/lib/platform/uuid";
-import { validRecoveryActivity } from "@/lib/recovery-activities";
 import { nowDate } from "@/lib/time/clock";
+import { validRecoveryActivity } from "@/lib/trips/recovery-activities";
 
 type Context = { shopId: string; tripId: string; actorPersonId: string; attemptId: string };
 type Refusal =

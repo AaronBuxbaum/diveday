@@ -27,12 +27,12 @@ import {
   tripArrivalSnapshot,
   tripChangeSnapshotsEqual,
   tripConditionsSnapshot,
-} from "@/lib/trip-change-events";
-import { meetingDayWindows, rollCallDayOf, rollCallDayStarts } from "@/lib/trip-days";
-import { remainingTripDefaults } from "@/lib/trip-defaults";
-import type { TripDiveMode } from "@/lib/trip-details";
-import { tripSiteList, tripSiteListChanged } from "@/lib/trip-revision";
-import { hasSailed } from "@/lib/trips";
+} from "@/lib/trips/trip-change-events";
+import { meetingDayWindows, rollCallDayOf, rollCallDayStarts } from "@/lib/trips/trip-days";
+import { remainingTripDefaults } from "@/lib/trips/trip-defaults";
+import type { TripDiveMode } from "@/lib/trips/trip-details";
+import { tripSiteList, tripSiteListChanged } from "@/lib/trips/trip-revision";
+import { hasSailed } from "@/lib/trips/trips";
 import {
   captureDepartureBoatSafety,
   departureBoatSafetySnapshot,
@@ -1060,7 +1060,7 @@ async function updateTripRecord(
     // subscribed client must re-alert on — the departure instant and the list
     // of sites the day visits — and for nothing else. A title, a price, a
     // capacity and a meeting-point note all leave it alone; the rule itself is
-    // `src/lib/trip-revision.ts`, with no database in it.
+    // `src/lib/trips/trip-revision.ts`, with no database in it.
     //
     // Read sequentially rather than fanned out: this is inside a transaction,
     // which is one checked-out client (`scripts/check-db-concurrency.mjs`).

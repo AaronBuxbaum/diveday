@@ -369,7 +369,7 @@ describe("theBoatIsHome", () => {
     expect(theBoatIsHome({ endsAt, now: new Date("2026-08-29T19:29:00Z") })).toBe(false);
     // The hour is *up* at 19:30 — `hasSailed`/`hasReturned` count the boundary
     // instant as past, which is the reading the other sites of this rule
-    // already took before they shared one function (`src/lib/trips.ts`).
+    // already took before they shared one function (`src/lib/trips/trips.ts`).
     expect(theBoatIsHome({ endsAt, now: new Date("2026-08-29T19:29:59.999Z") })).toBe(false);
     expect(theBoatIsHome({ endsAt, now: new Date("2026-08-29T19:30:00Z") })).toBe(true);
   });

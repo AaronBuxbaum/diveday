@@ -3,7 +3,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
-import { buildDivePrepChecklist } from "@/lib/dive-prep";
+import { buildDivePrepChecklist } from "@/lib/trips/dive-prep";
 import { PrepBody } from "./PrepBody";
 import {
   byText,

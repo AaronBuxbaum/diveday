@@ -38,20 +38,24 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { staffTideWindowText } from "@/i18n/tide-labels";
-import { MAX_DECISION_HOURS, MAX_MINIMUM_BOOKINGS, MIN_DECISION_HOURS } from "@/lib/minimum-seats";
 import { minorToMajor } from "@/lib/money/money";
 import { formatWallTime } from "@/lib/people/forgiving-fields";
 import { trackEvent } from "@/lib/platform/analytics";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
-import { isValidWeekdaySet, MAX_INTERVAL_WEEKS } from "@/lib/recurrence";
 import { parseDockDayRhythm } from "@/lib/sites/diver-planning";
 import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { formatTime } from "@/lib/time/format";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
-import { laterHoursFromForm, MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trip-days";
-import { tripDetailsPatch } from "@/lib/trip-details";
-import { MAX_COURSE_DIVES } from "@/lib/trip-dive-limits";
+import {
+  MAX_DECISION_HOURS,
+  MAX_MINIMUM_BOOKINGS,
+  MIN_DECISION_HOURS,
+} from "@/lib/trips/minimum-seats";
+import { isValidWeekdaySet, MAX_INTERVAL_WEEKS } from "@/lib/trips/recurrence";
+import { laterHoursFromForm, MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trips/trip-days";
+import { tripDetailsPatch } from "@/lib/trips/trip-details";
+import { MAX_COURSE_DIVES } from "@/lib/trips/trip-dive-limits";
 import { builderCourseOptions } from "./_components/builder-course-options";
 import type { BuilderPattern, BuilderTideWindowInput } from "./_components/ScheduleBuilder";
 import { addRefusalLanding, landAfterAdd } from "./add-landing";
@@ -314,7 +318,7 @@ const addSchema = z.object({
   endTime: z.string(),
   capacity: z.coerce.number().int().min(1).max(60),
   plannedDives: z.coerce.number().int().min(1).max(MAX_COURSE_DIVES),
-  // Consecutive days share one roster, set of waivers and crew (src/lib/trip-days.ts).
+  // Consecutive days share one roster, set of waivers and crew (src/lib/trips/trip-days.ts).
   dayCount: z.preprocess(
     (value) => (value === "" || value === undefined ? MIN_TRIP_DAYS : value),
     z.coerce.number().int().min(MIN_TRIP_DAYS).max(MAX_TRIP_DAYS),
@@ -337,7 +341,7 @@ const addSchema = z.object({
   ),
   // The head count this departure needs to run, and how long before it leaves
   // the shop makes that call. Blank is every trip that exists today — the boat
-  // goes with whoever booked (src/lib/minimum-seats.ts).
+  // goes with whoever booked (src/lib/trips/minimum-seats.ts).
   minimumBookings: z.preprocess(
     (value) => (value === "" ? undefined : value),
     z.coerce.number().int().min(1).max(MAX_MINIMUM_BOOKINGS).optional(),

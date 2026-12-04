@@ -5,7 +5,7 @@ import { bookings, trips } from "@/db/schema";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 import { listRollCallGaps } from "./roll-call-gaps";
 
 /**

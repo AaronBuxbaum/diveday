@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { GearItemKind } from "@/lib/gear/gear";
 import {
   buildDivePrepChecklist,
   buildHotelPickupList,
@@ -8,7 +9,6 @@ import {
   rentalFitLine,
   staffFitPieces,
 } from "./dive-prep";
-import type { GearItemKind } from "./gear/gear";
 
 const names = (line?: { divers: { fullName: string }[] }) => line?.divers.map((d) => d.fullName);
 

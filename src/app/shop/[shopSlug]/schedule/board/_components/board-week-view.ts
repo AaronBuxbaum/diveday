@@ -22,7 +22,6 @@ import {
   weekStartOf,
 } from "@/lib/crew-and-boats/week-board";
 import type { ShopCurrency } from "@/lib/money/money";
-import { type HullHeldSpan, type ServiceWindow, serviceWindowCovers } from "@/lib/service-window";
 import { calendarDateInTimezone, calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
 import {
   formatCalendarDateRange,
@@ -35,7 +34,12 @@ import {
 } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { toTimeInputValue, utcToWallTime } from "@/lib/time/zoned";
-import { weekSeatTally } from "@/lib/week-seats";
+import {
+  type HullHeldSpan,
+  type ServiceWindow,
+  serviceWindowCovers,
+} from "@/lib/trips/service-window";
+import { weekSeatTally } from "@/lib/trips/week-seats";
 import type { BuilderWeek, WeekEntry, WeekSpan } from "./WeekBoard";
 
 /**
@@ -302,7 +306,7 @@ export function boardWeekView({
         crewAway: crewAwayLine(crewByTrip.get(entry.tripId), st, locale),
         // The two numbers the bar is a picture of. Beside `meta` rather than
         // parsed back out of it: "10 of 12" is a sentence in two languages and
-        // `src/lib/week-seats.ts` must never have to read one.
+        // `src/lib/trips/week-seats.ts` must never have to read one.
         seats: { booked: entry.booked, capacity: entry.capacity },
         rollCallOpen: weekRollCalls.get(entry.tripId) ?? null,
         conflicts: weekConflicts.get(entry.tripId) ?? null,

@@ -20,7 +20,7 @@ import {
 } from "@/lib/safety/boat-safety";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import type { DbExecutor } from "./client";
 import { latestServiceClocks } from "./gear";
 import { latestPreDepartureChecksForTrip, listChecklistItemsAsOf } from "./pre-departure-check";

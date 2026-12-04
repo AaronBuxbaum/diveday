@@ -8,7 +8,6 @@ import { queuedFlySafeCorrectionState } from "@/db/fly-safe-correction";
 import { notificationSendQueue, shops, trips, waiverRecords } from "@/db/schema";
 import { notificationHeldBeforeSend } from "@/db/send-holds";
 import { liveTrip } from "@/db/trips-live";
-import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
 import {
   type Notification,
   type NotificationDelivery,
@@ -21,7 +20,8 @@ import { notificationTripTitle } from "@/lib/messages/notifications/kind-fields"
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { nextDailyTickAtOrAfter } from "@/lib/time/cron-schedule";
-import { hasSailed } from "@/lib/trips";
+import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
+import { hasSailed } from "@/lib/trips/trips";
 import {
   recordIndependentWaiverDelivery,
   recordNotificationDelivery,

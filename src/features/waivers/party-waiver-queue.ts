@@ -16,7 +16,7 @@ import {
 } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
 import { endOfLocalDay } from "@/lib/time/zoned";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 
 export type PartyWaiverState =
   | "needed"

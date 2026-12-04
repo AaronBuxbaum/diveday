@@ -4,8 +4,8 @@ import type {
   CloseoutPlanChange,
   OpenCount,
 } from "@/lib/day/closeout-kinds";
-import type { PlanChangeReason } from "@/lib/plan-change";
 import { cachedListFormat } from "@/lib/time/intl-cache";
+import type { PlanChangeReason } from "@/lib/trips/plan-change";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**

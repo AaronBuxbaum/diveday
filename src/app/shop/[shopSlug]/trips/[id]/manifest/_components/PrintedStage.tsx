@@ -1,5 +1,5 @@
 import { groupLabelClass } from "@/components/ui/group-label";
-import type { TripStage } from "@/lib/trip-stages";
+import type { TripStage } from "@/lib/trips/trip-stages";
 import type { StageStripCopy } from "./StageStrip";
 
 /**

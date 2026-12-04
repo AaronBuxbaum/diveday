@@ -12,7 +12,7 @@ import { toShopCurrency } from "@/lib/money/money";
 import { unionRequirements } from "@/lib/requirement";
 import { nowDate } from "@/lib/time/clock";
 import { formatMoneyCents, formatTime } from "@/lib/time/format";
-import { liveStageOf, STAGE_SENTENCE_KEYS } from "@/lib/trip-stages";
+import { liveStageOf, STAGE_SENTENCE_KEYS } from "@/lib/trips/trip-stages";
 
 /**
  * The boat's own line over the readiness thread, or null when no stage speaks.
@@ -27,7 +27,7 @@ export function boatStageLine(
     title: string;
     startsAt: Date;
     endsAt: Date | null;
-    meetingWindows?: readonly import("@/lib/trip-phase").MeetingWindow[];
+    meetingWindows?: readonly import("@/lib/trips/trip-phase").MeetingWindow[];
   },
   timeZone: string,
   locale: DiverLocale,

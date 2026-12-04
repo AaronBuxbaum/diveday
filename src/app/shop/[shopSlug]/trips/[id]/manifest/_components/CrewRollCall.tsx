@@ -18,9 +18,9 @@ import {
   rollCallLabel,
   type TripManifest,
 } from "@/lib/boarding/manifests";
-import { crewRowId, scopedId } from "@/lib/element-id";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
+import { crewRowId, scopedId } from "@/lib/trips/element-id";
 import { EmergencyTextLink } from "./EmergencyTextLink";
 import type { EmergencyTextFacts } from "./emergency-text";
 import { MissingDiverControls, type MissingDiverRowActions } from "./missing-diver-controls";

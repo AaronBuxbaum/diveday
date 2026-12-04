@@ -23,7 +23,7 @@ provenance only) plus one ordinary, fully-formed `trips` row per occurrence, eac
 `insertTripInstance` with the one-off `createTrip` so dive rows and the readiness-requirement row are
 wired identically for every instance.
 
-Occurrence dates are computed by the framework-free `src/lib/recurrence.ts` in the shop's wall-clock
+Occurrence dates are computed by the framework-free `src/lib/trips/recurrence.ts` in the shop's wall-clock
 time, then converted to UTC per instance via `src/lib/time/zoned.ts`. Shifting whole days at the
 wall-clock level holds the local departure time constant across a daylight-saving change. The horizon
 is bounded (2–26 instances, weekly with a configurable week interval): a series is a season of

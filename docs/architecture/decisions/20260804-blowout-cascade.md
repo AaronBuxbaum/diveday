@@ -35,7 +35,7 @@ past the stated deadline, which is exactly when a weather call happens.
   settles as `failed`, which the cascade surface's "Retry unsent messages" control flips back to
   pending. A diver with no email lands `no_email` with their phone surfaced — the honest phone-list
   fallback, never a silent skip.
-- **Offers come from the real admission gate.** `qualifyingAlternatives` (`src/lib/blowout.ts`,
+- **Offers come from the real admission gate.** `qualifyingAlternatives` (`src/lib/trips/blowout.ts`,
   pure, test-first) filters near-future scheduled departures through the *same* `decideTripAdmission`
   every booking runs ([20260803-trip-admission-at-booking]) — plus seats-available, a 30-day
   horizon, never the cancelled trip, never a course session, never a boat the diver already holds a

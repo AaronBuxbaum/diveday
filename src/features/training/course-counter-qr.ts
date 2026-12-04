@@ -5,7 +5,7 @@ import { getCourseFormsForBooking, lockCourseFormSeatRows } from "@/db/course-fo
 import { bookings, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { nowDate } from "@/lib/time/clock";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 
 /** Issue only the selected live seat's forms capability; callers authenticate staff. */
 export async function issueCounterCourseForms(

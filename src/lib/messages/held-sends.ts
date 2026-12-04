@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { DEPARTURE_NOTE_MAX, departureNoteProblem, foldDepartureNote } from "@/lib/departure-notes";
+import {
+  DEPARTURE_NOTE_MAX,
+  departureNoteProblem,
+  foldDepartureNote,
+} from "@/lib/trips/departure-notes";
 
 /**
  * A send you can take back (ADR 20260906-before-you-ask, decision 2).

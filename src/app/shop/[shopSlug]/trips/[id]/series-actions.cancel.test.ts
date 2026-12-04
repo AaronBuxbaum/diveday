@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTripSeries, getTripSeriesById } from "@/db/trips";
-import { EVERY_WEEKDAY } from "@/lib/recurrence";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";
+import { EVERY_WEEKDAY } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

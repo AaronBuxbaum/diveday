@@ -933,7 +933,7 @@ export async function setShopProfile(
 export async function setShopTripDefaults(
   db: AppDb,
   shopId: string,
-  defaults: import("@/lib/trip-defaults").TripDefaults,
+  defaults: import("@/lib/trips/trip-defaults").TripDefaults,
 ) {
   await db.update(shops).set({ tripDefaults: defaults }).where(eq(shops.id, shopId));
 }

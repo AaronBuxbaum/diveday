@@ -26,7 +26,7 @@ import { deskTimeValue } from "@/lib/messages/desk-hours";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { formatMoneyCents, formatShortDate, formatTime } from "@/lib/time/format";
-import { seatsOnSale, spotsRemaining } from "@/lib/trips";
+import { seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
 
 /**
  * **The inbox assists, run against the database** (ADR 20261018-claude-assists).

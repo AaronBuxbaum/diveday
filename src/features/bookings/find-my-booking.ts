@@ -12,11 +12,11 @@ import {
   sendYourDayLink,
 } from "@/features/bookings/your-days";
 import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { notificationProviderSignal, recipientLocale } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { nowDate } from "@/lib/time/clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 
 /**
  * The "Can't find your link?" rescue (issue #723) — the same shape as

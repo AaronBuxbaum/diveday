@@ -22,7 +22,7 @@ import type { BookableDiver } from "@/lib/people/diver-choice-types";
 import { type FormNotice, noticeForForm, shopPath } from "@/lib/platform/staff-notices";
 import { formatShortDate } from "@/lib/time/format";
 import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
-import { isFull, seatsOnSale, spotsRemaining } from "@/lib/trips";
+import { isFull, seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
 import { recordPaperCourseFormAction } from "../course-actions";
 import type { PasteListState } from "../paste-list-actions";
 import { AddDiverSection, type SeatRequestContext } from "./AddDiverSection";

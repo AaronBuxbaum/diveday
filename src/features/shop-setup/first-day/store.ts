@@ -1,8 +1,8 @@
 import type { AppDb } from "@/db/client";
 import { createTrip } from "@/db/trips";
 import { createBoat } from "@/features/crew-and-boats/boats";
-import { MIN_TRIP_DAYS } from "@/lib/trip-days";
-import { type TripDetailsShop, tripDetailsPatch } from "@/lib/trip-details";
+import { MIN_TRIP_DAYS } from "@/lib/trips/trip-days";
+import { type TripDetailsShop, tripDetailsPatch } from "@/lib/trips/trip-details";
 import { FIRST_BOAT_CAPACITY, firstDepartureDay, firstDepartureEndTime } from "./rules";
 
 /**

@@ -12,7 +12,7 @@ import { minorToMajor, type ShopCurrency } from "@/lib/money/money";
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { resolveImageAlt } from "@/lib/training/courses";
-import { isFull } from "@/lib/trips";
+import { isFull } from "@/lib/trips/trips";
 import { type CourseSession, firstBookableCourseSession, sessionFacts } from "./CourseSessions";
 
 /**

@@ -140,7 +140,7 @@
   note names the day still to come rather than day one (H-20261025-departure-note-limits, #2393). Sent as a
   **held send** with the same eight-second Undo every held send has; the checks run at the hold
   and again when it drains. Recorded in `departure_notes` and on the activity trail
-  (`src/lib/departure-notes.ts`, `src/db/departure-notes.ts`).
+  (`src/lib/trips/departure-notes.ts`, `src/db/departure-notes.ts`).
 - **Lost item** — something the crew found aboard after a departure, written down under Wrapped
   up's More ("Blue mask, seat 4"), optionally tied to the seat it was found at, and so to that
   diver. One tap tells the diver by their usual channel, once. It is **open** until it goes home

@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { CalendarDate } from "@/lib/time/calendar-date";
-import type { TripDefaultField } from "@/lib/trip-defaults";
-import { maxPlannedDives } from "@/lib/trip-dive-limits";
+import type { TripDefaultField } from "@/lib/trips/trip-defaults";
+import { maxPlannedDives } from "@/lib/trips/trip-dive-limits";
 import type { AppTransaction, DbExecutor } from "./client";
 import type { Course, Trip, TripRequirement } from "./schema";
 import {

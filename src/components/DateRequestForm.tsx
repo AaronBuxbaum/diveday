@@ -23,7 +23,7 @@ import {
   type DateRequestCopy,
   type InquiryFormState,
 } from "@/lib/training/course-inquiry";
-import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
+import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 
 /**
  * "Get in touch and we will set one" used to be the end of the road: a diver

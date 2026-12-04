@@ -1,7 +1,7 @@
 import type { SimilarDeparture } from "@/lib/bookings/similar-departures";
-import { hasCrossed } from "@/lib/departure-clock";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasCrossed } from "@/lib/trips/departure-clock";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **Whether a staffer may record that this diver never turned up, and what the

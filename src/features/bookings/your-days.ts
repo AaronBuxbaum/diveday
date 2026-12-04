@@ -12,7 +12,6 @@ import { liveTrip, seatNotCancelled } from "@/db/trips";
 import type { DiverLocale } from "@/i18n/settings";
 import { RECAP_TOKEN_MAX_AGE_MS } from "@/lib/after-the-dive/recap-links";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import {
   notificationProviderSignal,
   publicAppUrl,
@@ -21,6 +20,7 @@ import {
 import { diveDayOrdinal } from "@/lib/people/prior-visits";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 
 /**
  * **A regular's other days with the shop, from one booking's page** (fifth-loop

@@ -1,5 +1,5 @@
 import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **Why a boarding observation cannot take its seat back yet** (issue #4474).

@@ -1,4 +1,3 @@
-import type { RentalItemKind } from "@/lib/dive-prep";
 import { TANK_FILL_O2_PERCENT } from "@/lib/gear/counter-rentals";
 import {
   GEAR_ITEM_STATUSES,
@@ -9,6 +8,7 @@ import {
   type GearServiceKind,
   type GearServiceState,
 } from "@/lib/gear/gear";
+import type { RentalItemKind } from "@/lib/trips/dive-prep";
 import { rentalItemLabel } from "./rental-labels";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 

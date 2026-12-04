@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { DIVER_LOCALES, type DiverLocale, isDiverLocale, toDiverLocale } from "@/i18n/settings";
-import { MEETING_POINT_LIMITS } from "@/lib/meeting-point";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
 import { DIVER_EMAIL_MAX } from "@/lib/people/person-fields";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
@@ -9,6 +8,7 @@ import {
   LEARNING_MATERIAL_LIMITS,
   MAX_LEARNING_MATERIALS,
 } from "@/lib/training/courses";
+import { MEETING_POINT_LIMITS } from "@/lib/trips/meeting-point";
 
 // 320, matching `DIVER_EMAIL_MAX` and therefore every diver-facing form: 64
 // local + @ + 255 domain, the RFC 5321 practical limit. The old 200 was an

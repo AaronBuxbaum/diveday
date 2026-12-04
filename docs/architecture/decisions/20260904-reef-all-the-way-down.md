@@ -103,7 +103,7 @@ appears on the home, the board and the storefront; never on the manifest.
 
 One question these surfaces raise is not about the budget at all — *whose words* the storefront's
 lens rail is in — and the code that renders it already cites this decision
-([`src/lib/trip-lenses.ts`](../../../src/lib/trip-lenses.ts) and the storefront both name decision
+([`src/lib/trips/trip-lenses.ts`](../../../src/lib/trips/trip-lenses.ts) and the storefront both name decision
 2), so the answer is recorded here rather than in a decision of its own. **The lens is the shop's
 own word (issue #1392, answered by the owner 2026-09-10).** A lens is prose a shop writes into
 `trip_lenses` and hangs on a departure with `trips.lens_id`; it is not a DiveDay vocabulary a shop
@@ -149,7 +149,7 @@ the backlog re-triages after the first pilot boat day stands; this is what that 
   sites, in `moveTrip`, `editTrip`, `applyDetailsToFutureSeries` and the demo refresh, and for
   nothing else — a conditions note and a status flip leave it where it is. Both calendar surfaces
   read it as `SEQUENCE`, through `src/features/trips/trip-calendar.ts`; the rule itself is
-  `src/lib/trip-revision.ts`.
+  `src/lib/trips/trip-revision.ts`.
 - **Two phrases that print to a diver.** "Dive day № 3" on the postcard's face (today's
   `visitMilestone` sentence, moved and shortened), and the crew's five stage words as the storefront
   and the thread show them: *Boarding · Out on ⟨site⟩ · On the surface · Heading in · Home*. Both

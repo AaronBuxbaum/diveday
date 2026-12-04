@@ -13,7 +13,7 @@ import { sellableSeats } from "@/lib/safety/boat-safety";
 import { isoDate, type MonthRef } from "@/lib/time/calendar";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { shopMonthBounds } from "@/lib/time/zoned";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 
 /**
  * **The schedule's month**: every live, scheduled departure leaving in the shop's month, on the

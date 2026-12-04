@@ -8,8 +8,8 @@ import { cronRoute } from "@/features/platform/cron-route";
 import { sentry } from "@/features/platform/sentry-server";
 import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
-import { SERIES_HORIZON_DAYS } from "@/lib/recurrence";
 import { nowDate } from "@/lib/time/clock";
+import { SERIES_HORIZON_DAYS } from "@/lib/trips/recurrence";
 
 /**
  * A pass is one bounded transaction per still-running series, and each writes

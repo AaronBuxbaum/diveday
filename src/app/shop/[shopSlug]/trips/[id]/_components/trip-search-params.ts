@@ -22,7 +22,7 @@ export type TripPageSearchParams = {
   confirmPhone?: string;
   /** `edit` opens Edit trip; anything else is a phase. */
   view?: string;
-  /** The phase on screen (`src/lib/trip-clock.ts`); the current one when absent. */
+  /** The phase on screen (`src/lib/trips/trip-clock.ts`); the current one when absent. */
   phase?: string;
   /** A booking id: the page is that booking's paper pass, to print and hand over. */
   pass?: string;

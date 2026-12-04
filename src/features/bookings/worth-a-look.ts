@@ -3,7 +3,7 @@ import { requirementWithin } from "@/lib/requirement";
 import type { DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **The right departure, not just the next open seat** (ADR

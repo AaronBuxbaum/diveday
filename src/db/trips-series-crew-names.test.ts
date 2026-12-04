@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { EVERY_WEEKDAY } from "@/lib/recurrence";
+import { EVERY_WEEKDAY } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import {
   createTripSeries,

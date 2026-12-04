@@ -6,7 +6,7 @@ import {
   shiftCalendarDate,
 } from "@/lib/time/calendar-date";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 import { credentialIssuedBy, lastDayOfDeparture, RUNG_EVIDENCE_KINDS } from "./crew-roles";
 
 /**

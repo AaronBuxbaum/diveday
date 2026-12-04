@@ -22,7 +22,7 @@ import { DEFAULT_SHOP_RENTAL_ITEMS, type RentalPricing } from "@/lib/gear/rental
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
 import type { SpokenLanguageTag } from "@/lib/people/spoken-languages";
 import type { EmergencyReference } from "@/lib/safety/emergency-reference";
-import type { TripDefaults } from "@/lib/trip-defaults";
+import type { TripDefaults } from "@/lib/trips/trip-defaults";
 import { appNowTimestamp } from "./columns";
 
 /**

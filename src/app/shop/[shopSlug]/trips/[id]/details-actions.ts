@@ -34,18 +34,26 @@ import { checkbox, formValue, readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { getTripLens } from "@/features/trips/trip-lenses";
 import { parseWetsuitThicknessMm } from "@/lib/gear/gear";
-import { meetingPointMoved, meetingPointOfRows } from "@/lib/meeting-point";
-import { MAX_DECISION_HOURS, MAX_MINIMUM_BOOKINGS, MIN_DECISION_HOURS } from "@/lib/minimum-seats";
 import { minorToMajor } from "@/lib/money/money";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { deleteStoredImage, storeArrivalImage } from "@/lib/platform/storage";
 import { nowDate } from "@/lib/time/clock";
 import { toDateInputValue, toTimeInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { perDiverBookingPriceCents } from "@/lib/training/courses";
-import { laterHoursFromForm, MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trip-days";
-import { firstOfferedDiveMode, shopOffersDiveMode, tripDetailsPatch } from "@/lib/trip-details";
-import { MAX_COURSE_DIVES } from "@/lib/trip-dive-limits";
-import { tripDiveDraftsFromForm } from "@/lib/trip-dives";
+import { meetingPointMoved, meetingPointOfRows } from "@/lib/trips/meeting-point";
+import {
+  MAX_DECISION_HOURS,
+  MAX_MINIMUM_BOOKINGS,
+  MIN_DECISION_HOURS,
+} from "@/lib/trips/minimum-seats";
+import { laterHoursFromForm, MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trips/trip-days";
+import {
+  firstOfferedDiveMode,
+  shopOffersDiveMode,
+  tripDetailsPatch,
+} from "@/lib/trips/trip-details";
+import { MAX_COURSE_DIVES } from "@/lib/trips/trip-dive-limits";
+import { tripDiveDraftsFromForm } from "@/lib/trips/trip-dives";
 import {
   DEPARTURE_SECTION_FIELDS,
   type DepartureDetailsSection,
@@ -110,7 +118,7 @@ const detailsSchema = z.object({
     .max(2)
     .refine((value) => value === "" || parseWetsuitThicknessMm(value) !== null)
     .optional(),
-  // How many consecutive days this departure meets on (src/lib/trip-days.ts).
+  // How many consecutive days this departure meets on (src/lib/trips/trip-days.ts).
   // Absent from an older cached form is one day, the shape every trip had
   // before multi-day existed.
   dayCount: z.preprocess(
@@ -131,7 +139,7 @@ const detailsSchema = z.object({
   ),
   // The head count this departure needs to run, and when the call is made.
   // Blank clears the policy, which is also how staff take a swept departure
-  // off the sweep's list by hand (src/lib/minimum-seats.ts).
+  // off the sweep's list by hand (src/lib/trips/minimum-seats.ts).
   minimumBookings: z.preprocess(
     (value) => (value === "" ? undefined : value),
     z.coerce.number().int().min(1).max(MAX_MINIMUM_BOOKINGS).optional(),
@@ -373,7 +381,7 @@ async function saveDepartureDetails(
   // payment toggle, so the stored row is the only place to learn it — the same
   // reason the hull above is read rather than trusted from the submit.
   const gate = await getTripRequirements(dbi, s.user.shopId, tripId);
-  // One pipeline, shared with the board's add panel (`src/lib/trip-details.ts`).
+  // One pipeline, shared with the board's add panel (`src/lib/trips/trip-details.ts`).
   // Editing a departure now applies the same rules creating one does — an
   // impossible calendar day is refused, and a free-cancellation window with no
   // minimum beside it is not stored as a policy. Both were the board's rules

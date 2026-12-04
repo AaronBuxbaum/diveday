@@ -233,7 +233,7 @@
   "src/lib/signatures.ts": 100,
   "src/lib/bookings/trip-admission-gate.ts": 95.65,
   "src/lib/bookings/trip-admission.ts": 100,
-  "src/lib/trips.ts": 100,
+  "src/lib/trips/trips.ts": 100,
   "src/lib/waiver-integrity.ts": 100,
   "src/lib/waiver-questions.ts": 90.41,
   "src/lib/waivers.ts": 96.4,

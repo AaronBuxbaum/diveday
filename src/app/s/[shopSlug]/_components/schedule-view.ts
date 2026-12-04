@@ -11,7 +11,7 @@ import { addMonths, type MonthRef, monthKey } from "@/lib/time/calendar";
 import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { formatRelativeDay, formatShortDate } from "@/lib/time/format";
 import { toDateInputValue, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
-import { capacityLabel, nextBookableDeparture, schedulePartySize } from "@/lib/trips";
+import { capacityLabel, nextBookableDeparture, schedulePartySize } from "@/lib/trips/trips";
 import { currentWeekWindow, type MonthWindow, weekStartsOnFor } from "./month-grid";
 import { offSeasonLine } from "./OffSeasonPanel";
 

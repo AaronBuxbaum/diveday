@@ -6,7 +6,6 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { getPassBooking } from "@/features/boarding/print-pass";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { meetingPointOfRows } from "@/lib/meeting-point";
 import { publicAppUrl, recipientLocale } from "@/lib/messages/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
 import {
@@ -19,6 +18,7 @@ import {
 import { packsLogbook } from "@/lib/sites/diver-planning";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateWithYear, formatTime } from "@/lib/time/format";
+import { meetingPointOfRows } from "@/lib/trips/meeting-point";
 import { SheetCode } from "../../../print/_components/SheetCode";
 import { SheetDocument } from "../../../print/_components/SheetDocument";
 import { sheetAttribution } from "../../../print/_components/ShopSheet";

@@ -6,7 +6,7 @@ import { majorToMinor, maxPriceMinor } from "@/lib/money/money";
  * optional limit on how many of the seats may dive.
  *
  * Its own small form on the trip's details, rather than three more fields in
- * the shared details patch (`src/lib/trip-details.ts`), so a shop that never
+ * the shared details patch (`src/lib/trips/trip-details.ts`), so a shop that never
  * carries a snorkeler never meets them, and the patch every schedule edit
  * travels through does not grow three fields it has to carry.
  */

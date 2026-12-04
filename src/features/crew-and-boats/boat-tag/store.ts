@@ -9,7 +9,7 @@ import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
 import { isStaff } from "@/lib/accounts/authz";
 import { shopDayBounds } from "@/lib/time/zoned";
-import { AT_SEA_STAGES, boatStageOf } from "@/lib/trip-phase";
+import { AT_SEA_STAGES, boatStageOf } from "@/lib/trips/trip-phase";
 import { pickBoatDeparture } from "./rules";
 
 /** What a tapped tag leads to, for one signed-in person. */

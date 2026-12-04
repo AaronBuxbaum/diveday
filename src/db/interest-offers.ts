@@ -32,7 +32,7 @@ import { publicTripPath } from "@/lib/public-site/public-routes";
 import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-setup/shop-features";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { courseSeatCapacity, courseSession } from "@/lib/training/course-ratios";
-import { hasSailed, spotsRemaining } from "@/lib/trips";
+import { hasSailed, spotsRemaining } from "@/lib/trips/trips";
 import { courseStudentSeatCap, tripAdmissionFor, tripCourseCrewCounts } from "./bookings";
 import type { AppDb, DbExecutor } from "./client";
 import { issuePersonCourtesyEmailUnsubscribeToken } from "./courtesy-email";

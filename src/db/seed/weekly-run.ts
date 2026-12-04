@@ -4,7 +4,6 @@ import { crewWithScheduledShifts } from "@/db/crew-shift-scheduling";
 import { boats, diveSites, shops, tripAssignments, tripSeriesCrew, trips } from "@/db/schema";
 import { createTripSeries, deleteTrip } from "@/db/trips";
 import { crewBusyElsewhere } from "@/db/trips-crew";
-import { SERIES_HORIZON_DAYS, weekdaySetFrom } from "@/lib/recurrence";
 import {
   type CalendarDate,
   calendarDateInTimezone,
@@ -13,6 +12,7 @@ import {
   shiftCalendarDate,
 } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { SERIES_HORIZON_DAYS, weekdaySetFrom } from "@/lib/trips/recurrence";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
 
 /**

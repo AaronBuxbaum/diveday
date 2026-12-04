@@ -10,7 +10,6 @@ import type { CounterRentalTicket } from "@/features/gear/gear-counter-rentals";
 import { rentableItemLabel, rentalFitLineText, rentalItemLabel } from "@/i18n/rental-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { suitChoiceLabel } from "@/i18n/suit-choice-labels";
-import { rentalFitLine } from "@/lib/dive-prep";
 import {
   defaultSuitChoice,
   offeredRentableItems,
@@ -20,6 +19,7 @@ import {
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { cachedListFormat } from "@/lib/time/intl-cache";
+import { rentalFitLine } from "@/lib/trips/dive-prep";
 import { readGearNoteAction } from "../card-assist-actions";
 import { saveProfileAction, setNeedsStaffFitAction } from "../fit-actions";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
@@ -144,7 +144,7 @@ export function GearAndSizes({
     // the proposed drysuit grid gets recorded (issue 1414). The hint is the
     // other half of that freedom. A drysuit renter gets no boots line at all,
     // because a rental drysuit usually has its boots vulcanised on
-    // (`src/lib/dive-prep.ts`); a fleet whose suits take separate rock boots
+    // (`src/lib/trips/dive-prep.ts`); a fleet whose suits take separate rock boots
     // has no column, no tick and no piece to say so with, and a missing line
     // on a packing list is invisible until the dock. This box is the one field
     // that reaches the line verbatim, so it is where the rock-boot size goes,

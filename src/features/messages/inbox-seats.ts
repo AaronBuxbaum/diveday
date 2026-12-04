@@ -5,7 +5,7 @@ import { bookings, buddyTeamMembers, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { type MessageSeat, messageSeats } from "@/features/boarding/running-late";
 
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 
 /** A seat an Inbox row names, and whether the late mark may be offered on it. */
 export type InboxSeat = MessageSeat & {

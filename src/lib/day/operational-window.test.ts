@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivalsWindow } from "@/lib/departure-clock";
+import { arrivalsWindow } from "@/lib/trips/departure-clock";
 import {
   arrivalsWindowIsInsideHorizon,
   OPERATIONAL_HORIZON_DAYS,

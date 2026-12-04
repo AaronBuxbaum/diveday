@@ -2,8 +2,8 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { DAY_MS } from "@/lib/time/clock";
 import { formatShortDate, formatTime } from "@/lib/time/format";
 import { shopDayBounds } from "@/lib/time/zoned";
-import type { ClockPhase } from "@/lib/trip-clock";
-import { STAGE_WORD_KEYS, type TripStage } from "@/lib/trip-stages";
+import type { ClockPhase } from "@/lib/trips/trip-clock";
+import { STAGE_WORD_KEYS, type TripStage } from "@/lib/trips/trip-stages";
 
 /**
  * **The one sentence under the phase strip** (ADR 20261117-trip-page-clock):

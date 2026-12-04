@@ -5,10 +5,10 @@ import { bookings, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
 import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
-import type { DiveIntent } from "@/lib/dive-intent";
-import { cleanDietaryNote } from "@/lib/lunch-aboard";
 import { nowDate } from "@/lib/time/clock";
 import type { ReEntryAsk } from "@/lib/training/re-entry";
+import type { DiveIntent } from "@/lib/trips/dive-intent";
+import { cleanDietaryNote } from "@/lib/trips/lunch-aboard";
 
 /**
  * **What this dive is for, changed from the diver's own `/ready` page** (ADR

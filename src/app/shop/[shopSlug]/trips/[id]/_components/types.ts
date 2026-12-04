@@ -7,7 +7,7 @@ import type {
 } from "@/db/readiness";
 import type { getTripRoster, getTripWithBooked, listStaff, listTripDives } from "@/db/trips";
 import type { listTripWaiverStatuses } from "@/db/waivers";
-import type { RentalFit } from "@/lib/dive-prep";
+import type { RentalFit } from "@/lib/trips/dive-prep";
 
 export type Trip = NonNullable<Awaited<ReturnType<typeof getTripWithBooked>>>;
 export type RosterEntry = Awaited<ReturnType<typeof getTripRoster>>[number];

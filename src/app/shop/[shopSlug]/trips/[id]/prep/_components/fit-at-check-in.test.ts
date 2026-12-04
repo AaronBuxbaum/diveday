@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PrepLine } from "@/lib/dive-prep";
+import type { PrepLine } from "@/lib/trips/dive-prep";
 import { foldFitAtCheckIn } from "./fit-at-check-in";
 
 /** A seat per name; a name given twice is two seats, so namesakes stay apart. */

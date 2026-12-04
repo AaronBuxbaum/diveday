@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import { tripLenses, trips } from "@/db/schema/index";
 import { tripHasStandingSailedRollCall } from "@/features/boarding/standing-sailed-roll-call";
 import { nowDate } from "@/lib/time/clock";
-import { lensSlugFrom } from "@/lib/trip-lenses";
+import { lensSlugFrom } from "@/lib/trips/trip-lenses";
 
 export type TripLens = typeof tripLenses.$inferSelect;
 

@@ -188,7 +188,7 @@ export const tripGoingSchema = z.object({
 /**
  * "This one did not fill, so it is off." The message a diver gets when a
  * departure they booked is cancelled by the minimum-head-count sweep
- * (src/lib/minimum-seats.ts).
+ * (src/lib/trips/minimum-seats.ts).
  *
  * Deliberately its own kind rather than a reuse of `trip_blowout`. A blow-out
  * is the weather deciding on the morning; this is a deadline the diver was
@@ -263,7 +263,7 @@ export const tripBlowoutSchema = z.object({
    * queued for retry before that change still carries one.
    */
   paymentStory: z.enum(["none", "deposit", "paid", "refunded", "refund_owed", "credit_returned"]),
-  /** Soonest-first, already admission-filtered for this diver (src/lib/blowout.ts). */
+  /** Soonest-first, already admission-filtered for this diver (src/lib/trips/blowout.ts). */
   alternatives: z
     .array(
       z.object({

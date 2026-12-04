@@ -15,7 +15,7 @@
  *   {@link OPERATIONAL_HORIZON_DAYS} days out. The shop's working week. The
  *   home files the work inside it onto the boat each job holds up, and
  *   everything further out is Schedule's job rather than a triage list's.
- * - **The arrivals window** (`arrivalsWindow`, `src/lib/departure-clock.ts`)
+ * - **The arrivals window** (`arrivalsWindow`, `src/lib/trips/departure-clock.ts`)
  *   — the counter's narrower lens on the *same* horizon: departures from six
  *   hours ago through the next thirty-six. It is measured from each departure
  *   (the clock's `desk_opens` and `desk_closes` rungs), so it lives on the
@@ -40,8 +40,8 @@
  * are unchanged, and so is everything in this module.
  */
 
-import { arrivalsWindow, type DepartureWindow } from "@/lib/departure-clock";
 import { DAY_MS } from "@/lib/time/clock";
+import { arrivalsWindow, type DepartureWindow } from "@/lib/trips/departure-clock";
 
 /**
  * How far ahead every readiness surface looks. A working week: long enough that

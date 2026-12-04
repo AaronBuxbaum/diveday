@@ -41,8 +41,8 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds, utcToWallTime } from "@/lib/time/zoned";
 import { courseCrewGap, courseSession } from "@/lib/training/course-ratios";
-import { summarizeTripDiveSites } from "@/lib/trip-dives";
-import { hasReturned } from "@/lib/trips";
+import { summarizeTripDiveSites } from "@/lib/trips/trip-dives";
+import { hasReturned } from "@/lib/trips/trips";
 
 /**
  * Everything the trip's Overview page is about, in one call — the third of the

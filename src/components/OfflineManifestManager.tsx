@@ -17,9 +17,9 @@ import {
   rejectedOfflineEventCount,
   sendableOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";
-import { scopedId } from "@/lib/element-id";
 import { nowMs } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
+import { scopedId } from "@/lib/trips/element-id";
 import { type OfflineManifestSyncCopy, useOfflineManifestSync } from "./use-offline-manifest-sync";
 
 /** Every word `OfflineManifestManager` renders, resolved server-side. */

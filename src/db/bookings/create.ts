@@ -8,7 +8,7 @@ import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { groupHoldDeadline } from "@/lib/bookings/group-holds";
 import { nowDate } from "@/lib/time/clock";
-import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
+import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import {
   bookingOrigin,
   createBookingRecord,

@@ -1,6 +1,5 @@
 import { and, asc, count, eq, isNull, or } from "drizzle-orm";
 import { seatName } from "@/lib/bookings/held-seat";
-import type { PrepDiver } from "@/lib/dive-prep";
 import {
   NOTHING_RENTED,
   offeredRentalFitFields,
@@ -13,6 +12,7 @@ import {
 } from "@/lib/gear/rentals";
 import { trimmedOrNull } from "@/lib/platform/text";
 import { nowDate } from "@/lib/time/clock";
+import type { PrepDiver } from "@/lib/trips/dive-prep";
 import type { AppDb, DbExecutor } from "./client";
 import { verifiedNitroxPersonIds } from "./nitrox";
 import { writeTargetPersonId } from "./people";

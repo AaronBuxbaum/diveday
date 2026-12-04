@@ -2,7 +2,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, DateField, Field, FormStatus } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { SERVICE_WINDOW_REASON_MAX } from "@/lib/service-window";
+import { SERVICE_WINDOW_REASON_MAX } from "@/lib/trips/service-window";
 
 /**
  * **A site closed for a while** (loop 5, row 5): two days and a reason. While

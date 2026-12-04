@@ -7,7 +7,7 @@ import {
 } from "@/db/manifests";
 import type { SailedRollCall } from "@/features/bookings/sailed-rebooking";
 import { type latestTripStage, readDepartureStage } from "@/features/trips/trip-stages";
-import type { MeetingWindow } from "@/lib/trip-phase";
+import type { MeetingWindow } from "@/lib/trips/trip-phase";
 import type { RosterRecord } from "../_components/roster-model";
 import { buildArrivalDesk } from "./arrival-desk";
 import { sailedRebookBelow } from "./sailed-rebook-below";

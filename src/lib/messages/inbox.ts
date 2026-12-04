@@ -2,7 +2,7 @@ import { phoneDigits } from "@/lib/people/person-fields";
 import { toE164 } from "@/lib/people/phone";
 import { isUuid } from "@/lib/platform/uuid";
 import { HOUR_MS } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * The rules of the shop inbox, free of any framework (ADR

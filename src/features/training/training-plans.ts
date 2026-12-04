@@ -16,7 +16,7 @@ import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { nowDate } from "@/lib/time/clock";
 import { trainingMarkProblem } from "@/lib/training/training-mark";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 
 type Subject = { kind: "assistant"; personId: string } | { kind: "student"; bookingId: string };
 

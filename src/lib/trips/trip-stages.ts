@@ -1,5 +1,5 @@
+import { shopDayBounds } from "@/lib/time/zoned";
 import { stageIsStale } from "./departure-clock";
-import { shopDayBounds } from "./time/zoned";
 import type { MeetingWindow } from "./trip-phase";
 
 /**

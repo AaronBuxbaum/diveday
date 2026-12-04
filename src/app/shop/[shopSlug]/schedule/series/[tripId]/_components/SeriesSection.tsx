@@ -5,9 +5,9 @@ import { ChoiceRow, FormStatus } from "@/components/ui/form";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import type { FormNotice } from "@/lib/platform/staff-notices";
-import { type WeekdaySet, weekdaysIn } from "@/lib/recurrence";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { cachedListFormat } from "@/lib/time/intl-cache";
+import { type WeekdaySet, weekdaysIn } from "@/lib/trips/recurrence";
 
 /**
  * What "Cancel every upcoming date" will do, said before the tap: how many

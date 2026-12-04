@@ -22,7 +22,7 @@ import type { RentalFit, Shop, Trip } from "./types";
  * `packingConfidence` returns codes, not prose (src/lib/sites/diver-planning.ts) —
  * these maps (and `RENTAL_ITEM_KEYS`, src/i18n/packing-labels.ts) are where
  * each one becomes a word in the diver bundle. Its own namespace:
- * `RentableItemKind` is also the code `src/lib/dive-prep.ts` (the staff-side
+ * `RentableItemKind` is also the code `src/lib/trips/dive-prep.ts` (the staff-side
  * rental prep list) resolves against the staff bundle — the English words
  * happen to match, but the two bundles stay independent on purpose.
  */

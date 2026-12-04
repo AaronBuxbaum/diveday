@@ -57,7 +57,7 @@ import { raisedOnTodayBefore } from "@/lib/platform/attempts";
 import { emergencyCardHasNumbers } from "@/lib/safety/emergency-reference";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { shopDayBounds } from "@/lib/time/zoned";
-import { meetsOnShopDay } from "@/lib/trip-days";
+import { meetsOnShopDay } from "@/lib/trips/trip-days";
 import { filterActionsForRoles, isBlockedAboard, oneRowPerDiver, type TodayAction } from "./today";
 import { pushCrewAwayRows } from "./today-crew-away-rows";
 import { pushDepartureRows } from "./today-departure-rows";

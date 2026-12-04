@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { tripStageEvents } from "@/db/schema";
 import { createTrip } from "@/db/trips";
 import { latestTripStage } from "@/features/trips/trip-stages";
-import { boatStageOf } from "@/lib/trip-phase";
+import { boatStageOf } from "@/lib/trips/trip-phase";
 import { seededShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 

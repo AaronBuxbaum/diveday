@@ -26,8 +26,8 @@ import {
   normalizeMmsi,
   normalizeWorkingChannel,
 } from "@/lib/safety/emergency-reference";
-import { parseServiceWindow } from "@/lib/service-window";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import { parseServiceWindow } from "@/lib/trips/service-window";
 import { registerBlock } from "../register-block";
 import { boatRowId } from "./certificate-error";
 

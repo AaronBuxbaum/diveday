@@ -7,7 +7,7 @@ import { staffPassengerSplit } from "@/i18n/participant-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
 import { hasNonDivers } from "@/lib/bookings/participant-types";
-import { scopedId } from "@/lib/element-id";
+import { scopedId } from "@/lib/trips/element-id";
 import { HeadCount } from "./HeadCount";
 import { PanelHeight } from "./PanelHeight";
 

@@ -27,8 +27,6 @@ import { lockTripRevisionNotificationFence } from "@/db/trip-revision-notificati
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { rollCallStartedOn, setTripStatus } from "@/db/trips-record";
-import { parseBlowoutPreferences } from "@/lib/blowout-preferences";
-import { departureUnderway } from "@/lib/day-blowout";
 import {
   departureCallMoney,
   type Notification,
@@ -40,6 +38,8 @@ import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { log } from "@/lib/platform/log";
 import { publicSchedulePath, publicTripPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
+import { parseBlowoutPreferences } from "@/lib/trips/blowout-preferences";
+import { departureUnderway } from "@/lib/trips/day-blowout";
 
 /**
  * The blow-out cascade (docs ADR 20260804-blowout-cascade, glossary

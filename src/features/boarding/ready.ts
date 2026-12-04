@@ -47,7 +47,6 @@ import {
   offerableWelcomeCue,
   type WelcomeHello,
 } from "@/lib/day/welcome-cue";
-import type { DiveIntent } from "@/lib/dive-intent";
 import type { RentableItemKind, RentalPricing } from "@/lib/gear/rentals";
 import { publicAppUrl } from "@/lib/messages/notifications/index";
 import { seatListPriceCents, withinCancellationWindow } from "@/lib/money/deposits";
@@ -65,7 +64,8 @@ import {
   readLearningMaterials,
 } from "@/lib/training/courses";
 import { type ReEntryAsk, reEntryWindowOpen } from "@/lib/training/re-entry";
-import { hasSailed } from "@/lib/trips";
+import type { DiveIntent } from "@/lib/trips/dive-intent";
+import { hasSailed } from "@/lib/trips/trips";
 import { shopWaiverStanding } from "@/lib/waivers";
 
 /**

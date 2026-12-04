@@ -2,7 +2,7 @@ import { listSeatMoveTargets } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { formatDateWithYear, formatTimeTz } from "@/lib/time/format";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import { moveSeatAction } from "../roster-seating-actions";
 import type { SeatMove } from "./roster-model";
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_COURSE_DIVES } from "@/lib/trip-dive-limits";
+import { MAX_COURSE_DIVES } from "@/lib/trips/trip-dive-limits";
 import { emailAddressSchema, localeSchema, tripTitleSchema } from "./kind-fields";
 
 /**

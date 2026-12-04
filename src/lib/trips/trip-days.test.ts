@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { WallTime } from "./time/zoned";
+import type { WallTime } from "@/lib/time/zoned";
 import {
   isTripDayCount,
   laterMeetingDates,

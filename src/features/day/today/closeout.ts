@@ -15,9 +15,9 @@ import type {
 import { shopDayOf } from "@/lib/day/shop-day";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
-import { boatStageOf, finalHomeSaid, type MeetingWindow } from "@/lib/trip-phase";
-import { liveStageOf, type TripStageReading } from "@/lib/trip-stages";
-import { hasReturned, hasSailed } from "@/lib/trips";
+import { boatStageOf, finalHomeSaid, type MeetingWindow } from "@/lib/trips/trip-phase";
+import { liveStageOf, type TripStageReading } from "@/lib/trips/trip-stages";
+import { hasReturned, hasSailed } from "@/lib/trips/trips";
 
 /**
  * **The day's closing state — the evening half of the shop home's spine.**
@@ -133,7 +133,7 @@ export type CloseoutTripInput = {
    */
   crew: readonly CrewRollCallSubject[];
   /**
-   * The crew's last tap on the manifest (`src/lib/trip-stages.ts`), or null.
+   * The crew's last tap on the manifest (`src/lib/trips/trip-stages.ts`), or null.
    * Read through the staff boat-stage rule: a late boat keeps its recorded
    * word while the roster and Today still count it as out.
    */

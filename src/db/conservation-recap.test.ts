@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getRecapPageData } from "@/features/after-the-dive/recap/store";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { returnTheConservationRecap } from "@/test/shop-facts/recap-states";
 import { bookings, tripConservation, trips } from "./schema";

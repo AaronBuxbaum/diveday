@@ -26,7 +26,7 @@ blow-out.**
 - `/shop/[shopSlug]/schedule/blowout/day/[date]` lists every live departure leaving on that shop day,
   with how many seats are booked on each and who is crewing it. **Nothing is selected when it
   opens.** Two presets select every callable departure or only those leaving before noon in the
-  shop's zone ("Before noon", `MORNING_ENDS_HOUR`, `src/lib/day-blowout.ts`); the staffer can select
+  shop's zone ("Before noon", `MORNING_ENDS_HOUR`, `src/lib/trips/day-blowout.ts`); the staffer can select
   any departures. A departure that was already called, is canceled, or is **underway** shows why;
   a called one links to its cascade record, and says "Messages unsent" with a "Finish sending" link
   while any diver row is still pending, sending or failed.

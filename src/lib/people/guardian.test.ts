@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import {
   guardianSignatureMissing,
   guardianSignatureOf,

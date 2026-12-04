@@ -2,8 +2,8 @@ import { certificationLevel } from "@/db/schema";
 import { type AwayNoteReader, awayNoteFor } from "@/lib/crew-and-boats/crew-requests";
 import { privatePersonPhotoId } from "@/lib/people/person-photo";
 import { EXPORT_FILE_NOTES } from "@/lib/records/export";
-import { WEEKDAY_EXPORT_CODES, weekdaysIn } from "@/lib/recurrence";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { WEEKDAY_EXPORT_CODES, weekdaysIn } from "@/lib/trips/recurrence";
 import type { ShopExportContext } from ".";
 import { CREW_ROLL_CALL_CSV } from "./crew-roll-call";
 import {
@@ -1077,7 +1077,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "interval_weeks",
       // The stored value is a bitmask; the CSV carries the days a person
       // can read, because a shop opening this in a spreadsheet is owed
-      // "mon,thu" rather than "18" (src/lib/recurrence.ts).
+      // "mon,thu" rather than "18" (src/lib/trips/recurrence.ts).
       "weekdays",
       "weekday_mask",
       "anchor_date",

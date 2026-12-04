@@ -17,7 +17,6 @@ import { tripsWithSomebodyMissing } from "@/features/boarding/roll-call-gaps";
 import { shopClock } from "@/features/day/shop-clock";
 import { recapLinkPath } from "@/lib/after-the-dive/recap-links";
 import { isDiver } from "@/lib/bookings/participant-types";
-import { rungOffsetMs } from "@/lib/departure-clock";
 import {
   type CourtesyProvider,
   type Notification,
@@ -32,6 +31,7 @@ import {
 } from "@/lib/messages/notifications";
 import { DEFAULT_FLY_SAFE_HOURS, type FlySafeResult, flySafeFrom } from "@/lib/safety/fly-safe";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { rungOffsetMs } from "@/lib/trips/departure-clock";
 import { autoFillRecapLine, type MarineLifeNamesIn, recapHighlights } from "./recap-assist.store";
 import { unpauseRecapAutoSendAt } from "./recap-schedule";
 import { bookingsLeftAtTheDock, bookingsWaitingOnAMissingPerson } from "./store";

@@ -32,7 +32,7 @@ import {
 import { isPlausibleDateOfBirth } from "@/lib/people/age";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 import { settleConfirmedPackageCoverage } from "./packages";
 import { bookingDiverName } from "./reads";
 

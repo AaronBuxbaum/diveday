@@ -11,7 +11,7 @@ import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 import { loadActiveStaffRoles } from "./authz";
 import { courseSeatRefusal } from "./bookings";
 import type { AppDb, DbExecutor } from "./client";

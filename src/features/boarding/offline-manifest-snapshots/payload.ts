@@ -30,7 +30,7 @@ import {
 import { departureCrewCount } from "@/lib/safety/boat-safety";
 import { emergencyReferenceForDeparture } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
-import { rollCallDayBoundariesOf } from "@/lib/trip-days";
+import { rollCallDayBoundariesOf } from "@/lib/trips/trip-days";
 import { nextOfflineManifestSnapshotWithWindows } from "./store";
 
 /** Shared complete, fenced roster refresh for priming and causal sync receipts. */

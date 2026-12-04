@@ -39,7 +39,7 @@ import {
   normalizeCourseFormText,
   type RequiredCourseForm,
 } from "@/lib/training/course-forms";
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 import { loadActiveStaffRoles } from "./authz";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { lockBookingCapabilityForToken, verifyBookingCapability } from "./booking-capabilities";

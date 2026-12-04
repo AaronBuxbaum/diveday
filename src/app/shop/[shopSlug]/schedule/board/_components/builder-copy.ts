@@ -8,7 +8,7 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { currencyFractionDigits, maxPriceMajor, type ShopCurrency } from "@/lib/money/money";
 import { formatMoneyCents, formatTimeZoneGeneric, weekdayNames } from "@/lib/time/format";
-import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trip-days";
+import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trips/trip-days";
 import type { BuilderCopy, BuilderMoreOptions, BuilderPriceInput } from "./ScheduleBuilder";
 
 /** Every word the departure builder says, resolved for the reader: a Client Component cannot translate itself. */

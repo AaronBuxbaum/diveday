@@ -16,7 +16,6 @@ import { includedGearList, includesScubaUnitOnly } from "@/i18n/packing-labels";
 import { courseDepthFormat, diveSiteDepthText } from "@/i18n/unit-labels";
 import type { RentableItemKind } from "@/lib/gear/rentals";
 import { publicDiveSitePath } from "@/lib/public-site/public-routes";
-import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { type DiveMode, type DockDayRhythm, dockDayTimeline } from "@/lib/sites/diver-planning";
 import type { SiteSightings } from "@/lib/sites/sightings";
@@ -29,6 +28,7 @@ import {
   formatScheduleDayTime,
   resolveCourseDepths,
 } from "@/lib/training/courses";
+import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/trips/service-window";
 import type { DiveBriefing, Shop, Trip } from "./types";
 
 /**

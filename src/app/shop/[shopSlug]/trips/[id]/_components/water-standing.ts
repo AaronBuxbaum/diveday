@@ -5,7 +5,7 @@ import {
   type RollCallRecord,
   rollCallCheckpointOrdinal,
 } from "@/lib/boarding/manifests";
-import type { TripStage } from "@/lib/trip-stages";
+import type { TripStage } from "@/lib/trips/trip-stages";
 
 /**
  * **Where the boat stands, from what the crew recorded** (ADR

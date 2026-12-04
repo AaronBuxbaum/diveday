@@ -2,7 +2,7 @@ import {
   type CalendarDate,
   calendarDateInTimezone,
   isValidCalendarDate,
-} from "./time/calendar-date";
+} from "@/lib/time/calendar-date";
 
 /**
  * **A boat in the yard, a site closed this month** (loop 5, row 5; glossary

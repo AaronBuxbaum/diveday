@@ -4,9 +4,9 @@ import type { AppDb } from "@/db/client";
 import { deliverSeatOffer, invitableSeats } from "@/db/interest-offers";
 import { bookings, interests, shops, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **The wait list rolls forward** (third UX review, item 12). A wait list is a

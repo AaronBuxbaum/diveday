@@ -258,7 +258,7 @@ export const SNORKELER_RENTABLE_KINDS: readonly string[] = [
   "mask",
   "fins",
   "wetsuit",
-  // Rides along with a wetsuit on the prep list (src/lib/dive-prep.ts), and
+  // Rides along with a wetsuit on the prep list (src/lib/trips/dive-prep.ts), and
   // a snorkeler on a rocky entry wants them as much as a diver does.
   "boots",
   "hood",

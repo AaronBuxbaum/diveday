@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { RentalFit } from "@/lib/dive-prep";
+import type { RentalFit } from "@/lib/trips/dive-prep";
 import { GearAndSizes } from "./GearAndSizes";
 import type { DiverProfile } from "./shared";
 
@@ -216,7 +216,7 @@ describe("GearAndSizes", () => {
 
   /**
    * A drysuit renter gets no boots line on the packing list, because a rental
-   * drysuit usually has its boots vulcanised on (`src/lib/dive-prep.ts`). A
+   * drysuit usually has its boots vulcanised on (`src/lib/trips/dive-prep.ts`). A
    * fleet whose suits take separate rock boots has no column, no tick and no
    * piece to say so with, and a missing line on a packing list is invisible
    * until somebody is standing on the dock in a suit they cannot fin in. This

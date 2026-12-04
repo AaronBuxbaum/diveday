@@ -14,7 +14,7 @@ import {
 } from "drizzle-orm";
 import { type AnyPgColumn, alias } from "drizzle-orm/pg-core";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import type { AppDb } from "./client";
 import { boats, tripScheduleDays, trips } from "./schema";
 import { liveTrip } from "./trips-live";

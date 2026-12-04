@@ -14,9 +14,9 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_DIVE_RECENCY_KEYS } from "@/i18n/readiness-labels";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { DIVE_RECENCY_BANDS } from "@/lib/certifications/dive-recency";
-import { DIVE_INTENTS } from "@/lib/dive-intent";
-import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
 import { reEntryOffersFor } from "@/lib/training/re-entry";
+import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
+import { DIETARY_NOTE_MAX } from "@/lib/trips/lunch-aboard";
 import { saveDayOfDetailsFromReady } from "../day-of-actions";
 
 /** One radio, worded on its right. */

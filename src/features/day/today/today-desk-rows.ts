@@ -8,7 +8,7 @@ import {
 import { shopPath } from "@/lib/platform/staff-notices";
 import { HOUR_MS } from "@/lib/time/clock";
 import { formatRelativeDay } from "@/lib/time/format";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import { departureClockOrder, type TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
 import { at } from "./today-shared";

@@ -8,7 +8,7 @@ import { INSET_NOTE_BOX } from "@/components/ui/card";
 import { ForgivingInput } from "@/components/ui/ForgivingInput";
 import { ChoiceRow, controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
-import { maxPlannedDives } from "@/lib/trip-dive-limits";
+import { maxPlannedDives } from "@/lib/trips/trip-dive-limits";
 import {
   CapacityField,
   CourseSelect,

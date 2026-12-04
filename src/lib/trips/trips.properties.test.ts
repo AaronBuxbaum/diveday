@@ -1,6 +1,6 @@
 /**
  * Properties of `spotsRemaining`, `isFull` and `capacityLabel`
- * (src/lib/trips.ts): what a departure says about its open seats; and
+ * (src/lib/trips/trips.ts): what a departure says about its open seats; and
  * `hasSailed`/`hasReturned`, the clock ladder's two named questions.
  */
 import fc from "fast-check";

@@ -123,7 +123,7 @@ describe("the whole suite, locally", () => {
     expect(refuses("pnpm test -t 'refuses a bare'")).toBe(false);
     expect(refuses("pnpm e2e e2e/booking.spec.ts --reporter=line")).toBe(false);
     expect(refuses("pnpm e2e:run e2e/booking.spec.ts")).toBe(false);
-    expect(refuses("pnpm exec vitest run src/lib/trips.test.ts")).toBe(false);
+    expect(refuses("pnpm exec vitest run src/lib/trips/trips.test.ts")).toBe(false);
     expect(refuses("pnpm exec vitest run --shard=1/4")).toBe(false);
     expect(refuses("pnpm exec playwright test e2e/visual.spec.ts -g 'orders'")).toBe(false);
     expect(refuses("pnpm check:repo")).toBe(false);
@@ -336,8 +336,8 @@ describe("the quiet reporter, written in", () => {
   });
 
   it("puts the flag before a redirection, so the file still gets the whole output", () => {
-    expect(quiet("pnpm test src/lib/trips.test.ts > /tmp/out.txt 2>&1")).toBe(
-      "pnpm test src/lib/trips.test.ts --reporter=dot > /tmp/out.txt 2>&1",
+    expect(quiet("pnpm test src/lib/trips/trips.test.ts > /tmp/out.txt 2>&1")).toBe(
+      "pnpm test src/lib/trips/trips.test.ts --reporter=dot > /tmp/out.txt 2>&1",
     );
     expect(quiet("CI=1 pnpm e2e e2e/booking.spec.ts 2>&1 > /tmp/e2e.txt")).toBe(
       "CI=1 pnpm e2e e2e/booking.spec.ts --reporter=line 2>&1 > /tmp/e2e.txt",

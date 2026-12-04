@@ -35,7 +35,7 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
   (`src/lib/sites/dive-site-difficulty.ts`), worded by `src/i18n/dive-site-labels.ts`. Never free text
   (ADR 20260813-dive-site-difficulty-is-a-code). `siteFit()` believes a chosen level outright and
   only falls back to its keyword sniff when there is none.
-- **Recurrence**: `src/lib/recurrence.ts` is a pure `seriesOccurrenceDates`; materialization lives in
+- **Recurrence**: `src/lib/trips/recurrence.ts` is a pure `seriesOccurrenceDates`; materialization lives in
   `src/db/trips-series.ts` (see the db rules).
 - **Retention windows**: `src/features/records/retention/rules.ts` — `RETENTION_DAYS` is the one table a human edits.
 - **Course content**: shapes and parsers in `src/lib/training/courses.ts`. A depth in course prose is a
@@ -98,7 +98,7 @@ Playwright harness boundary.
 
 Because trips often run late, every check deciding whether a departure has sailed, ended, or is
 "in the past" allows a **1-hour buffer** on the scheduled time. Ask it through `hasSailed()` /
-`hasReturned()` (`src/lib/trips.ts`), never a second `*_BUFFER_MS` and never the comparison by
+`hasReturned()` (`src/lib/trips/trips.ts`), never a second `*_BUFFER_MS` and never the comparison by
 hand: stated in prose alone the hour reached fifteen spellings, and `pnpm check:repo` refuses the
 sixteenth ([docs/agents/repo-checks.md](../repo-checks.md)).
 

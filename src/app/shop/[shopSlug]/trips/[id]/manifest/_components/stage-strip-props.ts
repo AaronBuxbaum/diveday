@@ -5,13 +5,13 @@ import type { TripManifest } from "@/lib/boarding/manifests";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatShortDate, formatTime } from "@/lib/time/format";
 import { shopDayBounds } from "@/lib/time/zoned";
-import { boatStageOf, type MeetingWindow } from "@/lib/trip-phase";
+import { boatStageOf, type MeetingWindow } from "@/lib/trips/trip-phase";
 import {
   STAGE_WORD_KEYS,
   TRIP_STAGES,
   type TripStage,
   type TripStageReading,
-} from "@/lib/trip-stages";
+} from "@/lib/trips/trip-stages";
 import type { StageStripCopy } from "./StageStrip";
 
 /** The word each stage takes on a phone, where five full words do not fit one row (B06). */

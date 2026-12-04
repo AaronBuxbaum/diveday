@@ -1,5 +1,5 @@
 import { HOUR_MS } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **"Running late"** (J3): a diver telling the shop, before the boat sails,

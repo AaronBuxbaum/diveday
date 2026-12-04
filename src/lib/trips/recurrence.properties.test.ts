@@ -1,11 +1,12 @@
 /**
- * Properties of `seriesOccurrenceDates` (src/lib/recurrence.ts): the dates a
+ * Properties of `seriesOccurrenceDates` (src/lib/trips/recurrence.ts): the dates a
  * weekly series fires on inside a window. `rollSeriesForward` itself writes to
  * the database; its idempotence rests on the pure statement pinned here.
  * Example tests: recurrence.test.ts.
  */
 import fc from "fast-check";
 import { describe, expect } from "vitest";
+import { shiftCalendarDate } from "@/lib/time/calendar-date";
 import { arbDay, property } from "@/test/property";
 import {
   MAX_INTERVAL_WEEKS,
@@ -14,7 +15,6 @@ import {
   seriesFiresOn,
   seriesOccurrenceDates,
 } from "./recurrence";
-import { shiftCalendarDate } from "./time/calendar-date";
 
 const arbWindow: fc.Arbitrary<OccurrenceWindow> = fc
   .record({

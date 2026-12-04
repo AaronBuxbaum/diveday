@@ -1,12 +1,12 @@
+import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
+import { weekdayNames } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import {
   type RecurrenceCadence,
   type RecurrenceSummary,
   recurrenceSummary,
   type WeekdaySet,
-} from "@/lib/recurrence";
-import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
-import { weekdayNames } from "@/lib/time/format";
-import { cachedListFormat } from "@/lib/time/intl-cache";
+} from "@/lib/trips/recurrence";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**
@@ -24,7 +24,7 @@ export type SeriesYardLine = {
 };
 
 /**
- * `recurrenceSummary` returns codes, not prose (src/lib/recurrence.ts) — this
+ * `recurrenceSummary` returns codes, not prose (src/lib/trips/recurrence.ts) — this
  * map is where the cadence half of it becomes a word in the staff bundle.
  * Shared by the run's one line (`repeatsRowText`) and the series page.
  */

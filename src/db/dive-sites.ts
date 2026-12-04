@@ -18,7 +18,6 @@ import {
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import { sellableSeats } from "@/lib/safety/boat-safety";
-import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import {
   type DiveSiteDifficulty,
@@ -40,6 +39,7 @@ import type { DiveMode } from "@/lib/sites/diver-planning";
 import { briefingInUnit, SITE_PROSE_FIELDS, siteProseInUnit } from "@/lib/sites/site-prose-units";
 import type { TidePreference } from "@/lib/sites/tides";
 import { nowDate } from "@/lib/time/clock";
+import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/trips/service-window";
 import type { AppDb, DbExecutor } from "./client";
 import { isMarineLifeSlug, type MarineLifeSlug } from "./marine-life-catalog";
 import { offsetPage, PAGE_SIZE } from "./paging";

@@ -11,7 +11,7 @@ import {
 } from "@/lib/time/format";
 import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { formatScheduleDayTime } from "@/lib/training/courses";
-import { capacityLabel } from "@/lib/trips";
+import { capacityLabel } from "@/lib/trips/trips";
 import {
   type PaperShop,
   PublicPaperSheet,

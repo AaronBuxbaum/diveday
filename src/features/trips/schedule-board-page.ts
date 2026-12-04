@@ -13,7 +13,7 @@ import { listActiveCourses } from "@/features/training/courses";
 import type { AvailabilityBlock } from "@/lib/crew-and-boats/crew-requests";
 import { shiftWeek, weekDates } from "@/lib/crew-and-boats/week-board";
 import type { CalendarDate } from "@/lib/time/calendar-date";
-import { weekSeatTally } from "@/lib/week-seats";
+import { weekSeatTally } from "@/lib/trips/week-seats";
 
 type WeekRows = Awaited<ReturnType<typeof weekBoard>>;
 

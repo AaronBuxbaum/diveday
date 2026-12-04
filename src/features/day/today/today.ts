@@ -31,13 +31,13 @@ import { ROLL_CALL_GAP_KINDS, type RollCallGapReason } from "@/lib/boarding/roll
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 import { KIND_AUDIENCE, KIND_SEVERITY, type TodayActionKind } from "@/lib/day/today-kinds";
 import type { WelcomeCue } from "@/lib/day/welcome-cue";
-import type { DiveIntentCount } from "@/lib/dive-intent";
 import { resolveCopy } from "@/lib/platform/copy";
 import type { SeasonStart } from "@/lib/reports/season";
 import { formatMoneyCents } from "@/lib/time/format";
 import { cachedCollator } from "@/lib/time/intl-cache";
-import type { TripStageReading } from "@/lib/trip-stages";
-import { hasReturned, hasSailed } from "@/lib/trips";
+import type { DiveIntentCount } from "@/lib/trips/dive-intent";
+import type { TripStageReading } from "@/lib/trips/trip-stages";
+import { hasReturned, hasSailed } from "@/lib/trips/trips";
 
 /**
  * The Today page is a work queue, not a dashboard. Everything on it is either

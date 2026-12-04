@@ -20,14 +20,6 @@ import { latestTripStage, readDepartureStage } from "@/features/trips/trip-stage
 import { rentsKind } from "@/lib/bookings/participant-types";
 import { divesOnTrip } from "@/lib/crew-and-boats/crew-roles";
 import {
-  buildDivePrepChecklist,
-  buildHotelPickupList,
-  type HotelPickupRun,
-  nitroxTanksApproved,
-  rentalFitLine,
-  staffFitPieces,
-} from "@/lib/dive-prep";
-import {
   type GearAssignmentNeed,
   type GearServiceState,
   gearAssignmentNeeds,
@@ -35,9 +27,17 @@ import {
   gearServiceState,
   tripReservationWindow,
 } from "@/lib/gear/gear";
-import { type LunchSummary, lunchSummary } from "@/lib/lunch-aboard";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import {
+  buildDivePrepChecklist,
+  buildHotelPickupList,
+  type HotelPickupRun,
+  nitroxTanksApproved,
+  rentalFitLine,
+  staffFitPieces,
+} from "@/lib/trips/dive-prep";
+import { type LunchSummary, lunchSummary } from "@/lib/trips/lunch-aboard";
 
 export type TripPrepShop = {
   id: string;
@@ -211,7 +211,7 @@ export async function getTripPrep(
     .map((diver) => {
       // The shop's own catalog, the same one the checklist above reads: a kind
       // the shop dropped must not send the picker hunting for a unit nobody is
-      // handing over (`rentalFitLine`, src/lib/dive-prep.ts).
+      // handing over (`rentalFitLine`, src/lib/trips/dive-prep.ts).
       const line = rentalFitLine(
         diver.fit,
         shop.rentalItems,

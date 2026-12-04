@@ -1,6 +1,6 @@
 import { and, gte, inArray, lt, or, type SQL, sql } from "drizzle-orm";
 import { nowDate } from "@/lib/time/clock";
-import type { MeetingWindow } from "@/lib/trip-phase";
+import type { MeetingWindow } from "@/lib/trips/trip-phase";
 import type { DbExecutor } from "./client";
 import { tripScheduleDays, trips } from "./schema";
 
@@ -64,7 +64,7 @@ export function meetsOnShopDaySql(day: { from: Date; to: Date }): SQL {
  * condition on `roll_call_events`: for a departure with several meeting days,
  * results taken from that day's boundary on; for a departure with one day (or
  * none on file), everything, exactly as before. The boundary is
- * `rollCallDayStarts`'s (src/lib/trip-days.ts) in SQL: halfway between the
+ * `rollCallDayStarts`'s (src/lib/trips/trip-days.ts) in SQL: halfway between the
  * day before's end and the day's start, never after that start, and the
  * latest such boundary already passed. One correlated subquery, so a reader
  * that asks it sends no extra statement.

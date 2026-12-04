@@ -1,5 +1,5 @@
+import { isUuid } from "@/lib/platform/uuid";
 import { BLOWOUT_MAX_OFFERS } from "./blowout";
-import { isUuid } from "./platform/uuid";
 
 /** Malformed input never becomes a different cancellation choice. Stale valid ids are re-scoped later. */
 export function parseBlowoutPreferences(values: readonly unknown[]): string[] | null {

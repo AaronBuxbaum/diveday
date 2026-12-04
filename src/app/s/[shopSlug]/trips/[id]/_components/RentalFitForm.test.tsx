@@ -782,7 +782,7 @@ describe("RentalFitForm drysuit size (issue 1414)", () => {
   /**
    * The drysuit tick silently answers a second question: the packing list gives
    * a drysuit renter no boots line at all, because a rental drysuit usually has
-   * its boots vulcanised on (`src/lib/dive-prep.ts`'s `rentedItems`). This hint
+   * its boots vulcanised on (`src/lib/trips/dive-prep.ts`'s `rentedItems`). This hint
    * is the only place a diver ever reads that, so they neither pack a pair
    * against a suit that already has them nor turn up expecting to be handed
    * one. Same shape as the two jargon hints: in the DOM, wired by

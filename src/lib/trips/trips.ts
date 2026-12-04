@@ -4,7 +4,7 @@
  * UI all agree on what "full" means — and on when the boat has gone.
  */
 
-import { hasCrossed } from "@/lib/departure-clock";
+import { hasCrossed } from "@/lib/trips/departure-clock";
 
 /**
  * **Has the boat gone?** — true once the departure is a buffered hour past the

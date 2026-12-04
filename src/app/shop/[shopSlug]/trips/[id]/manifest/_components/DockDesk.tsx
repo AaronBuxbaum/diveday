@@ -1,8 +1,8 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
-import { leftAboardOpen } from "@/lib/trip-phase";
-import type { TripStage } from "@/lib/trip-stages";
-import { hasSailed } from "@/lib/trips";
+import { leftAboardOpen } from "@/lib/trips/trip-phase";
+import type { TripStage } from "@/lib/trips/trip-stages";
+import { hasSailed } from "@/lib/trips/trips";
 import { addDockRiderAction } from "../dock-rider-actions";
 import { DockRiderForm } from "./DockRiderForm";
 import { dockRiderDoorOpen } from "./dock-rider-door";

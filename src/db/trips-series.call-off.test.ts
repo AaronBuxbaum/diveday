@@ -1,8 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { weekdaySetFrom } from "@/lib/recurrence";
 import { calendarDateWeekday } from "@/lib/time/calendar-date";
+import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail } from "@/test/fakes";
 import { getTripBlowout } from "./blowouts";

@@ -17,7 +17,7 @@ import { WeekPager } from "@/components/ui/week-pager";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 import { fill } from "@/i18n/fill";
 import { isUsualCrew, mostCommonCrew } from "@/lib/crew-and-boats/usual-crew";
-import { isSoldOut, seatFill } from "@/lib/week-seats";
+import { isSoldOut, seatFill } from "@/lib/trips/week-seats";
 import type { WeekAsk } from "./builder-types";
 import { CopyLastYear, LastYearTally, type LastYearWeekView } from "./CopyLastYear";
 import {
@@ -85,7 +85,7 @@ export type WeekDeparture = {
 /**
  * The seats behind a departure's bar. The formatted `seatsLabel` beside it is
  * the words a reader gets; these are the two numbers the bar is a picture of,
- * and they are separate because `src/lib/week-seats.ts` cannot parse "10 of
+ * and they are separate because `src/lib/trips/week-seats.ts` cannot parse "10 of
  * 12" and must never have to try.
  */
 export type WeekSeats = { booked: number; capacity: number };
@@ -158,7 +158,7 @@ export type BuilderWeek = LastYearWeekView & {
   words: { previous: string; next: string; thisWeek: string; today: string };
   /**
    * "62 of 84 seats" — the one number a shop asks a week for, formatted for
-   * the reader from `weekSeatTally` (`src/lib/week-seats.ts`). Data rather
+   * the reader from `weekSeatTally` (`src/lib/trips/week-seats.ts`). Data rather
    * than copy, because it changes with the week.
    */
   seatTally: string;

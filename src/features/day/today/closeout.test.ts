@@ -2,7 +2,12 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { type CrewRollCallSubject, rollCallCompleteness } from "@/lib/boarding/manifests";
-import { liveStageOf, TRIP_STAGES, type TripStage, type TripStageReading } from "@/lib/trip-stages";
+import {
+  liveStageOf,
+  TRIP_STAGES,
+  type TripStage,
+  type TripStageReading,
+} from "@/lib/trips/trip-stages";
 import {
   assembleDayCloseout,
   assembleEveningClose,

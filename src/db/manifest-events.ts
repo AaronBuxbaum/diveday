@@ -3,7 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { Client } from "pg";
 import { log } from "@/lib/platform/log";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import type { AppDb } from "./client";
 import { withExplicitSslMode } from "./connection-string";
 import { pushManifestChanged } from "./push-subscriptions";

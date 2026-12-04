@@ -37,7 +37,7 @@
   "src/lib/boarding/dock-call.ts": "Dock-day configuration vocabulary shared by the settings editor client and dock-day action. Concrete consumer: src/app/shop/[shopSlug]/settings/_components/editors/BoatsSitesEditors.tsx.",
   "src/lib/safety/drysuit-card.ts": "Pure drysuit evidence projection shared by DrysuitExperienceRow and roster-seat composition. Concrete consumer: src/app/shop/[shopSlug]/divers/[personId]/_components/DrysuitExperienceRow.tsx.",
   "src/lib/training/elearning-check.ts": "Learning-prep display shape shared by ElearningCheck client and roster-model composition. Concrete consumer: src/app/shop/[shopSlug]/trips/[id]/_components/ElearningCheck.tsx.",
-  "src/lib/element-id.ts": "Stable HTML element identifiers shared by trip pulse facts and buddy-team navigation targets. Concrete consumer: src/app/shop/[shopSlug]/trips/[id]/_components/trip-pulse-facts.ts.",
+  "src/lib/trips/element-id.ts": "Stable HTML element identifiers shared by trip pulse facts and buddy-team navigation targets. Concrete consumer: src/app/shop/[shopSlug]/trips/[id]/_components/trip-pulse-facts.ts.",
   "src/lib/people/email-typo.ts": "Pure email spelling suggestion primitive used by the reusable BookingPartyFields client. Concrete consumer: src/components/BookingPartyFields.tsx.",
   "src/lib/public-site/embed-snippets.ts": "Embeddable snippet and option vocabulary shared by EmbedGenerator and EmbedKindChoices clients. Concrete consumer: src/app/shop/[shopSlug]/settings/embed/EmbedGenerator.tsx.",
   "src/lib/records/import-column-mapping.ts": "Lossless positional CSV mapping and formula-safe correction serialization shared by the existing gear/site browser review and its server reparse. Concrete consumers: src/app/shop/[shopSlug]/settings/import/ExistingImportReview.tsx and review-actions.ts.",
@@ -75,9 +75,9 @@
   "src/lib/boarding/thread-steps.ts": "Thread step state vocabulary shared by ThreadSpine client and after-dive thread composition. Concrete consumer: src/app/(token)/ready/[token]/_components/ThreadSpine.tsx.",
   "src/lib/messages/took-a-call.ts": "Call-seat form and selection primitives shared by CallPanel and DepartureWindowSection clients. Concrete consumer: src/app/shop/[shopSlug]/_components/call/CallPanel.tsx.",
   "src/lib/bookings/trip-admission-gate.ts": "Admission gate response projection shared by seating action adapters and their user-facing decision controls. Concrete consumer: src/app/actions/seat-diver-surfaces.ts.",
-  "src/lib/trip-clock.ts": "The Clock's five phases, built on tripPhaseOf: a pure reading of the departure's clock and the crew's tap, shared by the Trip page and its Gear page, which both draw the phase strip. Concrete consumer: src/app/shop/[shopSlug]/trips/[id]/page.tsx.",
+  "src/lib/trips/trip-clock.ts": "The Clock's five phases, built on tripPhaseOf: a pure reading of the departure's clock and the crew's tap, shared by the Trip page and its Gear page, which both draw the phase strip. Concrete consumer: src/app/shop/[shopSlug]/trips/[id]/page.tsx.",
   "src/lib/crew-and-boats/usual-crew.ts": "Pure usual-crew suggestions are read by the interactive WeekBoard without importing a staff-store barrel. Concrete consumer: src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx.",
   "src/lib/messages/web-push-key.ts": "Web-push public key conversion is a client-safe primitive used by reusable PushOptIn. Concrete consumer: src/components/PushOptIn.tsx.",
-  "src/lib/week-seats.ts": "Pure weekly seat summaries are shared by the interactive WeekBoard and board-week view composition. Concrete consumer: src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx.",
+  "src/lib/trips/week-seats.ts": "Pure weekly seat summaries are shared by the interactive WeekBoard and board-week view composition. Concrete consumer: src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx.",
   "src/lib/platform/zod-jitless.ts": "Turns Zod's jitless flag on for the browser bundle without importing Zod there. Concrete consumer: src/instrumentation-client.ts."
 }

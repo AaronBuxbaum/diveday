@@ -46,7 +46,7 @@ briefings" and reasonably concluded the two concepts disagreed.
 Two things change, neither of them schema:
 
 1. **Every surface that answers "where does this trip go" composes the dives**, through one shared
-   function — `summarizeTripDiveSites` (`src/lib/trip-dives.ts`), batched for a list by
+   function — `summarizeTripDiveSites` (`src/lib/trips/trip-dives.ts`), batched for a list by
    `tripDiveSiteSummaries` (`src/db/trips-queries.ts`). It returns the distinct sites in dive order
    *and* how many tanks have no site yet, because the second number is what makes "one site, two
    dives" legible as the published plan this ADR deliberately allows rather than as missing data.

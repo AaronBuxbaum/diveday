@@ -5,7 +5,7 @@
 
 ## Decision or approval needed
 
-**Does the rental fit describe the shop's stock, or the diver's body?** `rentsDrysuit` means "renting a drysuit from us" and three safety signals use it as a proxy for "will be in a drysuit" — `drysuitWeightCheck` and `drysuitFinFit` in `src/lib/dive-prep.ts` and `checkDrysuitCard` in `src/lib/safety/drysuit-card.ts`. Most drysuit divers own their suit, so a diver in their own dry shell has `rentsDrysuit === false` and gets a wetsuit-derived `weightPreference` printed on the packing list and the manifest rail as a number to pack to. The glossary names under-weighting as the dangerous direction for a drysuit. Raised independently by three `dive-domain-expert` reviews reaching the same conclusion from three files, and filed as issues #1752, #1810, #1800, #1811, #1792 and #1816.
+**Does the rental fit describe the shop's stock, or the diver's body?** `rentsDrysuit` means "renting a drysuit from us" and three safety signals use it as a proxy for "will be in a drysuit" — `drysuitWeightCheck` and `drysuitFinFit` in `src/lib/trips/dive-prep.ts` and `checkDrysuitCard` in `src/lib/safety/drysuit-card.ts`. Most drysuit divers own their suit, so a diver in their own dry shell has `rentsDrysuit === false` and gets a wetsuit-derived `weightPreference` printed on the packing list and the manifest rail as a number to pack to. The glossary names under-weighting as the dangerous direction for a drysuit. Raised independently by three `dive-domain-expert` reviews reaching the same conclusion from three files, and filed as issues #1752, #1810, #1800, #1811, #1792 and #1816.
 
 ## Minimum outcome to record
 

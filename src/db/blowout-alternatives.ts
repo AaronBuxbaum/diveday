@@ -5,8 +5,8 @@ import {
   type BlowoutDiverContext,
   compareBlowoutOffers,
   qualifyingAlternatives,
-} from "@/lib/blowout";
-import { departureUnderway } from "@/lib/day-blowout";
+} from "@/lib/trips/blowout";
+import { departureUnderway } from "@/lib/trips/day-blowout";
 import { departureMayBeAtSea } from "./aboard-at-sea";
 import type { DbExecutor } from "./client";
 import { queryAll } from "./query-helpers";

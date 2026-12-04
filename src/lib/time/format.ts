@@ -465,7 +465,7 @@ export function formatNearDay(
  * Calendar data, not copy: `Intl` knows these for every locale the app
  * negotiates, so a `weekdayMon` key in each bundle would be seven strings per
  * language to maintain for something the platform hands over correct. The order
- * matches the weekday numbering of `src/lib/recurrence.ts` (0 = Sunday), which
+ * matches the weekday numbering of `src/lib/trips/recurrence.ts` (0 = Sunday), which
  * is `Date#getUTCDay`'s.
  *
  * Formatted from a fixed reference week (2024-01-07 is a Sunday) rather than

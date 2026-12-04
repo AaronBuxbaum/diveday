@@ -1,8 +1,8 @@
 import type { DiverMessageKey } from "@/i18n/messages";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import type { DiveIntent, DiveIntentCount } from "@/lib/dive-intent";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { ReEntryAsk } from "@/lib/training/re-entry";
+import type { DiveIntent, DiveIntentCount } from "@/lib/trips/dive-intent";
 
 /**
  * The words for the two answers a diver gives on the booking form (ADR

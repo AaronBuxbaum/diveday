@@ -7,7 +7,7 @@ import { publicSchedulePath, publicTripPath } from "@/lib/public-site/public-rou
 import { formatShortDate, formatTimeRangeTz, formatTimeTz } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
-import { capacityLabel, isFull } from "@/lib/trips";
+import { capacityLabel, isFull } from "@/lib/trips/trips";
 
 /** What a session row reads off the schedule. */
 export type CourseSession = {

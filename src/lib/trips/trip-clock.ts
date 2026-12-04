@@ -1,4 +1,4 @@
-import { shopDayBounds } from "./time/zoned";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { meetingDayWindows } from "./trip-days";
 import { tripPhaseOf } from "./trip-phase";
 

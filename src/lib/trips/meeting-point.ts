@@ -1,5 +1,9 @@
 import { trimmedOrNull } from "@/lib/platform/text";
-import { type ShopAddressParts, shopAddressLines, shopMapQuery } from "./shop-setup/shop-address";
+import {
+  type ShopAddressParts,
+  shopAddressLines,
+  shopMapQuery,
+} from "@/lib/shop-setup/shop-address";
 
 /**
  * **Where a diver goes for one departure**, in one shape every surface reads:

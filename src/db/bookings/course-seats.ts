@@ -31,7 +31,7 @@ import {
 } from "@/lib/training/course-admission";
 import { inTrainingBefore } from "@/lib/training/in-training";
 import type { TrainingDiveCourse } from "@/lib/training/training-mark";
-import type { TripDiveMode } from "@/lib/trip-details";
+import type { TripDiveMode } from "@/lib/trips/trip-details";
 
 /**
  * The instructors and certified assistants currently assigned to a trip, as the

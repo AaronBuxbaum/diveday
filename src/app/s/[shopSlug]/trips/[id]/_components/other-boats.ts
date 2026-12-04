@@ -4,7 +4,7 @@ import { similarDepartures } from "@/lib/bookings/similar-departures";
 import { embedTripPath } from "@/lib/public-site/embed-routes";
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { formatDayParts, formatShortDate, formatTime } from "@/lib/time/format";
-import { spotsRemaining } from "@/lib/trips";
+import { spotsRemaining } from "@/lib/trips/trips";
 import type { publicTripRecord, readTripPage } from "../_lib/page-reads";
 
 type PublicTrip = NonNullable<Awaited<ReturnType<typeof publicTripRecord>>>;

@@ -83,7 +83,7 @@ export async function saveFitFromReady(token: string, formData: FormData) {
     // On the drysuit grid, not the wetsuit's (issue 1414) — one size, and no boot
     // size beside it: on most rental drysuits the boots are part of the suit.
     // A fleet whose suits take separate rock boots says so in the size itself,
-    // which is why the staff-side box is free text (`src/lib/dive-prep.ts`).
+    // which is why the staff-side box is free text (`src/lib/trips/dive-prep.ts`).
     drysuitSize: parsed.data.drysuitSize,
     hoodSize: parsed.data.hoodSize,
     gloveSize: parsed.data.gloveSize,
