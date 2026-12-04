@@ -21,6 +21,8 @@ import {
   parseExtensionDryRun,
   parseExtensionHello,
   parsePadiSession,
+  SSI_MANUAL_REQUEST_TYPE,
+  SSI_RETURNED_TYPE,
   versionAtLeast,
 } from "./cert-check-extension";
 import { ELEARNING_AGENCIES } from "./elearning-check";
@@ -53,6 +55,8 @@ describe("the extension's copy of the protocol", () => {
       DRY_RUN_REQUEST_TYPE,
       PADI_SESSION_REQUEST_TYPE,
       RESULT_TYPE: CHECK_RESULT_TYPE,
+      SSI_MANUAL_REQUEST_TYPE,
+      SSI_RETURNED_TYPE,
       PAGE_TEXT_MAX_LENGTH,
     });
   });
@@ -101,6 +105,7 @@ describe("the extension's copy of the protocol", () => {
     const worker: Record<string, unknown> = {
       chrome: {
         runtime: { id: "test", onMessage: { addListener: (fn: unknown) => listeners.push(fn) } },
+        tabs: { onRemoved: { addListener: () => {} } },
       },
       importScripts: (...files: string[]) => {
         for (const file of files) vm.runInContext(source(file), worker, { filename: file });
@@ -123,7 +128,7 @@ describe("the extension's copy of the protocol", () => {
     const worker: Record<string, unknown> = {
       chrome: {
         runtime: { id: "test", onMessage: { addListener: () => {} } },
-        tabs: { get: async () => ({ url: at }) },
+        tabs: { get: async () => ({ url: at }), onRemoved: { addListener: () => {} } },
       },
       URL,
       importScripts: (...files: string[]) => {
@@ -173,6 +178,10 @@ describe("the extension's copy of the protocol", () => {
     shape?: (filled: boolean) => object | null;
     /** The page's text once searched. */
     textAfter?: string;
+    /** Chrome opens windows for the extension (extension-certs-24); without it, the lookup falls back to a tab. */
+    windows?: boolean;
+    /** The DiveDay tab and request that asked, for an SSI manual check (extension-certs-19). */
+    from?: { tabId: number; windowId: number; requestId: string };
     /** The tab never reports "complete", though its document is drawn (#4992). */
     stuckLoading?: boolean;
     /** Whether Chrome's site access lets the extension on the agency's site; yes by default. */
@@ -191,14 +200,57 @@ describe("the extension's copy of the protocol", () => {
     const waiting: { cleared: boolean; due: number; fn: () => void }[] = [];
     let removed = false;
     let active: boolean | undefined;
+    let createdIn: number | undefined;
+    const windowsOpened: object[] = [];
+    const session = new Map<string, unknown>();
+    const chromeCalls: unknown[][] = [];
+    let onTabRemoved: ((tabId: number) => void) | undefined;
     const worker: Record<string, unknown> = {
       chrome: {
         runtime: { id: "test", onMessage: { addListener: () => {} } },
         permissions: { contains: async () => options.allowed ?? true },
+        storage: {
+          session: {
+            set: async (items: Record<string, unknown>) => {
+              for (const [key, value] of Object.entries(items)) session.set(key, value);
+            },
+            get: async (key: string) => (session.has(key) ? { [key]: session.get(key) } : {}),
+            remove: async (key: string) => {
+              session.delete(key);
+            },
+          },
+        },
+        ...(options.windows
+          ? {
+              windows: {
+                create: async (input: object) => {
+                  windowsOpened.push(input);
+                  return { id: 90 };
+                },
+                get: async () => ({ id: 90 }),
+                update: async (...args: unknown[]) => {
+                  chromeCalls.push(["windows.update", ...args]);
+                },
+                remove: async () => {},
+              },
+            }
+          : {}),
         tabs: {
-          create: async (input: { active: boolean }) => {
+          create: async (input: { active: boolean; windowId?: number }) => {
             active = input.active;
+            createdIn = input.windowId;
             return { id: 1, status: "loading" };
+          },
+          update: async (...args: unknown[]) => {
+            chromeCalls.push(["tabs.update", ...args]);
+          },
+          sendMessage: async (...args: unknown[]) => {
+            chromeCalls.push(["tabs.sendMessage", ...args]);
+          },
+          onRemoved: {
+            addListener: (listener: (tabId: number) => void) => {
+              onTabRemoved = listener;
+            },
           },
           get: async () => ({
             url: filled ? options.after : options.before,
@@ -283,10 +335,22 @@ describe("the extension's copy of the protocol", () => {
     };
     const openSsiManual = worker.openSsiManual as (
       query: unknown,
+      from: unknown,
     ) => Promise<{ ok: boolean; reason?: string }>;
-    const reply = options.manual ? await openSsiManual(query) : await check(query, pages);
+    const reply = options.manual
+      ? await openSsiManual(query, options.from ?? null)
+      : await check(query, pages);
     return {
       reply,
+      createdIn: () => createdIn,
+      windowsOpened,
+      chromeCalls,
+      session,
+      closeTab: async (tabId: number) => {
+        onTabRemoved?.(tabId);
+        await new Promise((resolve) => setImmediate(resolve));
+        await new Promise((resolve) => setImmediate(resolve));
+      },
       ran,
       removed: () => removed,
       active: () => active,
@@ -308,6 +372,48 @@ describe("the extension's copy of the protocol", () => {
     expect(result.active()).toBe(true);
     expect(result.removed()).toBe(false);
     expect(result.ran).toEqual(["fillSsiManualForm"]);
+  });
+
+  /** extension-certs-19: closing SSI's tab brings back the DiveDay tab that asked, reading nothing on SSI. */
+  it("brings the DiveDay tab that asked back to the front when the staffer closes SSI", async () => {
+    const from = { tabId: 41, windowId: 5, requestId: "check-1-abc" };
+    const result = await workerCheck({
+      agency: "ssi",
+      manual: true,
+      before: "https://my.divessi.com/online_diver_check",
+      after: "https://my.divessi.com/online_diver_check",
+      from,
+      windows: true,
+    });
+    expect(result.reply).toEqual({ ok: false, reason: "manual_opened" });
+    expect([...result.session.values()]).toEqual([from]);
+    await result.closeTab(999);
+    expect(result.chromeCalls).toEqual([]);
+    await result.closeTab(1);
+    expect(result.chromeCalls).toEqual([
+      ["tabs.update", 41, { active: true }],
+      ["windows.update", 5, { focused: true }],
+      ["tabs.sendMessage", 41, { type: "ssi-returned", requestId: "check-1-abc" }, { frameId: 0 }],
+    ]);
+    expect(result.session.size).toBe(0);
+    expect(result.ran).toEqual(["fillSsiManualForm"]);
+  });
+
+  /** extension-certs-24: lookups never flash a tab in the staffer's own window. */
+  it("runs a lookup in a minimized window of its own, and closes only its tab", async () => {
+    const result = await workerCheck({
+      agency: "naui",
+      before: "https://www.naui.org/services/verify-diver-certification/",
+      after: "https://www.naui.org/services/verify-diver-certification/?q=1",
+      windows: true,
+    });
+    expect(result.reply.ok).toBe(true);
+    expect(result.windowsOpened).toEqual([
+      { url: "about:blank", focused: false, state: "minimized" },
+    ]);
+    expect(result.createdIn()).toBe(90);
+    expect(result.active()).toBe(false);
+    expect(result.removed()).toBe(true);
   });
 
   /** extension-certs-14: SSI is only ever filled for the staffer, never searched and read. */
@@ -364,6 +470,7 @@ describe("the extension's copy of the protocol", () => {
       agency: "naui",
       before: "https://www.naui.org/services/verify-diver-certification/",
       after: "https://www.naui.org/services/verify-diver-certification/?diver_name=Lena",
+      windows: true,
     });
     const names = phases().map(([, name]) => name);
     expect(names.slice(0, 8)).toEqual([
@@ -572,6 +679,7 @@ describe("the extension's copy of the protocol", () => {
           onMessage: { addListener: (fn: typeof listener) => (listener = fn) },
           getURL: (path: string) => `chrome-extension://test/${path}`,
         },
+        tabs: { onRemoved: { addListener: () => {} } },
       },
       URL,
       importScripts: (...files: string[]) => {
@@ -630,6 +738,7 @@ describe("the extension's copy of the protocol", () => {
           create: async () => {
             throw new Error("opened a tab");
           },
+          onRemoved: { addListener: () => {} },
         },
         scripting: {
           executeScript: async ({ func }: { func: { name: string } }) => {
@@ -696,6 +805,7 @@ describe("the extension's copy of the protocol", () => {
             return { id: 7 };
           },
           remove: async () => {},
+          onRemoved: { addListener: () => {} },
         },
       },
       URL,

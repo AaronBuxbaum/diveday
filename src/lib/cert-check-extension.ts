@@ -34,6 +34,8 @@ export const DRY_RUN_REQUEST_TYPE = "dry-run";
 /** "Try the checks": whether a PADI Pros' Site tab in this browser is signed in. */
 export const PADI_SESSION_REQUEST_TYPE = "padi-session";
 export const CHECK_RESULT_TYPE = "agency-check-result";
+/** The SSI tab a manual check opened was closed, and this page brought back to the front. */
+export const SSI_RETURNED_TYPE = "ssi-returned";
 /** Longer than a slow agency page, shorter than a staffer's patience. */
 export const CHECK_TIMEOUT_MS = 45_000;
 

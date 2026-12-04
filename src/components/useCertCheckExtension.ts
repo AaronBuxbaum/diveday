@@ -26,6 +26,7 @@ import {
   parseExtensionHello,
   parsePadiSession,
   SSI_MANUAL_REQUEST_TYPE,
+  SSI_RETURNED_TYPE,
 } from "@/lib/cert-check-extension";
 import type { ElearningQuery } from "@/lib/elearning-check";
 
@@ -61,12 +62,51 @@ export function useCertCheckExtension(): boolean {
 
 let nextRequest = 0;
 
-/** Ask the extension to look one diver's card up, and wait for the page it read. */
-export function requestAgencyPage(query: AgencyCheckQuery): Promise<ExtensionCheckReply> {
+/**
+ * Ask the extension to look one diver's card up, and wait for the page it read.
+ * SSI is opened for the staffer instead (`manual_opened`); `onSsiReturn` runs
+ * when they close SSI's tab and the extension brings this page back.
+ */
+export function requestAgencyPage(
+  query: AgencyCheckQuery,
+  onSsiReturn?: () => void,
+): Promise<ExtensionCheckReply> {
   if (query.agency === "ssi") {
-    return requestPage(SSI_MANUAL_REQUEST_TYPE, { ...query, cardNumber: null });
+    return requestPage(SSI_MANUAL_REQUEST_TYPE, { ...query, cardNumber: null }, onSsiReturn);
   }
   return requestPage(CHECK_REQUEST_TYPE, query);
+}
+
+/** What to do when the staffer comes back from each SSI tab this page opened, by request. */
+const ssiReturns = new Map<string, () => void>();
+let listeningForSsiReturns = false;
+
+function listenForSsiReturns() {
+  if (listeningForSsiReturns) return;
+  listeningForSsiReturns = true;
+  window.addEventListener("message", (event: MessageEvent) => {
+    if (event.source !== window || event.origin !== window.location.origin) return;
+    const data = event.data as Record<string, unknown> | null;
+    if (data?.source !== EXTENSION_MESSAGE_SOURCE || data.type !== SSI_RETURNED_TYPE) return;
+    if (typeof data.requestId !== "string") return;
+    const onReturn = ssiReturns.get(data.requestId);
+    ssiReturns.delete(data.requestId);
+    onReturn?.();
+  });
+}
+
+/**
+ * Bring a card's next step into view once the staffer is back from SSI: its
+ * Mark certified where this page draws one, else the check's own row.
+ */
+export function focusCardAfterSsi(certificationId: string) {
+  const id = CSS.escape(certificationId);
+  const place =
+    document.querySelector<HTMLElement>(`[data-mark-certified="${id}"]`) ??
+    document.querySelector<HTMLElement>(`[data-agency-check="${id}"]`);
+  if (!place) return;
+  place.scrollIntoView({ block: "center" });
+  (place.querySelector<HTMLElement>("button, a[href]") ?? place).focus({ preventScroll: true });
 }
 
 /** Ask the extension to look one course student's eLearning up (H-20261008-padi-elearning-check). */
@@ -74,8 +114,16 @@ export function requestElearningPage(query: ElearningQuery): Promise<ExtensionCh
   return requestPage(ELEARNING_REQUEST_TYPE, query);
 }
 
-async function requestPage(type: string, query: object): Promise<ExtensionCheckReply> {
-  const data = await requestExtension(type, query, CHECK_TIMEOUT_MS);
+async function requestPage(
+  type: string,
+  query: object,
+  onSsiReturn?: () => void,
+): Promise<ExtensionCheckReply> {
+  const data = await requestExtension(type, query, CHECK_TIMEOUT_MS, (requestId) => {
+    if (!onSsiReturn) return;
+    listenForSsiReturns();
+    ssiReturns.set(requestId, onSsiReturn);
+  });
   if (!data) return { ok: false, reason: "timeout" };
   if (data.ok === true && typeof data.pageText === "string") {
     return { ok: true, pageText: data.pageText };
@@ -113,9 +161,11 @@ function requestExtension(
   type: string,
   query: object,
   timeoutMs: number,
+  onRequestId?: (requestId: string) => void,
 ): Promise<Record<string, unknown> | null> {
   nextRequest += 1;
   const requestId = `check-${nextRequest}-${Math.random().toString(36).slice(2)}`;
+  onRequestId?.(requestId);
   return new Promise((resolve) => {
     const timer = window.setTimeout(() => finish(null), timeoutMs);
     function finish(reply: Record<string, unknown> | null) {

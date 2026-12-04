@@ -119,6 +119,7 @@ export function AgencyCheckRow({
       return (
         <div
           key={card.certificationId}
+          data-agency-check={card.certificationId}
           className={align === "end" ? "flex flex-col items-end" : undefined}
         >
           {showButton ? (

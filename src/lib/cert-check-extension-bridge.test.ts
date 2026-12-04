@@ -5,6 +5,8 @@ import {
   EXTENSION_MARKER_ATTRIBUTE,
   EXTENSION_MESSAGE_SOURCE,
   PAGE_MESSAGE_SOURCE,
+  SSI_MANUAL_REQUEST_TYPE,
+  SSI_RETURNED_TYPE,
 } from "./cert-check-extension";
 
 const manifest = (await import("../../extension/manifest.json")).default;
@@ -66,5 +68,68 @@ describe("the extension's bridge", () => {
       },
     ]);
     expect(attributes.has(EXTENSION_MARKER_ATTRIBUTE)).toBe(false);
+  });
+
+  /** extension-certs-19: the SSI tab's request goes with it, and its closing comes back to the page. */
+  it("sends an SSI request's id with it, and tells the page when the staffer is back from SSI", async () => {
+    const { readFileSync } = await import("node:fs");
+    const vm = await import("node:vm");
+    const source = (file: string) =>
+      readFileSync(new URL(`../../extension/${file}`, import.meta.url), "utf8");
+    const posted: Record<string, unknown>[] = [];
+    const sent: unknown[] = [];
+    let onPageMessage: ((event: unknown) => void) | undefined;
+    let onRuntimeMessage: ((message: unknown, sender: unknown) => void) | undefined;
+    const window: Record<string, unknown> = {
+      location: { origin: "https://www.dive.day" },
+      addEventListener: (type: string, listener: (event: unknown) => void) => {
+        if (type === "message") onPageMessage = listener;
+      },
+      dispatchEvent: () => true,
+      postMessage: (message: Record<string, unknown>) => posted.push(message),
+    };
+    const runtime = {
+      id: "ext",
+      sendMessage: async (message: unknown) => {
+        sent.push(message);
+        return { ok: false, reason: "manual_opened" };
+      },
+      onMessage: {
+        addListener: (listener: typeof onRuntimeMessage) => {
+          onRuntimeMessage = listener;
+        },
+      },
+    };
+    const bridge: Record<string, unknown> = {
+      window,
+      chrome: { runtime },
+      Event: class {},
+      document: { documentElement: { setAttribute: () => {}, removeAttribute: () => {} } },
+    };
+    vm.createContext(bridge);
+    vm.runInContext(source("protocol.js"), bridge, { filename: "protocol.js" });
+    vm.runInContext(source("bridge.js"), bridge, { filename: "bridge.js" });
+    onPageMessage?.({
+      source: window,
+      origin: "https://www.dive.day",
+      data: {
+        source: PAGE_MESSAGE_SOURCE,
+        type: SSI_MANUAL_REQUEST_TYPE,
+        requestId: "r7",
+        query: { agency: "ssi" },
+      },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(sent).toEqual([
+      { type: SSI_MANUAL_REQUEST_TYPE, query: { agency: "ssi" }, requestId: "r7" },
+    ]);
+    posted.length = 0;
+    // Another extension cannot speak for this one.
+    onRuntimeMessage?.({ type: SSI_RETURNED_TYPE, requestId: "r7" }, { id: "someone-else" });
+    expect(posted).toEqual([]);
+    onRuntimeMessage?.({ type: SSI_RETURNED_TYPE, requestId: "r7" }, { id: "ext" });
+    expect(posted).toEqual([
+      { source: EXTENSION_MESSAGE_SOURCE, type: SSI_RETURNED_TYPE, requestId: "r7" },
+    ]);
   });
 });

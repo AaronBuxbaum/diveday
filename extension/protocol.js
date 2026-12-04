@@ -17,6 +17,9 @@ globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
   DRY_RUN_REQUEST_TYPE: "dry-run",
   PADI_SESSION_REQUEST_TYPE: "padi-session",
   RESULT_TYPE: "agency-check-result",
+  // The SSI tab a manual check opened was closed: the page that asked is
+  // brought back to the front and told which request it was.
+  SSI_RETURNED_TYPE: "ssi-returned",
   PAGE_TEXT_MAX_LENGTH: 50000,
   // An address that signs in, signs up or manages an account, never a lookup:
   // the one rule the service worker and the form filler both read (the filler

@@ -22,7 +22,11 @@ import { reportFailedCheck } from "@/app/shop/[shopSlug]/_components/agency-chec
 import { UndoToast } from "@/components/UndoToast";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, FormStatus } from "@/components/ui/form";
-import { requestAgencyPage, useCertCheckExtension } from "@/components/useCertCheckExtension";
+import {
+  focusCardAfterSsi,
+  requestAgencyPage,
+  useCertCheckExtension,
+} from "@/components/useCertCheckExtension";
 import { type AgencyCheckQuery, alternateNameSplit } from "@/lib/agency-check";
 import type { AgencyCheckResult, AgencyListedAddResult } from "../agency-check-actions";
 
@@ -143,7 +147,9 @@ export function AgencyCheck({
     for (const [index, spelling] of tries.entries()) {
       if (index > 0 && !spelling) break;
       setAsking(true);
-      const reply = await requestAgencyPage(spelling ? { ...query, ...spelling } : query);
+      const reply = await requestAgencyPage(spelling ? { ...query, ...spelling } : query, () =>
+        focusCardAfterSsi(certificationId),
+      );
       setAsking(false);
       if (!reply.ok) {
         reportFailedCheck(query.agency, reply);

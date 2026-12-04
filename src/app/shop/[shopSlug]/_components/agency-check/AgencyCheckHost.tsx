@@ -20,7 +20,11 @@ import type {
 } from "@/app/shop/[shopSlug]/divers/[personId]/agency-check-actions";
 import { UndoToast } from "@/components/UndoToast";
 import { proseLinkClass } from "@/components/ui/button";
-import { requestAgencyPage, useCertCheckExtension } from "@/components/useCertCheckExtension";
+import {
+  focusCardAfterSsi,
+  requestAgencyPage,
+  useCertCheckExtension,
+} from "@/components/useCertCheckExtension";
 import {
   type AgencyListedKind,
   alternateNameSplit,
@@ -269,7 +273,10 @@ export function AgencyCheckHost({
       let pageText = "";
       for (const [index, names] of spellings.entries()) {
         if (index > 0 && (!names || !agencyCheckMissedName(result))) break;
-        const reply = await requestAgencyPage(names ? { ...card.query, ...names } : card.query);
+        const reply = await requestAgencyPage(
+          names ? { ...card.query, ...names } : card.query,
+          () => focusCardAfterSsi(card.certificationId),
+        );
         if (!reply.ok) {
           // Signed out of PADI stops a "Check all" at once, and says why: every
           // PADI card after it would meet the same sign-in. Any other failure is
