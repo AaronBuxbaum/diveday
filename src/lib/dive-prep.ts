@@ -19,8 +19,13 @@
  *     counted.
  */
 
+import {
+  isDiver,
+  type ParticipantType,
+  rentsGear,
+  rentsKind,
+} from "@/lib/bookings/participant-types";
 import type { DiveRecencyBand } from "@/lib/dive-recency";
-import { isDiver, type ParticipantType, rentsGear, rentsKind } from "@/lib/participant-types";
 import { DAY_MS } from "@/lib/time/clock";
 import type { GearItemKind } from "./gear";
 import {

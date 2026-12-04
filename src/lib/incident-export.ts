@@ -17,10 +17,10 @@ import {
   type BoatSafetyNotice,
   boatRadioRecorded,
 } from "./boat-safety";
+import { withholdHeldSeatParticulars } from "./bookings/held-seat";
+import { countParticipants, type ParticipantCounts } from "./bookings/participant-types";
 import type { DepthUnit } from "./depth-units";
-import { withholdHeldSeatParticulars } from "./held-seat";
 import type { IncidentKind, IncidentSeverity } from "./incident-reports";
-import { countParticipants, type ParticipantCounts } from "./participant-types";
 import {
   isUnclearedReferral,
   type RecordWaiverStanding,

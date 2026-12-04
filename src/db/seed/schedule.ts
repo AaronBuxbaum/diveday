@@ -449,7 +449,7 @@ const THE_DAY: readonly SeedStep[] = [
   ),
   // The same table's other half: divers asking for a *dive* on a date the
   // board has nothing on — the rows the requests list groups by day
-  // (src/lib/date-requests.ts).
+  // (src/lib/bookings/date-requests.ts).
   demo((db, c) => seedDateRequests(db, c.shopId)),
   // What divers wrote back — the inbox and the record thread (ADR
   // 20260907-two-way-inbox). After the divers, since every row but the

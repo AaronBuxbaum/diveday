@@ -1,5 +1,5 @@
 import type { TripRequirement } from "@/db/schema";
-import { isDiver, type ParticipantType } from "@/lib/participant-types";
+import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
 import { NO_REQUIREMENT, requirementDemandsNothing } from "@/lib/requirement";
 import {
   BLOCKER_CATEGORY,

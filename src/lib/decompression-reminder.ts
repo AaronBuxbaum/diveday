@@ -1,4 +1,4 @@
-import { isDiver, type ParticipantType } from "./participant-types";
+import { isDiver, type ParticipantType } from "./bookings/participant-types";
 
 /** The rostered jobs and standing ratings that put crew in the water. */
 const DIVING_CREW_ROLES = ["instructor", "assistant_instructor", "divemaster"] as const;

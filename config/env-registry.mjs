@@ -292,7 +292,7 @@ export const ENV_GROUPS = [
     seam: null,
     doc: [
       "Booking links (readiness, confirm, claim, handoff, course forms) are the row",
-      "id plus an HMAC tag (src/lib/booking-link-token.ts, ADR",
+      "id plus an HMAC tag (src/lib/bookings/booking-link-token.ts, ADR",
       "20261104-derived-booking-link-tokens). Each value is v<n>:<secret>, n from 2 to 9,",
       "the secret at least 32 bytes and never AUTH_SECRET itself; unset, links sign as",
       "version 1 under a key derived from AUTH_SECRET. To rotate, move the current value",

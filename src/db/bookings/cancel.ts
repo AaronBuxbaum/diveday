@@ -14,7 +14,7 @@ import { lockSeatDeparture } from "@/db/seat-locks";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { hasArrived } from "@/lib/boarding/presence";
-import { seatName } from "@/lib/held-seat";
+import { seatName } from "@/lib/bookings/held-seat";
 import { normalizeEmailAddress } from "@/lib/inbox";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";

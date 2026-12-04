@@ -15,9 +15,10 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { hasVerifiedCertificationAtLeast } from "@/lib/boarding/readiness";
+import { offerMailClass } from "@/lib/bookings/interests";
+import { diverSeatLimit, seatRefusal } from "@/lib/bookings/participant-types";
 import { asLevelCard } from "@/lib/card-ledger";
 import { courseSeatCapacity, courseSession } from "@/lib/course-ratios";
-import { offerMailClass } from "@/lib/interests";
 import { generateLastMinutePromoCode, lastMinuteDealDiscount } from "@/lib/last-minute-list";
 import { minorToMajor } from "@/lib/money";
 import {
@@ -26,7 +27,6 @@ import {
   publicAppUrl,
   recipientLocale,
 } from "@/lib/notifications";
-import { diverSeatLimit, seatRefusal } from "@/lib/participant-types";
 import type { PromotionProvider } from "@/lib/payments/promotions";
 import { type PromoDiscount, promoDiscountColumns } from "@/lib/promo-codes";
 import { publicTripPath } from "@/lib/public-routes";

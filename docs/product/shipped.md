@@ -96,7 +96,7 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
   ([ADR](../architecture/decisions/20260721-manual-certification.md))
 - <a id="participants-who-are-not-divers-delivered-2026-10-07"></a> **Participants who are not divers** (delivered 2026-10-07): A booking now has a **participant
   type**: diver, snorkeler or rider (`bookings.participant_type`, codes and every rule in
-  `src/lib/participant-types.ts`). ([ADR](../architecture/decisions/20261007-participant-types.md))
+  `src/lib/bookings/participant-types.ts`). ([ADR](../architecture/decisions/20261007-participant-types.md))
 - **A page for every feature** (delivered 2026-10-05): Twelve feature pages under
   `/product/<feature>` (online booking, the shop's website, waivers and medical forms, certification
   checks, messages, check-in, the boat manifest and roll call, dive sites, rental gear, the schedule

@@ -1,5 +1,5 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { isHeldToMedical } from "@/lib/participant-types";
+import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import { nowDate } from "@/lib/time/clock";
 import {
   effectiveReleaseForRiderSeat,

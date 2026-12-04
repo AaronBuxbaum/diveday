@@ -22,11 +22,11 @@ import {
   openJoinSignStep,
   settleJoinWaiverDelivery,
 } from "@/db/waiver-issue";
-import type { ParticipantType } from "@/lib/participant-types";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
+import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
-import type { TripAdmissionRefusal } from "@/lib/trip-admission";
 import { hasSailed } from "@/lib/trips";
 import { textStaffSeatingConfirmation } from "./seat-confirmation-text";
 

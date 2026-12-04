@@ -28,7 +28,7 @@ describe("classifyScope", () => {
   it("names safety files from the coverage list", () => {
     for (const file of [
       "src/lib/boarding/readiness.ts",
-      "src/lib/trip-admission.ts",
+      "src/lib/bookings/trip-admission.ts",
       "src/lib/accounts/authz.ts",
     ])
       expect(classifyScope(file), file).toBe("safety");
@@ -70,9 +70,9 @@ describe("test selection", () => {
   });
   it("selects importers and colocated siblings, never postgres or guard files", () => {
     const select = buildTestIndex(ROOT);
-    const { files } = select("src/lib/trip-admission.ts");
-    expect(files).toContain("src/lib/trip-admission.test.ts");
-    expect(files).toContain("src/lib/trip-admission-gate.test.ts");
+    const { files } = select("src/lib/bookings/trip-admission.ts");
+    expect(files).toContain("src/lib/bookings/trip-admission.test.ts");
+    expect(files).toContain("src/lib/bookings/trip-admission-gate.test.ts");
     expect(files.some((file) => file.includes(".postgres.test."))).toBe(false);
     expect(select("scripts/mutation/fixtures/pinned/adult.ts").files).toEqual([
       "scripts/mutation/fixtures/pinned/adult.test.ts",
@@ -85,16 +85,16 @@ describe("test selection", () => {
     const narrowed = select("src/db/bookings/create.ts");
     const hub = narrowed.files;
     expect(narrowed.narrowedFrom).toBeGreaterThan(HUB_TEST_LIMIT);
-    expect(select("src/lib/trip-admission.ts").narrowedFrom).toBeUndefined();
+    expect(select("src/lib/bookings/trip-admission.ts").narrowedFrom).toBeUndefined();
     expect(hub.length).toBeGreaterThan(0);
     expect(hub.length).toBeLessThanOrEqual(HUB_TEST_LIMIT);
     expect(hub).toContain("src/db/bookings.test.ts");
     expect(hub).toContain("src/db/bookings-capacity.test.ts");
     expect(hub.every((file) => /^src\/db\/bookings[.-]/.test(file))).toBe(true);
     // Under the limit nothing is narrowed: an importer in another folder still runs.
-    const ordinary = select("src/lib/trip-admission.ts").files;
+    const ordinary = select("src/lib/bookings/trip-admission.ts").files;
     expect(ordinary.length).toBeLessThanOrEqual(HUB_TEST_LIMIT);
-    expect(ordinary.some((file) => !file.startsWith("src/lib/trip-admission"))).toBe(true);
+    expect(ordinary.some((file) => !file.startsWith("src/lib/bookings/trip-admission"))).toBe(true);
   });
 });
 

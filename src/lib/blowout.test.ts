@@ -8,7 +8,7 @@ import {
   qualifyingAlternatives,
 } from "./blowout";
 import type { CertRequirementSource } from "./boarding/readiness";
-import type { TripAdmissionEvidence } from "./trip-admission";
+import type { TripAdmissionEvidence } from "./bookings/trip-admission";
 
 const NOW = new Date("2026-08-04T12:00:00.000Z");
 const CANCELLED_TRIP_ID = "00000000-0000-4000-8000-00000000dead";

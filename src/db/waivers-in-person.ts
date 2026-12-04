@@ -3,6 +3,7 @@
  * Imported through the `./waivers` barrel.
  */
 import { and, eq, isNull } from "drizzle-orm";
+import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import {
   type GuardianRelationship,
   type GuardianSigner,
@@ -11,7 +12,6 @@ import {
   isGuardianRelationship,
   signingDate,
 } from "@/lib/guardian";
-import { isHeldToMedical } from "@/lib/participant-types";
 import { personNamesMatch } from "@/lib/person-name";
 import { inPersonAttestationProvider, namesakeAttestationProvider } from "@/lib/signatures";
 import { nowDate } from "@/lib/time/clock";

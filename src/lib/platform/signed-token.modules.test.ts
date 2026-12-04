@@ -58,7 +58,7 @@ describe("modules still mint and verify the tokens they always did", () => {
   });
 
   it("trip-admission gate", async () => {
-    const m = await import("@/lib/trip-admission-gate");
+    const m = await import("@/lib/bookings/trip-admission-gate");
     expect(m.signTripAdmissionGate(GATE_REFUSAL, GATE_SCOPE, GATE_NOW)).toBe(MINTED.gate);
     expect(m.verifyTripAdmissionGate(MINTED.gate, GATE_SCOPE, GATE_NOW)).not.toBeNull();
     expect(

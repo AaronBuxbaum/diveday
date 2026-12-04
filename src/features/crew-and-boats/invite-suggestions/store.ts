@@ -34,11 +34,11 @@ import { tripPrimarySiteId, tripVisitsSite } from "@/db/trip-primary-site";
 import { livePerson, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
 
 import { WAIVER_STATE_COLUMNS } from "@/db/waiver-record-columns";
+import { decideTripAdmission, type TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { inTrainingBefore } from "@/lib/in-training";
 import { requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import { nowDate } from "@/lib/time/clock";
-import { decideTripAdmission, type TripAdmissionEvidence } from "@/lib/trip-admission";
 import { INVITE_SUGGESTIONS_SHOWN, inviteCooldownStart } from "./rules";
 
 /**
@@ -46,7 +46,7 @@ import { INVITE_SUGGESTIONS_SHOWN, inviteCooldownStart } from "./rules";
  * H-20261014-one-to-one-invite): people who dived this departure's site with the shop before.
  *
  * The sameness is the one similar departures already apply to a site
- * (`src/lib/similar-departures.ts`); a course is not suggested here, since a
+ * (`src/lib/bookings/similar-departures.ts`); a course is not suggested here, since a
  * diver who took the course has no reason to take it again (the course ladder
  * on the Courses page is that list, item 45). Left out: anyone holding a seat
  * on this departure, anyone already invited to it, anyone contacted with an

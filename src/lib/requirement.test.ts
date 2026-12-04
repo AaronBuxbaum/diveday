@@ -13,8 +13,9 @@ import {
   combineSiteRequirements,
 } from "./boarding/readiness";
 import { buildDiverChecklist } from "./boarding/readiness-summary";
-import { ranksBelow } from "./interests";
-import { PARTICIPANT_TYPES, type ParticipantType } from "./participant-types";
+import { ranksBelow } from "./bookings/interests";
+import { PARTICIPANT_TYPES, type ParticipantType } from "./bookings/participant-types";
+import { decideTripAdmission, type TripAdmissionEvidence } from "./bookings/trip-admission";
 import {
   NO_REQUIREMENT,
   parseRequirement,
@@ -25,7 +26,6 @@ import {
   serializeRequirement,
   unionRequirements,
 } from "./requirement";
-import { decideTripAdmission, type TripAdmissionEvidence } from "./trip-admission";
 
 /**
  * **The one Requirement shape, and every gate that reads it** (issue #2821).

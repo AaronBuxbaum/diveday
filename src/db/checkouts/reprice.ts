@@ -6,8 +6,8 @@ import { bookingCheckoutBookings, bookingCheckouts, bookings, courses, trips } f
 import { getShopById } from "@/db/shops";
 import { getShopCurrency, getShopTaxEnabled } from "@/db/stripe-accounts";
 import { liveTrip } from "@/db/trips-live";
+import { isDiver } from "@/lib/bookings/participant-types";
 import { checkoutCharge, seatCheckoutCharge } from "@/lib/deposits";
-import { isDiver } from "@/lib/participant-types";
 import { parsePassThroughFee, passThroughTotalCents } from "@/lib/pass-through-fee";
 import { log } from "@/lib/platform/log";
 

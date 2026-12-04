@@ -7,7 +7,7 @@ import { createCertification, createSpecialtyCertification } from "@/db/readines
 import { certificationAgency, certificationLevel, diveSpecialty } from "@/db/schema";
 import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { isDiver } from "@/lib/participant-types";
+import { isDiver } from "@/lib/bookings/participant-types";
 import { nowDate } from "@/lib/time/clock";
 import { base, bounceTarget, contextFor, refuseWhileHeld } from "./action-helpers";
 

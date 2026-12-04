@@ -7,7 +7,7 @@ import { sendAndRecordNotification } from "@/db/notifications";
 import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips";
 import type { DiverLocale } from "@/i18n/settings";
-import { readinessLinkPath } from "@/lib/booking-capabilities";
+import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 import { notificationProviderSignal, publicAppUrl, recipientLocale } from "@/lib/notifications";
 import { nowDate } from "@/lib/time/clock";
 

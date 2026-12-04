@@ -6,20 +6,24 @@ import type {
   TripRequirement,
   WaiverRecord,
 } from "@/db/schema";
-import { certification, evidence, requirement, site } from "@/test/admission-evidence";
-import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 import {
   type CertificationLevel,
   calculateReadiness,
   type ReadinessBlocker,
   type SiteCertRequirement,
-} from "./boarding/readiness";
+} from "@/lib/boarding/readiness";
+import {
+  effectiveWaiverForBooking,
+  releaseLapseForBooking,
+  waiverClockInstant,
+} from "@/lib/waivers";
+import { certification, evidence, requirement, site } from "@/test/admission-evidence";
+import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 import {
   decideTripAdmission,
   type SelfDeclaration,
   type TripAdmissionEvidence,
 } from "./trip-admission";
-import { effectiveWaiverForBooking, releaseLapseForBooking, waiverClockInstant } from "./waivers";
 
 function specialtyCard(overrides: Partial<SpecialtyCertification> = {}): SpecialtyCertification {
   return {

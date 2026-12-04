@@ -1,4 +1,4 @@
-import { decodeCapabilityId, encodeCapabilityId } from "@/lib/booking-link-token";
+import { decodeCapabilityId, encodeCapabilityId } from "@/lib/bookings/booking-link-token";
 import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
 
 /**

@@ -8,7 +8,14 @@ import { cards, courses, people, personRoles, shops, tripAssignments, trips } fr
 import { markableTrainingDives, trainingDiveReachOn } from "@/db/training-mark-resolve";
 import { liveTrip } from "@/db/trips-live";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
-import type { BookingActor } from "@/lib/booking-gates";
+import type { BookingActor } from "@/lib/bookings/booking-gates";
+import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
+import {
+  decideTripAdmission,
+  type SelfDeclaration,
+  type TripAdmission,
+  type TripAdmissionEvidence,
+} from "@/lib/bookings/trip-admission";
 import { asLevelCard } from "@/lib/card-ledger";
 import {
   type CourseAdmissionRefusal,
@@ -20,17 +27,10 @@ import {
 } from "@/lib/course-admission";
 import { countInWaterCrew, groupCrewAssignments } from "@/lib/crew-roles";
 import { inTrainingBefore } from "@/lib/in-training";
-import { isDiver, type ParticipantType } from "@/lib/participant-types";
 import { requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import type { TrainingDiveCourse } from "@/lib/training-mark";
-import {
-  decideTripAdmission,
-  type SelfDeclaration,
-  type TripAdmission,
-  type TripAdmissionEvidence,
-} from "@/lib/trip-admission";
 import type { TripDiveMode } from "@/lib/trip-details";
 
 /**
@@ -154,7 +154,7 @@ export function readTripRequirements(tx: DbExecutor, shopId: string, tripId: str
  * The trip's *own* certification/specialty/nitrox gate, read for one diver
  * (DOM-M6). Composes the trip's requirement row with every dive site the
  * itinerary visits, exactly as readiness does, then asks
- * `decideTripAdmission` (src/lib/trip-admission.ts) whether the seat is
+ * `decideTripAdmission` (src/lib/bookings/trip-admission.ts) whether the seat is
  * possible at all — see that module for why "possible at all" is a narrower
  * question than "cleared to board".
  *

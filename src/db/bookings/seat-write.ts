@@ -20,13 +20,13 @@ import {
   bookingIdentityColumns,
   type IdentityClaim,
   participantTypeRefusal,
-} from "@/lib/booking-gates";
+} from "@/lib/bookings/booking-gates";
 import {
   isDiver,
   type ParticipantType,
   type SeatCounts,
   seatRefusal,
-} from "@/lib/participant-types";
+} from "@/lib/bookings/participant-types";
 import { personNamesMatch } from "@/lib/person-name";
 import { partnerReferralSlug } from "@/lib/referrals";
 import { nowDate } from "@/lib/time/clock";

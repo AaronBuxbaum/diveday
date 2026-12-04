@@ -19,7 +19,7 @@ import {
   type ThreadStep,
   theBoatIsHome,
 } from "@/lib/boarding/thread-steps";
-import { seatRentalItems } from "@/lib/participant-types";
+import { seatRentalItems } from "@/lib/bookings/participant-types";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { nitroxAvailableOn } from "@/lib/rentals";
 import { formatMoneyCents } from "@/lib/time/format";

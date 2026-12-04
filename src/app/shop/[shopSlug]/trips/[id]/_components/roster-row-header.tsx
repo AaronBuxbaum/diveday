@@ -6,7 +6,7 @@ import { birthdayCalloutText } from "@/i18n/birthday-labels";
 import { staffParticipantTypeLabel, staffSeatTypeNote } from "@/i18n/participant-labels";
 import { presenceText } from "@/i18n/presence-labels";
 import { readinessStatusText, readinessStatusTone } from "@/i18n/readiness-labels";
-import { isDiver } from "@/lib/participant-types";
+import { isDiver } from "@/lib/bookings/participant-types";
 import { diverPhotoDisplayPath } from "@/lib/person-photo";
 
 import type { RosterSeat } from "./roster-seat";

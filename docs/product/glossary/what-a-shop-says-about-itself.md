@@ -28,7 +28,7 @@
   by one (`?lens=<slug>`, whose slug is derived on create and never rewritten, so a shared link
   survives a rename).
   **It is never a safety label and never an eligibility signal.** Nothing in
-  `src/lib/trip-admission.ts` or `src/lib/boarding/readiness.ts` reads it, and it is deliberately kept
+  `src/lib/bookings/trip-admission.ts` or `src/lib/boarding/readiness.ts` reads it, and it is deliberately kept
   structurally separate from the requirement markers it sits beside on a schedule row: "First time
   back in a while" next to a certification marker, in the same tint or weight, would read as a rule
   about who may board rather than as the shop describing its own morning (the trap issue #1162's

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DiveSpecialty } from "@/db/schema";
-import type { CertificationLevel } from "./boarding/readiness";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
 import {
   filterEligibleLastMinuteRecipients,
   isRecipientEligibleForDeal,

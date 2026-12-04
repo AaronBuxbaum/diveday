@@ -16,7 +16,7 @@
 **Decided 2026-10-17 (Aaron Buxbaum, on issue #2656):**
 
 - **D-1: Interest.** The table is `interests`, and the code, file names and glossary say Interest; staff still see **Who wants in**, never the word.
-- **D-2: option (b).** A seat offered on the departure the diver joined the wait list for, or the reply to their own date request, is service mail; everything the shop chose (a cold invitation, a carried or rolled row, the last-minute list, any offer carrying a deal) is commercial. `offerMailClass` in `src/lib/interests.ts`; ADR [20260902-sender-standards-for-ses](../../architecture/decisions/20260902-sender-standards-for-ses.md) is amended.
+- **D-2: option (b).** A seat offered on the departure the diver joined the wait list for, or the reply to their own date request, is service mail; everything the shop chose (a cold invitation, a carried or rolled row, the last-minute list, any offer carrying a deal) is commercial. `offerMailClass` in `src/lib/bookings/interests.ts`; ADR [20260902-sender-standards-for-ses](../../architecture/decisions/20260902-sender-standards-for-ses.md) is amended.
 - **D-3: the Divers tab.** The discount is sent from Who wants in; Details keeps only the history.
 
 The backup export's interest files are one `interests.csv` with a `scope` column. ADR: [20261017-one-interest-with-a-scope](../../architecture/decisions/20261017-one-interest-with-a-scope.md).

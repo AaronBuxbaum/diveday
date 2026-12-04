@@ -253,7 +253,7 @@ export function canManageSafetyChecklist(roles: readonly Role[] | undefined): bo
  * gate of issue #3706): create, change, copy, delete or import a site, and pull
  * a template update. Every staff role still reads a site and schedules a trip at
  * it. The level a site asks for, its specialties, nitrox and depth decide who may
- * buy a seat on a departure that dives it (`src/lib/trip-admission.ts`), so the
+ * buy a seat on a departure that dives it (`src/lib/bookings/trip-admission.ts`), so the
  * whole briefing is owner/manager work.
  */
 export function canEditDiveSites(roles: readonly Role[] | undefined): boolean {

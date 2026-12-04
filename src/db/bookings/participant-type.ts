@@ -25,17 +25,17 @@ import { rollCallDayIndex } from "@/db/trip-meeting-windows";
 import { liveTrip } from "@/db/trips-live";
 import { heldSeatCounts } from "@/db/trips-queries";
 import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
-import { participantTypeRefusal } from "@/lib/booking-gates";
-import { seatListPriceCents } from "@/lib/deposits";
+import { participantTypeRefusal } from "@/lib/bookings/booking-gates";
 import {
   holdsRegisterKind,
   isDiver,
   type ParticipantType,
   typeChangeRefusal,
-} from "@/lib/participant-types";
+} from "@/lib/bookings/participant-types";
+import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
+import { seatListPriceCents } from "@/lib/deposits";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { nowDate } from "@/lib/time/clock";
-import type { TripAdmissionRefusal } from "@/lib/trip-admission";
 import { hasReturned } from "@/lib/trips";
 import { tripAdmissionFor } from "./course-seats";
 import { releasePackageCoverageForBooking, settleConfirmedPackageCoverage } from "./packages";

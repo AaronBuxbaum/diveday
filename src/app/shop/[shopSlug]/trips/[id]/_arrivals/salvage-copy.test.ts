@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { SimilarDeparture } from "@/lib/similar-departures";
+import type { SimilarDeparture } from "@/lib/bookings/similar-departures";
 import { noShowSalvageCopy, sailedRebookCopy } from "./salvage-copy";
 
 const t = staffTranslator("en-US");

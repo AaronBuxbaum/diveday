@@ -1,6 +1,6 @@
 import { and, asc, eq, gt } from "drizzle-orm";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { DEFAULT_FLY_SAFE_HOURS, type PlannedFlySafe, plannedFlySafeFrom } from "@/lib/fly-safe";
-import type { ParticipantType } from "@/lib/participant-types";
 import type { DbExecutor } from "./client";
 import { diveDay } from "./dive-days";
 import { diveDaysBefore } from "./executed-dives";

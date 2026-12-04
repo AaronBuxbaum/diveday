@@ -12,10 +12,10 @@ import type { ReadyPageData } from "@/features/boarding/ready";
 import { DIVER_DIVE_INTENT_KEYS, DIVER_RE_ENTRY_KEYS } from "@/features/trips/dive-intent";
 import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_DIVE_RECENCY_KEYS } from "@/i18n/readiness-labels";
+import { isDiver } from "@/lib/bookings/participant-types";
 import { DIVE_INTENTS } from "@/lib/dive-intent";
 import { DIVE_RECENCY_BANDS } from "@/lib/dive-recency";
 import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
-import { isDiver } from "@/lib/participant-types";
 import { reEntryOffersFor } from "@/lib/re-entry";
 import { saveDayOfDetailsFromReady } from "../day-of-actions";
 

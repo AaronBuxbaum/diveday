@@ -4,9 +4,9 @@ import { INSET_NOTE_CLASS } from "@/components/ui/card";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { STAFF_RE_ENTRY_KEYS } from "@/features/trips/dive-intent";
 import { diveRecencyText } from "@/i18n/readiness-labels";
+import { isDiver } from "@/lib/bookings/participant-types";
 import { diveRecencyIsNotable } from "@/lib/dive-recency";
 import { heldSeatBlockers } from "@/lib/identity-match";
-import { isDiver } from "@/lib/participant-types";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 import type { RosterSeat } from "./roster-seat";

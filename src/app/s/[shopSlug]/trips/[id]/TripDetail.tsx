@@ -238,7 +238,7 @@ export async function TripDetailPage({
   // above the form.
   // Course sessions are left out on purpose: a course states its own admission
   // rule on its own page, and its itinerary's gate is deliberately *not* a
-  // booking gate (src/lib/trip-admission.ts) — repeating the site's demand here
+  // booking gate (src/lib/bookings/trip-admission.ts) — repeating the site's demand here
   // would read as a bar on the very students the course exists to create.
   const combinedRequirement = trip.course ? null : unionRequirements(requirement, siteRequirement);
   const skip = isEmbed || confirmed || waitlistConfirmation;

@@ -8,8 +8,8 @@ import { bookings, trips } from "@/db/schema";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/trip-credit-release";
 import { liveTrip } from "@/db/trips-live";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips-queries";
+import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import type { CourseAdmissionRefusal } from "@/lib/course-admission";
-import { isDiver, seatRefusal } from "@/lib/participant-types";
 import { nowDate } from "@/lib/time/clock";
 import { courseSeatRefusal } from "./course-seats";
 import { settlePackageCoverage } from "./packages";
@@ -141,7 +141,7 @@ export async function restoreBooking(
 
     // **No `tripAdmissionFor` here, on purpose**. A
     // charter's own card gate is the weaker, booking-time half
-    // (`src/lib/trip-admission.ts`): it never refuses someone the boarding-time
+    // (`src/lib/bookings/trip-admission.ts`): it never refuses someone the boarding-time
     // gate would clear, and it refuses nobody it cannot also stop at the rail.
     // A seat taken back is a seat the shop already sold, so the gate is not
     // re-asked here; `calculateReadiness` still holds the diver at the dock if

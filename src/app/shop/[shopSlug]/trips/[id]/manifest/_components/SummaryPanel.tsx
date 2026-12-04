@@ -6,8 +6,8 @@ import { rollCallCheckpointText } from "@/i18n/manifest-labels";
 import { staffPassengerSplit } from "@/i18n/participant-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
+import { hasNonDivers } from "@/lib/bookings/participant-types";
 import { scopedId } from "@/lib/element-id";
-import { hasNonDivers } from "@/lib/participant-types";
 import { HeadCount } from "./HeadCount";
 import { PanelHeight } from "./PanelHeight";
 

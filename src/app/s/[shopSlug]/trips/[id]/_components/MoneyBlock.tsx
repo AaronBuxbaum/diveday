@@ -2,9 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
+import type { NonDiverParticipantType } from "@/lib/bookings/participant-types";
 import type { DeskPayment } from "@/lib/desk-payment";
 import type { ShopCurrency } from "@/lib/money";
-import type { NonDiverParticipantType } from "@/lib/participant-types";
 import { formatMoneyScanned, formatShortDate } from "@/lib/time/format";
 
 /**

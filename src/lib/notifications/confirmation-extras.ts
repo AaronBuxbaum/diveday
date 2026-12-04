@@ -1,3 +1,4 @@
+import type { ParticipantPricing, ParticipantType } from "@/lib/bookings/participant-types";
 import type { CoursePricing } from "@/lib/courses";
 import {
   type CancellationTrip,
@@ -8,7 +9,6 @@ import {
 import type { DeskPayment } from "@/lib/desk-payment";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
 import { toShopCurrency } from "@/lib/money";
-import type { ParticipantPricing, ParticipantType } from "@/lib/participant-types";
 import { publicTripCalendarPath } from "@/lib/public-routes";
 import type { Notification } from "./kinds";
 

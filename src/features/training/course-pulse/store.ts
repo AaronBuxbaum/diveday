@@ -5,10 +5,10 @@ import { bookings, people, shops, tripAssignments, trips } from "@/db/schema/ind
 import { livePerson, liveTrip } from "@/db/trips";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 import { loadTripSharedReads, type TripSharedReads } from "@/features/trips/trip-shared-reads";
+import { seatName } from "@/lib/bookings/held-seat";
+import { isDiver } from "@/lib/bookings/participant-types";
 import { COURSE_TEACHING_NOTE_MAX } from "@/lib/course-pulse";
 import { readLearningMaterials } from "@/lib/courses";
-import { seatName } from "@/lib/held-seat";
-import { isDiver } from "@/lib/participant-types";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { coursePrepItems } from "./rules";
 

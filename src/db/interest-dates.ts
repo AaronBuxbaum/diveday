@@ -1,13 +1,13 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { sellableSeats } from "@/lib/boat-safety";
-import type { CourseInquiryExperience } from "@/lib/course-inquiry";
 import {
   type DateRequestMatch,
   type DateRequestOutcome,
   dateRequestMatchFor,
   FLEXIBLE_WINDOW_DAYS,
-} from "@/lib/date-requests";
+} from "@/lib/bookings/date-requests";
+import type { CourseInquiryExperience } from "@/lib/course-inquiry";
 import { normalizeEmailAddress } from "@/lib/inbox";
 import {
   type CalendarDate,
@@ -36,7 +36,7 @@ import {
 
 /**
  * One date interest as the staff surfaces draw it. Codes and facts only: the
- * grouping is `groupDateRequests` in src/lib/date-requests.ts and the words are
+ * grouping is `groupDateRequests` in src/lib/bookings/date-requests.ts and the words are
  * the staff bundle's.
  */
 export type DateInterestRow = {

@@ -6,9 +6,13 @@ import { buttonClass } from "@/components/ui/button";
 import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
 import { rollCallCheckpointOrdinal } from "@/lib/boarding/manifests";
 import { offlineStoragePersistence } from "@/lib/boarding/offline-storage-persistence";
+import { isHeldSeat } from "@/lib/bookings/held-seat";
+import {
+  countParticipants,
+  hasNonDivers,
+  joinPassengerSplit,
+} from "@/lib/bookings/participant-types";
 import { crewDives, needsDecompressionCardReminder } from "@/lib/decompression-reminder";
-import { isHeldSeat } from "@/lib/held-seat";
-import { countParticipants, hasNonDivers, joinPassengerSplit } from "@/lib/participant-types";
 import { mixedTrainingDepthAdvisory } from "@/lib/training-mark";
 import type { OfflineTripControls } from "./controls";
 import { StatusMessage } from "./StatusMessage";

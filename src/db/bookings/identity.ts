@@ -25,7 +25,11 @@ import { seatNotCancelled } from "@/db/trips-queries";
 import { clearWaiverDrafts } from "@/db/waiver-drafts";
 import { WAIVER_STATE_COLUMNS } from "@/db/waiver-record-columns";
 import { isPlausibleDateOfBirth } from "@/lib/age";
-import { type HeldContactChoice, heldContactCarry, movingHeldContact } from "@/lib/held-seat";
+import {
+  type HeldContactChoice,
+  heldContactCarry,
+  movingHeldContact,
+} from "@/lib/bookings/held-seat";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips";

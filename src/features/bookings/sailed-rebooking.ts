@@ -5,7 +5,7 @@ import { bookings, people, trips } from "@/db/schema/index";
 import { tripPrimarySiteId } from "@/db/trip-primary-site";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips";
 import { seatSailed } from "@/features/bookings/seat-sailed";
-import { similarDepartures } from "@/lib/similar-departures";
+import { similarDepartures } from "@/lib/bookings/similar-departures";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 
 /**

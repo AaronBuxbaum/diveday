@@ -25,7 +25,7 @@ import { reviewedBy } from "./review";
  *
  * A trip's certification, specialty, and nitrox gates are checked when the seat
  * is *sold* now, not only when the diver boards (ADR
- * 20260803-trip-admission-at-booking, `src/lib/trip-admission.ts`). Until this
+ * 20260803-trip-admission-at-booking, `src/lib/bookings/trip-admission.ts`). Until this
  * scenario the demo shop could not show that at all: every non-course charter
  * stated the shop's default Open Water gate, which every carded diver clears,
  * and the two charters that *do* demand more (the Spiegel Grove and the Duane)

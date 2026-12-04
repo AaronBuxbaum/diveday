@@ -11,6 +11,7 @@ import { createDiver, findSimilarDivers } from "@/features/people/divers";
 import { discardFormDraft } from "@/features/platform/form-drafts";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { readParty } from "@/lib/bookings/seat-party-form";
 import {
   blankableDiverEmailSchema,
   blankableDiverNameSchema,
@@ -18,7 +19,6 @@ import {
 } from "@/lib/person-fields";
 import { ADD_ONE, addPanelHref } from "@/lib/platform/add-panel";
 import { shopPath } from "@/lib/platform/staff-notices";
-import { readParty } from "@/lib/seat-party-form";
 
 const newDiverContextForm = z.object({
   surface: z.string().optional(),

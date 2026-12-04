@@ -4,7 +4,7 @@ import {
   type RollCallCheckpoint,
   type TripManifest,
 } from "@/lib/boarding/manifests";
-import { withholdHeldSeatParticulars } from "@/lib/held-seat";
+import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 
 /**
  * **The checkpoint this page opens on, and its manifest**: the one the URL

@@ -4,7 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
  * The shared primitive behind the stored-digest URL credentials, such as waiver links,
  * calendar feeds, and the returning-diver device value. Booking links are not
  * among them: they are derived from their row and an HMAC tag
- * (`src/lib/booking-link-token.ts`, ADR 20261104-derived-booking-link-tokens),
+ * (`src/lib/bookings/booking-link-token.ts`, ADR 20261104-derived-booking-link-tokens),
  * because a booking link has to be handed back the same every time it is
  * asked for, and a digest cannot be read back. Extracted so a new bearer
  * surface reuses the same generation and storage discipline rather than

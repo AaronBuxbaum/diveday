@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
 import type { DateInterestRow } from "@/db/interest-dates";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { DateRequestOutcome } from "@/lib/date-requests";
+import type { DateRequestOutcome } from "@/lib/bookings/date-requests";
 import { formatShortDate } from "@/lib/time/format";
 
 /**

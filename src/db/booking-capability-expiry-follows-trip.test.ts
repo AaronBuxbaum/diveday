@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { capabilityExpiryFor } from "@/lib/booking-capabilities";
+import { capabilityExpiryFor } from "@/lib/bookings/booking-capabilities";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { issueBookingCapability } from "./booking-capabilities";

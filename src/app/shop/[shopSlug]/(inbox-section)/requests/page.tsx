@@ -11,7 +11,7 @@ import { getRequestsPage } from "@/features/bookings/requests-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { canQuoteCharter } from "@/lib/accounts/authz";
-import { addDepartureHref } from "@/lib/date-requests";
+import { addDepartureHref } from "@/lib/bookings/date-requests";
 import { displayStoredPhone } from "@/lib/forgiving-fields";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
  * 20260827-people-not-lists, decision 5; the language is
  * 20260827-clearwater-surface-language).
  *
- * The grouping rules are `groupDateRequests` (src/lib/date-requests.ts) and
+ * The grouping rules are `groupDateRequests` (src/lib/bookings/date-requests.ts) and
  * this page adds none of its own: one group per named date, a request in every
  * group it could make, flexible requests travelling to nearby days, and the
  * ones that named no date at all at the foot.
@@ -296,7 +296,7 @@ export default async function RequestsPage({
                 {group.entries.map((entry) =>
                   // The full record belongs to one group — the first date this
                   // request named. Everywhere else it reaches, it is a line
-                  // pointing there (`src/lib/date-requests.ts`).
+                  // pointing there (`src/lib/bookings/date-requests.ts`).
                   // The two halves of one fact: a first choice is always its
                   // request's home, and naming it that way is also what lets
                   // the reference row's prop exclude `preferred`.

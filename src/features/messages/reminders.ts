@@ -28,7 +28,8 @@ import { type ReminderLink, ReminderLinks } from "@/features/messages/reminder-l
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 import type { ReadinessResult } from "@/lib/boarding/readiness";
 import { buildDiverChecklist, reminderReadiness } from "@/lib/boarding/readiness-summary";
-import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/booking-capabilities";
+import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
+import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
 import { readLearningMaterials } from "@/lib/courses";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
 import {
@@ -48,7 +49,6 @@ import {
   smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/notifications";
-import { isDiver, type ParticipantType } from "@/lib/participant-types";
 import { log } from "@/lib/platform/log";
 import {
   dueReminder,

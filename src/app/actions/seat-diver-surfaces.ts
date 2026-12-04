@@ -3,8 +3,8 @@ import type {
   SeatDiverRefusal,
   SeatDiverRefusalDetail,
 } from "@/features/bookings/seat-diver";
+import type { TripAdmissionGateScope } from "@/lib/bookings/trip-admission-gate";
 import { shopPath } from "@/lib/platform/staff-notices";
-import type { TripAdmissionGateScope } from "@/lib/trip-admission-gate";
 
 /**
  * The per-door half of seating a diver (`src/features/bookings/seat-diver.ts` owns the other
@@ -52,7 +52,7 @@ export type SeatSurface = {
   /**
    * What the `?gate=` signature is bound to on this surface — the id the
    * landing route holds as a path segment, which is the only value its reader
-   * can re-derive without trusting the query (src/lib/trip-admission-gate.ts).
+   * can re-derive without trusting the query (src/lib/bookings/trip-admission-gate.ts).
    * The trip surfaces bind to the departure; the diver record has no departure
    * in its URL and binds to the person. `null` means this surface never carries
    * the structured detail at all.

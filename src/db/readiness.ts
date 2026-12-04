@@ -17,18 +17,18 @@ import {
   unavailableReadiness,
   unreviewedCardState,
 } from "@/lib/boarding/readiness";
+import {
+  isDiver,
+  isHeldToMedical,
+  type ParticipantType,
+  participantPriceCents,
+} from "@/lib/bookings/participant-types";
 import { asLevelCard, asNitroxCard, asSpecialtyCard, splitCardsByKind } from "@/lib/card-ledger";
 import { outstandingCourseForms } from "@/lib/course-forms";
 import { checkDepthCeiling, diverDepthLimit } from "@/lib/depth-ceiling";
 import { type BookingAdvisory, depthFinding } from "@/lib/findings";
 import { guardianSignatureMissing } from "@/lib/guardian";
 import { type CourseSeatInTraining, courseEndedBefore, inTrainingBefore } from "@/lib/in-training";
-import {
-  isDiver,
-  isHeldToMedical,
-  type ParticipantType,
-  participantPriceCents,
-} from "@/lib/participant-types";
 import { isUuid } from "@/lib/platform/uuid";
 import { parseRequirement, requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

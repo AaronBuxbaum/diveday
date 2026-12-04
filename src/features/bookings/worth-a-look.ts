@@ -21,7 +21,7 @@ import { hasSailed } from "@/lib/trips";
  * are reading, or at the same thing on another day. A comparator that could
  * also say "this one is more your level" is one triage note away from becoming
  * the gate the issue forbids, and admission stays where it is
- * (`src/lib/trip-admission.ts`) and readiness stays where it is
+ * (`src/lib/bookings/trip-admission.ts`) and readiness stays where it is
  * (`src/lib/boarding/readiness.ts`).
  *
  * **Every reason is a visible fact.** The course, the site, the shop's own
@@ -126,7 +126,7 @@ function sameDayRelation(
  * specialty it does not ask. A reader of an Open Water boat, or a first-timer
  * reading a Discover Scuba session, is never pointed at a boat that would
  * refuse them at the dock. Guidance only, like the rest of this module:
- * admission still decides at booking (`src/lib/trip-admission.ts`).
+ * admission still decides at booking (`src/lib/bookings/trip-admission.ts`).
  */
 export function asksNoMoreThan(
   candidate: SiteCertRequirement | null | undefined,

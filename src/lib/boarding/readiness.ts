@@ -8,6 +8,7 @@ import type {
 } from "@/db/schema";
 import { checkMinimumAge } from "@/lib/age";
 import { AGENCY_CHECKS, isCheckableAgency } from "@/lib/agency-check";
+import { isDiver, isHeldToMedical, type ParticipantType } from "@/lib/bookings/participant-types";
 import {
   COURSE_FORMS_BLOCK_BOARDING,
   type CourseFormSignature,
@@ -16,7 +17,6 @@ import {
 } from "@/lib/course-forms";
 import { findingsStatus } from "@/lib/findings";
 import { guardianSignatureMissing } from "@/lib/guardian";
-import { isDiver, isHeldToMedical, type ParticipantType } from "@/lib/participant-types";
 import {
   NO_REQUIREMENT,
   type Requirement,

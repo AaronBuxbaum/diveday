@@ -11,7 +11,7 @@ import {
   readinessLinkPath,
   readinessWaiverLinkPath,
   seatAddressIsLeadTyped,
-} from "@/lib/booking-capabilities";
+} from "@/lib/bookings/booking-capabilities";
 import { readLearningMaterials } from "@/lib/courses";
 import {
   type Notification,

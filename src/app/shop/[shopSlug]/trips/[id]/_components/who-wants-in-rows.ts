@@ -14,7 +14,7 @@ import {
   type LastMinuteDepartureBar,
   ranksBelow,
   reviewLastMinuteRecipients,
-} from "@/lib/interests";
+} from "@/lib/bookings/interests";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatShortDate } from "@/lib/time/format";
 import type { WhoWantsInGroup } from "./FillSeatsCard";

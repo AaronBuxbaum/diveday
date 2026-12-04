@@ -1,11 +1,12 @@
 /**
- * Properties of `decideTripAdmission` (src/lib/trip-admission.ts) against
+ * Properties of `decideTripAdmission` (src/lib/bookings/trip-admission.ts) against
  * `calculateReadiness` (src/lib/boarding/readiness.ts): the booking-time gate is weaker
  * than the boarding-time one. Example tests: trip-admission.test.ts.
  */
 import fc from "fast-check";
 import { describe, expect } from "vitest";
 import type { TripRequirement } from "@/db/schema";
+import { calculateReadiness, type ReadinessBlocker } from "@/lib/boarding/readiness";
 import {
   arbCertification,
   arbLevel,
@@ -17,7 +18,6 @@ import {
   PROPERTY_NOW,
   property,
 } from "@/test/property";
-import { calculateReadiness, type ReadinessBlocker } from "./boarding/readiness";
 import { PARTICIPANT_TYPES } from "./participant-types";
 import { decideTripAdmission } from "./trip-admission";
 

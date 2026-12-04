@@ -27,8 +27,8 @@ import {
   type SalvageOffer,
   salvageOffer,
 } from "@/lib/boarding/no-show";
-import { seatName } from "@/lib/held-seat";
-import { type SimilarDeparture, similarDepartures } from "@/lib/similar-departures";
+import { seatName } from "@/lib/bookings/held-seat";
+import { type SimilarDeparture, similarDepartures } from "@/lib/bookings/similar-departures";
 import { nowDate } from "@/lib/time/clock";
 
 /**

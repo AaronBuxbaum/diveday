@@ -3,7 +3,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { serializeManifests } from "@/lib/boarding/offline-manifests";
-import type { ParticipantType } from "@/lib/participant-types";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

@@ -7,8 +7,8 @@ import {
   observationPrecheck,
   SEAT_WAITING_CONFLICTS,
 } from "@/lib/boarding/boarding-observations";
+import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import type { CourseAdmissionRefusal } from "@/lib/course-admission";
-import { isDiver, seatRefusal } from "@/lib/participant-types";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips";

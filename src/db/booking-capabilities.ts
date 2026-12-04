@@ -1,11 +1,11 @@
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
-import { capabilityExpiryFor, seatAddressIsLeadTyped } from "@/lib/booking-capabilities";
+import { capabilityExpiryFor, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
 import {
   bookingLinkToken,
   deploymentKeyring,
   parseVerifiedCapabilityToken,
-} from "@/lib/booking-link-token";
+} from "@/lib/bookings/booking-link-token";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import type { DbExecutor } from "./client";
 import { isTransactionExecutor } from "./query-helpers";
@@ -16,7 +16,7 @@ import { seatNotCancelled } from "./trips-queries";
  * **Booking links: one live row per booking, purpose and audience, and a token
  * computed from it** (ADR 20261104-derived-booking-link-tokens, issue #2711).
  *
- * A link is `c<v>.<id>.<tag>` (`src/lib/booking-link-token.ts`): the row's id
+ * A link is `c<v>.<id>.<tag>` (`src/lib/bookings/booking-link-token.ts`): the row's id
  * and an HMAC over it, its key version and its purpose. Nothing secret is
  * stored, so issuing is get-or-create: every email, reminder, page render and
  * "Send the link" for the same booking, purpose and `delivered` hands out the

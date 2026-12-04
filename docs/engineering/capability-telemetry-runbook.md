@@ -409,7 +409,7 @@ Stated precisely, because an overstated control is worse than an admitted gap.
   `src/lib/waivers.ts`); recap 180 days (`RECAP_TOKEN_MAX_AGE_MS`). Booking
   capabilities are anchored to the **trip**, not to issuance — `tripEndsAt` plus
   a 30-day grace, floored at 24 hours and capped at two years
-  (`capabilityExpiryFor`, `src/lib/booking-capabilities.ts`) — so a
+  (`capabilityExpiryFor`, `src/lib/bookings/booking-capabilities.ts`) — so a
   season-ahead booking's readiness link outlives the log window by design.
   **Two do not expire at all:** the staff calendar feed and the unsubscribe
   links.

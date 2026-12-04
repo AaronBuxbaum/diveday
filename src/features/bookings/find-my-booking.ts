@@ -11,7 +11,7 @@ import {
   planLogEntryLink,
   sendYourDayLink,
 } from "@/features/bookings/your-days";
-import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/booking-capabilities";
+import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { notificationProviderSignal, recipientLocale } from "@/lib/notifications";
 import { log } from "@/lib/platform/log";

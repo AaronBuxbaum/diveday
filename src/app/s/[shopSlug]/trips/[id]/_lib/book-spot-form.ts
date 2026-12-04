@@ -10,7 +10,7 @@ import { sentry } from "@/features/platform/sentry-server";
 import { diverTranslator } from "@/i18n/messages";
 import { describeCheckoutLine } from "@/i18n/participant-labels";
 import { requestLocale } from "@/i18n/request";
-import { looksLikeBookingLinkToken } from "@/lib/booking-link-shape";
+import { looksLikeBookingLinkToken } from "@/lib/bookings/booking-link-shape";
 import { embedTripPath } from "@/lib/embed-routes";
 import { publicAppUrl } from "@/lib/notifications";
 import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";

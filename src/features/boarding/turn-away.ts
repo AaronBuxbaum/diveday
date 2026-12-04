@@ -12,7 +12,7 @@ import { liveTrip, seatHeld, seatNotCancelled } from "@/db/trips";
 import { activeStaffRecorderId } from "@/features/boarding/no-show";
 import { isCheckedIn } from "@/lib/boarding/presence";
 import { type TurnAwayGate, type TurnAwayReason, turnAwayGate } from "@/lib/boarding/turn-away";
-import { seatName } from "@/lib/held-seat";
+import { seatName } from "@/lib/bookings/held-seat";
 import { nowDate } from "@/lib/time/clock";
 
 /**

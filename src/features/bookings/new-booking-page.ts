@@ -3,7 +3,7 @@ import { listDateInterestsByIds, listOpenDateInterestsForDates } from "@/db/inte
 import { PAGE_SIZE } from "@/db/paging";
 import { offsetUpcomingTripsWithCounts } from "@/db/trips";
 import { readFormDraft } from "@/features/platform/form-drafts";
-import { FLEXIBLE_WINDOW_DAYS } from "@/lib/date-requests";
+import { FLEXIBLE_WINDOW_DAYS } from "@/lib/bookings/date-requests";
 import {
   type CalendarDate,
   calendarDateInTimezone,

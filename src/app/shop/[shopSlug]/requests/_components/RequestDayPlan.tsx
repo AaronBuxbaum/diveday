@@ -6,7 +6,7 @@ import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
 import type { DateInterestRow, DepartureOnTheBoard } from "@/db/interest-dates";
 import { summarizeRequestDay } from "@/features/bookings/requests-page";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { DateRequestEntry } from "@/lib/date-requests";
+import type { DateRequestEntry } from "@/lib/bookings/date-requests";
 import { shopPath } from "@/lib/platform/staff-notices";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { formatTime } from "@/lib/time/format";

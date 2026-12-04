@@ -7,8 +7,8 @@
  */
 import { randomUUID } from "node:crypto";
 import { and, eq, gt, isNull, or } from "drizzle-orm";
+import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import { type GuardianSigner, guardianSignatureMissing } from "@/lib/guardian";
-import { isHeldToMedical } from "@/lib/participant-types";
 import { nowDate } from "@/lib/time/clock";
 import {
   bookingRecordLapsed,

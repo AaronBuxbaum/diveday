@@ -12,7 +12,7 @@ import type {
   TripRequirement,
   WaiverRecord,
 } from "@/db/schema";
-import { PARTICIPANT_TYPES } from "@/lib/participant-types";
+import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import {
   calendarDateInTimezone,
   isValidCalendarDate,

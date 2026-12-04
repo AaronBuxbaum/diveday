@@ -14,7 +14,7 @@ import {
  * "unknown". It is declared once here; the schema's three columns
  * (`requirementColumns`, src/db/schema/requirement.ts), the staff form
  * (`RequirementFields`) and every gate (`src/lib/boarding/readiness.ts`,
- * `src/lib/trip-admission.ts`, and the lists that read ahead of them) fold,
+ * `src/lib/bookings/trip-admission.ts`, and the lists that read ahead of them) fold,
  * test and print this and nothing else, so a future fourth demand is added in
  * one place.
  *

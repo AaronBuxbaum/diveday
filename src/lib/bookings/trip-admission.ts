@@ -11,16 +11,16 @@ import {
   type ReadinessBlocker,
   type StandingEvidence,
   standing,
-} from "./boarding/readiness";
-import { certificationRank } from "./certification-levels";
-import { isDiver, type ParticipantType } from "./participant-types";
-import { type Requirement, requirementDemandsNothing, unionRequirements } from "./requirement";
+} from "@/lib/boarding/readiness";
+import { certificationRank } from "@/lib/certification-levels";
+import { type Requirement, requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import {
   markedTrainingRequirement,
   type TrainingDiveCourse,
   type TrainingDiveReach,
   type TripLevelRequirement,
-} from "./training-mark";
+} from "@/lib/training-mark";
+import { isDiver, type ParticipantType } from "./participant-types";
 
 /**
  * **Can this diver be sold a seat on this trip at all?**
@@ -441,7 +441,7 @@ const PARAM = "-";
  *
  * **This is the codec, not the credential.** Nothing here proves the refusal
  * ever happened, so no surface reads a `?gate=` through this function directly:
- * `src/lib/trip-admission-gate.ts` wraps it in an HMAC bound to the departure
+ * `src/lib/bookings/trip-admission-gate.ts` wraps it in an HMAC bound to the departure
  * (or the diver) whose page will render it, and that is what the banners call.
  */
 export function encodeTripAdmissionRefusal(refusal: TripAdmissionRefusal): string {

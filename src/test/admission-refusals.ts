@@ -5,7 +5,7 @@ import type { TripLevelRequirement } from "@/lib/training-mark";
 
 /**
  * The four ladder blockers a sale refusal is made of (`TripAdmissionRefusal`,
- * src/lib/trip-admission.ts), spelled once for every test that expects one.
+ * src/lib/bookings/trip-admission.ts), spelled once for every test that expects one.
  */
 export function levelShort(
   requiredLevel: CertificationLevel,

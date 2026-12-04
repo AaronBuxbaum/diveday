@@ -18,7 +18,7 @@ manifest and roll call, offline copies of it, and the reasons someone cannot boa
 
 ## Does not own
 
-Readiness itself (`src/lib/boarding/readiness.ts`), admission at booking time (`src/lib/trip-admission.ts`),
+Readiness itself (`src/lib/boarding/readiness.ts`), admission at booking time (`src/lib/bookings/trip-admission.ts`),
 seating a diver (`bookings`), and the day's queue (`src/features/day/today/`).
 
 ## Invariants

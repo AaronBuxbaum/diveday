@@ -4,7 +4,7 @@
  * 69 characters. Pure and dependency-free, so a client component, the service
  * worker and a server action can all pre-check a token before handing it on.
  * A token that matches proves nothing: only `parseVerifiedCapabilityToken`
- * (`src/lib/booking-link-token.ts`) checks the tag.
+ * (`src/lib/bookings/booking-link-token.ts`) checks the tag.
  *
  * Every shape check of a booking link must use this, never a hand-written
  * base64url pattern: the old 43-character hashed token had no dots, and checks

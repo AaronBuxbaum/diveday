@@ -16,7 +16,7 @@ Constraints that shaped this decision:
 
 - **DiveDay ships no agency text** (H-20261007-request-supported-c-card). The words are the shop's own, pasted in, exactly as with
   the release (H-20260730-jurisdiction-waiver-text-medical, H-20260724-current-typed-name-explicit: legal and medical wording stays English and is never reflowed).
-- **Booking-time admission is weaker than boarding** (`src/lib/trip-admission.ts` against
+- **Booking-time admission is weaker than boarding** (`src/lib/bookings/trip-admission.ts` against
   `src/lib/boarding/readiness.ts`). A student may always buy a place on a course before signing its forms.
 - Forms are personal records. Export, erasure and merge have to treat them the way they treat
   signed releases (H-20260730-evidence-retention-period-deletion).

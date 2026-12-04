@@ -22,7 +22,9 @@ import { recordShopMilestone } from "@/features/reports/founder-metrics";
 import { diverTranslator } from "@/i18n/messages";
 import { tripRequirementList } from "@/i18n/readiness-labels";
 import { requestFirstHandLocale, requestLocale } from "@/i18n/request";
-import { readinessLinkPath } from "@/lib/booking-capabilities";
+import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
+import { groupHoldDeadline } from "@/lib/bookings/group-holds";
+import { isDiver, parsePartyTypes, rentsKind } from "@/lib/bookings/participant-types";
 import {
   declarationWithinPersonBudget,
   diveDeclarationInput,
@@ -30,9 +32,7 @@ import {
   toDiveDeclaration,
 } from "@/lib/dive-declaration";
 import { embedTripPath } from "@/lib/embed-routes";
-import { groupHoldDeadline } from "@/lib/group-holds";
 import { publicAppUrl } from "@/lib/notifications";
-import { isDiver, parsePartyTypes, rentsKind } from "@/lib/participant-types";
 import { diverEmailSchema } from "@/lib/person-fields";
 import { trackEvent } from "@/lib/platform/analytics";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";

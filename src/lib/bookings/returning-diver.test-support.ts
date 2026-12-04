@@ -1,4 +1,4 @@
-import { loadReturningDiverRecord, type ReturningDiver } from "@/lib/returning-diver";
+import { loadReturningDiverRecord, type ReturningDiver } from "@/lib/bookings/returning-diver";
 import { nowDate } from "@/lib/time/clock";
 
 /** The remembered name and email alone, as a test reads them back. */

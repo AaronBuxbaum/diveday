@@ -39,17 +39,17 @@ import { openWaiverInThread } from "@/db/waivers-requests";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { hasArrived } from "@/lib/boarding/presence";
 import { hasVerifiedCertificationAtLeast } from "@/lib/boarding/readiness";
+import { seatName } from "@/lib/bookings/held-seat";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
+import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { asLevelCard } from "@/lib/card-ledger";
 import { seatListPriceCents } from "@/lib/deposits";
 import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
-import { seatName } from "@/lib/held-seat";
-import type { ParticipantType } from "@/lib/participant-types";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { personNamesMatch } from "@/lib/person-name";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
-import type { TripAdmissionRefusal } from "@/lib/trip-admission";
 import { isCompletedWaiverCurrent, waiverClockInstant } from "@/lib/waivers";
 
 /**

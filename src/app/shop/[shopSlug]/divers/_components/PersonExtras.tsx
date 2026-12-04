@@ -2,8 +2,8 @@
 
 import { useId, useState } from "react";
 import { choiceClass, controlClass, DateField } from "@/components/ui/form";
-import { PARTICIPANT_TYPES, type ParticipantType } from "@/lib/participant-types";
-import { partyMemberField } from "@/lib/seat-party-form";
+import { PARTICIPANT_TYPES, type ParticipantType } from "@/lib/bookings/participant-types";
+import { partyMemberField } from "@/lib/bookings/seat-party-form";
 
 export type ExtrasCopy = {
   /** "Coming as" */

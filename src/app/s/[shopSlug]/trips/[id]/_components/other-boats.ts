@@ -1,8 +1,8 @@
 import { asksNoMoreThan, worthALook } from "@/features/bookings/worth-a-look";
 import type { DiverLocale } from "@/i18n/settings";
+import { similarDepartures } from "@/lib/bookings/similar-departures";
 import { embedTripPath } from "@/lib/embed-routes";
 import { publicTripPath } from "@/lib/public-routes";
-import { similarDepartures } from "@/lib/similar-departures";
 import { formatDayParts, formatShortDate, formatTime } from "@/lib/time/format";
 import { spotsRemaining } from "@/lib/trips";
 import type { publicTripRecord, readTripPage } from "../_lib/page-reads";

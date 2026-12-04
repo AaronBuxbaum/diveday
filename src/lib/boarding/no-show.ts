@@ -1,5 +1,5 @@
+import type { SimilarDeparture } from "@/lib/bookings/similar-departures";
 import { hasCrossed } from "@/lib/departure-clock";
-import type { SimilarDeparture } from "@/lib/similar-departures";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 

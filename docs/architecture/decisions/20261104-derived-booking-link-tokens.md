@@ -15,7 +15,7 @@ audience, with the tag checked before any row is read.
 
 ## Decision
 
-- **Token `c<v>.<id>.<tag>`** (`src/lib/booking-link-token.ts`): `v` is the key version (1 to 9),
+- **Token `c<v>.<id>.<tag>`** (`src/lib/bookings/booking-link-token.ts`): `v` is the key version (1 to 9),
   `id` is the row's uuid in 22 base64url characters (canonical only), and `tag` is
   HMAC-SHA256 over version, id and purpose under an HKDF key. Only `src/db/booking-capabilities.ts`
   turns a token into a row (a guard test enforces it), and a wrong tag costs no query.

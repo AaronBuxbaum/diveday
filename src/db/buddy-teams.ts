@@ -8,8 +8,8 @@ import {
   partyAgesUnconfirmed,
   partyLeftReason,
 } from "@/lib/boarding/party-teams";
-import { seatName } from "@/lib/held-seat";
-import { isDiver } from "@/lib/participant-types";
+import { seatName } from "@/lib/bookings/held-seat";
+import { isDiver } from "@/lib/bookings/participant-types";
 import { isUuid } from "@/lib/platform/uuid";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

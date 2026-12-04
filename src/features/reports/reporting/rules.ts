@@ -16,8 +16,8 @@
  * ADR 20260723-owner-reporting and 20260816-imported-payment-history-is-evidence.
  */
 
+import { emptyParticipantCounts, type ParticipantCounts } from "@/lib/bookings/participant-types";
 import { minorToMajor } from "@/lib/money";
-import { emptyParticipantCounts, type ParticipantCounts } from "@/lib/participant-types";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 
 /** One trip's contribution to a month, as the db layer hands it up. */

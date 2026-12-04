@@ -41,15 +41,15 @@ import {
   text,
 } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
+import { signTripAdmissionGate, tripGateBinding } from "@/lib/bookings/trip-admission-gate";
 import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
-import { PARTICIPANT_TYPES } from "@/lib/participant-types";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
 import { trackEvent } from "@/lib/platform/analytics";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
-import { signTripAdmissionGate, tripGateBinding } from "@/lib/trip-admission-gate";
 import { whoWantsInHref } from "@/lib/trip-clock";
 import { refundNotice } from "./refund-notice";
 import { removeSeat, requireRosterBooking, tripPath } from "./roster-booking";
@@ -398,7 +398,7 @@ export async function setParticipantTypeAction(
     // cannot act on.
     if (outcome.reason === "not_found") redirect(back);
     if (outcome.reason === "cert_blocked") {
-      // Named, and signed to this departure, notice and seat (src/lib/trip-admission-gate.ts),
+      // Named, and signed to this departure, notice and seat (src/lib/bookings/trip-admission-gate.ts),
       // so the row can ask "Change anyway" knowing which card is missing.
       revalidateAndRedirect(
         back,

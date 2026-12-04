@@ -11,7 +11,7 @@ import {
   countParticipants,
   PARTICIPANT_TYPES,
   type ParticipantType,
-} from "@/lib/participant-types";
+} from "@/lib/bookings/participant-types";
 import { property } from "@/test/property";
 import {
   boardedAt,

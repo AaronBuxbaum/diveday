@@ -1,11 +1,11 @@
 import { deskPaymentSentence } from "@/i18n/desk-payment-labels";
 import type { DiverTranslator } from "@/i18n/messages";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
+import { seatRentalItems } from "@/lib/bookings/participant-types";
 import { partyMoneyTerms } from "@/lib/deposits";
 import type { DeskPayment } from "@/lib/desk-payment";
 import type { PackageDiveGroup } from "@/lib/dive-packages";
 import { toShopCurrency } from "@/lib/money";
-import type { ParticipantType } from "@/lib/participant-types";
-import { seatRentalItems } from "@/lib/participant-types";
 import {
   chargedRentalKinds,
   nitroxAvailableOn,

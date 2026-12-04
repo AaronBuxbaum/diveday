@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
+import type { TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
 import { splitCardsByKind } from "@/lib/card-ledger";
-import type { TripAdmissionEvidence } from "@/lib/trip-admission";
 import type { DbExecutor } from "./client";
 import { cards } from "./schema";
 

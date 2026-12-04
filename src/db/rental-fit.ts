@@ -1,6 +1,6 @@
 import { and, asc, count, eq, isNull, or } from "drizzle-orm";
+import { seatName } from "@/lib/bookings/held-seat";
 import type { PrepDiver } from "@/lib/dive-prep";
-import { seatName } from "@/lib/held-seat";
 import { trimmedOrNull } from "@/lib/platform/text";
 import {
   NOTHING_RENTED,

@@ -128,7 +128,7 @@ every kind was rendered for the production-access case (issue #1953).
 
 Every seat offer now comes from one table ([20261017-one-interest-with-a-scope](20261017-one-interest-with-a-scope.md)),
 and its mail class is the 2026-10-06 test applied once (Aaron Buxbaum, H-20261005-one-interest-table-names D-2 option b,
-2026-10-17; `offerMailClass`, `src/lib/interests.ts`). A seat on the departure the diver joined the
+2026-10-17; `offerMailClass`, `src/lib/bookings/interests.ts`). A seat on the departure the diver joined the
 wait list for, and the reply to their own date request, are `seat_offer`, service mail, so they reach
 a diver who turned off courtesy email. A cold invitation, a row carried or rolled to another
 departure, anything from the last-minute list, and any offer carrying a deal are

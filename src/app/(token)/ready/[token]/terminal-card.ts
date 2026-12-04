@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { readinessLinkPath } from "@/lib/booking-capabilities";
+import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 
 /**
  * **A terminal card never nests inside the booked shell** (#2429). Every

@@ -36,9 +36,9 @@ import {
 } from "@/lib/boarding/manifests";
 import { foldRollCallEvidence } from "@/lib/boarding/roll-call-causality";
 import { runningLateShown } from "@/lib/boarding/running-late";
+import { seatName } from "@/lib/bookings/held-seat";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { rentalFitLine } from "@/lib/dive-prep";
-import { seatName } from "@/lib/held-seat";
-import type { ParticipantType } from "@/lib/participant-types";
 import { diverPhotoDisplayPath } from "@/lib/person-photo";
 import { log } from "@/lib/platform/log";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

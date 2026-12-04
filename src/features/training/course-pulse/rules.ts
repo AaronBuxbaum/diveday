@@ -1,7 +1,7 @@
 import type { TripRequirement } from "@/db/schema";
 import type { ReadinessResult } from "@/lib/boarding/readiness";
 import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
-import type { ParticipantType } from "@/lib/participant-types";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
 
 export type CoursePrepItem = "forms" | "card" | "payment" | "materials" | "staff";
 

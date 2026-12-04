@@ -6,7 +6,7 @@ import { readKeptTyped } from "@/components/KeepTypedOnRefusal";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, legendClass } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
-import { PARTY_FORM, PARTY_MAX, partyMemberField } from "@/lib/seat-party-form";
+import { PARTY_FORM, PARTY_MAX, partyMemberField } from "@/lib/bookings/seat-party-form";
 import { type ExtrasCopy, PersonExtras } from "./PersonExtras";
 
 export type PartyCopy = {

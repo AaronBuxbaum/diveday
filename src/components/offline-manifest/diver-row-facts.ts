@@ -13,8 +13,8 @@ import {
   offlineTrainingReadinessStale,
 } from "@/lib/boarding/offline-manifests";
 import { runningLateOnManifest } from "@/lib/boarding/running-late";
-import { isHeldSeat } from "@/lib/held-seat";
-import { joinedDiving, leftDiving } from "@/lib/participant-types";
+import { isHeldSeat } from "@/lib/bookings/held-seat";
+import { joinedDiving, leftDiving } from "@/lib/bookings/participant-types";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatTime } from "@/lib/time/format";
 import type { OfflineTripControls } from "./controls";

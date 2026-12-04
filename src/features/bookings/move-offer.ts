@@ -11,10 +11,9 @@ import {
   sellableCapacity,
   tripSellableSeatsSql,
 } from "@/db/trips";
-
+import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import { courseSeatCapacity, courseSession } from "@/lib/course-ratios";
 import { seatListPriceCents } from "@/lib/deposits";
-import { isDiver, seatRefusal } from "@/lib/participant-types";
 
 /**
  * **How many departures one cancelled card weighs**, soonest first. The card

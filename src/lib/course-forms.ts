@@ -24,7 +24,7 @@ import type { CalendarDate } from "./time/calendar-date";
  *
  * One switch on purpose, pending the owner's call (ADR 20261008-course-forms):
  * flipping it is the whole change. Booking-time admission
- * (`src/lib/trip-admission.ts`) never reads it — a student may always *buy* a
+ * (`src/lib/bookings/trip-admission.ts`) never reads it — a student may always *buy* a
  * place on a course before signing its forms.
  */
 export const COURSE_FORMS_BLOCK_BOARDING = true;

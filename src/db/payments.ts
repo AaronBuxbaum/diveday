@@ -1,5 +1,5 @@
 import { and, desc, eq, getViewSelectedFields, inArray, or } from "drizzle-orm";
-import { groupSeatSettled } from "@/lib/group-holds";
+import { groupSeatSettled } from "@/lib/bookings/group-holds";
 import { isFinalPaymentStatus, paymentTransitionRefusal } from "@/lib/payment-transition";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";

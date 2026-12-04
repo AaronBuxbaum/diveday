@@ -1,4 +1,4 @@
-import { isDiver, type ParticipantType, rentsGear } from "@/lib/participant-types";
+import { isDiver, type ParticipantType, rentsGear } from "@/lib/bookings/participant-types";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips";

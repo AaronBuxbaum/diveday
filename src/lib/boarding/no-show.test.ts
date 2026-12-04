@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SimilarDeparture } from "@/lib/similar-departures";
+import type { SimilarDeparture } from "@/lib/bookings/similar-departures";
 import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/time/clock";
 import {
   type NoShowGateInput,

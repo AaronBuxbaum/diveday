@@ -482,7 +482,7 @@
   admission rule, because continuing education dives at the sites it certifies people for — an AOW
   course's deep adventure dive is at an AOW site, and the site's inherent gate must not refuse the
   student the course exists to create. Lives in one pure function, `decideTripAdmission`
-  (`src/lib/trip-admission.ts`), called from exactly one place.
+  (`src/lib/bookings/trip-admission.ts`), called from exactly one place.
   See [20260803-trip-admission-at-booking](../../architecture/decisions/20260803-trip-admission-at-booking.md).
   Distinct from **course admission**, which is a course's own enrolment rule and fails *closed*.
 - **Admission advisory** — what a trip asks for that a diver's record does not yet answer, on a

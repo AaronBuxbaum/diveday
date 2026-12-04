@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Certification, DiveSpecialty, TripRequirement } from "@/db/schema";
-import { levelShort, noSpecialty } from "@/test/admission-refusals";
 import {
   type CertificationLevel,
   type CertRequirementSource,
   calculateReadiness,
   type SiteCertRequirement,
-} from "./boarding/readiness";
+} from "@/lib/boarding/readiness";
 import {
   type TrainingDiveCourse,
   type TrainingDiveReach,
@@ -14,7 +13,8 @@ import {
   trainingDiveAsksNoCardForSite,
   trainingDiveReach,
   trainingSiteAttributionKnown,
-} from "./training-mark";
+} from "@/lib/training-mark";
+import { levelShort, noSpecialty } from "@/test/admission-refusals";
 import { decideTripAdmission, type TripAdmissionEvidence } from "./trip-admission";
 
 const aow: TrainingDiveCourse = {

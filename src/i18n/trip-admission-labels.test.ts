@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TripAdmissionRefusal } from "@/lib/trip-admission";
+import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { levelShort, NO_NITROX, noLevel, noSpecialty } from "@/test/admission-refusals";
 import { diverTranslator } from "./messages";
 import {

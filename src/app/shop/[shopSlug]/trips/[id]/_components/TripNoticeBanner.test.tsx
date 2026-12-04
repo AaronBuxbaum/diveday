@@ -2,8 +2,8 @@
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TripAdmissionRefusal } from "@/lib/trip-admission";
-import { signTripAdmissionGate } from "@/lib/trip-admission-gate";
+import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
+import { signTripAdmissionGate } from "@/lib/bookings/trip-admission-gate";
 import { levelShort } from "@/test/admission-refusals";
 import { resolveTripNotice, TripNoticeBanner, type TripNoticeInput } from "./TripNoticeBanner";
 

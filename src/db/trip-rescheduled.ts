@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { seatIsHeld } from "@/lib/boarding/no-show";
-import { readinessLinkPath } from "@/lib/booking-capabilities";
+import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 import {
   heldSendPayloadSchema,
   heldSendRunAt,

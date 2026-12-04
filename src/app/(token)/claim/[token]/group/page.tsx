@@ -9,7 +9,7 @@ import { getDb } from "@/db/client";
 import { getGroupClaimPageData } from "@/features/bookings/seat-claims";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { claimLinkPath } from "@/lib/booking-capabilities";
+import { claimLinkPath } from "@/lib/bookings/booking-capabilities";
 import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 
 export const instant = true;

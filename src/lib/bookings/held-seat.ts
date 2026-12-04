@@ -1,4 +1,4 @@
-import type { TripManifest } from "./boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifests";
 
 /**
  * **A held seat on the boat manifest** (issue #1690, H-20260916-unconfirmed-identity-withhold-cost).

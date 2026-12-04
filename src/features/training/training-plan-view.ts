@@ -9,9 +9,8 @@ import {
 import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
 import { trainingAllocationPlan } from "@/features/training/training-allocation-plan";
 import { readTrainingPlan } from "@/features/training/training-plans";
-
+import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { inWaterCrewRole } from "@/lib/crew-roles";
-import type { ParticipantType } from "@/lib/participant-types";
 import { courseInstructorIdsAboard, trainingMarkProblem } from "@/lib/training-mark";
 
 /** A planning view only; it never changes the safety decision for a seat. */

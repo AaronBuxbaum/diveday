@@ -90,7 +90,7 @@ export default async function DiverDetailPage({
     cardType?: string;
     undoFrom?: string;
     by?: string;
-    /** Signed, verified against this route's own `personId` — src/lib/trip-admission-gate.ts. */
+    /** Signed, verified against this route's own `personId` — src/lib/bookings/trip-admission-gate.ts. */
     gate?: string | string[];
     /** Which form on this page the notice answers — see `resolveDiverNotice`. */
     form?: string;

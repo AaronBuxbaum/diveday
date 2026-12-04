@@ -2,7 +2,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { catchUpKind } from "@/lib/activity";
-import type { ParticipantType } from "@/lib/participant-types";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createBooking, setBookingParticipantType } from "./bookings";

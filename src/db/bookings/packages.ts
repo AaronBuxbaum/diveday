@@ -5,7 +5,7 @@ import { getBookingPayment, setBookingPayment } from "@/db/payments";
 import { bookingPayments, bookings, trips } from "@/db/schema";
 import { getShopCurrency } from "@/db/stripe-accounts";
 import { releaseTripCreditForBooking } from "@/db/trip-credit-release";
-import { isDiver, type ParticipantType } from "@/lib/participant-types";
+import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
 
 export async function settlePackageCoverage(
   tx: DbExecutor,

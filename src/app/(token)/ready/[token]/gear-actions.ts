@@ -6,7 +6,7 @@ import { confirmCarriedFacts } from "@/db/bookings";
 import { setBookingNitrox } from "@/db/nitrox";
 import { recordRentalFit } from "@/db/rental-fit";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { seatRentalAnswer } from "@/lib/participant-types";
+import { seatRentalAnswer } from "@/lib/bookings/participant-types";
 import { nitroxAvailableOn, RENTAL_FIT_TEXT_LIMITS, suitFlagsFromPost } from "@/lib/rentals";
 import { base, bounceTarget, contextFor, refuseWhileHeld } from "./action-helpers";
 

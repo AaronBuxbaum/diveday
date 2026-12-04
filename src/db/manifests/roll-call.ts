@@ -39,7 +39,7 @@ import { offlineRollCallWitnessEnabled } from "@/lib/boarding/offline-roll-call-
 import type { RollCallEventStatus, RollCallSubjectKind } from "@/lib/boarding/roll-call";
 import { type RollCallIntent, rollCallIntentKey } from "@/lib/boarding/roll-call-causality";
 import { type ReadinessSnapshot, readinessSnapshotOf } from "@/lib/boarding/roll-call-readiness";
-import { seatRefusal } from "@/lib/participant-types";
+import { seatRefusal } from "@/lib/bookings/participant-types";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { logOfflineRetractionSignals } from "./build";

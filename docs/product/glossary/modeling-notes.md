@@ -71,7 +71,7 @@
   the departure log show the seat's own state (its name as booked, readiness, payment, roll-call
   marks) and withhold the matched person's particulars (contact, emergency contact, age, sizes,
   nitrox, medical answers), saying only that other holds may apply (`withholdHeldSeatParticulars`,
-  `src/lib/held-seat.ts`; issue #1690). In the withheld contact's place stands the **held seat's own
+  `src/lib/bookings/held-seat.ts`; issue #1690). In the withheld contact's place stands the **held seat's own
   emergency contact**, which the desk records on the roster for the person in front of them
   (`bookings.held_emergency_contact_*`, issue #2145): written on the booking, never on the matched
   record, shown on the manifest, its sheet and the crew phone's copy from a field of its own

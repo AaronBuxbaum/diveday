@@ -13,7 +13,7 @@
       "why": "Both files changed on main after the floors were set (6a45b105, shared evidence ladder); this stack touches neither. Measured by CI on #3700; the coverage artifact cannot be downloaded from an agent session, so the two values are copied from the job log",
       "files": {
         "src/lib/boarding/readiness.ts": "99.47 -> 99.06",
-        "src/lib/trip-admission.ts": "98.71 -> 98.64"
+        "src/lib/bookings/trip-admission.ts": "98.71 -> 98.64"
       }
     },
     {
@@ -30,8 +30,8 @@
       "files": {
         "src/features/records/anonymize.ts": "91.55 -> 90.79",
         "src/db/checkouts.ts": "87.54 -> 87.5",
-        "src/lib/booking-gates.ts": "93.75 -> 86.66",
-        "src/lib/trip-admission.ts": "98.64 -> 95.52"
+        "src/lib/bookings/booking-gates.ts": "93.75 -> 86.66",
+        "src/lib/bookings/trip-admission.ts": "98.64 -> 95.52"
       }
     },
     {
@@ -194,7 +194,7 @@
   "src/features/waivers/waiver-guardian-copy.ts": 80,
   "src/features/waivers/waivers-page.ts": 100,
   "src/lib/accounts/authz.ts": 100,
-  "src/lib/booking-gates.ts": 100,
+  "src/lib/bookings/booking-gates.ts": 100,
   "src/lib/cert-check-extension.ts": 89.23,
   "src/lib/certification-cards.ts": 100,
   "src/lib/certification-levels.ts": 100,
@@ -231,8 +231,8 @@
   "src/lib/boarding/roll-call-readiness.ts": 100,
   "src/lib/boarding/roll-call.ts": 100,
   "src/lib/signatures.ts": 100,
-  "src/lib/trip-admission-gate.ts": 95.65,
-  "src/lib/trip-admission.ts": 100,
+  "src/lib/bookings/trip-admission-gate.ts": 95.65,
+  "src/lib/bookings/trip-admission.ts": 100,
   "src/lib/trips.ts": 100,
   "src/lib/waiver-integrity.ts": 100,
   "src/lib/waiver-questions.ts": 90.41,

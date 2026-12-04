@@ -18,7 +18,7 @@ import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date
  *
  * Nothing here decides who may dive. Certification levels and rentals are
  * carried as the words the diver used, in the request's interest line, and
- * admission (`src/lib/trip-admission.ts`) decides seats exactly as it does for
+ * admission (`src/lib/bookings/trip-admission.ts`) decides seats exactly as it does for
  * a request typed by hand.
  */
 

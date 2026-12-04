@@ -3,7 +3,7 @@
 import QRCode from "qrcode";
 import { requireShopSurface } from "@/features/accounts/session";
 import { issueCounterCourseForms } from "@/features/training/course-counter-qr";
-import { courseFormsLinkPath } from "@/lib/booking-capabilities";
+import { courseFormsLinkPath } from "@/lib/bookings/booking-capabilities";
 import { publicAppUrl } from "@/lib/notifications";
 import { uuidParam } from "@/lib/platform/uuid";
 

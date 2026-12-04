@@ -1,9 +1,6 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { rowCanBeReactivated } from "@/lib/boarding/no-show";
-import { courseRatioRefusal } from "@/lib/course-admission";
-import type { CourseInquiryExperience } from "@/lib/course-inquiry";
-import type { DateRequestOutcome } from "@/lib/date-requests";
-import type { DiveDeclaration } from "@/lib/dive-declaration";
+import type { DateRequestOutcome } from "@/lib/bookings/date-requests";
 import {
   type CourseTargetInfo,
   filterEligibleLastMinuteRecipients,
@@ -13,8 +10,11 @@ import {
   lastMinuteEntryMatchesTripDate,
   orderLastMinuteRecipients,
   reviewLastMinuteRecipients,
-} from "@/lib/interests";
-import { seatRefusal } from "@/lib/participant-types";
+} from "@/lib/bookings/interests";
+import { seatRefusal } from "@/lib/bookings/participant-types";
+import { courseRatioRefusal } from "@/lib/course-admission";
+import type { CourseInquiryExperience } from "@/lib/course-inquiry";
+import type { DiveDeclaration } from "@/lib/dive-declaration";
 import { unionRequirements } from "@/lib/requirement";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

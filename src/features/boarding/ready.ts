@@ -39,6 +39,7 @@ import { firstActiveIntroCourse, hasActiveRefresherCourse } from "@/features/tra
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { noCertificationStands } from "@/lib/boarding/readiness";
 import { canSayRunningLate, runningLateShown } from "@/lib/boarding/running-late";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { asLevelCard } from "@/lib/card-ledger";
 import type { CoursePersonalGear } from "@/lib/course-personal-gear";
 import {
@@ -52,7 +53,6 @@ import type { DeskPayment } from "@/lib/desk-payment";
 import type { DiveIntent } from "@/lib/dive-intent";
 import type { DiveRecencyBand } from "@/lib/dive-recency";
 import { publicAppUrl } from "@/lib/notifications/index";
-import type { ParticipantType } from "@/lib/participant-types";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { publicCoursePath } from "@/lib/public-routes";
 import { type ReEntryAsk, reEntryWindowOpen } from "@/lib/re-entry";

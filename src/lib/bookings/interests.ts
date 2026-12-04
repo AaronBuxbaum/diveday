@@ -3,8 +3,8 @@ import {
   type CertificationLevel,
   type CertRequirementSource,
   certificationRank,
-} from "./boarding/readiness";
-import { requirementDemandsNothing } from "./requirement";
+} from "@/lib/boarding/readiness";
+import { requirementDemandsNothing } from "@/lib/requirement";
 
 /**
  * **Who wants in** (ADR 20261017-one-interest-with-a-scope): the framework-free half

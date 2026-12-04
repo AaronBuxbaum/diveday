@@ -6,12 +6,12 @@ import { tripRequirementSummaries } from "@/db/readiness";
 import { bookings, trips as tripTable } from "@/db/schema/index";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatNotCancelled } from "@/db/trips";
 import { getTripLens } from "@/features/trips/trip-lenses";
+import { decideTripAdmission } from "@/lib/bookings/trip-admission";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { inTrainingBefore } from "@/lib/in-training";
 import type { NextDiveCandidate, NextDivePick } from "@/lib/next-dive";
 import { pickNextDive } from "@/lib/next-dive";
 import { nowDate } from "@/lib/time/clock";
-import { decideTripAdmission } from "@/lib/trip-admission";
 
 /** A departure this diver already holds a seat on, soonest first. */
 export type BookedDeparture = { tripId: string; title: string; startsAt: Date };
@@ -74,7 +74,7 @@ export const NEXT_DIVE_CANDIDATE_WINDOW = 12;
  *
  * **A card never points at a trip this diver could not dive.** The candidates
  * are put through `decideTripAdmission`, the same booking-time gate
- * `createBookingRecord` runs (src/lib/trip-admission.ts), so a departure
+ * `createBookingRecord` runs (src/lib/bookings/trip-admission.ts), so a departure
  * demanding Advanced is dropped for an Open Water diver before the ranking ever
  * sees it. Admission rather than readiness on purpose: readiness asks "is this
  * diver cleared *right now*", and an unsigned waiver for a trip three weeks out

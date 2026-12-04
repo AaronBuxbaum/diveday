@@ -12,8 +12,8 @@ import {
 } from "@/db/training-mark-resolve";
 import { livePerson, liveTrip } from "@/db/trips";
 import { canConfigureTrips } from "@/lib/accounts/authz";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-roles";
-import type { ParticipantType } from "@/lib/participant-types";
 import { nowDate } from "@/lib/time/clock";
 import { trainingMarkProblem } from "@/lib/training-mark";
 import { hasReturned } from "@/lib/trips";

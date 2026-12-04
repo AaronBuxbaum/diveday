@@ -1,5 +1,4 @@
 import { HOUR_MS } from "@/lib/time/clock";
-import { type CoursePricing, perDiverBookingPriceCents } from "./courses";
 import {
   isDiver,
   type NonDiverParticipantType,
@@ -7,7 +6,8 @@ import {
   type ParticipantPricing,
   type ParticipantType,
   participantPriceCents,
-} from "./participant-types";
+} from "./bookings/participant-types";
+import { type CoursePricing, perDiverBookingPriceCents } from "./courses";
 
 /**
  * Deposit and cancellation-policy domain logic, framework-free. The mechanism

@@ -16,15 +16,15 @@ import {
   DIVER_PARTICIPANT_CHOICE_KEYS,
   DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS,
 } from "@/i18n/participant-labels";
-import type { DeskPayment } from "@/lib/desk-payment";
-import type { ShopCurrency } from "@/lib/money";
-import { type ParticipantType, rentsGear } from "@/lib/participant-types";
-import type { PassThroughFee } from "@/lib/pass-through-fee";
-import { hasAnyRentalPricing, type LastGear, type RentalPricing } from "@/lib/rentals";
+import { type ParticipantType, rentsGear } from "@/lib/bookings/participant-types";
 import {
   getOrCreateReturningDiverDeviceToken,
   snapshotReturningDiverClearGenerations,
-} from "@/lib/returning-diver";
+} from "@/lib/bookings/returning-diver";
+import type { DeskPayment } from "@/lib/desk-payment";
+import type { ShopCurrency } from "@/lib/money";
+import type { PassThroughFee } from "@/lib/pass-through-fee";
+import { hasAnyRentalPricing, type LastGear, type RentalPricing } from "@/lib/rentals";
 import { formatDateTimeTz, formatMoneyScanned } from "@/lib/time/format";
 import { capacityLabel, initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
 import { BookingGearFields } from "./BookingGearFields";

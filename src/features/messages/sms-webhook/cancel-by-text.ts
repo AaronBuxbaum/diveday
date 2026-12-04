@@ -5,7 +5,7 @@ import { recordCancelByText } from "@/db/inbound-messages";
 import { sendAndRecordNotification } from "@/db/notifications";
 import { bookings, people, shops, trips } from "@/db/schema";
 import { liveTrip, notRehearsal, seatHeld } from "@/db/trips";
-import { readinessLinkPath } from "@/lib/booking-capabilities";
+import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 import { type NotificationProvider, publicAppUrl, recipientLocale } from "@/lib/notifications";
 import { DAY_MS } from "@/lib/time/clock";
 

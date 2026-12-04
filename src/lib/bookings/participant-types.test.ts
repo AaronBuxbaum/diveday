@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gearAssignmentNeeds } from "./gear";
+import { gearAssignmentNeeds } from "@/lib/gear";
 import {
   countParticipants,
   diverSeatLimit,

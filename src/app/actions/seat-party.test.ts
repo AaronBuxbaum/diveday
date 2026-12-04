@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PARTY_MAX, partyMemberField } from "@/lib/seat-party-form";
+import { PARTY_MAX, partyMemberField } from "@/lib/bookings/seat-party-form";
 
 /**
  * **A family seated in one pass** (fifth loop, item 9; review fixes): the

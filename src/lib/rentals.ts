@@ -13,7 +13,7 @@
  * {@link NITROX_CATALOG_ITEM} and {@link shopOffersNitrox}.
  */
 
-import { type ParticipantType, rentsGear, rentsKind } from "./participant-types";
+import { type ParticipantType, rentsGear, rentsKind } from "./bookings/participant-types";
 
 export type RentableItemKind =
   | "bcd"

@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { serializeManifests } from "@/lib/boarding/offline-manifests";
-import { withholdHeldSeatParticulars } from "@/lib/held-seat";
+import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 import { fileScopedShopContext } from "@/test/db";
 import { confirmBookingIdentity, createBooking, splitBookingIdentity } from "./bookings";
 import { getTripManifest } from "./manifests";

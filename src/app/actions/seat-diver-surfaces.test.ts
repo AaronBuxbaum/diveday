@@ -113,7 +113,7 @@ describe("every seat surface says a held seat is held", () => {
 
 /**
  * The `?gate=` signature is bound to the id the landing route owns
- * (src/lib/trip-admission-gate.ts). A surface that returned the *wrong* one
+ * (src/lib/bookings/trip-admission-gate.ts). A surface that returned the *wrong* one
  * would mint a signature its own reader could never verify — a specific refusal
  * silently downgraded to the generic sentence on every gate refusal.
  */

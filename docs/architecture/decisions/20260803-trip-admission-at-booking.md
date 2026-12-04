@@ -39,7 +39,7 @@ nothing before this asked for them.
 **A booking is refused when the shop's own record of this diver says the seat is impossible — never
 merely because the record is silent.**
 
-The rule lives in one pure function, `decideTripAdmission` in **`src/lib/trip-admission.ts`**, and
+The rule lives in one pure function, `decideTripAdmission` in **`src/lib/bookings/trip-admission.ts`**, and
 is called from exactly one place: `createBookingRecord`. Every door therefore reaches it — the
 public schedule form and its party booking, all four staff doors through `seatDiver`, the global
 add-booking flow, and a diver's own self-service reschedule — because every one of them already goes
@@ -183,5 +183,5 @@ succeed/fail oracle is recorded for the product owner, not closed here.
 `trips.notices.requirementsBlocking*`, and diver-side `trip.requirement*` /
 `booking.errors.tripRequirement*` — both locales.
 
-The rule is stated once, in `src/lib/trip-admission.ts`, with its reasoning in the module docstring
+The rule is stated once, in `src/lib/bookings/trip-admission.ts`, with its reasoning in the module docstring
 so a future reader meets the H-20260724-certification-levels-agency-rules precedent before they meet the code.

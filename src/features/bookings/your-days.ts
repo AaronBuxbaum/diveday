@@ -11,7 +11,7 @@ import { liveTrip, seatNotCancelled } from "@/db/trips";
 
 import type { DiverLocale } from "@/i18n/settings";
 import { RECAP_TOKEN_MAX_AGE_MS } from "@/lib/after-the-dive/recap-links";
-import { readinessLinkPath } from "@/lib/booking-capabilities";
+import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { notificationProviderSignal, publicAppUrl, recipientLocale } from "@/lib/notifications";
 import { diveDayOrdinal } from "@/lib/prior-visits";

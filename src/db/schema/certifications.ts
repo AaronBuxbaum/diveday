@@ -200,7 +200,7 @@ export const cards = pgTable(
      * `importedAt`: a CSV the shop uploaded out of its own prior system is a
      * materially more trustworthy thing.
      *
-     * `decideTripAdmission` (src/lib/trip-admission.ts) **believes** a
+     * `decideTripAdmission` (src/lib/bookings/trip-admission.ts) **believes** a
      * still-pending self-declared level card at the sale, and
      * `calculateReadiness` does not at the boat (ADR
      * 20260820-attested-at-booking-verified-at-boarding). Verifying one is

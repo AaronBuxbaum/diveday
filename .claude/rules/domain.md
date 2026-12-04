@@ -15,7 +15,7 @@ reasoning and the longer form of every row are in
 AGENTS.md and [the route map](../../docs/agents/route-map.md) say where (capacity, dates, payments,
 Today, notifications, offline manifests, auth). What they do not say:
 
-- **Admission is weaker than readiness**: `src/lib/trip-admission.ts` (booking-time) never refuses
+- **Admission is weaker than readiness**: `src/lib/bookings/trip-admission.ts` (booking-time) never refuses
   someone `src/lib/boarding/readiness.ts` (boarding-time) would clear.
 - **Codes and deals** both resolve in `bookSpot`, and Stripe owns the arithmetic.
 - **Today and the close-out are a feature**, `src/features/day/today` (issue #2756): they read every

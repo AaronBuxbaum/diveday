@@ -1,11 +1,11 @@
 import type { BirthdayCallout } from "@/lib/age";
-import type { RentalFitLine } from "@/lib/dive-prep";
-import type { BookingAdvisory } from "@/lib/findings";
 import {
   countParticipants,
   type ParticipantCounts,
   type ParticipantType,
-} from "@/lib/participant-types";
+} from "@/lib/bookings/participant-types";
+import type { RentalFitLine } from "@/lib/dive-prep";
+import type { BookingAdvisory } from "@/lib/findings";
 import type { MedicalWaiverMark, RiderMedicalHold } from "@/lib/waivers";
 import type { WelcomeCue } from "@/lib/welcome-cue";
 import { physicalPeople } from "./manifest-person-counts";
@@ -138,7 +138,7 @@ export type ManifestDiverInput = {
   participantType?: ParticipantType;
   /**
    * What the seat was sold as. Read with `participantType` by `leftDiving`
-   * (src/lib/participant-types.ts): a seat sold to dive that is snorkeling or
+   * (src/lib/bookings/participant-types.ts): a seat sold to dive that is snorkeling or
    * riding now carries a warning-toned "booked as diver" on the rail.
    */
   bookedAs?: ParticipantType;
@@ -172,7 +172,7 @@ export type ManifestDiverInput = {
     heldEmergencyContact?: { name: string; phone: string } | null;
   };
   /**
-   * Set only by `withholdHeldSeatParticulars` (`src/lib/held-seat.ts`): this
+   * Set only by `withholdHeldSeatParticulars` (`src/lib/bookings/held-seat.ts`): this
    * row is a held seat and the matched person's particulars were cleared, so a
    * surface says they wait for confirmation instead of "Not on file".
    */

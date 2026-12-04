@@ -1,6 +1,6 @@
+import type { ParticipantPricing, ParticipantType } from "@/lib/bookings/participant-types";
 import type { CoursePricing } from "@/lib/courses";
 import { seatBalanceOwedCents, seatListPriceCents } from "@/lib/deposits";
-import type { ParticipantPricing, ParticipantType } from "@/lib/participant-types";
 
 /**
  * The balance for a seat represented by joined trip, course, and payment

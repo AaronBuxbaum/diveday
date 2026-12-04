@@ -5,7 +5,7 @@ import { SectionCard } from "@/components/ui/card";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { partySeatAnchor } from "@/features/bookings/party-seat-anchor";
 import { diverTranslator } from "@/i18n/messages";
-import { groupSeatSettled } from "@/lib/group-holds";
+import { groupSeatSettled } from "@/lib/bookings/group-holds";
 import { formatPlannedDateTimeTz } from "@/lib/time/format";
 
 /** One party seat as the organizer's surfaces render it. */

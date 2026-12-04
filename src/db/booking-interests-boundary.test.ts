@@ -27,11 +27,11 @@ const BOOKING_PATH = [
   "src/db/seat-locks.ts",
   "src/db/trips-queries.ts",
   "src/db/readiness.ts",
-  "src/lib/trip-admission.ts",
+  "src/lib/bookings/trip-admission.ts",
   "src/lib/boarding/readiness.ts",
 ];
 
-/** `src/db/interests.ts`, `src/db/interest-*.ts`, `src/lib/interests.ts`, `src/db/schema/interests.ts`. */
+/** `src/db/interests.ts`, `src/db/interest-*.ts`, `src/lib/bookings/interests.ts`, `src/db/schema/interests.ts`. */
 const INTEREST_MODULE = /(^|\/)(interests|interest-[a-z-]+)(\.ts)?$/;
 
 /** The schema bindings that are the interest tables. */

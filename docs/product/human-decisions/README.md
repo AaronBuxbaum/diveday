@@ -90,7 +90,7 @@ and run the command again.
 | H-20260814-where-diveday-sit-between | Chosen | 2026-08-14 | Where does DiveDay sit between data minimisation and feature completeness while it is pre-pilot? |
 | H-20260815-no-legacy | Chosen | 2026-11-07 | Do we carry legacy code and legacy data forward? |
 | H-20260820-composed-cert-gates-only | Chosen | 2026-08-20 | Composed cert gates can only tighten. |
-| H-20260820-shophasadjudicated-src-lib-trip | Implemented | 2026-08-20 | shopHasAdjudicated (src/lib/trip-admission.ts) triggers on a verified certification only, contradicting its own stated rationale. |
+| H-20260820-shophasadjudicated-src-lib-trip | Implemented | 2026-08-20 | shopHasAdjudicated (src/lib/bookings/trip-admission.ts) triggers on a verified certification only, contradicting its own stated rationale. |
 | H-20260822-close-out-leftovers-resolved | Implemented | 2026-10-05 | How should close-out leftovers be resolved before the day is closed? |
 | H-20260822-conservation-commitments | Implemented | 2026-08-26 | Issue #729 asks whether DiveDay should surface conservation commitments. |
 | H-20260822-force-fresh-signing-round | Chosen | 2026-08-22 | May a shop deliberately force a fresh signing round on its current waiver text? |

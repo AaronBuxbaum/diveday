@@ -8,7 +8,7 @@ import { bookings, people, shops, trips } from "@/db/schema";
 import { stopListedSmsProvider } from "@/db/sms-opt-outs";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
-import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/booking-capabilities";
+import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
 import {
   type CourtesyChannel,
   type CourtesyProviders,

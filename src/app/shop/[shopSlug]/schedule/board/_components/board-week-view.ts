@@ -12,8 +12,8 @@ import type { LastYearWeek, WeekConflicts, WeekCrew } from "@/features/trips/sch
 // 20260804-instant-navigation.
 import { awayDatesText } from "@/i18n/away-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { addDepartureHref, groupDateRequests } from "@/lib/bookings/date-requests";
 import type { AvailabilityBlock } from "@/lib/crew-requests";
-import { addDepartureHref, groupDateRequests } from "@/lib/date-requests";
 import type { ShopCurrency } from "@/lib/money";
 import { type HullHeldSpan, type ServiceWindow, serviceWindowCovers } from "@/lib/service-window";
 import { calendarDateInTimezone, calendarDateToUtcMidnight } from "@/lib/time/calendar-date";

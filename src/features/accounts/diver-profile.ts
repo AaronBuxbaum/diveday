@@ -8,7 +8,7 @@ import { bookings, people, trips } from "@/db/schema";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { recordPersonEmergencyContact } from "@/db/waivers";
 import { readTripCredit } from "@/features/money/trip-credit";
-import { readinessLinkPath } from "@/lib/booking-capabilities";
+import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 import { nowDate } from "@/lib/time/clock";
 
 /**

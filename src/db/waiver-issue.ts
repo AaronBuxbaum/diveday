@@ -3,7 +3,7 @@ import {
   courseFormsLinkPath,
   readinessWaiverLinkPath,
   seatAddressIsLeadTyped,
-} from "@/lib/booking-capabilities";
+} from "@/lib/bookings/booking-capabilities";
 import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
 import {
   type CourtesyProviders,

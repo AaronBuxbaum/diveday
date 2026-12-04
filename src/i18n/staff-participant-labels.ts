@@ -6,7 +6,7 @@ import {
   type NonDiverParticipantType,
   type ParticipantCounts,
   type ParticipantType,
-} from "@/lib/participant-types";
+} from "@/lib/bookings/participant-types";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**

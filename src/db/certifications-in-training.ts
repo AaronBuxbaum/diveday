@@ -16,7 +16,7 @@ import { seatHeld } from "./trips-queries";
  * ends before that trip starts counts (`inTrainingBefore`, src/lib/in-training.ts).
  *
  * Read by both gates, and by neither as evidence. Admission sells the seat on
- * it (`src/lib/trip-admission.ts`); readiness words the blocker more softly
+ * it (`src/lib/bookings/trip-admission.ts`); readiness words the blocker more softly
  * and still waits for the card (`src/lib/boarding/readiness.ts`).
  */
 export async function listCourseSeatsInTraining(

@@ -3,7 +3,7 @@ import { partyLeftReasonText } from "@/i18n/buddy-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { ManifestBuddyTeam, TripManifest } from "@/lib/boarding/manifests";
 import { partyAgesUnconfirmed, partyLeftReason } from "@/lib/boarding/party-teams";
-import { unteamedDivers as divingAndUnteamed } from "@/lib/participant-types";
+import { unteamedDivers as divingAndUnteamed } from "@/lib/bookings/participant-types";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**

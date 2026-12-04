@@ -4,6 +4,7 @@ import type {
   ReadinessBlockerCode,
   ReadinessStatus,
 } from "@/lib/boarding/readiness";
+import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 // **The leaf, not `@/lib/boarding/readiness`.** This is the only *value* this module
 // takes from that side of the app, and taking it from the barrel held the
 // waiver and medical copy in the first load of both public diver pages
@@ -18,7 +19,6 @@ import type { DiveRecencyBand } from "@/lib/dive-recency";
 import { firstNameOf } from "@/lib/person-name";
 import type { Copy } from "@/lib/platform/copy";
 import { cachedListFormat } from "@/lib/time/intl-cache";
-import type { TripAdmissionRefusal } from "@/lib/trip-admission";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
@@ -501,7 +501,7 @@ export function readinessBlockerText(t: StaffTranslator, blocker: ReadinessBlock
 
 /**
  * **The words a refused sale gets, driven by which requirement actually
- * failed** (`TripAdmissionRefusal`, src/lib/trip-admission.ts: the ladder's
+ * failed** (`TripAdmissionRefusal`, src/lib/bookings/trip-admission.ts: the ladder's
  * blockers at the sale threshold). Its own sentences rather than
  * `readinessBlockerText`, because the remedy differs: at the sale the fix for a
  * level is another trip or the course, never "add a card".

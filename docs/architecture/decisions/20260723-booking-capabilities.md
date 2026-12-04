@@ -30,7 +30,7 @@ CR-002 and CR-003 need the same primitive, so this is one decision, not two.
   never authorizes the other, mirroring the recap/readiness purpose separation
   ([20260723-post-trip-recap](20260723-post-trip-recap.md)).
 - **Expiry is derived, not fixed:** `min(tripEndsAt + 48h, issuedAt + 60d)`, floored at
-  `issuedAt + 24h` (`capabilityExpiryFor`, `src/lib/booking-capabilities.ts`). A capability outlives
+  `issuedAt + 24h` (`capabilityExpiryFor`, `src/lib/bookings/booking-capabilities.ts`). A capability outlives
   the trip by a short grace window for post-trip follow-up (a late payment, a missed waiver) but
   never runs indefinitely, and a same-day booking still gets a usable link.
 

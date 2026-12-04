@@ -65,7 +65,7 @@ const ADDRESS_TARGET =
  * it could make — first choice, fallback, and every day a flexible one can
  * travel to — and it used to be printed whole under each of them; five divers
  * each appeared twice on one screen with identical four-line bodies. The full
- * record renders under `homeDate` (`src/lib/date-requests.ts`) and every other
+ * record renders under `homeDate` (`src/lib/bookings/date-requests.ts`) and every other
  * group gets a one-line `RequestReferenceRow` pointing here, which is why this
  * row no longer has a soft state: it is only ever the day the diver named.
  *

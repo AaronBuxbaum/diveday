@@ -5,7 +5,7 @@ const { issueReceipt } = vi.hoisted(() => ({ issueReceipt: vi.fn() }));
 
 vi.mock("@/db/booking-capabilities", () => ({ issueReturningDiverReceipt: issueReceipt }));
 vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
-vi.mock("@/lib/returning-diver", () => ({
+vi.mock("@/lib/bookings/returning-diver", () => ({
   RETURNING_DIVER_DEVICE_TOKEN_PATTERN: /^[A-Za-z0-9_-]{40,128}$/,
 }));
 

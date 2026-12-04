@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import type { TripManifest } from "./boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifests";
 import {
   BLOCKER_CATEGORY,
   type ReadinessBlocker,
   type ReadinessBlockerCode,
-} from "./boarding/readiness";
+} from "@/lib/boarding/readiness";
+import { heldSeatBlockers } from "@/lib/identity-match";
 import {
   isHeldSeat,
   SEAT_OWN_BLOCKER_CODES,
   seatName,
   withholdHeldSeatParticulars,
 } from "./held-seat";
-import { heldSeatBlockers } from "./identity-match";
 
 type ManifestDiver = TripManifest["divers"][number];
 

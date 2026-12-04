@@ -21,9 +21,9 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import { SEAT_WAITING_CONFLICTS } from "@/lib/boarding/boarding-observations";
 import { sellableSeats } from "@/lib/boat-safety";
+import type { SeatCounts } from "@/lib/bookings/participant-types";
 import { perDiverBookingPriceCents } from "@/lib/courses";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
-import type { SeatCounts } from "@/lib/participant-types";
 import {
   boatServiceWindow,
   firstHeldDayInWindow,

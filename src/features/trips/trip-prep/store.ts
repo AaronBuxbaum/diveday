@@ -17,6 +17,7 @@ import { getBoatById } from "@/features/crew-and-boats/boats";
 import { counterRentalsHeldDuring } from "@/features/gear/gear-counter-rentals";
 import { proposalKey, proposeRentalUnits } from "@/features/gear/gear-proposals";
 import { latestTripStage, readDepartureStage } from "@/features/trips/trip-stages";
+import { rentsKind } from "@/lib/bookings/participant-types";
 import { divesOnTrip } from "@/lib/crew-roles";
 import {
   buildDivePrepChecklist,
@@ -35,7 +36,6 @@ import {
   tripReservationWindow,
 } from "@/lib/gear";
 import { type LunchSummary, lunchSummary } from "@/lib/lunch-aboard";
-import { rentsKind } from "@/lib/participant-types";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 

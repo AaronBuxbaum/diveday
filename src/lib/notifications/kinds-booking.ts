@@ -216,7 +216,7 @@ export const readinessLinkSchema = z.object({
 /**
  * **An offer of a seat on one departure** (ADR 20261017-one-interest-with-a-scope),
  * to a diver who is on the shop's records. Two kinds because the mail class
- * (`offerMailClass`, src/lib/interests.ts) decides whether the message may carry a
+ * (`offerMailClass`, src/lib/bookings/interests.ts) decides whether the message may carry a
  * way out, and the schema is what makes that structural: an optional
  * `unsubscribeUrl` is one a future caller forgets.
  *

@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";
 import { getTripOverview } from "@/features/trips/trip-overview";
-import type { ParticipantType } from "@/lib/participant-types";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createBooking, moveBooking, setBookingParticipantType } from "./bookings";

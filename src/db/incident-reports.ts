@@ -15,7 +15,7 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { OFFLINE_EVENT_SKEW_MS } from "@/lib/boarding/offline-events";
-import { seatName } from "@/lib/held-seat";
+import { seatName } from "@/lib/bookings/held-seat";
 import {
   INCIDENT_SHORT_TEXT_MAX,
   INCIDENT_TEXT_MAX,

@@ -130,7 +130,7 @@
   hold is the same hold. A hold that finds the order no longer open records nothing and writes a
   line in the shop's log (issue #3030, H-20261024-counter-payment-undo-hold).
 - **Walk-in party** — several people seated in one counter submission: the first person's own
-  fields plus further rows (`member-<n>-…`, `src/lib/seat-party-form.ts`), each seated by the
+  fields plus further rows (`member-<n>-…`, `src/lib/bookings/seat-party-form.ts`), each seated by the
   walk-in door with every gate its own. A name that reads like someone on file is settled row by
   row (the record, or a new person) before anyone is seated. Staff can open the party's waiver
   queue after seating or from the roster. Each person scans only their own code and signs on their
@@ -1447,7 +1447,7 @@
   changes readiness, or prevents recording what happened.
 - **Participant type** — what a booked person is doing on a departure: a **diver**, a
   **snorkeler**, or a **rider** (`bookings.participant_type`, codes in
-  `src/lib/participant-types.ts`). Every booking has exactly one, and it defaults to diver. All
+  `src/lib/bookings/participant-types.ts`). Every booking has exactly one, and it defaults to diver. All
   three hold a seat, are counted at every roll-call checkpoint, appear on the manifest, and sign
   the shop's waiver; a diver and a snorkeler are held to its medical, a rider never (H-20261009-rider-snorkeler-medical). Only a
   diver is asked for a certification, may request

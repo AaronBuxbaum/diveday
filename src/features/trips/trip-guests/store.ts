@@ -44,17 +44,17 @@ import { courseNextStepsByBooking } from "@/features/training/course-next-step";
 import { courseProgressFor } from "@/features/training/course-progress";
 import type { TripSharedReads } from "@/features/trips/trip-shared-reads";
 import { agencyCheckOffered } from "@/lib/agency-check";
-import { courseCertifiesStudents, readLearningMaterials } from "@/lib/courses";
-import { departureUnderway } from "@/lib/day-blowout";
-import { nitroxTanksApproved } from "@/lib/dive-prep";
-import { type ElearningQuery, elearningCheckQuery } from "@/lib/elearning-check";
 import {
   type CourseTargetInfo,
   filterEligibleLastMinuteRecipients,
   type LastMinuteDepartureBar,
   lastMinuteEntryMatchesTripDate,
   orderLastMinuteRecipients,
-} from "@/lib/interests";
+} from "@/lib/bookings/interests";
+import { courseCertifiesStudents, readLearningMaterials } from "@/lib/courses";
+import { departureUnderway } from "@/lib/day-blowout";
+import { nitroxTanksApproved } from "@/lib/dive-prep";
+import { type ElearningQuery, elearningCheckQuery } from "@/lib/elearning-check";
 import { unionRequirements } from "@/lib/requirement";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

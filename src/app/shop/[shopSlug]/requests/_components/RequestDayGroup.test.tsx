@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { adviseRequests, type DepartureShape } from "@/features/bookings/request-advisor";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { addDepartureHref } from "@/lib/date-requests";
+import { addDepartureHref } from "@/lib/bookings/date-requests";
 import { RequestDayGroup, requestAdviceLines } from "./RequestDayGroup";
 
 afterEach(cleanup);

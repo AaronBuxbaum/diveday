@@ -7,7 +7,7 @@ import {
   type SystemReason,
 } from "@/lib/activity";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
-import { seatName } from "@/lib/held-seat";
+import { seatName } from "@/lib/bookings/held-seat";
 import type { RosterChangeCode } from "@/lib/incident-export";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";

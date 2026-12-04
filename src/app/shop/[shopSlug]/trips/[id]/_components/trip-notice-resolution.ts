@@ -1,9 +1,9 @@
 import { tripAdmissionRefusalText } from "@/i18n/readiness-labels";
 import { sendLimitWords } from "@/i18n/shared-sentences";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
+import { tripGateBinding, verifyTripAdmissionGate } from "@/lib/bookings/trip-admission-gate";
 import { type FormNotice, noticeFromParam } from "@/lib/platform/staff-notices";
 import { formatCalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
-import { tripGateBinding, verifyTripAdmissionGate } from "@/lib/trip-admission-gate";
 import { DETAILS_SAVE_NOTICES } from "./details-save-notices";
 import { DIVE_NOT_MADE_NOTICES } from "./dive-not-made-notices";
 import { MOVE_SEAT_NOTICES } from "./move-seat-notices";
@@ -814,7 +814,7 @@ export type TripNoticeInput = {
   /**
    * The signed `TripAdmissionRefusal` behind `diver-trip-prerequisite` — which
    * requirement the trip's cert gate failed on and what the diver holds
-   * (src/lib/trip-admission-gate.ts). Absent, unsigned, or signed for a
+   * (src/lib/bookings/trip-admission-gate.ts). Absent, unsigned, or signed for a
    * different departure all fall back to the notice's own generic sentence,
    * never to a blank banner and never to the specific one. Typed to admit the
    * `string[]` a repeated `?gate=` really delivers.

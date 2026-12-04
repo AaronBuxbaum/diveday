@@ -53,7 +53,7 @@ import {
   readyPathHash,
   readySnapshotPath,
 } from "@/lib/boarding/ready-offline";
-import { looksLikeBookingLinkToken } from "@/lib/booking-link-shape";
+import { looksLikeBookingLinkToken } from "@/lib/bookings/booking-link-shape";
 
 /** A readiness link and nothing else: `/ready/` and one booking-link token. */
 function isReadyPagePath(pathname: string): boolean {

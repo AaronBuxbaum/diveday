@@ -3,6 +3,8 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { staffParticipantTypeLabel } from "@/i18n/participant-labels";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
+import { MAX_DIVER_SEATS } from "@/lib/bookings/participant-terms";
+import { diverSeatLimit } from "@/lib/bookings/participant-types";
 import { snorkelersOnUnsuitableSites } from "@/lib/dive-site-difficulty";
 import {
   currencyFractionDigits,
@@ -11,8 +13,6 @@ import {
   type ShopCurrency,
   toShopCurrency,
 } from "@/lib/money";
-import { MAX_DIVER_SEATS } from "@/lib/participant-terms";
-import { diverSeatLimit } from "@/lib/participant-types";
 import { type FormNotice, noticeForForm } from "@/lib/platform/staff-notices";
 import { formatMoneyCents } from "@/lib/time/format";
 import { saveParticipantTermsAction } from "../terms-actions";

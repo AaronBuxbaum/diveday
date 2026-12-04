@@ -2,8 +2,8 @@
 
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { forgetReturningDiver, getReturningDiverDeviceSlots } from "@/lib/returning-diver";
-import { loadReturningDiver } from "@/lib/returning-diver.test-support";
+import { forgetReturningDiver, getReturningDiverDeviceSlots } from "@/lib/bookings/returning-diver";
+import { loadReturningDiver } from "@/lib/bookings/returning-diver.test-support";
 import { nowMs } from "@/lib/time/clock";
 import { RetryReturningDiverMemory } from "./RetryReturningDiverMemory";
 

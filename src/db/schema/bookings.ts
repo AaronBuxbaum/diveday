@@ -17,8 +17,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { TURN_AWAY_REASONS } from "@/lib/boarding/turn-away";
+import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import { CANCELLED_BY, OWED_AFTER_CANCEL_REASONS } from "@/lib/owed-after-cancel";
-import { PARTICIPANT_TYPES } from "@/lib/participant-types";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
 import { trips } from "./trips";
@@ -60,7 +60,7 @@ export const cancelledBy = pgEnum("cancelled_by", CANCELLED_BY);
  * rider stays aboard. All three are a seat, a body the crew counts at every
  * checkpoint, and a waiver. Only a diver is asked for a certification card, put
  * on a buddy team, or packed tanks for. Kept in step with `PARTICIPANT_TYPES`
- * in `src/lib/participant-types.ts`.
+ * in `src/lib/bookings/participant-types.ts`.
  */
 export const participantType = pgEnum("participant_type", PARTICIPANT_TYPES);
 
@@ -899,7 +899,7 @@ export const bookingCapabilities = pgTable(
     /** Per-shop clear generation captured when the diver opted in. */
     returningDeviceGeneration: text("returning_device_generation"),
     /**
-     * Which key signs this row's link (`src/lib/booking-link-token.ts`): 1 is
+     * Which key signs this row's link (`src/lib/bookings/booking-link-token.ts`): 1 is
      * derived from `AUTH_SECRET`, 2 and up from `BOOKING_LINK_SECRET`. A token
      * whose version differs from its row's is refused. Null only on a
      * `returning_diver_receipt`, which has no link.

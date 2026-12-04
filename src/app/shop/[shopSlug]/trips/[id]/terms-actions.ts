@@ -18,7 +18,7 @@ import {
   paymentGateIsUnclearable,
   REQUIRABLE_CERTIFICATION_LEVELS,
 } from "@/lib/boarding/readiness";
-import { parseParticipantTerms } from "@/lib/participant-terms";
+import { parseParticipantTerms } from "@/lib/bookings/participant-terms";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { tripPath } from "./roster-booking";
 import { requireTripConfig } from "./trip-config";

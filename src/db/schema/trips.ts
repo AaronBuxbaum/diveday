@@ -431,7 +431,7 @@ export const trips = pgTable(
      * the tanks, BCDs and in-water supervision it can put out. Null (the
      * default) means no separate limit, so every seat may be a diver's. A value
      * at or above `capacity` binds nothing, read through `diverSeatLimit`
-     * (src/lib/participant-types.ts) rather than refused here, for the reason
+     * (src/lib/bookings/participant-types.ts) rather than refused here, for the reason
      * `minimum_bookings` gives above: a later capacity cut must not be refused
      * by a constraint about something else.
      */
@@ -1043,7 +1043,7 @@ export type TripRequirement = typeof tripRequirements.$inferSelect;
  * log; the id is what the monthly read groups by.
  *
  * **It informs and gates nothing.** Nothing in `src/lib/boarding/readiness.ts` or
- * `src/lib/trip-admission.ts` reads this table, it sits nowhere near the roll
+ * `src/lib/bookings/trip-admission.ts` reads this table, it sits nowhere near the roll
  * call's commit path or the manifest's head count, and a shop that never taps a
  * chip has a product that looks exactly as it did.
  */

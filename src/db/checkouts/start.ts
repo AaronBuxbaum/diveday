@@ -32,9 +32,9 @@ import {
 } from "@/db/stripe-providers";
 import { liveTrip } from "@/db/trips-live";
 import { seatHeld } from "@/db/trips-queries";
+import { groupHoldCheckoutDeadline } from "@/lib/bookings/group-holds";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { checkoutCharge, seatCheckoutCharge } from "@/lib/deposits";
-import { groupHoldCheckoutDeadline } from "@/lib/group-holds";
-import type { ParticipantType } from "@/lib/participant-types";
 import { parsePassThroughFee, passThroughTotalCents } from "@/lib/pass-through-fee";
 import { capturedPaymentStatuses } from "@/lib/payment-source";
 import { type CheckoutProvider, stripeLineDescription } from "@/lib/payments/checkout";

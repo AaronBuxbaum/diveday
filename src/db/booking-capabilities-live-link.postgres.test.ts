@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { capabilityExpiryFor } from "@/lib/booking-capabilities";
-import { bookingLinkToken } from "@/lib/booking-link-token";
+import { capabilityExpiryFor } from "@/lib/bookings/booking-capabilities";
+import { bookingLinkToken } from "@/lib/bookings/booking-link-token";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { issueBookingCapability, mintBookingCapabilities } from "./booking-capabilities";

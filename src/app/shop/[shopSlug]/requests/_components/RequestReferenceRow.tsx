@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
 import type { DateInterestRow } from "@/db/interest-dates";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { DateRequestMatch } from "@/lib/date-requests";
+import type { DateRequestMatch } from "@/lib/bookings/date-requests";
 import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 
 /**
@@ -16,7 +16,7 @@ import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date"
  * down to the phone number, and a staffer reading the page top to bottom could
  * not tell thirteen interests from five.
  *
- * So the full record renders once, under `homeDate` (`src/lib/date-requests.ts`),
+ * So the full record renders once, under `homeDate` (`src/lib/bookings/date-requests.ts`),
  * and every other group it reaches gets this: who, how many, and which day
  * holds the rest of it, named in words (that day is a heading on this page,
  * and the page has one link idiom, the row act; A23). One line, because

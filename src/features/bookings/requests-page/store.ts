@@ -9,7 +9,7 @@ import {
 } from "@/db/interest-dates";
 import { listBoats } from "@/features/crew-and-boats/boats";
 import { type CrewAway, crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
-import { groupDateRequests } from "@/lib/date-requests";
+import { groupDateRequests } from "@/lib/bookings/date-requests";
 
 /**
  * The date requests page's question in one call. With date requests switched

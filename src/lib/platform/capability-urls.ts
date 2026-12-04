@@ -90,7 +90,7 @@ const CAPABILITY_QUERY_PARAMS = [
   "booking",
   /**
    * `?gate=` is not a bearer token — the signature (`signTripAdmissionGate`,
-   * src/lib/trip-admission-gate.ts) unlocks a *sentence*, not a resource, and
+   * src/lib/bookings/trip-admission-gate.ts) unlocks a *sentence*, not a resource, and
    * verification is bound to an id already in the path. It is redacted anyway,
    * for what the value says rather than what it opens: on the diver-record
    * refusal the URL is `/shop/<slug>/divers/<personId>?notice=trip-prerequisite
