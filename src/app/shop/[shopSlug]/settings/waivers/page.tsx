@@ -9,7 +9,7 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { canPersonManageWaiverTemplates, getWaiversPage } from "@/features/waivers/waivers-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { OPERATIONAL_HORIZON_DAYS } from "@/lib/operational-window";
+import { OPERATIONAL_HORIZON_DAYS } from "@/lib/day/operational-window";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { formatShortDate } from "@/lib/time/format";

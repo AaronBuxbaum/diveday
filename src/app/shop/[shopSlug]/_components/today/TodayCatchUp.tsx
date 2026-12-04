@@ -5,7 +5,7 @@ import { readTodayCatchUp } from "@/features/day/today-catch-up";
 import { signTodayCatchUp } from "@/features/day/today-catch-up-token";
 import { catchUpSentences } from "@/i18n/activity-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { groupCatchUp } from "@/lib/catch-up";
+import { groupCatchUp } from "@/lib/day/catch-up";
 import { nowDate } from "@/lib/time/clock";
 import { formatTime, formatTimeTz } from "@/lib/time/format";
 import { shopDayBounds } from "@/lib/time/zoned";

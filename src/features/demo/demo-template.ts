@@ -12,9 +12,9 @@ import {
 } from "@/db/catalog";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { createDemoShop, DEMO_SHOP_TIMEZONE, enforceMintedDemoCap } from "@/db/seed";
+import { shopDayOf } from "@/lib/day/shop-day";
 import { generateDemoShopIdentity } from "@/lib/demo-identity";
 import { log } from "@/lib/platform/log";
-import { shopDayOf } from "@/lib/shop-day";
 import { nowDate } from "@/lib/time/clock";
 
 /**

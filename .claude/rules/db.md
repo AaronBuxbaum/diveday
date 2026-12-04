@@ -51,7 +51,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   seams; files that still do are banked in `scripts/ratchets.json`, and a new one fails). An outbound
   message's words live in its renderer under `src/lib/notifications/` (`waiver-text.ts`,
   `staff-push.ts`, …); the db sender passes the recipient's locale and the facts. A
-  page that needs a rule from Today's queue takes the small file below it (`src/lib/today-kinds.ts`,
+  page that needs a rule from Today's queue takes the small file below it (`src/lib/day/today-kinds.ts`,
   `today-urgency.ts`, `roll-call-gaps.ts`), not the queue, which no `src/db` module may import.
 
 ## Rules

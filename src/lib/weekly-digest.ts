@@ -1,4 +1,5 @@
 import { canViewShopReports, type Role } from "@/lib/accounts/authz";
+import type { TodayActionKind } from "@/lib/day/today-kinds";
 import { DEFAULT_SEND_WINDOW, isWithinSendWindow } from "@/lib/send-window";
 import {
   type CalendarDate,
@@ -7,7 +8,6 @@ import {
   shiftCalendarDate,
 } from "@/lib/time/calendar-date";
 import { wallTimeToUtc } from "@/lib/time/zoned";
-import type { TodayActionKind } from "@/lib/today-kinds";
 
 /**
  * **The Monday email** — a shop's week, sent to its owner as service mail

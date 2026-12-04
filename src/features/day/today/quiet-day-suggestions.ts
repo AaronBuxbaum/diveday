@@ -2,7 +2,7 @@ import type { AppDb } from "@/db/client";
 import { listTripsReadiness } from "@/db/readiness";
 import { pagedUpcomingTripsWithCounts } from "@/db/trips";
 import { isTurnedAwaySeat } from "@/lib/boarding/manifests";
-import { OPERATIONAL_MAX_TRIPS, operationalWindow } from "@/lib/operational-window";
+import { OPERATIONAL_MAX_TRIPS, operationalWindow } from "@/lib/day/operational-window";
 import { DAY_MS } from "@/lib/time/clock";
 
 /**

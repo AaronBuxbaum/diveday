@@ -29,15 +29,15 @@ import type { CrewIncompleteReason } from "@/lib/boarding/manifests";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import { ROLL_CALL_GAP_KINDS, type RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
+import { KIND_AUDIENCE, KIND_SEVERITY, type TodayActionKind } from "@/lib/day/today-kinds";
+import type { WelcomeCue } from "@/lib/day/welcome-cue";
 import type { DiveIntentCount } from "@/lib/dive-intent";
 import { resolveCopy } from "@/lib/platform/copy";
 import type { SeasonStart } from "@/lib/season";
 import { formatMoneyCents } from "@/lib/time/format";
 import { cachedCollator } from "@/lib/time/intl-cache";
-import { KIND_AUDIENCE, KIND_SEVERITY, type TodayActionKind } from "@/lib/today-kinds";
 import type { TripStageReading } from "@/lib/trip-stages";
 import { hasReturned, hasSailed } from "@/lib/trips";
-import type { WelcomeCue } from "@/lib/welcome-cue";
 
 /**
  * The Today page is a work queue, not a dashboard. Everything on it is either
@@ -50,7 +50,7 @@ import type { WelcomeCue } from "@/lib/welcome-cue";
  * gathers the facts and calls in here.
  *
  * How far out the queue looks is *not* decided here: the horizon is shared with
- * Not ready and Check-in and lives in `src/lib/operational-window.ts`. The
+ * Not ready and Check-in and lives in `src/lib/day/operational-window.ts`. The
  * urgency bands below slice that horizon into "how soon"; they never widen it.
  *
  * Words live in the message bundles, not here — `src/i18n/today-labels.ts`

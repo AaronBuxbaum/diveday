@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { operationalWindow } from "@/lib/operational-window";
+import { operationalWindow } from "@/lib/day/operational-window";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { blockedOnNextBoatDay, inHorizonReadiness } from "./blockers";

@@ -3,7 +3,7 @@
  * Today row each becomes. Below Today so the stale-count alert, the close-out
  * and the copy can name a reason without importing the queue.
  */
-import type { TodayActionKind } from "@/lib/today-kinds";
+import type { TodayActionKind } from "@/lib/day/today-kinds";
 
 /**
  * Why one trip's head count is not closed (DOM-H3). Codes, not sentences: the

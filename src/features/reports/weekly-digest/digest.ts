@@ -35,6 +35,7 @@ import { mondayReadFor } from "@/features/reports/monday-read";
 import { getMonthlyReport } from "@/features/reports/reporting";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
+import type { TodayActionKind } from "@/lib/day/today-kinds";
 import {
   type Notification,
   type NotificationDelivery,
@@ -47,7 +48,6 @@ import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
-import type { TodayActionKind } from "@/lib/today-kinds";
 import {
   type DigestWeeks,
   digestWeeks,

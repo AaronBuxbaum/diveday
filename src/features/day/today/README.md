@@ -31,8 +31,8 @@ may import a feature:
   so they cannot disagree. Its codes are `src/lib/boarding/roll-call-gaps.ts`.
 - **The blocker-to-fix rule**: `blockerDestination` in `src/lib/boarding/blockers.ts`, shared with the
   counter and the palette. The shared readiness pass is `src/features/boarding/blockers.ts`.
-- **Small primitives**: `src/lib/today-kinds.ts` (kinds, audience, severity), `src/features/day/today-urgency.ts`,
-  `src/features/day/today-job.ts`, `src/features/bookings/seat-sailed.ts`, `src/lib/shop-day.ts`, `src/lib/closeout-kinds.ts`.
+- **Small primitives**: `src/lib/day/today-kinds.ts` (kinds, audience, severity), `src/features/day/today-urgency.ts`,
+  `src/features/day/today-job.ts`, `src/features/bookings/seat-sailed.ts`, `src/lib/day/shop-day.ts`, `src/lib/day/closeout-kinds.ts`.
 - **What changed since you last looked**: `src/features/day/today-catch-up.ts`, a read-mark store.
 - **The words**: `src/i18n/today-labels.ts`, `src/i18n/closeout-labels.ts` and `src/i18n/load-out-labels.ts`.
 

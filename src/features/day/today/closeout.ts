@@ -11,8 +11,8 @@ import type {
   CloseoutPlanChange,
   DayLoadOut,
   OpenCount,
-} from "@/lib/closeout-kinds";
-import { shopDayOf } from "@/lib/shop-day";
+} from "@/lib/day/closeout-kinds";
+import { shopDayOf } from "@/lib/day/shop-day";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { boatStageOf, finalHomeSaid, type MeetingWindow } from "@/lib/trip-phase";

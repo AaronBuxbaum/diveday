@@ -9,7 +9,7 @@
   sailed. That is the sum of the blocked divers the day's cards count (a card stops showing "N blocked" once the crew taps Home; the badge does not) plus the Aboard rows in Needs you, and the
   blocked clause of the summary under the date says the same figure in words
   (`blockedOnNextBoatDay`, `src/features/boarding/blockers.ts`). Anything past the horizon is Schedule's job, not
-  a triage list's. Defined once in `src/lib/operational-window.ts`; each
+  a triage list's. Defined once in `src/lib/day/operational-window.ts`; each
   surface derives its bounds from there rather than declaring its own. Reports is deliberately
   outside this model — a calendar month is genuinely its job.
 - **Needs you** — the one list of jobs on Today (ADR 20261001-logbook, decision 4): every row from

@@ -172,7 +172,7 @@ export async function hasArrivals(db: AppDb, shopId: string, now: Date = nowDate
 
 /**
  * The counter queue is intentionally a bounded, day-of read: the arrivals lens
- * on the shared operational horizon (`src/lib/operational-window.ts`), never a
+ * on the shared operational horizon (`src/lib/day/operational-window.ts`), never a
  * freestanding window of its own. A scanner that types a booking id into the
  * search box gets the same result as a name/email/phone search, while the
  * default view stays small enough to use one-handed on a phone. Readiness

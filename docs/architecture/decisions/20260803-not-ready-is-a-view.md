@@ -12,7 +12,7 @@ it is exactly that peer.
 
 It is not a near-duplicate; it is a literal one at the data layer. Both surfaces call
 `pagedUpcomingTripsWithCounts` and `listTripsReadiness` over the same shared operational horizon
-(`src/lib/operational-window.ts`), and both resolve a blocked diver's one fix through the same
+(`src/lib/day/operational-window.ts`), and both resolve a blocked diver's one fix through the same
 `BLOCKER_ACTIONS` map in `src/features/day/today/today.ts`. Nothing distinguishes them but the sort: Today ranks
 chronologically then by severity, Not ready groups by departure.
 

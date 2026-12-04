@@ -11,7 +11,7 @@ import {
 } from "@/db/schema/index";
 import { asCatchUpEvents, deskLine, rosterStillSaysIt } from "@/db/trip-read-marks";
 import { liveTrip } from "@/db/trips";
-import type { CatchUpEvent } from "@/lib/catch-up";
+import type { CatchUpEvent } from "@/lib/day/catch-up";
 import { shopDayBounds } from "@/lib/time/zoned";
 
 type Reader = { shopId: string; personId: string; now: Date; timeZone: string };

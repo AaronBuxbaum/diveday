@@ -3,7 +3,7 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTION_KIND_META } from "@/features/day/today";
-import type { TodayActionKind } from "@/lib/today-kinds";
+import type { TodayActionKind } from "@/lib/day/today-kinds";
 
 // The spine composes WaiverSendControl/ResendConfirmationControl/
 // PaymentActionControl, each of which statically imports its own `"use server"`

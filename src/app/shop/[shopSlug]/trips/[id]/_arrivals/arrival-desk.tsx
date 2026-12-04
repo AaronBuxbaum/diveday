@@ -27,10 +27,10 @@ import {
 import { isNoShowAtCounter } from "@/lib/boarding/check-in";
 import { type NoShowClaim, noShowClaim, noShowGate } from "@/lib/boarding/no-show";
 import { turnAwayOffer } from "@/lib/boarding/turn-away";
+import { welcomeCueFor } from "@/lib/day/welcome-cue";
 import { arrivalsWindow } from "@/lib/departure-clock";
 import { paperPassPath } from "@/lib/print-sheets";
 import { formatTime, formatWeekdayTime } from "@/lib/time/format";
-import { welcomeCueFor } from "@/lib/welcome-cue";
 import { GuestActionDismiss } from "../_components/guest-actions";
 import type { RosterArrival } from "../_components/RosterSection";
 import type { ArrivalAct } from "../_components/roster-model";

@@ -4,10 +4,10 @@ import {
   type ParticipantCounts,
   type ParticipantType,
 } from "@/lib/bookings/participant-types";
+import type { WelcomeCue } from "@/lib/day/welcome-cue";
 import type { RentalFitLine } from "@/lib/dive-prep";
 import type { BookingAdvisory } from "@/lib/findings";
 import type { MedicalWaiverMark, RiderMedicalHold } from "@/lib/waivers";
-import type { WelcomeCue } from "@/lib/welcome-cue";
 import { physicalPeople } from "./manifest-person-counts";
 import type { ReadinessResult } from "./readiness";
 import type { RollCallCheckpoint, RollCallRecord } from "./roll-call";

@@ -17,7 +17,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { operationalWindow } from "@/lib/operational-window";
+import { operationalWindow } from "@/lib/day/operational-window";
 import { nowDate } from "@/lib/time/clock";
 import {
   questionsNotAskedBy,

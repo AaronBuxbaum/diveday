@@ -1,6 +1,6 @@
 import type { EveningClose } from "@/features/day/today";
 import { type DaySpine, type DayStation, rowTone, type TodayAction } from "@/features/day/today";
-import type { TodayActionKind } from "@/lib/today-kinds";
+import type { TodayActionKind } from "@/lib/day/today-kinds";
 
 export type SpineEntry =
   | { kind: "live"; at: number; station: DayStation }

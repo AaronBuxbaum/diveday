@@ -40,9 +40,9 @@ import {
   isStaff,
   type Role,
 } from "@/lib/accounts/authz";
+import { rolesMayActOnKind, type TodayActionKind } from "@/lib/day/today-kinds";
 import { type EmergencyReadWindow, emergencyReadWindow } from "@/lib/medical-alert";
 import { nowDate } from "@/lib/time/clock";
-import { rolesMayActOnKind, type TodayActionKind } from "@/lib/today-kinds";
 import type { DbExecutor } from "./client";
 import { people, personRoles, shops, tripAssignments, trips, userAccounts } from "./schema";
 import { livePerson, liveTrip } from "./trips-live";

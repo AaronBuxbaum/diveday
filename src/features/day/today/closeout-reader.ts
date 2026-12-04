@@ -34,7 +34,7 @@ import {
   compareMarkOrder,
   rollCallCheckpoints,
 } from "@/lib/boarding/roll-call";
-import type { DayLoadOut } from "@/lib/closeout-kinds";
+import type { DayLoadOut } from "@/lib/day/closeout-kinds";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds, shopDaysBounds } from "@/lib/time/zoned";

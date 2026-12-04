@@ -1,14 +1,14 @@
+import type { WelcomeCue, WelcomeHello } from "@/lib/day/welcome-cue";
 import { firstNameOf } from "@/lib/person-name";
 import { formatOrdinal } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
-import type { WelcomeCue, WelcomeHello } from "@/lib/welcome-cue";
 import { CERTIFICATION_LEVEL_KEYS, type CertificationSummaryShape } from "./readiness-labels";
 import type { StaffTranslator } from "./staff-messages";
 
 /**
  * The welcome cue's words (issue #1182, delight report D22).
  *
- * `src/lib/welcome-cue.ts` returns a code and a number of years; this picks the
+ * `src/lib/day/welcome-cue.ts` returns a code and a number of years; this picks the
  * words, the same split `birthday-labels.ts` follows.
  */
 

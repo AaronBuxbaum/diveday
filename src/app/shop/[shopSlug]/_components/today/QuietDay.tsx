@@ -2,7 +2,7 @@ import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { DayLoadOut } from "@/lib/closeout-kinds";
+import type { DayLoadOut } from "@/lib/day/closeout-kinds";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { formatShortDate, formatTime } from "@/lib/time/format";

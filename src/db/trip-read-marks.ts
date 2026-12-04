@@ -13,7 +13,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { catchUpKind, DESK_FLAGGED_CODES, DESK_SEAT_CODES, deskCodesFeeding } from "@/lib/activity";
-import type { CatchUpEvent } from "@/lib/catch-up";
+import type { CatchUpEvent } from "@/lib/day/catch-up";
 import { nowDate } from "@/lib/time/clock";
 import { seatCheckedIn } from "./arrival-provenance";
 import type { AppDb, DbExecutor } from "./client";
@@ -34,7 +34,7 @@ import { seatNotCancelled } from "./trips-queries";
  * surface imports this module.
  *
  * Rows and codes, never sentences: the words are `src/i18n/activity-labels.ts`
- * (`catchUpSentences`) and the grouping is `src/lib/catch-up.ts`.
+ * (`catchUpSentences`) and the grouping is `src/lib/day/catch-up.ts`.
  */
 
 /** A row the catch-up strip reads: its code is flagged for the desk. */

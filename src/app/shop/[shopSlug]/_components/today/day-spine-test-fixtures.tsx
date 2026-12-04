@@ -11,7 +11,7 @@ import {
   type TodayAction,
 } from "@/features/day/today";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-import type { DayLoadOut } from "@/lib/closeout-kinds";
+import type { DayLoadOut } from "@/lib/day/closeout-kinds";
 import { DaySpine, type EveningReading, type SpineDraft } from "./DaySpine";
 
 /**

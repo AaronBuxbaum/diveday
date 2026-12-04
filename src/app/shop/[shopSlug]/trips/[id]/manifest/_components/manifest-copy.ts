@@ -2,7 +2,7 @@ import type { OfflineManifestManagerCopy } from "@/components/OfflineManifestMan
 import type { TripCatchUp } from "@/db/trip-read-marks";
 import { catchUpSentences } from "@/i18n/activity-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { groupCatchUp } from "@/lib/catch-up";
+import { groupCatchUp } from "@/lib/day/catch-up";
 import { formatTime } from "@/lib/time/format";
 
 /** The emergency reference card's words — one copy for all three places it renders. */

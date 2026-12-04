@@ -72,7 +72,7 @@ empty state is one of the few places `--accent` is spent. Readiness stays a per-
 queue bounds its work as well as its window — a shop busier than that is served by Schedule.
 
 The seven-day horizon is no longer Today's alone. It is the shared **operational horizon**
-(`src/lib/operational-window.ts`), which the Not ready queue and the nav's blocked-diver badge also
+(`src/lib/day/operational-window.ts`), which the Not ready queue and the nav's blocked-diver badge also
 derive from, and which counter check-in's narrower **arrivals window** never outruns. Both the
 horizon and the per-surface work bound live there, so the three surfaces cannot drift into
 disagreeing about who is blocked (they previously did: 7 days vs. the nearest 40 departures vs.

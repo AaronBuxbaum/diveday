@@ -1,9 +1,9 @@
 import { and, eq, inArray, isNotNull, lt, max, ne, notInArray, type SQL, sql } from "drizzle-orm";
+import type { WelcomeHello } from "@/lib/day/welcome-cue";
 import { diveDayOrdinal } from "@/lib/prior-visits";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips";
-import type { WelcomeHello } from "@/lib/welcome-cue";
 import type { AppDb, DbExecutor } from "./client";
 import { numberedDiveDay } from "./dive-days";
 import { queryAll } from "./query-helpers";
@@ -16,7 +16,7 @@ import { seatNotCancelled } from "./trips-queries";
  *
  * Two values per seat and nothing else: whether the diver said the crew may
  * know, and when they were last on one of this shop's boats. What those add up
- * to is `welcomeCueFor` in `src/lib/welcome-cue.ts` — this module returns rows,
+ * to is `welcomeCueFor` in `src/lib/day/welcome-cue.ts` — this module returns rows,
  * never a cue and never a sentence.
  */
 

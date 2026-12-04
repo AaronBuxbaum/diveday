@@ -1,5 +1,5 @@
 import type { WaiverBatchCode } from "@/i18n/today-labels";
-import { KIND_SEVERITY, type TodayActionKind } from "@/lib/today-kinds";
+import { KIND_SEVERITY, type TodayActionKind } from "@/lib/day/today-kinds";
 import type { ReadinessBlocker, ReadinessBlockerCode } from "./readiness";
 
 /**

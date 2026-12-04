@@ -1,5 +1,5 @@
 import { activityParams, isActivityCode } from "@/lib/activity";
-import type { CatchUpGroup, CatchUpKind } from "@/lib/catch-up";
+import type { CatchUpGroup, CatchUpKind } from "@/lib/day/catch-up";
 import type {
   ReviewModerationLineCode,
   ShopActivityKind,
@@ -91,7 +91,7 @@ export const SHOP_ACTIVITY_KIND_KEYS: Record<ShopActivityKind, StaffMessageKey> 
 
 /**
  * The catch-up strip's words (issues #1202 and #1187, delight report D42):
- * one key per sentence a desk line feeds (`src/lib/catch-up.ts`), in the
+ * one key per sentence a desk line feeds (`src/lib/day/catch-up.ts`), in the
  * `manifest` namespace the strip renders in.
  */
 const CATCH_UP_KEYS = {

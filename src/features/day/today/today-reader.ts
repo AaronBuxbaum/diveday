@@ -51,13 +51,13 @@ import {
 import type { Role } from "@/lib/accounts/authz";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/crew-and-boats/divemaster-ratio";
+import { operationalWindow } from "@/lib/day/operational-window";
+import { welcomeCueFor } from "@/lib/day/welcome-cue";
 import { emergencyCardHasNumbers } from "@/lib/emergency-reference";
-import { operationalWindow } from "@/lib/operational-window";
 import { raisedOnTodayBefore } from "@/lib/platform/attempts";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { meetsOnShopDay } from "@/lib/trip-days";
-import { welcomeCueFor } from "@/lib/welcome-cue";
 import { filterActionsForRoles, isBlockedAboard, oneRowPerDiver, type TodayAction } from "./today";
 import { pushCrewAwayRows } from "./today-crew-away-rows";
 import { pushDepartureRows } from "./today-departure-rows";
@@ -490,7 +490,7 @@ export async function getTodayWork(
   viewerPersonId?: string,
 ): Promise<TodayWork & { actionsWithoutOpsAlerts: TodayAction[] }> {
   const { timeZone, now } = clock;
-  // The one horizon every readiness surface shares (src/lib/operational-window.ts).
+  // The one horizon every readiness surface shares (src/lib/day/operational-window.ts).
   const { to: horizon } = operationalWindow(now);
   // One batched readiness pass for the whole window, not one per trip. The
   // per-trip call issues about ten queries of its own, so a six-departure

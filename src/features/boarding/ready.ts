@@ -49,6 +49,11 @@ import {
   courseDaysForMeetings,
   readLearningMaterials,
 } from "@/lib/courses";
+import {
+  type OfferableWelcomeCue,
+  offerableWelcomeCue,
+  type WelcomeHello,
+} from "@/lib/day/welcome-cue";
 import { seatListPriceCents, withinCancellationWindow } from "@/lib/deposits";
 import type { DeskPayment } from "@/lib/desk-payment";
 import type { DiveIntent } from "@/lib/dive-intent";
@@ -62,11 +67,6 @@ import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import { type DiveDayMilestone, diveDayMilestone } from "@/lib/visit-milestones";
 import { shopWaiverStanding } from "@/lib/waivers";
-import {
-  type OfferableWelcomeCue,
-  offerableWelcomeCue,
-  type WelcomeHello,
-} from "@/lib/welcome-cue";
 
 /**
  * **What `/ready` says in the first paint after a booking**, and nothing else

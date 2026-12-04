@@ -4,7 +4,7 @@ import { listTripsReadiness } from "@/db/readiness";
 import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
 import { pagedUpcomingTripsWithCounts } from "@/db/trips";
 import { isTurnedAwaySeat } from "@/lib/boarding/manifests";
-import { OPERATIONAL_MAX_TRIPS, operationalWindow } from "@/lib/operational-window";
+import { OPERATIONAL_MAX_TRIPS, operationalWindow } from "@/lib/day/operational-window";
 import { MINUTE_MS } from "@/lib/time/clock";
 import { addCalendarDays, toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 

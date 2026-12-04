@@ -4,7 +4,7 @@
  * without importing the close-out itself, which lives above the graph in
  * `src/features/day/today`.
  */
-import type { PlanChangeReason } from "./plan-change";
+import type { PlanChangeReason } from "@/lib/plan-change";
 
 /**
  * How one of today's departures stands at the end of the day, in descending

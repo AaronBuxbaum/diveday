@@ -2,6 +2,7 @@ import type { MediaDeletionKind, PaymentOperationKind } from "@/db/schema";
 import type { BlockerLabelRef } from "@/lib/boarding/blockers";
 import type { ReadinessBlocker, ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
+import type { TodayActionKind } from "@/lib/day/today-kinds";
 import type { DepthUnit } from "@/lib/depth-units";
 import { type Copy, resolveCopy } from "@/lib/platform/copy";
 import type { TemperatureUnit } from "@/lib/temperature-units";
@@ -13,7 +14,6 @@ import {
   formatWeekday,
 } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
-import type { TodayActionKind } from "@/lib/today-kinds";
 import { awayDatesText } from "./away-labels";
 import { pointingLabelCopy, SPECIALTY_KEYS } from "./readiness-labels";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
