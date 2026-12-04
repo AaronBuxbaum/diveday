@@ -461,7 +461,7 @@ export async function bookingsWaitingOnAMissingPerson(
  * existed. A **cancelled departure** is the third, and it is the one nothing
  * downstream catches: `callTripBlowout` sets `trips.status = 'cancelled'` and
  * deliberately leaves every booking active, because whether each seat is
- * refunded stays a per-booking staff decision (src/db/blowouts.ts), and
+ * refunded stays a per-booking staff decision (src/db/blowouts/), and
  * `getTripWithBooked` filters `liveTrip()` — the soft-delete predicate — not
  * the status. So on the afternoon a captain called it off, the divers who
  * drove to the dock and were sent home still held an active booking on an

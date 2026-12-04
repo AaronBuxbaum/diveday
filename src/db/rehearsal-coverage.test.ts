@@ -308,7 +308,7 @@ const SENDERS: Record<string, string> = {
     "a reply answers a date request, which names no departure, so no rehearsal reaches it",
   "src/db/interest-offers.ts":
     "`offerSeats` offers nobody on a rehearsal, deal or not; the email is also held at the chokepoint",
-  "src/db/blowouts.ts": HELD_AT_CHOKEPOINT,
+  "src/db/blowouts/call.ts": HELD_AT_CHOKEPOINT,
   "src/db/departure-call-texts.ts":
     "the texter of a rehearsal departure texts nobody (`isRehearsalTrip`)",
   "src/db/conditions-notices.ts":

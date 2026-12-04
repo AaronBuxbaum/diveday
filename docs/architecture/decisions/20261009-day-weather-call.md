@@ -36,7 +36,7 @@ blow-out.**
   single-trip call too.
 - **Two steps.** "Review the call" opens the review, which lists exactly the selected departures
   and whose one button says what it does: "Cancel 2 departures, 5 divers". Only that button calls.
-- `callDayBlowout` (src/db/blowouts.ts) runs **phase one of the single-trip blow-out for every
+- `callDayBlowout` (src/db/blowouts/call.ts) runs **phase one of the single-trip blow-out for every
   ticked departure first**: each in its own transaction, it cancels the trip, records the blow-out
   and snapshots the roster. Only then does it run phase two for each: refunds and messages. The
   candidate departures for every diver's alternatives are read after all of them are canceled, so

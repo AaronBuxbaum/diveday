@@ -533,7 +533,7 @@ export type ReadyPageData = {
    * The two are genuinely different facts and the page needs both. A blow-out
    * cancels the trip and deliberately leaves every booking `booked`, because
    * whether each seat is refunded stays a per-booking staff decision
-   * (src/db/blowouts.ts) — so `detail.cancelled` is false for every diver a
+   * (src/db/blowouts/) — so `detail.cancelled` is false for every diver a
    * cancellation stranded, and a page reading only that told them to pack.
    */
   departureCancelled: boolean;

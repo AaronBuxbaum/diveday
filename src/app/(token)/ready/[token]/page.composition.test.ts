@@ -202,7 +202,7 @@ describe("after the dive", () => {
 
   it("answers a canceled departure on the branch a canceled departure reaches", () => {
     // A blow-out cancels the *trip* and deliberately leaves every booking
-    // active (src/db/blowouts.ts), so `detail.cancelled` is false for every
+    // active (src/db/blowouts/), so `detail.cancelled` is false for every
     // diver a cancellation stranded — and this page read only that. Before the
     // boat was due back it handed them a packing list; an hour after it, the
     // afterglow.

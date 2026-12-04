@@ -94,7 +94,7 @@ describe("getReadyPageData", () => {
 
   it("reports a canceled departure separately from a canceled booking", async () => {
     // A blow-out cancels the trip and deliberately leaves every booking active
-    // — refunds stay a per-booking staff decision (src/db/blowouts.ts) — so
+    // — refunds stay a per-booking staff decision (src/db/blowouts/) — so
     // `detail.cancelled` is false for every diver it stranded. Reading only
     // that flag is what let the diver's own page hand them a packing list
     // before the boat was due back, and "Welcome back" with a dive record and

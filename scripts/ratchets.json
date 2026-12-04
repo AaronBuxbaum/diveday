@@ -246,6 +246,13 @@
           "src/features/after-the-dive/recap/recap-send.store.ts": "0 -> 7",
           "src/features/after-the-dive/recap/recap-types.ts": "0 -> 11"
         }
+      },
+      {
+        "why": "split of src/db/blowouts.ts into src/db/blowouts/: the same comments moved",
+        "files": {
+          "src/db/blowouts/call.ts": "0 -> 2",
+          "src/db/blowouts/reads.ts": "0 -> 3"
+        }
       }
     ],
     "src/app/_brand/colors.ts": 1,
@@ -1256,7 +1263,8 @@
     "src/db/account-tokens.ts": 7,
     "src/db/arrival-provenance.ts": 1,
     "src/db/authz.ts": 11,
-    "src/db/blowouts.ts": 5,
+    "src/db/blowouts/call.ts": 2,
+    "src/db/blowouts/reads.ts": 3,
     "src/db/boarding-observations.ts": 3,
     "src/db/boat-safety.ts": 5,
     "src/db/booking-address.ts": 1,
@@ -2649,7 +2657,6 @@
     "src/components/ui/button.test.ts": 966,
     "src/components/ui/form.test.tsx": 1436,
     "src/components/ui/form.tsx": 1153,
-    "src/db/blowouts.ts": 1145,
     "src/db/booking-capabilities.ts": 1457,
     "src/db/bookings.test.ts": 3514,
     "src/db/buddy-teams.test.ts": 968,
