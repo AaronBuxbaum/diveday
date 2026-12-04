@@ -71,5 +71,7 @@ describe("fetchOfflineManifestIdentity", () => {
     await expect(fetchOfflineManifestIdentity()).resolves.toEqual({
       shopSlug: "blue-mantis",
     });
+    server.use(http.get("/api/offline-manifests/identity", () => HttpResponse.json({ shop: {} })));
+    await expect(fetchOfflineManifestIdentity()).resolves.toBeNull();
   });
 });
