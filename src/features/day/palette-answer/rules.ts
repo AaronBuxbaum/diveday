@@ -28,7 +28,7 @@ import type { ReadinessBlocker, ReadinessStatus } from "../../../lib/readiness";
  *
  * Two halves. `paletteQueryNames` decides *what* the query names from the
  * search results and the query itself (pure); `paletteAnswerView` words the
- * facts a reader gathered (`src/features/ai/palette-answer/store.ts`) into the card.
+ * facts a reader gathered (`src/features/day/palette-answer/store.ts`) into the card.
  */
 
 export type PaletteNaming =
