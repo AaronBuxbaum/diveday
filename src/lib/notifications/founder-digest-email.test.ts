@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { founderDigestEmail } from "./email";
+import { founderDigestEmail } from "./founder-digest-email";
 
 describe("founderDigestEmail (ADR 20261007-founder-metrics)", () => {
   const digest = {
@@ -13,6 +13,7 @@ describe("founderDigestEmail (ADR 20261007-founder-metrics)", () => {
     ],
     setupRequests: [{ source: "pricing", count: 2 }],
     unnotifiedSetupRequests: 0,
+    inboxDrafts: { used: 0, edited: 0, discarded: 0 },
     stalls: [
       {
         shopName: "Reef & Wreck",
@@ -103,6 +104,16 @@ describe("founderDigestEmail (ADR 20261007-founder-metrics)", () => {
     );
     expect(email.text).toContain("and 1 more; read email_bounces");
     expect(email.text).not.toContain("nora@");
+  });
+
+  it("says how many replies went out as Claude drafted them, or near enough", () => {
+    const email = founderDigestEmail({
+      ...digest,
+      inboxDrafts: { used: 3, edited: 2, discarded: 3 },
+    });
+    expect(email.text).toContain("Inbox drafts: 63% of 8 sent as drafted or with light edits");
+    expect(email.text).toContain("3 as drafted, 2 edited, 3 mostly rewritten");
+    expect(founderDigestEmail(digest).text).toContain("Inbox drafts: none sent");
   });
 
   it("names set-up requests whose mail never reached the inbox", () => {

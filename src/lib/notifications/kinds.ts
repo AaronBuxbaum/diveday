@@ -15,7 +15,6 @@ import { DEMO_ROLE_IDS } from "@/lib/demo-roles";
 import { DEPARTURE_NOTE_MAX, departureNoteProblem } from "@/lib/departure-notes";
 import { DESK_PAYMENTS } from "@/lib/desk-payment";
 import { DECLARABLE_CERTIFICATION_LEVELS } from "@/lib/dive-declaration";
-import { SHOP_MILESTONES } from "@/lib/founder-metrics";
 import { GEAR_KIND_ORDER, GEAR_SERVICE_KINDS } from "@/lib/gear";
 import { REPLY_BODY_MAX_LENGTH } from "@/lib/inbox";
 import { MEETING_POINT_LIMITS } from "@/lib/meeting-point";
@@ -30,6 +29,7 @@ import {
 import { MAX_COURSE_DIVES } from "@/lib/trip-dive-limits";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
 import { EMERGENCY_READERS_LISTED, EMERGENCY_READS_LISTED } from "@/lib/weekly-digest";
+import { founderDigestSchema } from "./founder-digest-kind";
 
 /**
  * Every kind of notification DiveDay sends, as a discriminated union of zod
@@ -1100,68 +1100,6 @@ const setupRequestAlertSchema = z.object({
    */
   setupUrl: z.url().max(2_000).optional(),
   setupUrlExpiresAt: z.coerce.date().optional(),
-});
-
-const sourceCountSchema = z.object({
-  source: z.string().trim().min(1).max(60),
-  count: z.number().int().positive(),
-});
-
-/**
- * The founder's Monday digest (ADR 20261007-founder-metrics): last week's north
- * star, the funnel by source, and the shops that have stalled between
- * activation steps. Founder-only and English, with no shop to queue against,
- * so it rides `notify()` like the `usage_ceiling` operator alert. Counts, funnel tags and
- * shop names — no diver and no requester appears in it.
- */
-const founderDigestSchema = z.object({
-  kind: z.literal("operator_alert"),
-  event: z.literal("founder_digest"),
-  to: emailAddressSchema,
-  weekStart: calendarDateSchema,
-  weekEnd: calendarDateSchema,
-  diveDays: z.number().int().nonnegative(),
-  diveDayShops: z.number().int().nonnegative(),
-  demoEntries: z.array(sourceCountSchema).max(200),
-  setupRequests: z.array(sourceCountSchema).max(200),
-  unnotifiedSetupRequests: z.number().int().nonnegative(),
-  stalls: z
-    .array(
-      z.object({
-        shopName: z.string().trim().min(1).max(120),
-        shopSlug: z.string().trim().min(1).max(120),
-        lastReached: z.enum(SHOP_MILESTONES),
-        since: calendarDateSchema,
-        waitingFor: z.enum(SHOP_MILESTONES),
-      }),
-    )
-    .max(500),
-  /**
-   * Last week's bounces and complaints (`email_bounces`), newest first: the
-   * address (masked when rendered), why, which email, the shop and who sent it. `total` counts them
-   * all; `lines` is the first fifty.
-   */
-  bounces: z.object({
-    total: z.number().int().nonnegative(),
-    lines: z
-      .array(
-        z.object({
-          occurredAt: z.date(),
-          event: z.enum(["bounce", "complaint"]),
-          recipient: z.string().trim().min(1).max(320),
-          bounceType: z.string().max(120).nullable(),
-          bounceSubType: z.string().max(120).nullable(),
-          smtpStatus: z.string().max(40).nullable(),
-          complaintType: z.string().max(120).nullable(),
-          kind: z.string().max(120).nullable(),
-          purpose: z.string().max(120).nullable(),
-          shopName: z.string().max(120).nullable(),
-          shopSlug: z.string().max(120).nullable(),
-          sentByName: z.string().max(200).nullable(),
-        }),
-      )
-      .max(50),
-  }),
 });
 
 // The shop's own inbox learns about an interest the moment the diver submits the

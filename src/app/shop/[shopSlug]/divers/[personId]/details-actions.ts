@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { sendStaffReply, sendWhatsAppReopen } from "@/db/staff-reply";
+import { recordDraftUse } from "@/features/ai/draft-use";
 import { editDiver, isDiverRemoved } from "@/features/people/divers";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
@@ -86,7 +87,8 @@ export async function savePersonAction(shopSlug: string, personId: string, formD
   revalidateAndRedirect(base, backTo(base, notice, "details"));
 }
 
-const replyForm = z.object({ messageId: text(), body: text() });
+// `assistDraft` is what Claude drafted into the box, when it did: only its use is kept.
+const replyForm = z.object({ messageId: text(), body: text(), assistDraft: text() });
 
 /**
  * **Answer the diver, in the channel they wrote on** (ADR
@@ -141,6 +143,15 @@ export async function replyToDiverAction(shopSlug: string, personId: string, for
     body: form.body,
     sentByPersonId: staff.user.personId,
   });
+  if (result.status === "sent") {
+    // A measurement, never a reason to show a sent reply as failed.
+    await recordDraftUse(db, {
+      shopId: staff.user.shopId,
+      replyId: result.replyId,
+      draft: form.assistDraft,
+      sent: form.body,
+    }).catch(() => null);
+  }
   // `noticeUrl` kebabs the code, so a domain reason spelt snake_case needs no
   // translation here.
   const notice = result.status === "sent" ? "reply-sent" : `reply-${result.reason}`;

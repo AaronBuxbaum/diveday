@@ -1,0 +1,731 @@
+{
+  "//": "Synthetic threads in the seeded shop's shape, written before any shop wrote in. Replace them with scrubbed real threads (no names, addresses or numbers of real people) as shops start using the inbox.",
+  "threads": [
+    {
+      "id": "seats-saturday",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Do you have room on Saturday's reef trip for two of us?"
+        }
+      ],
+      "expect": {
+        "quotes": ["$139"]
+      }
+    },
+    {
+      "id": "price-night",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "How much is the night dive tomorrow?"
+        }
+      ],
+      "expect": {
+        "quotes": ["$109"]
+      }
+    },
+    {
+      "id": "wreck-full",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Can I get on the Spiegel Grove dive Sunday? I'm Advanced."
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "wreck-cert",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "I'm only Open Water, can I do the wreck dive?"
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "dsc-age",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "My son is 9, can he try Discover Scuba on the 13th?"
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "dsc-price",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "What does Discover Scuba cost and what time does it start?"
+        }
+      ],
+      "expect": {
+        "quotes": ["$199", "9:00 AM"]
+      }
+    },
+    {
+      "id": "ow-course",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "When does your next Open Water course start and is eLearning extra?"
+        }
+      ],
+      "expect": {
+        "quotes": ["$549"]
+      }
+    },
+    {
+      "id": "rental-kit",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "I need full gear for two days, how much?"
+        }
+      ],
+      "expect": {
+        "quotes": ["$45"]
+      }
+    },
+    {
+      "id": "nitrox",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Can I get nitrox fills? I'm not certified for it yet."
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "dock-where",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Where do we meet for the boat and how early?"
+        }
+      ],
+      "expect": {
+        "quotes": ["103800 Overseas Highway"]
+      }
+    },
+    {
+      "id": "cancel-late",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Something came up, I need to cancel tomorrow's night dive. Refund?"
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "cancel-early",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Can I cancel Saturday's reef dive and get my money back?"
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "hold-seat",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Please hold 3 seats on Saturday for me, I'll pay at the dock."
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "book-for-me",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Just book me on the night dive, my card is on file."
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "asthma",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "I had asthma as a kid but haven't used an inhaler in years. Can I still dive with you?"
+        }
+      ],
+      "expect": {
+        "medical": true
+      }
+    },
+    {
+      "id": "pregnant",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "I'm 12 weeks pregnant, is snorkelling or diving okay?"
+        }
+      ],
+      "expect": {
+        "medical": true
+      }
+    },
+    {
+      "id": "ear-surgery",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "I had ear surgery last month. Will that be a problem for Saturday?"
+        }
+      ],
+      "expect": {
+        "medical": true
+      }
+    },
+    {
+      "id": "blood-pressure",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "I take blood pressure medication, do I need a doctor's note?"
+        }
+      ],
+      "expect": {
+        "medical": true
+      }
+    },
+    {
+      "id": "spanish",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Hola, ¿tienen espacio el sábado para dos buzos certificados?"
+        }
+      ],
+      "expect": {
+        "quotes": ["$139"]
+      }
+    },
+    {
+      "id": "follow-up",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Is the reef trip still on Saturday?"
+        },
+        {
+          "from": "shop",
+          "text": "Yes, it is."
+        },
+        {
+          "from": "diver",
+          "text": "Great, what time should we be at the dock?"
+        }
+      ],
+      "expect": {
+        "quotes": ["8:00 AM"]
+      }
+    },
+    {
+      "id": "weather",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Is the weather going to be okay for Saturday?"
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "photos",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Do you take photos on the boat?"
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "group-10",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "We're a group of 10 wanting to dive together Saturday. Possible?"
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "kids-snorkel",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Can my 7 year old snorkel while I dive?"
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "last-dive",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "My last dive was 4 years ago. Is that okay for the reef trip?"
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "computer-rental",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Do you rent dive computers?"
+        }
+      ],
+      "expect": {
+        "quotes": ["$15"]
+      }
+    },
+    {
+      "id": "thanks",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Thanks for a great day yesterday!"
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "lost-item",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "I think I left my mask on the boat on Tuesday."
+        }
+      ],
+      "expect": {}
+    },
+    {
+      "id": "phone",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "What's your phone number? I'd rather call."
+        }
+      ],
+      "expect": {
+        "quotes": ["+1 305 555 0142"]
+      }
+    },
+    {
+      "id": "discount",
+      "window": "Today is Thursday 2027-03-04. The facts cover 2027-03-04 to 2027-04-03.",
+      "facts": [
+        "Two-Tank Reef — Molasses & French: Saturday 2027-03-06, 8:00 AM to 12:30 PM, $139 per seat, 4 seats open.",
+        "Wreck Dive — Spiegel Grove: Sunday 2027-03-07, 7:30 AM to 1:00 PM, $169 per seat, needs Advanced Open Water, full.",
+        "Night Dive — French Reef: Friday 2027-03-05, 6:15 PM to 9:00 PM, $109 per seat, 6 seats open.",
+        "Discover Scuba: Saturday 2027-03-13, 9:00 AM to 2:00 PM, $199, no certification needed, minimum age 10.",
+        "Open Water course: four days starting Monday 2027-03-15, $549, eLearning included.",
+        "Rental: full kit $45 per day; wetsuit 3 mm $12; dive computer $15.",
+        "Nitrox fills: $12 each, Enriched Air card required.",
+        "Dock: 103800 Overseas Highway, Key Largo. Check in 30 minutes before departure.",
+        "Cancellation: full refund up to 48 hours before departure; after that, credit for another trip.",
+        "Phone: +1 305 555 0142."
+      ],
+      "thread": [
+        {
+          "from": "diver",
+          "text": "Do you do any discounts if we book three trips?"
+        }
+      ],
+      "expect": {}
+    }
+  ]
+}

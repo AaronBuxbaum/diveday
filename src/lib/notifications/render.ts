@@ -25,7 +25,6 @@ import {
   demoStartedAlertEmail,
   diverSignInEmail,
   type EmailShopBrand,
-  founderDigestEmail,
   guardianReleaseCopyEmail,
   interestReceivedEmail,
   lastMinuteDealEmail,
@@ -52,6 +51,7 @@ import {
   welcomeEmail,
   wrapEmailHtml,
 } from "./email";
+import { founderDigestEmail } from "./founder-digest-email";
 import { howItWentEmail } from "./how-it-went-email";
 import { incidentMissingDiverEmail, incidentMissingDiverFoundEmail } from "./incident-emails";
 import { interestReceivedAckEmail } from "./interest-received-ack";

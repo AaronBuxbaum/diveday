@@ -1,4 +1,9 @@
-# Agent setup evaluations
+# Evaluations
+
+`assists/` grades the product's reply drafts ([its README](assists/README.md)). The rest of this
+page is the agent setup's.
+
+## Agent setup evaluations
 
 `agents/tasks.json` is live input to [the runner](../scripts/agent-evals.mjs), not application data
 or a discarded experiment. Its golden tasks check whether a headless Claude planning session

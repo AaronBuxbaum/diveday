@@ -141,7 +141,9 @@ export const claudeDemoSpend = pgTable("claude_demo_spend", {
  * **What an assist answered, kept where asking again would be waste**: the
  * review chips (`review_flags`, one row per review), the owner's monthly
  * review themes (`review_themes`, one per month) and the Monday read
- * (`monday_read`, one per week, grade and language). `subject_key` names what
+ * (`monday_read`, one per week, grade and language), and how much of a reply
+ * draft went out (`inbox_draft`, one per sent reply, `src/features/ai/draft-use.ts`:
+ * the code only, never either text). `subject_key` names what
  * the answer is about inside the feature; `input_digest` fingerprints what was
  * sent, so a changed input is asked again rather than served stale.
  *

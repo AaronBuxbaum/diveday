@@ -472,6 +472,7 @@ describe("operator_alert: one kind, five events, the keys the five kinds had", (
         demoEntries: [],
         setupRequests: [],
         unnotifiedSetupRequests: 0,
+        inboxDrafts: { used: 0, edited: 0, discarded: 0 },
         stalls: [],
         bounces: { total: 0, lines: [] },
       },

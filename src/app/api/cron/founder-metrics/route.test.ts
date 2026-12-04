@@ -17,6 +17,9 @@ vi.mock("@/features/reports/founder-metrics", () => ({
 vi.mock("@/features/messages/email-bounces", () => ({
   listEmailBounces: vi.fn().mockResolvedValue({ total: 0, lines: [] }),
 }));
+vi.mock("@/features/ai/draft-use", () => ({
+  countDraftUses: vi.fn(async () => ({ used: 2, edited: 1, discarded: 1 })),
+}));
 vi.mock("@/features/reports/funnel", () => ({
   countDemoEntriesBySource: vi.fn(),
   countSetupRequestsBySource: vi.fn(),
@@ -182,6 +185,7 @@ describe("Monday's digest", () => {
       ],
       setupRequests: [{ source: "pricing", count: 2 }],
       unnotifiedSetupRequests: 0,
+      inboxDrafts: { used: 2, edited: 1, discarded: 1 },
       // "Told Already" stalled on the same step it was reported for: not again.
       stalls: [
         {

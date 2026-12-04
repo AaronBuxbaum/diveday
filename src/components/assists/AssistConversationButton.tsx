@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Toast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
-import { fillField } from "./AssistDraftButton";
+import { fillField, noteDraft } from "./AssistDraftButton";
 
 /** What the one conversation assist did (`assistConversationAction`). */
 export type ConversationAssistAnswer =
@@ -55,8 +55,12 @@ export function AssistConversationButton({
       }
       if (answer.kind === "reply" && answer.text.trim()) {
         fillField(fieldId, answer.text);
+        noteDraft(fieldId, answer.text);
       } else if (answer.kind === "request") {
-        if (answer.text?.trim()) fillField(fieldId, answer.text);
+        if (answer.text?.trim()) {
+          fillField(fieldId, answer.text);
+          noteDraft(fieldId, answer.text);
+        }
         setFollowUp(answer.href);
       } else {
         const reason = answer.kind === "none" ? answer.reason : "declined";

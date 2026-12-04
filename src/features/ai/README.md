@@ -10,6 +10,8 @@ text for a person to review.
   (`booking-ask-assists.ts`, `content-assists.ts`, `desk-assists.ts`, `file-assists.ts`,
   `inbox-assists.ts`, `review-assists.ts`).
 - Drafting prompts: `description-draft.ts`, `website-reading.ts`.
+- Whether a sent reply used its draft: `draft-use.ts` (the code only, for the founder's digest);
+  the reply draft's golden set is `evals/assists/`.
 
 ## Does not own
 

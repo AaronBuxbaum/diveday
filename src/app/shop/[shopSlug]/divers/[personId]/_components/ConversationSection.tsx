@@ -228,6 +228,7 @@ export function ConversationSection({
           {replyTo ? (
             <form action={replyToDiverAction.bind(null, shopSlug, personId)} className="grid gap-3">
               <input type="hidden" name="messageId" value={replyTo.message.id} />
+              {assist ? <input type="hidden" name="assistDraft" defaultValue="" /> : null}
               <Field
                 label={t(
                   replyTo.message.channel === "whatsapp"

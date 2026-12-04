@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ThreadEntry } from "@/db/inbound-messages";
@@ -82,7 +82,15 @@ describe("the conversation with the shop's assists on", () => {
     const offered = assist();
     renderSection(offered);
     await user.click(screen.getByRole("button", { name: "Draft with AI" }));
-    expect(await screen.findByDisplayValue("Yes, there is room on the 8:00 boat.")).toBeVisible();
+    await waitFor(() =>
+      expect(document.getElementById("reply-body")).toHaveValue(
+        "Yes, there is room on the 8:00 boat.",
+      ),
+    );
+    // The draft rides with the form, so the send can tell how much of it went out.
+    expect(document.querySelector('input[name="assistDraft"]')).toHaveValue(
+      "Yes, there is room on the 8:00 boat.",
+    );
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -98,7 +106,9 @@ describe("the conversation with the shop's assists on", () => {
       }),
     );
     await user.click(screen.getByRole("button", { name: "Draft with AI" }));
-    expect(await screen.findByDisplayValue("Yes, we have room Saturday.")).toBeVisible();
+    await waitFor(() =>
+      expect(document.getElementById("reply-body")).toHaveValue("Yes, we have room Saturday."),
+    );
     expect(screen.getByRole("link", { name: "Review the booking request" })).toHaveAttribute(
       "href",
       "/shop/x?call=1",
@@ -130,7 +140,11 @@ describe("the conversation with the shop's assists on", () => {
     const box = screen.getByRole("textbox");
     await user.type(box, "Yes, at 8:00.");
     await user.click(screen.getByRole("button", { name: "Translate into German" }));
-    expect(await screen.findByDisplayValue("Ja, auf dem Boot um 8:00 ist Platz.")).toBeVisible();
+    await waitFor(() =>
+      expect(document.getElementById("reply-body")).toHaveValue(
+        "Ja, auf dem Boot um 8:00 ist Platz.",
+      ),
+    );
     expect(screen.getByText("What you wrote: Yes, at 8:00.")).toBeInTheDocument();
   });
 
