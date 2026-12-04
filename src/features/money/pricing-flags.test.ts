@@ -13,13 +13,15 @@ describe("readPricingFlags", () => {
     ).toEqual(DEFAULT_PRICING_CONFIG);
   });
   it.each([
-    [{ PRICING_MONTHLY_CENTS: "12900" }, { monthlyCents: 12900, basisPoints: 0 }],
+    [{ PRICING_MONTHLY_CENTS: "12900" }, { monthlyCents: 12900, basisPoints: 100 }],
     [{ PRICING_BASIS_POINTS: "300" }, { monthlyCents: 0, basisPoints: 300 }],
     [
       { PRICING_MONTHLY_CENTS: " 2900 ", PRICING_BASIS_POINTS: "250" },
       { monthlyCents: 2900, basisPoints: 250 },
     ],
-    [{ PRICING_MONTHLY_CENTS: "0" }, { monthlyCents: 0, basisPoints: 0 }],
+    // "No monthly fee" must not also switch the percent off (evaluation 2026-12, money-ai-05).
+    [{ PRICING_MONTHLY_CENTS: "0" }, { monthlyCents: 0, basisPoints: 100 }],
+    [{ PRICING_BASIS_POINTS: "0" }, { monthlyCents: 0, basisPoints: 0 }],
     [
       { PRICING_MONTHLY_CENTS: "100000", PRICING_BASIS_POINTS: "1000" },
       { monthlyCents: 100000, basisPoints: 1000 },
@@ -48,6 +50,19 @@ describe("readPricingFlags", () => {
 
 describe("pricingConfig", () => {
   afterEach(() => vi.restoreAllMocks());
+  it("logs the effective terms once, so a deploy's fee is never a guess", () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const env = { PRICING_MONTHLY_CENTS: "4900" };
+    pricingConfig(env);
+    pricingConfig(env);
+    const lines = [...info.mock.calls, ...log.mock.calls]
+      .map((call) => String(call[0]))
+      .filter((line) => line.includes("pricing_flags.effective"));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("4900");
+    expect(lines[0]).toContain("100");
+  });
   it("logs a refusal once by variable name without its value", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const env = { PRICING_BASIS_POINTS: "secret-looking-9999" };
