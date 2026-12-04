@@ -2083,7 +2083,8 @@
 - **Inbox seat** (the seat an Inbox message is about) — the open seats a staff Inbox row names for a diver's message. Inside the **running late** window it is the one seat about to sail, and only there may the row offer "Mark running late". Outside it, every seat the sender held when they wrote (booked, on a scheduled departure that has not sailed), soonest first; with more than one, each is named and each gets its own "Move" naming its departure, because only the desk can tell which seat the words are about. A seat booked after the message, a canceled seat and a stranger's message name nothing. Naming a seat opens its roster row; nothing on the Inbox moves a seat (**seat move** does). `inboxSeats` in `src/features/messages/inbox-seats.ts`.
 - **Night-before brief** — the 24-hour reminder's text: the crew's plain-language conditions, a
   concrete dock-arrival time and who to text on the day, read from `src/lib/notifications/night-before-brief.ts`
-  and sent by SMS or WhatsApp. The 24-hour *email* is not the brief: since issue #2660 it is the
+  and sent in full over WhatsApp. An SMS is its short form (three GSM-7 parts at most): the dock
+  time, where to meet, the trip-prep link, LATE and STOP; the link's page holds the rest. The 24-hour *email* is not the brief: since issue #2660 it is the
   `tonight` **diver state message**, one sentence and the thread link, and the thread holds the
   forecast, what to bring, who to text and the first-timer note. The 7-day text stays a light nudge.
 - **Diver state message** — every reminder email takes one shape: a subject that names the state,

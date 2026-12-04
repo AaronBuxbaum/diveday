@@ -332,7 +332,7 @@ describe("sendDueReminders", () => {
     expect(reminder.open).toBeGreaterThanOrEqual(0);
   });
 
-  it("texts the night-before conditions and contact; the email leaves them to the thread", async () => {
+  it("puts the night-before conditions and contact on WhatsApp, not the SMS or the email", async () => {
     const { db, shop, reef, bookingId, personId, inWeekBucket } = await reminderContext();
     await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
     await editTripConditions(db, shop.id, reef.id, {
@@ -350,6 +350,7 @@ describe("sendDueReminders", () => {
     await db.update(shops).set({ contactPhone: "+13055551234" }).where(eq(shops.id, shop.id));
     const email = fakeEmail();
     const sms = fakeSms();
+    const whatsapp = fakeWhatsApp();
     // 6h out lands in the 24-hour bucket, inside the send window.
     const dayNow = new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000);
     expect(dayNow.getTime()).toBeGreaterThan(inWeekBucket.getTime());
@@ -358,19 +359,20 @@ describe("sendDueReminders", () => {
       now: dayNow,
       emailProvider: email.provider,
       smsProvider: sms.provider,
+      whatsAppProviders: new Map([[shop.id, whatsapp.provider]]),
       appOrigin: null,
     });
 
     const [reminder] = emailsFor(email, bookingId);
     expect(reminder.kind).toBe("trip_reminder_24h");
     expect("brief" in reminder).toBe(false);
-    const [text] = sms.sent.filter((m) => m.to === PHONE);
-    expect(text.body).toContain("Warm and glassy");
-    expect(text.body).toContain("27°C");
-    expect(text.body).toContain("+13055551234");
+    const [message] = whatsapp.sent.filter((m) => m.to === PHONE);
+    expect(message.body).toContain("Warm and glassy");
+    expect(message.body).toContain("27°C");
+    expect(message.body).toContain("+13055551234");
   });
 
-  it("writes the text's conditions in the shop's own units", async () => {
+  it("writes the WhatsApp conditions in the shop's own units", async () => {
     // Same stored row as the test above (Celsius and metres on disk); only the
     // shop's two display settings differ, and the text must follow them or it
     // will disagree with the trip page it links to.
@@ -384,19 +386,20 @@ describe("sendDueReminders", () => {
       .update(shops)
       .set({ temperatureUnit: "fahrenheit", depthUnit: "feet" })
       .where(eq(shops.id, shop.id));
-    const sms = fakeSms();
+    const whatsapp = fakeWhatsApp();
 
     await sendDueReminders(db, {
       now: new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000),
       emailProvider: fakeEmail().provider,
-      smsProvider: sms.provider,
+      smsProvider: fakeSms().provider,
+      whatsAppProviders: new Map([[shop.id, whatsapp.provider]]),
       appOrigin: null,
     });
 
-    const [text] = sms.sent.filter((m) => m.to === PHONE);
-    expect(text.body).toContain("81°F");
-    expect(text.body).toContain("66 ft");
-    expect(text.body).not.toContain("27°C");
+    const [message] = whatsapp.sent.filter((m) => m.to === PHONE);
+    expect(message.body).toContain("81°F");
+    expect(message.body).toContain("66 ft");
+    expect(message.body).not.toContain("27°C");
   });
 
   it("records not_configured for a booking with no reachable channel", async () => {

@@ -42,6 +42,7 @@ One renderer (`src/lib/notifications/diver-state-email.ts`) and one bundle names
 ## Consequences
 
 - A diver who reads only the email loses the forecast and packing list unless they tap the link,
-  and the link needs a data connection at the dock. The text channel still carries the brief.
+  and the link needs a data connection at the dock. WhatsApp still carries the whole brief; an SMS carries its short form
+  (dock time, where to meet, the link), because a long SMS splits into many bubbles and bills per part.
 - One template replaces three per-kind copies, and the thread is the only surface that can go stale.
 - Revisit if no-shows rise after the change; the cost of restoring a line is one bundle key.

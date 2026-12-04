@@ -20,9 +20,11 @@ export function reminderForecast(
 }
 
 /**
- * A short text; the email carries the full detail and the link. The night-before
- * (day) lead adds the plain-language conditions line and who to text, the SMS
- * half of the confidence arc — kept compact so it stays a single readable text.
+ * A short text; the email carries the full detail and the link. **An SMS is the
+ * short form**: who, when, the dock time, where to meet, the
+ * trip-prep link, LATE and STOP, three GSM-7 parts at most. The conditions, who
+ * to text, and the to-do list are the email's and WhatsApp's; an SMS names the
+ * to-do only when it has no link to the page that lists it.
  * Resolved against the recipient's own locale, the same as the email that
  * accompanies it (docs ADR 20260731-per-person-notification-locale) — no
  * downstream renderer picks words for a sent text, so this terminal renderer
@@ -71,20 +73,24 @@ export function reminderSmsBody(
   },
 ): string {
   const t = diverTranslator(locale);
+  // `replyKeywords` is the WhatsApp body: a chat bubble bills nothing per part.
+  const roomy = input.replyKeywords === true;
+  const linked = Boolean(input.readinessUrl);
   const when =
     input.lead === "week" ? t("notifications.sms.whenWeek") : t("notifications.sms.whenDay");
   const date = formatShortDate(input.startsAt, locale, input.timezone);
   const time = formatTimeRangeTz(input.startsAt, input.endsAt, locale, input.timezone);
   const conditions =
-    input.lead === "day" && input.forecast
+    roomy && input.lead === "day" && input.forecast
       ? ` ${t("notifications.brief.conditionsLabel")} ${input.forecast}`
       : "";
   // Name the diver's own outstanding items rather than a generic nudge.
   const todo = input.outstanding.map((code) => reminderActionText(t, code));
   if (input.medicalReview) todo.push(t("notifications.sms.medicalReviewNote"));
-  const todoText = todo.length
-    ? ` ${t("notifications.common.outstandingHeading")} ${todo.join("; ")}.`
-    : "";
+  const todoText =
+    todo.length && (roomy || !linked)
+      ? ` ${t("notifications.common.outstandingHeading")} ${todo.join("; ")}.`
+      : "";
   // A phone-only student has no email to click through, so the text carries
   // the first material's own https link. The readiness link has its own clause
   // below, once, for every diver.
@@ -92,7 +98,7 @@ export function reminderSmsBody(
   const names = materials.map((material) => material.name).join("; ");
   const firstLink = materials.find((material) => material.url)?.url;
   const materialsText =
-    materials.length === 0
+    materials.length === 0 || (!roomy && linked)
       ? ""
       : ` ${
           firstLink
@@ -112,7 +118,7 @@ export function reminderSmsBody(
     ? ` ${t("notifications.sms.readyLink", { url: input.readinessUrl })}`
     : "";
   const contact =
-    input.lead === "day" && input.whoToText
+    roomy && input.lead === "day" && input.whoToText
       ? ` ${t("notifications.sms.contact", { phone: input.whoToText })}`
       : "";
   const body = input.courseSession
