@@ -2939,7 +2939,7 @@
     "src/lib/notifications/email.ts": 2123,
     "src/lib/notifications/kinds.ts": 2716,
     "src/lib/offline-manifest-store.test.ts": 997,
-    "src/lib/offline-manifest-store.ts": 1681,
+    "src/lib/offline-manifest-store.ts": 1674,
     "src/lib/offline-manifests.test.ts": 2076,
     "src/lib/offline-manifests.ts": 2169,
     "src/lib/readiness.test.ts": 1555,

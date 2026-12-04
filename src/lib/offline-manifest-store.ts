@@ -348,7 +348,7 @@ function additionalData(tripId: string): ArrayBuffer {
     .buffer as ArrayBuffer;
 }
 
-function nextTenantRound(previous: unknown): number | null {
+function nextTenantRound(previous: unknown): number | undefined {
   if (previous === undefined) return 1;
   if (
     typeof previous !== "number" ||
@@ -356,7 +356,7 @@ function nextTenantRound(previous: unknown): number | null {
     previous < 0 ||
     previous >= Number.MAX_SAFE_INTEGER
   ) {
-    return null;
+    return undefined;
   }
   return previous + 1;
 }
@@ -397,10 +397,7 @@ async function persistEnvelope(
  * the service worker) from acting after a newer request has begun.
  */
 export async function beginOfflineTenantVerificationRound(): Promise<number> {
-  const allocated = await blobs().updateMeta(
-    "tenant-verification-round",
-    (previous) => nextTenantRound(previous) ?? undefined,
-  );
+  const allocated = await blobs().updateMeta("tenant-verification-round", nextTenantRound);
   if (typeof allocated !== "number") throw new Error("Offline tenant round was not allocated");
   return allocated;
 }
@@ -768,17 +765,13 @@ async function deletePurgeCandidate(
 ): Promise<boolean> {
   if (isCurrent && !isCurrent()) return false;
   const deleted = await blobs().deleteRecord(tripId, {
-    when: (record, latestRound) => {
-      if (isCurrent && !isCurrent()) return false;
-      if (latestRound !== tenantRound || !record) return false;
-      if (typeof record.shopSlug !== "string" || record.shopSlug.length === 0) return false;
-      if (record.shopSlug === currentShopSlug) return false;
-      return (
-        typeof record.pendingEvents === "number" &&
-        Number.isSafeInteger(record.pendingEvents) &&
-        record.pendingEvents === 0
-      );
-    },
+    when: (record, latestRound) =>
+      (!isCurrent || isCurrent()) &&
+      latestRound === tenantRound &&
+      typeof record?.shopSlug === "string" &&
+      record.shopSlug.length > 0 &&
+      record.shopSlug !== currentShopSlug &&
+      record.pendingEvents === 0,
   });
   if (deleted) announceManifestChange(tripId, "delete");
   return deleted;
@@ -894,7 +887,7 @@ export async function saveOfflineManifest(
     const persisted = await persistEnvelope(envelope, options.tenantRound, "snapshot");
     if (!persisted && options.tenantRound !== undefined)
       throw new OfflineManifestError("shop_changed");
-    if (persisted) void askToKeepOfflineCopiesOnce(); // a prompt never holds up the save
+    void askToKeepOfflineCopiesOnce(); // a prompt never holds up the save
     return envelope;
   });
 }
