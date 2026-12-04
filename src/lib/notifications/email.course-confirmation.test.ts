@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingConfirmationEmail } from "./email";
+import { bookingConfirmationEmail } from "./booking-emails";
 
 // Issue #4909: a course day's confirmation says arrive and first day, never boat, dock or sail.
 const course = {

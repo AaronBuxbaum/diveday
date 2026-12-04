@@ -1,27 +1,27 @@
 import { describe, expect, it } from "vitest";
 import {
-  bookingCancelledEmail,
-  bookingConfirmationEmail,
-  demoStartedAlertEmail,
-  emailButton,
-  emailPanel,
-  guardianReleaseCopyEmail,
-  interestReceivedEmail,
-  lastMinuteDealEmail,
-  newAccountAlertEmail,
   passwordChangedEmail,
   passwordResetEmail,
-  setupRequestAlertEmail,
-  tripBlowoutEmail,
-  tripConditionsHoldEmail,
-  tripInvitationEmail,
-  tripMinimumNotMetEmail,
-  tripRescheduledEmail,
-  usageCeilingAlertEmail,
   verifyAccountEmail,
   welcomeEmail,
-  wrapEmailHtml,
-} from "./email";
+} from "./account-emails";
+import { bookingConfirmationEmail } from "./booking-emails";
+import { emailButton, emailPanel, wrapEmailHtml } from "./email";
+import { interestReceivedEmail, lastMinuteDealEmail, tripInvitationEmail } from "./offer-emails";
+import { guardianReleaseCopyEmail } from "./paperwork-emails";
+import {
+  demoStartedAlertEmail,
+  newAccountAlertEmail,
+  setupRequestAlertEmail,
+  usageCeilingAlertEmail,
+} from "./platform-alert-emails";
+import {
+  bookingCancelledEmail,
+  tripBlowoutEmail,
+  tripConditionsHoldEmail,
+  tripMinimumNotMetEmail,
+  tripRescheduledEmail,
+} from "./trip-emails";
 
 const base = {
   locale: "en-US" as const,

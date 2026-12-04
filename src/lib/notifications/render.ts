@@ -2,6 +2,18 @@ import { diverTranslator } from "@/i18n/messages";
 import { isDiverLocale } from "@/i18n/settings";
 import { escapeHtml } from "@/lib/html";
 import {
+  contactEmailConfirmationEmail,
+  diverSignInEmail,
+  magicSignInEmail,
+  passwordChangedEmail,
+  passwordResetEmail,
+  staffInviteEmail,
+  staffReplyEmail,
+  verifyAccountEmail,
+  welcomeEmail,
+} from "./account-emails";
+import { bookingConfirmationEmail, bookingHandoffEmail } from "./booking-emails";
+import {
   bookkeeperConfirmationEmail,
   bookkeeperMonthEndEmail,
   bookkeeperNoticeEmail,
@@ -16,48 +28,33 @@ import {
 } from "./desk-emails";
 import { departureNoteEmail, lostItemEmail } from "./desk-notes";
 import { diverStateEmail } from "./diver-state-email";
-import {
-  bookingCancelledEmail,
-  bookingConfirmationEmail,
-  bookingHandoffEmail,
-  checkoutRecoveryEmail,
-  contactEmailConfirmationEmail,
-  demoStartedAlertEmail,
-  diverSignInEmail,
-  type EmailShopBrand,
-  guardianReleaseCopyEmail,
-  interestReceivedEmail,
-  lastMinuteDealEmail,
-  magicSignInEmail,
-  type NotificationEmail,
-  newAccountAlertEmail,
-  passwordChangedEmail,
-  passwordResetEmail,
-  previewActiveAlertEmail,
-  readinessLinkEmail,
-  setupRequestAlertEmail,
-  staffInviteEmail,
-  staffReplyEmail,
-  tripBlowoutEmail,
-  tripConditionsHoldEmail,
-  tripGoingEmail,
-  tripInvitationEmail,
-  tripMinimumNotMetEmail,
-  tripRescheduledEmail,
-  usageCeilingAlertEmail,
-  verifyAccountEmail,
-  waitlistInviteEmail,
-  waiverRequestEmail,
-  welcomeEmail,
-  wrapEmailHtml,
-} from "./email";
+import { type EmailShopBrand, type NotificationEmail, wrapEmailHtml } from "./email";
 import { founderDigestEmail } from "./founder-digest-email";
 import { howItWentEmail } from "./how-it-went-email";
 import { incidentMissingDiverEmail, incidentMissingDiverFoundEmail } from "./incident-emails";
 import { interestReceivedAckEmail } from "./interest-received-ack";
 import type { Notification } from "./kinds";
+import {
+  checkoutRecoveryEmail,
+  interestReceivedEmail,
+  lastMinuteDealEmail,
+  tripInvitationEmail,
+  waitlistInviteEmail,
+} from "./offer-emails";
 import { packageGiftEmail } from "./package-gift";
+import {
+  guardianReleaseCopyEmail,
+  readinessLinkEmail,
+  waiverRequestEmail,
+} from "./paperwork-emails";
 import { partyPaymentReceiptEmail } from "./party-payment-receipt";
+import {
+  demoStartedAlertEmail,
+  newAccountAlertEmail,
+  previewActiveAlertEmail,
+  setupRequestAlertEmail,
+  usageCeilingAlertEmail,
+} from "./platform-alert-emails";
 import { reminderSmsBody } from "./reminder-text";
 import {
   rollCallStaleEmail,
@@ -68,6 +65,14 @@ import {
 import { partyNotBookedEmail, seatAlreadyHeldEmail } from "./seat-already-held";
 import { setupRequestReceiptEmail } from "./setup-request-receipt";
 import { shopVoiceOf } from "./shop-voice";
+import {
+  bookingCancelledEmail,
+  tripBlowoutEmail,
+  tripConditionsHoldEmail,
+  tripGoingEmail,
+  tripMinimumNotMetEmail,
+  tripRescheduledEmail,
+} from "./trip-emails";
 import { weeklyDigestEmail } from "./weekly-digest-email";
 import { gearServiceDueEmail, workOrderReadyEmail } from "./work-order-emails";
 

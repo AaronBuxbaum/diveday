@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readinessLinkEmail, waitlistInviteEmail } from "./email";
+import { waitlistInviteEmail } from "./offer-emails";
+import { readinessLinkEmail } from "./paperwork-emails";
 
 // Issue #4912: a course student's wait-list and trip-link emails say first day and started, never boat or sailed.
 const shared = {

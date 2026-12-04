@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { setupRequestAlertEmail } from "./email";
+import { setupRequestAlertEmail } from "./platform-alert-emails";
 
 /**
  * "Which one?" (2026-10-22): the onboarding mail names the system a requester

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingConfirmationEmail } from "./email";
+import { bookingConfirmationEmail } from "./booking-emails";
 
 const base = {
   locale: "en-US" as const,

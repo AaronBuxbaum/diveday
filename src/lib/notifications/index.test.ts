@@ -1,6 +1,6 @@
 import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { describe, expect, it, vi } from "vitest";
-import { bookingConfirmationEmail, waitlistInviteEmail, waiverRequestEmail } from "./email";
+import { bookingConfirmationEmail } from "./booking-emails";
 import {
   APP_ORIGIN,
   checkPublicHost,
@@ -12,6 +12,8 @@ import {
   recipientLocale,
   sesNotificationProvider,
 } from "./index";
+import { waitlistInviteEmail } from "./offer-emails";
+import { waiverRequestEmail } from "./paperwork-emails";
 
 const sesConfig = {
   region: "us-east-1",

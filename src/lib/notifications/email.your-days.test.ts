@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readinessLinkEmail } from "./email";
+import { readinessLinkEmail } from "./paperwork-emails";
 
 const base = {
   locale: "en-US" as const,

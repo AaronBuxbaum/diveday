@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tripInvitationEmail } from "./email";
+import { tripInvitationEmail } from "./offer-emails";
 
 /**
  * A ladder invite to Rescue or Divemaster carries the course's prerequisite

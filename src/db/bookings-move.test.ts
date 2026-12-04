@@ -4,7 +4,7 @@ import { moveSeat } from "@/features/bookings/seat-diver";
 import { initializeTodayCatchUp, readTodayCatchUp } from "@/features/day/today-catch-up";
 import { catchUpKind } from "@/lib/activity";
 import { nowDate, nowMs } from "@/lib/clock";
-import { tripRescheduledEmail } from "@/lib/notifications/email";
+import { tripRescheduledEmail } from "@/lib/notifications/trip-emails";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";

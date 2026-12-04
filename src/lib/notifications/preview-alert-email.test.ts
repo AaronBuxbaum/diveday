@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { previewActiveAlertEmail } from "./email";
+import { previewActiveAlertEmail } from "./platform-alert-emails";
 
 describe("previewActiveAlertEmail (ADR 20261116-demo-previews)", () => {
   it("names the prospect and the shop, with the two counts beside the news", () => {

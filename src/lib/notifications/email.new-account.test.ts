@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newAccountAlertEmail } from "./email";
+import { newAccountAlertEmail } from "./platform-alert-emails";
 
 describe("newAccountAlertEmail", () => {
   it("says so when the shop's name is held for review (issue #2450)", () => {
