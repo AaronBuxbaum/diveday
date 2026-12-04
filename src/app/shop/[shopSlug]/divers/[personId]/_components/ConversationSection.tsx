@@ -2,6 +2,7 @@ import {
   AssistConversationButton,
   type ConversationAssistAnswer,
 } from "@/components/assists/AssistConversationButton";
+import { AssistPaused } from "@/components/assists/AssistPaused";
 import { languageName } from "@/components/assists/language-name";
 import { TranslateReplyButton } from "@/components/assists/TranslateReplyButton";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -77,6 +78,7 @@ export function ConversationSection({
   t,
   status,
   assist,
+  assistPausedUntil,
 }: {
   entries: ThreadEntry[];
   diverName: string;
@@ -95,6 +97,8 @@ export function ConversationSection({
   t: StaffTranslator;
   status?: DiverNotice;
   assist?: ConversationAssist;
+  /** The line under a disabled Draft while the month's AI allowance is spent. */
+  assistPausedUntil?: string;
 }) {
   if (entries.length === 0) return null;
 
@@ -281,6 +285,11 @@ export function ConversationSection({
                       />
                     ) : null}
                   </>
+                ) : assistPausedUntil ? (
+                  <AssistPaused
+                    label={t("assistsFront.conversation.draft")}
+                    line={assistPausedUntil}
+                  />
                 ) : null}
               </div>
             </form>

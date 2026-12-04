@@ -246,7 +246,7 @@ export default async function BillingSettingsPage({
               <summary className="cursor-pointer text-muted">
                 {t("billing.plan.whatCounts")}
               </summary>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
+              <ul className="mt-2 list-disc space-y-1 ps-5 text-muted">
                 <li>{t("billing.plan.counts.recorded")}</li>
                 <li>{t("billing.plan.counts.unpaid")}</li>
                 <li>{t("billing.plan.counts.excluded")}</li>

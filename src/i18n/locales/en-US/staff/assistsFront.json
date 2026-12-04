@@ -89,5 +89,6 @@
       "saved": "Saved.",
       "gone": "That line was already handled."
     }
-  }
+  },
+  "pausedUntil": "AI drafts are back on {date}."
 }

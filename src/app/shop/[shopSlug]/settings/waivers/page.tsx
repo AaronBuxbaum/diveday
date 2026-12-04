@@ -210,7 +210,9 @@ export default async function WaiversPage({
           placeholder={t("waiversStaff.placeholder")}
           initialBody={current?.body ?? DEFAULT_WAIVER_BODY}
           published={current ? { body: current.body, questions: current.questions } : null}
-          pdfDraft={<ReleasePdfDraft shopId={shop.id} fieldId="release-body" t={t} />}
+          pdfDraft={
+            <ReleasePdfDraft shopId={shop.id} fieldId="release-body" t={t} locale={locale} />
+          }
           standardQuestionnaire={<StandardQuestionnaire jurisdiction={shop.jurisdiction} t={t} />}
           questionsCopy={shopQuestionsCopy(t)}
           healthWords={shopQuestionHealthWords()}

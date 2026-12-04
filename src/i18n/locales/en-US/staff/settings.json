@@ -489,8 +489,9 @@
         "dark": {
           "noProvider": "AI isn’t connected on this server yet, so suggestions stay hidden even with this on.",
           "demoOverCap": "Demo shops share a small monthly AI allowance, and it’s used up. Suggestions come back on the 1st (UTC).",
-          "overCap": "This shop used this month’s AI allowance. Suggestions come back on the 1st (UTC)."
-        }
+          "overCap": "This shop used this month’s AI allowance. Suggestions come back on {date}."
+        },
+        "allowance": "This month: {spent} of {cap}"
       },
       "replyNotes": {
         "heading": "Notes for AI",

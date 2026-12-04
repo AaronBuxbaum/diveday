@@ -89,5 +89,6 @@
       "saved": "Guardado.",
       "gone": "Esa línea ya se resolvió."
     }
-  }
+  },
+  "pausedUntil": "Los borradores con IA vuelven el {date}."
 }
