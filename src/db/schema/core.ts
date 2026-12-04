@@ -396,13 +396,12 @@ export const shops = pgTable(
      */
     seatSoldAlertedThrough: timestamp("seat_sold_alerted_through", { withTimezone: true }),
     /**
-     * **Public conditions**: the automated marine outlook on a public trip
-     * page, shown when the crew has written no read of their own. Off, no
-     * outlook is fetched or shown; the crew's own read, their conditions
-     * updates in the change ledger, the "changed since you booked" notice, the
-     * staff conditions panel and the high-wind alert never change.
+     * **Marine forecast**: the automated outlook on a public trip page until
+     * the crew writes a read; off, none is fetched and the crew's words stay.
      */
     publicConditionsEnabled: boolean("public_conditions_enabled").notNull().default(true),
+    /** **Morning Report** (`/s/<shop>/conditions`): off until the owner publishes it. */
+    morningReportEnabled: boolean("morning_report_enabled").notNull().default(false),
     /**
      * **Field guide**: the species picked for each dive site, shown on its
      * public page, trip briefings, the recap and the manifest's species

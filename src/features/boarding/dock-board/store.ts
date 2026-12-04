@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   liveShopCapability,
   mintCapability,
@@ -9,11 +9,19 @@ import {
 import type { AppDb } from "@/db/client";
 import { listTripsReadiness } from "@/db/readiness";
 import { boats, people, shops, tripAssignments, trips } from "@/db/schema";
+import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trip-meeting-windows";
 import { liveTrip, notRehearsal } from "@/db/trips";
+import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
 import { isTurnedAwaySeat } from "@/lib/manifests";
 import { firstNameOf } from "@/lib/person-name";
 import { shopDayBounds } from "@/lib/zoned";
-import { type BoardPerson, type BoardStage, boardDepartureStage, boardRoster } from "./rules";
+import {
+  type BoardPerson,
+  type BoardStage,
+  boardDepartureStage,
+  boardNamesShown,
+  boardRoster,
+} from "./rules";
 
 const PURPOSE = "dock_board" as const;
 
@@ -21,6 +29,7 @@ const PURPOSE = "dock_board" as const;
 export type BoardDeparture = {
   id: string;
   title: string;
+  /** Today's meeting: a multi-day run's window on this day, else the departure's own. */
   startsAt: Date;
   endsAt: Date;
   boatName: string | null;
@@ -28,7 +37,7 @@ export type BoardDeparture = {
   /** The captain's first name, when the departure names one. */
   captain: string | null;
   stage: Exclude<BoardStage, "gone">;
-  /** Empty once the boat is out or the departure is cancelled: nobody to send anywhere. */
+  /** Empty once the boat has sailed or the departure is cancelled: nobody to send anywhere. */
   people: BoardPerson[];
   ready: number;
   seeDesk: number;
@@ -55,10 +64,11 @@ export async function openDockBoard(
 }
 
 /**
- * Today's departures in the shop's own day, in clock order, each with its
- * names and marks from the same readiness pass the roll call reads. Seats
- * the desk turned away or that did not come are not on the wall; a departure
- * home an hour is off it.
+ * Today's departures in the shop's own day, by meeting day so a course's day
+ * two is on the wall, in clock order, each with its names and marks from the
+ * same readiness pass the roll call reads and its stage from the crew's own
+ * tap. Seats the desk turned away or that did not come are not on the wall; a
+ * departure that is back is off it.
  */
 export async function readDockBoard(
   db: AppDb,
@@ -75,7 +85,7 @@ export async function readDockBoard(
     .where(eq(shops.id, input.shopId))
     .limit(1);
   if (!shop) return null;
-  const { from, to } = shopDayBounds(input.now, shop.timezone);
+  const day = shopDayBounds(input.now, shop.timezone);
   const today = await db
     .select({
       id: trips.id,
@@ -83,28 +93,51 @@ export async function readDockBoard(
       startsAt: trips.startsAt,
       endsAt: trips.endsAt,
       status: trips.status,
+      held: trips.conditionsHold,
       boatName: boats.name,
       meetingPoint: trips.meetingPointLabel,
     })
     .from(trips)
     .leftJoin(boats, eq(boats.id, trips.boatId))
-    .where(
-      and(
-        liveTrip(),
-        notRehearsal(),
-        eq(trips.shopId, input.shopId),
-        gte(trips.startsAt, from),
-        lt(trips.startsAt, to),
-      ),
-    )
-    .orderBy(asc(trips.startsAt), asc(trips.title));
+    .where(and(liveTrip(), notRehearsal(), eq(trips.shopId, input.shopId), meetsOnShopDaySql(day)));
+  const [windows, taps] = await Promise.all([
+    meetingWindowsByTrip(db, today),
+    latestTripStagesByTrip(
+      db,
+      input.shopId,
+      today.map((trip) => trip.id),
+    ),
+  ]);
   const onBoard = today
-    .map((trip) => ({
-      ...trip,
-      stage: boardDepartureStage({ ...trip, cancelled: trip.status === "cancelled" }, input.now),
-    }))
+    .map((trip) => {
+      const meetingWindows = windows.get(trip.id);
+      const meeting = meetingWindows?.find(
+        (window) => window.startsAt >= day.from && window.startsAt < day.to,
+      ) ?? { startsAt: trip.startsAt, endsAt: trip.endsAt };
+      return {
+        ...trip,
+        meeting,
+        stage: boardDepartureStage(
+          {
+            startsAt: trip.startsAt,
+            endsAt: trip.endsAt,
+            cancelled: trip.status === "cancelled",
+            held: trip.held,
+            tap: taps.get(trip.id) ?? null,
+            meetingWindows,
+            timeZone: shop.timezone,
+          },
+          input.now,
+        ),
+      };
+    })
     .filter(
       (trip): trip is typeof trip & { stage: Exclude<BoardStage, "gone"> } => trip.stage !== "gone",
+    )
+    .sort(
+      (a, b) =>
+        a.meeting.startsAt.getTime() - b.meeting.startsAt.getTime() ||
+        a.title.localeCompare(b.title),
     );
   const ids = onBoard.map((trip) => trip.id);
   const [captains, readiness] = await Promise.all([
@@ -125,9 +158,8 @@ export async function readDockBoard(
   return {
     shop,
     departures: onBoard.map((trip) => {
-      const named = trip.stage === "ahead" || trip.stage === "boarding";
       const roster = boardRoster(
-        named
+        boardNamesShown(trip.stage)
           ? readiness
               .filter(
                 (row) =>
@@ -145,8 +177,8 @@ export async function readDockBoard(
       return {
         id: trip.id,
         title: trip.title,
-        startsAt: trip.startsAt,
-        endsAt: trip.endsAt,
+        startsAt: trip.meeting.startsAt,
+        endsAt: trip.meeting.endsAt,
         boatName: trip.boatName,
         meetingPoint: trip.meetingPoint,
         captain: captainOf.get(trip.id) || null,

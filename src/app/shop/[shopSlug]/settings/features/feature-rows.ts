@@ -71,6 +71,7 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
   optional("buddyTeams", "diving", "settings"),
   optional("hotelPickup", "diving", "settings"),
   optional("publicConditions", "diving", "settings"),
+  optional("morningReport", "diving", "settings"),
   optional("fieldGuide", "diving", "settings"),
   optional("conservation", "diving", "settings"),
   optional("publicStaffProfiles", "diving", "settings"),

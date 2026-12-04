@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, trips } from "@/db/schema";
+import { bookings, tripScheduleDays, tripStageEvents, trips } from "@/db/schema";
 import { listStaff } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { HOUR_MS, nowDate } from "@/lib/clock";
+import { shopDayBounds } from "@/lib/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import { returnedTrip } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import {
@@ -58,7 +59,7 @@ describe("readDockBoard", () => {
     });
     const board = await readDockBoard(ctx.db, { shopId: ctx.shop.id, now: nowDate() });
     const departure = board?.departures.find((trip) => trip.id === made.trip.id);
-    expect(departure?.stage).toBe("ahead");
+    expect(departure?.stage).toBe("scheduled");
     expect(departure?.people).toHaveLength(3);
     for (const person of departure?.people ?? []) {
       expect(person.name).toMatch(/^\S+( \S\.)?$/);
@@ -90,5 +91,72 @@ describe("readDockBoard", () => {
     const made = await returnedTrip(ctx.db, ctx.shop.id, { endedHoursAgo: 2, divers: 1 });
     const board = await readDockBoard(ctx.db, { shopId: ctx.shop.id, now: nowDate() });
     expect(board?.departures.some((trip) => trip.id === made.trip.id)).toBe(false);
+  });
+
+  it("keeps names under a weather hold, and says out only once the crew taps it", async () => {
+    const made = await returnedTrip(ctx.db, ctx.shop.id, {
+      endedHoursAgo: -6,
+      divers: 2,
+      title: "Board fixture held",
+    });
+    await ctx.db.update(trips).set({ conditionsHold: true }).where(eq(trips.id, made.trip.id));
+    let departure = (
+      await readDockBoard(ctx.db, { shopId: ctx.shop.id, now: nowDate() })
+    )?.departures.find((trip) => trip.id === made.trip.id);
+    expect(departure?.stage).toBe("held");
+    expect(departure?.people).toHaveLength(2);
+    await ctx.db.update(trips).set({ conditionsHold: false }).where(eq(trips.id, made.trip.id));
+    await ctx.db.insert(tripStageEvents).values({
+      shopId: ctx.shop.id,
+      tripId: made.trip.id,
+      stage: "underway",
+      recordedByPersonId: await staffId(),
+      recordedAt: nowDate(),
+    });
+    departure = (
+      await readDockBoard(ctx.db, { shopId: ctx.shop.id, now: nowDate() })
+    )?.departures.find((trip) => trip.id === made.trip.id);
+    expect(departure?.stage).toBe("out");
+    expect(departure?.people).toEqual([]);
+  });
+
+  it("lists day two of a course that began on an earlier day, at today's meeting time", async () => {
+    const now = nowDate();
+    const today = shopDayBounds(now, ctx.shop.timezone);
+    const dayTwoStart = new Date(Math.max(today.from.getTime(), now.getTime() + 2 * HOUR_MS));
+    if (dayTwoStart.getTime() + 3 * HOUR_MS > today.to.getTime()) return;
+    const dayOneStart = new Date(dayTwoStart.getTime() - 24 * HOUR_MS);
+    const [course] = await ctx.db
+      .insert(trips)
+      .values({
+        shopId: ctx.shop.id,
+        title: "Board fixture course",
+        startsAt: dayOneStart,
+        endsAt: new Date(dayTwoStart.getTime() + 3 * HOUR_MS),
+        capacity: 6,
+        plannedDives: 2,
+        priceCents: 30000,
+      })
+      .returning();
+    if (!course) throw new Error("fixture insert returned no row");
+    await ctx.db.insert(tripScheduleDays).values([
+      {
+        tripId: course.id,
+        dayNumber: 1,
+        startsAt: dayOneStart,
+        endsAt: new Date(dayOneStart.getTime() + 3 * HOUR_MS),
+      },
+      {
+        tripId: course.id,
+        dayNumber: 2,
+        startsAt: dayTwoStart,
+        endsAt: new Date(dayTwoStart.getTime() + 3 * HOUR_MS),
+      },
+    ]);
+    const departure = (await readDockBoard(ctx.db, { shopId: ctx.shop.id, now }))?.departures.find(
+      (trip) => trip.id === course.id,
+    );
+    expect(departure?.stage).toBe("scheduled");
+    expect(departure?.startsAt).toEqual(dayTwoStart);
   });
 });

@@ -1,8 +1,8 @@
-import { inArray, type SQL, sql } from "drizzle-orm";
+import { and, gte, inArray, lt, or, type SQL, sql } from "drizzle-orm";
 import { nowDate } from "@/lib/clock";
 import type { MeetingWindow } from "@/lib/trip-phase";
 import type { DbExecutor } from "./client";
-import { tripScheduleDays } from "./schema";
+import { tripScheduleDays, trips } from "./schema";
 
 /**
  * **The real meeting windows of the multi-day runs among these departures**
@@ -41,6 +41,22 @@ export async function meetingWindowsByTrip(
     byTrip.set(row.tripId, windows);
   }
   return byTrip;
+}
+
+/**
+ * **The departures that meet on one shop day**, as a condition on `trips`:
+ * one that leaves inside the day, or a multi-day run with a meeting window
+ * starting inside it, so day two of a course that began yesterday is today's
+ * too. The rule `listShopDayDepartures` and `meetsOnShopDay` keep.
+ */
+export function meetsOnShopDaySql(day: { from: Date; to: Date }): SQL {
+  return or(
+    and(gte(trips.startsAt, day.from), lt(trips.startsAt, day.to)),
+    inArray(
+      trips.id,
+      sql`(select ${tripScheduleDays.tripId} from ${tripScheduleDays} where ${tripScheduleDays.startsAt} >= ${day.from.toISOString()}::timestamptz and ${tripScheduleDays.startsAt} < ${day.to.toISOString()}::timestamptz)`,
+    ),
+  ) as SQL;
 }
 
 /**

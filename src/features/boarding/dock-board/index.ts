@@ -5,8 +5,10 @@ export {
   type BoardMark,
   type BoardPerson,
   type BoardStage,
+  type BoardStageInput,
   boardDepartureStage,
   boardName,
+  boardNamesShown,
   boardRoster,
 } from "./rules";
 export {

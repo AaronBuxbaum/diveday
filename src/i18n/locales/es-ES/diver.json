@@ -5240,10 +5240,12 @@
     "back": "Vuelve {time}",
     "captain": "Capitán {name}",
     "meet": "Punto de encuentro: {place}",
-    "stageAhead": "Programado",
+    "stageScheduled": "Programado",
     "stageBoarding": "Embarcando",
     "stageOut": "En el agua",
     "stageCancelled": "Cancelado",
+    "stageHeld": "En espera por el tiempo",
+    "stale": "Sin actualizar desde las {time}",
     "ready": "Listo",
     "seeDesk": "Pasa por recepción",
     "nobody": "Todavía no hay reservas"

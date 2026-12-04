@@ -76,6 +76,7 @@ export function executedDiveLabels(t: StaffTranslator, depthUnit: DepthUnit): Ex
     exitedAt: t("manifest.executedDive.exitedAt"),
     visibility: t("manifest.executedDive.visibility"),
     current: t("manifest.executedDive.current"),
+    onMorningReport: t("manifest.executedDive.onMorningReport"),
     notRecordedDepth: t("manifest.executedDive.notRecordedDepth"),
     observedSpecies: t("manifest.executedDive.observedSpecies"),
     observedSpeciesHint: t("manifest.executedDive.observedSpeciesHint"),

@@ -75,7 +75,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // The price list and the review archive, each only with something on it.
     if (shop.packages) entries.push({ path: publicPackagesPath(shop.slug), priority: 0.5 });
     if (shop.reviews) entries.push({ path: publicReviewsPath(shop.slug), priority: 0.4 });
-    if (shop.conditions) entries.push({ path: publicConditionsPath(shop.slug), priority: 0.5 });
+    if (shop.morningReport) entries.push({ path: publicConditionsPath(shop.slug), priority: 0.5 });
   }
   for (const course of courseRows) {
     entries.push({

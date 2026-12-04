@@ -574,9 +574,14 @@
         "description": "Una pregunta en la página de preparación del buceador que pone su pedido en Hoy."
       },
       "publicConditions": {
-        "heading": "Condiciones públicas",
-        "label": "Mostrar el pronóstico automático a los buceadores",
-        "description": "El pronóstico de agua, mar y viento en cada página de salida."
+        "heading": "Pronóstico marino",
+        "label": "Mostrar el pronóstico automático en las páginas de salida",
+        "description": "El pronóstico de agua, mar y viento, hasta que el equipo escriba su propia lectura."
+      },
+      "morningReport": {
+        "heading": "Reporte de la mañana",
+        "label": "Publicar un Reporte de la mañana",
+        "description": "Una página pública con la visibilidad, la corriente y las especies que tu equipo anota después de cada inmersión esta semana. Apagado hasta que lo enciendas."
       },
       "fieldGuide": {
         "heading": "Guía de campo",

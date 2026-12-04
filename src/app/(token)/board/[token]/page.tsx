@@ -6,7 +6,7 @@ import { openDockBoard, readDockBoard } from "@/features/boarding/dock-board";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { nowDate } from "@/lib/clock";
-import { formatTimeTz, formatWeekday } from "@/lib/format";
+import { formatTime, formatTimeTz, formatWeekday } from "@/lib/format";
 import { BoardAwake } from "./_components/BoardAwake";
 import { BoardDepartureRow } from "./_components/BoardDepartureRow";
 
@@ -37,7 +37,10 @@ export default async function DockBoardPage({ params }: { params: Promise<{ toke
 
   return (
     <div className="boat-mode min-h-dvh">
-      <BoardAwake />
+      <BoardAwake
+        renderedAt={now.getTime()}
+        stale={t("dockBoard.stale", { time: formatTime(now, locale, timeZone) })}
+      />
       <header className="bg-primary text-primary-foreground">
         <div className="mx-auto flex max-w-[110rem] flex-wrap items-end justify-between gap-x-8 gap-y-2 px-4 py-5 sm:px-8 lg:px-12 lg:py-8">
           <div>

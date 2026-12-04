@@ -6,13 +6,15 @@ import { readMorningReport } from "@/features/public-site/morning-report";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
 import { nowDate } from "@/lib/clock";
+import { formatPlannedDateTimeTz } from "@/lib/format";
 
 // i18n-exempt-file: link-preview card rendered for crawlers with no visitor
 // locale context, the same carve-out as the shop's own `opengraph-image.tsx`.
 /**
  * The card a shop posts its Morning Report with: its newest crew record, in
- * the crew's words. A shop with no record this week, or with public
- * conditions off, gets the plain card, which says nothing about why.
+ * the crew's words, under the day and time of the dive with its zone, since
+ * a shared card is read days later and far away. A shop with no record this week, or with public
+ * the Morning Report off, gets the plain card, which says nothing about why.
  */
 export const alt = "A dive shop's latest report from the water on DiveDay.";
 
@@ -42,7 +44,7 @@ export default async function MorningReportImage({
   await allowSvgRasterization();
   const db = await getDb();
   const shop = await getShopBySlug(db, shopSlug);
-  if (!shop?.publicConditionsEnabled) return plainCard();
+  if (!shop?.morningReportEnabled) return plainCard();
   const report = await readMorningReport(db, {
     shopId: shop.id,
     timeZone: shop.timezone,
@@ -63,7 +65,7 @@ export default async function MorningReportImage({
   return new ImageResponse(
     <div style={CARD_STYLE}>
       <div style={{ display: "flex", fontSize: 30, color: OG_COLORS.muted }}>
-        {`${shop.name}, from the water`}
+        {`${shop.name}, ${formatPlannedDateTimeTz(latest.at, shop.defaultLocale, shop.timezone)}`}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
         <div
@@ -75,7 +77,7 @@ export default async function MorningReportImage({
             letterSpacing: "-0.03em",
           }}
         >
-          {latest.siteName ?? "Today’s dive"}
+          {latest.siteName ?? "Site not named"}
         </div>
         {facts.length > 0 ? (
           <div style={{ display: "flex", fontSize: 40 }}>{facts.join("   ")}</div>

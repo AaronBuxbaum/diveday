@@ -1,11 +1,16 @@
 import { StatusMark } from "@/components/ui/StatusMark";
-import type { BoardDeparture, BoardStage } from "@/features/boarding/dock-board";
+import {
+  type BoardDeparture,
+  type BoardStage,
+  boardNamesShown,
+} from "@/features/boarding/dock-board";
 import type { DiverTranslator } from "@/i18n/messages";
 import { formatTime } from "@/lib/format";
 
 const STAGE_KEY = {
-  ahead: "dockBoard.stageAhead",
+  scheduled: "dockBoard.stageScheduled",
   boarding: "dockBoard.stageBoarding",
+  held: "dockBoard.stageHeld",
   out: "dockBoard.stageOut",
   cancelled: "dockBoard.stageCancelled",
 } as const satisfies Record<Exclude<BoardStage, "gone">, string>;
@@ -13,6 +18,7 @@ const STAGE_KEY = {
 /** The stage chip: boarding is the one loud word on the wall, cancelled the one red one. */
 function stageClass(stage: Exclude<BoardStage, "gone">): string {
   if (stage === "boarding") return "bg-primary text-primary-foreground";
+  if (stage === "held") return "bg-warning-tint text-warning";
   if (stage === "cancelled") return "bg-danger-tint text-danger";
   if (stage === "out") return "bg-primary-tint text-foreground";
   return "border border-border-strong text-foreground";
@@ -21,7 +27,7 @@ function stageClass(stage: Exclude<BoardStage, "gone">): string {
 /**
  * One departure as an airport row: the time on a navy tile in safety yellow,
  * the boat and its facts beside it, then everyone aboard by first name and
- * initial with one mark each. Names go once the boat is out or cancelled.
+ * initial with one mark each. Names go once the boat has sailed or is cancelled.
  */
 export function BoardDepartureRow({
   departure,
@@ -74,7 +80,7 @@ export function BoardDepartureRow({
             <li key={fact}>{fact}</li>
           ))}
         </ul>
-        {departure.stage === "ahead" || departure.stage === "boarding" ? (
+        {boardNamesShown(departure.stage) ? (
           departure.people.length === 0 ? (
             <p className="mt-5 text-lg text-muted sm:text-xl">{t("dockBoard.nobody")}</p>
           ) : (

@@ -98,7 +98,7 @@ export async function listShopsForSitemap(db: AppDb) {
       name: shops.name,
       packages: sql<boolean>`${shops.divePackagesEnabled} and ${exists(packagesOnSale)}`,
       reviews: sql<boolean>`${shops.reviewsEnabled} and ${exists(publishedReviews)}`,
-      conditions: shops.publicConditionsEnabled,
+      morningReport: shops.morningReportEnabled,
     })
     .from(shops)
     .where(listedShopScope(db));

@@ -18,8 +18,8 @@ export const metadata: Metadata = { title: "Dock Board — DiveDay" };
 /**
  * **The Dock Board's switch** (glossary): whether a screen in the shop shows
  * today's boats, when it was last opened, and the one place a link to it is
- * made. Beside it, the shop's public Morning Report, which needs no switch of
- * its own beyond public conditions on Features.
+ * made. Beside it, the shop's public Morning Report, while its Features
+ * switch is on.
  */
 export default async function DockBoardSettingsPage({
   params,
@@ -80,7 +80,7 @@ export default async function DockBoardSettingsPage({
             }}
           />
         </section>
-        {shop.publicConditionsEnabled ? (
+        {shop.morningReportEnabled ? (
           <SectionCard as="section" padding="lg" className="space-y-1">
             <a
               href={publicConditionsPath(shop.slug)}

@@ -32,6 +32,7 @@ type LogInput = {
     timezone: string;
     depthUnit: Parameters<typeof executedDiveLogView>[0]["depthUnit"];
     sightingsEnabled: boolean;
+    morningReportEnabled: boolean;
   };
   tripId: string;
   locale: string;
@@ -94,6 +95,7 @@ function diveLogs({ view, dives, shop, tripId, locale, t }: LogInput) {
             checkpoint: manifest.checkpoint,
           })}
           sightingsOn={shop.sightingsEnabled}
+          morningReportOn={shop.morningReportEnabled}
         />
       );
     },

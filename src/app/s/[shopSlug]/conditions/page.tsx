@@ -104,7 +104,7 @@ function ReportEntry({
  * **The Morning Report** (glossary): what the shop's crews wrote down after
  * each dive this past week, newest first, and the next boat with space. Every
  * line is a record the crew made; the page adds no word about how good the
- * diving was. Off with public conditions on the Features page.
+ * diving was. Its own Features switch, off until the owner turns it on.
  */
 export default async function MorningReportPage({
   params,
@@ -114,7 +114,7 @@ export default async function MorningReportPage({
   await connection();
   const { shopSlug } = await params;
   const shop = await shopBySlugCached(shopSlug);
-  if (!shop?.publicConditionsEnabled) notFound();
+  if (!shop?.morningReportEnabled) notFound();
   const { locale, t } = await requestTranslator(shop.defaultLocale);
   const now = nowDate();
   const timeZone = shop.timezone;

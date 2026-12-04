@@ -5240,10 +5240,12 @@
     "back": "Back {time}",
     "captain": "Captain {name}",
     "meet": "Meet at {place}",
-    "stageAhead": "Scheduled",
+    "stageScheduled": "Scheduled",
     "stageBoarding": "Boarding",
     "stageOut": "Out on the water",
     "stageCancelled": "Canceled",
+    "stageHeld": "Weather hold",
+    "stale": "Not updated since {time}",
     "ready": "Ready",
     "seeDesk": "See the desk",
     "nobody": "No one booked yet"

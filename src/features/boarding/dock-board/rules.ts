@@ -1,6 +1,7 @@
-import { departurePhase } from "@/lib/departure-clock";
 import type { ReadinessStatus } from "@/lib/readiness";
-import { hasReturned, hasSailed } from "@/lib/trips";
+import { boatStageOf, departureSailed, type MeetingWindow, tripPhaseOf } from "@/lib/trip-phase";
+import type { TripStage } from "@/lib/trip-stages";
+import { hasReturned } from "@/lib/trips";
 
 /**
  * **The Dock Board** (glossary): today's departures on a lobby screen, for the
@@ -48,20 +49,55 @@ export function boardRoster(
 }
 
 /**
- * Where a departure is, by its schedule: `ahead` until its time, `boarding`
- * from then until it counts as sailed (`hasSailed`), `out` until it counts as
- * home (`hasReturned`), then `gone` from the board. A cancelled one says so
- * until it would have been home.
+ * Where a departure is, as the board says it. The crew's own tap decides it
+ * (`boatStageOf`, `departureSailed` in `trip-phase.ts`), never the clock alone:
+ *
+ * - `boarding` only while the crew's Boarding tap speaks;
+ * - `out` on an at-sea tap, or once the departure counts as sailed (a Boarding
+ *   nobody followed up yields to the clock after the hour of grace);
+ * - `held` while the crew has the departure on a conditions hold, over
+ *   scheduled and boarding but never over a boat already out;
+ * - `scheduled` otherwise, through the hour of grace;
+ * - `gone` once it is back (the crew's final Home, or the hour past its
+ *   return), or once today's meeting of a multi-day run is over;
+ * - `cancelled` until a cancelled departure would have been home.
  */
-export type BoardStage = "ahead" | "boarding" | "out" | "cancelled" | "gone";
+export type BoardStage = "scheduled" | "boarding" | "held" | "out" | "cancelled" | "gone";
 
-export function boardDepartureStage(
-  trip: { startsAt: Date; endsAt: Date; cancelled: boolean },
-  now: Date,
-): BoardStage {
-  if (hasReturned(trip.endsAt, now)) return "gone";
-  if (trip.cancelled) return "cancelled";
-  if (hasSailed(trip.startsAt, now)) return "out";
-  if (departurePhase(trip, now) === "due_out") return "boarding";
-  return "ahead";
+export type BoardStageInput = {
+  /** The whole run's window; a multi-day run brings its `meetingWindows`. */
+  startsAt: Date;
+  endsAt: Date;
+  cancelled: boolean;
+  /** The crew's conditions hold on the departure. */
+  held: boolean;
+  /** The crew's latest tap on the manifest, whatever its age. */
+  tap: { stage: TripStage; recordedAt: Date } | null;
+  meetingWindows?: readonly MeetingWindow[];
+  timeZone: string;
+};
+
+export function boardDepartureStage(trip: BoardStageInput, now: Date): BoardStage {
+  if (trip.cancelled) return hasReturned(trip.endsAt, now) ? "gone" : "cancelled";
+  const reading = {
+    startsAt: trip.startsAt,
+    endsAt: trip.endsAt,
+    now,
+    timeZone: trip.timeZone,
+    stage: trip.tap,
+    cancelled: false,
+    meetingWindows: trip.meetingWindows,
+  };
+  const phase = tripPhaseOf(reading);
+  // Prep on the board's own day is a multi-day run whose meeting today is over.
+  if (phase === "back" || phase === "prep") return "gone";
+  if (departureSailed(reading)) return "out";
+  if (trip.held) return "held";
+  if (boatStageOf(reading)?.stage === "boarding") return "boarding";
+  return "scheduled";
+}
+
+/** Names stay on the wall until the boat has sailed: someone may still be looking for it. */
+export function boardNamesShown(stage: BoardStage): boolean {
+  return stage === "scheduled" || stage === "boarding" || stage === "held";
 }

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { executedDives, trips } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { courses, executedDives, trips } from "@/db/schema";
+import { nowDate, nowMs } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { returnedTrip } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import { readMorningReport } from "./store";
@@ -53,5 +53,33 @@ describe("readMorningReport", () => {
       expect(found.next.seatsLeft).toBeGreaterThan(0);
       expect(found.next.startsAt.getTime()).toBeGreaterThan(nowDate().getTime() - 60 * 60 * 1000);
     }
+  });
+
+  it("passes over a departure on a weather hold and a course for the next fun dive with space", async () => {
+    const [course] = await ctx.db
+      .select({ id: courses.id })
+      .from(courses)
+      .where(eq(courses.shopId, ctx.shop.id))
+      .limit(1);
+    if (!course) throw new Error("seed course missing");
+    const soon = (minutes: number) => new Date(nowMs() + minutes * 60 * 1000);
+    const departure = (title: string, minutes: number) => ({
+      shopId: ctx.shop.id,
+      title,
+      startsAt: soon(minutes),
+      endsAt: soon(minutes + 240),
+      capacity: 12,
+      plannedDives: 2,
+      priceCents: 13000,
+    });
+    await ctx.db
+      .insert(trips)
+      .values([
+        { ...departure("Held two-tank", 1), conditionsHold: true },
+        { ...departure("Open Water session", 2), courseId: course.id },
+        departure("Fun two-tank", 3),
+      ]);
+    const found = await report();
+    expect(found.next?.title).toBe("Fun two-tank");
   });
 });
