@@ -301,7 +301,7 @@
     },
     "owedCancellationRefunds": {
       "sectionLabel": "Money owed after a diver canceled",
-      "heading": "{count, plural, one {# diver canceled and is} other {# divers canceled and are}} owed money back. Each was told you’ll follow up.",
+      "heading": "{count, plural, one {# diver canceled and is owed money back. They were told you’ll follow up.} other {# divers canceled and are owed money back. Each was told you’ll follow up.}}",
       "whyCard": "the card refund didn’t go through",
       "whyCounter": "paid at the counter",
       "refundByCard": "Refund to card",

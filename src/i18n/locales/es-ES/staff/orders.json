@@ -301,7 +301,7 @@
     },
     "owedCancellationRefunds": {
       "sectionLabel": "Dinero que debes tras una cancelación",
-      "heading": "{count, plural, one {# buceador canceló y espera} other {# buceadores cancelaron y esperan}} que le devuelvas dinero. A cada uno se le dijo que te pondrías en contacto.",
+      "heading": "{count, plural, one {# buceador canceló y espera que le devuelvas dinero. Se le dijo que te pondrías en contacto.} other {# buceadores cancelaron y esperan que les devuelvas dinero. A cada uno se le dijo que te pondrías en contacto.}}",
       "whyCard": "el reembolso a la tarjeta no se completó",
       "whyCounter": "pagó en el mostrador",
       "refundByCard": "Reembolsar a la tarjeta",
