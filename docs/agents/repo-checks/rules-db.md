@@ -17,7 +17,7 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
   into blue-mantis (see the e2e rules: trouble states are seeded through
   a fact on `/api/test/shop`); `src/db/seed/front-desk.ts` says so at the row it deliberately
   seeds `succeeded`.
-- **The booking transaction** (capacity enforcement): `src/db/bookings.ts` — read its tests first.
+- **The booking transaction** (capacity enforcement): `src/db/bookings/` — read its tests first.
 - **Staff seating a diver**: one consequence path, `src/features/bookings/seat-diver.ts` (booking + waiver-on-join
   + activity trail + analytics). Never re-implement the post-booking side effects at a call site.
 - **Retention / pruning of append-only tables**: `src/features/records/retention/rules.ts` holds `RETENTION_DAYS` (the

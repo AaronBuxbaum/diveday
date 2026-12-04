@@ -213,7 +213,9 @@ export function RollCallButton({
           else throw error;
         } else {
           const note = noteField ? formData.get(noteField.name) : null;
+          const sentId = formData.get("clientEventId");
           const queued = await queueRollCallOnPhone({
+            clientEventId: typeof sentId === "string" && sentId ? sentId : undefined,
             tripId: liveTrip.tripId,
             checkpoint: liveTrip.checkpoint,
             subject:

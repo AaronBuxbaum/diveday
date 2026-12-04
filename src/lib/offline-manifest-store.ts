@@ -1254,7 +1254,7 @@ export async function appendOfflineRollCall(
     Partial<
       Pick<
         OfflineRollCallEvent,
-        "snapshotId" | "snapshotSavedAt" | "erasureEpochToken" | "occurredAt"
+        "snapshotId" | "snapshotSavedAt" | "erasureEpochToken" | "occurredAt" | "clientEventId"
       >
     >,
 ): Promise<OfflineManifestEnvelope> {
@@ -1270,7 +1270,7 @@ export async function appendOfflineRollCall(
   ) {
     throw new OfflineManifestError("not_allowed");
   }
-  const eventIdentity = crypto.randomUUID();
+  const eventIdentity = input.clientEventId ?? crypto.randomUUID(); // a replayed tap keeps its id
   return withManifestLock(tripId, async () => {
     const envelope = await loadOfflineManifest(tripId);
     if (!envelope) throw new OfflineManifestError("unavailable");

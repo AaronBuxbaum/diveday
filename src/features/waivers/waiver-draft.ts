@@ -32,6 +32,9 @@ export const WAIVER_BODY_MAX = 12_000;
  * online form collects signatures and asks its own medical questions, and
  * every other paragraph goes in, so a clause cannot be dropped quietly.
  */
+/** Signature blanks are short lines; anything longer is a clause and stays in the draft. */
+const SIGNATURE_BLANKS_MAX = 250;
+
 export const LEFT_OUT_REASONS = ["signature", "medical"] as const;
 export type LeftOutReason = (typeof LEFT_OUT_REASONS)[number];
 
@@ -134,7 +137,10 @@ export function waiverDraftBody(
   for (const paragraph of value.paragraphs) {
     const text = tidy(paragraph.text);
     if (!text) continue;
-    if (paragraph.leftOut === "no") kept.push(text);
+    // A long "signature" paragraph is a clause with a blank at the end, and the online
+    // form does not collect that language: keep it.
+    const blanksOnly = paragraph.leftOut !== "signature" || text.length <= SIGNATURE_BLANKS_MAX;
+    if (paragraph.leftOut === "no" || !blanksOnly) kept.push(text);
     else leftOut.push({ reason: paragraph.leftOut, excerpt: excerptOf(text) });
   }
   const body = kept.join("\n\n");

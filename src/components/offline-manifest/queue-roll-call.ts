@@ -67,20 +67,23 @@ export async function queueRollCallOnPhone({
   subject,
   statement,
   note,
+  clientEventId,
 }: {
   tripId: string;
   checkpoint: RollCallCheckpoint;
   subject: Subject;
   statement: OfflineStatement;
   note?: string;
+  /** The id the live attempt carried, so a tap whose reply was lost is not a second event. */
+  clientEventId?: string;
 }): Promise<PhoneRollCallOutcome> {
   try {
     const envelope = await loadOfflineManifest(tripId);
     if (!envelope) return { ok: false, reason: "no_copy" };
-    const next = await appendOfflineRollCall(
-      tripId,
-      offlineRollCallInput(envelope, subject, statement, checkpoint, note),
-    );
+    const next = await appendOfflineRollCall(tripId, {
+      ...offlineRollCallInput(envelope, subject, statement, checkpoint, note),
+      ...(clientEventId ? { clientEventId } : {}),
+    });
     const event = next.events.at(-1);
     return event ? { ok: true, event } : { ok: false, reason: "error" };
   } catch (error) {

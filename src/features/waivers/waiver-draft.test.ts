@@ -19,6 +19,17 @@ const draft = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+describe("waiverDraftBody long clauses", () => {
+  it("keeps a long clause the model tagged as a signature line", () => {
+    const clause = `I assume all risk of injury. ${"I release the shop from every claim. ".repeat(10)}Initial here: ____`;
+    const result = waiverDraftBody(
+      draft({ paragraphs: [...PARAGRAPHS, { text: clause, leftOut: "signature" as const }] }),
+    );
+    expect(result?.body).toContain("I assume all risk of injury.");
+    expect(result?.leftOut.map((item) => item.reason)).toEqual(["signature", "medical"]);
+  });
+});
+
 describe("waiverDraftCall", () => {
   it("leaves room for a long release, and asks for the PDF's own paragraphs", () => {
     const call = waiverDraftCall("JVBERi0xLjQ=");

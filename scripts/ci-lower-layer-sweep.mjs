@@ -46,7 +46,7 @@ export const STUCK_MINUTES = 20;
  * `latest` is the newest CI run on the top's current head; null when there is none yet.
  */
 export function topAction({ latest, now, labels }) {
-  if (!latest || latest.status !== "completed") return { do: "wait" };
+  if (latest?.status !== "completed") return { do: "wait" };
   if (latest.conclusion === "success") {
     return labels.includes(STUCK_LABEL) ? { do: "clear" } : { do: "wait" };
   }
