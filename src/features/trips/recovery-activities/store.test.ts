@@ -17,7 +17,7 @@ import {
   trips,
 } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { classroomFixture } from "./fixture.test-support";

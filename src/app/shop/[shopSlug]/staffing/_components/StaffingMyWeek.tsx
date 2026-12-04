@@ -4,9 +4,9 @@ import { buttonClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerRow } from "@/components/ui/ledger";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
 import type { AvailabilityBlock, AwayStatus } from "@/lib/crew-requests";
-import { formatCalendarDateRange, formatTimeRange } from "@/lib/format";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { formatCalendarDateRange, formatTimeRange } from "@/lib/time/format";
 import { DayAdd } from "./DayAdd";
 
 type MyShift = { id: string; startsAt: Date; endsAt: Date; note: string | null };

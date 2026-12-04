@@ -10,8 +10,8 @@ import {
 } from "@/features/bookings/seat-diver";
 import { latestTripStage } from "@/features/trips/trip-stages";
 import { isPlausibleDateOfBirth } from "@/lib/age";
-import { isValidCalendarDate } from "@/lib/calendar-date";
 import { BLOCKER_CATEGORY } from "@/lib/readiness";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * **A rider the crew adds at the boat** (batch 4, D6).

@@ -29,10 +29,8 @@ import {
   shops,
 } from "@/db/schema/index";
 import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "@/db/waivers";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
 import { splitCardsByKind } from "@/lib/card-ledger";
 import type { CertificationLevel } from "@/lib/certification-levels";
-import { nowDate } from "@/lib/clock";
 import {
   type CounterRentalCardRefusal,
   type CounterRentalWindowRefusal,
@@ -54,6 +52,8 @@ import {
   o2CleanStanding,
 } from "@/lib/gear";
 import type { NitroxFillMethod } from "@/lib/nitrox-fill";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { type ShopWaiverStanding, shopWaiverStanding } from "@/lib/waivers";
 
 /**

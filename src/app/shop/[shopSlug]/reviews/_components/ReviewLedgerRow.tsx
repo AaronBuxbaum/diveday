@@ -5,7 +5,7 @@ import { tapTargetLinkClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
 import type { ReviewModerationReason, StaffReview } from "@/features/after-the-dive/reviews";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz, formatShortDate } from "@/lib/format";
+import { formatDateTimeTz, formatShortDate } from "@/lib/time/format";
 import { ReviewReply } from "./ReviewReply";
 import { ReviewRowActions, type ReviewRowCopy } from "./ReviewRowActions";
 import type { ReviewReplyContext } from "./review-reply-context";

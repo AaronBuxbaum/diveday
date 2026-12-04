@@ -23,7 +23,7 @@ and it blinds the diff to real regressions inside the masked regions. Argos kept
 Freeze the clock instead of masking, on both sides, so every render is a pure function of one
 fixed instant:
 
-- **A single clock seam.** `src/lib/clock.ts` exports `nowDate()` / `nowMs()`. All of `src/lib`
+- **A single clock seam.** `src/lib/time/clock.ts` exports `nowDate()` / `nowMs()`. All of `src/lib`
   and `src/db` — the clock-anchored seed and every query — read time through it; `pnpm check:clock`
   (`scripts/check-clock.mjs`, in `pnpm check`) forbids bare `new Date()` / `Date.now()` there. In
   production the seam is `new Date()` / `Date.now()` byte for byte; it is refused whenever a real
@@ -55,7 +55,7 @@ fixed instant:
   (verified: identical `DIVEDAY_CLOCK` → identical pixels; a shifted `DIVEDAY_CLOCK` moves only the
   time-derived content). The moment new nondeterminism enters a screenshotted surface it fails
   loudly under `retries: 0`, which is the point.
-- New domain/data code must route time through `src/lib/clock.ts` (enforced). Server components
+- New domain/data code must route time through `src/lib/time/clock.ts` (enforced). Server components
   should thread `nowDate()` too (a review expectation, not machine-checked); client components may
   read the browser clock, which the fixture freezes.
 - The seeded demo shows a fixed calendar date under e2e; that is intended (stability). The

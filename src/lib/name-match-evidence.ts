@@ -1,4 +1,4 @@
-import { type CalendarDate, isValidCalendarDate } from "./calendar-date";
+import { type CalendarDate, isValidCalendarDate } from "./time/calendar-date";
 
 /**
  * The counter's name-match prompt lists up to five candidates, each under the

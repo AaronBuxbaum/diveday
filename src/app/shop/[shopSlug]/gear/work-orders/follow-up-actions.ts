@@ -18,9 +18,9 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { billLinesForWorkOrder } from "@/lib/work-order-follow-up";
 import { workOrderQuantityInput } from "@/lib/work-orders";
 

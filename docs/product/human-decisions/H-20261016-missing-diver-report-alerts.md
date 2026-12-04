@@ -27,7 +27,7 @@ What the build took from the answer, each a one-line change if Aaron wants anoth
 - **The push goes with the first sends only.** To followers of the manifest, within fifteen minutes of filing and only when the incident was within six hours of the filing; an older incident, or a late retry, is email only, so a long-ago event does not wake a boat.
 - **Nobody is left not knowing it failed.** A filed report shows "Owners alerted" with the time, or "Not reached yet. Call them." The crew-notices cron monitor checks in as an error while a filed report stays untold thirty minutes after filing, and a missing public origin is logged as an error.
 - **Filing warns.** The File card on a missing-diver draft says "Filing tells the owners now. Is the diver still missing?"
-- **Retry cadence stays hourly.** A tighter cron for one kind would wake the database on its own schedule, which `src/lib/cron-schedule.test.ts` keeps all hourly passes from doing; the send at filing is the fast path, and the screen and the monitor cover the rest.
+- **Retry cadence stays hourly.** A tighter cron for one kind would wake the database on its own schedule, which `src/lib/time/cron-schedule.test.ts` keeps all hourly passes from doing; the send at filing is the fast path, and the screen and the monitor cover the rest.
 - **Never for a rehearsal, a cancelled departure, a demo shop, a discarded report or any other kind.** The stale alert itself is unchanged.
 - **Not a new channel.** Email and the existing manifest push, no SMS.
 

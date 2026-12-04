@@ -15,9 +15,9 @@ import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { DiveDaySession } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
 import { signRollCallWitness, verifyRollCallWitness } from "@/lib/offline-roll-call-witness";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 

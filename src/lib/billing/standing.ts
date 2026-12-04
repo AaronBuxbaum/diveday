@@ -1,5 +1,9 @@
-import { type CalendarDate, calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { parseWallTime, wallTimeToUtc } from "@/lib/zoned";
+import {
+  type CalendarDate,
+  calendarDateInTimezone,
+  shiftCalendarDate,
+} from "@/lib/time/calendar-date";
+import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
  * Where a shop stands with DiveDay's own subscription — the one answer to "is

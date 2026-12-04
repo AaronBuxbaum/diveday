@@ -8,7 +8,7 @@ import {
   type MonthlyReport,
 } from "@/features/reports/reporting";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents } from "@/lib/format";
+import { formatMoneyCents } from "@/lib/time/format";
 import type { MonthFigure } from "./MonthFigures";
 
 /**

@@ -2,9 +2,9 @@ import { and, asc, eq, gte, lte } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { people, tripAssignments, tripDives, tripStageEvents, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
-import { MINUTE_MS, nowDate } from "@/lib/clock";
+import { MINUTE_MS, nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
 import type { TripStage } from "@/lib/trip-stages";
-import { shopDayBounds } from "@/lib/zoned";
 import { DEMO_SHOP_TIMEZONE } from "./clock";
 
 /** Boarding opens this long before the lines come off. */

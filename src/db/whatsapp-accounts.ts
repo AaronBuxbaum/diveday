@@ -1,5 +1,4 @@
 import { and, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import type { CourtesyProvider } from "@/lib/notifications/courtesy";
 import {
@@ -10,6 +9,7 @@ import {
   whatsAppTextSender,
 } from "@/lib/notifications/whatsapp";
 import { openSecret, resolveSecretKey, type SecretKey, sealSecret } from "@/lib/secret-box";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { violatesUniqueIndex } from "./query-helpers";
 import type { ShopWhatsappAccount } from "./schema";

@@ -11,7 +11,7 @@ import {
 } from "@/db/schema";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { createTrip } from "@/db/trips-create";
-import { HOUR_MS, nowDate } from "@/lib/clock";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 /**

@@ -17,10 +17,10 @@ import { gearItemKindLabel, gearPhaseLabel } from "@/i18n/gear-labels";
 import { ORDER_STATUS_KEYS, ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { waiverRowStateText, waiverRowStateTone } from "@/i18n/waiver-labels";
-import { formatCalendarDate } from "@/lib/calendar-date";
 import { type CounterRentalWaiverStanding, counterRentalWaiverFlag } from "@/lib/counter-rentals";
-import { formatCalendarDateRange } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatCalendarDateRange } from "@/lib/time/format";
 import type { ShopWaiverStanding } from "@/lib/waivers";
 import {
   PAYMENT_STATUS_KEYS,

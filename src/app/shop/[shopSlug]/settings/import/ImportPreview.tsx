@@ -4,8 +4,8 @@ import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
 import { Table, TBody, Td, THead, Th } from "@/components/ui/table";
 import { fill, pluralForm } from "@/i18n/fill";
-import { formatCalendarDate } from "@/lib/calendar-date";
 import type { ImportIssue, ManualImportMapping, PreparedImport } from "@/lib/import";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 import type { ImportActionState } from "./actions";
 import type { ImportWizardCopy } from "./import-wizard-copy";
 

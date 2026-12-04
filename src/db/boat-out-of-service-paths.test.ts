@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBoat, deleteBoat } from "@/features/crew-and-boats/boats/store";
 import { weekdaySetFrom } from "@/lib/recurrence";
-import { wallTimeToUtc } from "@/lib/zoned";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import { boats, shops, tripSeriesSkips, trips } from "./schema";
 import {

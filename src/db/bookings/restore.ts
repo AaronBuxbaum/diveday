@@ -8,9 +8,9 @@ import { bookings, trips } from "@/db/schema";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/trip-credit-release";
 import { liveTrip } from "@/db/trips-live";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips-queries";
-import { nowDate } from "@/lib/clock";
 import type { CourseAdmissionRefusal } from "@/lib/course-admission";
 import { isDiver, seatRefusal } from "@/lib/participant-types";
+import { nowDate } from "@/lib/time/clock";
 import { courseSeatRefusal } from "./course-seats";
 import { settlePackageCoverage } from "./packages";
 

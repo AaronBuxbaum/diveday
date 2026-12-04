@@ -57,7 +57,7 @@ const serverEnv = {
   // render resolve to one fixed instant on every run — the server half of what
   // keeps visual baselines stable (the browser half is the `context` init
   // script in e2e/fixtures.ts).
-  // src/lib/clock.ts reads this and, as a guard, ignores
+  // src/lib/time/clock.ts reads this and, as a guard, ignores
   // it whenever a real DATABASE_URL is set, so it can never freeze production.
   DIVEDAY_CLOCK: E2E_FROZEN_CLOCK,
   // The fleet can run as few as one worker (E2E_WORKER_COUNT), sharing one

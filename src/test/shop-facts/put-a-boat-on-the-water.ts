@@ -6,7 +6,7 @@ import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import { diveSites, people, tripAssignments, tripDives, trips } from "@/db/schema/index";
 import { recordLostItem } from "@/features/day/lost-items/store";
 import { recordTripSighting } from "@/features/sites/trip-sightings";
-import { MINUTE_MS } from "@/lib/clock";
+import { MINUTE_MS } from "@/lib/time/clock";
 import { seedOperationalTrust } from "./operational-trust";
 import { sendADepartureOut } from "./send-a-departure-out";
 

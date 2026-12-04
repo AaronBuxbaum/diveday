@@ -1,4 +1,3 @@
-import { DAY_MS, HOUR_MS, nowDate } from "@/lib/clock";
 import {
   type DepartureCall,
   departureCallText,
@@ -7,6 +6,7 @@ import {
   recapText,
   reminderTexts,
 } from "@/lib/notifications";
+import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 
 export { canPersonManageMessagingSettings } from "@/db/authz";
 

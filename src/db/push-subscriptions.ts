@@ -1,10 +1,10 @@
 import { and, desc, eq, exists, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { STAFF_ROLES } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
 import { pushIsLive } from "@/lib/departure-clock";
 import { manifestChangedPush, type StaffPushWords } from "@/lib/notifications";
 import { recipientLocale } from "@/lib/notifications/kind-fields";
 import { sendWebPush, type WebPushTarget, webPushConfig } from "@/lib/notifications/web-push";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "./client";
 import {
   people,

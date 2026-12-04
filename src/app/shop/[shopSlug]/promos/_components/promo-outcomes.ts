@@ -1,7 +1,7 @@
 import type { CodeOutcome } from "@/db/shop-promos";
 import type { DealOutcome, OutstandingLastMinutePromo } from "@/features/money/trip-promos";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz, formatMoneyCents } from "@/lib/format";
+import { formatDateTimeTz, formatMoneyCents } from "@/lib/time/format";
 import { promoDiscountText } from "./PromoDiscountFields";
 import type { TripDealRow } from "./PromoLedger";
 

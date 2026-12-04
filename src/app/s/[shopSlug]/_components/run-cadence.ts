@@ -1,7 +1,7 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import { weekdayNames } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
 import { recurrenceSummary } from "@/lib/recurrence";
+import { weekdayNames } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
  * "every Saturday", "every 2 weeks on Monday and Thursday", "every day": a

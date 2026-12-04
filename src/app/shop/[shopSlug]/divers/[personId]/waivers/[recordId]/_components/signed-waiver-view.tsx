@@ -4,8 +4,8 @@ import type { getSignedWaiverPage } from "@/features/waivers/signed-waiver-page"
 import { guardianCoSignedText } from "@/i18n/guardian-labels";
 import { ownerOrManagerWords, sayWords } from "@/i18n/shared-sentences";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatCalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { WAIVER_INTEGRITY_VERSION_GUARDIAN_REDACTED } from "@/lib/waiver-integrity";
 
 export type SignedWaiverRecord = NonNullable<Awaited<ReturnType<typeof getSignedWaiverPage>>>;

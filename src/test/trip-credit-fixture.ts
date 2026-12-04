@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { createPerson } from "@/db/people";
 import { bookings, shops, trips, userAccounts } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 export async function tripCreditTestFixture(db: AppDb, existingShop?: typeof shops.$inferSelect) {
   const [created] = existingShop

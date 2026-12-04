@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import {
   type StripeEventFixture,
   stripeEventFixture,

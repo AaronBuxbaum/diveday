@@ -1,5 +1,4 @@
 import { and, eq } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import { majorToMinor } from "@/lib/money";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/order-limits";
 import {
@@ -7,6 +6,7 @@ import {
   type InvoicingProvider,
   isUsableInvoiceCustomerAddress,
 } from "@/lib/payments/invoicing";
+import { nowDate } from "@/lib/time/clock";
 import { canPersonManageOrders } from "../authz";
 import type { AppDb, DbExecutor } from "../client";
 import { recordOrderCollection } from "../collection-ledger";

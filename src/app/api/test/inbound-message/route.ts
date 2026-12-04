@@ -11,7 +11,7 @@ import {
   requireDemoTenant,
   testRouteRefused,
 } from "@/features/platform/e2e-test-routes";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Delivers one inbound message as if a provider had** (ADR

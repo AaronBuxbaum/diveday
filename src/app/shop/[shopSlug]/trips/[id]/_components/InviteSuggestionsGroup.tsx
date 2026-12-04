@@ -3,8 +3,8 @@ import { buttonClass } from "@/components/ui/button";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import type { InviteSuggestions } from "@/features/crew-and-boats/invite-suggestions";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatPastMonth } from "@/lib/format";
+import { nowDate } from "@/lib/time/clock";
+import { formatPastMonth } from "@/lib/time/format";
 import { RosterGroupBand } from "./RosterGroupBand";
 
 /**

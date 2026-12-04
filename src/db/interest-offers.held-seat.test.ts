@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { HOUR_MS, nowDate } from "@/lib/clock";
 import type { Notification } from "@/lib/notifications/kinds";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();

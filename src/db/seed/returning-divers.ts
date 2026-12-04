@@ -13,8 +13,8 @@ import {
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { getCurrentWaiverTemplate } from "@/db/waivers";
-import { DAY_MS } from "@/lib/clock";
 import { rollCallCheckpoints } from "@/lib/roll-call";
+import { DAY_MS } from "@/lib/time/clock";
 import { seedArrivals } from "./arrivals";
 import { at, withinDeskHours } from "./clock";
 import { salesTaxCents } from "./history";

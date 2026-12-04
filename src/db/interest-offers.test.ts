@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listBookableDivers } from "@/features/people/divers/store";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { createBooking } from "./bookings";

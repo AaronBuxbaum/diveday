@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { interests, trips } from "@/db/schema";
 import { createTrip } from "@/db/trips";
 import { createDiver } from "@/features/people/divers/store";
-import { nowDate } from "@/lib/clock";
-import { addCalendarDays, utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { addCalendarDays, utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

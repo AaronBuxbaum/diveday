@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { MoveAsk } from "./MoveAsk";
 
 afterEach(cleanup);

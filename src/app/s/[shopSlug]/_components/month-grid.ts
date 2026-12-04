@@ -1,6 +1,6 @@
-import { isoDate, type MonthRef, monthLabel } from "@/lib/calendar";
-import { type CalendarDate, shiftCalendarDate } from "@/lib/calendar-date";
-import { cachedFormatter } from "@/lib/intl-cache";
+import { isoDate, type MonthRef, monthLabel } from "@/lib/time/calendar";
+import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 
 /** One square of the month grid: a day of the month, or a blank before the 1st. */
 export type MonthGridCell = {

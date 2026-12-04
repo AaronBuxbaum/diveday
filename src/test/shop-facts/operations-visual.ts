@@ -14,7 +14,7 @@ import {
   createRecoveryActivity,
   transitionRecoveryActivity,
 } from "@/features/trips/recovery-activities/store";
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 import { fakeEmail } from "@/test/fakes";
 import { prepareWeatherAlternatives } from "./prepare-weather-alternatives";
 

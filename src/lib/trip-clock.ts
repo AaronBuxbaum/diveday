@@ -1,6 +1,6 @@
+import { shopDayBounds } from "./time/zoned";
 import { meetingDayWindows } from "./trip-days";
 import { tripPhaseOf } from "./trip-phase";
-import { shopDayBounds } from "./zoned";
 
 /**
  * **The Clock: the five phases a staffer works a departure through** (ADR

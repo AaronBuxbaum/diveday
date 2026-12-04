@@ -56,7 +56,7 @@ be forgotten, never usefully reconsidered.
      precise thing this app holds, since a storefront is near the water it takes people to. Taken
      from the alphabetically-first sited site so the anchor cannot wobble between keystrokes and
      reshuffle a list mid-read.
-  2. **The shop's timezone** (`timeZoneAnchor`, `src/lib/timezones.ts`). Coarse — a longitude band,
+  2. **The shop's timezone** (`timeZoneAnchor`, `src/lib/time/timezones.ts`). Coarse — a longitude band,
      not a street — but `shops.timezone` is `notNull`, so every shop has one. This tier exists
      because tier 1 is frequently *absent*: the coordinate it reads is the optional **offshore
      marine-forecast point** ("Leave both blank to keep crew-only conditions"), so a shop that never

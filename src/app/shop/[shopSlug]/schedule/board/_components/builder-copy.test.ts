@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatTimeZoneGeneric } from "@/lib/format";
+import { formatTimeZoneGeneric } from "@/lib/time/format";
 import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trip-days";
 import { builderPriceInput, scheduleBuilderCopy, scheduleBuilderMore } from "./builder-copy";
 

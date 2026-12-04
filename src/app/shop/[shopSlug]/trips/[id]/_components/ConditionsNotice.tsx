@@ -2,7 +2,7 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { pendingHeldSend } from "@/db/held-sends";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { ConditionsNoticeHold, type ConditionsNoticeSnapshot } from "./ConditionsNoticeHold";
 
 /**

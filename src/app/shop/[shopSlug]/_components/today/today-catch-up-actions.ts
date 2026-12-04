@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireShopSurface } from "@/features/accounts/session";
 import { acknowledgeTodayCatchUp, initializeTodayCatchUp } from "@/features/day/today-catch-up";
 import { verifyTodayCatchUp } from "@/features/day/today-catch-up-token";
-import { nowDate } from "@/lib/clock";
-import { shopDayBounds } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
 
 export async function markTodayCatchUp(
   shopSlug: string,

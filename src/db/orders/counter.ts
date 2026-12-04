@@ -1,11 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/attempts";
 import { isStaff } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/order-limits";
 import type { InvoicingProvider } from "@/lib/payments/invoicing";
 import { ancillaryTotals } from "@/lib/purchase-lines";
+import { nowDate } from "@/lib/time/clock";
 import { isUuid } from "@/lib/uuid";
 import { canPersonManageOrders, loadActiveStaffRoles } from "../authz";
 import type { AppDb, AppTransaction, DbExecutor } from "../client";

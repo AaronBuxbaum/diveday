@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import type { DbExecutor } from "../client";
 import { type OffsetPage, offsetPage } from "../paging";
 import { queryAll } from "../query-helpers";

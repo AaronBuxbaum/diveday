@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/form";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { perDiverBookingPriceCents } from "@/lib/courses";
-import { formatMoneyCents } from "@/lib/format";
 import { WETSUIT_THICKNESS_MM } from "@/lib/gear";
 import {
   MAX_DECISION_HOURS,
@@ -30,10 +29,11 @@ import { currencyFractionDigits, maxPriceMajor, minorToMajor } from "@/lib/money
 import { offeredRentableItems } from "@/lib/rentals";
 import type { FormNotice } from "@/lib/staff-notices";
 import { MAX_IMAGE_MB } from "@/lib/storage/limits";
+import { formatMoneyCents } from "@/lib/time/format";
+import { toDateInputValue, toTimeInputValue, type WallTime } from "@/lib/time/zoned";
 import type { MeetingDayHours } from "@/lib/trip-days";
 import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trip-days";
 import { maxPlannedDives } from "@/lib/trip-dive-limits";
-import { toDateInputValue, toTimeInputValue, type WallTime } from "@/lib/zoned";
 import type { DepartureDetailsSection } from "../departure-detail-sections";
 import { BoatCapacityField } from "./BoatCapacityField";
 import { INLINE_SUMMARY } from "./trip-ink";

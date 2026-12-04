@@ -21,7 +21,7 @@ import {
   userAccounts,
 } from "@/db/schema";
 import { setTripStatus } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { grantTripCredit, readTripCredit, redeemTripCredit } from "./store";

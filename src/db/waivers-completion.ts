@@ -5,7 +5,6 @@
  */
 import { and, desc, eq, getTableColumns, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { hashBearerToken } from "@/lib/bearer-tokens";
-import { nowDate } from "@/lib/clock";
 import { readEmergencyContact } from "@/lib/contact";
 import {
   type GuardianRelationship,
@@ -17,6 +16,7 @@ import { calculateMedicalResult, validateMedicalAnswers } from "@/lib/medical";
 import { readDraftMedicalAlert, readMedicalAlert } from "@/lib/medical-alert";
 import { personNamesMatch } from "@/lib/person-name";
 import { localTypedConsentProvider } from "@/lib/signatures";
+import { nowDate } from "@/lib/time/clock";
 import {
   computeWaiverIntegrityHash,
   WAIVER_INTEGRITY_VERSION_SIGNED,

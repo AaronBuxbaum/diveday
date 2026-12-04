@@ -6,8 +6,8 @@ import { setShopFeature, setShopReplyNotes } from "@/db/shops.test-support";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { ClaudeProvider, ClaudeRequest } from "@/lib/claude/provider";
-import { nowDate, nowMs } from "@/lib/clock";
-import { formatShortDate } from "@/lib/format";
+import { nowDate, nowMs } from "@/lib/time/clock";
+import { formatShortDate } from "@/lib/time/format";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import {

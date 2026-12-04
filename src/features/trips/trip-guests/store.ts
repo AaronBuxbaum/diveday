@@ -44,8 +44,6 @@ import { courseNextStepsByBooking } from "@/features/training/course-next-step";
 import { courseProgressFor } from "@/features/training/course-progress";
 import type { TripSharedReads } from "@/features/trips/trip-shared-reads";
 import { agencyCheckOffered } from "@/lib/agency-check";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { courseCertifiesStudents, readLearningMaterials } from "@/lib/courses";
 import { departureUnderway } from "@/lib/day-blowout";
 import { nitroxTanksApproved } from "@/lib/dive-prep";
@@ -58,8 +56,10 @@ import {
   orderLastMinuteRecipients,
 } from "@/lib/interests";
 import { unionRequirements } from "@/lib/requirement";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { isFull } from "@/lib/trips";
-import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
 import { fixListFacts } from "./fix-list-facts";
 
 /**

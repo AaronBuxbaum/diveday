@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CalendarDate } from "./calendar-date";
+import type { CalendarDate } from "./time/calendar-date";
 import {
   billLinesForWorkOrder,
   customerGearDueDates,

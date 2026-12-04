@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { DbExecutor } from "@/db/client";
 import { owesAnything, readOwed } from "@/features/money/owed";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatMoneyCents, formatShortDate } from "@/lib/format";
+import { nowDate } from "@/lib/time/clock";
+import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { FACT_SEPARATOR } from "./notice-rows";
 
 /**

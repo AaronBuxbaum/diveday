@@ -254,7 +254,7 @@ describe("a reinstatement refused for the yard (issue #4027)", () => {
     expect(resolve("reinstate-boat-out-of-service", { on: "2031-01-11" })).toEqual({
       form: "lifecycle",
       tone: "danger",
-      // One date is one unit, bound by U+00A0 (src/lib/date-parts.ts).
+      // One date is one unit, bound by U+00A0 (src/lib/time/date-parts.ts).
       text: "Still canceled: its boat is in the yard on Jan 11, 2031. Move the trip or pick another boat first.",
     });
   });

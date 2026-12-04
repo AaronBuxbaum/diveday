@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import type { IncidentReportView } from "@/db/incident-reports";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 
 /**
  * **Who was told, and "Found"** on a missing-diver report whose owners were

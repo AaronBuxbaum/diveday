@@ -40,8 +40,8 @@
  * are unchanged, and so is everything in this module.
  */
 
-import { DAY_MS } from "@/lib/clock";
 import { arrivalsWindow, type DepartureWindow } from "@/lib/departure-clock";
+import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * How far ahead every readiness surface looks. A working week: long enough that

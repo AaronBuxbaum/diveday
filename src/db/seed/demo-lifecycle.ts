@@ -146,8 +146,8 @@ import {
   workOrderLines,
   workOrders,
 } from "@/db/schema";
-import { DAY_MS, nowMs } from "@/lib/clock";
 import { log } from "@/lib/log";
+import { DAY_MS, nowMs } from "@/lib/time/clock";
 
 /**
  * The life and death of a minted demo shop.

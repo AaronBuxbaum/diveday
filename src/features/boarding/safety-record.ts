@@ -3,8 +3,8 @@ import type { AppDb } from "@/db/client";
 import { listStandingDepartureMarksByTrip } from "@/db/manifests";
 import { bookings, trips } from "@/db/schema";
 import { liveTrip, notRehearsal } from "@/db/trips";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips";
 import { listRollCallGaps } from "./roll-call-gaps";
 

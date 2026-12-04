@@ -12,7 +12,7 @@
  * and a copy of this module loaded after the first move would remember the
  * moved instant as the boot one.
  *
- * `src/lib/clock.ts` still refuses the override whenever a real `DATABASE_URL`
+ * `src/lib/time/clock.ts` still refuses the override whenever a real `DATABASE_URL`
  * is set, so nothing here can freeze a deployment.
  */
 

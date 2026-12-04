@@ -5,7 +5,7 @@ import { DEV_STAFF_LOGINS } from "../src/db/dev-credentials";
 import { DEMO_SHOP_TIMEZONE } from "../src/db/seed/clock";
 import { BASEMAP_TILE_HOSTS } from "../src/lib/basemap";
 import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "../src/lib/maps";
-import { shopDayBounds } from "../src/lib/zoned";
+import { shopDayBounds } from "../src/lib/time/zoned";
 import { BROWSER_CLOCK_COOKIE, pinBrowserClock } from "./browser-clock";
 import { currentStaffStorageStateGeneration, signInAs } from "./helpers";
 import { assertDemoReset } from "./reset-check";
@@ -825,7 +825,7 @@ export const test = base.extend<
   },
 
   // Pin the browser clock to the same instant the server is frozen at
-  // (DIVEDAY_CLOCK, see src/lib/clock.ts) at context creation, so the override
+  // (DIVEDAY_CLOCK, see src/lib/time/clock.ts) at context creation, so the override
   // is in place before the first navigation of every test — including the first
   // test after a `signedInAsOwner` (storageState) context, where registering it
   // in a beforeEach raced the initial navigation and let one test through on the

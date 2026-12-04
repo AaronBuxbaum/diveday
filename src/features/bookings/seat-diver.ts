@@ -23,9 +23,9 @@ import {
   settleJoinWaiverDelivery,
 } from "@/db/waiver-issue";
 import { trackEvent } from "@/lib/analytics";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import type { ParticipantType } from "@/lib/participant-types";
+import { nowDate } from "@/lib/time/clock";
 import type { TripAdmissionRefusal } from "@/lib/trip-admission";
 import { hasSailed } from "@/lib/trips";
 import { textStaffSeatingConfirmation } from "./seat-confirmation-text";

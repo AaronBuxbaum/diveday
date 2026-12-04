@@ -11,7 +11,6 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import {
   type DivePackageDefinition,
   entitlementExpiry,
@@ -24,6 +23,7 @@ import {
   spendableCount,
   spendableCountForTrip,
 } from "@/lib/dive-packages";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { queryAll } from "./query-helpers";
 import {

@@ -1,5 +1,4 @@
 import { and, asc, eq, isNotNull, lt, lte, type SQL, sql } from "drizzle-orm";
-import { nowDate, nowMs } from "@/lib/clock";
 import {
   type HeldSendKind,
   type HeldSendPayload,
@@ -8,6 +7,7 @@ import {
   isHeldSendDue,
 } from "@/lib/held-sends";
 import { log } from "@/lib/log";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import type { AppDb } from "./client";
 import type { ConditionsNoticeOutcome } from "./conditions-notices";
 import type { CounterPaymentOutcome } from "./counter-payment-hold";

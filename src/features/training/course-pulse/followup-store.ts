@@ -12,7 +12,7 @@ import {
   userAccounts,
 } from "@/db/schema";
 import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { getCoursePulse } from "./store";
 
 export type CourseFollowupResult = { ok: true } | { ok: false; reason: "changed" | "unavailable" };

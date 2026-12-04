@@ -8,7 +8,7 @@ import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   boardAtDeparture,

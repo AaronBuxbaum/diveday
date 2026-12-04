@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { nowDate } from "@/lib/clock";
 import { periodBounds, type UsageSample } from "@/lib/cost-guardrails";
 import { type Environment, externalHttpBlocked, type Fetch } from "@/lib/seam";
+import { nowDate } from "@/lib/time/clock";
 import { httpFailureReason, type ProbeOptions, probeRequest, unavailable } from "./probe";
 
 /**

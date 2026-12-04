@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CREW_LEAD_LIMITS, crewCallAt, dockCallAt, parseCrewLeadMinutes } from "./dock-call";
-import { formatTimeTz } from "./format";
+import { formatTimeTz } from "./time/format";
 
 describe("dockCallAt", () => {
   const sails = new Date("2030-08-01T13:00:00.000Z");

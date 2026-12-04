@@ -8,8 +8,6 @@ import type {
 } from "@/db/schema";
 import { checkMinimumAge } from "./age";
 import { AGENCY_CHECKS, isCheckableAgency } from "./agency-check";
-import type { CalendarDate } from "./calendar-date";
-import { nowDate } from "./clock";
 import {
   COURSE_FORMS_BLOCK_BOARDING,
   type CourseFormSignature,
@@ -25,6 +23,8 @@ import {
   requirementOrNull,
   unionRequirements,
 } from "./requirement";
+import type { CalendarDate } from "./time/calendar-date";
+import { nowDate } from "./time/clock";
 import {
   markedTrainingRequirement,
   type TrainingDiveCourse,

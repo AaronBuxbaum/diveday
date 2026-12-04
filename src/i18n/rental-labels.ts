@@ -1,7 +1,7 @@
 import type { RentalFitLine, RentalItemKind, StatedSizeKind } from "@/lib/dive-prep";
 import type { DrysuitCardCheck } from "@/lib/drysuit-card";
-import { cachedListFormat } from "@/lib/intl-cache";
 import { type RentableItemKind, type ShopCatalogKind, SIZED_RENTAL_KINDS } from "@/lib/rentals";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**

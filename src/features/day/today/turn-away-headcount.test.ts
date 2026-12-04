@@ -6,7 +6,7 @@ import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { turnBookingAway } from "@/features/boarding/turn-away";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getTodayWork } from "./index";
 

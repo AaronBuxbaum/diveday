@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { PASSWORD_RESET_TTL_MS } from "@/lib/account-tokens";
 import { hashBearerToken } from "@/lib/bearer-tokens";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   checkAccountToken,

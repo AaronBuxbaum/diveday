@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { type DemoPreview, demoPreviews, shops } from "@/db/schema/index";
 import { createDemoShop, dressPreviewShop } from "@/db/seed";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { PREVIEW_TTL_MS, type PreviewInput } from "./rules";
 
 /**

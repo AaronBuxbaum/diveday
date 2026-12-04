@@ -1,8 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";

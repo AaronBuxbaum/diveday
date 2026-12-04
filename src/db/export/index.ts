@@ -70,7 +70,6 @@ import {
 import { fieldGuideCardsIn } from "@/i18n/marine-life-labels";
 import { canExportShopData, STAFF_ROLES } from "@/lib/authz";
 import { splitCardsByKind } from "@/lib/card-ledger";
-import { nowDate } from "@/lib/clock";
 import {
   type DiverExportBundleInput,
   EXPORT_FILE_NOTES,
@@ -78,6 +77,7 @@ import {
 } from "@/lib/export";
 import { isUnsightedSelfDeclaration } from "@/lib/readiness";
 import { withoutRehearsals } from "@/lib/rehearsal-export";
+import { nowDate } from "@/lib/time/clock";
 import { exportCountScope } from "./count-scope";
 import { readDepartureAuditExportContext } from "./departure-audit";
 import { DIVER_EXPORT_FILES } from "./diver-files";

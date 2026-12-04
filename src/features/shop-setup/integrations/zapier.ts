@@ -1,5 +1,5 @@
 import type { IntegrationEvent, ShopIntegration } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import {
   combineDeliverySignals,
   IntegrationDeliveryDeadlineError,

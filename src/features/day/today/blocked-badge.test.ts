@@ -3,8 +3,8 @@ import { upsertTripRequirements } from "@/db/readiness";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";
-import { nowDate } from "@/lib/clock";
-import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import { countBlockedDiversNextBoatDay } from "./index";
 

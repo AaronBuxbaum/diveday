@@ -8,8 +8,8 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { Role } from "@/lib/authz";
 import { rolesMissingCredential } from "@/lib/crew-roles";
-import { cachedListFormat } from "@/lib/intl-cache";
 import type { FormNotice } from "@/lib/staff-notices";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { type CardCredential, CREDENTIALED_ROLES } from "../credential-rows";
 
 const MISSING_KIND_KEYS = {

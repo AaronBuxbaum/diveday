@@ -18,10 +18,10 @@ import {
 } from "@/features/after-the-dive/reviews";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { nowDate } from "@/lib/clock";
 import { publicReviewsPath, publicSchedulePath } from "@/lib/public-routes";
 import { CREW_THANKS_RULINGS } from "@/lib/reviews";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 import { isUuid } from "@/lib/uuid";
 
 /* -------------------------------------------------------------------------- *

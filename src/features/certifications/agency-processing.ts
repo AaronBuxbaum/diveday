@@ -11,7 +11,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { livePerson } from "@/db/trips";
-import { DAY_MS } from "@/lib/clock";
+import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * **"Processed with PADI"** (fifth-loop ideas, item 46): whether the shop has

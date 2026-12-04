@@ -6,9 +6,9 @@ import {
   type DeskOnlyCode,
   type SystemReason,
 } from "@/lib/activity";
-import { nowDate } from "@/lib/clock";
 import { seatName } from "@/lib/held-seat";
 import type { RosterChangeCode } from "@/lib/incident-export";
+import { nowDate } from "@/lib/time/clock";
 import type { TurnAwayReason } from "@/lib/turn-away";
 import { isUuid } from "@/lib/uuid";
 import type { AppDb, DbExecutor } from "./client";

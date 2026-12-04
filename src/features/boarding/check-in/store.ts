@@ -23,7 +23,6 @@ import { lockSeatDeparture } from "@/db/seat-locks";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 
 import { ARRIVAL_RETRACTION_SUPERSEDED } from "@/lib/arrival";
-import { nowDate } from "@/lib/clock";
 import { arrivalsWindow } from "@/lib/departure-clock";
 import {
   OFFLINE_EVENT_SKEW_MS,
@@ -34,6 +33,7 @@ import { hasArrived, type StandingArrival } from "@/lib/presence";
 import { priorVisitStanding } from "@/lib/prior-visits";
 import type { ReadinessResult } from "@/lib/readiness";
 import { runningLateShown } from "@/lib/running-late";
+import { nowDate } from "@/lib/time/clock";
 import type { TurnAwayReason } from "@/lib/turn-away";
 import { isUuid } from "@/lib/uuid";
 

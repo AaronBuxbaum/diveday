@@ -4,11 +4,11 @@ import { recordDeskLine } from "@/db/operations";
 import { bookings, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
-import { nowDate } from "@/lib/clock";
 import type { DiveIntent } from "@/lib/dive-intent";
 import type { DiveRecencyBand } from "@/lib/dive-recency";
 import { cleanDietaryNote } from "@/lib/lunch-aboard";
 import type { ReEntryAsk } from "@/lib/re-entry";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **What this dive is for, changed from the diver's own `/ready` page** (ADR

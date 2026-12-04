@@ -1,7 +1,7 @@
 /** Spanish operations states and keyboard interactions, captured at both harness widths. */
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { escapeRegExp } from "../src/lib/escape-regexp";
-import { formatMoneyCents } from "../src/lib/format";
+import { formatMoneyCents } from "../src/lib/time/format";
 import { expect, test } from "./fixtures";
 import { openTripTab, tripPathByTitle } from "./helpers";
 import { capture, FLOW_TIMEOUT_MS, installVisualBuildGuard, SPANISH } from "./visual-harness";

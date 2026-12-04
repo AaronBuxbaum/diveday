@@ -2,7 +2,7 @@ import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { ShopNotice } from "@/components/ui/outcome";
 import { fill, pluralForm } from "@/i18n/fill";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { ImportActionState } from "./actions";
 import type { ImportWizardCopy } from "./import-wizard-copy";
 

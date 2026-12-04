@@ -1,6 +1,6 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
 import type { TripManifest } from "@/lib/manifests";
+import { formatShortDate } from "@/lib/time/format";
 
 /**
  * **A drafted emergency text** (issue #4256). Under an emergency contact on

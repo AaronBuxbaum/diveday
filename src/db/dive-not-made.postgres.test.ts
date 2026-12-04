@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { diveNotMadeStanding, recordDiveNotMade, undoDiveNotMade } from "./dive-not-made";
 import { recordCrewRollCall } from "./manifests";

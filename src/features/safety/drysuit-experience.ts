@@ -4,13 +4,13 @@ import { specialtyCardSpecialty } from "@/db/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { activityEvents, cards, people, rentalFitProfiles } from "@/db/schema/index";
 import { livePerson } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
 import {
   canClearDrysuitExperience,
   canRecordDrysuitExperience,
   DRYSUIT_EXPERIENCE_NOTE_MAX,
   drysuitExperienceRecordable,
 } from "@/lib/drysuit-card";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **A staffer's "I have seen this diver dive dry"** (issue #2136, Aaron

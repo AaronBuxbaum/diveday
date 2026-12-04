@@ -6,8 +6,8 @@ import { publishManifestEvent } from "@/db/manifest-events";
 import { boatSnags, boats, people, preDepartureChecklistItems, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { isStaff } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
 import { SNAG_NOTE_MAX } from "@/lib/pre-departure-check";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Snags: what one crew tells the next about a boat** (fifth-loop ideas,

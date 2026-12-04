@@ -4,7 +4,7 @@ import { issueCapability } from "@/db/capabilities";
 import { capabilities, people, personRoles, userAccounts } from "@/db/schema";
 import { listStaff } from "@/db/trips";
 import { deleteDiver, restoreDiver } from "@/features/people/divers/store";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import {
   issueCalendarFeed,

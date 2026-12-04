@@ -34,7 +34,6 @@
  * (`src/i18n/boat-safety-labels.ts` words them).
  */
 
-import { type CalendarDate, calendarDateInTimezone, calendarDaysBetween } from "./calendar-date";
 import {
   GEAR_SERVICE_DUE_SOON_DAYS,
   type GearItemKind,
@@ -42,6 +41,11 @@ import {
   type GearServiceClock,
   type GearServiceKind,
 } from "./gear";
+import {
+  type CalendarDate,
+  calendarDateInTimezone,
+  calendarDaysBetween,
+} from "./time/calendar-date";
 
 /**
  * The register kinds that are the boat's own emergency equipment rather than

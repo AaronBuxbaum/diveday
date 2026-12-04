@@ -2,8 +2,8 @@ import { and, asc, eq, gt, isNull, not, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookingPayments, bookings, shops, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
 import { seatCheckoutCharge } from "@/lib/deposits";
+import { nowDate } from "@/lib/time/clock";
 import { unsupportedTripCreditSource } from "./sources";
 
 /** Advisory quotes only. Redemption repeats every eligibility and price check under locks. */

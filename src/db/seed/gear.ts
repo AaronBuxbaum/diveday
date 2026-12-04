@@ -9,14 +9,14 @@ import {
   gearServiceEvents,
   type trips,
 } from "@/db/schema";
+import type { GearItemKind } from "@/lib/gear";
+import { tripReservationWindow } from "@/lib/gear";
 import {
   calendarDateInTimezone,
   shiftCalendarDate,
   shiftCalendarDateMonths,
-} from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import type { GearItemKind } from "@/lib/gear";
-import { tripReservationWindow } from "@/lib/gear";
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The rental fleet on the wall: a demo-sized slice of the tagged units a Key

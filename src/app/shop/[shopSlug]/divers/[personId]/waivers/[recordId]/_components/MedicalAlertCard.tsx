@@ -1,7 +1,7 @@
 import { type MedicalAlertResult, MedicalAlertReveal } from "@/components/MedicalAlertReveal";
 import { SectionCard } from "@/components/ui/card";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 
 /**
  * **The medical alert for the crew, on the signed record** (issue #2960). An

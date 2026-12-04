@@ -13,7 +13,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { type AnyPgColumn, alias } from "drizzle-orm/pg-core";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import type { AppDb } from "./client";
 import { boats, tripScheduleDays, trips } from "./schema";

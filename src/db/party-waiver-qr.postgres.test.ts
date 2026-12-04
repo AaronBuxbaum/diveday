@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { issuePartyWaiver } from "@/features/waivers/party-waiver-queue";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
 import { clearAnswers, draftsOf } from "@/test/substrate-fixtures/db/waivers-test-fixtures";

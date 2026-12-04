@@ -2,8 +2,8 @@ import { z } from "zod";
 import type { DbExecutor } from "@/db/client";
 import { orderHasIntegrationEvent } from "@/db/integration-events";
 import type { IntegrationCredentials, IntegrationEvent, ShopIntegration } from "@/db/schema";
-import { nowMs } from "@/lib/clock";
 import { minorToMajor } from "@/lib/money";
+import { nowMs } from "@/lib/time/clock";
 import {
   combineDeliverySignals,
   IntegrationDeliveryDeadlineError,

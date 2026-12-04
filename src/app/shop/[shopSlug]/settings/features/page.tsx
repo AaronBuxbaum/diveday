@@ -11,10 +11,10 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { canPersonManageShopSettings, getFeaturesPage } from "@/features/shop-setup/features-page";
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { formatMoneyCents } from "@/lib/format";
 import { shopOffers } from "@/lib/shop-features";
 import { type NoticeMessages, noticeFromParam } from "@/lib/staff-notices";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatMoneyCents } from "@/lib/time/format";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { saveFeaturesAction } from "./actions";
 import {

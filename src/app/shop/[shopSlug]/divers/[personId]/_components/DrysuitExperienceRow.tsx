@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { DRYSUIT_EXPERIENCE_NOTE_MAX, drysuitExperienceRecordable } from "@/lib/drysuit-card";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 import { clearDrysuitExperienceAction, recordDrysuitExperienceAction } from "../card-actions";
 import type { DiverProfile, Shop } from "./shared";
 

@@ -9,7 +9,7 @@ import { completeWaiver, recordWaiverDraft, threadWaiverKey } from "@/db/waivers
 import { recordMedicalEvaluation } from "@/db/waivers-medical";
 import { issueWaiverRequest } from "@/db/waivers-requests";
 import { diverTranslator } from "@/i18n/messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   claimedDevice,

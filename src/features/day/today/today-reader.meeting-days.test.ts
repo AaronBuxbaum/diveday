@@ -5,7 +5,7 @@ import { listShopDayDepartures } from "@/db/trips-queries";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   getShopDayDepartures,

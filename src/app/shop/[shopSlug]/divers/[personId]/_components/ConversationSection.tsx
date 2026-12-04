@@ -12,7 +12,6 @@ import { InsetGroup } from "@/components/ui/ledger";
 import type { ThreadEntry } from "@/db/inbound-messages";
 import { diverTranslator } from "@/i18n/messages";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
 import {
   inboxMessageAnchor,
   REPLY_BODY_MAX_LENGTH,
@@ -22,6 +21,7 @@ import {
   whatsAppReopenSentAt,
   whatsAppReplyWindowOpen,
 } from "@/lib/inbox";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { reopenWhatsAppAction, replyToDiverAction } from "../details-actions";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";

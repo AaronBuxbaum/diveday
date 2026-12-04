@@ -2,7 +2,7 @@
 import { and, asc, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { nowDate, nowMs } from "@/lib/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { aboardAtSeaBookingIds, departureMayBeAtSea, departuresMayBeAtSea } from "./aboard-at-sea";
 import * as bookingCapabilitiesModule from "./booking-capabilities";

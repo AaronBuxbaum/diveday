@@ -20,10 +20,10 @@ import {
   recordWaiverTemplate,
   retireMedicalRefusal,
 } from "@/db/waivers";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowMs } from "@/lib/clock";
 import { counterRentalWaiverFlag } from "@/lib/counter-rentals";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import {
   heldBy,

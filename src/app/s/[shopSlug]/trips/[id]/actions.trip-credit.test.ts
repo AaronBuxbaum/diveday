@@ -7,7 +7,7 @@ import { getBookingPayment } from "@/db/payments";
 import { createPerson } from "@/db/people";
 import { bookings, shops } from "@/db/schema";
 import { createTrip } from "@/db/trips-create";
-import { HOUR_MS, nowDate } from "@/lib/clock";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 /**

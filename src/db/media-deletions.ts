@@ -1,12 +1,12 @@
 import { and, eq, sql } from "drizzle-orm";
 import { stuckBefore } from "@/lib/attempts";
-import { nowDate } from "@/lib/clock";
 import {
   type DeleteImageResult,
   deleteStoredImageTracked,
   isManagedStorageUrl,
   purgeStoredImageTracked,
 } from "@/lib/storage";
+import { nowDate } from "@/lib/time/clock";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "./client";
 import { diveSitePhotoStillHeld } from "./dive-site-photos";

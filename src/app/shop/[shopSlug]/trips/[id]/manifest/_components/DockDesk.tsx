@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { leftAboardOpen } from "@/lib/trip-phase";
 import type { TripStage } from "@/lib/trip-stages";
 import { hasSailed } from "@/lib/trips";

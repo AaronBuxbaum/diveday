@@ -8,9 +8,9 @@ import { listStaff } from "@/db/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import { recordTripStage } from "@/features/trips/trip-stages";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate, nowMs } from "@/lib/clock";
-import { formatDateTimeTz } from "@/lib/format";
-import { shopDayBounds } from "@/lib/zoned";
+import { nowDate, nowMs } from "@/lib/time/clock";
+import { formatDateTimeTz } from "@/lib/time/format";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   boardAtDeparture,

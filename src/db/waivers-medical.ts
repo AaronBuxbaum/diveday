@@ -5,8 +5,6 @@
  */
 import { and, desc, eq, gte, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { canRetireMedicalRefusal } from "@/lib/authz";
-import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { guardianSignatureRequired } from "@/lib/guardian";
 import {
   answeredMedicalForm,
@@ -15,6 +13,8 @@ import {
   type PublishedMedicalForm,
   referralItems,
 } from "@/lib/medical";
+import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { isUuid } from "@/lib/uuid";
 import { awaitsPhysician, doctorPageWithinTrip, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers";
 import { loadActiveStaffRoles } from "./authz";

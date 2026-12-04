@@ -12,8 +12,8 @@ import {
   tipsByDeparture,
 } from "@/features/after-the-dive/crew-tips";
 import { getMonthlyReport, summarizeMonth } from "@/features/reports/reporting";
-import { nowDate } from "@/lib/clock";
-import { shiftInstantByCalendarDays, shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { shiftInstantByCalendarDays, shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import { type DayTakings, dayTakings } from "./closeout";
 
 /**

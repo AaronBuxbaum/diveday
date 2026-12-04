@@ -2,7 +2,7 @@
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { memoryBlobStore } from "@/test/offline-memory-blob-store";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import { type OfflineBlobStore, setOfflineBlobStore } from "./offline-blob-store";

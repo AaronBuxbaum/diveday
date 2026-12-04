@@ -3,7 +3,7 @@ import { LedgerRow } from "@/components/ui/ledger";
 import type { WorkOrderEvent } from "@/db/schema";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { workOrderStatusLabel } from "@/i18n/work-order-labels";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 import type { WorkOrderOutcome, WorkOrderSubject } from "@/lib/work-orders";
 
 export type WorkOrderHistoryEvent = WorkOrderEvent & {

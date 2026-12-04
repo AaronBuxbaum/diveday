@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { HOUR_MS, MINUTE_MS, nowMs } from "./clock";
 import {
   type NoShowGateInput,
   noShowClaim,
@@ -9,6 +8,7 @@ import {
   seatIsHeld,
 } from "./no-show";
 import type { SimilarDeparture } from "./similar-departures";
+import { HOUR_MS, MINUTE_MS, nowMs } from "./time/clock";
 
 const DEPARTURE = new Date("2026-09-11T14:00:00.000Z");
 

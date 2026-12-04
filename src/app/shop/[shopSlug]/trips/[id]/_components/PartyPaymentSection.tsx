@@ -2,9 +2,9 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, ChoicePill, PriceField } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents } from "@/lib/format";
 import { minorToMajor } from "@/lib/money";
 import { MANUAL_PAYMENT_METHODS } from "@/lib/payment-marks";
+import { formatMoneyCents } from "@/lib/time/format";
 import type { PaymentStatusControlCopy } from "./PaymentStatusControl";
 import type { PartyPreview } from "./roster-model";
 

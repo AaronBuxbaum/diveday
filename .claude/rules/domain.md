@@ -48,7 +48,7 @@ Today, notifications, offline manifests, auth). What they do not say:
 
 - **`app → features → lib/db`, one way**, and `src/lib` takes only *types* from `src/db`; a
   loader that reads is a `src/db` function or a feature module: `pnpm check:architecture`.
-- **Time is read through the clock** (`nowDate()`/`nowMs()` from `src/lib/clock.ts`), never
+- **Time is read through the clock** (`nowDate()`/`nowMs()` from `src/lib/time/clock.ts`), never
   `new Date()` or `Date.now()`: Biome rule `clock` (`pnpm lint`). Freeze the clock at the harness, never mask
   moving text.
 - **The one-hour departure buffer is asked through `hasSailed()`/`hasReturned()`**, never a second
@@ -61,9 +61,9 @@ Today, notifications, offline manifests, auth). What they do not say:
   translator; the rest returns a `Copy` (`src/lib/copy.ts`) it resolves: `pnpm check:architecture`
   ratchets the files still importing one (issue #2772).
 - **Every formatter takes a required `timeZone`**; a value with no instant says `"UTC"`
-  (`src/lib/calendar-date.ts`): Biome rule `timezone`. Every `Intl` formatter comes from
-  `src/lib/intl-cache.ts`: Biome rule `intlCache`.
-- **A formatted date or time is one unit**, joined by `keepUnitsWhole` (`src/lib/date-parts.ts`)
+  (`src/lib/time/calendar-date.ts`): Biome rule `timezone`. Every `Intl` formatter comes from
+  `src/lib/time/intl-cache.ts`: Biome rule `intlCache`.
+- **A formatted date or time is one unit**, joined by `keepUnitsWhole` (`src/lib/time/date-parts.ts`)
   with U+00A0 inside; a test matches it with a string query or a regex that spells `\s`.
 - **A rule stated as an invariant gets a property test** beside its module
   (`<module>.properties.test.ts`, `property()` from `src/test/property.ts`; docs/engineering/testing.md#property-tests).

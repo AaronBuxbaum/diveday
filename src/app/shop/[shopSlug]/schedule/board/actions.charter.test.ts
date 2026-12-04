@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { trips } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
-import { addCalendarDays, utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { addCalendarDays, utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

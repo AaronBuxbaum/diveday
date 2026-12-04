@@ -12,8 +12,8 @@ import {
   trips,
 } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
-import { nowDate } from "@/lib/clock";
-import { utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

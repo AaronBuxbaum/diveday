@@ -14,7 +14,7 @@ import {
 } from "@/db/schema";
 import { createTrip } from "@/db/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";

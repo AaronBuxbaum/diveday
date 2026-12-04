@@ -26,7 +26,7 @@ references instead of keeping a second checklist here.
    the five-sentence brief in [`docs/design/surfaces.md`](../../../docs/design/surfaces.md) and put
    the constrained idea in a nearby code comment.
 5. **UI second** — keep routes thin in `src/app/`, use semantic tokens and briefing voice, and
-   render relative time through `nowDate()` from `src/lib/clock.ts`. Choose test layers using
+   render relative time through `nowDate()` from `src/lib/time/clock.ts`. Choose test layers using
    [testing.md](../../../docs/engineering/testing.md#how-a-change-decides-its-tests): changed flows
    extend the spec that walks them; new screens or states get captures when
    [captures.md](../e2e-and-visual/captures.md) calls for them; new critical journeys get a ledger

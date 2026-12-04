@@ -3,12 +3,12 @@ import { getDb } from "@/db/client";
 import { bringDemoBoatsAtSeaHome } from "@/db/seed/boat-at-sea";
 import { e2eTestRouteAuthorized, testRouteRefused } from "@/features/platform/e2e-test-routes";
 import { moveServerClock } from "@/features/platform/test-clock";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Move this server's frozen clock — the one-day simulation's hand on time.
  *
- * `src/lib/clock.ts` reads `DIVEDAY_CLOCK` off `process.env` on every call, so
+ * `src/lib/time/clock.ts` reads `DIVEDAY_CLOCK` off `process.env` on every call, so
  * writing the variable here advances "now" for every later read in this
  * process: each page render, each server action, each cron pass. That is what
  * lets `scripts/simulate-day.mjs` book a seat at six in the morning, tap

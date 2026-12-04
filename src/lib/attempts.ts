@@ -26,7 +26,7 @@ import type {
   PaymentOperationIntent,
   ProcessorErasureObligation,
 } from "@/db/schema";
-import { DAY_MS, MINUTE_MS } from "./clock";
+import { DAY_MS, MINUTE_MS } from "./time/clock";
 
 export type AttemptState = "pending" | "in_flight" | "done" | "failed";
 

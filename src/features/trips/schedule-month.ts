@@ -9,11 +9,11 @@ import {
   tripBoatCertifiedPassengers,
 } from "@/db/trips";
 import { sellableSeats } from "@/lib/boat-safety";
-import { isoDate, type MonthRef } from "@/lib/calendar";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
+import { isoDate, type MonthRef } from "@/lib/time/calendar";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { shopMonthBounds } from "@/lib/time/zoned";
 import { hasReturned } from "@/lib/trips";
 import { shiftWeek, weekDates, weekStartOf } from "@/lib/week-board";
-import { shopMonthBounds } from "@/lib/zoned";
 
 /**
  * **The schedule's month**: every live, scheduled departure leaving in the shop's month, on the

@@ -1,7 +1,12 @@
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { formatDateTimeTz, formatMoneyCents, formatShortDate, formatTimeTz } from "@/lib/format";
 import { escapeHtml } from "@/lib/html";
+import {
+  formatDateTimeTz,
+  formatMoneyCents,
+  formatShortDate,
+  formatTimeTz,
+} from "@/lib/time/format";
 import {
   dockCallPhrase,
   type MeetingPoint,

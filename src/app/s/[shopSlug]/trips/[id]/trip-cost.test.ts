@@ -8,8 +8,8 @@ import { trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shops";
 import { createTrip } from "@/db/trips";
 import { liveTrip } from "@/db/trips-live";
-import { HOUR_MS, nowDate } from "@/lib/clock";
 import { queryTimingLogger, withQueryStats } from "@/lib/observability/query-timing";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { phaseCountingDb, report } from "@/test/render-phases";
 

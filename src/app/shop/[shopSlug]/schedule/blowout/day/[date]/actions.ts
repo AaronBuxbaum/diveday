@@ -8,11 +8,11 @@ import { recordTripActivity } from "@/db/operations";
 import { requireShopSurface } from "@/features/accounts/session";
 import { trackEvent } from "@/lib/analytics";
 import { parseBlowoutPreferences } from "@/lib/blowout-preferences";
-import { isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { dayBlowoutBounds, dayBlowoutCallable } from "@/lib/day-blowout";
 import { log } from "@/lib/log";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { uuidParam } from "@/lib/uuid";
 
 /**

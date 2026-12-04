@@ -106,7 +106,7 @@ future agents start from context, not from scratch:
 
 - **Multi-tenant from M1**: every domain table carries the shop's id.
 - **Time is zoned**: trips happen at physical places; store UTC + IANA timezone, format via
-  `src/lib/format.ts` only.
+  `src/lib/time/format.ts` only.
 - **Safety-critical surfaces** (manifests, medical flags) prefer boring, explicit code and
   exhaustive tests over cleverness.
 - **External capabilities live behind a seam**: every vendor or third-party API sits behind a small

@@ -6,10 +6,10 @@ import { rollSailedSeriesInterests } from "@/features/bookings/interest-roll";
 import { voidStalePublicPackageInvoices } from "@/features/money/stale-package-invoices";
 import { cronRoute } from "@/features/platform/cron-route";
 import { sentry } from "@/features/platform/sentry-server";
-import { nowDate } from "@/lib/clock";
 import { errorClassToken } from "@/lib/error-token";
 import { log } from "@/lib/log";
 import { SERIES_HORIZON_DAYS } from "@/lib/recurrence";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * A pass is one bounded transaction per still-running series, and each writes

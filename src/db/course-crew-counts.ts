@@ -1,5 +1,4 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
 import {
   countBothClaims,
   groupCrewAssignments,
@@ -11,6 +10,7 @@ import {
   rungLostToUnverified,
   unverifiedRungs,
 } from "@/lib/crew-roles";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import type { AppDb } from "./client";
 import { people, personRoles, shops, tripAssignments, trips } from "./schema";
 import { ratingCredentialsByPerson } from "./staff-credentials";

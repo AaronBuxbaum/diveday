@@ -1,9 +1,7 @@
-import { MINUTE_MS } from "@/lib/clock";
+import { MINUTE_MS } from "@/lib/time/clock";
 // Dependency-free, like `./roll-call` below — see the note there.
 import { type ArrivalStatus, latestArrival } from "./arrival";
 import type { BoatSafetySection } from "./boat-safety";
-import type { CalendarDate } from "./calendar-date";
-import { nowDate } from "./clock";
 import type { DepartureEmergencyReference } from "./emergency-reference";
 // Its one runtime import, `./dive-recency`, imports nothing at runtime.
 import { type DepthAdvisory, depthAdvisoryIn } from "./findings";
@@ -22,6 +20,8 @@ import type { RollCallEventStatus, RollCallRecord } from "./roll-call";
 import type { RollCallCausalContext } from "./roll-call-causality";
 import { causalOfflineResult } from "./roll-call-offline-causality";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "./roll-call-protocol";
+import type { CalendarDate } from "./time/calendar-date";
+import { nowDate } from "./time/clock";
 import { hasSailed } from "./trips";
 import { medicalWarningDays } from "./waivers";
 

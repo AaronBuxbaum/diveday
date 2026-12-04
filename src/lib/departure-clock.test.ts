@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { HOUR_MS } from "./clock";
 import {
   arrivalsWindow,
   DEPARTURE_BUFFER_MS,
@@ -14,6 +13,7 @@ import {
   rungTime,
   stageIsStale,
 } from "./departure-clock";
+import { HOUR_MS } from "./time/clock";
 
 // UTC instants: an offset in hours from a stored instant reads the same in every zone.
 const startsAt = new Date("2026-08-05T08:00:00.000Z");

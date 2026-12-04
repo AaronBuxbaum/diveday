@@ -51,8 +51,8 @@ This used to read as a 30s → 1h exponential ladder in the code, which describe
 not exist: under a once-a-day drain every rung of it collapsed to "tomorrow", and the eight attempts
 sized for that ladder stretched to eight days (OPS-6). If you need faster than daily, the change is a
 hosting-plan one — a second, sub-daily `crons` entry in `vercel.json` — and both the schedule
-constant and the retry window move together, because `src/lib/cron-schedule.ts` is where the cadence
-lives and `src/lib/cron-schedule.test.ts` reads `vercel.json` and fails if they disagree.
+constant and the retry window move together, because `src/lib/time/cron-schedule.ts` is where the cadence
+lives and `src/lib/time/cron-schedule.test.ts` reads `vercel.json` and fails if they disagree.
 
 SES has no request-level idempotency token — a client-side timeout racing a server-side success can
 double-send in a way a provider with one wouldn't. The queue-level dedup on

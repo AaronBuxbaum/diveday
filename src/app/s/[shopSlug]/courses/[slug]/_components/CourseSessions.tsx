@@ -3,11 +3,11 @@ import { buttonClass } from "@/components/ui/button";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { LEAD_TITLE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatShortDate, formatTimeRangeTz, formatTimeTz } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
 import { publicSchedulePath, publicTripPath } from "@/lib/public-routes";
+import { formatShortDate, formatTimeRangeTz, formatTimeTz } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
+import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { capacityLabel, isFull } from "@/lib/trips";
-import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
 
 /** What a session row reads off the schedule. */
 export type CourseSession = {

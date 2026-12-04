@@ -35,8 +35,8 @@ const { buyPackageAction } = await import("./actions");
 const { checkRateLimit, rateLimitKey } = await import("@/lib/rate-limit");
 const { createDivePackage } = await import("@/db/dive-packages");
 const { getDb } = await import("@/db/client");
-const { calendarDateInTimezone, shiftCalendarDate } = await import("@/lib/calendar-date");
-const { nowDate } = await import("@/lib/clock");
+const { calendarDateInTimezone, shiftCalendarDate } = await import("@/lib/time/calendar-date");
+const { nowDate } = await import("@/lib/time/clock");
 
 beforeEach(() => {
   hoisted.createDiverPackageOrder.mockReset();

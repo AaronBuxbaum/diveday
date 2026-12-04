@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setupRequests } from "@/db/schema";
 import { recordSetupRequest } from "@/features/reports/funnel";
-import { nowDate } from "@/lib/clock";
 import { ONBOARDING_EMAIL } from "@/lib/platform-mail";
 import { SETUP_REQUESTS_PER_HOUR } from "@/lib/setup-requests";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 

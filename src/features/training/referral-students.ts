@@ -4,7 +4,7 @@ import { bookings, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import type { ReferralPaper } from "@/features/training/referral-student";
 
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 export type ReferralOutcome =
   | { ok: true }

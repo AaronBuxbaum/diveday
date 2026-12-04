@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { StatusMark } from "@/components/ui/StatusMark";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatTime } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { formatTime } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { STAGE_WORD_KEYS } from "@/lib/trip-stages";
 import { diveLogHash } from "../TripDiveRecord";
 import { CARD_INSET, FactList, QUIET_ACTION as LINK, TripCard } from "../trip-ink";

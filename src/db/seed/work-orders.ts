@@ -12,9 +12,9 @@ import {
   workOrderLines,
   workOrders,
 } from "@/db/schema";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import type { GearServiceKind } from "@/lib/gear";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import type { WorkOrderOutcome, WorkOrderStatus } from "@/lib/work-orders";
 
 /**

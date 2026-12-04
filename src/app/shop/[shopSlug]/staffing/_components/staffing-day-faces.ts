@@ -1,6 +1,6 @@
 import type { StaffWeekDay } from "@/features/crew-and-boats/staffing-week";
-import { calendarDateToUtcMidnight } from "@/lib/calendar-date";
-import { formatDayParts, formatShortDate } from "@/lib/format";
+import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
+import { formatDayParts, formatShortDate } from "@/lib/time/format";
 
 /**
  * The week's seven column heads, for the screen's grid and the printed rota

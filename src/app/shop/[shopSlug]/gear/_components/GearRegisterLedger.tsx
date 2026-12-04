@@ -7,10 +7,10 @@ import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import type { GearRegisterGroups, GearRegisterRow, GearRowReservation } from "@/db/gear";
 import { gearServiceStateText, gearStatusLabel } from "@/i18n/gear-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { type CalendarDate, formatCalendarDate } from "@/lib/calendar-date";
-import { formatTime } from "@/lib/format";
 import { type GearRegisterGroupName, gearRegisterGroup, gearServiceIsDue } from "@/lib/gear";
 import { sizedRentalKindOfGearKind } from "@/lib/rentals";
+import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatTime } from "@/lib/time/format";
 
 /**
  * **The register as one story** — ADR 20260827-the-shops-shelves, the

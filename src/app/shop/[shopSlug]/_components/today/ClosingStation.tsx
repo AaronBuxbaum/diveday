@@ -12,7 +12,7 @@ import {
 } from "@/i18n/closeout-labels";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { openRollCallActionText } from "@/i18n/today-labels";
-import { formatRelativeDay, formatTime } from "@/lib/format";
+import { formatRelativeDay, formatTime } from "@/lib/time/format";
 import type { DaySpineContext } from "./DaySpine";
 import { FormattedWords } from "./FormattedWords";
 

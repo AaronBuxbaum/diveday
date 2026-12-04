@@ -3,7 +3,7 @@
  * rows and the one status staff read. Imported through the `./waivers` barrel.
  */
 import { and, desc, eq, isNull } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import type { DbExecutor } from "./client";
 import { latestDeliveryOnly } from "./latest-delivery";
 import { notificationDeliveries, waiverDeliveries, waiverRecords } from "./schema";

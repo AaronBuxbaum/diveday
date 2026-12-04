@@ -21,9 +21,9 @@ import { listShopPickedSpecies, listTripSightings } from "@/features/sites/trip-
 import { diveIntentTallyForTrip } from "@/features/trips/dive-intent";
 import { latestTripStage } from "@/features/trips/trip-stages";
 import { departureCrewCount } from "@/lib/boat-safety";
-import { nowDate, nowMs } from "@/lib/clock";
 import { manifestPhysicalCounts } from "@/lib/manifests";
 import { cancelledRollCall } from "@/lib/roll-call";
+import { nowDate, nowMs } from "@/lib/time/clock";
 
 /**
  * **Everything the boat manifest reads, in the waves the page awaits them**:

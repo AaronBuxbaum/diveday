@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { nowDate } from "@/lib/clock";
 import { temperatureUnitFor } from "@/lib/temperature-units";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext, unseededTestDb } from "@/test/db";
 import type { AppDb } from "./client";
 import { courses, divePackages, shops, trips } from "./schema";

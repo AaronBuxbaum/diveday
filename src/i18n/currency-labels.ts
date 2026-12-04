@@ -1,5 +1,5 @@
-import { cachedCollator, cachedDisplayNames } from "@/lib/intl-cache";
 import { currencySymbol, SHOP_CURRENCIES, type ShopCurrency } from "@/lib/money";
+import { cachedCollator, cachedDisplayNames } from "@/lib/time/intl-cache";
 
 /**
  * Names for the currency picker, in the reader's own language.

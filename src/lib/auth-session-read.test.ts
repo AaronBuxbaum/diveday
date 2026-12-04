@@ -6,9 +6,9 @@ import type { AppDb } from "@/db/client";
 import { accountSessions, people, personRoles, shops, userAccounts } from "@/db/schema";
 import { createAuth, readSessionFrom, sessionCookieWriteDue } from "@/lib/auth";
 import { authSecret } from "@/lib/auth-secret";
-import * as clock from "@/lib/clock";
-import { DAY_MS } from "@/lib/clock";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/session-idle";
+import * as clock from "@/lib/time/clock";
+import { DAY_MS } from "@/lib/time/clock";
 import { seededTestDb } from "@/test/db";
 
 /**

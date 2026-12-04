@@ -4,8 +4,8 @@ import { numberedDiveDay } from "@/db/dive-days";
 import { queryAll } from "@/db/query-helpers";
 import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
 import { livePerson } from "@/db/trips";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
 import { priorVisitStanding } from "@/lib/prior-visits";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 
 /**
  * **When this diver last dived, as far as the shop knows** (Aaron,

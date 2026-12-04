@@ -4,7 +4,7 @@ import { upsertExecutedDive } from "@/db/executed-dives";
 import { crewSubject } from "@/db/roll-call-subject";
 import { tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { nowDate, nowMs } from "@/lib/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

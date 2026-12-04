@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookingArrivalEvents, bookings } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Check a seat in, for a test that needs one standing**, by appending the

@@ -8,7 +8,7 @@ import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { livePerson, liveTrip } from "@/db/trips-live";
 import { checkInBooking } from "@/features/boarding/check-in/store";
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 import { anActiveStaffPerson } from "./active-staff";
 
 /**

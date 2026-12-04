@@ -1,5 +1,5 @@
-import { DAY_MS } from "@/lib/clock";
 import { type MinimumSeatsPolicy, minimumSeatsState } from "@/lib/minimum-seats";
+import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * **A quiet day's other question: which boats could use divers** (fifth-loop

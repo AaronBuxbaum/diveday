@@ -7,7 +7,7 @@ import {
   drainExpiredDietaryNotes,
   pruneExpiredRecords,
 } from "@/features/records/retention/store";
-import { DAY_MS, nowDate } from "@/lib/clock";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { bookings, people, trips } from "./schema";
 

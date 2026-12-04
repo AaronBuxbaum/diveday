@@ -1,8 +1,8 @@
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { formatDateTimeTz, formatShortDate, formatTimeTz } from "@/lib/format";
 import { escapeHtml } from "@/lib/html";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { formatDateTimeTz, formatShortDate, formatTimeTz } from "@/lib/time/format";
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 

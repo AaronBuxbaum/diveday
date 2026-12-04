@@ -23,10 +23,10 @@ import {
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { recordSeedTips, type SeedTip } from "@/db/tips";
 import { getCurrentWaiverTemplate } from "@/db/waivers";
-import { DAY_MS, nowDate } from "@/lib/clock";
 import { rollCallCheckpoints } from "@/lib/manifests";
 import { demoEmail } from "@/lib/simulator-email";
-import { utcToWallTime } from "@/lib/zoned";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { seedArrivals } from "./arrivals";
 import { CAPTAIN_NAME } from "./cast";
 import { at, DEMO_SHOP_TIMEZONE, nextCreatedAt, withinDeskHours } from "./clock";

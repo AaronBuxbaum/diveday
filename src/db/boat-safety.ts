@@ -16,10 +16,10 @@ import {
   type SafetyKitUnit,
   safetyKitNotices,
 } from "@/lib/boat-safety";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import type { GearItemKind } from "@/lib/gear";
 import { log } from "@/lib/log";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import type { DbExecutor } from "./client";
 import { latestServiceClocks } from "./gear";

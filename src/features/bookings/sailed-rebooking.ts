@@ -5,9 +5,8 @@ import { bookings, people, trips } from "@/db/schema/index";
 import { tripPrimarySiteId } from "@/db/trip-primary-site";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips";
 import { seatSailed } from "@/features/bookings/seat-sailed";
-
-import { DAY_MS, HOUR_MS } from "@/lib/clock";
 import { similarDepartures } from "@/lib/similar-departures";
+import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 
 /**
  * How long after the boat is home the Trip page keeps saying what each diver

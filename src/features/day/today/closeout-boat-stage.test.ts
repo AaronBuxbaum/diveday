@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { listStaff } from "@/db/trips";
 import { recordTripStage } from "@/features/trips/trip-stages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { bringEveryBoatHome } from "@/test/shop-facts/bring-every-boat-home";
 import { getDayCloseout } from "./closeout-reader";

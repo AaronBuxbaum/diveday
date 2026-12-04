@@ -16,16 +16,16 @@ import {
 } from "@/db/diver-merge";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { isMinorOnDate } from "@/lib/age";
+import { displayStoredPhoneWhole } from "@/lib/forgiving-fields";
+import { normalizePersonName } from "@/lib/person-name";
+import { shopPath } from "@/lib/staff-notices";
 import {
   calendarDateInTimezone,
   formatCalendarDate,
   isValidCalendarDate,
-} from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { displayStoredPhoneWhole } from "@/lib/forgiving-fields";
-import { formatDateTimeTz } from "@/lib/format";
-import { normalizePersonName } from "@/lib/person-name";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { DiverFormStatus, type DiverNotice } from "../../_components/NoticeBanner";
 import { mergeDiverAction } from "../../record-actions";
 

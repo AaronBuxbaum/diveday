@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { drysuitCardWarningText } from "@/i18n/rental-labels";
-import { formatShortDate } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
+import { formatShortDate } from "@/lib/time/format";
 import type { RowNotices } from "./roster-row-notices";
 import type { RosterSeat } from "./roster-seat";
 

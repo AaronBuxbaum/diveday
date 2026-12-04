@@ -9,7 +9,6 @@ import { sectionCardClass } from "@/components/ui/card";
 import { ITEM_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { useOnline } from "@/components/use-online";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
-import { cachedFormatter } from "@/lib/intl-cache";
 import {
   isOfflineManifestExpired,
   type OfflineFallbackReason,
@@ -17,6 +16,7 @@ import {
   offlineManifestFreshness,
   offlineTripHref,
 } from "@/lib/offline-manifests";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import { PendingRollCallWarning } from "./PendingRollCallWarning";
 import { StatusMessage } from "./StatusMessage";
 import { deviceLocale, relativeAge } from "./shared";

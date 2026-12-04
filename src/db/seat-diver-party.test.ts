@@ -2,7 +2,7 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seatParty } from "@/features/bookings/seat-diver";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { clearAnswers, now } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import type { AppDb } from "./client";

@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { MINUTE_MS, nowMs } from "@/lib/clock";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { cancelBooking, createBooking, restoreBooking } from "./bookings";
 import { deleteCertification } from "./readiness";

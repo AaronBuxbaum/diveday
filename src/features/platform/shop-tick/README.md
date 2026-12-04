@@ -27,7 +27,7 @@ Module shape: [20260730-feature-module-contracts](../../../../docs/architecture/
   `src/features/messages/desk-pings.ts`, `src/features/bookings/seat-sold-alerts.ts`, `src/features/day/how-it-went/email.ts`, `src/db/held-sends.ts`,
   `src/features/gear/work-order-follow-up/store.ts`, `src/db/boarding-observations.ts`, `src/db/package-gifts.ts`, `src/features/money/trip-credit/buddy-credit.ts`, `src/db/trips-minimum.ts` and `src/db/seed/boat-at-sea.ts`.
 - The cron frame (the bearer gate, the Sentry monitor, the 503), which is `cronRoute`
-  (`src/features/platform/cron-route.ts`), and the schedule, `SHOP_TICK_CRONTAB` (`src/lib/cron-schedule.ts`).
+  (`src/features/platform/cron-route.ts`), and the schedule, `SHOP_TICK_CRONTAB` (`src/lib/time/cron-schedule.ts`).
 - Platform cadences that are not about a shop's day: retention, backups, integrations, the daily
   retry drain.
 

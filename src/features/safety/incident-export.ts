@@ -24,7 +24,6 @@ import { getShopById } from "@/db/shops";
 import { listStaff } from "@/db/trips";
 import { snagsOpenWhenSailed } from "@/features/crew-and-boats/boat-snags";
 import { ACTIVITY_REDACTED } from "@/lib/activity";
-import { nowDate } from "@/lib/clock";
 import {
   buildIncidentExport,
   type IncidentBuddyTeamEventInput,
@@ -37,6 +36,7 @@ import {
   rosterCutoff,
   seatBoardingInstants,
 } from "@/lib/incident-export";
+import { nowDate } from "@/lib/time/clock";
 
 /** The newest departure mark owns its capture; a correction never reuses an earlier one. */
 function standingCertificationCaptures(

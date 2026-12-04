@@ -6,8 +6,8 @@
 // shell and its own reads are the only ones the reader waits on. See ADR
 // 20260804-instant-navigation.
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents, formatTimeZoneGeneric, weekdayNames } from "@/lib/format";
 import { currencyFractionDigits, maxPriceMajor, type ShopCurrency } from "@/lib/money";
+import { formatMoneyCents, formatTimeZoneGeneric, weekdayNames } from "@/lib/time/format";
 import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trip-days";
 import type { BuilderCopy, BuilderMoreOptions, BuilderPriceInput } from "./ScheduleBuilder";
 

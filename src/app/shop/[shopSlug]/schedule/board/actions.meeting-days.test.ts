@@ -2,9 +2,9 @@ import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { tripScheduleDays, trips } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { addCalendarDays, utcToWallTime } from "@/lib/zoned";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { addCalendarDays, utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

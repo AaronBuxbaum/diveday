@@ -1,6 +1,6 @@
 import { diverTranslator } from "@/i18n/messages";
-import { formatMoneyCents } from "@/lib/format";
 import type { WhatsAppReopenMessage } from "@/lib/inbox";
+import { formatMoneyCents } from "@/lib/time/format";
 
 // i18n-exempt-file: the terminal renderer for the words DiveDay itself puts on
 // a staff reply (its emailed subject, and the fixed sentences that reopen a

@@ -1,8 +1,8 @@
-import { isValidCalendarDate } from "./calendar-date";
 import { majorToMinor, maxPriceMinor, toShopCurrency } from "./money";
 import { paymentGateIsUnclearable } from "./readiness";
+import { isValidCalendarDate } from "./time/calendar-date";
+import { parseWallTime, wallTimeToUtc } from "./time/zoned";
 import { type MeetingDayHours, meetingDaysFor, wallWindowEnd } from "./trip-days";
-import { parseWallTime, wallTimeToUtc } from "./zoned";
 
 /**
  * Everything that turns the trip-details *form* into the columns a departure

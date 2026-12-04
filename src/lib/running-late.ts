@@ -1,4 +1,4 @@
-import { HOUR_MS } from "./clock";
+import { HOUR_MS } from "./time/clock";
 import { hasSailed } from "./trips";
 
 /**

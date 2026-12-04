@@ -13,7 +13,7 @@ import {
 } from "@/db/schema";
 import { markTrainingDive } from "@/db/training-marks";
 import { seatNotCancelled } from "@/db/trips-queries";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { SEEDED_CAPTAIN_EMAIL, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "./staff-session";
 
 /** The charter, course seat and staff the training-mark suites share (issue #2275). */

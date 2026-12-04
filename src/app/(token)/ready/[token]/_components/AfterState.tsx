@@ -9,8 +9,8 @@ import { SECTION_TITLE_CLASS, SHELL_TITLE_CLASS } from "@/components/ui/typograp
 import type { AfterStateProps } from "@/features/after-the-dive/recap-after-state";
 import { fieldGuideCards } from "@/i18n/marine-life-labels";
 import { flySafeMessageKey } from "@/lib/fly-safe";
-import { cachedFormatter } from "@/lib/intl-cache";
 import { publicSchedulePath } from "@/lib/public-routes";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import { afterNotices } from "./after-notices";
 import { AFTER_STATE_TEST_IDS } from "./after-state-test-ids";
 import { BuddyShareButton } from "./BuddyShareButton";

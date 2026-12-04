@@ -6,8 +6,8 @@ import { getBillingPercentMonth } from "@/features/money/billing-page";
 import { paymentMarkFactsForTrip } from "@/features/money/payment-marks";
 import { shopPricing } from "@/features/money/shop-subscriptions";
 import { DEFAULT_PRICING_CONFIG } from "@/lib/billing/pricing-plans";
-import { nowDate } from "@/lib/clock";
-import { utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {

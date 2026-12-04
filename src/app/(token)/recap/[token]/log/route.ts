@@ -8,9 +8,9 @@ import {
   diveLogUddf,
 } from "@/features/after-the-dive/dive-log-export";
 import { recapPageStateCached } from "@/features/after-the-dive/recap";
-import { nowDate } from "@/lib/clock";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request-ip";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The diver's log entry as a file** (loop 5, row 13): `?format=csv` or

@@ -1,5 +1,5 @@
 import { diverTranslator } from "@/i18n/messages";
-import { formatShortDate, formatTimeRangeTz } from "@/lib/format";
+import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 
 // i18n-exempt-file: the terminal renderer for the answers to a reply keyword
 // (`C`, `M`, `LATE` and a confirmation code), on the same footing as

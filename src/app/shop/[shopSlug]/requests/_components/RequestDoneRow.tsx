@@ -4,7 +4,7 @@ import { LedgerRow } from "@/components/ui/ledger";
 import type { DateInterestRow } from "@/db/interest-dates";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { DateRequestOutcome } from "@/lib/date-requests";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 
 /**
  * **A request the shop has closed** (third UX review, item 13): who asked, what

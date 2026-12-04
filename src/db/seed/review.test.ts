@@ -3,7 +3,7 @@ import { and, eq, gt, gte, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, cards, people, trips } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 
 /**

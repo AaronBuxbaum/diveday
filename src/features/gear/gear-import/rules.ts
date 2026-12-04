@@ -1,4 +1,3 @@
-import { isValidCalendarDate } from "@/lib/calendar-date";
 import { unguardFormula } from "@/lib/csv-formula";
 import { GEAR_KIND_ORDER, type GearItemKind, type GearServiceKind } from "@/lib/gear";
 import {
@@ -10,6 +9,7 @@ import {
   widestRow,
 } from "@/lib/import";
 import { normalizeImportKey } from "@/lib/import-key";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 export type PreparedGearImportRow = {
   rowNumber: number;

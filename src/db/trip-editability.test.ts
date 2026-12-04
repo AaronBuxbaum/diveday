@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getMovePreflight } from "@/features/bookings/move-preflight/store";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { cancelDeparture } from "./aboard-at-sea";
 import { upsertTripRequirements } from "./readiness";

@@ -1,8 +1,8 @@
 import type { DbExecutor } from "@/db/client";
 import { type CrewYear, crewYearFacts } from "@/features/reports/reporting";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { joinFacts } from "@/lib/format";
-import { utcToWallTime } from "@/lib/zoned";
+import { joinFacts } from "@/lib/time/format";
+import { utcToWallTime } from "@/lib/time/zoned";
 
 export type { CrewYear };
 

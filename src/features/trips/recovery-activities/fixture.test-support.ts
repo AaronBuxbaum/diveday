@@ -3,7 +3,7 @@ import { callTripBlowout, getTripBlowout } from "@/db/blowouts";
 import { createBooking } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
 import { createTrip } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fakeEmail } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { createRecoveryActivity } from "./store";

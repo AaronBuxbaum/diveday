@@ -1,4 +1,4 @@
-import { HOUR_MS } from "./clock";
+import { HOUR_MS } from "./time/clock";
 
 /**
  * **The departure's clock**: every window measured from when a departure is
@@ -18,7 +18,7 @@ import { HOUR_MS } from "./clock";
  * *now* rather than on a departure, the operational horizon
  * (`operational-window.ts`), is not here either.
  *
- * Every instant comes from the caller's `now` (the clock, `src/lib/clock.ts`)
+ * Every instant comes from the caller's `now` (the clock, `src/lib/time/clock.ts`)
  * and the trip's own UTC instants; nothing here reads a zone, because an
  * offset of hours from a stored instant is the same in every one.
  */

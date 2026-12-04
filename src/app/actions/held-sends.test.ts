@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, people, personRoles, trips } from "@/db/schema";
 import { ALL_ROLES } from "@/lib/authz";
-import { nowMs } from "@/lib/clock";
 import { SEND_HOLD_MS } from "@/lib/held-sends";
+import { nowMs } from "@/lib/time/clock";
 import { KIND_AUDIENCE } from "@/lib/today-kinds";
 import { fileScopedShopContext } from "@/test/db";
 import { heldRows } from "@/test/held-sends";
@@ -80,7 +80,7 @@ describe("holdSendAction", () => {
     const { db, shop, owner, seat } = await context();
     signIn(shop, owner);
     const ticket = await holdSendAction(dealForm(seat.tripId, owner.personId));
-    // Against the clock, which the suite freezes (`src/lib/clock.ts`).
+    // Against the clock, which the suite freezes (`src/lib/time/clock.ts`).
     expect(ticket.runAt - nowMs()).toBe(SEND_HOLD_MS);
     const [row] = await heldRows(db, { shopId: shop.id });
     expect(row?.payload).toEqual({

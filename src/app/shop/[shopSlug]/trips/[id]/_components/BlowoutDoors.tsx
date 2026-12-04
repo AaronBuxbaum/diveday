@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { canPersonCallDayBlowout } from "@/db/authz";
 import { getDb } from "@/db/client";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { shopPath } from "@/lib/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { blowoutPath } from "./blowout/blowout-path";
 
 const DOOR_CLASS = buttonClass({ variant: "danger-ghost", flush: true });

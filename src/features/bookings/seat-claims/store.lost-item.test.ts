@@ -5,7 +5,7 @@ import { createBookingParty } from "@/db/bookings";
 import { lostItems } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { recordLostItem, tellLostItemOwner } from "@/features/day/lost-items/store";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { claimPartySeat, issuePartySeatClaims } from "./store";

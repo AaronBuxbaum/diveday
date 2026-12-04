@@ -1,4 +1,4 @@
-import { DAY_MS } from "@/lib/clock";
+import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * Bearer tokens proving control of a user account's own address — one purpose

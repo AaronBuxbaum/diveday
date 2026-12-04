@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MINUTE_MS } from "@/lib/clock";
+import { MINUTE_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,

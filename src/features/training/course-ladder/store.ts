@@ -31,9 +31,9 @@ import {
 import { listCatalogInProgressionOrder } from "@/features/training/courses";
 
 import { sellableSeats } from "@/lib/boat-safety";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
 import { type CertificationLevel, certificationRank } from "@/lib/certification-levels";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { courseLadderSince, ladderExclusion, nextCourseFor } from "./rules";
 
 /** One person who finished a course here and has not booked its next step. */

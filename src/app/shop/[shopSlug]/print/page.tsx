@@ -11,11 +11,11 @@ import { dayLoadOutLine } from "@/i18n/load-out-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { trackEvent } from "@/lib/analytics";
-import { nowDate } from "@/lib/clock";
-import { formatDateWithYear } from "@/lib/format";
 import { PACKET_PAPER } from "@/lib/print-sheets";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
 import { shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateWithYear } from "@/lib/time/format";
 import { formatPaperDateTime } from "../trips/[id]/_components/DeparturePaperIdentity";
 import { keptSheets } from "../trips/[id]/_components/packet/kept-sheets";
 import {

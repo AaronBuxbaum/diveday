@@ -4,7 +4,7 @@ import { recordCounterOrder } from "@/db/orders";
 import { collectionEntries, integrationSyncRecords, shops } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shops";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { linkSquareReceipt } from "./square-store";

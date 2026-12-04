@@ -14,8 +14,8 @@ import {
   releaseStripeWebhookEventClaim,
 } from "@/features/platform/webhook-events";
 import { logWebhookRefusal } from "@/features/platform/webhook-refusal";
-import { nowDate } from "@/lib/clock";
 import { type LogContext, log } from "@/lib/log";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * DiveDay's own subscription webhook: what a shop pays DiveDay, on DiveDay's

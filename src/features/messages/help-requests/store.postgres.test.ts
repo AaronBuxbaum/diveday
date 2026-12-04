@@ -12,7 +12,7 @@ import {
 } from "@/db/schema/index";
 import { setTripCrew } from "@/db/trips";
 import { removeStaffMember } from "@/features/accounts/staff-accounts";
-import { HOUR_MS, nowDate } from "@/lib/clock";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop, withinOrParked } from "@/test/postgres-shop";
 import { assignHelpRequestHelper, recordHelpRequest } from "./store";

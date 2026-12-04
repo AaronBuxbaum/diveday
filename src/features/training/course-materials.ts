@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import { bookings, people, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 export type CourseMaterialsDoneOutcome =
   | { ok: true }

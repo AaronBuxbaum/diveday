@@ -8,9 +8,9 @@ import { getCourseBySlug } from "@/features/training/courses/store";
 import { classroomFixture } from "@/features/trips/recovery-activities/fixture.test-support";
 import { transitionRecoveryActivity } from "@/features/trips/recovery-activities/store";
 import { diverTranslator } from "@/i18n/messages";
-import { nowDate } from "@/lib/clock";
 import type { InquiryFormState } from "@/lib/course-inquiry";
 import { notificationSchema } from "@/lib/notifications/kinds";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 

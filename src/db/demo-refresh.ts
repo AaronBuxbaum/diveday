@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, gte, isNull, lt, sql } from "drizzle-orm";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { shopDayBounds } from "@/lib/zoned";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { rebindDepartureBoatSafetyTime } from "./boat-safety";
 import type { AppDb, DbExecutor } from "./client";
 import { clearCrewAwayAcknowledgements } from "./crew-away-acknowledgements";

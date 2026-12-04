@@ -134,7 +134,7 @@ export default defineConfig({
       "**/vite.config.*/**",
       "**/drizzle/**",
     ],
-    // Freezes `nowDate()` (src/lib/clock.ts) for test-worker processes; see
+    // Freezes `nowDate()` (src/lib/time/clock.ts) for test-worker processes; see
     // src/test/frozen-clock.ts for why global-setup.ts also sets this
     // directly rather than relying on this config alone.
     env: {

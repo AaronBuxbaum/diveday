@@ -3,7 +3,7 @@ import { overRatioWarningText } from "@/i18n/crew-gap-labels";
 import { languageNameIn } from "@/i18n/language-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { ratingLapsedDetailText, ratingUnverifiedDetailText } from "@/i18n/today-labels";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.

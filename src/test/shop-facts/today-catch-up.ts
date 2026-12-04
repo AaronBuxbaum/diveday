@@ -5,7 +5,7 @@ import { bookings, people, personRoles, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { initializeTodayCatchUp } from "@/features/day/today-catch-up";
-import { shopDayBounds } from "@/lib/zoned";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { FactRefused } from "./refusal";
 
 /**

@@ -9,7 +9,7 @@ import { getReadyPageData } from "@/features/boarding/ready";
 import { strandedMoveAsk } from "@/features/bookings/move-offer";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { askToMoveFromCancelledAction } from "../booking-actions";
 import { cancelledNoticeForReady } from "./CancelledNotice";
 import { expiredGroupHoldLedger } from "./ExpiredGroupHoldLedger";

@@ -6,8 +6,8 @@ import type { BlowoutDiverState } from "@/db/blowouts";
 import type { PaymentStatus } from "@/db/schema";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { displayStoredPhoneWhole } from "@/lib/forgiving-fields";
-import { formatDateTimeTz } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
+import { formatDateTimeTz } from "@/lib/time/format";
 
 import { RecoveryFollowUp } from "./RecoveryFollowUp";
 

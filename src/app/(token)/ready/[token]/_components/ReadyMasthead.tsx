@@ -9,8 +9,13 @@ import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
 import { courseDaysForMeetings } from "@/lib/courses";
+import { publicAppUrl } from "@/lib/notifications";
+import { firstNameOf } from "@/lib/person-name";
+import type { PostcardImage } from "@/lib/postcard-image";
+import { publicTripCalendarPath, publicTripPath } from "@/lib/public-routes";
+import type { TicketSighting } from "@/lib/sightings";
+import { nowDate } from "@/lib/time/clock";
 import {
   bindTitleDash,
   formatOrdinal,
@@ -18,12 +23,7 @@ import {
   formatShortDate,
   formatTime,
   formatTimeRangeTz,
-} from "@/lib/format";
-import { publicAppUrl } from "@/lib/notifications";
-import { firstNameOf } from "@/lib/person-name";
-import type { PostcardImage } from "@/lib/postcard-image";
-import { publicTripCalendarPath, publicTripPath } from "@/lib/public-routes";
-import type { TicketSighting } from "@/lib/sightings";
+} from "@/lib/time/format";
 import type { DiveDayMilestone } from "@/lib/visit-milestones";
 import { SaveTicket } from "./SaveTicket";
 import { TicketMark } from "./TicketMark";

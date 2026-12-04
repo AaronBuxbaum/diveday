@@ -3,9 +3,9 @@
 import { useTranslations } from "next-intl";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
 import type { DeskPayment } from "@/lib/desk-payment";
-import { formatMoneyScanned, formatShortDate } from "@/lib/format";
 import type { ShopCurrency } from "@/lib/money";
 import type { NonDiverParticipantType } from "@/lib/participant-types";
+import { formatMoneyScanned, formatShortDate } from "@/lib/time/format";
 
 /**
  * Seats in the party that are not a diver's (ADR 20261007-participant-types):

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Toast } from "@/components/Toast";
-import { nowMs } from "@/lib/clock";
 import {
   beginOfflineTenantVerificationRound,
   primeOfflineManifestShell,
@@ -17,6 +16,7 @@ import {
   offlineManifestViewerPersonId,
 } from "@/lib/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+import { nowMs } from "@/lib/time/clock";
 
 // Matches the single-trip cadence in OfflineManifestManager (ADR
 // 20260726-shopwide-offline-manifest-priming). Failures stay silent: the next

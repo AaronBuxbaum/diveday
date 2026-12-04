@@ -11,7 +11,6 @@ import {
   maxEnteredVisibility,
   waveHeightInUnit,
 } from "@/lib/depth-units";
-import { formatDateTimeTz, formatTime } from "@/lib/format";
 import { type AutomatedMarineForecast, hasCrewPrediction } from "@/lib/marine-forecast";
 import type { FormNotice } from "@/lib/staff-notices";
 import {
@@ -20,6 +19,7 @@ import {
   type TemperatureUnit,
   temperatureInUnit,
 } from "@/lib/temperature-units";
+import { formatDateTimeTz, formatTime } from "@/lib/time/format";
 import type { Trip } from "./types";
 
 export function ConditionsSection({

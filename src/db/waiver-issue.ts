@@ -4,7 +4,6 @@ import {
   readinessWaiverLinkPath,
   seatAddressIsLeadTyped,
 } from "@/lib/booking-capabilities";
-import { nowDate } from "@/lib/clock";
 import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
 import { log } from "@/lib/log";
 import {
@@ -18,7 +17,8 @@ import {
   smsRecipient,
   waiverLinkText,
 } from "@/lib/notifications";
-import { endOfLocalDay } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { endOfLocalDay } from "@/lib/time/zoned";
 import { bookingAddress, bookingRecipient } from "./booking-address";
 import { issueBookingCapability } from "./booking-capabilities";
 import { mintCapability } from "./capabilities";

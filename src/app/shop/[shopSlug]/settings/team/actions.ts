@@ -35,13 +35,13 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabels } from "@/i18n/staff-role-labels";
 import { inviteLinkPath } from "@/lib/account-tokens";
 import { type Role, STAFF_ROLES } from "@/lib/authz";
-import { isValidCalendarDate } from "@/lib/calendar-date";
 import { RENEWAL_DATE_REQUIRED_KINDS } from "@/lib/crew-roles";
 import { log } from "@/lib/log";
 import { publicAppUrl } from "@/lib/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
 import { COMMON_SPOKEN_LANGUAGES } from "@/lib/spoken-languages";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * An invite is an email to an address the staffer typed, so each kind of send

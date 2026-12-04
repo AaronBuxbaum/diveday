@@ -13,8 +13,8 @@ import {
   isShopIssuedCard,
   needsImportConfirm,
 } from "@/lib/certification-cards";
-import { formatShortDate } from "@/lib/format";
 import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/readiness";
+import { formatShortDate } from "@/lib/time/format";
 import {
   deleteCertificationAction,
   deleteSpecialtyAction,

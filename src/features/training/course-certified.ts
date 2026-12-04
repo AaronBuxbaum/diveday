@@ -5,7 +5,6 @@ import { certificationAgency, courses, people, shops, trips } from "@/db/schema/
 import { stopListedSmsProvider } from "@/db/sms-opt-outs";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
 import type { CertificationLevel } from "@/lib/certification-levels";
 import { canonicalAgency } from "@/lib/courses";
 import { isJuniorOnDate } from "@/lib/depth-ceiling";
@@ -21,6 +20,7 @@ import {
   smsRecipient,
 } from "@/lib/notifications";
 import { publicCoursePath } from "@/lib/public-routes";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 
 /**
  * **Becoming certified is told to the student** (third UX review, item 14).

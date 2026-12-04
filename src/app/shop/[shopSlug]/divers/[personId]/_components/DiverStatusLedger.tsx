@@ -9,7 +9,7 @@ import type {
 } from "@/features/people/diver-status";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate, formatTime } from "@/lib/format";
+import { formatShortDate, formatTime } from "@/lib/time/format";
 import { cardAwaitingAnchor } from "./shared";
 import { saysNotCertified, TripNeedsDisclosure, tripNeedsLines } from "./trip-needs";
 

@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ThreadEntry } from "@/db/inbound-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 import { type ConversationAssist, ConversationSection } from "./ConversationSection";
 
 vi.mock("../details-actions", () => ({ replyToDiverAction: vi.fn() }));

@@ -4,7 +4,7 @@ import { recordSetupRequest } from "@/features/reports/funnel";
 import { issueSetupLink } from "@/features/shop-setup/setup-links";
 import { createSignedUpShop } from "@/features/shop-setup/shop-signup";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { unseededTestDb } from "@/test/db";
 
 /**

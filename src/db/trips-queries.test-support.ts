@@ -1,6 +1,6 @@
 import { and, asc, count, eq, gte } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "./client";
 import { bookings, courses, diveSites, trips } from "./schema";
 import { tripPrimarySiteId } from "./trip-primary-site";

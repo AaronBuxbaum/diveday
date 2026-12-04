@@ -11,8 +11,8 @@ import {
 import { holdSend } from "@/db/held-sends";
 import { requireStaffSession } from "@/features/accounts/session";
 import { readForm, text } from "@/features/platform/form-parse";
-import { nowMs } from "@/lib/clock";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
+import { nowMs } from "@/lib/time/clock";
 
 /**
  * The trip page's "Note to everyone" (batch 4, J4): the hold half of a held

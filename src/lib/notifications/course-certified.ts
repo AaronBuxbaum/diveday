@@ -3,9 +3,9 @@ import { diverTranslator } from "@/i18n/messages";
 import { DIVER_CERTIFICATION_AGENCY_KEYS } from "@/i18n/readiness-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import type { CertificationLevel } from "@/lib/certification-levels";
-import { formatShortDate } from "@/lib/format";
 import { escapeHtml } from "@/lib/html";
 import { firstNameOf } from "@/lib/person-name";
+import { formatShortDate } from "@/lib/time/format";
 import type { NotificationEmail } from "./email";
 
 // i18n-exempt-file: the terminal renderer for the certification message (third

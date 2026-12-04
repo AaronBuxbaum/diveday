@@ -1,4 +1,4 @@
-import { nowDate } from "./clock";
+import { nowDate } from "./time/clock";
 
 export type LogLevel = "info" | "warn" | "error";
 

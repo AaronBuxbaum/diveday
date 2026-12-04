@@ -8,10 +8,10 @@ import { parseInboundEmail } from "@/features/messages/inbound-email";
 import { inboundMailStoreFromEnvironment } from "@/features/messages/inbound-mail-store";
 import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords";
 import { gateSnsWebhook } from "@/features/messages/sns-webhook";
-import { nowDate } from "@/lib/clock";
 import { normalizeEmailAddress, parseInboundReplyToken, sesMessageIdFromHeader } from "@/lib/inbox";
 import { log } from "@/lib/log";
 import { inboundEmailDomain } from "@/lib/notifications";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Mail a diver sent back (ADR 20260907-two-way-inbox). SES's receipt rule

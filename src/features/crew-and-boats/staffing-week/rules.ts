@@ -1,4 +1,3 @@
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
 import { type CourseCrewGap, type CourseCrewGapCourse, courseCrewGap } from "@/lib/course-ratios";
 import {
   type AvailabilityBlock,
@@ -13,6 +12,7 @@ import {
   divemasterRatioGap,
   inWaterDivemasterCount,
 } from "@/lib/divemaster-ratio";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { hasReturned } from "@/lib/trips";
 import { weekDates } from "@/lib/week-board";
 

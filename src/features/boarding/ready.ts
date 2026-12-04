@@ -37,7 +37,6 @@ import { siteSightings } from "@/features/sites/trip-sightings";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 import { firstActiveIntroCourse, hasActiveRefresherCourse } from "@/features/training/courses";
 import { asLevelCard } from "@/lib/card-ledger";
-import { nowDate } from "@/lib/clock";
 import type { CoursePersonalGear } from "@/lib/course-personal-gear";
 import {
   type CourseLearningMaterial,
@@ -59,6 +58,7 @@ import { noCertificationStands } from "@/lib/readiness";
 import type { RentableItemKind, RentalPricing } from "@/lib/rentals";
 import { canSayRunningLate, runningLateShown } from "@/lib/running-late";
 import { type TicketSighting, ticketSighting } from "@/lib/sightings";
+import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import { type DiveDayMilestone, diveDayMilestone } from "@/lib/visit-milestones";
 import { shopWaiverStanding } from "@/lib/waivers";

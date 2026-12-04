@@ -1,4 +1,4 @@
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 
 /**
  * **The Morning Report** (glossary): a shop's public page of what its crews

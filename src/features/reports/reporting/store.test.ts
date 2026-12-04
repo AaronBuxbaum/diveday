@@ -20,7 +20,7 @@ import {
 import { deleteTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips";
 import { getCurrentWaiverTemplate } from "@/db/waivers";
 import type { Role } from "@/lib/authz";
-import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "@/lib/zoned";
+import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import { insertTip } from "@/test/tips";
 import { type MonthlyReport, summarizeMonth } from "./rules";

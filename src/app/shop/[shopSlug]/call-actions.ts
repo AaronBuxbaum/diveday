@@ -14,9 +14,9 @@ import {
   single,
 } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { isValidCalendarDate } from "@/lib/calendar-date";
 import { blankableDiverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import {
   type CallOutcome,
   type CallRefusal,

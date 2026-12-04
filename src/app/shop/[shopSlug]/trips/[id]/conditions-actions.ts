@@ -12,7 +12,6 @@ import { getShopById } from "@/db/shops";
 import { editTripConditions } from "@/db/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { nowDate } from "@/lib/clock";
 import { depthToMeters, maxEnteredVisibility } from "@/lib/depth-units";
 import { noticeUrl } from "@/lib/staff-notices";
 import {
@@ -21,6 +20,7 @@ import {
   temperatureToCelsius,
   temperatureUnitFor,
 } from "@/lib/temperature-units";
+import { nowDate } from "@/lib/time/clock";
 import { tripPath } from "./roster-booking";
 
 /**

@@ -1,12 +1,12 @@
 import { activityParams, isActivityCode } from "@/lib/activity";
 import type { CatchUpGroup, CatchUpKind } from "@/lib/catch-up";
-import { cachedListFormat } from "@/lib/intl-cache";
 import type {
   ReviewModerationLineCode,
   ShopActivityKind,
   ShopActivitySource,
   TripChangeLineCode,
 } from "@/lib/shop-activity";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**

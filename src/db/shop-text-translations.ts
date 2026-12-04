@@ -5,7 +5,7 @@ import {
   TRANSLATION_MAX_LENGTH,
   type TranslatableKind,
 } from "@/lib/assists/shop-translate";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { courses, diveSites, shopTextTranslations, trips } from "./schema";
 import { liveTrip } from "./trips-live";

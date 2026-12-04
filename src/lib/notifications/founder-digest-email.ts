@@ -1,6 +1,6 @@
-import type { CalendarDate } from "@/lib/calendar-date";
 import type { ShopMilestone } from "@/lib/founder-metrics";
 import { escapeHtml } from "@/lib/html";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { NotificationEmail } from "./email";
 
 export type FounderDigestEmailInput = {

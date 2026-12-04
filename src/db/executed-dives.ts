@@ -1,9 +1,9 @@
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { HOUR_MS, nowDate } from "@/lib/clock";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/fly-safe";
 import { PLAN_CHANGE_NOTE_MAX, type PlanChangeReason } from "@/lib/plan-change";
 import { standingResultMeansSailed } from "@/lib/roll-call";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { deskCountsDiveDay, seatCanBeDiveDay } from "./dive-days";
 import { isMarineLifeSlug } from "./marine-life-catalog";

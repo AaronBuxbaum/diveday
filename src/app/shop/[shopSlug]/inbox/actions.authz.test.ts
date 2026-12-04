@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { countUnansweredMessages } from "@/db/inbound-messages";
 import { bookings, inboundMessages, shops } from "@/db/schema";
 import { messageSeats } from "@/features/boarding/running-late";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

@@ -1,4 +1,4 @@
-// Every Intl formatter is built through src/lib/intl-cache.ts, and no date renders through a
+// Every Intl formatter is built through src/lib/time/intl-cache.ts, and no date renders through a
 // bare toLocale*. Intl.Locale is a parsed value with nothing to compile, so it is not refused;
 // toLocaleLowerCase / toLocaleUpperCase fold case and are not refused either. Why:
 // docs/agents/repo-checks.md ("Now Biome rules") and ADR 20260807-intl-formatter-cache.
@@ -18,6 +18,6 @@ file(body=$body) where {
       }
     }
   } as $call where {
-    register_diagnostic(span=$call, message="intlCache: build Intl formatters through src/lib/intl-cache.ts (cachedFormatter(tag, Intl.X, locale, options), cachedListFormat, cachedPluralRules, cachedCollator, cachedDisplayNames). A toLocale* call wants one of src/lib/format.ts's helpers, which are cached and take timeZone as a required argument. Constructing a formatter costs ~12x reusing one.", severity="error")
+    register_diagnostic(span=$call, message="intlCache: build Intl formatters through src/lib/time/intl-cache.ts (cachedFormatter(tag, Intl.X, locale, options), cachedListFormat, cachedPluralRules, cachedCollator, cachedDisplayNames). A toLocale* call wants one of src/lib/time/format.ts's helpers, which are cached and take timeZone as a required argument. Constructing a formatter costs ~12x reusing one.", severity="error")
   }
 }

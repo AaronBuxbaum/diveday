@@ -4,11 +4,11 @@ import {
 } from "@/components/EmergencyReferenceCard";
 import type { DepartureKitRecord } from "@/db/boat-safety";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { calendarDateToUtcMidnight } from "@/lib/calendar-date";
 import { scopedId } from "@/lib/element-id";
 import type { DepartureEmergencyReference } from "@/lib/emergency-reference";
-import { formatDateWithYear } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
+import { formatDateWithYear } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
  * The boat card's procedure and writable kit fields, on the printed manifest

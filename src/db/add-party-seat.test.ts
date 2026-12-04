@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { addPartySeat, createBooking, createBookingParty } from "./bookings";

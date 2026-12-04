@@ -17,8 +17,8 @@
  * roll call or a count.
  */
 import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { MINUTE_MS, nowDate, nowMs } from "@/lib/clock";
 import type { OfflineMedicalAlertsResponse } from "@/lib/offline-manifests";
+import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 import {
   canPersonPrintMedicalAlerts,
   canPersonReadMedicalAlertOnTrip,

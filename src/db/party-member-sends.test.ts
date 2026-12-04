@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { sendFindMyBookingLinks } from "@/features/bookings/find-my-booking";
 import { moveSeat } from "@/features/bookings/seat-diver";
 import { sendDueReminders } from "@/features/messages/reminders";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { issueBookingCapability } from "./booking-capabilities";

@@ -26,7 +26,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **A last-minute deal**: a `deals` row sent for one departure

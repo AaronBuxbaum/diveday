@@ -8,7 +8,7 @@ import { editTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
 import { listPaidAfterCloseCheckouts } from "./checkouts-paid-after-close";

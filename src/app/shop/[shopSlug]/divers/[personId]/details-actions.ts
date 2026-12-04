@@ -8,10 +8,10 @@ import { editDiver, isDiverRemoved } from "@/features/people/divers";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { isPlausibleDateOfBirth } from "@/lib/age";
-import { isValidCalendarDate } from "@/lib/calendar-date";
 import { WHATSAPP_REOPEN_MESSAGES } from "@/lib/inbox";
 import { blankableDiverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { uuidParam } from "@/lib/uuid";
 import { backTo, requireDiverActionContext } from "./action-helpers";
 

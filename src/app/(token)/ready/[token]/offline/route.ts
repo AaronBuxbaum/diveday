@@ -6,13 +6,13 @@ import { listTripChangeEvents } from "@/db/trip-change-events";
 import { listTripDives } from "@/db/trips";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { requestLocale } from "@/i18n/request";
-import { nowMs } from "@/lib/clock";
 import { courseDaysForMeetings } from "@/lib/courses";
 import { packingConfidence } from "@/lib/diver-planning";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
 import { buildDiverChecklist } from "@/lib/readiness-summary";
 import { clientIp } from "@/lib/request-ip";
 import { theBoatIsHome } from "@/lib/thread-steps";
+import { nowMs } from "@/lib/time/clock";
 import { buildReadySnapshot } from "./ready-snapshot";
 
 /**

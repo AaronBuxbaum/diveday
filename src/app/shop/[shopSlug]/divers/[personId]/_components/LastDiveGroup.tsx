@@ -4,7 +4,7 @@ import { DateField, Field } from "@/components/ui/form";
 import { EARLIEST_LAST_DIVE, type LastKnownDive } from "@/features/people/last-dive";
 import { STAFF_DIVE_RECENCY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type CalendarDate, formatCalendarDate } from "@/lib/calendar-date";
+import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 import { saveLastDiveAction } from "../last-dive-actions";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";

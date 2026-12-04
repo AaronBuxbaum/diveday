@@ -3,8 +3,8 @@ import type { getTripOverview } from "@/features/trips/trip-overview";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffTideStationText, staffTideWindowText } from "@/i18n/tide-labels";
 import { parseDockDayRhythm } from "@/lib/diver-planning";
-import { formatTime } from "@/lib/format";
 import { automatedForecastForDeparture } from "@/lib/marine-forecast";
+import { formatTime } from "@/lib/time/format";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.

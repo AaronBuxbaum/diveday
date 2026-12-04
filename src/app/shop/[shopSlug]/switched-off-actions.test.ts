@@ -16,9 +16,9 @@ import {
 import { getShopById } from "@/db/shops";
 import { createTrip } from "@/db/trips";
 import { recordLostItem } from "@/features/day/lost-items/store";
-import { nowDate } from "@/lib/clock";
 import type { ShopFeature } from "@/lib/shop-features";
 import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-features";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

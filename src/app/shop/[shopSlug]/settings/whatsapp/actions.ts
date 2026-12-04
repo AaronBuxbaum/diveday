@@ -20,13 +20,13 @@ import { parseForm, single } from "@/features/platform/form-parse";
 import { type NoticeRedirect, revalidateWithNotice } from "@/features/platform/navigation";
 import { diverTranslator } from "@/i18n/messages";
 import { DIVER_LOCALES, type DiverLocale, toDiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
 import {
   DEFAULT_WHATSAPP_TEMPLATE_NAME,
   metaLanguageCode,
   whatsAppRecipient,
 } from "@/lib/notifications/whatsapp";
 import { shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Connect, test, and disconnect a shop's own WhatsApp Business sender (docs ADR

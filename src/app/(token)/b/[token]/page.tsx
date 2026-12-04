@@ -12,8 +12,8 @@ import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { auth } from "@/lib/auth";
 import { authSecret } from "@/lib/auth-secret";
-import { nowDate } from "@/lib/clock";
 import { shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 export const metadata: Metadata = {
   title: "Boat tag — DiveDay",

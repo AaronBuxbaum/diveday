@@ -9,8 +9,8 @@ import {
   trips,
 } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
-import type { MonthRef } from "@/lib/calendar";
-import { shopMonthBounds } from "@/lib/zoned";
+import type { MonthRef } from "@/lib/time/calendar";
+import { shopMonthBounds } from "@/lib/time/zoned";
 import type { CrewSheetAssignment, CrewSheetTripTips } from "./rules";
 
 export type CrewSheetInput = {

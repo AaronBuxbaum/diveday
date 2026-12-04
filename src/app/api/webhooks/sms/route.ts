@@ -10,8 +10,8 @@ import {
   parseSmsReply,
 } from "@/features/messages/sms-webhook";
 import { gateSnsWebhook } from "@/features/messages/sns-webhook";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * SMS delivery receipts (docs ADR 20260802-sms-delivery-receipts), and the

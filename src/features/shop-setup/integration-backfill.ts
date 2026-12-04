@@ -17,7 +17,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { notRehearsal } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **"Send earlier checkouts"** (issue #2606, ADR

@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { nowDate } from "@/lib/clock";
 import { DEPARTURE_NOTES_PER_DEPARTURE } from "@/lib/departure-notes";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { cancelBooking, createBooking } from "./bookings";

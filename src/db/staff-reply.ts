@@ -1,5 +1,4 @@
 import { and, eq, gte, isNull, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import {
   type InboundChannel,
   REPLY_BODY_MAX_LENGTH,
@@ -17,6 +16,7 @@ import {
   threadableMessageId,
   whatsAppReopenText,
 } from "@/lib/notifications";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "./client";
 import { getInboundMessage, lastInboundAt, recordStaffReply } from "./inbound-messages";
 import { sendNotification } from "./notifications";

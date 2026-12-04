@@ -7,7 +7,7 @@ import { getOrderableCustomer, type NewCounterOrderInput, recordCounterOrder } f
 import { activityEvents, orders, people } from "@/db/schema";
 import { getShopCurrency } from "@/db/stripe-accounts";
 import { canManageOrders, isStaff } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { isUuid } from "@/lib/uuid";
 import { remainingCounterReceipt } from "./rules";
 

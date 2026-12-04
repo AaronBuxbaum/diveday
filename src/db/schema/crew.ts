@@ -262,7 +262,7 @@ export const staffShifts = pgTable(
  * **Calendar dates, not instants.** "I am away the week of the 14th" has no
  * clock in it — it is the shop's own days, inclusive at both ends, and storing
  * a timestamp would make the range shift under a reader in another zone.
- * `src/lib/calendar-date.ts` is how it meets the week's columns.
+ * `src/lib/time/calendar-date.ts` is how it meets the week's columns.
  *
  * **It informs; it never gates.** A blackout refuses a *request* the crew
  * member themselves makes, and adds a warning word to an assignment that

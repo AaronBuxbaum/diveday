@@ -1,6 +1,6 @@
 import { and, eq, exists, isNull, sql } from "drizzle-orm";
 import { hashBearerToken } from "@/lib/bearer-tokens";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { mintCapability, openCapability, spendCapability } from "./capabilities";
 import type { AppDb, DbExecutor } from "./client";
 import { capabilities, people } from "./schema";

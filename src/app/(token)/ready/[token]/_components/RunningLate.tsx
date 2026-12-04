@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import type { ReadyPageData } from "@/features/boarding/ready";
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatTime } from "@/lib/format";
+import { formatTime } from "@/lib/time/format";
 import { clearRunningLateAction, sayRunningLateAction } from "../day-of-actions";
 
 /**

@@ -1,5 +1,5 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { formatMoneyCents } from "../src/lib/format";
+import { formatMoneyCents } from "../src/lib/time/format";
 import { expect, test } from "./fixtures";
 import { openRosterDetails, rosterRow } from "./helpers";
 

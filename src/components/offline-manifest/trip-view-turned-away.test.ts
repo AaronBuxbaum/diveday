@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MINUTE_MS, nowMs } from "@/lib/clock";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { diver, savedCopy } from "./section-fixtures";
 import { offlineTripView } from "./trip-view";
 

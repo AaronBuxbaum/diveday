@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate, nowMs } from "@/lib/clock";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   aSetOut,

@@ -16,8 +16,8 @@ import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe
 import { editTrip, getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { listUnfinished } from "@/db/unfinished";
-import { nowDate } from "@/lib/clock";
 import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";

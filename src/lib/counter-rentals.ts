@@ -1,5 +1,4 @@
 import type { Certification, SpecialtyCertification } from "@/db/schema";
-import { type CalendarDate, calendarDaysBetween, isValidCalendarDate } from "./calendar-date";
 import type { CertificationLevel } from "./certification-levels";
 import type { GearItemKind, O2CleanStanding } from "./gear";
 import type { NitroxFillMethod } from "./nitrox-fill";
@@ -10,6 +9,7 @@ import {
   type RentableItemKind,
   type RentalPricing,
 } from "./rentals";
+import { type CalendarDate, calendarDaysBetween, isValidCalendarDate } from "./time/calendar-date";
 import { medicalWarningDays, type ShopWaiverStanding } from "./waivers";
 
 /**

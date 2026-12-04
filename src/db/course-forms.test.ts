@@ -8,13 +8,13 @@ import {
   pagedCourses,
   pullCourseTemplateUpdates,
 } from "@/features/training/courses/store";
+import { verifyCourseFormIntegrity } from "@/lib/course-form-integrity";
 import {
   calendarDateInTimezone,
   shiftCalendarDate,
   shiftCalendarDateMonths,
-} from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { verifyCourseFormIntegrity } from "@/lib/course-form-integrity";
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import type { AppDb } from "./client";
 import {

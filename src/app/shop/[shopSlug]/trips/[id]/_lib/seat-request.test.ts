@@ -11,7 +11,7 @@ import {
 } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { getBookableDiver } from "@/features/people/divers/store";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { addBandFor } from "../_components/seat-request-band";
 import { readSeatRequest } from "./seat-request";

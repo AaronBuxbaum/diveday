@@ -1,5 +1,5 @@
 import type { reEntryAsk } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Kind re-entry for a diver who has been away** (ADR

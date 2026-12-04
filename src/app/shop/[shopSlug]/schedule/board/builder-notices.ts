@@ -1,7 +1,7 @@
 import { verifyScheduleMoveResult } from "@/features/trips/schedule-move-result";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
 import { noticeFromParam } from "@/lib/staff-notices";
+import { formatCalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * What the board says after a builder action, keyed by the `outcome.reason`

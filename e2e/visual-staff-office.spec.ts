@@ -5,7 +5,7 @@
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { monthLabel } from "../src/lib/calendar";
+import { monthLabel } from "../src/lib/time/calendar";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   e2eNow,

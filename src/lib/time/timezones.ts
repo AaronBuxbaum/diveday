@@ -5,7 +5,7 @@
  * in Bonaire, Roatán, Raja Ampat, the Maldives, or Fiji at the last step of
  * signing up — a hard stop, not an inconvenience, since the field is required.
  * The server never had that restriction: `onboardSchema` accepts any zone
- * `isValidTimeZone` recognizes (`src/lib/format.ts`), so the fix is entirely on
+ * `isValidTimeZone` recognizes (`src/lib/time/format.ts`), so the fix is entirely on
  * the offering side.
  *
  * This file returns **data, not words**: IANA zone ids and group *keys*. The

@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { nowDate } from "@/lib/clock";
 import { thrownErrorToken } from "@/lib/error-token";
 import { log } from "@/lib/log";
+import { nowDate } from "@/lib/time/clock";
 import type { ImageStorageProvider, ImageUpload, StoredImage } from "./index";
 import { encodeS3KeyPath, sha256S3Payload, signS3RequestHeaders } from "./s3-signing";
 

@@ -1,4 +1,4 @@
-import { DAY_MS } from "@/lib/clock";
+import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * Staff sessions expire after a week without recorded input (#4063): the

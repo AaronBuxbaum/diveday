@@ -17,7 +17,7 @@ import { seatNotCancelled } from "@/db/trips-queries";
 import type { CheckoutProvider, InvoicingProvider } from "@/features/money/payments/index";
 import { createDiver } from "@/features/people/divers/store";
 import { holdNonDemoFixture } from "@/features/platform/e2e-test-routes/rules";
-import { DAY_MS } from "@/lib/clock";
+import { DAY_MS } from "@/lib/time/clock";
 import { FactRefused } from "./refusal";
 
 /**

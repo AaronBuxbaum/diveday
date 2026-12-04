@@ -3,8 +3,8 @@ import { sectionCardClass } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "@/i18n/incident-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
 import type { IncidentLogReport } from "@/lib/incident-export";
+import { formatDateTimeTz } from "@/lib/time/format";
 
 /**
  * **The departure's incident reports, at the end of its log** (safety sheet

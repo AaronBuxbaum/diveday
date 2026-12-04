@@ -1,6 +1,6 @@
 import type { PlacedTrip } from "@/features/crew-and-boats/staffing-week";
 import { fill } from "@/i18n/fill";
-import { formatTime, formatTimeRange, formatWeekday } from "@/lib/format";
+import { formatTime, formatTimeRange, formatWeekday } from "@/lib/time/format";
 import type { StaffingWeekWords } from "./StaffingWeek";
 
 /**

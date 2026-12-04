@@ -4,7 +4,7 @@ import { getTripManifest } from "@/db/manifests";
 import { people, shops } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { getIncidentExport, getTripLogPage } from "./incident-export";
 

@@ -7,8 +7,8 @@ import {
 } from "@/features/trips/first-boat-afterwards";
 import type { DiverTranslator } from "@/i18n/messages";
 import { embedTripPath } from "@/lib/embed-routes";
-import { formatDayParts, formatTime } from "@/lib/format";
 import { publicTripPath } from "@/lib/public-routes";
+import { formatDayParts, formatTime } from "@/lib/time/format";
 
 /**
  * **One quiet row after a refresher** (issue #4898): the next easygoing

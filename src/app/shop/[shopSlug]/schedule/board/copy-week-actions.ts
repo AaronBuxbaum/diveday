@@ -7,9 +7,9 @@ import { copyWeekFromYearBefore } from "@/db/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { trackEvent } from "@/lib/analytics";
-import { calendarDateWeekday, isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { shopPath } from "@/lib/staff-notices";
+import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Last year's week, copied onto this empty one** (fifth loop, item 30).

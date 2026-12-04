@@ -14,7 +14,7 @@ import { liveTrip, notRehearsal } from "@/db/trips";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
 import { isTurnedAwaySeat } from "@/lib/manifests";
 import { firstNameOf } from "@/lib/person-name";
-import { shopDayBounds } from "@/lib/zoned";
+import { shopDayBounds } from "@/lib/time/zoned";
 import {
   type BoardPerson,
   type BoardStage,

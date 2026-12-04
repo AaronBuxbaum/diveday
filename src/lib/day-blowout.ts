@@ -1,4 +1,4 @@
-import { addCalendarDays, utcToWallTime, wallTimeToUtc } from "./zoned";
+import { addCalendarDays, utcToWallTime, wallTimeToUtc } from "./time/zoned";
 
 /**
  * **One weather call for a whole morning or day** (ADR

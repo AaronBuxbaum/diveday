@@ -13,9 +13,9 @@ import {
 } from "@/features/messages/inbox-page";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatTimeZoneGeneric } from "@/lib/format";
 import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatTimeZoneGeneric } from "@/lib/time/format";
 import { InboxRow } from "../../inbox/_components/InboxRow";
 import {
   deleteInboxMessageAction,

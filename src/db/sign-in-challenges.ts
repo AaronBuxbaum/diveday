@@ -1,6 +1,5 @@
 import { and, eq, gt, inArray, isNotNull, isNull, lte } from "drizzle-orm";
 import { isStaff, type Role } from "@/lib/authz";
-import { nowDate, nowMs } from "@/lib/clock";
 import { demoBypassAccepted } from "@/lib/demo-bypass";
 import {
   createPendingHandle,
@@ -8,6 +7,7 @@ import {
   PENDING_SIGN_IN_ATTEMPTS,
   PENDING_SIGN_IN_TTL_SECONDS,
 } from "@/lib/pending-sign-in";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { verifyAccountSecondFactor } from "./account-security";
 import type { AppTransaction, DbExecutor } from "./client";
 import { type VerifiedUser, verifyCredentials } from "./credentials";

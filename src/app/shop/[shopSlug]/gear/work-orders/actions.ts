@@ -21,8 +21,6 @@ import {
 import { parseForm, single } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { ADD_ONE, addPanelHref } from "@/lib/add-panel";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import {
   GEAR_KIND_ORDER,
   GEAR_SERVICE_KINDS,
@@ -31,6 +29,8 @@ import {
 } from "@/lib/gear";
 import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   isWorkOrderOutcome,
   isWorkOrderStatus,

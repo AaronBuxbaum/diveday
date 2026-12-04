@@ -46,8 +46,8 @@ import {
 } from "@/db/schema/index";
 import { DESK_ONLY_CODES } from "@/lib/activity";
 import { purposesNaming } from "@/lib/capabilities";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
+import { nowDate } from "@/lib/time/clock";
 import {
   ACCOUNT_TOKEN_RETENTION_DAYS,
   deskLineRetentionCutoff,

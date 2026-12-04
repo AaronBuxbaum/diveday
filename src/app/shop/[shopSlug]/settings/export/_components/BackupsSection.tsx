@@ -14,7 +14,7 @@ import type {
   listBackupDeliveries,
 } from "@/features/records/backup-export";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { formatByteSize, formatDateTimeTz } from "@/lib/format";
+import { formatByteSize, formatDateTimeTz } from "@/lib/time/format";
 import { disconnectBackupAction, saveBackupDestinationAction, testBackupAction } from "../actions";
 
 /**

@@ -1,5 +1,5 @@
-import { formatTime } from "@/lib/format";
-import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
+import { formatTime } from "@/lib/time/format";
+import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 
 /** The shop's own calendar day an instant falls on, as a `YYYY-MM-DD` string. */
 export function shopDay(date: Date, timeZone: string): string {

@@ -10,7 +10,7 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { staffPageClass } from "../../_components/staff-page";
 import { CalendarFeedPanel } from "./CalendarFeedPanel";
 import type { FeedScopeView } from "./feed-panel-types";

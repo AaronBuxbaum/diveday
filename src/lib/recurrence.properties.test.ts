@@ -7,7 +7,6 @@
 import fc from "fast-check";
 import { describe, expect } from "vitest";
 import { arbDay, property } from "@/test/property";
-import { shiftCalendarDate } from "./calendar-date";
 import {
   MAX_INTERVAL_WEEKS,
   MIN_INTERVAL_WEEKS,
@@ -15,6 +14,7 @@ import {
   seriesFiresOn,
   seriesOccurrenceDates,
 } from "./recurrence";
+import { shiftCalendarDate } from "./time/calendar-date";
 
 const arbWindow: fc.Arbitrary<OccurrenceWindow> = fc
   .record({

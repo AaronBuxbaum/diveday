@@ -9,9 +9,7 @@ import { cardSummaryClass, sectionCardClass } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { GroupLabel } from "@/components/ui/group-label";
 import { fill, pluralForm } from "@/i18n/fill";
-import { nowMs } from "@/lib/clock";
 import { scopedId } from "@/lib/element-id";
-import { formatDateTimeTz } from "@/lib/format";
 import {
   type OfflineChecklistEvent,
   type OfflineManifestPayload,
@@ -20,6 +18,8 @@ import {
   rejectedOfflineEventCount,
   sendableOfflineEventCount,
 } from "@/lib/offline-manifests";
+import { nowMs } from "@/lib/time/clock";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { type OfflineManifestSyncCopy, useOfflineManifestSync } from "./use-offline-manifest-sync";
 
 /** Every word `OfflineManifestManager` renders, resolved server-side. */

@@ -4,7 +4,6 @@ import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form
 import { staffParticipantTypeLabel } from "@/i18n/participant-labels";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { snorkelersOnUnsuitableSites } from "@/lib/dive-site-difficulty";
-import { formatMoneyCents } from "@/lib/format";
 import {
   currencyFractionDigits,
   maxPriceMajor,
@@ -15,6 +14,7 @@ import {
 import { MAX_DIVER_SEATS } from "@/lib/participant-terms";
 import { diverSeatLimit } from "@/lib/participant-types";
 import { type FormNotice, noticeForForm } from "@/lib/staff-notices";
+import { formatMoneyCents } from "@/lib/time/format";
 import { saveParticipantTermsAction } from "../terms-actions";
 import type { TripAboutRow } from "./TripAboutSection";
 import type { Trip } from "./types";

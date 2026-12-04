@@ -97,4 +97,4 @@ Never `@/app/**`.
 - **One shop's failure never blocks another's backup** — the cron isolates per-shop errors.
 - **No divers in `trips.ics`** — it is `calendar-sync`'s shop-trips document, which never touches
   bookings; that module's own test asserts it.
-- **Time goes through the clock** (`src/lib/clock.ts`), like everything under `src/features`.
+- **Time goes through the clock** (`src/lib/time/clock.ts`), like everything under `src/features`.

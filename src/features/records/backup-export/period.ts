@@ -1,5 +1,5 @@
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { isoWeekKeyUTC } from "@/lib/iso-week";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { isoWeekKeyUTC } from "@/lib/time/iso-week";
 
 /**
  * The backup cadence's unit of idempotency: one ISO-8601 week, in UTC.

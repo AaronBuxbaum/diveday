@@ -20,10 +20,10 @@ import {
   type ShopCancellationRefundOutcome,
 } from "@/db/refunds";
 import { bookings } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
 import type { CancelledBy, OwedAfterCancelReason } from "@/lib/owed-after-cancel";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import type { CheckoutProvider } from "@/lib/payments/checkout";
+import { nowDate } from "@/lib/time/clock";
 
 /** Why a cancellation outcome leaves money with the shop and a person to settle it; null when nothing is held. */
 export function owedAfterCancelReasonOf(

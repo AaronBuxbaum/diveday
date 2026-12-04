@@ -1,11 +1,11 @@
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { type CalendarDate, formatCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { deskTimeOn } from "@/lib/desk-hours";
 import { displayStoredPhone } from "@/lib/forgiving-fields";
-import { formatTime } from "@/lib/format";
 import { escapeHtml } from "@/lib/html";
+import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatTime } from "@/lib/time/format";
 import type { NotificationEmail } from "./email";
 
 // i18n-exempt-file: the terminal renderer for a date request's acknowledgment

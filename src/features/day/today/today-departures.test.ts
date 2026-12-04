@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { inHorizonReadiness, sharedInHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { DAY_MS, nowDate } from "@/lib/clock";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
 import { countBlockedDiversNextBoatDay, getShopDayDepartures } from "./today-departure-reads";

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { HOUR_MS } from "./clock";
 import { DEPARTURE_BUFFER_MS } from "./departure-clock";
 import {
   DEFAULT_FLY_SAFE_HOURS,
@@ -9,7 +8,8 @@ import {
   plannedFlySafeFrom,
   plannedFlySafeMessageKey,
 } from "./fly-safe";
-import { formatWeekdayTime } from "./format";
+import { HOUR_MS } from "./time/clock";
+import { formatWeekdayTime } from "./time/format";
 
 const endsAt = new Date("2026-07-25T22:00:00.000Z");
 /**
@@ -376,7 +376,7 @@ describe("flySafeFrom", () => {
     });
     if (!result) throw new Error("expected a result");
     // 20:10Z + 18h = 14:10Z on the 26th, a Sunday, which is 10:10 AM in Key Largo.
-    // One unit on the line (src/lib/date-parts.ts): U+00A0 where Intl had a space.
+    // One unit on the line (src/lib/time/date-parts.ts): U+00A0 where Intl had a space.
     expect(formatWeekdayTime(result.from, "en-US", "America/New_York")).toBe(
       "Sunday\u00A010:10\u00A0AM",
     );

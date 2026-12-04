@@ -104,7 +104,7 @@ vi.mock("better-auth/cookies", () => ({
   }),
 }));
 
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { proxy } from "@/proxy";
 import {
   COURSE_PREVIEW_PARAM,

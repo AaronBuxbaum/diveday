@@ -1,5 +1,5 @@
-import { type CalendarDate, calendarDateInTimezone } from "./calendar-date";
-import { nowDate } from "./clock";
+import { type CalendarDate, calendarDateInTimezone } from "./time/calendar-date";
+import { nowDate } from "./time/clock";
 
 /** Nobody diving today was born before this. A date under it is a typo, not a diver. */
 const OLDEST_PLAUSIBLE_BIRTH_YEAR = 1900;

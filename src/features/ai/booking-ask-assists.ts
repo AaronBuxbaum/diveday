@@ -10,14 +10,14 @@ import {
   askFields,
   bookingAskCall,
 } from "@/features/bookings/booking-request";
+import { normalizeEmailAddress, normalizePhoneAddress } from "@/lib/inbox";
+import { toE164 } from "@/lib/phone";
 import {
   type CalendarDate,
   calendarDateInTimezone,
   calendarDateWeekday,
-} from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { normalizeEmailAddress, normalizePhoneAddress } from "@/lib/inbox";
-import { toE164 } from "@/lib/phone";
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **A booking ask read into the request form** (ADR 20261018-claude-assists;

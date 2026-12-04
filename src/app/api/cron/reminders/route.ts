@@ -6,9 +6,9 @@ import { cleanupPrivatePersonPhotos } from "@/features/people/person-photo";
 import { cronRoute } from "@/features/platform/cron-route";
 import { sentry } from "@/features/platform/sentry-server";
 import { retryPendingProcessorErasures } from "@/features/records/processor-erasure";
-import { DAY_MS } from "@/lib/clock";
-import { DAILY_TICK_CRONTAB } from "@/lib/cron-schedule";
 import { log } from "@/lib/log";
+import { DAY_MS } from "@/lib/time/clock";
+import { DAILY_TICK_CRONTAB } from "@/lib/time/cron-schedule";
 
 /**
  * Six scans run one after another, several of which can send email/SMS through a
@@ -127,7 +127,7 @@ export const GET = cronRoute({
     // Florida and 03:00 in Fiji, so a shop in the picker's Asia-Pacific group
     // texted its divers in the middle of the night, every day (issue #697). The
     // scans left are durable-retry drains whose backoff bounds derive from
-    // this tick's cadence (`src/lib/cron-schedule.ts`, OPS-6), which is exactly
+    // this tick's cadence (`src/lib/time/cron-schedule.ts`, OPS-6), which is exactly
     // why the cadence here did not change.
     const mediaDeletions = await runScan("mediaDeletions", () => retryPendingMediaDeletions(db));
     const privatePhotos = await runScan("privatePhotos", () => cleanupPrivatePersonPhotos(db));

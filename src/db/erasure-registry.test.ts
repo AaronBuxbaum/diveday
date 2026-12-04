@@ -4,7 +4,7 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/record.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { schemaTableNameOf } from "@/test/schema-tables";
 import { ERASURE_KEEPS } from "@/test/substrate-fixtures/db/erasure-coverage-keeps.test-support";

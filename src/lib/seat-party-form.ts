@@ -1,7 +1,7 @@
 import { isPlausibleDateOfBirth } from "./age";
-import { isValidCalendarDate } from "./calendar-date";
 import { PARTICIPANT_TYPES, type ParticipantType } from "./participant-types";
 import { diverEmailSchema, diverPhoneSchema } from "./person-fields";
+import { isValidCalendarDate } from "./time/calendar-date";
 
 /**
  * **The new-diver form's party rows** (fifth loop, item 9): the field names the

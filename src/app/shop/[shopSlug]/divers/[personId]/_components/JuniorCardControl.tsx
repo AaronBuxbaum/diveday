@@ -2,7 +2,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 import { recordJuniorStatusAction } from "../card-actions";
 
 export function JuniorCardStatus({

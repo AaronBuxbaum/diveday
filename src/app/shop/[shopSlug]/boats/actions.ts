@@ -18,7 +18,6 @@ import {
 import { formValue, readForm, trimmedText } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { type BoatSeatsRefusal, boatSeatsRefusal } from "@/lib/boat-safety";
-import { isValidCalendarDate } from "@/lib/calendar-date";
 import {
   normalizeCallSign,
   normalizeMmsi,
@@ -27,6 +26,7 @@ import {
 import { parseServiceWindow } from "@/lib/service-window";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
 import { MAX_SHOP_HERO_BYTES, storeShopHeroImage } from "@/lib/storage";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { uuidParam } from "@/lib/uuid";
 import { registerBlock } from "../register-block";
 import { boatRowId } from "./certificate-error";

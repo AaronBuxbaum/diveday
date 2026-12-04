@@ -2,7 +2,6 @@ import { and, eq } from "drizzle-orm";
 import { assert, describe, expect, it, vi } from "vitest";
 import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { editCourse } from "@/features/training/courses/store";
-import { nowDate } from "@/lib/clock";
 import { courseTotalCents } from "@/lib/courses";
 import type {
   CreateInvoiceRequest,
@@ -13,6 +12,7 @@ import type {
   ResendInvoiceResult,
   VoidInvoiceResult,
 } from "@/lib/payments/invoicing";
+import { nowDate } from "@/lib/time/clock";
 import { dbNow, dbNowPlus, fileScopedShopContext, seededShopContext } from "@/test/db";
 import {
   SEEDED_CAPTAIN_EMAIL,

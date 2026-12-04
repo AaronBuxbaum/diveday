@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { CardToProcess } from "@/features/certifications/agency-processing";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { DAY_MS } from "@/lib/clock";
+import { DAY_MS } from "@/lib/time/clock";
 import { CardsToProcess } from "./CardsToProcess";
 
 afterEach(cleanup);

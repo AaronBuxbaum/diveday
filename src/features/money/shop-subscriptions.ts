@@ -15,8 +15,8 @@ import {
   termsFor,
 } from "@/lib/billing/pricing-plans";
 import type { SubscriptionSnapshot } from "@/lib/billing/standing";
-import { type CalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * A shop's subscription to DiveDay, as this database knows it (ADR

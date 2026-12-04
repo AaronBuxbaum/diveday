@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { fill } from "@/i18n/fill";
-import { MINUTE_MS, nowDate } from "@/lib/clock";
-import { formatDateTimeTz, formatTime, isSameCalendarDay } from "@/lib/format";
 import { loadOfflineManifest, subscribeOfflineManifestChanges } from "@/lib/offline-manifest-store";
 import {
   isOfflineManifestExpired,
@@ -11,6 +9,8 @@ import {
   type OfflineManifestSnapshot,
   offlineManifestFreshness,
 } from "@/lib/offline-manifests";
+import { MINUTE_MS, nowDate } from "@/lib/time/clock";
+import { formatDateTimeTz, formatTime, isSameCalendarDay } from "@/lib/time/format";
 
 type SavedStamp = Pick<OfflineManifestSnapshot, "savedAt" | "expiresAt">;
 

@@ -2,22 +2,22 @@ import type { AppDb } from "@/db/client";
 import { listStaff } from "@/db/trips";
 import { lastSafetyDrills, listSafetyDrills } from "@/features/safety/safety-drills";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { isoDate, type MonthRef } from "@/lib/calendar";
-import {
-  calendarDateInTimezone,
-  calendarDateToUtcMidnight,
-  calendarDaysBetween,
-  shiftCalendarDateMonths,
-} from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { formatShortDate } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
 import {
   DRILL_BACKDATE_MONTHS,
   DRILL_KINDS,
   DRILL_NOTE_MAX,
   type DrillKind,
 } from "@/lib/safety-drills";
+import { isoDate, type MonthRef } from "@/lib/time/calendar";
+import {
+  calendarDateInTimezone,
+  calendarDateToUtcMidnight,
+  calendarDaysBetween,
+  shiftCalendarDateMonths,
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /** The words for one drill kind, DiveDay's, from the incidents bundle. */
 function drillKindLabel(t: StaffTranslator, kind: DrillKind): string {

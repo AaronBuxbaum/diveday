@@ -477,12 +477,12 @@ both-halves clock freeze, external HTTP blocked); `retries: 0` with root-caused 
   offline reload completed only via React hydration-error recovery), which is a plausible cause —
   but the flake itself was never reproduced. A recurrence is unexplained, not new.
 - **TEST-M1 (Medium). Root-caused further 2026-08-06; `retries: 0` deliberately kept.** The `Intl`
-  memoization credited with the earlier 6/18 → ~1/18 improvement had stopped at `src/lib/format.ts`'s
-  file boundary: sixteen other modules still constructed their own formatters, `src/lib/zoned.ts`
+  memoization credited with the earlier 6/18 → ~1/18 improvement had stopped at `src/lib/time/format.ts`'s
+  file boundary: sixteen other modules still constructed their own formatters, `src/lib/time/zoned.ts`
   worst of all at *three* `Intl.DateTimeFormat`s per wall-clock conversion on a module 26 others
   import, and several surfaces built an `Intl.ListFormat` inside a `.map()`. Measured on a CI-class
   box: 12.3x for construct-vs-reuse on `DateTimeFormat`, 8.6x on `ListFormat`. All now share
-  `src/lib/intl-cache.ts`. What this does **not** fix, and `ci.yml` now says so: two workers each
+  `src/lib/time/intl-cache.ts`. What this does **not** fix, and `ci.yml` now says so: two workers each
   running a browser *and* a `next start` server is four heavy processes on a four-core runner —
   deliberate oversubscription bought for half the runner minutes, removable only by paying for it.
 - **TEST-M2 (Medium). Closed 2026-08-06.** Contract fixtures for every Stripe object and event the
@@ -592,7 +592,7 @@ migrations, and incident response; fail-closed cron auth.
   hosting-plan question — and the arithmetic stopped lying about it. The 30s–1h ladder is gone; a
   retry lands on the next daily pass, the budget is three passes stated in days rather than eight
   attempts stated as a count (which silently meant eight *days*), and a provider `Retry-After`
-  longer than a pass is still obeyed. `src/lib/cron-schedule.ts` is the single home for the cadence
+  longer than a pass is still obeyed. `src/lib/time/cron-schedule.ts` is the single home for the cadence
   and its test reads `vercel.json`, so the dead-man's switch and the retry window can no longer
   drift apart.
 - **OPS-7 (Medium). Engineering half closed 2026-08-06.** The fail-open catch stays fail-open and

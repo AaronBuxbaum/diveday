@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { resetDemoFromSnapshot } from "@/features/demo/demo-reset-snapshot";
-import { nowDate, nowMs } from "@/lib/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import type { AppDb } from "./client";
 import { accountSessions, boardingObservations, bookings, shops, trips } from "./schema";

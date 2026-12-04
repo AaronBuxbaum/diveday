@@ -1,5 +1,5 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
  * The Sites row's words. Consecutive dives at the same site are one run, so a

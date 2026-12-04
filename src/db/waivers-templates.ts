@@ -17,8 +17,8 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import { operationalWindow } from "@/lib/operational-window";
+import { nowDate } from "@/lib/time/clock";
 import {
   questionsNotAskedBy,
   type ShopAnswer,
@@ -307,7 +307,7 @@ export async function recordWaiverTemplate(
  *   not going to clear anyone tomorrow either. Counting it would overstate the
  *   damage, and a number a shop can disprove is a number they stop reading.
  *
- * The `now` parameter is the clock rule (`src/lib/clock.ts`), so the e2e fleet's
+ * The `now` parameter is the clock rule (`src/lib/time/clock.ts`), so the e2e fleet's
  * frozen instant reaches this count like every other read.
  */
 export type StandingWaiverExposure = {

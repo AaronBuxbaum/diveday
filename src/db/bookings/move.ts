@@ -37,12 +37,12 @@ import {
 } from "@/db/trips-queries";
 import { sellableSeats } from "@/lib/boat-safety";
 import { participantTypeRefusal } from "@/lib/booking-gates";
-import { nowDate } from "@/lib/clock";
 import type { CourseAdmissionRefusal } from "@/lib/course-admission";
 import { seatListPriceCents } from "@/lib/deposits";
 import { isDiver, seatRefusal } from "@/lib/participant-types";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { hasArrived } from "@/lib/presence";
+import { nowDate } from "@/lib/time/clock";
 import type { TripAdmissionRefusal } from "@/lib/trip-admission";
 import { hasSailed } from "@/lib/trips";
 import { courseSeatRefusal, tripAdmissionFor } from "./course-seats";

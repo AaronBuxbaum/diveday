@@ -3,8 +3,8 @@ import { buttonClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
 import type { DateInterestRow } from "@/db/interest-dates";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type CalendarDate, formatCalendarDate } from "@/lib/calendar-date";
 import type { DateRequestMatch } from "@/lib/date-requests";
+import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * **The same request, seen from a day it did not ask for first.**

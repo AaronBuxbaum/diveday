@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, people, shops, staffShifts, trips } from "@/db/schema/index";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips";
-import { HOUR_MS, nowDate, nowMs } from "@/lib/clock";
+import { HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { CREW_WEEK_LINES, crewWeekFor } from "./crew-week";
 

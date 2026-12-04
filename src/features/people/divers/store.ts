@@ -61,15 +61,15 @@ import { releaseHelpRequestsOfPerson } from "@/features/messages/help-requests";
 import { STAFF_ROLES } from "@/lib/authz";
 import { personPurposesThatMerge } from "@/lib/capabilities";
 import { asLevelCard, asNitroxCard, asSpecialtyCard } from "@/lib/card-ledger";
-import { nowDate } from "@/lib/clock";
 import { minorDeclaredOnLiveUpcomingSeat } from "@/lib/guardian";
 import {
   DID_NOT_HAPPEN_PATTERN,
   LAPSED_REGULAR_MIN_DAYS,
   lapsedRegularCutoff,
 } from "@/lib/prior-visits";
+import { nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { shopWaiverStanding, waiverClockInstant } from "@/lib/waivers";
-import { shopDayBounds } from "@/lib/zoned";
 
 /**
  * The live person in this shop who owns an email, or null. The email is the

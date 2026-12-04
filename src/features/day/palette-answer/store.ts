@@ -10,7 +10,7 @@ import {
   tripSellableSeatsSql,
 } from "@/db/trips";
 
-import { HOUR_MS, nowDate } from "@/lib/clock";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import type { PaletteAnswerFacts, PaletteNaming } from "./rules";
 
 /**

@@ -6,8 +6,8 @@ import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { controlClass, DateField } from "@/components/ui/form";
 import { ITEM_TITLE_CLASS, SHELL_TITLE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
-import { formatDateTimeTz } from "@/lib/format";
-import { wallTimeToUtc } from "@/lib/zoned";
+import { formatDateTimeTz } from "@/lib/time/format";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 
 export type DeckPerson = {
   id: string;

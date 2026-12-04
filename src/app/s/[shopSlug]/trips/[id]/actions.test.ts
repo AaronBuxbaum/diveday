@@ -6,7 +6,7 @@ import { getBookingReadiness } from "@/db/readiness";
 import { bookingCapabilities, bookings, cards, people, shops } from "@/db/schema";
 import { createTrip } from "@/db/trips-create";
 import { issueBookingHandoff, readKnownDiver } from "@/features/bookings/booking-handoff/store";
-import { HOUR_MS, nowDate } from "@/lib/clock";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 const capabilityIssueHook = vi.hoisted(() => ({

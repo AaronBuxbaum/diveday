@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookingPayments, bookings, trips } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Somebody is owed money**: a departure the shop cancelled that still

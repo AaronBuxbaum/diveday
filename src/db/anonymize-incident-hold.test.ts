@@ -1,7 +1,7 @@
 import { and, eq, ne, notExists } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { removeIncidentPerson } from "./incident-reports";
 import {

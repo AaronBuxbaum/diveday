@@ -1,6 +1,6 @@
 /** The departure log separates captured boarding evidence from today's cards. */
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { formatEvidenceDateTimeTz } from "../src/lib/format";
+import { formatEvidenceDateTimeTz } from "../src/lib/time/format";
 import { expect, test } from "./fixtures";
 import { e2eNow } from "./helpers";
 import { seedFacts } from "./shop-facts";

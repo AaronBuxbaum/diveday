@@ -3,8 +3,6 @@
  * through the `./gear` barrel.
  */
 import { and, asc, eq, gte, inArray, isNotNull, lt, type SQL } from "drizzle-orm";
-import type { CalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import type { GearItemKind } from "@/lib/gear";
 import {
   SIZED_RENTAL_FIT_COLUMN,
@@ -12,6 +10,8 @@ import {
   sizedRentalKindOfGearKind,
 } from "@/lib/rentals";
 import { trimmedOrNull } from "@/lib/text";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "./client";
 import { type GearSetReturnOutcome, pullReturnedUnitsForService } from "./gear-reservations";
 import { liveGearItem, openGearReservation, reservationHolder } from "./gear-shared";

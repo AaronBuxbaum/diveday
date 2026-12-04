@@ -21,10 +21,10 @@ import { recordMedicalEvaluation } from "@/db/waivers-medical";
 import * as requestsDb from "@/db/waivers-requests";
 import { seatParty } from "@/features/bookings/seat-diver";
 import { hashBearerToken } from "@/lib/bearer-tokens";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import * as clockLib from "@/lib/clock";
-import { nowDate } from "@/lib/clock";
 import { signingDate } from "@/lib/guardian";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import * as clockLib from "@/lib/time/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,

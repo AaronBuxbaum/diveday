@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { DAY_MS, nowDate } from "@/lib/clock";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { mintCapability } from "./capabilities";
 import { mergeDiverRecords } from "./diver-merge";

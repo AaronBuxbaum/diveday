@@ -35,8 +35,6 @@ import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { invoicingProviderFromEnvironment } from "@/db/stripe-providers";
 import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import { shopClock } from "@/features/day/shop-clock";
-import { type CalendarDate, calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import {
   type CourtesyProvider,
   type CustomerGearPiece,
@@ -52,6 +50,12 @@ import {
   workOrderReadyText,
 } from "@/lib/notifications";
 import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import {
+  type CalendarDate,
+  calendarDateInTimezone,
+  shiftCalendarDate,
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   customerGearDueDates,
   serviceReminderIsDue,

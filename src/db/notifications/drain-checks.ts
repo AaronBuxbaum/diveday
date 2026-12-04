@@ -6,9 +6,9 @@ import { findCourtesyEmailRecipientByAddress } from "@/db/courtesy-email";
 import { rearmFailedFlySafeCorrection } from "@/db/fly-safe-correction";
 import { bookingCheckouts, interests, notificationSendQueue, people } from "@/db/schema";
 import { shopHasFeatureOn } from "@/db/shops";
-import { nowDate } from "@/lib/clock";
 import { type Notification, notificationSchema } from "@/lib/notifications";
 import { reviveDates } from "@/lib/notifications/revive-dates";
+import { nowDate } from "@/lib/time/clock";
 import { LOCK_GRACE_MS, UNREADABLE_RETRY_MAX_ATTEMPTS } from "./queue";
 
 export function reviveQueuedNotification(payload: Notification): Notification {

@@ -11,7 +11,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { createTrip } from "@/db/trips";
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { MIN_MONTH_TRIPS } from "./rules";
 import { monthSightings } from "./store";

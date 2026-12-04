@@ -6,11 +6,16 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { StatusMark } from "@/components/ui/StatusMark";
 import type { TripMoney } from "@/features/money/trip-money";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { formatMoneyCents, formatTime, formatTimeRange, formatWeekdayTime } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
 import { shopPath } from "@/lib/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import {
+  formatMoneyCents,
+  formatTime,
+  formatTimeRange,
+  formatWeekdayTime,
+} from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { recordDiveNotMadeAction, undoDiveNotMadeAction } from "../../dive-not-made-actions";
 import { diveLogHash } from "../TripDiveRecord";
 import {

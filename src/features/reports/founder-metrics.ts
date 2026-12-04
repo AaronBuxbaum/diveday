@@ -12,14 +12,14 @@ import {
   waiverRecords,
 } from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips";
-import type { CalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import {
   type DepartureRollCallEvent,
   type ReachedMilestones,
   SHOP_MILESTONES,
   type ShopMilestone,
 } from "@/lib/founder-metrics";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The founder's numbers, read off the database (ADR 20261007-founder-metrics).

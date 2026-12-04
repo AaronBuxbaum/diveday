@@ -17,10 +17,10 @@ import { createTrip, listStaff, setTripCrew } from "@/db/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import * as todayReader from "@/features/day/today";
 import { readOwed } from "@/features/money/owed";
-import { nowDate } from "@/lib/clock";
 import type { Notification, NotificationProvider } from "@/lib/notifications";
 import { notificationSchema } from "@/lib/notifications/kinds";
 import { messageFor } from "@/lib/notifications/render";
+import { nowDate } from "@/lib/time/clock";
 import { NO_EMERGENCY_READS } from "@/lib/weekly-digest";
 import { dbNow, fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {

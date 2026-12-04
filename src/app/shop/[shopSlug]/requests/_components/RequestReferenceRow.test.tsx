@@ -80,7 +80,7 @@ describe("a request seen from a day it did not name first", () => {
   // only link on the row is its act.
   it("names the group holding the full record in words, not a link", () => {
     const item = row();
-    // The date is one unit on the line (src/lib/date-parts.ts): U+00A0 binds
+    // The date is one unit on the line (src/lib/time/date-parts.ts): U+00A0 binds
     // the month to its day.
     expect(item.textContent).toMatch(/First choice Mar\u00A06, 2027/);
     expect(screen.queryByRole("link", { name: /First choice/ })).toBeNull();

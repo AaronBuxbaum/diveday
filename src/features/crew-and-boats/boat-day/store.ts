@@ -2,7 +2,7 @@ import { and, asc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { boats, people, tripAssignments, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips";
-import { shopDaysBounds } from "@/lib/zoned";
+import { shopDaysBounds } from "@/lib/time/zoned";
 import { type DayCollision, dayCollisions } from "./rules";
 
 /** One departure of the day, with the boat it is on and who is crewing it. */

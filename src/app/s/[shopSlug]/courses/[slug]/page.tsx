@@ -28,7 +28,6 @@ import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
 import { auth } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
 import { courseTotalCents, resolveCourseContentDepths, resolveCourseDepths } from "@/lib/courses";
 import { toShopCurrency } from "@/lib/money";
 import { publicAppUrl } from "@/lib/notifications";
@@ -39,6 +38,7 @@ import {
 } from "@/lib/public-routes";
 import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
 import { coursePageJsonLd } from "@/lib/structured-data";
+import { nowDate } from "@/lib/time/clock";
 import { PublicStaffProfiles } from "../../_components/PublicStaffProfiles";
 import { CourseAdmission, CourseHero, courseHeroDate } from "./_components/CourseHero";
 import { CoursePaperSheet } from "./_components/CoursePaperSheet";

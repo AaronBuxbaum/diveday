@@ -6,8 +6,8 @@ import { bookingCheckouts, bookings, people, recapPhotos, tripReviews, trips } f
 import { recapClosedReason } from "@/features/after-the-dive/recap/store";
 import { summarizeMonth } from "@/features/reports/reporting/rules";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
-import { nowDate } from "@/lib/clock";
-import { utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { seededShopContext } from "@/test/db";
 import { DEMO_RECAP_BOOKING_ID } from "./identifiers";
 import { seedRecentRecaps } from "./recent-recaps";

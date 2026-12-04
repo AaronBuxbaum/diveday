@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, count, eq, ne, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBoat, editBoatWithinCertificate } from "@/features/crew-and-boats/boats/store";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { createBooking } from "./bookings";
 import { boats, bookings, shops, trips } from "./schema";

@@ -8,9 +8,7 @@ import { cards, courses, people, personRoles, shops, tripAssignments, trips } fr
 import { markableTrainingDives, trainingDiveReachOn } from "@/db/training-mark-resolve";
 import { liveTrip } from "@/db/trips-live";
 import type { BookingActor } from "@/lib/booking-gates";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { asLevelCard } from "@/lib/card-ledger";
-import { nowDate } from "@/lib/clock";
 import {
   type CourseAdmissionRefusal,
   type CourseAdmissionRule,
@@ -24,6 +22,8 @@ import { inTrainingBefore } from "@/lib/in-training";
 import { isDiver, type ParticipantType } from "@/lib/participant-types";
 import type { CertificationLevel } from "@/lib/readiness";
 import { requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import type { TrainingDiveCourse } from "@/lib/training-mark";
 import {
   decideTripAdmission,

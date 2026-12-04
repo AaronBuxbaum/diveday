@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { activityEvents, tripAssignments, trips, userAccounts, waiverRecords } from "@/db/schema";
 import { completeWaiver } from "@/db/waivers-completion";
 import { issueWaiverRequest } from "@/db/waivers-requests";
-import { MINUTE_MS, nowDate } from "@/lib/clock";
 import { publicAppUrl } from "@/lib/notifications/app-url";
+import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatTime } from "@/lib/format";
 import type { RollCallRecord, TripManifest } from "@/lib/manifests";
+import { formatTime } from "@/lib/time/format";
 import type { PersonTrailEntry } from "./PersonSheet";
 import { personTrailIndex, personTrailWithCurrentRecord } from "./person-trail";
 

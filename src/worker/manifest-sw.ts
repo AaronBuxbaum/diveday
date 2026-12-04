@@ -1,6 +1,5 @@
 /// <reference lib="webworker" />
 import { MANIFEST_SYNC_TAG } from "@/lib/background-flush";
-import { nowMs } from "@/lib/clock";
 import {
   beginOfflineTenantVerificationRound,
   listOfflineManifests,
@@ -22,6 +21,7 @@ import {
   offlineNetworkWorkCount,
 } from "@/lib/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+import { nowMs } from "@/lib/time/clock";
 import { cacheOfflineShell as cacheShell } from "./offline-shell-cache";
 import {
   beginReadyPageRequest,

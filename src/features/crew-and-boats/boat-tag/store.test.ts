@@ -4,7 +4,7 @@ import { tripScheduleDays, tripStageEvents } from "@/db/schema";
 import { listStaff } from "@/db/trips";
 import { createTrip } from "@/db/trips-create";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
-import { shopDayBounds } from "@/lib/zoned";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import { boatTagLanding } from "./store";
 

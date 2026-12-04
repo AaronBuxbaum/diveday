@@ -2,8 +2,8 @@ import type { Course } from "@/db/schema";
 import type { DiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { type CoursePricing, perDiverBookingPriceCents } from "@/lib/courses";
-import { formatMoneyCents } from "@/lib/format";
 import { toShopCurrency } from "@/lib/money";
+import { formatMoneyCents } from "@/lib/time/format";
 import type { BuilderCourseOption } from "./builder-types";
 
 export function builderCourseOptions(

@@ -10,8 +10,8 @@ import {
   rollCallAlertedText,
   rollCallGapDetailText,
 } from "@/i18n/today-labels";
-import { formatDateTimeTz } from "@/lib/format";
 import { ROLL_CALL_GAP_KINDS } from "@/lib/roll-call-gaps";
+import { formatDateTimeTz } from "@/lib/time/format";
 import {
   blockedDiverActions,
   crewClashPhase,

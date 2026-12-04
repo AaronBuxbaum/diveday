@@ -2,7 +2,7 @@ import type { TodayAction } from "@/features/day/today";
 import type { HandledHelpRequest } from "@/features/messages/help-requests";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { handledHelpRequestText, helpRequestMeetingText } from "@/i18n/today-labels";
-import { formatTime } from "@/lib/format";
+import { formatTime } from "@/lib/time/format";
 import {
   HandledHelpRequests,
   type HandledHelpRow,

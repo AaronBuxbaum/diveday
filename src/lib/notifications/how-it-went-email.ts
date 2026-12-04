@@ -1,7 +1,7 @@
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { formatTime, formatWeekday } from "@/lib/format";
 import { escapeHtml } from "@/lib/html";
+import { formatTime, formatWeekday } from "@/lib/time/format";
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 

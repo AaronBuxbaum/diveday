@@ -1,12 +1,12 @@
+import { compareMarkOrder } from "./roll-call";
 import {
   type CalendarDate,
   calendarDateInTimezone,
   calendarDateToUtcMidnight,
   calendarDateWeekday,
   shiftCalendarDate,
-} from "./calendar-date";
-import { DAY_MS } from "./clock";
-import { compareMarkOrder } from "./roll-call";
+} from "./time/calendar-date";
+import { DAY_MS } from "./time/clock";
 
 /**
  * **The numbers DiveDay's founder reads on Monday morning**, and nothing a

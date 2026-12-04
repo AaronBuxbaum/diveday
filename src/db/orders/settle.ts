@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull, sum } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "../client";
 import { recordOrderCollection } from "../collection-ledger";
 import { grantPackageEntitlementsForPaidOrder } from "../dive-packages";

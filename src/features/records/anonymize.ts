@@ -160,7 +160,6 @@ import {
 import { ACTIVITY_REDACTED, DESK_ONLY_CODES } from "@/lib/activity";
 import { STAFF_ROLES } from "@/lib/authz";
 import { personPurposesThatMerge } from "@/lib/capabilities";
-import { nowDate } from "@/lib/clock";
 import {
   COURSE_FORM_INTEGRITY_VERSION_ERASED,
   courseFormSeal,
@@ -168,6 +167,7 @@ import {
 } from "@/lib/course-form-integrity";
 import { log } from "@/lib/log";
 import type { CustomerProvider } from "@/lib/payments/customers";
+import { nowDate } from "@/lib/time/clock";
 import {
   computeWaiverIntegrityHash,
   verifyWaiverIntegrity,

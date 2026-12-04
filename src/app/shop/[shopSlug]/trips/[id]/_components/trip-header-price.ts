@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 
 /**
  * **"3 days · Fri, Oct 23 – Sun, Oct 25"** for a departure that meets on more

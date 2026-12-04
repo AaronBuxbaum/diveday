@@ -4,8 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ThreadEntry } from "@/db/inbound-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { HOUR_MS } from "@/lib/clock";
 import type { DiverNotice } from "@/lib/diver-notices";
+import { HOUR_MS } from "@/lib/time/clock";
 import { ConversationSection } from "./ConversationSection";
 
 vi.mock("../details-actions", () => ({

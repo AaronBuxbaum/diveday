@@ -7,8 +7,8 @@ import {
 } from "@/db/capabilities";
 import type { DbExecutor } from "@/db/client";
 import { setupRequests } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
 import { isSetupLinkTokenShape } from "@/lib/setup-links";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Single-use setup links (ADR 20261009-single-use-setup-links): `shop_setup`

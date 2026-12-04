@@ -15,7 +15,7 @@ import {
 } from "@/db/course-forms";
 import { bookings, courseFormRecords, people, shops, tripAssignments, trips } from "@/db/schema";
 import { listStaff } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 // One seeded database for the file and a rolled-back transaction per test

@@ -4,14 +4,14 @@ import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { type CourseLearningMaterial, isLearningMaterialLink } from "@/lib/courses";
 import type { DeskPayment } from "@/lib/desk-payment";
+import { escapeHtml } from "@/lib/html";
+import { openMapsUrl } from "@/lib/maps";
 import {
   formatDateTimeTz,
   formatMoneyCents,
   formatShortDate,
   formatTimeRangeTz,
-} from "@/lib/format";
-import { escapeHtml } from "@/lib/html";
-import { openMapsUrl } from "@/lib/maps";
+} from "@/lib/time/format";
 import { emailButton, emailPanel, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 

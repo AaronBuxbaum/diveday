@@ -1345,7 +1345,8 @@ export const ENV_GROUPS = [
         from: "harness",
         targets: NOWHERE,
         forbiddenInProduction: true,
-        absent: "the clock is the real one; src/lib/clock.ts refuses a frozen clock in production",
+        absent:
+          "the clock is the real one; src/lib/time/clock.ts refuses a frozen clock in production",
       },
       {
         key: "DIVEDAY_DISABLE_EXTERNAL_HTTP",

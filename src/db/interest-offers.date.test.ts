@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
 import type { Notification } from "@/lib/notifications/kinds";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { fileScopedShopContext } from "@/test/db";
 import { addInterest } from "@/test/substrate-fixtures/db/interest-dates-fixtures";
 

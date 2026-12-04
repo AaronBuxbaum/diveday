@@ -5,7 +5,7 @@ import { createBooking } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
 import { createGearItem, reserveGearUnit } from "@/db/gear";
 import { cards, gearReservations, people, personRoles, shops, trips } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { createCounterRental } from "./gear-counter-rentals";
 

@@ -3,10 +3,10 @@
  * barrel.
  */
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
-import { type CalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import type { GearServiceClock, GearServiceKind } from "@/lib/gear";
 import { trimmedOrNull } from "@/lib/text";
+import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { liveGearItem } from "./gear-shared";
 import {

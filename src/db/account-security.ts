@@ -1,5 +1,4 @@
 import { and, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
-import { HOUR_MS, MINUTE_MS, nowDate, nowMs } from "@/lib/clock";
 import {
   openingKeys,
   openSecretWithKeyring,
@@ -9,6 +8,7 @@ import {
   secretKeyFingerprint,
   secretKeyFromEnvironment,
 } from "@/lib/secret-box";
+import { HOUR_MS, MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 import {
   createTotpSecret,
   generateRecoveryCodes,

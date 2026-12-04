@@ -15,12 +15,12 @@ import {
 } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { counterRentalWaiverStandings } from "@/features/gear/gear-counter-rentals";
-import type { CalendarDate } from "@/lib/calendar-date";
 import {
   type CounterRentalWaiverStanding,
   counterRentalWaiverStanding,
 } from "@/lib/counter-rentals";
 import type { GearItemKind } from "@/lib/gear";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 import { type GearRentalHolder, groupGearRentals } from "./rules";
 
 /**

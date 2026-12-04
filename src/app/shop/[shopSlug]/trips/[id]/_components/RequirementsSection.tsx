@@ -5,8 +5,8 @@ import { INSET_NOTE_CLASS } from "@/components/ui/card";
 import { ChoiceRow, FormStatus } from "@/components/ui/form";
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { cachedListFormat } from "@/lib/intl-cache";
 import type { FormNotice } from "@/lib/staff-notices";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { Requirement, SiteRequirement, Trip } from "./types";
 
 /**

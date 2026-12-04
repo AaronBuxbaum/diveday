@@ -33,7 +33,7 @@ import {
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { type BuddyReferrer, buddyReferrersForWindow } from "@/features/bookings/buddy-referrals";
 import { listShopPayoutsArriving, type ShopPayout } from "@/features/money/payouts";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import {
   checkoutKeptRatio,
   counterReceiptRevenueParts,

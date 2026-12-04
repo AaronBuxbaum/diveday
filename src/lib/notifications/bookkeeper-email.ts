@@ -1,8 +1,8 @@
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { monthLabel, parseMonthKey } from "@/lib/calendar";
-import { formatDateTimeTz } from "@/lib/format";
 import { escapeHtml } from "@/lib/html";
+import { monthLabel, parseMonthKey } from "@/lib/time/calendar";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 

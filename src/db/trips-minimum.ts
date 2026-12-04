@@ -1,7 +1,7 @@
 import { and, asc, count, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
-import type { CalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { effectiveMinimum, MINIMUM_SEATS_DECISION_HOURS_DEFAULT } from "@/lib/minimum-seats";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { bookingAddress } from "./booking-address";
 import type { AppDb } from "./client";
 import { flushUrgentCrewNotices, recordCrewCalledOff } from "./crew-notices";

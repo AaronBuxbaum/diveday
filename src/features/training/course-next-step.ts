@@ -2,7 +2,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, people, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /** The longest a next step may be — one thing to do, not a lesson plan. */
 export const MAX_COURSE_NEXT_STEP_LENGTH = 280;

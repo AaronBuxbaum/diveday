@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import { SHOP_FEATURE_COLUMNS, type ShopFeature } from "@/lib/shop-features";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "./client";
 import { shops } from "./schema";
 

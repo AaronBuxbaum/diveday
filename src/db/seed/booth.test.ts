@@ -29,8 +29,13 @@ import {
 } from "@/features/reports/reporting/store";
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { getSafetyMonth } from "@/features/safety/safety-report/store";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { sameMomentYearBefore, shopDayBounds, shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import {
+  sameMomentYearBefore,
+  shopDayBounds,
+  shopMonthBounds,
+  utcToWallTime,
+} from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   LOST_MASK,

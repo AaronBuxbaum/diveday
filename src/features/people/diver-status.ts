@@ -6,7 +6,6 @@ import {
   unpaidBookingCount,
 } from "@/features/people/diver-profile";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
 import { identityReasonMessage } from "@/lib/identity-match";
 import {
   BLOCKER_CATEGORY,
@@ -14,6 +13,7 @@ import {
   type ReadinessBlockerCode,
   type ReadinessResult,
 } from "@/lib/readiness";
+import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 
 /**

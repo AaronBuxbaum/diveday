@@ -5,7 +5,7 @@ import { queryAll } from "@/db/query-helpers";
 import { bookings, people, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 import { type CheckInQueueRow, hasArrivals, listCheckInQueue } from "./store";
 
 /** How many people the fall-through names: a lookup, not a directory. */

@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, cards, people, personRoles, type trips, waiverRecords } from "@/db/schema";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { demoEmail } from "@/lib/simulator-email";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
 import { paperRelease } from "./paper-release";
 import { reviewedBy } from "./review";

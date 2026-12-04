@@ -3,7 +3,7 @@ import { readDiverSession, startDiverSession } from "@/db/diver-sign-in";
 import { getShopBySlug } from "@/db/shops";
 import { getTripWithBooked } from "@/db/trips";
 import { plainSeatCreditFare, readTripCredit } from "@/features/money/trip-credit";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareSignedInDiver } from "./signed-in-diver";
 

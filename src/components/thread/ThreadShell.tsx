@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { EYEBROW_CLASS } from "@/components/ShopPageHeader";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
-import { bindTitleDash } from "@/lib/format";
+import { bindTitleDash } from "@/lib/time/format";
 
 /**
  * The thread's column, exported so the things that must not drift from it

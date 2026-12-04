@@ -3,7 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
 import { boats, crewAvailabilityBlocks, people, personRoles, shops } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/authz";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { seedBoatAtSea } from "./boat-at-sea";
 import { seedBookingCollections } from "./booking-collections";
 import { seedBookings } from "./bookings";

@@ -16,8 +16,8 @@ import {
   trips,
 } from "@/db/schema";
 import { isStaff } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
 import { validRecoveryActivity } from "@/lib/recovery-activities";
+import { nowDate } from "@/lib/time/clock";
 import { isUuid } from "@/lib/uuid";
 
 type Context = { shopId: string; tripId: string; actorPersonId: string; attemptId: string };

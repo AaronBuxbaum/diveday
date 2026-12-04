@@ -1,6 +1,6 @@
 import { ageOnDate } from "./age";
-import type { CalendarDate } from "./calendar-date";
 import { type GuardianSigner, guardianSignatureRequired, signingDate } from "./guardian";
+import type { CalendarDate } from "./time/calendar-date";
 
 /**
  * **Course forms**, the pure half (ADR 20261008-course-forms).

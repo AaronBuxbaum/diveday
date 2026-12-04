@@ -14,13 +14,13 @@ import {
   trips,
 } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import {
   shiftInstantByWallTimeDelta,
   utcToWallTime,
   wallTimeDeltaMs,
   wallTimeToUtc,
-} from "@/lib/zoned";
+} from "@/lib/time/zoned";
 
 /**
  * **A preview's own day** (ADR 20261125-previews-wear-the-prospects-day): a

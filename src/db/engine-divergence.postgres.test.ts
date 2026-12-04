@@ -181,7 +181,7 @@ const PROBES: readonly Probe[] = [
     id: "dst_gap_resolution",
     asks: "what a wall-clock time that does not exist resolves to",
     matters:
-      "02:30 on 2026-03-08 never happens in America/New_York. `src/lib/zoned-hostile.test.ts` " +
+      "02:30 on 2026-03-08 never happens in America/New_York. `src/lib/time/zoned-hostile.test.ts` " +
       "pins the application's answer; this pins the database's, because a shop day boundary " +
       "computed in SQL has to land in the same place as one computed in TypeScript.",
     query: sql`select ('2026-03-08 02:30:00'::timestamp at time zone 'America/New_York')::text as v`,

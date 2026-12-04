@@ -894,7 +894,7 @@ export const shops = pgTable(
       sql`${table.deskOpensMinute} >= 0 and ${table.deskClosesMinute} <= 1440
         and ${table.deskOpensMinute} < ${table.deskClosesMinute}`,
     ),
-    // The shape `isValidCalendarDate` checks in full (src/lib/calendar-date.ts);
+    // The shape `isValidCalendarDate` checks in full (src/lib/time/calendar-date.ts);
     // the settings action refuses an impossible day before it gets here.
     check(
       "shops_reopens_on_is_a_date",

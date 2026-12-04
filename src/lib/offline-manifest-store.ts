@@ -1,5 +1,4 @@
 "use client";
-import { nowDate } from "./clock";
 import { log } from "./log";
 import {
   OfflineStorageBlocked,
@@ -39,6 +38,7 @@ import {
 } from "./offline-manifests";
 import { askToKeepOfflineCopiesOnce } from "./offline-storage-persistence";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "./roll-call-protocol";
+import { nowDate } from "./time/clock";
 
 const blobs = () => offlineBlobStore();
 

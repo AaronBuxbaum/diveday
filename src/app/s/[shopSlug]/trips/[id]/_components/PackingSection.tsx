@@ -13,8 +13,8 @@ import {
   packsLogbook,
   type SiteBottomTimes,
 } from "@/lib/diver-planning";
-import { formatTime } from "@/lib/format";
 import { offeredRentableItems } from "@/lib/rentals";
+import { formatTime } from "@/lib/time/format";
 import { EXPOSURE_SUIT_KEYS } from "./exposure-suit";
 import type { RentalFit, Shop, Trip } from "./types";
 

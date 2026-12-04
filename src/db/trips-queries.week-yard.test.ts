@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
-import { wallTimeToUtc } from "@/lib/zoned";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import { createTrip, weekBoard } from "./trips";
 

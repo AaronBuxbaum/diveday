@@ -7,7 +7,7 @@ import {
   ensureShopBillingCustomer,
   getShopSubscription,
 } from "@/features/money/shop-subscriptions";
-import { nowDate, nowMs } from "@/lib/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 // One seeded database for the file and a rolled-back transaction per test

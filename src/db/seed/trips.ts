@@ -14,8 +14,8 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
 import { depthToMeters } from "@/lib/depth-units";
+import { nowDate } from "@/lib/time/clock";
 import { CAPTAIN_NAME } from "./cast";
 import { at, DEMO_TODAY_DEPARTURE_MS, demoTodayDepartureStart } from "./clock";
 import { DEMO_TODAY_TRIP_ID } from "./identifiers";

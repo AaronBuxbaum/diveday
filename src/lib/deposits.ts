@@ -1,4 +1,4 @@
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 import { type CoursePricing, perDiverBookingPriceCents } from "./courses";
 import {
   isDiver,

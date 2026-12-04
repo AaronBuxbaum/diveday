@@ -10,10 +10,9 @@ import { activityEvents, bookings, people, trips } from "@/db/schema/index";
 import { lockSeatDeparture } from "@/db/seat-locks";
 import { liveTrip, seatHeld, seatNotCancelled } from "@/db/trips";
 import { activeStaffRecorderId } from "@/features/boarding/no-show";
-
-import { nowDate } from "@/lib/clock";
 import { seatName } from "@/lib/held-seat";
 import { isCheckedIn } from "@/lib/presence";
+import { nowDate } from "@/lib/time/clock";
 import { type TurnAwayGate, type TurnAwayReason, turnAwayGate } from "@/lib/turn-away";
 
 /**

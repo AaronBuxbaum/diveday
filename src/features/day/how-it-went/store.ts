@@ -5,10 +5,10 @@ import { getTripManifests, listCountedAboardBlockedByTrip } from "@/db/manifests
 import { rentalFitByBooking } from "@/db/rental-fit";
 import { activityEvents } from "@/db/schema/index";
 import { getIncidentExport } from "@/features/safety/incident-export";
-import { nowDate } from "@/lib/clock";
 import type { TripManifest } from "@/lib/manifests";
+import { nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { isTurnAwayReason, type TurnAwayReason } from "@/lib/turn-away";
-import { shopDayBounds } from "@/lib/zoned";
 import { type HowItWent, howItWent, seatsTurnedAway } from "./rules";
 
 /**

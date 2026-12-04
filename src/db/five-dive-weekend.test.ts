@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { nowDate } from "@/lib/clock";
 import { weekdaySetFrom } from "@/lib/recurrence";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { listExecutedDives, upsertExecutedDive } from "./executed-dives";
 import { getTripManifest, recordRollCall } from "./manifests";

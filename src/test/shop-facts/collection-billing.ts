@@ -17,10 +17,10 @@ import {
 } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
 import { closePricingMonth } from "@/features/money/pricing-volume";
-import { addMonths } from "@/lib/calendar";
-import { DAY_MS } from "@/lib/clock";
 import { heldAfterDepositReceipt } from "@/lib/payment-marks";
-import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+import { addMonths } from "@/lib/time/calendar";
+import { DAY_MS } from "@/lib/time/clock";
+import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import { FactRefused } from "./refusal";
 
 /** Historical rows could have been produced at their stated times; close uses the product writer. */

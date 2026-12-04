@@ -3,7 +3,7 @@ import { tapTargetLinkClass } from "@/components/ui/button";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { departuresWithEmptySeats } from "@/features/bookings/open-seats";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 
 /** The emptiest departures named; the ledger below lists every one of the month's. */
 const LISTED = 8;

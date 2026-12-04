@@ -3,7 +3,7 @@ import { canPersonErasePersonalData } from "@/db/authz";
 import type { AppDb } from "@/db/client";
 import { type WaiverRecord, waiverDrafts, waiverRecords } from "@/db/schema/index";
 import { forgetClaudeCallContent } from "@/features/ai/claude-call-content";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import {
   computeWaiverIntegrityHash,
   verifyWaiverIntegrity,

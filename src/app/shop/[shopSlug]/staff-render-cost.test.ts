@@ -30,8 +30,8 @@ import { getTripOverview } from "@/features/trips/trip-overview";
 import { loadTripSharedReads } from "@/features/trips/trip-shared-reads";
 import { latestTripStage } from "@/features/trips/trip-stages";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
 import { queryTimingLogger, withQueryStats } from "@/lib/observability/query-timing";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { phaseCountingDb, report } from "@/test/render-phases";
 

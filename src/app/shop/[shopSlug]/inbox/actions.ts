@@ -14,8 +14,8 @@ import { requireStaffSession } from "@/features/accounts/session";
 import { markMessageRunningLate } from "@/features/boarding/running-late";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { nowDate } from "@/lib/clock";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 import { uuidParam } from "@/lib/uuid";
 
 /** A row's "⋯" posts its message id, and Done/Reopen says which (issue #2233). */

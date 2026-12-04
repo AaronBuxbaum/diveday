@@ -1,9 +1,9 @@
 import type { AppDb } from "@/db/client";
 import { listTripsReadiness } from "@/db/readiness";
 import { pagedUpcomingTripsWithCounts } from "@/db/trips";
-import { DAY_MS } from "@/lib/clock";
 import { isTurnedAwaySeat } from "@/lib/manifests";
 import { OPERATIONAL_MAX_TRIPS, operationalWindow } from "@/lib/operational-window";
+import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * **A quiet day's suggestions** (issue #4257). A quiet day has nothing waiting

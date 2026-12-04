@@ -11,7 +11,6 @@ import {
   tellOwnersAboutBookkeeper,
   withdrawBookkeeperClaimStop,
 } from "@/features/money/bookkeeper";
-import { monthKey } from "@/lib/calendar";
 import { log } from "@/lib/log";
 import {
   type NotificationDelivery,
@@ -19,6 +18,7 @@ import {
   publicAppUrl,
   recipientLocale,
 } from "@/lib/notifications";
+import { monthKey } from "@/lib/time/calendar";
 import { monthEndFiles } from "../../../shop/[shopSlug]/reports/download/month-end-files";
 
 export type MonthEndPassSummary = {

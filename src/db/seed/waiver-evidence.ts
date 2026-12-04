@@ -3,7 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { bookings, trips, type WaiverRecord, waiverRecords, waiverTemplates } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import {
   computeWaiverIntegrityHash,
   WAIVER_INTEGRITY_VERSION_SIGNED,

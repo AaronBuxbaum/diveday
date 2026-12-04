@@ -4,7 +4,7 @@ import { LedgerRow } from "@/components/ui/ledger";
 import type { DeletedGearItemRow } from "@/db/gear";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 import { restoreGearItemAction } from "../actions";
 
 /**

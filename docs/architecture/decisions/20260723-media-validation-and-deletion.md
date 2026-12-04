@@ -141,7 +141,7 @@ found two related problems in `src/lib/storage/index.ts` and its callers:
   user picked, which is expected and desired (the stored bytes genuinely are JPEG now).
 - `pnpm check:clock` doesn't apply to `media_deletion_attempts`' staleness math directly, but the
   same discipline does: every clock read in `src/db/media-deletions.ts` goes through `nowDate()`
-  (`src/lib/clock.ts`), and both cutoff-accepting functions (`listPendingMediaDeletions`,
+  (`src/lib/time/clock.ts`), and both cutoff-accepting functions (`listPendingMediaDeletions`,
   `retryPendingMediaDeletions`) take the cutoff as an injectable parameter — mirroring
   `claimBookingsForCheckout`'s `staleBefore` convention (CR-005) — so tests don't depend on real
   wall-clock time passing.

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nowDate } from "@/lib/clock";
 import type { CourtesyProviders } from "@/lib/notifications/courtesy";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createBooking } from "./bookings";
 import { applyProviderEmailEvent } from "./notification-deliveries";

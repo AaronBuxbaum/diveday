@@ -1,16 +1,16 @@
 import { and, asc, count, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { seatsWithinCertificate } from "@/lib/boat-safety";
-import type { CalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { tripReservationWindow } from "@/lib/gear";
-import { shiftWeek } from "@/lib/week-board";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   shiftInstantByCalendarDays,
   shiftInstantByWallTimeDelta,
   utcToWallTime,
   wallTimeDeltaMs,
   wallTimeToUtc,
-} from "@/lib/zoned";
+} from "@/lib/time/zoned";
+import { shiftWeek } from "@/lib/week-board";
 import { arrivalTrailHighWater } from "./arrival-provenance";
 import { rebindDepartureBoatSafetyTime } from "./boat-safety";
 import { realignTripLinkExpiry } from "./booking-capabilities";

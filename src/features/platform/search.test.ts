@@ -10,7 +10,7 @@ import {
   trips,
   workOrders,
 } from "@/db/schema/index";
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { resolveRecentRecords, searchShop } from "./search";
 

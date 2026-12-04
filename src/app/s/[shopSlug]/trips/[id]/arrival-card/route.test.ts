@@ -6,8 +6,8 @@ import { cancelBooking, setBookingPickupDetails } from "@/db/bookings";
 import { bookingCapabilities, shops, trips } from "@/db/schema";
 import { getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { formatTimeTz } from "@/lib/format";
 import { publicAppUrl } from "@/lib/notifications/app-url";
+import { formatTimeTz } from "@/lib/time/format";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 

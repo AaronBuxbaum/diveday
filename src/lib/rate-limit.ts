@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { nowMs } from "./clock";
 import { log } from "./log";
+import { nowMs } from "./time/clock";
 
 /**
  * A shared per-source abuse-control seam for public write boundaries
@@ -184,7 +184,7 @@ async function reportStoreFailure(error: unknown, store: RateLimitStore, now: nu
  * single shared 127.0.0.1 "IP") replaying dozens of sign-ins/bookings across
  * unrelated spec files against one in-memory store — real throttling there
  * would fail tests for having no bug, only shared state. Mirrors the
- * DIVEDAY_CLOCK guard in src/lib/clock.ts exactly: opt-out only via an
+ * DIVEDAY_CLOCK guard in src/lib/time/clock.ts exactly: opt-out only via an
  * explicit env var, and refused outright whenever a real database is
  * configured, so no stray env var can ever disable rate limiting in
  * production.

@@ -26,9 +26,9 @@ import {
 } from "@/i18n/welcome-cue-labels";
 import { isNoShowAtCounter } from "@/lib/check-in";
 import { arrivalsWindow } from "@/lib/departure-clock";
-import { formatTime, formatWeekdayTime } from "@/lib/format";
 import { type NoShowClaim, noShowClaim, noShowGate } from "@/lib/no-show";
 import { paperPassPath } from "@/lib/print-sheets";
+import { formatTime, formatWeekdayTime } from "@/lib/time/format";
 import { turnAwayOffer } from "@/lib/turn-away";
 import { welcomeCueFor } from "@/lib/welcome-cue";
 import { GuestActionDismiss } from "../_components/guest-actions";

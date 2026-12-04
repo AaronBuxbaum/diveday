@@ -6,7 +6,7 @@ import { addDiverNote, listDiverRecordNotes } from "@/db/operations";
 import { createCertification, createSpecialtyCertification } from "@/db/readiness";
 import { activityEvents, cards, internalNotes, people } from "@/db/schema";
 import { readUndoOffer } from "@/features/platform/undo";
-import { MINUTE_MS, nowMs } from "@/lib/clock";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

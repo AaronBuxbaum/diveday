@@ -21,7 +21,7 @@ import {
 } from "@/features/shop-setup/shop-contact-email";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { confirmContactEmail } from "./actions";
 
 export const metadata: Metadata = {

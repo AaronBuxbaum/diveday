@@ -1,4 +1,4 @@
-import { DAY_MS } from "./clock";
+import { DAY_MS } from "./time/clock";
 
 /**
  * **A setup link opens `/onboard` for one shop, once** (ADR

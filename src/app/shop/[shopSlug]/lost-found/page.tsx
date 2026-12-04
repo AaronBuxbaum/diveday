@@ -11,8 +11,8 @@ import { listOpenLostItems } from "@/features/day/lost-items";
 import { fill } from "@/i18n/fill";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
+import { formatShortDate } from "@/lib/time/format";
 
 // `instant = true`: this segment's `loading.tsx` paints while the list
 // streams (ADR 20260804-instant-navigation).

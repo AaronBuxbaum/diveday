@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import { isHeldToMedical } from "@/lib/participant-types";
+import { nowDate } from "@/lib/time/clock";
 import {
   effectiveReleaseForRiderSeat,
   effectiveWaiverForBooking,

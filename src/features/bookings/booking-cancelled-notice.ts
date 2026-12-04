@@ -8,7 +8,6 @@ import { getBookingPayment } from "@/db/payments";
 import type { CancellationRefundOutcome } from "@/db/refunds";
 import type { Booking } from "@/db/schema/index";
 import { bookings, people, shops, trips } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import {
   type Notification,
@@ -20,6 +19,7 @@ import {
 import { isCapturedPaymentStatus, type PaymentStatusValue } from "@/lib/payment-source";
 import { hasArrived } from "@/lib/presence";
 import { publicSchedulePath } from "@/lib/public-routes";
+import { nowDate } from "@/lib/time/clock";
 
 type CancellationMoney = Extract<Notification, { kind: "booking_cancelled" }>["money"];
 

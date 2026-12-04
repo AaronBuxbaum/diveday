@@ -1,9 +1,9 @@
-import { nowDate } from "@/lib/clock";
 import { currencyFractionDigits, minorToMajor } from "@/lib/money";
 import { publicSchedulePath, publicTripPath } from "@/lib/public-routes";
 import type { CertificationLevel, CertRequirementSource } from "@/lib/readiness";
 import { absoluteUrl } from "@/lib/structured-data";
-import { shiftInstantByCalendarDays, zonedIsoString } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { shiftInstantByCalendarDays, zonedIsoString } from "@/lib/time/zoned";
 
 /**
  * **The shop's open seats, written for a reader that is not a person**

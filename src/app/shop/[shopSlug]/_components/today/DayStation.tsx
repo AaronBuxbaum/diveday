@@ -14,9 +14,9 @@ import { staffDiveIntentLine } from "@/features/trips/dive-intent";
 import { STAGE_TONE } from "@/features/trips/trip-stage-tone";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { sayHelloSentences } from "@/i18n/welcome-cue-labels";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { formatMoneyScanned, formatTime } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { formatMoneyScanned, formatTime } from "@/lib/time/format";
 import { STAGE_WORD_KEYS } from "@/lib/trip-stages";
 import { FormattedWords } from "./FormattedWords";
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { people, personRoles } from "@/db/schema";
 import { listStaffCredentials } from "@/db/staff-credentials";
 import { STAFF_ROLES } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { seedSafeCrew } from "./safe-crew";
 

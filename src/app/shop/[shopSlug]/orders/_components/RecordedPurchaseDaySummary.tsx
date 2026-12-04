@@ -3,9 +3,9 @@ import { DateField, Field } from "@/components/ui/form";
 import type { RecordedPurchaseDay } from "@/features/money/recorded-purchases";
 import { ORDER_COLLECTION_KEYS } from "@/i18n/order-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { formatMoneyCents, formatTimeZoneGeneric } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatMoneyCents, formatTimeZoneGeneric } from "@/lib/time/format";
 import type { OrdersSearch } from "../_lib/orders-search";
 
 export function RecordedPurchaseDaySummary({

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import { allocateSettledTotal } from "@/lib/payments/settlement";
+import { nowDate } from "@/lib/time/clock";
 import { fareCheckout, tipCheckout } from "./checkout-purpose";
 import type { DbExecutor } from "./client";
 import {

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { trips } from "@/db/schema";
-import { utcToWallTime } from "@/lib/zoned";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { seededShopContext } from "@/test/db";
 import { DEMO_SHOP_TIMEZONE, demoTodayDepartureStart } from "./clock";
 

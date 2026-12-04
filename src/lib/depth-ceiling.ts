@@ -1,6 +1,5 @@
 import type { Certification, SpecialtyCertification } from "@/db/schema";
 import { ADULT_AGE, ageOnDate, JUNIOR_AGE_END, JUNIOR_YOUNGEST_BAND_END } from "./age";
-import type { CalendarDate } from "./calendar-date";
 import { type DepthUnit, depthInUnit } from "./depth-units";
 import {
   type CertificationLevel,
@@ -8,6 +7,7 @@ import {
   holdsSpecialtyCard,
   validVerifiedCertification,
 } from "./readiness";
+import type { CalendarDate } from "./time/calendar-date";
 
 /**
  * A published depth limit, as the agencies actually state it: a **pair**, not a

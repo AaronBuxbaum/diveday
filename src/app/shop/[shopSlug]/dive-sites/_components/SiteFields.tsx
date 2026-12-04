@@ -10,9 +10,9 @@ import type { DepthUnit } from "@/lib/depth-units";
 import type { DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
 import type { DiveSiteLandmark } from "@/lib/dive-site-landmarks";
 import { DEFAULT_ROUTE_ZOOM, type RoutePoint } from "@/lib/dive-site-route";
-import { formatDateWithYear } from "@/lib/format";
 import type { CertificationLevel } from "@/lib/readiness";
 import type { TidePreference } from "@/lib/tides";
+import { formatDateWithYear } from "@/lib/time/format";
 import { ClosedEditorSection, OpenEditorSection } from "./EditorSections";
 import {
   type FieldGuideCatalogEntry,

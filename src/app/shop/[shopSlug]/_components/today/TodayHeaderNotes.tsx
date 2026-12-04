@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ConnectivityStatus } from "@/components/ConnectivityStatus";
 import type { getTodayWork } from "@/features/day/today";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate, formatTime } from "@/lib/format";
+import { formatShortDate, formatTime } from "@/lib/time/format";
 
 type NextDeparture = NonNullable<Awaited<ReturnType<typeof getTodayWork>>["nextDeparture"]>;
 

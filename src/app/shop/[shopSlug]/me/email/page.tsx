@@ -7,10 +7,10 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { getStaffEmailPage } from "@/features/messages/staff-email-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
 import { deskTimeOn } from "@/lib/desk-hours";
-import { formatTime, formatTimeZoneName } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatTime, formatTimeZoneName } from "@/lib/time/format";
 import { PhoneAlerts } from "../../_components/PhoneAlerts";
 import { staffPageClass } from "../../_components/staff-page";
 import {

@@ -9,7 +9,6 @@ import { formValue, parseForm } from "@/features/platform/form-parse";
 import { countSetupRequestsSince, recordSetupRequest } from "@/features/reports/funnel";
 import { sendSetupRequestReceipt } from "@/features/shop-setup/setup-request-receipts";
 import { requestLocale } from "@/i18n/request";
-import { HOUR_MS, nowDate } from "@/lib/clock";
 import { eventSource, SET_UP_SENT_PATH } from "@/lib/funnel";
 import { log } from "@/lib/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
@@ -26,6 +25,7 @@ import {
   setupSentPath,
   trippedHoneypot,
 } from "@/lib/setup-requests";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 // A plain module, deliberately not a second server action — see its comment.
 import { announceSetupRequest } from "./announce";
 

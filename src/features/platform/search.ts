@@ -27,10 +27,10 @@ import {
 import { tripPrimarySiteId } from "@/db/trip-primary-site";
 import { liveTrip } from "@/db/trips";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "@/lib/format";
 import { containsPattern } from "@/lib/like-pattern";
 import type { RecentRef } from "@/lib/recent-refs";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "@/lib/time/format";
 
 const PER_GROUP = 8;
 /** One character matches everything; wait for a real query. */

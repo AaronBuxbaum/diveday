@@ -2,9 +2,9 @@ import { getDb } from "@/db/client";
 import { leadTimeForWeekday, wholePercent } from "@/features/reports/lead-time";
 import { bookingLeadTimes } from "@/features/reports/reporting";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone, calendarDateWeekday } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { weekdayNames } from "@/lib/format";
+import { calendarDateInTimezone, calendarDateWeekday } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { weekdayNames } from "@/lib/time/format";
 
 const YEAR_MS = 365 * 86_400_000;
 

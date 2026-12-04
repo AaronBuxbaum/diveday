@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nowDate } from "@/lib/clock";
 import { loadReturningDiver } from "@/lib/returning-diver.test-support";
+import { nowDate } from "@/lib/time/clock";
 import {
   forgetReturningDiver,
   getOrCreateReturningDiverDeviceToken,

@@ -1,5 +1,4 @@
 import { and, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import {
   missingDiverPush,
@@ -9,6 +8,7 @@ import {
   recipientLocale,
 } from "@/lib/notifications";
 import { shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "./client";
 import { affectedSubjects, rollCallHasThemBack } from "./missing-subject";
 import { sendNotification } from "./notifications";

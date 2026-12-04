@@ -333,7 +333,7 @@ async function seededTestDbWithoutTeardown(options: { history?: boolean } = {}):
  * "Now" as *Postgres* sees it.
  *
  * Columns declared `defaultNow()` are stamped by the database's own clock,
- * which `DIVEDAY_CLOCK` does not reach — `src/lib/clock.ts` only freezes the
+ * which `DIVEDAY_CLOCK` does not reach — `src/lib/time/clock.ts` only freezes the
  * application. So a test that bounds one of those columns ("has this row sat
  * unresolved long enough to count as stuck?") cannot express the bound with
  * `nowMs()`: that compares a frozen instant against a live one, and the row is

@@ -25,13 +25,13 @@ import {
 } from "@/db/schema";
 import { forgetTrainingPlanPeople } from "@/db/training-plan-privacy";
 import { personPurposesThatMerge } from "@/lib/capabilities";
-import { nowDate } from "@/lib/clock";
 import {
   type DiverDuplicateReason,
   diverDuplicateReasons,
   matchRestsOnNameAlone,
 } from "@/lib/diver-duplicates";
 import { normalizePersonName, personNamesMatch } from "@/lib/person-name";
+import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips";
 import { isStandingRefusal, isUnresolvedMedicalHold } from "@/lib/waivers";
 import { seatCheckedIn } from "./arrival-provenance";

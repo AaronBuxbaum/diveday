@@ -2,9 +2,9 @@ import { diverTranslator } from "@/i18n/messages";
 import { reminderActionText } from "@/i18n/reminder-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import type { CourseLearningMaterial } from "@/lib/courses";
-import { formatShortDate, formatTimeRangeTz } from "@/lib/format";
 import type { MeetingPoint } from "@/lib/meeting-point";
 import type { ReminderActionCode } from "@/lib/readiness-summary";
+import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 import { type BriefConditions, type BriefUnits, forecastText } from "./night-before-brief";
 
 // i18n-exempt-file: the terminal renderer for the trip-reminder text, on the

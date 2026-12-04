@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
 import { createTrip } from "@/db/trips";
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { gearShopContext } from "@/test/substrate-fixtures/db/gear-test-fixtures";
 import { REBOOK_WINDOW_MS, type SailedRollCall, sailedRebooking } from "./sailed-rebooking";

@@ -4,7 +4,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { ChoicePill, ChoiceRow } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
-import { formatMoneyCents } from "@/lib/format";
 import type { ShopCurrency } from "@/lib/money";
 import { isDiver, type ParticipantType, rentsKind } from "@/lib/participant-types";
 import {
@@ -16,6 +15,7 @@ import {
   type RentableItemKind,
   type RentalPricing,
 } from "@/lib/rentals";
+import { formatMoneyCents } from "@/lib/time/format";
 import {
   ItemPrice,
   RENTABLE_ITEM_HINT_KEYS,

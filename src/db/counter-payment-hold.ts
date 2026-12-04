@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import { type CounterPaymentPayload, heldSendPayloadSchema, heldSendRunAt } from "@/lib/held-sends";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { heldQueuedOfKind, heldSendValues } from "./held-send-rows";
 import { claimHeldSend, executeHeldSend, type HeldSendOutcome } from "./held-sends";

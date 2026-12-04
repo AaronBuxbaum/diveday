@@ -102,7 +102,7 @@
  * unresolved under H-20260730-evidence-retention-period-deletion.
  */
 import { isDeskOnlyCode } from "@/lib/activity";
-import { DAY_MS } from "@/lib/clock";
+import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * How long Stripe itself keeps retrying a webhook delivery in live mode

@@ -1,5 +1,5 @@
 import { and, eq, isNotNull, isNull, ne } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import type { DbExecutor } from "./client";
 import { enrollmentMinorDeclaredSeats, peopleMinorDeclared } from "./minor-declared";
 import { bookings, people, trips } from "./schema";

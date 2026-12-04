@@ -13,7 +13,7 @@ import {
   isShoreAlertToken,
   resolveShoreAlertStopToken,
 } from "@/features/safety/shore-alert-tokens";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 vi.mock("@/db/client", async (importOriginal) => {

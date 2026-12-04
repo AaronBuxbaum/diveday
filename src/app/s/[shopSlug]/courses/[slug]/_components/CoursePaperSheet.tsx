@@ -2,16 +2,16 @@ import type { ReactNode } from "react";
 import type { Course } from "@/db/schema";
 import type { DiverTranslator } from "@/i18n/messages";
 import { formatScheduleDayTime } from "@/lib/courses";
+import type { ShopCurrency } from "@/lib/money";
+import { publicCoursePath } from "@/lib/public-routes";
 import {
   formatDateWithYear,
   formatMoneyScanned,
   formatTimeRangeTz,
   formatTimeTz,
-} from "@/lib/format";
-import type { ShopCurrency } from "@/lib/money";
-import { publicCoursePath } from "@/lib/public-routes";
+} from "@/lib/time/format";
+import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { capacityLabel } from "@/lib/trips";
-import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
 import {
   type PaperShop,
   PublicPaperSheet,

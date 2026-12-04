@@ -6,7 +6,7 @@ import { bookings, people, personRoles, shops, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
 import { getDiverRecord } from "@/features/people/diver-record";
 import { getTripDetails, getTripManifest } from "@/features/trips/trip-page";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { countingShopContext } from "@/test/query-count";
 
 /** The seeded shop's owner: the reader whose gates open every door on these pages. */

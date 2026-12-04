@@ -8,8 +8,6 @@ import {
   certificationSummaryUnchecked,
 } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { formatShortDate } from "@/lib/format";
 import {
   interestContact,
   LAST_MINUTE_RECIPIENT_PREVIEW_LIMIT,
@@ -17,6 +15,8 @@ import {
   ranksBelow,
   reviewLastMinuteRecipients,
 } from "@/lib/interests";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatShortDate } from "@/lib/time/format";
 import type { WhoWantsInGroup } from "./FillSeatsCard";
 import type { Waitlist } from "./types";
 

@@ -1,4 +1,4 @@
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **What a shop wants to remember about running a site** (issue #1204) — the

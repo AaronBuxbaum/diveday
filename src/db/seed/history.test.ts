@@ -14,9 +14,9 @@ import {
 } from "@/db/schema";
 import { tripPrimarySiteId } from "@/db/trip-primary-site";
 import { getMonthlyReport, getShopYear } from "@/features/reports/reporting/store";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { resetDemoSchedule } from ".";
 import { staffDefs } from "./cast";

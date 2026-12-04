@@ -261,9 +261,9 @@ describe("what counts as a touched path", () => {
     valid.body.replace("**Touches:** `src/lib`, `docs/agents/issue-tracker.md`", line);
 
   it("accepts a path that names a line, and checks the file", () => {
-    const entry = touches("**Touches:** `src/lib/clock.ts:42`, `src/db:10:3`");
+    const entry = touches("**Touches:** `src/lib/time/clock.ts:42`, `src/db:10:3`");
     expect(findIssueProblems({ ...valid, body: entry }).touched).toEqual([
-      "src/lib/clock.ts",
+      "src/lib/time/clock.ts",
       "src/db",
     ]);
     expect(problemsFor(entry)).toEqual([]);

@@ -10,12 +10,12 @@ import { sendNotification } from "@/db/notifications";
 import { getAccountContact, setAccountPassword } from "@/db/user-accounts";
 import { toDiverLocale } from "@/i18n/settings";
 import { getAuth } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
 import { publicAppUrl } from "@/lib/notifications";
 import { type PasswordConfirmErrorCode, passwordConfirmSchema } from "@/lib/onboarding";
 import { hashPassword } from "@/lib/password-hashing";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request-ip";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Consumes the token and sets the new password atomically — a failure

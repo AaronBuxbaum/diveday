@@ -9,7 +9,6 @@ import {
 import { compare } from "bcryptjs";
 import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
 import { isStaff, type Role } from "@/lib/authz";
-import { nowDate, nowMs } from "@/lib/clock";
 import {
   PASSKEY_CHALLENGE_TTL_SECONDS,
   type PasskeyBinding,
@@ -18,6 +17,7 @@ import {
 import { createPendingHandle, hashPendingHandle } from "@/lib/pending-sign-in";
 import type { StepUpPurpose } from "@/lib/security-step-up";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/session-idle";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { beginTotpEnrollment, enableTotp, grantStepUp, hasStepUp } from "./account-security";
 import type { AppTransaction, DbExecutor } from "./client";
 import type { VerifiedUser } from "./credentials";

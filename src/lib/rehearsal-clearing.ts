@@ -1,6 +1,6 @@
-import { DAY_MS } from "./clock";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "./fly-safe";
-import { addCalendarDays, utcToWallTime, wallTimeToUtc } from "./zoned";
+import { DAY_MS } from "./time/clock";
+import { addCalendarDays, utcToWallTime, wallTimeToUtc } from "./time/zoned";
 
 /** The fewest whole days a rehearsal stays on the board after it comes home. */
 export const REHEARSAL_KEPT_DAYS = FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS + 1;

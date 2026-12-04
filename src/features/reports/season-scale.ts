@@ -4,7 +4,7 @@ import { queryAll } from "@/db/query-helpers";
 import { bookings, people, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal, seatHeld } from "@/db/trips";
 
-import { shopDayBounds } from "@/lib/zoned";
+import { shopDayBounds } from "@/lib/time/zoned";
 
 /**
  * **The season's scale, as three facts** — ADR 20260904-reef-all-the-way-down,

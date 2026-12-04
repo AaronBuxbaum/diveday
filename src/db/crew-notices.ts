@@ -1,6 +1,5 @@
 import { and, asc, eq, exists, inArray, isNull, lte, max, or, sql } from "drizzle-orm";
 import { STAFF_ROLES } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
 import {
   CREW_NOTICE_SETTLE_MS,
   CREW_NOTICE_URGENT_MS,
@@ -15,6 +14,7 @@ import {
   recipientLocale,
 } from "@/lib/notifications";
 import { shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { sendNotification } from "./notifications";
 import {

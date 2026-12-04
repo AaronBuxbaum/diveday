@@ -3,7 +3,7 @@ import { createPerson } from "@/db/people";
 import { createCertification, reviewCertification } from "@/db/readiness";
 import { createTrip, listStaff } from "@/db/trips";
 import { seatDiver } from "@/features/bookings/seat-diver";
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /** Setup only: the browser still selects and cancels through the ordinary weather workspace. */
 export async function prepareWeatherAlternatives(db: AppDb, shopId: string, now: Date) {

@@ -26,11 +26,11 @@ import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { auth } from "@/lib/auth";
 import { isStaff, staffDestinationGates } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
 import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo-roles";
-import { formatTime } from "@/lib/format";
 import { reportRenderQueries } from "@/lib/observability/query-timing";
 import { ALL_SWITCHES_ON, shopSwitchesOn } from "@/lib/shop-features";
+import { nowDate } from "@/lib/time/clock";
+import { formatTime } from "@/lib/time/format";
 import { settingsShortcutsFor } from "../settings/settings-groups";
 
 /**

@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, isNull, lt, ne } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, people, recapPhotos, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { HISTORY_DIVER_NAMES } from "./history";
 import { commonsImage } from "./images";
 

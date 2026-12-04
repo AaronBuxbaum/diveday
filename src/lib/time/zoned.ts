@@ -58,7 +58,7 @@ function tzOffsetMs(date: Date, timeZone: string): number {
  * two-pass result alone lands an hour *before* the jump — which reads as
  * 23:00 of the *previous* day, silently leaking yesterday's last hour into
  * "today" and dropping the 23:30 boat from the day it actually sails
- * (src/lib/zoned-hostile.test.ts pins both directions).
+ * (src/lib/time/zoned-hostile.test.ts pins both directions).
  */
 export function wallTimeToUtc(wall: WallTime, timeZone: string): Date {
   const naive = Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute);

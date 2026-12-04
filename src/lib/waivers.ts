@@ -1,6 +1,4 @@
 import type { MedicalAnswers, WaiverRecord as StoredWaiverRecord } from "@/db/schema";
-import { type CalendarDate, calendarDateInTimezone, isValidCalendarDate } from "./calendar-date";
-import { DAY_MS, nowDate } from "./clock";
 import {
   type GuardianSignature,
   type GuardianSigner,
@@ -8,6 +6,12 @@ import {
   guardianSignatureOf,
 } from "./guardian";
 import { flaggedMedicalPrompts, needsPhysicianReview } from "./medical";
+import {
+  type CalendarDate,
+  calendarDateInTimezone,
+  isValidCalendarDate,
+} from "./time/calendar-date";
+import { DAY_MS, nowDate } from "./time/clock";
 
 /**
  * **A waiver record as a status decision reads it**: every column but the
@@ -345,7 +349,7 @@ function isSignatureCurrent(
  * nobody cleared.
  *
  * A calendar date has no clock in it, so it is read at UTC midnight — the same
- * convention `src/lib/calendar-date.ts` uses everywhere a day has to become a
+ * convention `src/lib/time/calendar-date.ts` uses everywhere a day has to become a
  * point on a timeline. Half a day either way is immaterial against a 365-day
  * window, and picking the shop's zone here would make a release expire at a
  * different instant for the same paper depending on where it was filed.

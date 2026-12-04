@@ -1,9 +1,9 @@
 import { and, eq, inArray, isNull, lte, ne, or } from "drizzle-orm";
-import { DAY_MS, nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import type { Notification, NotificationDelivery } from "@/lib/notifications";
 import { REHEARSAL_KEPT_DAYS, rehearsalMayClear } from "@/lib/rehearsal-clearing";
 import type { RehearsalIds } from "@/lib/rehearsal-export";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { isUuid } from "@/lib/uuid";
 import { releasePackageCoverageForBooking } from "./bookings";
 import type { AppDb, DbExecutor } from "./client";

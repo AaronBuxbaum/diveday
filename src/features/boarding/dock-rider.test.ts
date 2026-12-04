@@ -18,8 +18,8 @@ import {
 import { createTrip, heldSeatCounts, setTripStatus } from "@/db/trips";
 import { completeWaiver } from "@/db/waivers";
 import { recordTripStage } from "@/features/trips/trip-stages";
-import { nowDate } from "@/lib/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { issueCounterLink, openOnDevice } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { addDockRider, type DockRiderInput } from "./dock-rider";

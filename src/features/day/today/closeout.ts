@@ -1,5 +1,4 @@
 import type { MonthlyReport } from "@/features/reports/reporting";
-import { nowDate } from "@/lib/clock";
 import type {
   CloseoutDepartureStatus,
   CloseoutPlanChange,
@@ -10,10 +9,11 @@ import { type CrewRollCallSubject, crewIsAccountedFor, crewRollCallCounts } from
 import { rollCallCheckpoints } from "@/lib/roll-call";
 import { AFTER_DIVE_GAP_REASONS, type RollCallGapReason } from "@/lib/roll-call-gaps";
 import { shopDayOf } from "@/lib/shop-day";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { boatStageOf, finalHomeSaid, type MeetingWindow } from "@/lib/trip-phase";
 import { liveStageOf, type TripStageReading } from "@/lib/trip-stages";
 import { hasReturned, hasSailed } from "@/lib/trips";
-import { utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
 
 /**
  * **The day's closing state — the evening half of the shop home's spine.**

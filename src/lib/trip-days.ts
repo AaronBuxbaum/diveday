@@ -41,15 +41,15 @@
  * (`laterHours`), defaulting to day one's.
  */
 
-import { type CalendarDate, calendarDaysBetween, isValidCalendarDate } from "./calendar-date";
-import { hasReturned } from "./trips";
+import { type CalendarDate, calendarDaysBetween, isValidCalendarDate } from "./time/calendar-date";
 import {
   addCalendarDays,
   parseWallTime,
   toTimeInputValue,
   utcToWallTime,
   type WallTime,
-} from "./zoned";
+} from "./time/zoned";
+import { hasReturned } from "./trips";
 
 /** A departure meets on at least one day, by definition. */
 export const MIN_TRIP_DAYS = 1;

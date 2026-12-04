@@ -1,7 +1,7 @@
 import { StoredPhoto } from "@/components/StoredPhoto";
 import type { StaffMember } from "@/features/accounts/staff-accounts";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateWithYear } from "@/lib/format";
+import { formatDateWithYear } from "@/lib/time/format";
 import { publicName } from "../public-name";
 import { type CrewYear, StaffYearLine } from "./StaffYear";
 

@@ -3,13 +3,13 @@ import { eq, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import type { DiveDaySession } from "@/lib/auth";
-import { nowDate, nowMs } from "@/lib/clock";
 import {
   keyringOpensStored,
   openSecret,
   secretKeyFingerprint,
   secretKeyFromEnvironment,
 } from "@/lib/secret-box";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { recoveryCodeHashes, TOTP_STEP_SECONDS, totpCode } from "@/lib/totp";
 import { fileScopedShopContext } from "@/test/db";
 import {

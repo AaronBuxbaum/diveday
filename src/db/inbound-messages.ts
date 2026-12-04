@@ -1,5 +1,4 @@
 import { and, asc, count, desc, eq, gte, isNull, ne, not, notLike, or, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import {
   type InboundChannel,
   MOVE_ASK_NOTE_MAX_LENGTH,
@@ -9,6 +8,7 @@ import {
   phoneMatches,
   truncateInboundBody,
 } from "@/lib/inbox";
+import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import { seatCheckedIn } from "./arrival-provenance";
 import type { AppDb, DbExecutor } from "./client";

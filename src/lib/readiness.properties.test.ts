@@ -25,12 +25,6 @@ import {
   PROPERTY_NOW,
   property,
 } from "@/test/property";
-import {
-  calendarDateInTimezone,
-  isValidCalendarDate,
-  shiftCalendarDate,
-  shiftCalendarDateMonths,
-} from "./calendar-date";
 import { PARTICIPANT_TYPES } from "./participant-types";
 import {
   BLOCKER_CATEGORY,
@@ -38,6 +32,12 @@ import {
   certificationRank,
   type ReadinessInput,
 } from "./readiness";
+import {
+  calendarDateInTimezone,
+  isValidCalendarDate,
+  shiftCalendarDate,
+  shiftCalendarDateMonths,
+} from "./time/calendar-date";
 
 const arbStamp = fc.option(arbMoment, { nil: null });
 

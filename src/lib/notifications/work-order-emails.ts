@@ -1,10 +1,10 @@
 import { customerGearDueText, customerGearPieceText } from "@/i18n/customer-gear-labels";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { type CalendarDate, formatCalendarDate } from "@/lib/calendar-date";
 import type { GearServiceKind } from "@/lib/gear";
 import { escapeHtml } from "@/lib/html";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { shortenForText } from "@/lib/work-order-follow-up";
 import type { NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";

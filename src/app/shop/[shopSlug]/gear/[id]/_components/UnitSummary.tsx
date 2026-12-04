@@ -6,10 +6,10 @@ import { controlClass, DateField, Field, FieldActions, FieldGrid } from "@/compo
 import type { GearItemDetail } from "@/db/gear";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { formatShortDate } from "@/lib/format";
 import { GEAR_KIND_ORDER } from "@/lib/gear";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatShortDate } from "@/lib/time/format";
 import { restoreGearItemAction } from "../../actions";
 import { updateGearItemAction } from "../actions";
 import type { GearUnitHull } from "./AboardBoatField";

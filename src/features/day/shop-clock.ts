@@ -30,10 +30,10 @@
  * without moving them all.
  */
 
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { maySendNow, type SendableKind } from "@/lib/send-window";
-import { shopDayBounds, utcToWallTime, type WallTime } from "@/lib/zoned";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { shopDayBounds, utcToWallTime, type WallTime } from "@/lib/time/zoned";
 
 export type ShopClock = Readonly<{
   /** The instant this clock was minted at. */

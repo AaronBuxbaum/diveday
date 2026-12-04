@@ -8,7 +8,6 @@ import { ChoiceFieldset, ChoicePill } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
 import type { DiverMessageKey } from "@/i18n/messages";
 import type { CoursePersonalGear } from "@/lib/course-personal-gear";
-import { formatMoneyCents } from "@/lib/format";
 import type { ShopCurrency } from "@/lib/money";
 import {
   chargedRentalKinds,
@@ -24,6 +23,7 @@ import {
   type SuitChoice,
   suitFlags,
 } from "@/lib/rentals";
+import { formatMoneyCents } from "@/lib/time/format";
 import { GearSourceChoice, useGearSource } from "./GearSourceChoice";
 import { CourseGearLine, GearStatus } from "./RentalFitParts";
 import {

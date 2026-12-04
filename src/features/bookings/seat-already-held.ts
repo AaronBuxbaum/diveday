@@ -6,10 +6,10 @@ import { bookings, people, shops, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 
 import type { DiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import { type NotificationProvider, recipientLocale } from "@/lib/notifications/index";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Tell the holder of a seat that the booking form was tried with their

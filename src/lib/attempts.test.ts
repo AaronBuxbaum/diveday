@@ -10,7 +10,7 @@ import {
   UNFINISHED_KINDS,
   unfinishedStatuses,
 } from "./attempts";
-import { DAY_MS, MINUTE_MS } from "./clock";
+import { DAY_MS, MINUTE_MS } from "./time/clock";
 
 const NOW = new Date("2026-11-03T12:00:00Z");
 

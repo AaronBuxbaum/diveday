@@ -1,6 +1,6 @@
 import type { DbExecutor } from "@/db/client";
 import { rentalFitProfiles } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The fit book the front desk already keeps: sizes for the divers who have

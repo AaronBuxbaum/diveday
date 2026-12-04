@@ -4,9 +4,9 @@ import { conditionReadings } from "@/i18n/condition-labels";
 import { diverTranslator } from "@/i18n/messages";
 import type { ReaderUnits } from "@/i18n/reader-units";
 import { seaStateText, windText } from "@/i18n/unit-labels";
-import { formatDateTimeTz } from "@/lib/format";
 import { seaStateReading, windReading } from "@/lib/marine-forecast";
 import { temperatureUnitFor } from "@/lib/temperature-units";
+import { formatDateTimeTz } from "@/lib/time/format";
 import type { AutomatedForecast, Shop, Trip } from "./types";
 
 /**

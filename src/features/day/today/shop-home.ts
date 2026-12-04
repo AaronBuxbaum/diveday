@@ -15,7 +15,7 @@ import { firstRunFrom, readFirstRun } from "@/features/shop-setup/first-run";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { Role } from "@/lib/authz";
 import { seasonStartInstant } from "@/lib/season";
-import { shopDayBounds } from "@/lib/zoned";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { assembleEveningClose, type DayCloseoutState, tomorrowNoon } from "./closeout";
 import { getDayCloseout, listHeadCountCloses, shopHasSailedBefore } from "./closeout-reader";
 import { readDayMoney } from "./day-money";

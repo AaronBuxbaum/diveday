@@ -11,7 +11,7 @@ import { ChoiceRow, DateField, Field, FieldGrid } from "@/components/ui/form";
 import { groupLabelClass } from "@/components/ui/group-label";
 import type { MovePreflight, MovePreflightSection } from "@/features/bookings/move-preflight";
 import { fill, pluralForm } from "@/i18n/fill";
-import { shiftCalendarDate } from "@/lib/calendar-date";
+import { shiftCalendarDate } from "@/lib/time/calendar-date";
 import { AddPanel, type AddPanelBuilder } from "./AddPanel";
 import type {
   BuilderActions,

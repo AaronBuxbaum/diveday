@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatDateWithYear, formatTimeTz } from "@/lib/format";
+import { formatDateWithYear, formatTimeTz } from "@/lib/time/format";
 
 /** Detached sheets need a full calendar date, using the shop's zone and reader's locale. */
 export function formatPaperDateTime(date: Date, locale: string, timeZone: string) {

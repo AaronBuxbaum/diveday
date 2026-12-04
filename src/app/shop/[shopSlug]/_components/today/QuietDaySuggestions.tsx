@@ -2,9 +2,9 @@ import Link from "next/link";
 import { getDb } from "@/db/client";
 import { readQuietDaySuggestions } from "@/features/day/today";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatShortDate, formatTime } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate, formatTime } from "@/lib/time/format";
 
 /**
  * **A quiet day's suggestions** (issue #4257): at most two boats of the week

@@ -4,7 +4,7 @@ import { verifyBookingCapability } from "@/db/booking-capabilities";
 import { createCourseForm, setCourseFormRequirements } from "@/db/course-forms";
 import { bookings, people, trips } from "@/db/schema/index";
 import { listStaff } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { issueCounterCourseForms } from "./course-counter-qr";
 

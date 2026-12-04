@@ -3,7 +3,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/lock-bounds";
 import { bookings, trips } from "@/db/schema";
 import { seatHeld } from "@/db/trips-queries";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { cancelBookingRow } from "./cancel";
 
 /** The caller holds the departure lock; every expiry also locks the seat before reading payment. */

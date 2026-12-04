@@ -8,8 +8,8 @@ import { bookings, notificationDeliveries, people, shops, trips } from "@/db/sch
 import { seatNotCancelled } from "@/db/trips";
 import type { DiverLocale } from "@/i18n/settings";
 import { readinessLinkPath } from "@/lib/booking-capabilities";
-import { nowDate } from "@/lib/clock";
 import { notificationProviderSignal, publicAppUrl, recipientLocale } from "@/lib/notifications";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * What a rescue attempt answers with — a **code**, never a sentence, and never

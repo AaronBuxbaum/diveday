@@ -7,8 +7,8 @@ import { courseCalendarFile, tripCalendarFile } from "@/features/trips/trip-cale
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
 import { resolveCourseContentDepths } from "@/lib/courses";
-import { formatTime } from "@/lib/format";
 import { publicTripPath } from "@/lib/public-routes";
+import { formatTime } from "@/lib/time/format";
 
 /**
  * Public calendar download: charter arrivals retain the dock call; courses

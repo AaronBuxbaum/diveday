@@ -5,10 +5,10 @@ import { readManifestPage } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_com
 import { offlineTripView } from "@/components/offline-manifest/trip-view";
 import { staffSoulsOnBoardLine } from "@/i18n/participant-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
 import { physicalPeople } from "@/lib/manifest-person-counts";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { OFFLINE_MANIFEST_RECORD_VERSION, serializeManifests } from "@/lib/offline-manifests";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { cancelBooking } from "./bookings";

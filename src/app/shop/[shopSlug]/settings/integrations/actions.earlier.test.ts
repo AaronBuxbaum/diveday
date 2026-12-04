@@ -8,7 +8,7 @@ import {
   shopIntegrations,
   shops,
 } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   demoteOwnerToManager,

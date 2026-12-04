@@ -20,11 +20,11 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { addPanelCloseHref, addPanelHref, addPanelOpen } from "@/lib/add-panel";
-import { nowDate } from "@/lib/clock";
-import { formatDateTimeTz } from "@/lib/format";
 import { toShopCurrency } from "@/lib/money";
 import { PROMO_DISCOUNT_MAX, PROMO_DISCOUNT_MIN, promoLedgerGroup } from "@/lib/promo-codes";
 import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";
 import { DivePackagesSection, TripDealsSection } from "./_components/DealsAndPackages";
 import { NewCodeForm } from "./_components/NewCodeForm";

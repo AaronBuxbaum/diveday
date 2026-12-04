@@ -4,7 +4,6 @@ import { sendNotification } from "@/db/notifications";
 import { activityEvents, bookings, people, shops, trips, userAccounts } from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { staffLogins } from "@/features/messages/desk-pings";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import {
   type NotificationProvider,
@@ -12,6 +11,7 @@ import {
   recipientLocale,
 } from "@/lib/notifications/index";
 import { shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Tell the desk when a seat sells** (loop 5, row 8; glossary "Seat-sold

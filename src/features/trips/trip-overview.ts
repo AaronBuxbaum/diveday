@@ -28,8 +28,6 @@ import { shopCrewTarget } from "@/features/crew-and-boats/crew-schedule";
 import { crewShiftCoverage } from "@/features/crew-and-boats/staffing";
 import { type DepartureCount, departureCounts } from "@/features/trips/departure-counts";
 import type { TripSharedReads } from "@/features/trips/trip-shared-reads";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { courseCrewGap, courseSession } from "@/lib/course-ratios";
 import {
   countBothClaims,
@@ -40,10 +38,11 @@ import {
   unverifiedRungs,
 } from "@/lib/crew-roles";
 import { divemasterRatioGap, inWaterDivemasterCount } from "@/lib/divemaster-ratio";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { shopDayBounds, utcToWallTime } from "@/lib/time/zoned";
 import { summarizeTripDiveSites } from "@/lib/trip-dives";
 import { hasReturned } from "@/lib/trips";
-
-import { shopDayBounds, utcToWallTime } from "@/lib/zoned";
 
 /**
  * Everything the trip's Overview page is about, in one call — the third of the

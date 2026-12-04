@@ -29,7 +29,7 @@
  * dependency-injecting time where a test needs to control it precisely.
  */
 
-import { runtimeMode } from "./runtime-mode";
+import { runtimeMode } from "@/lib/runtime-mode";
 
 /**
  * Duration constants, defined once beside the clock they offset. Before these,

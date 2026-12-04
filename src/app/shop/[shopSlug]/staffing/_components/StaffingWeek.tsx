@@ -16,7 +16,7 @@ import {
 import { awayDatesText } from "@/i18n/away-labels";
 import { fill } from "@/i18n/fill";
 import type { AvailabilityBlock } from "@/lib/crew-requests";
-import { formatTimeRangeTz } from "@/lib/format";
+import { formatTimeRangeTz } from "@/lib/time/format";
 import { CrewPortrait } from "./CrewPortrait";
 import { StaffingDepartureCrew } from "./StaffingDepartureCrew";
 import { StaffingPersonalRows } from "./StaffingPersonalRows";

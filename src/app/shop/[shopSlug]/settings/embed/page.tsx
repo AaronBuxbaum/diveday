@@ -11,13 +11,13 @@ import { requestLocale } from "@/i18n/request";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { brandDisplayFontFamily, DIVEDAY_BRAND_COLOR, isBrandDisplayFontCode } from "@/lib/brand";
-import { nowDate } from "@/lib/clock";
 import { EMBED_KINDS, type EmbedKind, PLATFORMS, type Platform } from "@/lib/embed-snippets";
-import { formatDayParts, formatTime } from "@/lib/format";
 import { WEBSITE_LEDGER_ID } from "@/lib/migration-guides";
 import { publicAppUrl } from "@/lib/notifications";
 import { SUPPORT_EMAIL } from "@/lib/platform-mail";
 import { publicSchedulePath } from "@/lib/public-routes";
+import { nowDate } from "@/lib/time/clock";
+import { formatDayParts, formatTime } from "@/lib/time/format";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { EmbedGenerator, type EmbedGeneratorCopy } from "./EmbedGenerator";
 

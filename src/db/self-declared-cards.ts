@@ -1,10 +1,10 @@
 import { and, asc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import {
   type CertificationLevel,
   certificationRank,
   isUnsightedSelfDeclaration,
 } from "@/lib/readiness";
+import { nowDate } from "@/lib/time/clock";
 import { levelCardLevel } from "./card-columns";
 import type { DbExecutor } from "./client";
 import { type CertificationAgency, cards, people } from "./schema";

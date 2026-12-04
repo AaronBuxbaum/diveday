@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { HOUR_MS, MINUTE_MS } from "./clock";
 import type { ReadinessBlocker } from "./readiness";
+import { HOUR_MS, MINUTE_MS } from "./time/clock";
 import {
   isTurnAwayReason,
   TURN_AWAY_REASONS,

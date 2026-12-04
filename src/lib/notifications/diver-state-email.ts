@@ -2,16 +2,16 @@
 // resolves its words through diverTranslator against the recipient's locale.
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
 import { type FlySafeResult, flySafeMessageKey } from "@/lib/fly-safe";
+import { escapeHtml } from "@/lib/html";
+import { nowDate } from "@/lib/time/clock";
 import {
   formatDateTimeTz,
   formatShortDate,
   formatTimeTz,
   formatWeekdayTime,
   isSameCalendarDay,
-} from "@/lib/format";
-import { escapeHtml } from "@/lib/html";
+} from "@/lib/time/format";
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 

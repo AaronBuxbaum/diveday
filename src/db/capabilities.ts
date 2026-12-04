@@ -10,7 +10,7 @@ import {
   purposesNaming,
   reusablePurposes,
 } from "@/lib/capabilities";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import type { DbExecutor } from "./client";
 import { capabilities, people, shops, userAccounts, waiverRecords } from "./schema";
 

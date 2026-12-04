@@ -15,8 +15,6 @@ import {
   countSetupRequestsBySource,
   countUnnotifiedSetupRequests,
 } from "@/features/reports/funnel";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import {
   activationStall,
   countDiveDays,
@@ -27,6 +25,8 @@ import {
 } from "@/lib/founder-metrics";
 import { notify } from "@/lib/notifications";
 import { founderDigestRecipient } from "@/lib/platform-mail";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /** A handful of grouped reads and, on Mondays, one mail. */
 export const maxDuration = 60;

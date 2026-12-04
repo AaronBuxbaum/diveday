@@ -6,7 +6,7 @@ import { claudeCallContent, claudeUsage, people, personRoles, shops } from "@/db
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { replyDraftCall } from "@/lib/assists/inbox";
 import type { StructuredCall } from "@/lib/claude/structured";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import { IN_FLIGHT_WINDOW_MS, runAssist } from "./assists/store";

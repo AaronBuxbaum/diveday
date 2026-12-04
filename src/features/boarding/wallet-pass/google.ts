@@ -1,5 +1,5 @@
 import { createSign } from "node:crypto";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import type { PassContent } from "@/lib/wallet-passes";
 import { googleCredentials } from "./config";
 

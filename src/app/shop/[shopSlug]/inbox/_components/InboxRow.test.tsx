@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { InboxRow as InboxMessageRow } from "@/db/inbound-messages";
 import type { InboxSeat } from "@/features/messages/inbox-seats";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate, formatTime } from "@/lib/format";
+import { formatShortDate, formatTime } from "@/lib/time/format";
 import { InboxRow } from "./InboxRow";
 
 afterEach(cleanup);

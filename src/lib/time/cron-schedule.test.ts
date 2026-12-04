@@ -3,7 +3,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { BOOKKEEPER_CRON_CRONTAB } from "@/features/money/bookkeeper/rules";
 import { DIETARY_RETENTION_CRONTAB } from "@/features/records/retention/rules";
-import { PRICING_CLOSE_CRONTAB } from "./billing/pricing-plans";
+import { PRICING_CLOSE_CRONTAB } from "@/lib/billing/pricing-plans";
+import { notificationIsQueueable } from "@/lib/notifications/kind-policy";
+import type { Notification } from "@/lib/notifications/kinds";
+import { WAIVER_SEAL_CHECK_CRONTAB } from "@/lib/waiver-integrity";
+import { WEEKLY_DIGEST_CRON_CRONTAB } from "@/lib/weekly-digest";
 import {
   DAILY_TICK_CRONTAB,
   DAILY_TICK_INTERVAL_MS,
@@ -11,10 +15,6 @@ import {
   nextDailyTickAtOrAfter,
   SHOP_TICK_CRONTAB,
 } from "./cron-schedule";
-import { notificationIsQueueable } from "./notifications/kind-policy";
-import type { Notification } from "./notifications/kinds";
-import { WAIVER_SEAL_CHECK_CRONTAB } from "./waiver-integrity";
-import { WEEKLY_DIGEST_CRON_CRONTAB } from "./weekly-digest";
 
 /**
  * config/crons.json is the deployed schedule. Everything else that names a cadence

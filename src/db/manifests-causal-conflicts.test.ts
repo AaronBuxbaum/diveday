@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { nowMs } from "@/lib/clock";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/emergency-reference";
 import {
   latestOfflineCrewRollCall,
@@ -11,6 +10,7 @@ import {
   serializeManifests,
 } from "@/lib/offline-manifests";
 import { clientRollCallEvidenceId } from "@/lib/roll-call-causality";
+import { nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";

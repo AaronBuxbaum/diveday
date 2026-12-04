@@ -1,7 +1,7 @@
 import { hasReturned } from "@/lib/trips";
-import type { CalendarDate } from "./calendar-date";
-import { calendarDateInTimezone } from "./calendar-date";
 import type { InWaterCrewRole } from "./crew-roles";
+import type { CalendarDate } from "./time/calendar-date";
+import { calendarDateInTimezone } from "./time/calendar-date";
 
 /**
  * **The crew's own half of the staffing week** — what a person says about their
@@ -168,7 +168,7 @@ export type CrewRequestRefusal = "already_crewing" | "already_requested" | "unav
  * offers something the transaction will turn down.
  *
  * `now` is passed rather than read: `src/lib` never touches the wall clock
- * (`src/lib/clock.ts`).
+ * (`src/lib/time/clock.ts`).
  */
 export function crewRequestRefusal(input: {
   personId: string;

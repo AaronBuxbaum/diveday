@@ -5,7 +5,7 @@ import {
   boardNamesShown,
 } from "@/features/boarding/dock-board";
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatTime } from "@/lib/format";
+import { formatTime } from "@/lib/time/format";
 
 const STAGE_KEY = {
   scheduled: "dockBoard.stageScheduled",

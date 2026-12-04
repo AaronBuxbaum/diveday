@@ -7,7 +7,7 @@ import {
   ZONE_CURRENCY,
 } from "./curated-defaults";
 import { isShopCurrency, SHOP_CURRENCIES } from "./money";
-import { CURATED_TIMEZONE_GROUPS, type CuratedTimeZone } from "./timezones";
+import { CURATED_TIMEZONE_GROUPS, type CuratedTimeZone } from "./time/timezones";
 
 /**
  * **Two curated lists describe the same imagined shop, and they must agree

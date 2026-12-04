@@ -5,7 +5,7 @@ import type { RunningPublicSeries } from "@/db/trips";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { dateRequestCopy } from "@/i18n/date-request-copy";
 import type { DiverTranslator } from "@/i18n/messages";
-import { compareMonths, type MonthRef } from "@/lib/calendar";
+import { compareMonths, type MonthRef } from "@/lib/time/calendar";
 import { runCadenceWords } from "./run-cadence";
 
 /**

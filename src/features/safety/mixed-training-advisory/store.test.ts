@@ -4,7 +4,7 @@ import { createBooking } from "@/db/bookings";
 import { bookings, courses, tripAssignments, tripScheduleDays, trips } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, editTrip, listStaff, setTripCrew } from "@/db/trips";
-import { nowDate, nowMs } from "@/lib/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { mixedTrainingAdvisories } from "./store";
 

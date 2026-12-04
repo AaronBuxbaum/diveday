@@ -21,8 +21,8 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
+import { nowDate } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent } from "@/lib/waivers";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";

@@ -11,8 +11,8 @@ import {
 } from "@/db/schema/index";
 import { createDiver, getDiverProfile } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/clock";
 import { checkDrysuitCard } from "@/lib/drysuit-card";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { clearDrysuitExperienceSeen, recordDrysuitExperienceSeen } from "./drysuit-experience";
 

@@ -25,7 +25,6 @@ import {
 import { trackEvent } from "@/lib/analytics";
 import { authSecret } from "@/lib/auth-secret";
 import { isStaff, type Role } from "@/lib/authz";
-import { nowMs } from "@/lib/clock";
 import { log } from "@/lib/log";
 import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications/app-url";
 import {
@@ -39,6 +38,7 @@ import { clientIp } from "@/lib/request-ip";
 import { readSessionCookieCache } from "@/lib/session-cookie-cache";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/session-idle";
 import { withHashedSessionTokens } from "@/lib/session-token-hash";
+import { nowMs } from "@/lib/time/clock";
 import { passkeyAssertionSchema, passkeyCookie, passkeyRelyingParty } from "./passkeys";
 import { runtimeMode } from "./runtime-mode";
 

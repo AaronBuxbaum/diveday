@@ -1,6 +1,6 @@
 import type { ShopCancellationRefundOutcome } from "@/db/refunds";
 import { diverTranslator } from "@/i18n/messages";
-import { formatShortDate, formatTimeTz } from "@/lib/format";
+import { formatShortDate, formatTimeTz } from "@/lib/time/format";
 
 // i18n-exempt-file: the terminal renderer for the texts a departure call
 // sends, on the same footing as `./rescheduled-text.ts`: the senders decide

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { boats, trips } from "@/db/schema";
 import { createTrip } from "@/db/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
-import { wallTimeToUtc } from "@/lib/zoned";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

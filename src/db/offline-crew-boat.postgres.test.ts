@@ -3,8 +3,8 @@ import {
   buildOfflineManifestCopies,
   readOfflineManifestRosterWithWindows,
 } from "@/features/boarding/offline-manifest-snapshots";
-import { nowDate } from "@/lib/clock";
 import { clientRollCallEvidenceId } from "@/lib/roll-call-causality";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import type { AppDb } from "./client";
 import { getTripManifest, recordCrewRollCall } from "./manifests";

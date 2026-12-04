@@ -1,9 +1,9 @@
-import { DAY_MS } from "./clock";
 import { DEPARTURE_BUFFER_MS } from "./departure-clock";
+import { DAY_MS } from "./time/clock";
+import { shopDayBounds } from "./time/zoned";
 import { meetingDayWindows, onTheWaterDay } from "./trip-days";
 import type { TripStage } from "./trip-stages";
 import { hasReturned, hasSailed } from "./trips";
-import { shopDayBounds } from "./zoned";
 
 /**
  * **Where a departure is in its own day**: Prep, Check-in, Aboard, Back. ADR

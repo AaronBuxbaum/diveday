@@ -5,7 +5,7 @@ import { nextOfflineManifestSnapshotWithWindows } from "@/features/boarding/offl
 import { getDayCloseout } from "@/features/day/today/closeout-reader";
 import { departureCounts } from "@/features/trips/departure-counts";
 import { recordTripStage } from "@/features/trips/trip-stages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { aboardAtSeaBookingIds } from "./aboard-at-sea";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";

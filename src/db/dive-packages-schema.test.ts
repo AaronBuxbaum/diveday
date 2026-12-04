@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { bookings, divePackageEntitlements, divePackages, orders, people } from "./schema";
 import { upsertShopStripeAccount } from "./stripe-accounts";

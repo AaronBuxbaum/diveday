@@ -13,7 +13,7 @@ import {
 } from "@/db/schema/index";
 import { createTrip, setTripStatus } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { sendFindMyBookingLinks } from "./find-my-booking";
 

@@ -1,13 +1,13 @@
 import type { SiteHistory } from "@/features/sites/site-history";
 import { siteHistoryText } from "@/features/sites/site-history";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
 import {
   type MeetingPointShopRow,
   type MeetingPointTripRow,
   meetingPointLine,
   meetingPointOfRows,
 } from "@/lib/meeting-point";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **`TripPlanSection`'s rows, worded** — where the boat meets (UX review

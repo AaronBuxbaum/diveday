@@ -1,13 +1,13 @@
+import { currencyFractionDigits, majorToMinor, maxPriceMajor } from "./money";
+import { CALLING_CODES, isE164 } from "./phone";
 import {
   type CalendarDate,
   calendarDateInTimezone,
   calendarDateWeekday,
   isValidCalendarDate,
-} from "./calendar-date";
-import { formatMoneyScanned, weekdayNames } from "./format";
-import { cachedFormatter } from "./intl-cache";
-import { currencyFractionDigits, majorToMinor, maxPriceMajor } from "./money";
-import { CALLING_CODES, isE164 } from "./phone";
+} from "./time/calendar-date";
+import { formatMoneyScanned, weekdayNames } from "./time/format";
+import { cachedFormatter } from "./time/intl-cache";
 
 /**
  * "Type it any way": what a field makes of what a person would say out loud.

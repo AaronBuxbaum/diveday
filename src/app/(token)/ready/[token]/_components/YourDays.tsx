@@ -4,7 +4,7 @@ import type { ReadyPageHead } from "@/features/boarding/ready-head";
 import { listYourDays } from "@/features/bookings/your-days";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { formatOrdinal, formatShortDate, formatTime } from "@/lib/format";
+import { formatOrdinal, formatShortDate, formatTime } from "@/lib/time/format";
 import { openYourDayAction } from "../your-days-actions";
 import { YourDayRow, type YourDayRowWords } from "./YourDayRow";
 

@@ -12,8 +12,8 @@ import {
 } from "@/db/schema";
 import { seatHeld } from "@/db/trips";
 import { isStaff } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
 import { isRecoveryOutcome, type RecoveryOutcome } from "@/lib/disruption-recovery";
+import { nowDate } from "@/lib/time/clock";
 import { isUuid } from "@/lib/uuid";
 
 type Input = {

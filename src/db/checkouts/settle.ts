@@ -12,10 +12,10 @@ import { setBookingPaymentIfNotFinal } from "@/db/payments";
 import type { BookingCheckout } from "@/db/schema";
 import { bookingCheckoutBookings, bookingCheckouts, bookings } from "@/db/schema";
 import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import { type CheckoutProvider, sessionIsSettled } from "@/lib/payments/checkout";
 import { allocateSettledTotal } from "@/lib/payments/settlement";
+import { nowDate } from "@/lib/time/clock";
 import { attributableTotalCents, recordCheckoutStripeCustomer } from "./reads";
 
 /**

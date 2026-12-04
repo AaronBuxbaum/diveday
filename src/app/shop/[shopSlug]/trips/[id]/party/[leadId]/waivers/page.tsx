@@ -13,8 +13,8 @@ import { type PartyChannel, readPartyReached } from "@/features/bookings/party-r
 import { getPartyWaiverQueue, type PartyWaiverState } from "@/features/waivers/party-waiver-queue";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { cachedListFormat } from "@/lib/intl-cache";
 import { shopPath } from "@/lib/staff-notices";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { uuidParam } from "@/lib/uuid";
 import { issuePartyWaiverQrAction } from "./actions";
 

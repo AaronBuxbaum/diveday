@@ -2,8 +2,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shops";
 import { availabilityDocument, publicAvailabilityTrips } from "@/features/bookings/availability";
-import { nowDate } from "@/lib/clock";
 import { publicAppUrl } from "@/lib/notifications";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * `/s/<shop>/availability.json` — the shop's open seats for a reader that is

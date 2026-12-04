@@ -16,7 +16,6 @@ import { crewBlockerText } from "@/i18n/identity-check-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { departureCrewCount } from "@/lib/boat-safety";
-import { nowDate } from "@/lib/clock";
 import { emergencyReferenceForDeparture } from "@/lib/emergency-reference";
 import { manifestPhysicalCounts } from "@/lib/manifests";
 import { mapWithLimit } from "@/lib/map-limit";
@@ -30,6 +29,7 @@ import {
   offlineRollCallWitnessEnabled,
   signRollCallWitness,
 } from "@/lib/offline-roll-call-witness";
+import { nowDate } from "@/lib/time/clock";
 import { rollCallDayBoundariesOf } from "@/lib/trip-days";
 import { nextOfflineManifestSnapshotWithWindows } from "./store";
 

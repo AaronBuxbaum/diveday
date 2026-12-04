@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, cards, importedPaymentHistory, priorVisits } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import type { Cast } from "./cast";
 import { dateAt } from "./clock";
 import { reviewedBy } from "./review";

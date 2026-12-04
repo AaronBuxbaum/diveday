@@ -1,7 +1,7 @@
 import type { TripGuests } from "@/features/trips/trip-guests";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { cachedListFormat } from "@/lib/intl-cache";
 import { requirementDemandsNothing } from "@/lib/requirement";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { seatsOnSale, spotsRemaining } from "@/lib/trips";
 import type { BulkOfferBatch } from "./BulkOffer";
 import type { WhoWantsInGroup } from "./FillSeatsCard";

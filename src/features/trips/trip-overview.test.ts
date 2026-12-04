@@ -5,7 +5,7 @@ import { bookings, people, trips } from "@/db/schema/index";
 import { listStaff, setTripCrew } from "@/db/trips-crew";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { setStaffLanguages } from "@/features/accounts/staff-accounts";
-import { nowDate, nowMs } from "@/lib/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getTripOverview } from "./trip-overview";
 

@@ -13,7 +13,7 @@ import {
   userAccounts,
 } from "@/db/schema/index";
 import type * as Seed from "@/db/seed";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import type * as Snapshot from "./demo-reset-snapshot";
 

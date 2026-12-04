@@ -38,7 +38,7 @@ export const GET = cronRoute({
   // today pass moves a boat onto `demoTodayDepartureStart(now)`, and run in the
   // shop's evening (it was 03:45 UTC) that boat sailed at 11:46 PM (issue
   // #2440). The minute is the one after the usage pass, so the 09:xx dailies
-  // wake the database once (`src/lib/cron-schedule.test.ts`). `checkinMargin`
+  // wake the database once (`src/lib/time/cron-schedule.test.ts`). `checkinMargin`
   // is generous because the pass only has to act before the board runs out,
   // which `DEMO_SCHEDULE_MIN_RUNWAY_DAYS` leaves three weeks for.
   crontab: "8 9 * * *",

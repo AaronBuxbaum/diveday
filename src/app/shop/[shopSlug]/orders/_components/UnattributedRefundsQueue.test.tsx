@@ -9,7 +9,7 @@ import {
   paymentOperationIntents,
 } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { ariaLabelsIn, hiddenInputNamesIn } from "@/test/jsx-inspect";
 

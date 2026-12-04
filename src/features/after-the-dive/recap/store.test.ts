@@ -26,7 +26,7 @@ import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { recordCourseNextStep } from "@/features/training/course-next-step";
 import { toDiverLocale } from "@/i18n/settings";
-import { nowDate, nowMs } from "@/lib/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeCheckout, fakeCourtesy, fakeEmail, fakeSms } from "@/test/fakes";
 import { sendDueRecaps, sendTripRecaps } from "@/test/words-wiring";

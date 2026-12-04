@@ -1,5 +1,5 @@
-import { HOUR_MS } from "./clock";
 import { capturedPaymentStatuses } from "./payment-source";
+import { HOUR_MS } from "./time/clock";
 
 /** A requested deadline never extends beyond one day or the departure itself. */
 export function groupHoldDeadline(now: Date, startsAt: Date, requested?: Date): Date | null {

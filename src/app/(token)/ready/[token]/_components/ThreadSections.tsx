@@ -20,12 +20,12 @@ import type { issuePartySeatClaims } from "@/features/bookings/seat-claims";
 import { type NitroxMod, nitroxPlanningLines } from "@/features/safety/nitrox-mod";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
 import { type PlannedFlySafe, plannedFlySafeMessageKey } from "@/lib/fly-safe";
-import { formatPlannedDateTimeTz, formatShortDate } from "@/lib/format";
 import { seatRentalItems } from "@/lib/participant-types";
 import { publicTripArrivalCardPath } from "@/lib/public-routes";
 import { nitroxAvailableOn } from "@/lib/rentals";
+import { nowDate } from "@/lib/time/clock";
+import { formatPlannedDateTimeTz, formatShortDate } from "@/lib/time/format";
 import {
   addSeatFromReady,
   askToMoveAction,

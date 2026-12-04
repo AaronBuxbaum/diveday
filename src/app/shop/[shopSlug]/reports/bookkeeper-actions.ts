@@ -18,10 +18,10 @@ import {
 } from "@/features/money/bookkeeper";
 import { confirmContactLinkPath } from "@/features/people/contact-email-confirmation";
 import { toDiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
 import { publicAppUrl } from "@/lib/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
 import { shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 /** What the form says after a save; the words are the component's. */
 export type BookkeeperFormState = {

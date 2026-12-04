@@ -5,8 +5,8 @@ import { StatusInView } from "@/components/ui/StatusInView";
 import type { BookingMailState } from "@/db/notification-deliveries";
 import { diverTranslator } from "@/i18n/messages";
 import { embedCalendarPath } from "@/lib/embed-routes";
-import { formatShortDate, formatTimeRangeTz } from "@/lib/format";
 import { firstNameOf } from "@/lib/person-name";
+import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 import type { Confirmed, Shop, Trip } from "./types";
 
 /**

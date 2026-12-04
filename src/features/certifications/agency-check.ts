@@ -20,8 +20,8 @@ import {
 } from "@/lib/agency-check";
 import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
 import { needsImportConfirm } from "@/lib/certification-cards";
-import { nowDate } from "@/lib/clock";
 import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/readiness";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * One level card the DiveDay browser extension may check with its agency

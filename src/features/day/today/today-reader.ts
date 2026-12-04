@@ -51,13 +51,13 @@ import {
 import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
 import { raisedOnTodayBefore } from "@/lib/attempts";
 import type { Role } from "@/lib/authz";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/divemaster-ratio";
 import { emergencyCardHasNumbers } from "@/lib/emergency-reference";
 import { operationalWindow } from "@/lib/operational-window";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { meetsOnShopDay } from "@/lib/trip-days";
 import { welcomeCueFor } from "@/lib/welcome-cue";
-import { shopDayBounds } from "@/lib/zoned";
 import { filterActionsForRoles, isBlockedAboard, oneRowPerDiver, type TodayAction } from "./today";
 import { pushCrewAwayRows } from "./today-crew-away-rows";
 import { pushDepartureRows } from "./today-departure-rows";

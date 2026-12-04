@@ -1,5 +1,5 @@
 import { and, gte, inArray, lt, or, type SQL, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import type { MeetingWindow } from "@/lib/trip-phase";
 import type { DbExecutor } from "./client";
 import { tripScheduleDays, trips } from "./schema";

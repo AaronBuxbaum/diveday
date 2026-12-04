@@ -22,7 +22,6 @@ import {
 import { partyCounts, settleReleasedPartySeats } from "@/features/bookings/self-cancel-settle";
 import { refundCancelledSeat } from "@/features/money/owed-cancellation-refunds";
 import { trackEvent } from "@/lib/analytics";
-import { HOUR_MS, nowDate } from "@/lib/clock";
 import { normalizeEmailAddress, normalizePhoneAddress } from "@/lib/inbox";
 import { log } from "@/lib/log";
 import {
@@ -31,6 +30,7 @@ import {
   recipientLocale,
   replyKeywordText,
 } from "@/lib/notifications";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 
 import {

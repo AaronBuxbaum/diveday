@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { gearItems, gearReservations } from "@/db/schema/index";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { HOUR_MS } from "@/lib/clock";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /**
  * **One unit actually out with a diver**, which the demo shop never has: it

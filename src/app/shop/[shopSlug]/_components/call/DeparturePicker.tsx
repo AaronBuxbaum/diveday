@@ -1,6 +1,6 @@
 import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
-import type { CalendarDate } from "@/lib/calendar-date";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * **"Which departure?", as one ledger grouped by day** — ADR

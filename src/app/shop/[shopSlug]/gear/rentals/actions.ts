@@ -27,9 +27,7 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { isPlausibleCardNumber } from "@/lib/card-number";
-import { nowDate } from "@/lib/clock";
 import {
   counterRentalCoreKinds,
   counterRentalDays,
@@ -44,6 +42,8 @@ import {
   diverPhoneSchema,
 } from "@/lib/person-fields";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   CONFIRM_FIELD_PREFIX,
   counterRentalFormPath,

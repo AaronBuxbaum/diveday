@@ -29,9 +29,9 @@ import {
   type UnfinishedKind,
   unfinishedStatuses,
 } from "@/lib/attempts";
-import { nowDate } from "@/lib/clock";
 import type { CancelledBy, OwedAfterCancelReason } from "@/lib/owed-after-cancel";
 import { capturedPaymentStatuses } from "@/lib/payment-source";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "./client";
 import { heldUnattributedRefund, immediatePaymentReconciliation } from "./payment-operations";
 import type {

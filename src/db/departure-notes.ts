@@ -1,6 +1,5 @@
 import { and, asc, count, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { readinessLinkPath } from "@/lib/booking-capabilities";
-import { nowDate } from "@/lib/clock";
 import {
   DEPARTURE_NOTES_PER_DEPARTURE,
   type DepartureNoteBlock,
@@ -21,6 +20,7 @@ import {
   smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/notifications";
+import { nowDate } from "@/lib/time/clock";
 import { bookingRecipient } from "./booking-address";
 import { type IssuedCapability, issueBookingCapabilities } from "./booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";

@@ -4,7 +4,7 @@ import { activityEvents, people, personRoles, shops } from "@/db/schema";
 import { createDemoShop } from "@/db/seed";
 import { getShopBySlug } from "@/db/shops";
 import { readTodayCatchUp } from "@/features/day/today-catch-up";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 
 vi.mock("@/db/client", async (importOriginal) => {

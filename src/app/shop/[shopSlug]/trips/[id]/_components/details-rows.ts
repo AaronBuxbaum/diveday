@@ -2,8 +2,8 @@ import type { AppDb } from "@/db/client";
 import { getTripOpenSeatsDebrief, openSeatsDebriefText } from "@/features/bookings/open-seats";
 import { lastAtSites, siteHistoryText } from "@/features/sites/site-history";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatShortDate } from "@/lib/format";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate } from "@/lib/time/format";
 
 /**
  * Edit trip's fact rows that need a read of their own, worked out here so the

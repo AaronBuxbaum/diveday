@@ -1,7 +1,7 @@
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { formatShortDate } from "@/lib/format";
 import { escapeHtml } from "@/lib/html";
+import { formatShortDate } from "@/lib/time/format";
 import type { NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 

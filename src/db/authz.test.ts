@@ -1,8 +1,8 @@
 import { and, eq, isNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Role } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
-import { wallTimeToUtc } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   canPersonAddDiver,

@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { type CalendarDate, shiftCalendarDateMonths } from "./calendar-date";
 import {
   benchReturnConcerns,
   GEAR_KIND_ORDER,
@@ -28,6 +27,7 @@ import {
   serviceConcernStillOpen,
   tripReservationWindow,
 } from "./gear";
+import { type CalendarDate, shiftCalendarDateMonths } from "./time/calendar-date";
 
 describe("gear kind coverage", () => {
   it("ranks and assigns service clocks to every register category", () => {

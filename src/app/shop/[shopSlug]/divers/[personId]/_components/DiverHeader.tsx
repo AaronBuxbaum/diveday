@@ -3,10 +3,10 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { buttonClass } from "@/components/ui/button";
 import type { DiverStanding } from "@/features/people/diver-standing";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate, formatCalendarMonth } from "@/lib/calendar-date";
 import { mailtoHref, telHref } from "@/lib/contact-links";
 import { displayStoredPhone } from "@/lib/forgiving-fields";
-import { formatMoneyCents } from "@/lib/format";
+import { formatCalendarDate, formatCalendarMonth } from "@/lib/time/calendar-date";
+import { formatMoneyCents } from "@/lib/time/format";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 import type { DiverProfile } from "./shared";
 

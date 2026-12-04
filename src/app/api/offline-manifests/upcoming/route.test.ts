@@ -15,13 +15,13 @@ import {
 import { createTrip, listTripIdsInOfflineManifestWindow } from "@/db/trips";
 import type { DiveDaySession } from "@/lib/auth";
 import type { Role } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
 import { verifyOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
 import {
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestViewerPersonId,
 } from "@/lib/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";

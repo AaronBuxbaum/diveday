@@ -5,8 +5,8 @@ import {
   MAGIC_SIGN_IN_TTL_MS,
   PASSWORD_RESET_TTL_MS,
 } from "./account-tokens";
-import { DAY_MS, MINUTE_MS } from "./clock";
 import { SETUP_LINK_TTL_MS } from "./setup-links";
+import { DAY_MS, MINUTE_MS } from "./time/clock";
 
 /** A diver's emailed sign-in link lasts as long as the staff one (ADR 20261125-diver-sign-in). */
 export const DIVER_SIGN_IN_TTL_MS = 15 * MINUTE_MS;

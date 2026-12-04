@@ -2,7 +2,7 @@ import type { AppDb } from "@/db/client";
 import { readWebsiteSetup } from "@/features/shop-setup/website-setup";
 import { listActiveCourses } from "@/features/training/courses";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { WebsiteSetupPanel } from "./WebsiteSetupPanel";
 
 /** The Website tab's reads, beside the page rather than in it. */

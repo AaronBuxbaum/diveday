@@ -5,8 +5,8 @@ import {
   maySendNow,
   QUIET_HOURS_EXEMPT_KINDS,
 } from "./send-window";
-import { CURATED_TIMEZONE_GROUPS } from "./timezones";
-import { utcToWallTime } from "./zoned";
+import { CURATED_TIMEZONE_GROUPS } from "./time/timezones";
+import { utcToWallTime } from "./time/zoned";
 
 const at = (iso: string) => new Date(iso);
 

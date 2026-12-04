@@ -15,14 +15,14 @@ import {
 import { cache } from "react";
 import { STAFF_ROLES } from "@/lib/authz";
 import { sellableSeats } from "@/lib/boat-safety";
-import type { CalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import type { TripCrewRole } from "@/lib/crew-roles";
 import type { DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
 import { log } from "@/lib/log";
 import { maxRecordedDiveNumber } from "@/lib/manifests";
 import type { ParticipantTermsPatch } from "@/lib/participant-terms";
 import type { SpokenLanguageTag } from "@/lib/spoken-languages";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   tripArrivalSnapshot,
   tripChangeSnapshotsEqual,

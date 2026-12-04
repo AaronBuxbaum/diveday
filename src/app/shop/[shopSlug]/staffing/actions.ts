@@ -19,10 +19,10 @@ import { requireStaffSession } from "@/features/accounts/session";
 import { createStaffShift, deleteStaffShift } from "@/features/crew-and-boats/staffing";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { isValidCalendarDate } from "@/lib/calendar-date";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { WEEK_PARAM, weekStartOf } from "@/lib/week-board";
-import { parseWallTime, wallTimeToUtc } from "@/lib/zoned";
 
 const shiftSchema = z.object({
   personId: z.string().uuid(),

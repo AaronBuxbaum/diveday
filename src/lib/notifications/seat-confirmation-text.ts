@@ -1,6 +1,6 @@
 import { diverTranslator } from "@/i18n/messages";
 import { toDiverLocale } from "@/i18n/settings";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 
 // i18n-exempt-file: the terminal renderer for the seat-confirmation text, on
 // the same footing as `./waiver-text.ts`: nothing downstream picks words for a

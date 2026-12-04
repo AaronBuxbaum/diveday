@@ -1,6 +1,6 @@
 import type { CrewReading } from "@/features/day/today";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyScanned, monthNames } from "@/lib/format";
+import { formatMoneyScanned, monthNames } from "@/lib/time/format";
 
 /**
  * The reader's share of the week's paid tips on boats they crewed (`crewTipShare`;

@@ -6,7 +6,7 @@ import { tapTargetOverhangClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
 import { Bone, boneClass } from "@/components/ui/pending";
 import { GREETING_TITLE_CLASS, PAGE_TITLE_CLASS } from "@/components/ui/typography";
-import { bindTitleDash } from "@/lib/format";
+import { bindTitleDash } from "@/lib/time/format";
 
 /**
  * The eyebrow — "where you are", one line above the title. Reef's rung: 11px,

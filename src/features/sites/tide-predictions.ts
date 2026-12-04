@@ -1,8 +1,8 @@
-import type { CalendarDate } from "@/lib/calendar-date";
-import { calendarDateToUtcMidnight, shiftCalendarDate } from "@/lib/calendar-date";
-import { HOUR_MS, nowMs } from "@/lib/clock";
 import { runtimeMode } from "@/lib/runtime-mode";
 import type { TidePrediction } from "@/lib/tides";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { calendarDateToUtcMidnight, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { AsyncTtlCache } from "@/lib/ttl-lru";
 
 /**

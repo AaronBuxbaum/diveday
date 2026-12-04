@@ -27,22 +27,10 @@ import { DIVER_CERT_LEVEL_KEYS, NEXT_DIVE_REASON_KEYS } from "@/i18n/next-dive-l
 import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { depthText, temperatureText } from "@/i18n/unit-labels";
 import type { BrandDisplayFontCode } from "@/lib/brand";
-import { calendarDateInTimezone, formatCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import type { DepthUnit } from "@/lib/depth-units";
 import { packageOnSale } from "@/lib/dive-packages";
 import { type ProfileSample, profileStats, thinProfile } from "@/lib/dive-profile";
 import type { FlySafeAnchor, FlySafeReason } from "@/lib/fly-safe";
-import {
-  formatDateTimeTz,
-  formatDateWithYear,
-  formatOrdinal,
-  formatRelativeDay,
-  formatShortDate,
-  formatTime,
-  formatTimeTz,
-  formatWeekdayTime,
-} from "@/lib/format";
 import type { ShopCurrency } from "@/lib/money";
 import type { NextDivePick } from "@/lib/next-dive";
 import type { PostcardImage } from "@/lib/postcard-image";
@@ -55,6 +43,18 @@ import {
 import type { RecapPulseCategory } from "@/lib/recap-pulse-category";
 import { type SiteMarkCode, siteMarkFor } from "@/lib/site-mark";
 import { type TemperatureUnit, temperatureUnitFor } from "@/lib/temperature-units";
+import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import {
+  formatDateTimeTz,
+  formatDateWithYear,
+  formatOrdinal,
+  formatRelativeDay,
+  formatShortDate,
+  formatTime,
+  formatTimeTz,
+  formatWeekdayTime,
+} from "@/lib/time/format";
 import { visitMilestone } from "@/lib/visit-milestones";
 
 /**

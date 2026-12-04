@@ -1,7 +1,7 @@
 import type { listStaffCredentials } from "@/db/staff-credentials";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { Role } from "@/lib/authz";
-import { formatCalendarDate, shiftCalendarDate } from "@/lib/calendar-date";
+import { formatCalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { CREDENTIAL_KIND_KEYS } from "./credential-kinds";
 
 /** How far ahead a renewal counts as due soon. H-20260825-staff-credentials-renewal-clock: a word, never a gate. */

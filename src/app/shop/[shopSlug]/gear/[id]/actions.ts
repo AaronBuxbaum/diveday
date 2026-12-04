@@ -11,8 +11,6 @@ import {
   land,
   reasonNotice,
 } from "@/features/platform/server-action";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import {
   GEAR_KIND_ORDER,
   GEAR_SERVICE_KINDS,
@@ -21,6 +19,8 @@ import {
   parseWetsuitThicknessMm,
 } from "@/lib/gear";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 // Copied, because `GEAR_KIND_ORDER` is `as const` so a gear kind with no
 // fleet position is a compile error zod's `enum` wants a mutable

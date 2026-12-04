@@ -48,7 +48,6 @@ import { requestLanguageFallback, requestLocale } from "@/i18n/request";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { auth } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
 import { whatsAppChatHref } from "@/lib/contact-links";
 import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo-roles";
 import { deskTimeOn } from "@/lib/desk-hours";
@@ -59,8 +58,6 @@ import {
   parseEmbedBrandParam,
   parseEmbedFontParam,
 } from "@/lib/embed-routes";
-import { formatTime } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
 import {
   FIND_YOUR_BOOKING_PATH,
   publicCoursesPath,
@@ -70,6 +67,9 @@ import {
   publicSchedulePath,
   publicSignInPath,
 } from "@/lib/public-routes";
+import { nowDate } from "@/lib/time/clock";
+import { formatTime } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { LazyPublicStaffPreviewBar } from "./LazyPublicStaffPreviewBar";
 import { everHadDepartureRead } from "./schedule-reads";
 

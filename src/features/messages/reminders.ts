@@ -27,7 +27,6 @@ import { shopClock } from "@/features/day/shop-clock";
 import { type ReminderLink, ReminderLinks } from "@/features/messages/reminder-links";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/booking-capabilities";
-import { HOUR_MS, nowDate } from "@/lib/clock";
 import { readLearningMaterials } from "@/lib/courses";
 import { log } from "@/lib/log";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
@@ -59,6 +58,7 @@ import {
   TRIP_REMINDER_CADENCES,
 } from "@/lib/reminders";
 import { temperatureUnitFor } from "@/lib/temperature-units";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 
 const REMINDER_KINDS: ReminderKind[] = TRIP_REMINDER_CADENCES.map((c) => c.kind);
 

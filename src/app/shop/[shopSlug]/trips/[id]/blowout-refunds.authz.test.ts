@@ -6,11 +6,11 @@ import { setBookingPayment } from "@/db/payments";
 import { trips } from "@/db/schema";
 import { createTrip, createTripSeries, getTripWithBooked } from "@/db/trips";
 import { editSeriesCadence } from "@/db/trips-series";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { weekdaySetFrom } from "@/lib/recurrence";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { wallTimeToUtc } from "@/lib/zoned";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

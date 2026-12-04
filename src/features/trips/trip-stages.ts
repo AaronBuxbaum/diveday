@@ -7,7 +7,7 @@ import { liveTrip } from "@/db/trips";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { isStaff } from "@/lib/authz";
 import { type CheckpointGap, homewardCheckpointGap, isHomewardStage } from "@/lib/checkpoint-gaps";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { departureStage } from "@/lib/trip-phase";
 import type { TripStage, TripStageReading } from "@/lib/trip-stages";
 

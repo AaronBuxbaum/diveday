@@ -2,7 +2,6 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cardSummaryClass, PANEL_INNER_RADIUS } from "@/components/ui/card";
-import { nowMs } from "@/lib/clock";
 import {
   loadOfflineManifest,
   primeOfflineManifestShell,
@@ -10,6 +9,7 @@ import {
   syncOfflineManifest,
 } from "@/lib/offline-manifest-store";
 import type { OfflineManifestEnvelope, OfflineManifestPayload } from "@/lib/offline-manifests";
+import { nowMs } from "@/lib/time/clock";
 import { OfflineManifestManager, type OfflineManifestManagerCopy } from "./OfflineManifestManager";
 import { identityResponse } from "./offline-manifest/view-fixtures";
 

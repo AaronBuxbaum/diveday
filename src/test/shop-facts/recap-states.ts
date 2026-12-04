@@ -16,7 +16,7 @@ import { DEMO_RECAP_BOOKING_ID } from "@/db/seed";
 import { listStaff } from "@/db/trips";
 import { submitRecapPulse } from "@/features/after-the-dive/recap/recap-pulses.store";
 import { recordTripConservation } from "@/features/sites/conservation";
-import { MINUTE_MS } from "@/lib/clock";
+import { MINUTE_MS } from "@/lib/time/clock";
 import { FactRefused } from "./refusal";
 import { sendADepartureOut } from "./send-a-departure-out";
 

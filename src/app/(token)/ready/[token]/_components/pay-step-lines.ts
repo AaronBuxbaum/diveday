@@ -1,10 +1,8 @@
 import { deskPaymentSentence } from "@/i18n/desk-payment-labels";
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
 import { partyMoneyTerms } from "@/lib/deposits";
 import type { DeskPayment } from "@/lib/desk-payment";
 import type { PackageDiveGroup } from "@/lib/dive-packages";
-import { formatMoneyCents, joinFacts } from "@/lib/format";
 import { toShopCurrency } from "@/lib/money";
 import type { ParticipantType } from "@/lib/participant-types";
 import { seatRentalItems } from "@/lib/participant-types";
@@ -17,6 +15,8 @@ import {
   type RentalFitField,
   type RentalPricing,
 } from "@/lib/rentals";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatMoneyCents, joinFacts } from "@/lib/time/format";
 
 /** What the Pay step needs from the booking's receipt. */
 type Receipt = {

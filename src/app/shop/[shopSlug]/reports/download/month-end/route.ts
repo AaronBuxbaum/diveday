@@ -6,8 +6,8 @@ import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { requestLocale } from "@/i18n/request";
-import { monthKey, parseMonthKey } from "@/lib/calendar";
-import { nowDate } from "@/lib/clock";
+import { monthKey, parseMonthKey } from "@/lib/time/calendar";
+import { nowDate } from "@/lib/time/clock";
 import { monthEndFiles } from "../month-end-files";
 
 /**

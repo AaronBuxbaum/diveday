@@ -3,8 +3,8 @@ import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import type { LostPaymentDispute, OpenPaymentDispute } from "@/features/money/payment-disputes";
 import type { DiverLocale } from "@/i18n/settings";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents, formatShortDate } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
+import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 
 /**
  * The order header's quiet line: when it was raised, and by whom, then its

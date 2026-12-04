@@ -1,7 +1,7 @@
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import { collectionShareCents } from "@/lib/collection-money";
 import { isShopCurrency } from "@/lib/money";
+import { nowDate } from "@/lib/time/clock";
 import { fareCheckout } from "./checkout-purpose";
 import type { DbExecutor } from "./client";
 import { bookingCheckouts, bookings, collectionEntries, orders, paymentDisputes } from "./schema";

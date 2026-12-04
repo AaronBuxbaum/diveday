@@ -32,9 +32,9 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { dueReminder } from "@/lib/reminders";
 import { calendarDateInTimezone } from "./calendar-date";
 import { formatRelativeDay } from "./format";
-import { dueReminder } from "./reminders";
 import {
   addCalendarDays,
   shiftInstantByCalendarDays,

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { formatMoneyCents, formatMoneyScanned } from "./format";
 import {
   currencyFractionDigits,
   currencyMinorUnits,
@@ -13,6 +12,7 @@ import {
   SHOP_CURRENCIES,
   toShopCurrency,
 } from "./money";
+import { formatMoneyCents, formatMoneyScanned } from "./time/format";
 
 describe("toShopCurrency", () => {
   it("keeps a supported currency", () => {

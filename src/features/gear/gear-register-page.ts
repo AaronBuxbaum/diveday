@@ -6,8 +6,8 @@ import {
   listGearServiceDueRows,
 } from "@/db/gear";
 import { countGearRentalHolders, listGearRentals } from "@/features/gear/gear-rentals";
-import type { CalendarDate } from "@/lib/calendar-date";
 import type { GearItemKind } from "@/lib/gear";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /** The register's views: the live groups, or one that leaves them behind. */
 export type GearRegisterView = "groups" | "deleted" | "service" | "rentals";

@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { getCourseFormsForBooking, lockCourseFormSeatRows } from "@/db/course-forms";
 import { bookings, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips";
 
 /** Issue only the selected live seat's forms capability; callers authenticate staff. */

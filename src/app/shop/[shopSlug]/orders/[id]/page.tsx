@@ -19,11 +19,11 @@ import {
 import { ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate, nowMs } from "@/lib/clock";
-import { formatMoneyCents } from "@/lib/format";
 import { currencySymbol, minorToMajor } from "@/lib/money";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
 import { noticeFromParam, noticeUrl, shopPath } from "@/lib/staff-notices";
+import { nowDate, nowMs } from "@/lib/time/clock";
+import { formatMoneyCents } from "@/lib/time/format";
 import { uuidParam } from "@/lib/uuid";
 import {
   PaidAtCounterLine,

@@ -25,7 +25,6 @@ import { rollCallDayIndex } from "@/db/trip-meeting-windows";
 import { liveTrip } from "@/db/trips-live";
 import { heldSeatCounts } from "@/db/trips-queries";
 import { participantTypeRefusal } from "@/lib/booking-gates";
-import { nowDate } from "@/lib/clock";
 import { seatListPriceCents } from "@/lib/deposits";
 import {
   holdsRegisterKind,
@@ -35,6 +34,7 @@ import {
 } from "@/lib/participant-types";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { BLOCKER_CATEGORY } from "@/lib/readiness";
+import { nowDate } from "@/lib/time/clock";
 import type { TripAdmissionRefusal } from "@/lib/trip-admission";
 import { hasReturned } from "@/lib/trips";
 import { tripAdmissionFor } from "./course-seats";

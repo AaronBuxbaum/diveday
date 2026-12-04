@@ -24,7 +24,6 @@ import { tripRequirementList } from "@/i18n/readiness-labels";
 import { requestFirstHandLocale, requestLocale } from "@/i18n/request";
 import { trackEvent } from "@/lib/analytics";
 import { readinessLinkPath } from "@/lib/booking-capabilities";
-import { nowDate } from "@/lib/clock";
 import {
   declarationWithinPersonBudget,
   diveDeclarationInput,
@@ -48,6 +47,7 @@ import {
 } from "@/lib/rentals";
 import { clientIp } from "@/lib/request-ip";
 import { unionRequirements } from "@/lib/requirement";
+import { nowDate } from "@/lib/time/clock";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
 import { ERROR_MESSAGE_KEYS, type ErrorCode } from "./_components/types";
 import { answerAlreadyHeld } from "./_lib/already-held";

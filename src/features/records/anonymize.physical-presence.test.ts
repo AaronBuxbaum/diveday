@@ -4,7 +4,7 @@ import { recordRollCall } from "@/db/manifests";
 import { getBookingReadiness } from "@/db/readiness";
 import { bookings, rollCallEvents, trips } from "@/db/schema";
 import { seatHeld } from "@/db/trips-queries";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { anonymizeDiver } from "./anonymize";
 

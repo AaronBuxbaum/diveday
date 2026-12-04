@@ -16,8 +16,8 @@ import { getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
 import { checkInBooking, undoCheckInBooking } from "@/features/boarding/check-in/store";
-import { nowDate } from "@/lib/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getDisputeSheet, recordDisputeSheetOpened } from "./store";
 

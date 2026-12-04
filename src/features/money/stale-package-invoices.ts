@@ -3,9 +3,9 @@ import type { AppDb } from "@/db/client";
 import { refreshOrderStatus, voidOrder } from "@/db/orders";
 import { orderLineItems, orders } from "@/db/schema/index";
 import { invoicingProviderFromEnvironment } from "@/db/stripe-providers";
-import { DAY_MS } from "@/lib/clock";
 import { log } from "@/lib/log";
 import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * **How long a dive package bought on the shop's public pages may sit unpaid**

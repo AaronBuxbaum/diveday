@@ -25,13 +25,13 @@ import { leftAtTheDock } from "@/features/bookings/seat-ladder";
 import { getBoatForHistory } from "@/features/crew-and-boats/boats";
 import { tripConservationFacts } from "@/features/sites/conservation";
 import { listTripSightings } from "@/features/sites/trip-sightings";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { DEFAULT_FLY_SAFE_HOURS, flySafeFrom } from "@/lib/fly-safe";
 import { toShopCurrency } from "@/lib/money";
 import { isDiver } from "@/lib/participant-types";
 import type { CheckoutProvider } from "@/lib/payments/checkout";
 import { diveDayOrdinal } from "@/lib/prior-visits";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { listRecapPhotosForBooking } from "./recap-photos.store";
 import type { DeadRecapShop, RecapPageData, RecapSite } from "./recap-types";
 

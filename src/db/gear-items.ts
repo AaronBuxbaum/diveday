@@ -4,10 +4,10 @@
  */
 import { and, count, eq, gte, isNotNull, isNull, or } from "drizzle-orm";
 import { isSafetyKitKind } from "@/lib/boat-safety";
-import { type CalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import type { GearItemKind, GearItemStatus } from "@/lib/gear";
 import { trimmedOrNull } from "@/lib/text";
+import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { liveGearItem, openGearReservation } from "./gear-shared";
 import { violatesUniqueIndex } from "./query-helpers";

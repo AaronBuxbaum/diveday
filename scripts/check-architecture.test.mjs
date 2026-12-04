@@ -65,9 +65,10 @@ describe("dependency direction", () => {
 
   it("lets the allowed directions through", async () => {
     const root = await fixture({
-      "src/components/Card.tsx": 'import { fmt } from "@/lib/format";\nimport t from "@/i18n/x";\n',
-      "src/i18n/negotiate.ts": 'import { getDb } from "@/lib/clock";\n',
-      "src/lib/format.ts": 'import path from "node:path";\nimport "./polyfill";\n',
+      "src/components/Card.tsx":
+        'import { fmt } from "@/lib/time/format";\nimport t from "@/i18n/x";\n',
+      "src/i18n/negotiate.ts": 'import { getDb } from "@/lib/time/clock";\n',
+      "src/lib/time/format.ts": 'import path from "node:path";\nimport "./polyfill";\n',
     });
     expect(flat(await collectViolations(root))).toEqual([]);
   });
@@ -275,7 +276,7 @@ describe("feature areas and concept doors", () => {
   it("refuses a ../ import that leaves its concept folder, tests included", async () => {
     const root = await fixture({
       ...area,
-      "src/lib/clock.ts": "export const now = 1;\n",
+      "src/lib/time/clock.ts": "export const now = 1;\n",
       "src/features/crew-and-boats/calendar-sync/feed.ts":
         'import { now } from "../../../lib/clock";\n',
       "src/features/crew-and-boats/calendar-sync/feed.test.ts":
@@ -283,7 +284,7 @@ describe("feature areas and concept doors", () => {
     });
     expect(flat(await collectViolations(root))).toEqual([
       'src/features/crew-and-boats/calendar-sync/feed.test.ts: imports ../boats — a relative path that leaves its concept folder; name it "@/features/crew-and-boats/boats"',
-      'src/features/crew-and-boats/calendar-sync/feed.ts: imports ../../../lib/clock — a relative path that leaves its concept folder; name it "@/lib/clock"',
+      'src/features/crew-and-boats/calendar-sync/feed.ts: imports ../../../lib/clock — a relative path that leaves its concept folder; name it "@/lib/time/clock"',
     ]);
   });
 

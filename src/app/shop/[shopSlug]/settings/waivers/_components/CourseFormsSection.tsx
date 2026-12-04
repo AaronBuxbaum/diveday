@@ -23,7 +23,7 @@ import {
   COURSE_FORM_TITLE_MAX,
   courseFormAwaitingText,
 } from "@/lib/course-forms";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 import { deleteCourseFormAction, saveCourseFormAction } from "../actions";
 
 /** A course-form outcome, and which form on the page it belongs beside. */

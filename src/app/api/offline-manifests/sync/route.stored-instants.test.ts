@@ -3,8 +3,8 @@ import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manife
 import { createChecklistItem } from "@/db/pre-departure-check";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
 import type { DiveDaySession } from "@/lib/auth";
-import { nowMs } from "@/lib/clock";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+import { nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {

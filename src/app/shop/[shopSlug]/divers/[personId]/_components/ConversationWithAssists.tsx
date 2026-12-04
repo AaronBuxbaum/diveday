@@ -8,7 +8,7 @@ import {
   diverReplyLanguage,
   triageInboundMessagesSafely,
 } from "@/features/ai/inbox-assists";
-import { formatCalendarDate } from "@/lib/calendar-date";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { assistConversationAction, translateReplyAction } from "../assist-actions";
 import { ConversationSection } from "./ConversationSection";
 

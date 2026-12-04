@@ -21,7 +21,6 @@ import {
   listSignedWaiversByPerson,
 } from "@/db/waivers";
 import type { DiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
 import {
   type NotificationProvider,
   notificationProviderSignal,
@@ -29,6 +28,7 @@ import {
 } from "@/lib/notifications";
 import { publicTripPath } from "@/lib/public-routes";
 import { type LastGear, type RentableItemKind, toRentableKinds } from "@/lib/rentals";
+import { nowDate } from "@/lib/time/clock";
 import {
   foldKnownDiverFacts,
   HANDOFF_OFFER_COOLDOWN_MS,

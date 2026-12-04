@@ -17,7 +17,6 @@ import {
   DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS,
 } from "@/i18n/participant-labels";
 import type { DeskPayment } from "@/lib/desk-payment";
-import { formatDateTimeTz, formatMoneyScanned } from "@/lib/format";
 import type { ShopCurrency } from "@/lib/money";
 import { type ParticipantType, rentsGear } from "@/lib/participant-types";
 import type { PassThroughFee } from "@/lib/pass-through-fee";
@@ -26,6 +25,7 @@ import {
   getOrCreateReturningDiverDeviceToken,
   snapshotReturningDiverClearGenerations,
 } from "@/lib/returning-diver";
+import { formatDateTimeTz, formatMoneyScanned } from "@/lib/time/format";
 import { capacityLabel, initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
 import { BookingGearFields } from "./BookingGearFields";
 import { ErrorNotice, FieldError, PartySizeNotice } from "./BookingNotices";

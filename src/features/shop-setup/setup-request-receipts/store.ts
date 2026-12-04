@@ -1,10 +1,10 @@
 import { and, count, eq, gt, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { setupRequests } from "@/db/schema/index";
-import { DAY_MS, HOUR_MS, nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import type { SetupReceiptOutcome } from "@/lib/setup-request-receipts";
 import { SETUP_REQUESTS_PER_HOUR } from "@/lib/setup-requests";
+import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 
 /**
  * One short global lock makes both limits atomic across server instances (ADR

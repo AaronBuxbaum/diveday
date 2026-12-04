@@ -1,4 +1,4 @@
-import { MINUTE_MS } from "./clock";
+import { MINUTE_MS } from "./time/clock";
 
 /**
  * **Crew hear about their boats** (ADR 20261009-crew-hear-about-their-boats).

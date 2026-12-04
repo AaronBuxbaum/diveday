@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DAY_MS } from "./clock";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "./fly-safe";
 import { rehearsalMayClear } from "./rehearsal-clearing";
+import { DAY_MS } from "./time/clock";
 
 // The nightly cron's tick: 03:15 UTC, whatever the shop's zone.
 const tick = (iso: string) => new Date(`${iso}T03:15:00Z`);

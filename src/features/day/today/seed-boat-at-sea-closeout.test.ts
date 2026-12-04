@@ -10,8 +10,8 @@ import {
   AT_SEA_STILL_DOWN,
 } from "@/db/seed/boat-at-sea";
 import { getShopBySlug } from "@/db/shops";
-import { nowDate } from "@/lib/clock";
-import { utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { getDayCloseout } from "./index";

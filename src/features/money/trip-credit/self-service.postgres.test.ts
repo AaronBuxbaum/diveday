@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { issueBookingCapability, revokeBookingCapabilities } from "@/db/booking-capabilities";
 import { expireGroupHolds } from "@/db/bookings";
 import { bookings, tripCreditEntries, trips } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { redeemOwnTripCredit } from "./self-service";

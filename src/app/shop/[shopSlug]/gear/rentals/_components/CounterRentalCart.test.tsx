@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { KeepTypedOnRefusal, keptTypedKey } from "@/components/KeepTypedOnRefusal";
 import { tankFillOptions } from "@/i18n/gear-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import {
   CART_FILLS_FIELD,
   COUNTER_RENTAL_FORM,

@@ -62,7 +62,7 @@ export function calendarDateInTimezone(date: Date, timeZone: string): CalendarDa
  */
 export function formatCalendarDate(date: CalendarDate, locale = "en-US"): string {
   const [year, month, day] = date.split("-").map(Number);
-  // "Jul 18, 2026" with the month bound to its day (src/lib/date-parts.ts).
+  // "Jul 18, 2026" with the month bound to its day (src/lib/time/date-parts.ts).
   return keepUnitsWhole(
     cachedFormatter("dt", Intl.DateTimeFormat, locale, {
       year: "numeric",

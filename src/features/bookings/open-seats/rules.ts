@@ -1,5 +1,5 @@
-import { calendarDateInTimezone, calendarDaysBetween } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import { calendarDateInTimezone, calendarDaysBetween } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 
 /**

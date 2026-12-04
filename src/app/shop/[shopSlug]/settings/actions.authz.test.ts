@@ -8,8 +8,8 @@ import {
   shops,
 } from "@/db/schema";
 import { getShopById } from "@/db/shops";
-import { calendarDateInTimezone, shiftCalendarDateMonths } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import { calendarDateInTimezone, shiftCalendarDateMonths } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   demoteOwnerToManager,

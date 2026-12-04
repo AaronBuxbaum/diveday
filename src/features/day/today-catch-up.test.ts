@@ -2,8 +2,8 @@ import { and, eq, gte, isNull, lt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { recordDeskLine } from "@/db/operations";
 import { people, personRoles, trips } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
-import { shopDayBounds } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   acknowledgeTodayCatchUp,

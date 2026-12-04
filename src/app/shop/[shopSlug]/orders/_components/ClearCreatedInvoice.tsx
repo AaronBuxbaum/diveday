@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { keptTypedKey } from "@/components/kept-typed-scope";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { isUuid } from "@/lib/uuid";
 import { INVOICE_FORM, readRetainedInvoice } from "../_lib/retained-invoice";
 

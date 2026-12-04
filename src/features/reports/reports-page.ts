@@ -8,7 +8,7 @@ import {
   getMonthlyReport,
   pagedMonthlyReportTrips,
 } from "@/features/reports/reporting";
-import type { MonthRef } from "@/lib/calendar";
+import type { MonthRef } from "@/lib/time/calendar";
 
 export { canPersonViewShopReports } from "@/features/reports/reporting";
 

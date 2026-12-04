@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { HOUR_MS, nowMs } from "@/lib/clock";
+import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import type { AppDb } from "./client";
 import { courseCrewCountsByTrip, NO_SUPERVISION } from "./course-crew-counts";

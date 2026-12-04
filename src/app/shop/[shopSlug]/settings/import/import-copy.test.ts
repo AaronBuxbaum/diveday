@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fill, pluralForm } from "@/i18n/fill";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { STAFF_MESSAGES } from "@/i18n/staff-messages";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
  * The eleven sentences the CSV import wizard composes on the client, rendered

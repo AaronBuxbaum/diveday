@@ -7,7 +7,7 @@ import {
 } from "@/features/certifications/agency-processing";
 import { getCourseLadder } from "@/features/training/course-ladder";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { inviteToCourseSessionAction, markCardProcessedFromCoursesAction } from "../actions";
 import { CardsToProcess } from "./CardsToProcess";
 import { CardsToValidate } from "./CardsToValidate";

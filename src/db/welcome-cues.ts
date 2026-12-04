@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, lt, max, ne, notInArray, type SQL, sql } from "drizzle-orm";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { diveDayOrdinal } from "@/lib/prior-visits";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips";
 import type { WelcomeHello } from "@/lib/welcome-cue";
 import type { AppDb, DbExecutor } from "./client";

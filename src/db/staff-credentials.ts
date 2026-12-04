@@ -1,8 +1,8 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { STAFF_ROLES } from "@/lib/authz";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import type { RatingCredential } from "@/lib/crew-roles";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import type { DbExecutor } from "./client";
 import { isUniqueConstraintViolation } from "./query-helpers";
 import {

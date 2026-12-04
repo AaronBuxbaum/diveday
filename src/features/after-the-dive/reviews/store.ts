@@ -36,7 +36,6 @@ import {
 } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { crewThanksChoice, isCrewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
-import { nowDate } from "@/lib/clock";
 import {
   type CrewThanksRuling,
   EMPTY_REVIEW_AGGREGATE,
@@ -47,6 +46,7 @@ import {
   reviewAggregate,
   reviewerDisplayName,
 } from "@/lib/reviews";
+import { nowDate } from "@/lib/time/clock";
 import { isUuid } from "@/lib/uuid";
 
 /**

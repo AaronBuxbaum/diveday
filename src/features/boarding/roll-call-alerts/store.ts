@@ -7,7 +7,6 @@ import { shops, tripScheduleDays, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { listRollCallGaps, type OpenRollCall } from "@/features/boarding/roll-call-gaps";
 import { issueShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import {
   type NotificationProvider,
@@ -18,6 +17,7 @@ import {
 } from "@/lib/notifications";
 import { shoreAlertRecipient } from "@/lib/shore-alert-contact";
 import { shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 import {
   isMissingReason,
   isStaleRollCallReason,

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { authSecret } from "@/lib/auth-secret";
-import { DAY_MS, nowMs } from "@/lib/clock";
 import { deriveLabelKey, signPayload, tagMatches } from "@/lib/signed-token";
+import { DAY_MS, nowMs } from "@/lib/time/clock";
 
 /**
  * **Which demo shop this browser is sitting in, when no session says so.**

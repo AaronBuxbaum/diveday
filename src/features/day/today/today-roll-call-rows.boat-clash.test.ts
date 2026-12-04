@@ -5,7 +5,7 @@ import { createTrip, moveTrip, setTripStatus } from "@/db/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getTodayWork } from "./today-reader";
 

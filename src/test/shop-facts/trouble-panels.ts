@@ -15,8 +15,8 @@ import {
 } from "@/db/schema/index";
 import { recordProcessorErasureObligations } from "@/features/records/processor-erasure";
 import { ATTEMPT_RULES } from "@/lib/attempts";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { HOUR_MS } from "@/lib/clock";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /**
  * The back-office trouble panels that only render when something has gone

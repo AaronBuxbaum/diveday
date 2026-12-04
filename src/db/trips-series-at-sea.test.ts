@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { calendarDateWeekday } from "@/lib/calendar-date";
 import { weekdaySetFrom } from "@/lib/recurrence";
+import { calendarDateWeekday } from "@/lib/time/calendar-date";
 import { fileScopedShopContext } from "@/test/db";
 import { crewSubject } from "./roll-call-subject";
 import { tripStageEvents } from "./schema";

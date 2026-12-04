@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nowMs } from "@/lib/clock";
 import {
   beginOfflineTenantVerificationRound,
   primeOfflineManifestShell,
@@ -10,10 +9,11 @@ import {
   wipeOfflineMedicalAlerts,
 } from "@/lib/offline-manifest-store";
 import type { OfflineManifestPayload } from "@/lib/offline-manifests";
+import { nowMs } from "@/lib/time/clock";
 import { MIN_TRIGGERED_GAP_MS, OfflineManifestAutoSave } from "./OfflineManifestAutoSave";
 
-vi.mock("@/lib/clock", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/clock")>()),
+vi.mock("@/lib/time/clock", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/time/clock")>()),
   nowMs: vi.fn(() => Date.now()),
 }));
 

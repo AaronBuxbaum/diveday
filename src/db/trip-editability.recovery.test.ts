@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readDepartureStage } from "@/features/trips/trip-stages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

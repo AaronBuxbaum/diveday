@@ -1,6 +1,6 @@
 import type { RoomChargeTotal } from "@/features/money/room-charges";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents, joinFacts } from "@/lib/format";
+import { formatMoneyCents, joinFacts } from "@/lib/time/format";
 
 /** Monthly room-charge totals by hotel; renders nothing when there are no charges (fifth-loop ideas, item 57). */
 export function RoomChargesLine({

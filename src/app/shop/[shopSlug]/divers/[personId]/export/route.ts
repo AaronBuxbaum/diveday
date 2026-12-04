@@ -3,7 +3,6 @@ import { getDb } from "@/db/client";
 import { canPersonExportShopData, loadDiverExportBundleInput } from "@/db/export";
 import { recordDiverActivity } from "@/db/operations";
 import { requireStaffSession } from "@/features/accounts/session";
-import { nowDate } from "@/lib/clock";
 import {
   buildDiverExportBundle,
   diverExportFileName,
@@ -12,6 +11,7 @@ import {
   fetchExportPhotos,
   zipExportBundle,
 } from "@/lib/export";
+import { nowDate } from "@/lib/time/clock";
 import { uuidParam } from "@/lib/uuid";
 
 /**

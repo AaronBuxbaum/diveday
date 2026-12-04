@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { isValidCalendarDate } from "@/lib/calendar-date";
 import { SHOP_MILESTONES } from "@/lib/founder-metrics";
 import { DIVER_EMAIL_MAX } from "@/lib/person-fields";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 // The same address and date shapes as every other kind in `kinds.ts`.
 const emailAddressSchema = z.email().max(DIVER_EMAIL_MAX);

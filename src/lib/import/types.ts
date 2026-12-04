@@ -1,6 +1,6 @@
 import type { DiveSpecialty } from "@/db/schema";
-import type { CalendarDate } from "@/lib/calendar-date";
 import type { SizedRentalKind } from "@/lib/rentals";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { ImportAgency, ImportField, ImportLevel } from "./fields";
 
 /**

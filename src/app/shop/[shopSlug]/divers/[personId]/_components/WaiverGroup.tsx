@@ -12,11 +12,11 @@ import type { DiverStatusRow } from "@/features/people/diver-status";
 import { guardianCoSignedText } from "@/i18n/guardian-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type WaiverRowState, waiverRowStateText } from "@/i18n/waiver-labels";
-import { calendarDateInTimezone, formatCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
 import { smsRecipient } from "@/lib/notifications/sms";
 import { shopPath } from "@/lib/staff-notices";
+import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   markWaiverInPersonAction,
   recordMedicalClearanceAction,

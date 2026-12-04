@@ -5,7 +5,7 @@ import {
 } from "@/features/boarding/offline-manifest-snapshots";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { getDayCloseout } from "@/features/day/today/closeout-reader";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
 import { crewSubject } from "./roll-call-subject";

@@ -40,8 +40,8 @@ import { liveTrip } from "@/db/trips-live";
 import { listShopDayDepartures } from "@/db/trips-queries";
 import { tomorrowNoon } from "@/features/day/today";
 import { isStaff, type Role } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
 import { DEMO_BYPASS_PASSWORD, demoBypassEnabled } from "@/lib/demo-bypass";
+import { nowDate } from "@/lib/time/clock";
 
 type Departure = { id: string; startsAt: Date };
 

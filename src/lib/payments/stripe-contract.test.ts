@@ -7,7 +7,7 @@ import {
   promotionProviderFromEnvironment,
 } from "@/db/stripe-providers";
 import { verifyStripeWebhook } from "@/features/money/payments/webhook";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import {
   STRIPE_EVENT_FIXTURES,
   stripeEventFixture,

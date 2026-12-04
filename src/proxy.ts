@@ -27,7 +27,6 @@ import {
 } from "@/features/training/course-preview-gate";
 import { isStaff, type Role } from "@/lib/authz";
 import { arcgisApiKey } from "@/lib/basemap";
-import { MINUTE_MS, nowMs } from "@/lib/clock";
 import {
   EMBED_BRAND_HEADER,
   EMBED_FONT_HEADER,
@@ -51,6 +50,7 @@ import {
 } from "@/lib/referrals";
 import { runtimeMode } from "@/lib/runtime-mode";
 import { readSessionCookieCache } from "@/lib/session-cookie-cache";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 
 const STAFF_PREFIX = "/shop";
 

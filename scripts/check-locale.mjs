@@ -56,7 +56,7 @@ const BUNDLES = [
  *
  * `src/lib` and `src/db` are out of scope by design: they *take* a locale as a
  * parameter (`formatShortDate(date, locale, tz)`), and a couple of them use a
- * fixed locale for parsing rather than display (`src/lib/zoned.ts` reads
+ * fixed locale for parsing rather than display (`src/lib/time/zoned.ts` reads
  * `formatToParts` output, which must not vary).
  */
 const guardedRoots = ["src/app", "src/components"];

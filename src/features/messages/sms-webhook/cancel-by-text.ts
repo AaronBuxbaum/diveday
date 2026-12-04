@@ -6,8 +6,8 @@ import { sendAndRecordNotification } from "@/db/notifications";
 import { bookings, people, shops, trips } from "@/db/schema";
 import { liveTrip, notRehearsal, seatHeld } from "@/db/trips";
 import { readinessLinkPath } from "@/lib/booking-capabilities";
-import { DAY_MS } from "@/lib/clock";
 import { type NotificationProvider, publicAppUrl, recipientLocale } from "@/lib/notifications";
+import { DAY_MS } from "@/lib/time/clock";
 
 /** How far ahead a CANCEL is read as being about a seat. */
 const CANCEL_LOOKAHEAD_MS = 7 * DAY_MS;

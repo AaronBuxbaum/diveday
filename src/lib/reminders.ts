@@ -7,9 +7,9 @@
  * timer lives in the app itself.
  */
 
-import { HOUR_MS } from "@/lib/clock";
 import { hasCrossed, rungOffsetMs } from "@/lib/departure-clock";
 import type { ChecklistState } from "@/lib/readiness-summary";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /** The cadence kinds, kept in sync with the `notification_kind` enum. */
 export type ReminderKind = "trip_reminder_7d" | "trip_reminder_24h";

@@ -5,7 +5,7 @@ import { waiverRecords } from "@/db/schema";
 import { completeWaiver } from "@/db/waivers-completion";
 import { attachDiverMedicalForm, contactOnFile } from "@/db/waivers-medical";
 import { issueWaiverRequest } from "@/db/waivers-requests";
-import { DAY_MS, nowMs } from "@/lib/clock";
+import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

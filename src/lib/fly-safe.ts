@@ -1,5 +1,5 @@
-import { HOUR_MS } from "./clock";
 import { DEPARTURE_BUFFER_MS } from "./departure-clock";
+import { HOUR_MS } from "./time/clock";
 import { hasReturned } from "./trips";
 
 /**

@@ -6,11 +6,11 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { proposalKey } from "@/features/gear/gear-proposals";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import { rentalFitLineText } from "@/i18n/rental-labels";
-import { formatCalendarDate } from "@/lib/calendar-date";
 import { nitroxTanksApproved } from "@/lib/dive-prep";
 import { scopedId } from "@/lib/element-id";
-import { cachedListFormat } from "@/lib/intl-cache";
 import { shopPath } from "@/lib/staff-notices";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import {
   checkOutTripGearSetAction,
   releaseGearUnitAction,

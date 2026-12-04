@@ -6,7 +6,7 @@ import {
 import { type MarineLifeCard, marineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { SiteSightings } from "@/lib/sightings";
-import { utcToWallTime } from "@/lib/zoned";
+import { utcToWallTime } from "@/lib/time/zoned";
 import type { DiveBriefing } from "./types";
 
 // Editorial preference, not a claim about rarity. Categories absent here have equal priority.

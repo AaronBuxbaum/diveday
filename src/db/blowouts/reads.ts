@@ -22,9 +22,9 @@ import { liveTrip } from "@/db/trips-live";
 import { getTripRoster } from "@/db/trips-manifest";
 import { seatHeld, seatNotCancelled } from "@/db/trips-queries";
 import { getTripWithBooked, rollCallStartedOn } from "@/db/trips-record";
-import { nowDate } from "@/lib/clock";
 import { dayBlowoutCallable } from "@/lib/day-blowout";
 import type { RecoveryEvent } from "@/lib/disruption-recovery";
+import { nowDate } from "@/lib/time/clock";
 
 /** The day review reads its departures and optional offers through one surface reader. */
 export async function getDayBlowoutPage(

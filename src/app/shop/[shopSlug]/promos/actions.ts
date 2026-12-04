@@ -16,7 +16,7 @@ import { checkbox, formValue, readForm, text } from "@/features/platform/form-pa
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { majorToMinor, minorToMajor, toShopCurrency } from "@/lib/money";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { parseWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
  * Promo codes discount real money on the shop's own Stripe account, so they

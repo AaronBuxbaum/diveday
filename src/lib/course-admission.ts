@@ -1,10 +1,10 @@
 import type { Certification } from "@/db/schema";
 import { checkMinimumAge } from "./age";
 import type { BookingActor } from "./booking-gates";
-import type { CalendarDate } from "./calendar-date";
 import type { CertificationLevel } from "./certification-levels";
 import { courseSeatCapacity } from "./course-ratios";
 import { hasVerifiedCertificationAtLeast } from "./readiness";
+import type { CalendarDate } from "./time/calendar-date";
 
 /**
  * **Whether a course session may take this seat, as one pure decision**

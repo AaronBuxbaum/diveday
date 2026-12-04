@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { moveSeat } from "@/features/bookings/seat-diver";
-import { HOUR_MS, nowMs } from "@/lib/clock";
+import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { createBooking } from "./bookings";

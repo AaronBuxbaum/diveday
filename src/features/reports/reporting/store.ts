@@ -46,14 +46,14 @@ import { liveTrip, notRehearsal } from "@/db/trips";
 import { buddyReferredSeatsForWindow } from "@/features/bookings/buddy-referrals";
 import type { ShopYearDay, ShopYearInput } from "@/features/reports/shop-year";
 import { canViewShopReports } from "@/lib/authz";
-import type { MonthRef } from "@/lib/calendar";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
 import type { CertificationLevel } from "@/lib/certification-levels";
-import { nowDate } from "@/lib/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { seatListPriceCents } from "@/lib/deposits";
 import { emptyParticipantCounts } from "@/lib/participant-types";
-import { shopDaysBounds, shopMonthBounds, wallTimeToUtc } from "@/lib/zoned";
+import type { MonthRef } from "@/lib/time/calendar";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { shopDaysBounds, shopMonthBounds, wallTimeToUtc } from "@/lib/time/zoned";
 import type { MonthlyReportInput, ReportTrip } from "./rules";
 
 /**
@@ -422,7 +422,7 @@ async function monthlyBilledCents(db: DbExecutor, shopId: string, inWindow: SQL 
  * Returns the raw per-trip rows and the revenue total; all the derived rates
  * live in the pure `summarizeMonth` (src/features/reports/reporting/rules.ts) so this file stays a
  * thin, timezone-agnostic query — the caller converts the shop-local month into
- * the UTC window with src/lib/zoned.ts.
+ * the UTC window with src/lib/time/zoned.ts.
  *
  * A cancelled trip keeps its departure time, capacity, and bookings (only its
  * `status` flips), so every aggregate here filters it out — the page reports on

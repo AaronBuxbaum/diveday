@@ -11,10 +11,10 @@ import {
 import { pricingConfig } from "@/features/money/pricing-flags";
 import { recordSetupLinkShop, spendSetupLink } from "@/features/shop-setup/setup-links";
 import { configuredPricing, type PricingConfig } from "@/lib/billing/pricing-plans";
-import { nowDate } from "@/lib/clock";
 import { shopDefaultsForTimeZone } from "@/lib/curated-defaults";
 import { hashPassword } from "@/lib/password-hashing";
 import { shopNameNeedsReview } from "@/lib/shop-name-review";
+import { nowDate } from "@/lib/time/clock";
 import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
 
 export type ShopSignup = {
@@ -109,7 +109,7 @@ export async function createSignedUpShop(
           isDemo: false,
           // Explicit rather than the column's DB-side `defaultNow()`: the
           // shop's creation is shown back to the owner, so it has to be the
-          // same clock every other render uses (src/lib/clock.ts), the one
+          // same clock every other render uses (src/lib/time/clock.ts), the one
           // frozen instant under the e2e/visual harness.
           createdAt: nowDate(),
         })

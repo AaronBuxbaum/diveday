@@ -1,4 +1,4 @@
-import { DAY_MS } from "@/lib/clock";
+import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * A booking capability (CR-002/CR-003) is anchored to the **trip**, not to the

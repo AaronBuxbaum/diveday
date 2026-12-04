@@ -1,5 +1,4 @@
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
-import { nowDate, nowMs } from "@/lib/clock";
 import type { PromotionProvider } from "@/lib/payments/promotions";
 import {
   isPromoRedeemable,
@@ -12,6 +11,7 @@ import {
   promoDiscountColumns,
   promoDiscountOf,
 } from "@/lib/promo-codes";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { offsetPage, PAGE_SIZE } from "./paging";
 import { bookingCheckouts, type Deal, deals, shops } from "./schema";

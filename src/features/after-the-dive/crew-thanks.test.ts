@@ -4,7 +4,7 @@ import { createBookingParty } from "@/db/bookings";
 import { bookings, people, personRoles, tripAssignments, tripReviews } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { readCrewThanks, ruleCrewThanks } from "./crew-thanks";
 import { crewThanksChoice } from "./crew-thanks-choice";

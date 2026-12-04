@@ -17,7 +17,6 @@ import {
   or,
   type SQL,
 } from "drizzle-orm";
-import type { CalendarDate } from "@/lib/calendar-date";
 import {
   type GearItemKind,
   type GearReturnOutcome,
@@ -28,6 +27,7 @@ import {
   pickDisplayReservation,
 } from "@/lib/gear";
 import { containsPattern } from "@/lib/like-pattern";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { AppDb } from "./client";
 import {
   type GearServiceEventRow,

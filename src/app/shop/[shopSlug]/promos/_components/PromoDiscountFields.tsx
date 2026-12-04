@@ -1,8 +1,8 @@
 import { controlClass, Field } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyScanned } from "@/lib/format";
 import { currencySymbol } from "@/lib/money";
 import { promoDiscountOf } from "@/lib/promo-codes";
+import { formatMoneyScanned } from "@/lib/time/format";
 
 /** "15% off", or "$20 off each booking": what one code or deal takes off. */
 export function promoDiscountText(

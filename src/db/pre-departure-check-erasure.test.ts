@@ -5,8 +5,8 @@ import {
   readOfflineManifestRoster,
 } from "@/features/boarding/offline-manifest-snapshots/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/clock";
 import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { listChecklistItems, recordPreDepartureCheck } from "./pre-departure-check";
 import { preDepartureCheckEvents } from "./schema";

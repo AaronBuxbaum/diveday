@@ -12,7 +12,7 @@ import {
 import { setShopDeskHours } from "@/features/messages/desk-pings";
 import { recordFormDraft } from "@/features/platform/form-drafts";
 import { listActiveCourses } from "@/features/training/courses";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The website setup, against the database** (ADR 20261018-claude-assists;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MINUTE_MS } from "@/lib/clock";
+import { MINUTE_MS } from "@/lib/time/clock";
 import {
   __resetForTests as forgetWebhookRefusalReports,
   logWebhookRefusal,

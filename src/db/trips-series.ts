@@ -15,14 +15,6 @@ import {
   sql,
 } from "drizzle-orm";
 import { seatsWithinCertificate } from "@/lib/boat-safety";
-import {
-  type CalendarDate,
-  calendarDateInTimezone,
-  calendarDaysBetween,
-  isValidCalendarDate,
-  shiftCalendarDate,
-} from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import type { TripCrewRole } from "@/lib/crew-roles";
 import { maxRecordedDiveNumber } from "@/lib/manifests";
 import type { NotificationProvider } from "@/lib/notifications";
@@ -43,8 +35,16 @@ import {
   hullHeldSpans,
   type ServiceWindow,
 } from "@/lib/service-window";
+import {
+  type CalendarDate,
+  calendarDateInTimezone,
+  calendarDaysBetween,
+  isValidCalendarDate,
+  shiftCalendarDate,
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime, type WallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { tripSiteList, tripSiteListChanged } from "@/lib/trip-revision";
-import { utcToWallTime, type WallTime, wallTimeToUtc } from "@/lib/zoned";
 import { departuresMayBeAtSea } from "./aboard-at-sea";
 import { type BlowoutRefundMode, callDayBlowout } from "./blowouts";
 import type { AppDb, AppTransaction, DbExecutor } from "./client";

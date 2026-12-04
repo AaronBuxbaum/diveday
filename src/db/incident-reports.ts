@@ -14,7 +14,6 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { STAFF_ROLES } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
 import { seatName } from "@/lib/held-seat";
 import {
   INCIDENT_SHORT_TEXT_MAX,
@@ -36,6 +35,7 @@ import {
 import { log } from "@/lib/log";
 import type { NotificationProvider } from "@/lib/notifications";
 import { OFFLINE_EVENT_SKEW_MS } from "@/lib/offline-events";
+import { nowDate } from "@/lib/time/clock";
 import { loadActiveStaffRoles } from "./authz";
 import type { AppDb, DbExecutor } from "./client";
 import { listDiveSites } from "./dive-sites";

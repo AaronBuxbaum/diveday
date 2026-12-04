@@ -12,9 +12,11 @@ import type { LastYearWeek, WeekConflicts, WeekCrew } from "@/features/trips/sch
 // 20260804-instant-navigation.
 import { awayDatesText } from "@/i18n/away-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone, calendarDateToUtcMidnight } from "@/lib/calendar-date";
 import type { AvailabilityBlock } from "@/lib/crew-requests";
 import { addDepartureHref, groupDateRequests } from "@/lib/date-requests";
+import type { ShopCurrency } from "@/lib/money";
+import { type HullHeldSpan, type ServiceWindow, serviceWindowCovers } from "@/lib/service-window";
+import { calendarDateInTimezone, calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
 import {
   formatCalendarDateRange,
   formatDayParts,
@@ -23,10 +25,9 @@ import {
   formatTime,
   formatTimeRange,
   joinFacts,
-} from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
-import type { ShopCurrency } from "@/lib/money";
-import { type HullHeldSpan, type ServiceWindow, serviceWindowCovers } from "@/lib/service-window";
+} from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
+import { toTimeInputValue, utcToWallTime } from "@/lib/time/zoned";
 import {
   shiftWeek,
   weekDates,
@@ -35,7 +36,6 @@ import {
   weekStartOf,
 } from "@/lib/week-board";
 import { weekSeatTally } from "@/lib/week-seats";
-import { toTimeInputValue, utcToWallTime } from "@/lib/zoned";
 import type { BuilderWeek, WeekEntry, WeekSpan } from "./WeekBoard";
 
 /**

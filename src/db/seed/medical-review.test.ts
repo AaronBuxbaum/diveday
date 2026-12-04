@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, people, trips, waiverRecords } from "@/db/schema";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { createDemoShop } from ".";
 import { HELD_DIVER_WAIVER_IDS, seedMedicalReview } from "./medical-review";

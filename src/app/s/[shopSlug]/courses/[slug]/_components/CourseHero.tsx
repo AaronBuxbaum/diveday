@@ -9,9 +9,9 @@ import { FIGURE_CLASS } from "@/components/ui/typography";
 import type { Course } from "@/db/schema";
 import type { DiverTranslator } from "@/i18n/messages";
 import { resolveImageAlt } from "@/lib/courses";
-import { cachedFormatter } from "@/lib/intl-cache";
 import { minorToMajor, type ShopCurrency } from "@/lib/money";
 import { publicTripPath } from "@/lib/public-routes";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import { isFull } from "@/lib/trips";
 import { type CourseSession, firstBookableCourseSession, sessionFacts } from "./CourseSessions";
 

@@ -1,10 +1,10 @@
 import { timestamp } from "drizzle-orm/pg-core";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * A timestamptz column that is stamped on insert. The database keeps its
  * `DEFAULT now()` for raw SQL and migrations; a Drizzle insert that leaves the
- * column out takes the application clock instead (`src/lib/clock.ts`), so a row
+ * column out takes the application clock instead (`src/lib/time/clock.ts`), so a row
  * a test creates under a pinned `DIVEDAY_CLOCK` carries that instant and a
  * capture printing its date does not move with the wall clock. Chain
  * `.notNull()` where the column is required. Unpinned, `nowDate()` is

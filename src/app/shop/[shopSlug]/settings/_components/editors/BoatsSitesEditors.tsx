@@ -20,7 +20,7 @@ import {
 } from "@/lib/diver-planning";
 import { CREW_LEAD_LIMITS } from "@/lib/dock-call";
 import { EMERGENCY_LINE_SLOTS } from "@/lib/emergency-reference";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 import {
   resendShoreAlertConfirmationAction,
   saveEmergencyReferenceAction,

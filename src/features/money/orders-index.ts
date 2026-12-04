@@ -16,8 +16,8 @@ import {
   listImportedPaymentHistory,
 } from "@/features/records/imported-payment-history";
 import { canManageOrders, canManagePaymentSettings, canViewShopReports } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
-import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 
 export { ORDER_DEFAULT_RANGE_DAYS } from "@/db/orders";
 

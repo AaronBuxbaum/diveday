@@ -2,7 +2,7 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/lock-bounds";
 import { walletPasses, walletPassRegistrations } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { uuidParam } from "@/lib/uuid";
 import { applePassBytes } from "./apple";
 import { appleCredentials, configuredWalletPlatforms } from "./config";

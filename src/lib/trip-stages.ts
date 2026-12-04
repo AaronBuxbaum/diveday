@@ -1,6 +1,6 @@
 import { stageIsStale } from "./departure-clock";
+import { shopDayBounds } from "./time/zoned";
 import type { MeetingWindow } from "./trip-phase";
-import { shopDayBounds } from "./zoned";
 
 /**
  * **The boat says where it is** — ADR 20260904-reef-all-the-way-down, decision

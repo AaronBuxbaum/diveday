@@ -1,5 +1,4 @@
 import { and, desc, eq } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import {
   approxMajorUnitsPerUsd,
   majorToMinor,
@@ -7,6 +6,7 @@ import {
   toShopCurrency,
 } from "@/lib/money";
 import { type CheckoutProvider, stripeLineDescription } from "@/lib/payments/checkout";
+import { nowDate } from "@/lib/time/clock";
 import { bookingAddress } from "./booking-address";
 import { tipCheckout } from "./checkout-purpose";
 import type { AppDb, DbExecutor } from "./client";

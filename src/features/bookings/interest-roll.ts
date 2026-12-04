@@ -4,8 +4,8 @@ import type { AppDb } from "@/db/client";
 import { deliverSeatOffer, invitableSeats } from "@/db/interest-offers";
 import { bookings, interests, shops, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 
 /**

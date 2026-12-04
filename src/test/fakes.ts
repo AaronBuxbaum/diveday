@@ -21,7 +21,6 @@
  */
 
 import type { ClaudeMessage, ClaudeProvider, ClaudeRequest } from "@/lib/claude/provider";
-import { nowMs } from "@/lib/clock";
 import type { Notification, NotificationDelivery, NotificationProvider } from "@/lib/notifications";
 import type {
   CourtesyDelivery,
@@ -39,6 +38,7 @@ import type {
   CreateTripPromotionResult,
   PromotionProvider,
 } from "@/lib/payments/promotions";
+import { nowMs } from "@/lib/time/clock";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

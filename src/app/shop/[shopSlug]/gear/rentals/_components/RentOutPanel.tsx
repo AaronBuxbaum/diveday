@@ -11,8 +11,6 @@ import type { DiverLocale } from "@/i18n/settings";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { addPanelCloseHref, addPanelOpen } from "@/lib/add-panel";
 import { isMinorOnDate } from "@/lib/age";
-import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import {
   checkCounterRentalWindow,
   counterRentalCardRefusal,
@@ -26,6 +24,8 @@ import { GEAR_KIND_ORDER, type GearItemKind, gearServiceKeepsUnitBack } from "@/
 import { currencyFractionDigits, minorToMajor, toShopCurrency } from "@/lib/money";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
 import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { uuidParam } from "@/lib/uuid";
 import { InvoiceAddressFields } from "../../../orders/_components/InvoiceAddressFields";
 import { CounterRentalWaiverLine } from "../../_components/CounterRentalWaiverLine";

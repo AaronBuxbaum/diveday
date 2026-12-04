@@ -1,7 +1,7 @@
 import { eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { cancelDeparture } from "./aboard-at-sea";
 import type { AppDb } from "./client";

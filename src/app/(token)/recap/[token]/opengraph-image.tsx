@@ -4,8 +4,8 @@ import { getDb } from "@/db/client";
 import { openRecapLink } from "@/db/recap-links";
 import { getRecapPageData } from "@/features/after-the-dive/recap";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
-import { formatShortDate } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { formatShortDate } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 // i18n-exempt-file: link-preview card rendered for crawlers with no visitor
 // locale context, the same carve-out as `src/app/link-card/route.tsx`.

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courses, executedDives, trips } from "@/db/schema";
-import { nowDate, nowMs } from "@/lib/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { returnedTrip } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import { readMorningReport } from "./store";

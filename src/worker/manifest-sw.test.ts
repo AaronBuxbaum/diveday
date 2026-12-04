@@ -6,7 +6,6 @@
 // the only surface it actually exposes: its own events.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MANIFEST_SYNC_TAG } from "@/lib/background-flush";
-import { nowMs } from "@/lib/clock";
 import {
   beginOfflineTenantVerificationRound,
   listOfflineManifests,
@@ -21,6 +20,7 @@ import {
   type OfflineManifestPayload,
   type OfflineRollCallEvent,
 } from "@/lib/offline-manifests";
+import { nowMs } from "@/lib/time/clock";
 import { saveReadyPage } from "./ready-page-cache";
 
 vi.mock("@/lib/offline-manifest-store", () => ({

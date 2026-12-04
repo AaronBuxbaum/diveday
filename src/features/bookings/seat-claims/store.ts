@@ -38,7 +38,6 @@ import { type ThreadWaiverKey, threadWaiverKey } from "@/db/waivers-completion";
 import { openWaiverInThread } from "@/db/waivers-requests";
 import { trackEvent } from "@/lib/analytics";
 import { asLevelCard } from "@/lib/card-ledger";
-import { nowDate } from "@/lib/clock";
 import { seatListPriceCents } from "@/lib/deposits";
 import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
 import { seatName } from "@/lib/held-seat";
@@ -49,6 +48,7 @@ import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { personNamesMatch } from "@/lib/person-name";
 import { hasArrived } from "@/lib/presence";
 import { hasVerifiedCertificationAtLeast } from "@/lib/readiness";
+import { nowDate } from "@/lib/time/clock";
 import type { TripAdmissionRefusal } from "@/lib/trip-admission";
 import { isCompletedWaiverCurrent, waiverClockInstant } from "@/lib/waivers";
 

@@ -1,5 +1,5 @@
 import { and, asc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { isUuid } from "@/lib/uuid";
 import type { DbExecutor } from "./client";
 import {

@@ -1,10 +1,10 @@
 import { type listTripBuddyTeams, type PartyTeamPlan, partyConfirmKey } from "@/db/buddy-teams";
 import { partyLeftReasonText } from "@/i18n/buddy-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { cachedListFormat } from "@/lib/intl-cache";
 import type { ManifestBuddyTeam, TripManifest } from "@/lib/manifests";
 import { unteamedDivers as divingAndUnteamed } from "@/lib/participant-types";
 import { partyAgesUnconfirmed, partyLeftReason } from "@/lib/party-teams";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
  * **The buddy-team builder's inputs**: who can still join a new team, the

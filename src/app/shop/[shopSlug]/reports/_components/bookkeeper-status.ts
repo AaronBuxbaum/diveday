@@ -1,6 +1,6 @@
 import type { BookkeeperSetting } from "@/features/money/bookkeeper";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateWithYear } from "@/lib/format";
+import { formatDateWithYear } from "@/lib/time/format";
 
 /**
  * **The one line under the bookkeeper's field**: who stands behind the

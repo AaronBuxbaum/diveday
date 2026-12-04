@@ -54,14 +54,14 @@ import { getCurrentWaiverTemplate } from "@/db/waivers";
 import { ingestImageUrl } from "@/features/platform/storage";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { canImportShopData } from "@/lib/authz";
-import { calendarDateToUtcMidnight } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import type { RentalItemKind } from "@/lib/dive-prep";
 import { type PreparedImport, type PreparedRow, parseImportedMoney } from "@/lib/import";
 import { importIdentityConflicts, sameImportIdentity } from "@/lib/import-identity";
 import { phoneForStorage } from "@/lib/phone";
 import { NOTHING_RENTED } from "@/lib/rentals";
 import { storeImportReceiptDocument, storeImportWaiverDocument } from "@/lib/storage/index";
+import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent, isUnclearedReferral } from "@/lib/waivers";
 
 export type ImportSummary = {

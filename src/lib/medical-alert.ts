@@ -1,5 +1,5 @@
+import { shopDayBounds } from "./time/zoned";
 import { hasReturned } from "./trips";
-import { shopDayBounds } from "./zoned";
 
 /**
  * **The medical alert for the crew** (glossary *Medical alert for the crew*,

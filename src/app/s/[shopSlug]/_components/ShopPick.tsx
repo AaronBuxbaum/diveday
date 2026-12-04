@@ -7,9 +7,9 @@ import type { AppDb } from "@/db/client";
 import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import { readShopPick } from "@/features/public-site/shop-pick";
 import type { DiverTranslator } from "@/i18n/messages";
-import { nowDate } from "@/lib/clock";
-import { formatShortDate, formatTime } from "@/lib/format";
 import { toShopCurrency } from "@/lib/money";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate, formatTime } from "@/lib/time/format";
 import { seatPriceLabel, shelfCourseCards } from "./schedule-rows";
 import { scheduleDayWords, scheduleSeatState, scheduleTripHref } from "./schedule-view";
 

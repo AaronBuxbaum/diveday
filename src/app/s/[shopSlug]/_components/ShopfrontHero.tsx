@@ -3,8 +3,8 @@ import { StoredPhoto } from "@/components/StoredPhoto";
 import { PAGE_TITLE_CLASS, SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { BrandBadgeCode } from "@/lib/brand";
-import { cachedFormatter } from "@/lib/intl-cache";
 import type { ReviewAggregate } from "@/lib/reviews";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import { BadgeWall } from "./BadgeWall";
 
 /**

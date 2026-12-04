@@ -222,7 +222,7 @@ not an estimate.
 - **Why PR review should have caught it:** expiry input is a date but is persisted/interpreted as a
   UTC timestamp ending at `23:59:59.999Z`. In negative UTC offsets it expires before the shop's
   local day ends. Regex validation also allows normalized impossible dates such as February 31.
-- **Owned paths:** certification schema/model, `src/lib/format.ts` or a dedicated date-only helper,
+- **Owned paths:** certification schema/model, `src/lib/time/format.ts` or a dedicated date-only helper,
   cert actions/tests, migration if the storage type changes.
 - **Acceptance criteria:**
   - expiry is modeled as a date-only value or evaluated through the shop timezone;

@@ -1,8 +1,8 @@
 import { isDiver, type ParticipantType, rentsGear } from "@/lib/participant-types";
 import { hasReturned } from "@/lib/trips";
-import { calendarDateInTimezone } from "./calendar-date";
-import { nowDate } from "./clock";
 import type { ChecklistState, DiverChecklistItem } from "./readiness-summary";
+import { calendarDateInTimezone } from "./time/calendar-date";
+import { nowDate } from "./time/clock";
 
 /**
  * **The diver's thread as a spine of steps** — ADR 20260827-the-divers-thread,

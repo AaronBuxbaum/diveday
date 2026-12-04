@@ -13,9 +13,9 @@ import type { MonthSightings } from "@/features/sites/month-sightings";
 import { monthSightings } from "@/features/sites/month-sightings";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
-import { nowDate } from "@/lib/clock";
-import { monthNames } from "@/lib/format";
-import { utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { monthNames } from "@/lib/time/format";
+import { utcToWallTime } from "@/lib/time/zoned";
 
 /**
  * The shelf as the shopfront places it: read behind its own `<Suspense>`, so a

@@ -28,8 +28,8 @@ import { createTrip, getTripRoster, listStaff, setTripCrew, setTripStatus } from
 import { seatHeld } from "@/db/trips-queries";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
-import { MINUTE_MS, nowMs } from "@/lib/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
 import { planDiveOne, siteOfTrip } from "@/test/substrate-fixtures/db/trip-dives-test-fixtures";

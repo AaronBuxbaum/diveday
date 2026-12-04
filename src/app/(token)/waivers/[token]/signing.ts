@@ -19,7 +19,6 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { sendGuardianReleaseCopy } from "@/features/waivers/waiver-guardian-copy";
 import { requestFirstHandLocale } from "@/i18n/request";
 import { trackEvent } from "@/lib/analytics";
-import { nowDate } from "@/lib/clock";
 import {
   type EmergencyContactSubmission,
   emergencyContactSchema,
@@ -33,6 +32,7 @@ import {
   readMedicalAnswers,
 } from "@/lib/medical";
 import { MEDICAL_ALERT_FIELD, readMedicalAlert } from "@/lib/medical-alert";
+import { nowDate } from "@/lib/time/clock";
 import { buildShopAnswers, type ShopQuestion, shopAnswerField } from "@/lib/waiver-questions";
 import { WAIVER_FIELD_ERROR, type WaiverInvalidField } from "./waiver-fields";
 

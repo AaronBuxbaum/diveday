@@ -22,8 +22,6 @@ import {
 import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
 import { liveTrip, seatHeld } from "@/db/trips";
 import { shopClock } from "@/features/day/shop-clock";
-
-import { HOUR_MS, nowDate } from "@/lib/clock";
 import {
   type NotificationDelivery,
   type NotificationProvider,
@@ -32,6 +30,7 @@ import {
 } from "@/lib/notifications/index";
 import { type CheckoutProvider, sessionIsSettled } from "@/lib/payments/checkout";
 import { DEFAULT_SEND_WINDOW } from "@/lib/send-window";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { dueCheckoutRecovery, RECOVERY_DELAY_HOURS } from "./rules";
 
 /** One cron tick's worth of work — keeps a growing backlog from starving the other jobs on the same daily run. */

@@ -2,8 +2,8 @@ import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, people, personRoles, tripAssignments, trips, waiverRecords } from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers-templates";
-import { nowDate } from "@/lib/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { nowDate } from "@/lib/time/clock";
 import {
   computeWaiverIntegrityHash,
   WAIVER_INTEGRITY_VERSION_SIGNED,

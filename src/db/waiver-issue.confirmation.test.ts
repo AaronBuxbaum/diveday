@@ -1,7 +1,7 @@
 import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { verifyBookingCapability } from "./booking-capabilities";
 import { createBooking } from "./bookings";

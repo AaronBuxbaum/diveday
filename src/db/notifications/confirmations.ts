@@ -12,7 +12,6 @@ import {
   readinessWaiverLinkPath,
   seatAddressIsLeadTyped,
 } from "@/lib/booking-capabilities";
-import { nowDate } from "@/lib/clock";
 import { readLearningMaterials } from "@/lib/courses";
 import {
   type Notification,
@@ -22,6 +21,7 @@ import {
   recipientLocale,
 } from "@/lib/notifications";
 import { confirmationExtras } from "@/lib/notifications/confirmation-extras";
+import { nowDate } from "@/lib/time/clock";
 import { sendAndRecordNotification } from "./delivery";
 
 /**

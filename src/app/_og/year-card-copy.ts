@@ -1,6 +1,6 @@
 import type { ShopYearSummary } from "@/features/reports/shop-year";
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatMonthDay, monthNames } from "@/lib/format";
+import { formatMonthDay, monthNames } from "@/lib/time/format";
 import type { YearCardCopy } from "./year-card";
 
 /**

@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import type { ConditionsNoticePayload } from "@/lib/held-sends";
 import { type NotificationProvider, publicAppUrl, recipientLocale } from "@/lib/notifications";
 import { publicTripPath } from "@/lib/public-routes";
+import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import type { AppDb } from "./client";
 import { type DepartureCallChannels, departureCallTexter } from "./departure-call-texts";

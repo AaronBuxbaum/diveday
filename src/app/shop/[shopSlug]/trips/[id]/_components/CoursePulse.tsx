@@ -3,7 +3,7 @@ import { sectionCardClass } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { CoursePulse as CoursePulseData } from "@/features/training/course-pulse";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { claimCourseFollowupAction, saveCourseTeachingNoteAction } from "../course-pulse-actions";
 import { CourseFollowupForm } from "./CourseFollowupForm";
 import { CourseTeachingNoteForm } from "./CourseTeachingNoteForm";

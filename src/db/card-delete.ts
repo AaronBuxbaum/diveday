@@ -1,5 +1,5 @@
 import { and, asc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "./client";
 import { publishManifestEventsForPerson } from "./manifest-events";
 import { bookings, cards, people, trips } from "./schema";

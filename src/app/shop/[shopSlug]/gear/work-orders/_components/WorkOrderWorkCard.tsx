@@ -20,8 +20,8 @@ import {
   workOrderOutcomeLabel,
   workOrderOutcomeTone,
 } from "@/i18n/work-order-labels";
-import { type CalendarDate, formatCalendarDate } from "@/lib/calendar-date";
 import type { GearItemKind, GearServiceClock } from "@/lib/gear";
+import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 import {
   type CustomerRegulatorServiceMonths,
   suggestCareDueOn,

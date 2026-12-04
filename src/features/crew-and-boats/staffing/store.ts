@@ -31,11 +31,11 @@ import {
   type TripMeeting,
 } from "@/features/crew-and-boats/staffing-week";
 import { STAFF_ROLES } from "@/lib/authz";
-import { HOUR_MS, nowDate } from "@/lib/clock";
 import { courseSession } from "@/lib/course-ratios";
 import type { InWaterCrewCount } from "@/lib/crew-roles";
 import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/divemaster-ratio";
 import { shiftsCoverWindow } from "@/lib/shift-coverage";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 
 /*
  * `capabilitiesForRoles` used to live here, deriving "Can teach" / "Can crew" /

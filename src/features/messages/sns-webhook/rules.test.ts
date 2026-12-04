@@ -1,6 +1,6 @@
 import { createSign, generateKeyPairSync } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/clock";
+import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/time/clock";
 import {
   confirmSnsSubscription,
   readWebhookPayload,

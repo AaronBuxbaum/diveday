@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
+import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 import {
   demoAtSeaDeparture,
   demoFinishedDuskDeparture,

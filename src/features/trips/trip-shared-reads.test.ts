@@ -3,7 +3,7 @@ import { and, asc, eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { people, personRoles, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips-live";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
 import { getTripGuests } from "./trip-guests/store";

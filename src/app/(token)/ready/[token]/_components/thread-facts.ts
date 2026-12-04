@@ -4,14 +4,14 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_CERTIFICATION_LEVEL_KEYS, DIVER_DIVE_RECENCY_KEYS } from "@/i18n/readiness-labels";
 import { checklistDetailText } from "@/i18n/readiness-summary-labels";
 import type { DiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
-import { formatMoneyCents, formatTime } from "@/lib/format";
 import { toShopCurrency } from "@/lib/money";
 import { isDiver } from "@/lib/participant-types";
 import { buildDiverChecklist } from "@/lib/readiness-summary";
 import { nitroxCardWanted } from "@/lib/rentals";
 import { unionRequirements } from "@/lib/requirement";
 import type { ThreadStep } from "@/lib/thread-steps";
+import { nowDate } from "@/lib/time/clock";
+import { formatMoneyCents, formatTime } from "@/lib/time/format";
 import { liveStageOf, STAGE_SENTENCE_KEYS } from "@/lib/trip-stages";
 
 /**

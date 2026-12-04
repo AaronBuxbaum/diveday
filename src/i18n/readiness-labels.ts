@@ -11,9 +11,9 @@ import {
 } from "@/lib/certification-levels";
 import type { Copy } from "@/lib/copy";
 import type { DiveRecencyBand } from "@/lib/dive-recency";
-import { cachedListFormat } from "@/lib/intl-cache";
 import { firstNameOf } from "@/lib/person-name";
 import type { ReadinessBlocker, ReadinessBlockerCode, ReadinessStatus } from "@/lib/readiness";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { TripAdmissionRefusal } from "@/lib/trip-admission";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";

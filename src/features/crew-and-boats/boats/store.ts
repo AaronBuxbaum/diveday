@@ -11,9 +11,9 @@ import {
   boatPaperChanges,
   boatSeatsRefusal,
 } from "@/lib/boat-safety";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import type { VesselIdentity } from "@/lib/emergency-reference";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 export type Boat = typeof boats.$inferSelect;
 

@@ -22,9 +22,9 @@ import { tellCourseCertified } from "@/features/training/course-certified";
 import { recordCourseMaterialsDone } from "@/features/training/course-materials";
 import { recordCourseNextStep } from "@/features/training/course-next-step";
 import { recordCourseStepDone } from "@/features/training/course-progress";
-import { nowDate } from "@/lib/clock";
 import { DECLARABLE_CERTIFICATION_LEVELS } from "@/lib/dive-declaration";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 import { uuidParam } from "@/lib/uuid";
 import { requireRosterBooking, tripPath } from "./roster-booking";
 

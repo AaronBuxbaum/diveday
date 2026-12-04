@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listShopStaff, setStaffEmergencyContact } from "@/features/accounts/staff-accounts";
 import type { Role } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import type { AppDb } from "./client";
 import { people, personRoles, shops, userAccounts } from "./schema";

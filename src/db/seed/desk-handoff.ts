@@ -13,7 +13,7 @@ import {
   trips,
 } from "@/db/schema";
 import { recordTripChangeEvent } from "@/db/trip-change-events";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { tripArrivalSnapshot } from "@/lib/trip-change-events";
 import { at } from "./clock";
 

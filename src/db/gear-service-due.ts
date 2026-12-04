@@ -4,7 +4,6 @@
  */
 import { and, asc, eq, notInArray } from "drizzle-orm";
 import { SAFETY_KIT_KINDS } from "@/lib/boat-safety";
-import type { CalendarDate } from "@/lib/calendar-date";
 import {
   type GearItemKind,
   type GearServiceState,
@@ -12,6 +11,7 @@ import {
   gearServiceState,
   pickDisplayReservation,
 } from "@/lib/gear";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { AppDb } from "./client";
 import { dueKey, type GearRegisterRow, listOpenReservations } from "./gear-register";
 import { latestServiceClocks } from "./gear-service";

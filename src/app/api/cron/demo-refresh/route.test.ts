@@ -221,7 +221,7 @@ describe("the deployed schedule", () => {
     const { DEMO_SHOP_TIMEZONE, demoTodayDepartureStart, sailsAfterDayBoats } = await import(
       "@/db/seed/clock"
     );
-    const { utcToWallTime } = await import("@/lib/zoned");
+    const { utcToWallTime } = await import("@/lib/time/zoned");
     for (const day of ["2026-07-21", "2026-01-21"]) {
       const run = new Date(`${day}T09:08:00.000Z`);
       const wall = utcToWallTime(run, DEMO_SHOP_TIMEZONE);

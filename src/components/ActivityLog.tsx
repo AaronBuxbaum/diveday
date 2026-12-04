@@ -1,5 +1,5 @@
 import { INSET_NOTE_BOX } from "@/components/ui/card";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 
 /**
  * One line of the shop's append-only trail. Deliberately structural rather than

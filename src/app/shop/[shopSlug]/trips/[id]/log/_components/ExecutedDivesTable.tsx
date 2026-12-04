@@ -1,9 +1,9 @@
 import { Table, TBody, Td, THead, Th } from "@/components/ui/table";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { depthInUnit } from "@/lib/depth-units";
-import { formatDateTimeTz, formatShortDate, formatTimeRangeTz } from "@/lib/format";
 import type { IncidentExecutedDive } from "@/lib/incident-export";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { formatDateTimeTz, formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 
 /**
  * **A dive's water times as one fact** (fourth review, item 17). Printed as

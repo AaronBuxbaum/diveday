@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { interests, people, shops } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { MINUTE_MS } from "@/lib/clock";
+import { MINUTE_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
 import { noShowSalvage } from "./no-show";

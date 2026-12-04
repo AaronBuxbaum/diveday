@@ -1,7 +1,7 @@
 import { and, eq, exists, inArray, isNull, ne, type SQL, sql } from "drizzle-orm";
 import type { AccountTokenPurpose } from "@/lib/account-tokens";
 import { STAFF_ROLES } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { mintCapability, openCapability, spendCapability, verifyCapability } from "./capabilities";
 import type { DbExecutor } from "./client";
 import { capabilities, personRoles, userAccounts } from "./schema";

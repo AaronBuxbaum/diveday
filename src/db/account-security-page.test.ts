@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { MINUTE_MS, nowDate, nowMs } from "@/lib/clock";
+import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getAccountSecurityPage, grantStepUp } from "./account-security";

@@ -3,8 +3,8 @@ import {
   calendarDateWeekday,
   isValidCalendarDate,
   shiftCalendarDate,
-} from "./calendar-date";
-import { joinFacts } from "./format";
+} from "./time/calendar-date";
+import { joinFacts } from "./time/format";
 
 /**
  * The `?week=` grammar the staff board pages by, and the calendar arithmetic

@@ -8,8 +8,8 @@ import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { assembleEveningClose, getDayCloseout } from "@/features/day/today";
-import { nowDate } from "@/lib/clock";
-import { shopDayBounds } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { seededShopContext } from "@/test/db";
 
 /**

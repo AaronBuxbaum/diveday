@@ -8,7 +8,7 @@ import {
 import { bookings, courseFormVersions, people, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { withinDeskHours } from "./clock";
 import { signedAtFor } from "./waiver-evidence";
 

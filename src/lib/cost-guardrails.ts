@@ -1,4 +1,4 @@
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Every external ceiling worth watching, and the arithmetic that turns a

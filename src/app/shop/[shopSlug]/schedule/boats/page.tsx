@@ -16,9 +16,9 @@ import {
   formatCalendarDate,
   isShopDayParam,
   shiftCalendarDate,
-} from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { formatTime } from "@/lib/format";
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatTime } from "@/lib/time/format";
 import { ScheduleViews, scheduleViewsCopy } from "../_components/ScheduleViews";
 
 // The staff family's contract (ADR 20260804-instant-navigation): this segment's `loading.tsx`

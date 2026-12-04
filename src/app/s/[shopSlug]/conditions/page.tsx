@@ -11,17 +11,17 @@ import { type MorningReportDive, readMorningReport } from "@/features/public-sit
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import { requestTranslator } from "@/i18n/request";
+import { publicConditionsPath, publicTripPath } from "@/lib/public-routes";
+import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
 import {
   type CalendarDate,
   calendarDateInTimezone,
   formatCalendarDate,
   shiftCalendarDate,
-} from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { formatTime, formatWeekdayShortTime } from "@/lib/format";
-import { cachedFormatter } from "@/lib/intl-cache";
-import { publicConditionsPath, publicTripPath } from "@/lib/public-routes";
-import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatTime, formatWeekdayShortTime } from "@/lib/time/format";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 
 export const instant = true;
 

@@ -1,8 +1,8 @@
-import { DAY_MS } from "@/lib/clock";
+import { DAY_MS } from "@/lib/time/clock";
 import { isUuid } from "@/lib/uuid";
 import { authSecret } from "./auth-secret";
-import { nowMs } from "./clock";
 import { deriveLabelKey, signPayload, tagMatches } from "./signed-token";
+import { nowMs } from "./time/clock";
 
 /**
  * A diver's post-trip recap page needs the same kind of link the readiness page

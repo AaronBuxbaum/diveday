@@ -6,8 +6,8 @@ import { PAGE_TITLE_CLASS } from "@/components/ui/typography";
 import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { DiverTranslator } from "@/i18n/messages";
 import { parseBrandBadges } from "@/lib/brand";
-import { cachedFormatter } from "@/lib/intl-cache";
 import type { ReviewAggregate } from "@/lib/reviews";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import { BadgeWall } from "./BadgeWall";
 
 /** The lower story uses the same rule to avoid repeating the welcome's identity. */

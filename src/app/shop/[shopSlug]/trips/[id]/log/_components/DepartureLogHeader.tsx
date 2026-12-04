@@ -1,12 +1,12 @@
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { IncidentExportDocument } from "@/lib/incident-export";
 import {
   formatDateTimeTz,
   formatShortDate,
   formatTimeRangeTz,
   formatTimeZoneName,
-} from "@/lib/format";
-import type { IncidentExportDocument } from "@/lib/incident-export";
+} from "@/lib/time/format";
 
 export function DepartureLogHeader({
   doc,

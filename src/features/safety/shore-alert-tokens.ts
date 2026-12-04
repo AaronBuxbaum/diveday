@@ -11,7 +11,6 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/notifications";
 import { ownerLogins } from "@/db/owner-logins";
 import { activityEvents, shops } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import {
   type NotificationProvider,
@@ -19,6 +18,7 @@ import {
   recipientLocale,
 } from "@/lib/notifications/index";
 import { shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The shore contact's two links** (H-20261014-stale-roll-call-recipients

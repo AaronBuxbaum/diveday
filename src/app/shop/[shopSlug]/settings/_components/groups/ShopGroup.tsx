@@ -13,7 +13,7 @@ import {
   type CuratedTimeZone,
   type CuratedTimezoneGroupKey,
   DEFAULT_TIMEZONE,
-} from "@/lib/timezones";
+} from "@/lib/time/timezones";
 import { AddressSearch } from "../../AddressSearch";
 import {
   saveJuniorBuddyPolicyAction,
@@ -25,7 +25,7 @@ import { SectionNotice, SettingsGroup, type SettingsView, SHOP_GROUP } from "./k
 import { searchListingRow, seasonRow } from "./shop-rows";
 
 /**
- * The words for the timezone picker's structure. `src/lib/timezones.ts` hands
+ * The words for the timezone picker's structure. `src/lib/time/timezones.ts` hands
  * back zone ids and group keys — data with no language in it — and this is
  * where those become headings, the same division every other domain-layer code
  * in this file goes through. Sign-up has its own copy of this map against the

@@ -15,7 +15,7 @@
  * `src/lib/payments/stripe-amounts.ts`.
  */
 
-import { cachedFormatter } from "./intl-cache";
+import { cachedFormatter } from "./time/intl-cache";
 
 /**
  * Currencies a shop may choose. Deliberately a curated list rather than all of

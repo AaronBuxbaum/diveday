@@ -10,11 +10,11 @@ import { checkbox, text } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";
 import { issueShoreAlertConfirmation } from "@/features/safety/shore-alert-tokens";
 import { toDiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
 import { MAX_EMERGENCY_LINES, normalizeEmergencyReference } from "@/lib/emergency-reference";
 import { publicAppUrl } from "@/lib/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
 import { nextShoreAlertContact } from "@/lib/shore-alert-contact";
+import { nowDate } from "@/lib/time/clock";
 import { SETTINGS_GATE } from "./action-gates";
 
 /**

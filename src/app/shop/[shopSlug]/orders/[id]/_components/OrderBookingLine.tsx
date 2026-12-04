@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { OrderBookingContext } from "@/features/money/order-booking";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents, formatShortDate } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
+import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 
 /**
  * **Which departure, and what the seat still owes** (third UX review, item

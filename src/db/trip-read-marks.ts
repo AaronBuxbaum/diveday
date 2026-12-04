@@ -14,7 +14,7 @@ import {
 } from "drizzle-orm";
 import { catchUpKind, DESK_FLAGGED_CODES, DESK_SEAT_CODES, deskCodesFeeding } from "@/lib/activity";
 import type { CatchUpEvent } from "@/lib/catch-up";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { seatCheckedIn } from "./arrival-provenance";
 import type { AppDb, DbExecutor } from "./client";
 import { activityEvents, bookings, people, tripHelpRequests, tripReadMarks, trips } from "./schema";

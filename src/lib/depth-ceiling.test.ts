@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Certification, SpecialtyCertification } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { checkDepthCeiling, diverDepthLimit, juniorAgeCeiling } from "./depth-ceiling";
 import { feetToMeters } from "./depth-units";
 import type { CertificationLevel } from "./readiness";

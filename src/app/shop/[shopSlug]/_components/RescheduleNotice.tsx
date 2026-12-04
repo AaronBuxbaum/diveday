@@ -3,7 +3,7 @@ import { getDb } from "@/db/client";
 import { pendingHeldSend } from "@/db/held-sends";
 import { heldRescheduleIsPlaceOnly } from "@/db/trip-rescheduled";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { RescheduleHold, type RescheduleNoticeSnapshot } from "./RescheduleHold";
 import { rescheduleHoldCopy } from "./reschedule-hold-copy";
 

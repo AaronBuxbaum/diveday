@@ -15,7 +15,7 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { isUuid } from "@/lib/uuid";
 import { assembleDisputeSheet, DISPUTE_ACTIVITY_CODES, type DisputeSheet } from "./rules";
 

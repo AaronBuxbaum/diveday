@@ -88,7 +88,7 @@ with TypeScript 7 and cannot check the feature README or run the ratchet (ADR
 ## Read time through the clock
 
 `src/lib`, `src/db`, and `src/features` never call `new Date()` / `Date.now()` directly — use
-`nowDate()` / `nowMs()` from `src/lib/clock.ts` (default a `now` parameter to it). This is what lets
+`nowDate()` / `nowMs()` from `src/lib/time/clock.ts` (default a `now` parameter to it). This is what lets
 the e2e fleet freeze one instant so the clock-anchored seed and every render stay pixel-stable for
 visual regression; in production the clock is the native call, unchanged. Biome's `clock` rule
 enforces it. Never stabilise a visual test by masking moving text — freeze the clock at the
@@ -113,15 +113,15 @@ unexempted prose literal.
 
 ## Every formatter names its zone
 
-The `src/lib/format.ts` formatters take `timeZone` as a **required** parameter so a missing zone is
+The `src/lib/time/format.ts` formatters take `timeZone` as a **required** parameter so a missing zone is
 a compile error rather than a wrong time. A value with no instant in it (a date-only calendar date,
-a wall-clock time of day) says `timeZone: "UTC"` explicitly — see `src/lib/calendar-date.ts`.
-Every `Intl` formatter is built through `src/lib/intl-cache.ts`, never a bare `new Intl.*` at the
+a wall-clock time of day) says `timeZone: "UTC"` explicitly — see `src/lib/time/calendar-date.ts`.
+Every `Intl` formatter is built through `src/lib/time/intl-cache.ts`, never a bare `new Intl.*` at the
 call site (constructing one costs ~12x reusing it; Biome's `intlCache` rule).
 
 A formatted date or time is one unit on the line: every formatter in `format.ts` and
 `calendar-date.ts` that prints one joins its parts through `keepUnitsWhole`
-(`src/lib/date-parts.ts`), so "Jul 21" and "7:05 AM EDT" carry U+00A0 inside them and a line
+(`src/lib/time/date-parts.ts`), so "Jul 21" and "7:05 AM EDT" carry U+00A0 inside them and a line
 breaks only where the pattern has more than a space (a comma, a range dash, Spanish "de"). A new
 one joins the same way. A test matches them with a *string* query, which normalizes whitespace
 (`getByText("Jul 21")`, `toHaveTextContent`), or with a regex that spells `\s` or `\u00A0` \u2014 a

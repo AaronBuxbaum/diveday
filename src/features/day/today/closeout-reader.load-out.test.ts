@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { trips } from "@/db/schema";
 import { listShopDayDepartures } from "@/db/trips";
 import { getTripPrep } from "@/features/trips/trip-prep/store";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getDayCloseout, readDayLoadOut } from "./closeout-reader";
 

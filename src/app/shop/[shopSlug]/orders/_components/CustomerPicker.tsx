@@ -5,7 +5,7 @@ import { keptTypedKey } from "@/components/kept-typed-scope";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 import type { OrderableCustomer } from "@/db/orders";
-import { MINUTE_MS, nowMs } from "@/lib/clock";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { searchOrderCustomersAction } from "../customer-search-actions";
 
 export type CustomerPickerWords = {

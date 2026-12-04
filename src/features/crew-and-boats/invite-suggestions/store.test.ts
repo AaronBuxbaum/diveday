@@ -15,7 +15,7 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema/index";
-import { DAY_MS, nowDate } from "@/lib/clock";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { INVITE_SUGGESTIONS_SHOWN } from "./rules";
 import {

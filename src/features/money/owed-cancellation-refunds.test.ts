@@ -7,8 +7,8 @@ import { editTrip } from "@/db/trips";
 import { listStaff } from "@/db/trips-crew";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { listUnfinished } from "@/db/unfinished";
-import { nowMs } from "@/lib/clock";
 import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/payments/checkout";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearCancellationRefundOwed,

@@ -8,7 +8,7 @@ import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-label
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type DepthUnit, depthInUnit } from "@/lib/depth-units";
 import type { DiveSiteTemplateDiff } from "@/lib/dive-site-template-sync";
-import { cachedFormatter, cachedListFormat } from "@/lib/intl-cache";
+import { cachedFormatter, cachedListFormat } from "@/lib/time/intl-cache";
 import { TEMPLATE_FIELD_KEYS } from "./template-field-keys";
 
 /** Compare actual typed values inside the existing replacement door; preserved fields say so. */

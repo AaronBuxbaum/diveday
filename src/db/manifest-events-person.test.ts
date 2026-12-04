@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { undoAgencyCheck } from "@/features/certifications/agency-check";
-import { DAY_MS, HOUR_MS, nowDate } from "@/lib/clock";
+import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { createBookingParty } from "./bookings";

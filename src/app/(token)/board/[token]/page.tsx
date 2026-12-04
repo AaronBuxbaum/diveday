@@ -5,8 +5,8 @@ import { getDb } from "@/db/client";
 import { openDockBoard, readDockBoard } from "@/features/boarding/dock-board";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { nowDate } from "@/lib/clock";
-import { formatTime, formatTimeTz, formatWeekday } from "@/lib/format";
+import { nowDate } from "@/lib/time/clock";
+import { formatTime, formatTimeTz, formatWeekday } from "@/lib/time/format";
 import { BoardAwake } from "./_components/BoardAwake";
 import { BoardDepartureRow } from "./_components/BoardDepartureRow";
 

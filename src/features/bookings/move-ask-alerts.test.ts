@@ -12,8 +12,8 @@ import {
   userAccounts,
 } from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips-live";
-import { HOUR_MS } from "@/lib/clock";
 import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { alertStaffToMoveAsk } from "./move-ask-alerts";
 

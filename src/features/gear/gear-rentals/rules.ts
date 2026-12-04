@@ -1,5 +1,5 @@
-import type { CalendarDate } from "@/lib/calendar-date";
 import { type GearReservationPhase, reservationPhase } from "@/lib/gear";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * **Every open rental, by who has it** — the register's Rentals view (plan

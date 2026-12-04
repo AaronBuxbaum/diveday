@@ -21,7 +21,7 @@ import { getCurrentWaiverTemplate, issueWaiverRequest } from "@/db/waivers";
 import { createDiver, deleteDiver } from "@/features/people/divers/store";
 import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { schemaTableNames } from "@/test/schema-tables";
 import {

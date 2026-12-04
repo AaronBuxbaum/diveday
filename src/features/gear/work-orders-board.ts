@@ -3,8 +3,8 @@ import { alias } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
 import { type OffsetPage, offsetPage } from "@/db/paging";
 import { gearItems, people, workOrderItems, workOrderLines, workOrders } from "@/db/schema/index";
-import type { CalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   type WorkOrderOutcome,
   type WorkOrderStatus,

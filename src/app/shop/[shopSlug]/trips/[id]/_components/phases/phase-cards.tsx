@@ -2,10 +2,10 @@ import Link from "next/link";
 import type { GearToPack } from "@/features/trips/trip-prep";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { DepthUnit } from "@/lib/depth-units";
-import { formatTime } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
 import type { AutomatedMarineForecast } from "@/lib/marine-forecast";
 import type { TemperatureUnit } from "@/lib/temperature-units";
+import { formatTime } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { ConditionsOutlook } from "../ConditionsSection";
 import { type Fact, FactList, QUIET_ACTION, QUIET_LINK_INLINE, TripCard } from "../trip-ink";
 

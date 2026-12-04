@@ -2,9 +2,9 @@ import Link from "next/link";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import type { MonthDay, MonthDeparture } from "@/features/trips/schedule-month";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type CalendarDate, formatCalendarDate } from "@/lib/calendar-date";
-import { formatTime } from "@/lib/format";
-import { cachedFormatter } from "@/lib/intl-cache";
+import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatTime } from "@/lib/time/format";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import { isSoldOut, seatFill } from "@/lib/week-seats";
 
 /** How many departures a day's square lists before it says how many more. */

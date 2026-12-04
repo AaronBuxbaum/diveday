@@ -2,8 +2,8 @@ import { and, count, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { diveSites, tripSightings, trips } from "@/db/schema/index";
 import { createTrip } from "@/db/trips";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { HOUR_MS } from "@/lib/clock";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /**
  * **Eight past seasons' worth of this month, logged** — one departure on the

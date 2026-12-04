@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DAY_MS } from "@/lib/clock";
+import { DAY_MS } from "@/lib/time/clock";
 import { DEMO_SEAT_MAX_AGE_SECONDS, isDemoSeatFor, signDemoSeat } from "./demo-seat";
 
 const SHOP = "11111111-1111-4111-8111-111111111111";

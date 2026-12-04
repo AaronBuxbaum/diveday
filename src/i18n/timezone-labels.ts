@@ -1,4 +1,4 @@
-import { cachedFormatter } from "@/lib/intl-cache";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 
 /**
  * Standalone localized timezone label. Uses the short zone name for the

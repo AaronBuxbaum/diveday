@@ -26,10 +26,10 @@ import {
   nameOverride,
   PAGE_TEXT_MAX_LENGTH,
 } from "@/lib/agency-check";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { versionAtLeast } from "@/lib/cert-check-extension";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { requireDiverActionContext } from "./action-helpers";
 import type { MarkCertifiedResult } from "./card-actions";
 import { cardForm, cardIdFromForm } from "./card-form";

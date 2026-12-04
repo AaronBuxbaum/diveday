@@ -15,7 +15,6 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/notifications";
 import { inboundMessages, people, personRoles, shops, userAccounts } from "@/db/schema/index";
 import { isStaff, type Role } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
 import {
   AFTER_HOURS_PING_INTERVAL_MS,
   afterHoursPingWanted,
@@ -30,6 +29,7 @@ import {
   recipientLocale,
 } from "@/lib/notifications/index";
 import { shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The after-hours desk ping's reads, writes and one send path** (D4, Aaron

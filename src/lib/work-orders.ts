@@ -1,5 +1,3 @@
-import type { CalendarDate } from "./calendar-date";
-import { shiftCalendarDateMonths } from "./calendar-date";
 import {
   GEAR_SERVICE_INTERVAL_MONTHS,
   GEAR_SERVICE_KINDS_FOR,
@@ -7,6 +5,8 @@ import {
   type GearServiceKind,
   serviceConcernClearingKinds,
 } from "./gear";
+import type { CalendarDate } from "./time/calendar-date";
+import { shiftCalendarDateMonths } from "./time/calendar-date";
 
 /**
  * Service work orders, framework-free (ADR 20261008-gear-work-orders): where a

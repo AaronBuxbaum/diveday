@@ -14,12 +14,12 @@ import { setWelcomeConsent } from "@/db/welcome-cues";
 import { clearBookingRunningLate, markBookingRunningLate } from "@/features/boarding/running-late";
 import { recordHelpRequest } from "@/features/messages/help-requests";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { nowDate } from "@/lib/clock";
 import { DIVE_INTENTS } from "@/lib/dive-intent";
 import { DIVE_RECENCY_BANDS } from "@/lib/dive-recency";
 import { cleanDietaryNote, DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
 import { isDiver } from "@/lib/participant-types";
 import { RE_ENTRY_ASKS, reEntryOffersFor } from "@/lib/re-entry";
+import { nowDate } from "@/lib/time/clock";
 import { WELCOME_HELLOS } from "@/lib/welcome-cue";
 import { base, bounceTarget, contextFor } from "./action-helpers";
 

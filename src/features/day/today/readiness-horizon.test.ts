@@ -4,9 +4,9 @@ import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { listCheckInQueue } from "@/features/boarding/check-in/store";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
 import { arrivalsWindow } from "@/lib/departure-clock";
 import { type OperationalWindow, operationalWindow } from "@/lib/operational-window";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { countBlockedDiversNextBoatDay, getTodayWork } from "./index";
 

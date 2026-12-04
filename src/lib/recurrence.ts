@@ -22,7 +22,7 @@
  *   the caller drops the ones it already has.
  *
  * Occurrences are computed as shop-local calendar dates and only turned into
- * UTC instants by the caller (via `src/lib/zoned.ts`), by shifting a template
+ * UTC instants by the caller (via `src/lib/time/zoned.ts`), by shifting a template
  * departure by whole days. Shifting whole days at the wall-clock level keeps
  * the local departure time constant across a daylight-saving change — a 7:30
  * Saturday charter stays 7:30 even when the UTC offset moves under it.
@@ -33,7 +33,7 @@ import {
   calendarDateWeekday,
   calendarDaysBetween,
   shiftCalendarDate,
-} from "./calendar-date";
+} from "./time/calendar-date";
 
 /**
  * Still one frequency: a weekday set plus a week interval expresses daily,
@@ -93,7 +93,7 @@ export type WeekdaySet = number;
  * abbreviations, lowercased. Codes, not words: they exist so a CSV export reads
  * "mon,thu" instead of the bitmask `18`, and they never change with the
  * reader's language (anything a person reads *on screen* comes from `Intl`, via
- * `weekdayNames` in src/lib/format.ts).
+ * `weekdayNames` in src/lib/time/format.ts).
  */
 export const WEEKDAY_EXPORT_CODES = ["su", "mo", "tu", "we", "th", "fr", "sa"] as const;
 

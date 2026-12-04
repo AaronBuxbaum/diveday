@@ -16,12 +16,12 @@ import {
 import { STAFF_PULSE_CATEGORY_KEYS } from "@/i18n/next-dive-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatShortDate } from "@/lib/format";
 import { publicReviewsPath } from "@/lib/public-routes";
 import { ratingIsWithheld, reviewsToRepublishForRating } from "@/lib/reviews";
 import { noticeFromParam, shopPath } from "@/lib/staff-notices";
-import { utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate } from "@/lib/time/format";
+import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { StaffListPagination } from "../../_components/StaffListPagination";
 import {
   type BulkPublishCopy,
@@ -91,7 +91,7 @@ export default async function ReviewsPage({
   const locale = await requestLocale(shop.defaultLocale);
   const timezone = shop.timezone ?? "UTC";
   // The current calendar month in the shop's own timezone — "this month" means
-  // the same thing here as it does on the reports page (src/lib/zoned.ts).
+  // the same thing here as it does on the reports page (src/lib/time/zoned.ts).
   const nowWall = utcToWallTime(nowDate(), timezone);
   const monthStart = wallTimeToUtc(
     { year: nowWall.year, month: nowWall.month, day: 1, hour: 0, minute: 0 },

@@ -9,7 +9,6 @@ import {
   offlineManifestTranslator,
 } from "@/i18n/offline-manifest-messages";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
-import { cachedFormatter, cachedListFormat } from "@/lib/intl-cache";
 import { ROLL_CALL_NOTE_MAX } from "@/lib/manifests";
 import type { DiscardedOfflineRecord } from "@/lib/offline-manifest-store";
 import {
@@ -18,6 +17,7 @@ import {
   type OfflineRollCallResult,
   offlineManifestAge,
 } from "@/lib/offline-manifests";
+import { cachedFormatter, cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
  * The device's own language. This is the one surface that cannot use

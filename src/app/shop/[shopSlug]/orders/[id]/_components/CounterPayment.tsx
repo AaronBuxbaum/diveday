@@ -6,7 +6,7 @@ import { ROOM_HOTEL_MAX, ROOM_NUMBER_MAX } from "@/db/orders";
 import type { OrderCollection } from "@/db/schema";
 import { ORDER_COLLECTION_KEYS, paidAtCounterLine } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 import {
   holdCounterPaymentAction,
   recordRoomChargeAction,

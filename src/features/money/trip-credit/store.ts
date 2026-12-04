@@ -9,8 +9,8 @@ import { bookingCapabilities, bookings, shops, tripCreditEntries, trips } from "
 import { lockTripCreditPerson, tripCreditBalance } from "@/db/trip-credit-ledger";
 import { liveTrip } from "@/db/trips";
 import { isStaff } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
 import { seatCheckoutCharge } from "@/lib/deposits";
+import { nowDate } from "@/lib/time/clock";
 import {
   STAFF_TRIP_CREDIT_REASONS,
   type StaffTripCreditReason,

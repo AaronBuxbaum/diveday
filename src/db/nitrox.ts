@@ -1,6 +1,5 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { asNitroxCard } from "@/lib/card-ledger";
-import { nowDate } from "@/lib/clock";
 import { isDiver } from "@/lib/participant-types";
 import {
   type CardUnreviewRefusal,
@@ -9,6 +8,7 @@ import {
   unreviewedCardState,
 } from "@/lib/readiness";
 import { shopOffersNitrox } from "@/lib/rentals";
+import { nowDate } from "@/lib/time/clock";
 import { softDeleteCard } from "./card-delete";
 import type { AppDb, DbExecutor } from "./client";
 import { publishManifestEventsForPerson } from "./manifest-events";

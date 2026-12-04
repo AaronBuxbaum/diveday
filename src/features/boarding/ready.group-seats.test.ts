@@ -5,7 +5,7 @@ import { setBookingPayment } from "@/db/payments";
 import { bookings } from "@/db/schema/index";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getReadyPageData } from "./ready";
 

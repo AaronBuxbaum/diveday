@@ -1,6 +1,6 @@
 import { diverTranslator } from "@/i18n/messages";
 import { cancellationDeadline } from "@/lib/deposits";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 import type { Shop, Trip } from "./types";
 
 /**

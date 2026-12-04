@@ -16,8 +16,6 @@ import {
 } from "@/db/trips";
 import { checkbox, formValue, readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import {
   isValidWeekdaySet,
@@ -26,6 +24,8 @@ import {
   weekdaySetFrom,
 } from "@/lib/recurrence";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { requireTripConfig } from "./trip-config";
 
 // Series-wide operations. A series is materialized as independent trips

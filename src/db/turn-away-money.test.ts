@@ -5,7 +5,7 @@ import { turnBookingAway } from "@/features/boarding/turn-away";
 import { sendDueReminders } from "@/features/messages/reminders";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { DESK_FLAGGED_CODES } from "@/lib/activity";
-import { HOUR_MS, nowDate } from "@/lib/clock";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { turnAwayReasons } from "@/lib/turn-away";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail, fakeSms } from "@/test/fakes";

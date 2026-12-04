@@ -6,7 +6,7 @@ import {
   deploymentKeyring,
   parseVerifiedCapabilityToken,
 } from "@/lib/booking-link-token";
-import { DAY_MS, HOUR_MS, nowDate } from "@/lib/clock";
+import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import type { DbExecutor } from "./client";
 import { isTransactionExecutor } from "./query-helpers";
 import { bookingCapabilities, bookings, people, shops, trips } from "./schema";

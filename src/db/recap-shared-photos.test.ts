@@ -7,7 +7,7 @@ import {
   unshareRecapPhoto,
 } from "@/features/after-the-dive/recap/recap-photos.store";
 import { getRecapPageData, getRecapPageState } from "@/features/after-the-dive/recap/store";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createBookingParty } from "./bookings";
 import { bookings, people } from "./schema";

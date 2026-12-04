@@ -12,7 +12,6 @@ import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { checklistDetailText } from "@/i18n/readiness-summary-labels";
 import { requestLocale } from "@/i18n/request";
 import { threadNextKey } from "@/i18n/thread-labels";
-import { formatMoneyCents } from "@/lib/format";
 import { seatRentalItems } from "@/lib/participant-types";
 import { nitroxAvailableOn } from "@/lib/rentals";
 import { noticeFromParam } from "@/lib/staff-notices";
@@ -23,6 +22,7 @@ import {
   type ThreadStep,
   theBoatIsHome,
 } from "@/lib/thread-steps";
+import { formatMoneyCents } from "@/lib/time/format";
 import { releasedSeat } from "./_components/AfterDiveDoors";
 import { afterTheDive } from "./_components/AfterTheDive";
 import { AtShopMoney } from "./_components/AtShopMoney";

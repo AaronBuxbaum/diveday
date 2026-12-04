@@ -1,8 +1,8 @@
 import { DisclosureRow as Disclosure } from "@/components/ui/disclosure";
 import type { getTripConservationPanel } from "@/features/sites/conservation";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
-import { cachedFormatter } from "@/lib/intl-cache";
+import { formatDateTimeTz } from "@/lib/time/format";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import { ConservationActions } from "./ConservationActions";
 import { type ConservationCopy, ConservationForm } from "./ConservationForm";
 

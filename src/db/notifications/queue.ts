@@ -5,12 +5,6 @@ import { queuedFlySafeCorrectionState } from "@/db/fly-safe-correction";
 import { isTransactionExecutor } from "@/db/query-helpers";
 import { bookings, notificationSendQueue, people, waiverRecords } from "@/db/schema";
 import { livePerson } from "@/db/trips-live";
-import { nowDate } from "@/lib/clock";
-import {
-  DAILY_TICK_INTERVAL_MS,
-  dailyPassesWithin,
-  nextDailyTickAtOrAfter,
-} from "@/lib/cron-schedule";
 import { errorClassToken } from "@/lib/error-token";
 import { log } from "@/lib/log";
 import {
@@ -24,6 +18,12 @@ import {
   notificationSubjectPhone,
 } from "@/lib/notifications";
 import { openSecret, type SecretKey, sealSecret, secretKeyFromEnvironment } from "@/lib/secret-box";
+import { nowDate } from "@/lib/time/clock";
+import {
+  DAILY_TICK_INTERVAL_MS,
+  dailyPassesWithin,
+  nextDailyTickAtOrAfter,
+} from "@/lib/time/cron-schedule";
 import { drainableStatus } from "./drain-checks";
 
 export const RETRY_QUEUE_LIMIT = 100;

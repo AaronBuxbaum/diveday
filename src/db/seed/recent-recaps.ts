@@ -12,8 +12,8 @@ import {
 } from "@/db/schema";
 import { recordSeedTips, type SeedTip } from "@/db/tips";
 import { seatHeld } from "@/db/trips-queries";
-import { HOUR_MS, nowDate } from "@/lib/clock";
-import { utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
  * The recaps the month you are *reading about* should carry.

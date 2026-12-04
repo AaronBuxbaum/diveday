@@ -3,12 +3,6 @@ import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, ne } from "dri
 import { authSecret } from "@/lib/auth-secret";
 import { canManageWaiverTemplates, isStaff } from "@/lib/authz";
 import {
-  type CalendarDate,
-  calendarDateInTimezone,
-  isValidCalendarDate,
-} from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import {
   COURSE_FORM_INTEGRITY_VERSION_ERASED,
   COURSE_FORM_INTEGRITY_VERSION_SIGNED,
   courseFormSeal,
@@ -39,6 +33,12 @@ import {
   namesakeAttestationProvider,
 } from "@/lib/signatures";
 import { deriveLabelKey } from "@/lib/signed-token";
+import {
+  type CalendarDate,
+  calendarDateInTimezone,
+  isValidCalendarDate,
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips";
 import { loadActiveStaffRoles } from "./authz";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";

@@ -18,12 +18,12 @@ import {
 } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone, formatCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { reservationPhase } from "@/lib/gear";
 import { PACKET_PAPER } from "@/lib/print-sheets";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
 import { noticeCountParam, noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { uuidParam } from "@/lib/uuid";
 import { SheetDocument } from "../../../print/_components/SheetDocument";
 import { sheetPrinted } from "../../../print/_components/ShopSheet";

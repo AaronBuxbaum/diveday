@@ -240,7 +240,7 @@ export async function waitForReadyPageSaved(page: Page) {
  * Stability: these are captured full-page with nothing masked, so a
  * regression anywhere — including in a time or a date — is caught. That is
  * only safe because the clock is frozen on both sides: the server by
- * DIVEDAY_CLOCK (playwright.config.ts → src/lib/clock.ts), so the clock-anchored
+ * DIVEDAY_CLOCK (playwright.config.ts → src/lib/time/clock.ts), so the clock-anchored
  * seed and every render resolve to one fixed instant; the browser by the
  * context-fixture init script in e2e/fixtures.ts, so client-side relative time
  * ("3m ago") agrees with the server. Freeze the clock, never mask the output —

@@ -1,9 +1,10 @@
 import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { homewardCheckpointGap } from "@/lib/checkpoint-gaps";
-import { formatShortDate, formatTime } from "@/lib/format";
 import type { TripManifest } from "@/lib/manifests";
 import { shopPath } from "@/lib/staff-notices";
+import { formatShortDate, formatTime } from "@/lib/time/format";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { boatStageOf, type MeetingWindow } from "@/lib/trip-phase";
 import {
   STAGE_WORD_KEYS,
@@ -11,7 +12,6 @@ import {
   type TripStage,
   type TripStageReading,
 } from "@/lib/trip-stages";
-import { shopDayBounds } from "@/lib/zoned";
 import type { StageStripCopy } from "./StageStrip";
 
 /** The word each stage takes on a phone, where five full words do not fit one row (B06). */

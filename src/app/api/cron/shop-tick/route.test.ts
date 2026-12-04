@@ -59,8 +59,8 @@ const { settleOpenBoardingObservations } = await import("@/db/boarding-observati
 const { sendDuePackageGifts } = await import("@/db/package-gifts");
 const { grantBuddyCredits } = await import("@/features/money/trip-credit");
 const Sentry = await import("@sentry/nextjs");
-const { SHOP_TICK_CRONTAB } = await import("@/lib/cron-schedule");
-const { nowDate } = await import("@/lib/clock");
+const { SHOP_TICK_CRONTAB } = await import("@/lib/time/cron-schedule");
+const { nowDate } = await import("@/lib/time/clock");
 const { GET } = await import("./route");
 
 const secret = "cron-test-secret";

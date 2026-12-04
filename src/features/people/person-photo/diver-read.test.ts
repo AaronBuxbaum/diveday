@@ -5,7 +5,7 @@ import { issueBookingCapability, revokeBookingCapabilities } from "@/db/booking-
 import { createBooking } from "@/db/bookings";
 import { bookings, people } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getDiverPhotoForCapability } from "./diver-read";
 

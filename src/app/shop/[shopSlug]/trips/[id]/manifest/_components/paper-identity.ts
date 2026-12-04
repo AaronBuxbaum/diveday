@@ -1,7 +1,7 @@
 import { rollCallCheckpointText } from "@/i18n/manifest-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
 import type { RollCallCheckpoint } from "@/lib/manifests";
+import { nowDate } from "@/lib/time/clock";
 import { sheetAttribution } from "../../../../print/_components/ShopSheet";
 import { formatPaperDateTime } from "../../_components/DeparturePaperIdentity";
 

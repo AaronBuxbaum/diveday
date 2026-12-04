@@ -12,7 +12,7 @@ import {
   tripCreditEntries,
   trips,
 } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { buddyCreditEntryId } from "@/lib/trip-credit";
 import { fileScopedShopContext } from "@/test/db";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";

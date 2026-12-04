@@ -8,9 +8,9 @@ import {
 } from "@/features/records/backup-export";
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import { publicAppUrl } from "@/lib/notifications";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * A pass is one bundle build and one PUT per due shop — bounded work, but a

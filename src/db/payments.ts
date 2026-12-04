@@ -1,8 +1,8 @@
 import { and, desc, eq, getViewSelectedFields, inArray, or } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import { groupSeatSettled } from "@/lib/group-holds";
 import { log } from "@/lib/log";
 import { isFinalPaymentStatus, paymentTransitionRefusal } from "@/lib/payment-transition";
+import { nowDate } from "@/lib/time/clock";
 import type { AppTransaction, DbExecutor } from "./client";
 import { recordCollectionBalance } from "./collection-ledger";
 import { boundLockWaits } from "./lock-bounds";

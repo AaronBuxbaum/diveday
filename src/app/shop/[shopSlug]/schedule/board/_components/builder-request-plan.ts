@@ -2,7 +2,7 @@ import type { listDateInterestsByIds } from "@/db/interest-dates";
 import { adviseRequests, departureShapeFor } from "@/features/bookings/request-advisor";
 import type { listBoats } from "@/features/crew-and-boats/boats";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyScanned } from "@/lib/format";
+import { formatMoneyScanned } from "@/lib/time/format";
 import type { BuilderRequestPlan } from "./ScheduleBuilder";
 
 /**

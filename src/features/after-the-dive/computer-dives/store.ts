@@ -12,8 +12,6 @@ import {
 } from "@/db/schema";
 import { livePerson } from "@/db/trips";
 import { canExportShopData, isStaff } from "@/lib/authz";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import {
   type ComputerLogbookProvider,
   type ComputerParseOptions,
@@ -22,6 +20,8 @@ import {
   parseComputerFile,
   validateComputerParseOptions,
 } from "@/lib/computer-import";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { createDuplicateIndex } from "./duplicate-index";
 import { computerHistorySummaryCsv } from "./summary-csv";
 

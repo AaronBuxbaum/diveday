@@ -1,6 +1,10 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type CalendarDate, formatCalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
-import { cachedListFormat } from "@/lib/intl-cache";
+import {
+  type CalendarDate,
+  formatCalendarDate,
+  isValidCalendarDate,
+} from "@/lib/time/calendar-date";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
  * **The fleet row's certificate error** (H-20261009-certificate-caps-seats), read back off the redirect

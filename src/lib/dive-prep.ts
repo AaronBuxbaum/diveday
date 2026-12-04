@@ -19,10 +19,9 @@
  *     counted.
  */
 
-import { DAY_MS } from "@/lib/clock";
 import type { DiveRecencyBand } from "@/lib/dive-recency";
 import { isDiver, type ParticipantType, rentsGear, rentsKind } from "@/lib/participant-types";
-import { nowDate } from "./clock";
+import { DAY_MS } from "@/lib/time/clock";
 import type { GearItemKind } from "./gear";
 import {
   rentalFitCompleteness,
@@ -30,6 +29,7 @@ import {
   type SizedRentalKind,
   toRentableKinds,
 } from "./rentals";
+import { nowDate } from "./time/clock";
 
 export type RentalItemKind =
   | "bcd"
@@ -861,7 +861,7 @@ export function buildDivePrepChecklist(input: {
    * hand should want, since over-including is the safe direction.
    */
   offeredKinds?: readonly string[];
-  /** Injectable for tests; defaults to the clock (src/lib/clock.ts). */
+  /** Injectable for tests; defaults to the clock (src/lib/time/clock.ts). */
   now?: Date;
 }): DivePrepChecklist {
   const diveCount = Math.max(1, Math.trunc(input.plannedDives) || 1);

@@ -12,11 +12,11 @@ import {
 } from "@/db/schema";
 import { crewBusyElsewhere } from "@/db/trips-crew";
 import { liveTrip } from "@/db/trips-live";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { rollCallCheckpoints } from "@/lib/manifests";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import { hasReturned } from "@/lib/trips";
-import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
 import { withDemoCrewEvidence } from "./crew-evidence";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "./roll-call-evidence";
 

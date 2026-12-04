@@ -1,5 +1,5 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /** The party seats as the lead's cancel would leave them (batch 6 item 10). */
 export type PartyCancelSeats = { goes: string[]; stays: string[] };

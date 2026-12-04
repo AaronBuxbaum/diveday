@@ -8,9 +8,9 @@ import { canPersonViewShopReports, getShopYear } from "@/features/reports/report
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { isoDate, monthLabel, parseMonthKey } from "@/lib/calendar";
-import { nowDate } from "@/lib/clock";
 import { currentShopSeason, shopSeasonOf } from "@/lib/season";
+import { isoDate, monthLabel, parseMonthKey } from "@/lib/time/calendar";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Print the card** (ADR 20260908-one-hand, decision 6, lever T) — the shop's

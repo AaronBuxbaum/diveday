@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { courses, diveSites, shops, trips } from "@/db/schema/index";
 import { createTrip, setTripStatus } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { publicRouteLookup } from "./public-route-existence";
 import type { PublicRouteQuery } from "./public-route-shape";

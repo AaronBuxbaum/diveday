@@ -13,8 +13,8 @@ vi.mock("@/lib/offline-manifest-store", () => ({
 
 /** The clock every reader here asks, moved by a test to make a copy expire under an open sheet. */
 const clock = vi.hoisted(() => ({ now: new Date("2026-08-01T12:30:00.000Z") }));
-vi.mock("@/lib/clock", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/clock")>()),
+vi.mock("@/lib/time/clock", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/time/clock")>()),
   nowDate: () => new Date(clock.now),
   nowMs: () => clock.now.getTime(),
 }));

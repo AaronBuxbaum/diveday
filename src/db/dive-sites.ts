@@ -16,7 +16,6 @@ import {
   sql,
 } from "drizzle-orm";
 import { sellableSeats } from "@/lib/boat-safety";
-import { nowDate } from "@/lib/clock";
 import type { DepthUnit } from "@/lib/depth-units";
 import {
   type DiveSiteDifficulty,
@@ -40,6 +39,7 @@ import type { CertificationLevel } from "@/lib/readiness";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
 import { briefingInUnit, SITE_PROSE_FIELDS, siteProseInUnit } from "@/lib/site-prose-units";
 import type { TidePreference } from "@/lib/tides";
+import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { isMarineLifeSlug, type MarineLifeSlug } from "./marine-life-catalog";
 import { offsetPage, PAGE_SIZE } from "./paging";

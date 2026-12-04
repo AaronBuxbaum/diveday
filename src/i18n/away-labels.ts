@@ -1,5 +1,5 @@
-import { type CalendarDate, calendarDateToUtcMidnight } from "@/lib/calendar-date";
-import { formatShortDate } from "@/lib/format";
+import { type CalendarDate, calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
+import { formatShortDate } from "@/lib/time/format";
 
 /**
  * **The days somebody said they are away, in words**: "Sat, Oct 17 – Sun, Oct

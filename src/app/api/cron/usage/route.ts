@@ -4,7 +4,6 @@ import { cronRoute } from "@/features/platform/cron-route";
 import { sentry } from "@/features/platform/sentry-server";
 import { collectUsageSamples } from "@/features/platform/usage";
 import { claimUsageAlert, releaseUsageAlert } from "@/features/platform/usage-alert-ledger";
-import { nowDate } from "@/lib/clock";
 import {
   type CeilingEvaluation,
   ceilingAlertKey,
@@ -15,6 +14,7 @@ import {
 } from "@/lib/cost-guardrails";
 import { notify } from "@/lib/notifications";
 import { alertRecipient } from "@/lib/platform-mail";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Four HTTP reads against two vendors' usage APIs and one sum over `claude_usage`, each already bounded by its

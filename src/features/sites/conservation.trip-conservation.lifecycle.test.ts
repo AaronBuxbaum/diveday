@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { people, personRoles, tripStageEvents } from "@/db/schema/index";
 import { tripDetailsAreEditable } from "@/db/trip-editability";
 import { createTrip } from "@/db/trips";
-import { DAY_MS, HOUR_MS, nowDate } from "@/lib/clock";
+import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   getTripConservationPanel,

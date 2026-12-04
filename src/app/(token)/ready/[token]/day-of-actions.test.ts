@@ -8,8 +8,8 @@ import {
   assignHelpRequestHelper,
   getHelpRequestForBooking,
 } from "@/features/messages/help-requests/store";
-import { DAY_MS, nowDate } from "@/lib/clock";
 import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 /**

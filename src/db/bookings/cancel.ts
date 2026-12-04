@@ -14,11 +14,11 @@ import { lockSeatDeparture } from "@/db/seat-locks";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/attempts";
-import { nowDate } from "@/lib/clock";
 import { seatName } from "@/lib/held-seat";
 import { normalizeEmailAddress } from "@/lib/inbox";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { hasArrived } from "@/lib/presence";
+import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import { releasePackageCoverageForBooking } from "./packages";
 

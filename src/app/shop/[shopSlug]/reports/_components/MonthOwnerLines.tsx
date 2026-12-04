@@ -5,7 +5,7 @@ import { type SeatsGivenUp, seatsGivenUpInWindow } from "@/features/bookings/sea
 import { leadTimeLines, wholePercent } from "@/features/reports/lead-time";
 import { bookingLeadTimes } from "@/features/reports/reporting";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { weekdayNames } from "@/lib/format";
+import { weekdayNames } from "@/lib/time/format";
 
 /**
  * **The month's owner lines** (fifth loop, items 27 and 34): what the

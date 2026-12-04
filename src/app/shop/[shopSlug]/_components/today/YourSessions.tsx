@@ -2,7 +2,7 @@ import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import type { CrewedSessionSummary } from "@/features/day/today";
 import { awayDatesText } from "@/i18n/away-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate, formatTime } from "@/lib/format";
+import { formatShortDate, formatTime } from "@/lib/time/format";
 
 /**
  * The instructor's lens over the day spine (20260721-role-aware-landing): the

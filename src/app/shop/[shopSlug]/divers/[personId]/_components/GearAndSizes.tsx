@@ -10,9 +10,7 @@ import type { CounterRentalTicket } from "@/features/gear/gear-counter-rentals";
 import { rentableItemLabel, rentalFitLineText, rentalItemLabel } from "@/i18n/rental-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { suitChoiceLabel } from "@/i18n/suit-choice-labels";
-import { formatCalendarDate } from "@/lib/calendar-date";
 import { rentalFitLine } from "@/lib/dive-prep";
-import { cachedListFormat } from "@/lib/intl-cache";
 import {
   defaultSuitChoice,
   offeredRentableItems,
@@ -20,6 +18,8 @@ import {
   SUIT_KINDS,
 } from "@/lib/rentals";
 import { shopPath } from "@/lib/staff-notices";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { readGearNoteAction } from "../card-assist-actions";
 import { saveProfileAction, setNeedsStaffFitAction } from "../fit-actions";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";

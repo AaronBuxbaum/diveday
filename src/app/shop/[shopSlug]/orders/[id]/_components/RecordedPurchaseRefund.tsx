@@ -5,8 +5,8 @@ import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import type { Order } from "@/db/schema";
 import type { purchaseRefundHistory } from "@/features/money/recorded-purchases";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents, formatShortDate } from "@/lib/format";
 import { currencyFractionDigits, minorToMajor } from "@/lib/money";
+import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { recordPurchaseRefundAction } from "../../purchase-actions";
 
 export function RecordedPurchaseRefund({

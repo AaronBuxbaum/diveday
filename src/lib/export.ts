@@ -12,8 +12,8 @@ import { buildCsv, type CsvValue } from "./csv";
 
 export { buildCsv, type CsvValue, csvCell } from "./csv";
 
-import { cachedFormatter } from "./intl-cache";
 import { isManagedStorageUrl, mediaStorageConfigFromEnvironment, readS3Object } from "./storage";
+import { cachedFormatter } from "./time/intl-cache";
 
 export type ExportTable = {
   /** File name inside the bundle, e.g. "people.csv". */

@@ -3,7 +3,7 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { orderLineItems, orders } from "@/db/schema";
 import { ORDER_STATUS_KEYS, ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents } from "@/lib/format";
+import { formatMoneyCents } from "@/lib/time/format";
 import { SheetCode } from "../../../../print/_components/SheetCode";
 
 const COLLECTION_KEYS: Record<(typeof orders.$inferSelect)["collection"], StaffMessageKey> = {

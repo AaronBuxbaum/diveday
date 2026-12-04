@@ -1,8 +1,8 @@
 import type { PrintedMedicalAlerts } from "@/db/medical-alerts";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
 import type { TripManifest } from "@/lib/manifests";
+import { formatDateTimeTz } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
  * **The head of a sheet printed with the medical alerts** (issue #2990): once,

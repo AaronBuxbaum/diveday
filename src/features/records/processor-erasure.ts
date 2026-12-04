@@ -43,10 +43,10 @@ import {
   shopStripeAccounts,
 } from "@/db/schema/index";
 import { customerProviderFromEnvironment } from "@/db/stripe-providers";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import type { CustomerProvider } from "@/lib/payments/customers";
 import { ERASURE_FAILURE_DETAIL } from "@/lib/payments/erasure-failure";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * How many delete attempts a `stripe_customer` obligation gets from the

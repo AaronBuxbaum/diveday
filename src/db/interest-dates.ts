@@ -1,7 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { sellableSeats } from "@/lib/boat-safety";
-import { type CalendarDate, calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
 import type { CourseInquiryExperience } from "@/lib/course-inquiry";
 import {
   type DateRequestMatch,
@@ -10,7 +9,12 @@ import {
   FLEXIBLE_WINDOW_DAYS,
 } from "@/lib/date-requests";
 import { normalizeEmailAddress } from "@/lib/inbox";
-import { wallTimeToUtc } from "@/lib/zoned";
+import {
+  type CalendarDate,
+  calendarDateInTimezone,
+  shiftCalendarDate,
+} from "@/lib/time/calendar-date";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import type { DbExecutor } from "./client";
 import { type OffsetPage, offsetPage, PAGE_SIZE } from "./paging";
 import { bookings, courses, interestReplies, interests, people, shops, trips } from "./schema";

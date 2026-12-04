@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { markBookingNoShow } from "@/features/boarding/no-show";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { recordRollCall } from "./manifests";
 import { seedDemo } from "./seed";

@@ -12,7 +12,7 @@ import {
 import { getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { getTripWithBooked } from "@/db/trips-record";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getCoursePulse, recordCourseTeachingNote } from "./store";
 

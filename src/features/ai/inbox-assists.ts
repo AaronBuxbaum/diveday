@@ -22,10 +22,10 @@ import {
   storedTriage,
   type ThreadLine,
 } from "@/lib/assists/inbox";
-import { nowDate } from "@/lib/clock";
 import { deskTimeValue } from "@/lib/desk-hours";
-import { formatMoneyCents, formatShortDate, formatTime } from "@/lib/format";
 import { log } from "@/lib/log";
+import { nowDate } from "@/lib/time/clock";
+import { formatMoneyCents, formatShortDate, formatTime } from "@/lib/time/format";
 import { seatsOnSale, spotsRemaining } from "@/lib/trips";
 
 /**

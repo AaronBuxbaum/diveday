@@ -6,8 +6,6 @@ import {
   trainingDiveLines,
 } from "@/i18n/manifest-labels";
 import { rentalFitLineText } from "@/i18n/rental-labels";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { formatTime } from "@/lib/format";
 import { isHeldSeat } from "@/lib/held-seat";
 import { rollCallLabel, rollCallRecordedTone, rollCallRowState } from "@/lib/manifests";
 import {
@@ -17,6 +15,8 @@ import {
 } from "@/lib/offline-manifests";
 import { joinedDiving, leftDiving } from "@/lib/participant-types";
 import { runningLateOnManifest } from "@/lib/running-late";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatTime } from "@/lib/time/format";
 import type { OfflineTripControls } from "./controls";
 import { offlineDiverStatusLine } from "./status-line";
 import type { OfflineTripView } from "./trip-view";

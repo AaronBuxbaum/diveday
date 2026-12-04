@@ -1,9 +1,9 @@
 import { checkMinimumAge } from "@/lib/age";
-import type { CalendarDate } from "@/lib/calendar-date";
 import type { CertificationLevel } from "@/lib/certification-levels";
-import { DAY_MS } from "@/lib/clock";
 import { canonicalAgency } from "@/lib/courses";
 import { certificationRank } from "@/lib/readiness";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * **The course ladder: who finished here and never took the next step**

@@ -4,9 +4,9 @@ import { getDb } from "@/db/client";
 import { readSafetyRecord, type SafetyRecord } from "@/features/boarding/safety-record";
 import { cacheStamp, reportCacheRead } from "@/features/platform/runtime-cache";
 import type { DiverTranslator } from "@/i18n/messages";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { formatCalendarDateRange } from "@/lib/format";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatCalendarDateRange } from "@/lib/time/format";
 
 /**
  * The record's counts, read at most once an hour per shop and day: five

@@ -6,10 +6,10 @@ import {
 } from "@/components/arrival-card-facts";
 import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatDateTimeTz, formatDateWithYear, formatTimeRangeTz } from "@/lib/format";
 import { publicAppUrl } from "@/lib/notifications";
 import { PACKET_PAPER, printSheetPageRule, storefrontAddress } from "@/lib/print-sheets";
 import { siteRunsLine } from "@/lib/site-runs";
+import { formatDateTimeTz, formatDateWithYear, formatTimeRangeTz } from "@/lib/time/format";
 import { MastheadDays, type MastheadFacts, mastheadArrivalLine } from "./ReadyMasthead";
 
 function Fact({ label, value }: { label: string; value: string | null }) {

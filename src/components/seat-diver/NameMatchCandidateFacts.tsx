@@ -1,9 +1,9 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
 import type { SimilarDiver } from "@/lib/diver-choice-types";
 import { displayStoredPhoneWhole } from "@/lib/forgiving-fields";
-import { formatShortDate } from "@/lib/format";
 import { candidateBirthDate } from "@/lib/name-match-evidence";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatShortDate } from "@/lib/time/format";
 
 /**
  * What one candidate on the counter's "is this the same person?" prompt

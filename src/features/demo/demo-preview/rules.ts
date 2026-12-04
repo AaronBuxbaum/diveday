@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { parseBrandColor } from "@/lib/brand";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { DAY_MS } from "@/lib/clock";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { DAY_MS } from "@/lib/time/clock";
 
 /** How long a preview link opens its shop: a week, the demo reaper's own window. */
 export const PREVIEW_TTL_MS = 7 * DAY_MS;

@@ -1,15 +1,15 @@
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { type CalendarDate, formatCalendarDate } from "@/lib/calendar-date";
 import { COURSE_INQUIRY_EXPERIENCE_KEYS, type CourseInquiryExperience } from "@/lib/course-inquiry";
+import { escapeHtml } from "@/lib/html";
+import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 import {
   formatDateTimeTz,
   formatMoneyScanned,
   formatShortDate,
   formatTimeRangeTz,
-} from "@/lib/format";
-import { escapeHtml } from "@/lib/html";
-import { cachedListFormat } from "@/lib/intl-cache";
+} from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 

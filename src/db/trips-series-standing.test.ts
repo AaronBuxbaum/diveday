@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { weekdaySetFrom } from "@/lib/recurrence";
-import { addCalendarDays, utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { addCalendarDays, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { courses, staffShifts, trips } from "./schema";
 import {

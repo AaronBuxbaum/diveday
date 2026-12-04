@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fill, pluralForm } from "@/i18n/fill";
-import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/clock";
+import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { reloadPage } from "./reload-page";
 
 type AutosaveOutcome = "saved" | "skipped" | "closed" | "rate";

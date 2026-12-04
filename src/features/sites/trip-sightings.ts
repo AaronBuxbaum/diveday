@@ -12,13 +12,13 @@ import {
   trips,
 } from "@/db/schema/index";
 import { livePublicTripForShop, liveTrip, notRehearsal } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
 import {
   rankSiteSightings,
   type SiteSightings,
   type SiteSightingTally,
   sightingWindowStart,
 } from "@/lib/sightings";
+import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 
 /**

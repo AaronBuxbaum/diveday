@@ -1,8 +1,8 @@
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import type { CrewNoticeChange, CrewTripRole } from "@/lib/crew-notices";
-import { formatDateTimeTz } from "@/lib/format";
 import { escapeHtml } from "@/lib/html";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 

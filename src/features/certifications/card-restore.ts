@@ -9,7 +9,7 @@ import {
   cardUndoCutoff,
   cardUndoRefusal,
 } from "@/features/certifications/card-undo";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { isUuid } from "@/lib/uuid";
 
 /** What a card's Undo did. Codes, never sentences. */

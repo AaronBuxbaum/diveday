@@ -1,5 +1,4 @@
 import { and, asc, eq, exists, gt, isNull, lte, or, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import { verifyOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
 import { offlineEventInstant, offlineEventOutOfBounds } from "@/lib/offline-events";
@@ -7,6 +6,7 @@ import {
   PRE_DEPARTURE_CHECK_RETRACTION_SUPERSEDED,
   type PreDepartureCheckStatus,
 } from "@/lib/pre-departure-check";
+import { nowDate } from "@/lib/time/clock";
 import { canPersonManageSafetyChecklist, requireActiveStaffId } from "./authz";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "./client";

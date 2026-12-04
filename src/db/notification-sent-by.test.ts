@@ -6,7 +6,7 @@ vi.mock("@/lib/notifications/send-actor", async (importOriginal) => ({
 }));
 
 const { currentSendActor } = await import("@/lib/notifications/send-actor");
-const { nowDate } = await import("@/lib/clock");
+const { nowDate } = await import("@/lib/time/clock");
 const { fileScopedShopContext } = await import("@/test/db");
 const { sendNotification, sendNotificationBatch } = await import("./notifications");
 

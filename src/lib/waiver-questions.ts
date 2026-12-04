@@ -1,4 +1,4 @@
-import { isValidCalendarDate } from "./calendar-date";
+import { isValidCalendarDate } from "./time/calendar-date";
 
 /**
  * **Shop questions on the waiver** (glossary *Shop question*): a shop's own

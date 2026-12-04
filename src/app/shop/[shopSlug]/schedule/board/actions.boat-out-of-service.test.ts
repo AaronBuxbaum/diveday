@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { boats, trips } from "@/db/schema";
 import { createTrip } from "@/db/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { wallTimeToUtc } from "@/lib/zoned";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

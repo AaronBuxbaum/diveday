@@ -3,7 +3,7 @@ import { createBooking } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
 import { courses, tripAssignments } from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips";
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /**
  * **One instructor on two course sessions at the same hour** (`mixedTraining`):

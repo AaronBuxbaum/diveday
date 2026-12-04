@@ -6,8 +6,8 @@ import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
 import { listTripDives, tripPublicCrew } from "@/db/trips";
 import { latestTripStage } from "@/features/trips/trip-stages";
 import { diverTranslator } from "@/i18n/messages";
-import { nowDate } from "@/lib/clock";
 import { meetingPointOf, shopAddressPartsOf } from "@/lib/meeting-point";
+import { nowDate } from "@/lib/time/clock";
 import { liveStageOf } from "@/lib/trip-stages";
 import { buildPassContent, type PassLabels } from "./rules";
 

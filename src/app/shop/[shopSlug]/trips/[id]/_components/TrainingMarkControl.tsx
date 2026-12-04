@@ -4,7 +4,7 @@ import { controlClass, Field } from "@/components/ui/form";
 import { StatusMarkColumn } from "@/components/ui/StatusMark";
 import type { TrainingMarkRosterSeat } from "@/db/training-marks";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 
 /**
  * **A training mark on a charter seat** (issue #2275, ADR

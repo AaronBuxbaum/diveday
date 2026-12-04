@@ -13,7 +13,7 @@ import {
 } from "@/db/schema";
 import { recordPurchaseRefund } from "@/features/money/recorded-purchases";
 import { percentFeeCents } from "@/lib/billing/pricing-plans";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import {
   getSquareReceiptState,

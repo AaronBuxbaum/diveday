@@ -3,8 +3,8 @@ import type { AppDb } from "@/db/client";
 import { gearItems, gearReservations, people } from "@/db/schema/index";
 import { livePerson } from "@/db/trips-live";
 import { createCounterRental } from "@/features/gear/gear-counter-rentals";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { HOUR_MS } from "@/lib/clock";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /**
  * The gear facts of the shop's test fixture (`src/test/shop-facts/index.ts`). Each is opt-in because the demo's register is calm

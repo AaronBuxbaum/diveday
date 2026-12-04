@@ -30,7 +30,7 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
 

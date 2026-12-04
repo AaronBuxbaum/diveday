@@ -12,7 +12,7 @@ import {
 import { asCatchUpEvents, deskLine, rosterStillSaysIt } from "@/db/trip-read-marks";
 import { liveTrip } from "@/db/trips";
 import type { CatchUpEvent } from "@/lib/catch-up";
-import { shopDayBounds } from "@/lib/zoned";
+import { shopDayBounds } from "@/lib/time/zoned";
 
 type Reader = { shopId: string; personId: string; now: Date; timeZone: string };
 type TodayEvent = CatchUpEvent & {

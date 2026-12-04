@@ -1,8 +1,8 @@
-import { calendarDateInTimezone } from "@/lib/calendar-date";
 import type { DemoRoleId } from "@/lib/demo-roles";
 import { escapeHtml } from "@/lib/html";
 import { getMigrationGuide } from "@/lib/migration-guides";
 import type { SetupCurrentSystem } from "@/lib/setup-requests";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import type { NotificationEmail } from "./email";
 
 // i18n-exempt-file: the terminal renderer for outbound email — no downstream

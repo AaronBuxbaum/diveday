@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { shiftCalendarDate } from "./calendar-date";
 import {
   EVERY_WEEKDAY,
   isValidWeeklyPattern,
@@ -11,7 +10,8 @@ import {
   weekdaySetHas,
   weekdaysIn,
 } from "./recurrence";
-import { utcToWallTime, wallTimeToUtc } from "./zoned";
+import { shiftCalendarDate } from "./time/calendar-date";
+import { utcToWallTime, wallTimeToUtc } from "./time/zoned";
 
 /** 2026-07-04 is a Saturday; the fixtures below lean on that anchor throughout. */
 const SATURDAY = "2026-07-04";

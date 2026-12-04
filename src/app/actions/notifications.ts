@@ -6,8 +6,8 @@ import { listNotificationDeliveryIssues } from "@/db/notification-deliveries";
 import { resendConfirmationWithWaiver } from "@/db/waiver-issue";
 import { requireShopSurface } from "@/features/accounts/session";
 import { trackEvent } from "@/lib/analytics";
-import { nowDate } from "@/lib/clock";
 import { operationalWindow } from "@/lib/operational-window";
+import { nowDate } from "@/lib/time/clock";
 import type { ResendState } from "./notification-resend-types";
 
 /**

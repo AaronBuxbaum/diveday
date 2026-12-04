@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import {

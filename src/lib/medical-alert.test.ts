@@ -5,7 +5,7 @@ import {
   readDraftMedicalAlert,
   readMedicalAlert,
 } from "./medical-alert";
-import { wallTimeToUtc } from "./zoned";
+import { wallTimeToUtc } from "./time/zoned";
 
 describe("readMedicalAlert (glossary *Medical alert for the crew*)", () => {
   it("keeps the diver's words, trimmed and NFC, with newlines", () => {

@@ -25,10 +25,10 @@ import {
   formatCalendarDate,
   isCalendarDateExpired,
   isValidCalendarDate,
-} from "@/lib/calendar-date";
-import { HOUR_MS } from "@/lib/clock";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { wallTimeToUtc } from "@/lib/zoned";
+} from "@/lib/time/calendar-date";
+import { HOUR_MS } from "@/lib/time/clock";
+import { cachedListFormat } from "@/lib/time/intl-cache";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import type { TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
 import { at } from "./today-shared";

@@ -150,7 +150,7 @@ Integers stay.
 
 ## References
 
-- `src/lib/money.ts`, `src/lib/format.ts` — the arithmetic and the display
+- `src/lib/money.ts`, `src/lib/time/format.ts` — the arithmetic and the display
 - `src/lib/payments/stripe-amounts.ts` — where Stripe's minor unit differs from CLDR's
 - `src/db/stripe-accounts.ts` — `getShopCurrency`, `stripeCurrencyMismatch`
 - `src/db/shops.ts` — `setShopCurrency` and what it deliberately does not do

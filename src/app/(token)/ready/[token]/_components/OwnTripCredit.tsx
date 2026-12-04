@@ -7,7 +7,7 @@ import { getShopById } from "@/db/shops";
 import { readTripCredit, tripCreditBookingOptions } from "@/features/money/trip-credit";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { formatMoneyCents } from "@/lib/format";
+import { formatMoneyCents } from "@/lib/time/format";
 import { spendTripCreditFromReady } from "../trip-credit-actions";
 
 /** The verified contact can spend promotional value only on this link's own eligible seat. */

@@ -20,11 +20,11 @@ import { bringDemoBoatsAtSeaHome } from "@/db/seed/boat-at-sea";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff, liveTrip, seatNotCancelled } from "@/db/trips";
 import { recordTripStage } from "@/features/trips/trip-stages";
-import { HOUR_MS, nowDate } from "@/lib/clock";
 import { tripReservationWindow } from "@/lib/gear";
 import { SIZED_RENTAL_FIT_COLUMN, sizedRentalKindOfGearKind } from "@/lib/rentals";
 import { rollCallCheckpoints } from "@/lib/roll-call";
-import { shopDayBounds } from "@/lib/zoned";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { FactRefused } from "./refusal";
 
 /** Every seeded departure gets the same length here — the shape is the point, not the duration. */

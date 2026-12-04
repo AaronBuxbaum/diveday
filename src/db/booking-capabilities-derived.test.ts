@@ -4,7 +4,7 @@ import { and, eq, getTableColumns, isNull } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import { capabilityExpiryFor } from "@/lib/booking-capabilities";
 import { bookingLinkKeyring, bookingLinkToken, encodeCapabilityId } from "@/lib/booking-link-token";
-import { DAY_MS, HOUR_MS, nowDate } from "@/lib/clock";
+import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { countingShopContext } from "@/test/query-count";
 import {

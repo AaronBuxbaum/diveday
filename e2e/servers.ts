@@ -102,7 +102,7 @@ export const E2E_STRIPE_TEST_WEBHOOK_SECRET = "whsec_diveday_e2e_test_only";
  * clock every visual baseline diffs on nothing but the passage of
  * time — a departure's rounded slot advances, the Today queue reorders as a
  * trip sails, dates roll at midnight. Freezing a single instant, shared by the
- * server (`DIVEDAY_CLOCK`, read by src/lib/clock.ts) and the browser
+ * server (`DIVEDAY_CLOCK`, read by src/lib/time/clock.ts) and the browser
  * (the `context` init script in e2e/fixtures.ts), makes those surfaces
  * pixel-identical on every run without masking away the very text a regression
  * would change.

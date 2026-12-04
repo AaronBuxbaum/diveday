@@ -14,7 +14,6 @@ import {
   interestReplyRoute,
   normalizeInterestReply,
 } from "@/features/bookings/interest-reply";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import {
   type CourtesyProvider,
@@ -27,6 +26,7 @@ import {
   sendCourtesyMessage,
   smsProviderFromEnvironment,
 } from "@/lib/notifications/index";
+import { nowDate } from "@/lib/time/clock";
 
 /** Tests inject fakes; production resolves each provider from the environment. */
 export type InterestReplyProviders = {

@@ -14,8 +14,8 @@ import {
   whatsAppChallengeResponse,
 } from "@/features/messages/whatsapp-webhook";
 import { logWebhookRefusal } from "@/features/platform/webhook-refusal";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Meta's WhatsApp webhook: what happened to the courtesy messages shops sent

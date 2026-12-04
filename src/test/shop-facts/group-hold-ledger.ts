@@ -5,7 +5,7 @@ import type { AppDb } from "@/db/client";
 import { setBookingPayment } from "@/db/payments";
 import { bookings } from "@/db/schema";
 import { createTrip } from "@/db/trips";
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /** Real party/payment transitions, with an explicitly due hold for the expired capture. */
 export async function seedGroupHoldLedger(db: AppDb, shopId: string, now: Date, expired = false) {

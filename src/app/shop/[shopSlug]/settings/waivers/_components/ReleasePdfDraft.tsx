@@ -3,7 +3,7 @@ import { PdfDraftButton } from "@/components/assists/PdfDraftButton";
 import { getDb } from "@/db/client";
 import { assistGate } from "@/features/ai/assists";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { draftWaiverFromPdfAction } from "../assist-actions";
 
 /**

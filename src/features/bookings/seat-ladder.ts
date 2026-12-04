@@ -1,6 +1,6 @@
 import { seatSailed } from "@/features/bookings/seat-sailed";
-import { nowDate } from "@/lib/clock";
 import { recapIsDue } from "@/lib/departure-clock";
+import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips";
 
 /**

@@ -8,7 +8,7 @@ import {
   MAX_SCHEDULE_DAYS,
 } from "./course-limits";
 import type { DepthUnit } from "./depth-units";
-import { cachedFormatter } from "./intl-cache";
+import { cachedFormatter } from "./time/intl-cache";
 
 /**
  * A course's agency, canonicalised: `" PADI "` and `"padi"` are one agency.

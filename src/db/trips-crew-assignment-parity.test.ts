@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createTrip, deleteTrip, getTripCrewAssignments, listStaff, setTripCrew } from "./trips";
 import { getTripCrewAssignmentsByTrip } from "./trips-crew";

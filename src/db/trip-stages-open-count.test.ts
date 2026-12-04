@@ -2,7 +2,7 @@ import { and, desc, eq, lt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { latestTripStage, readDepartureStage, recordTripStage } from "@/features/trips/trip-stages";
-import { nowDate, nowMs } from "@/lib/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   boardAtDeparture,

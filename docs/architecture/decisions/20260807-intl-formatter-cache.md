@@ -1,4 +1,4 @@
-# 20260807-intl-formatter-cache — Build every Intl formatter through src/lib/intl-cache.ts
+# 20260807-intl-formatter-cache — Build every Intl formatter through src/lib/time/intl-cache.ts
 
 - **Status:** Accepted
 - **Date:** 2026-08-07
@@ -13,8 +13,8 @@ constructor at a call site is a tax paid on essentially every render — invisib
 visible on CI as e2e flake under load.
 
 This invariant regressed twice before it was checked, and once more the same week the check
-landed. The first memoization stopped at `src/lib/format.ts`'s file boundary while sixteen other
-modules kept constructing their own (`src/lib/zoned.ts` worst, at three `Intl.DateTimeFormat`s
+landed. The first memoization stopped at `src/lib/time/format.ts`'s file boundary while sixteen other
+modules kept constructing their own (`src/lib/time/zoned.ts` worst, at three `Intl.DateTimeFormat`s
 per wall-clock conversion on a module 26 others import); the sweep that fixed those was followed
 within days by a fresh `Intl.PluralRules` per interpolated message in `src/i18n/fill.ts` — the
 hottest formatting site in the app. A review expectation does not survive that arrival rate.
@@ -25,7 +25,7 @@ where hard-to-reverse choices live (docs/README.md); the script is where the enf
 
 ## Decision
 
-- `src/lib/intl-cache.ts` is the only module that may call an `Intl` formatter constructor. Every
+- `src/lib/time/intl-cache.ts` is the only module that may call an `Intl` formatter constructor. Every
   other call site under `src/app`, `src/components`, `src/lib`, `src/db`, `src/features`, and
   `src/i18n` obtains formatters from it, keyed by locale and options.
 - `pnpm check:intl-cache` (`scripts/check-intl-cache.mjs`, part of `pnpm check:repo`) enforces

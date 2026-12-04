@@ -9,7 +9,6 @@ import { sendFindMyBookingLinks } from "@/features/bookings/find-my-booking";
 import { blankAsAbsent, parseForm } from "@/features/platform/form-parse";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { isValidCalendarDate } from "@/lib/calendar-date";
 import {
   declarationWithinPersonBudget,
   diveDeclarationInput,
@@ -20,6 +19,7 @@ import { publicAppUrl } from "@/lib/notifications";
 import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request-ip";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 const joinSchema = z.object({
   // Shared diver person-field bounds (src/lib/person-fields.ts).

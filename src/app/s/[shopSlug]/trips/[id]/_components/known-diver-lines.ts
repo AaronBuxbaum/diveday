@@ -2,7 +2,7 @@ import type { KnownDiver } from "@/features/bookings/booking-handoff";
 import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_CERT_LEVEL_KEYS } from "@/i18n/next-dive-labels";
 import type { DiverLocale } from "@/i18n/settings";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 
 /**
  * The known diver's facts as sentences (ADR 20260906-before-you-ask, decision

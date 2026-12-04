@@ -1,5 +1,4 @@
 import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
 import {
   effectiveRollCallKey,
   foldEffectiveRollCallEvidence,
@@ -14,6 +13,7 @@ import {
   type RollCallEvidence,
 } from "@/lib/roll-call-causality";
 import { carriedMissing, manifestRollCallView, standingByDay } from "@/lib/roll-call-days";
+import { nowDate } from "@/lib/time/clock";
 import { rollCallDayOf, rollCallDayStarts } from "@/lib/trip-days";
 import type { DbExecutor } from "./client";
 import { crewMarks, seatMarks } from "./roll-call-subject";

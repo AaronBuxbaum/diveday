@@ -9,8 +9,8 @@ import type { DateInterestRow } from "@/db/interest-dates";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import type { CourseInquiryExperience } from "@/lib/course-inquiry";
 import { displayStoredPhone } from "@/lib/forgiving-fields";
-import { formatMoneyScanned, formatShortDate } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
+import { formatMoneyScanned, formatShortDate } from "@/lib/time/format";
 import { callPanelHref } from "@/lib/took-a-call";
 import {
   type RequestQuoteField,

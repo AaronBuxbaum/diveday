@@ -9,9 +9,9 @@ import {
   previewIntegrationBackfill,
 } from "@/features/shop-setup/integration-backfill";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatDateWithYear } from "@/lib/format";
-import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateWithYear } from "@/lib/time/format";
+import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { sendEarlierCheckoutsAction } from "./actions";
 import { BACKFILL_PROVIDERS, backfillSince } from "./earlier-checkouts";
 

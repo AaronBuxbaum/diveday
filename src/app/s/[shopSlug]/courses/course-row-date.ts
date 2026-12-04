@@ -1,5 +1,5 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 import { courseNextStartLabel } from "../course-date-label";
 
 /**

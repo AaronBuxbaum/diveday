@@ -1,8 +1,6 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { isStaff } from "@/lib/authz";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { asLevelCard, asNitroxCard, asSpecialtyCard, splitCardsByKind } from "@/lib/card-ledger";
-import { nowDate } from "@/lib/clock";
 import { outstandingCourseForms } from "@/lib/course-forms";
 import { checkDepthCeiling, diverDepthLimit } from "@/lib/depth-ceiling";
 import { type BookingAdvisory, depthFinding } from "@/lib/findings";
@@ -32,6 +30,8 @@ import {
   unreviewedCardState,
 } from "@/lib/readiness";
 import { parseRequirement, requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   type TrainingMarkState,
   trainingDiveAsksNoCardForSite,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TripRequirement } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import type { ReadinessResult } from "./readiness";
 import { buildDiverChecklist, reminderReadiness } from "./readiness-summary";
 

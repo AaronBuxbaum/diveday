@@ -134,11 +134,11 @@ import {
 import { syncDemoStripeAccount } from "@/db/stripe-accounts";
 import { STAFF_ROLES } from "@/lib/authz";
 import { reusablePurposes } from "@/lib/capabilities";
-import { nowDate } from "@/lib/clock";
 import { crewPublicNameToStore } from "@/lib/crew-public-name";
 import { shopDefaults } from "@/lib/curated-defaults";
 import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo-identity";
 import { demoEmail } from "@/lib/simulator-email";
+import { nowDate } from "@/lib/time/clock";
 import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
 import { seedBackup } from "./backup";
 import { AT_SEA_CREW } from "./boat-at-sea";

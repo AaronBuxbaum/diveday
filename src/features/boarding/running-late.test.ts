@@ -5,7 +5,7 @@ import { activityEvents, bookings, people, shops, trips } from "@/db/schema/inde
 import { createTrip, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { initializeTodayCatchUp, readTodayCatchUp } from "@/features/day/today-catch-up";
-import { HOUR_MS, MINUTE_MS } from "@/lib/clock";
+import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { listCheckInQueue } from "./check-in/store";

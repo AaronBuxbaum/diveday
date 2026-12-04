@@ -15,7 +15,6 @@ import { DEFAULT_DIVER_LOCALE, toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { verifyAccountLinkPath } from "@/lib/account-tokens";
 import { getAuth } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
 import { isDemoAccountEmail } from "@/lib/demo-identity";
 import { log } from "@/lib/log";
 import { publicAppUrl } from "@/lib/notifications";
@@ -30,6 +29,7 @@ import {
   SETUP_LINK_COOKIE_MAX_AGE_S,
   SETUP_LINK_PARAM,
 } from "@/lib/setup-links";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The fields read before the schema is (issue #2233): the setup link, judged

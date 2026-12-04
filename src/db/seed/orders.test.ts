@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listShopOrders, ORDER_DEFAULT_RANGE_DAYS } from "@/db/orders";
 import { orderLineItems, orderStatus, orders } from "@/db/schema";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 
 /**

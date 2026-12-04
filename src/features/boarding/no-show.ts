@@ -21,10 +21,10 @@ import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips";
 
 import { isStaff } from "@/lib/authz";
 import type { BoardingObservationConflict } from "@/lib/boarding-observations";
-import { nowDate } from "@/lib/clock";
 import { seatName } from "@/lib/held-seat";
 import { type NoShowGate, noShowGate, type SalvageOffer, salvageOffer } from "@/lib/no-show";
 import { type SimilarDeparture, similarDepartures } from "@/lib/similar-departures";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The first writer of `bookings.status = "no_show"`** (issue #1209).

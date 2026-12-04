@@ -1,6 +1,6 @@
 import type { WaiverRecord } from "@/db/schema";
 import { isMinorOnDate } from "./age";
-import { type CalendarDate, calendarDateInTimezone } from "./calendar-date";
+import { type CalendarDate, calendarDateInTimezone } from "./time/calendar-date";
 import { hasReturned } from "./trips";
 
 /**

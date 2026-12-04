@@ -4,8 +4,8 @@ import { recordCrewAvailabilityBlock } from "@/db/crew-requests";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowMs } from "@/lib/clock";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getTodayWork } from "./today-reader";
 

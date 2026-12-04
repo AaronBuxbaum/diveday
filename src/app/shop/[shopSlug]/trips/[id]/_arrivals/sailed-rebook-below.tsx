@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { AppDb } from "@/db/client";
 import { type SailedRollCall, sailedRebooking } from "@/features/bookings/sailed-rebooking";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatWeekdayTime } from "@/lib/format";
+import { formatWeekdayTime } from "@/lib/time/format";
 import { offerAnotherDayAction } from "./actions";
 import { SailedRebookLine } from "./SailedRebookLine";
 import { sailedRebookCopy } from "./salvage-copy";

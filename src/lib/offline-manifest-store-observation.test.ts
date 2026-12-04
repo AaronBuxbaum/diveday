@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { afterEach, expect, it } from "vitest";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import {
   appendOfflineRollCall,

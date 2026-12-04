@@ -6,7 +6,7 @@ import type { AppDb } from "@/db/client";
 import { createNitroxCertification } from "@/db/nitrox";
 import { bookings, cards, shops } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { HANDOFF_TTL_MS } from "./rules";
 import {
@@ -41,7 +41,7 @@ vi.mock("@/db/notifications", () => ({
     // The real one records a delivery row, which is what the cooldown reads.
     // Hoisted factory: imports live here, not at the top of the file.
     const { notificationDeliveries } = await import("@/db/schema/index");
-    const { nowDate: clock } = await import("@/lib/clock");
+    const { nowDate: clock } = await import("@/lib/time/clock");
     await db.insert(notificationDeliveries).values({
       shopId: notification.shopId as string,
       bookingId: notification.bookingId as string,

@@ -1,8 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { asLevelCard, asNitroxCard } from "@/lib/card-ledger";
-import { nowDate } from "@/lib/clock";
 import { calculateReadiness, isUnsightedSelfDeclaration } from "@/lib/readiness";
+import { nowDate } from "@/lib/time/clock";
 import { decideTripAdmission } from "@/lib/trip-admission";
 import { chosenLevel, levelShort } from "@/test/admission-refusals";
 import { fileScopedShopContext } from "@/test/db";

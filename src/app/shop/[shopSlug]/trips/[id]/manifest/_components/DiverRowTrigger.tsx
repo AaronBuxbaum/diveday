@@ -4,8 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { welcomeCueText } from "@/i18n/welcome-cue-labels";
-import { formatTime } from "@/lib/format";
 import type { TripManifest } from "@/lib/manifests";
+import { formatTime } from "@/lib/time/format";
 
 /**
  * **What the row says before it is opened**: the rail number, the name, the

@@ -19,8 +19,8 @@ import {
   purgeMintedDemoShops,
   resetDemoSchedule,
 } from "@/db/seed";
-import { nowMs } from "@/lib/clock";
 import { log } from "@/lib/log";
+import { nowMs } from "@/lib/time/clock";
 
 /**
  * The e2e fleet's demo reset, replayed from a copy instead of re-seeded

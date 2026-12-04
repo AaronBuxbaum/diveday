@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { sendDueCheckoutRecoveries } from "@/features/money/checkout-recovery/store";
-import { nowDate } from "@/lib/clock";
 import type { CheckoutProvider } from "@/lib/payments/checkout";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail, recordingCheckout } from "@/test/fakes";
 import { createBooking, createBookingParty, selfCancelBooking } from "./bookings";

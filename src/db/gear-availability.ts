@@ -17,7 +17,6 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
 import {
   type GearItemKind,
   type GearItemStatus,
@@ -27,6 +26,7 @@ import {
   o2CleanStanding,
   serviceConcernStillOpen,
 } from "@/lib/gear";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import type { AppDb, DbExecutor } from "./client";
 import { latestServiceClocks } from "./gear-service";
 import { liveGearItem, openGearReservation } from "./gear-shared";

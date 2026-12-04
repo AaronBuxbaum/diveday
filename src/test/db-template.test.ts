@@ -36,7 +36,7 @@ it("fingerprints helper edits, lockfiles and every declared input", async () => 
   await mkdir(path.join(directory, "src/lib"));
   const files = [
     ...TEMPLATE_INPUT_FILES,
-    "src/lib/clock.ts",
+    "src/lib/time/clock.ts",
     "src/lib/capabilities.ts",
     "config/env-registry.mjs",
     "drizzle/migration.sql",

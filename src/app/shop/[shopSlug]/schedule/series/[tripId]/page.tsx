@@ -16,8 +16,8 @@ import { getSeriesPage } from "@/features/trips/trip-page";
 import { requestLocale } from "@/i18n/request";
 import { repeatsRowText } from "@/i18n/series-sentences";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate, weekdayNames } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
+import { formatShortDate, weekdayNames } from "@/lib/time/format";
 import { uuidParam } from "@/lib/uuid";
 import { SeriesCadenceEditor, SeriesMoreActions } from "./_components/SeriesSection";
 

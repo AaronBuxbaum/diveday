@@ -1,5 +1,5 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatShortDate, formatTimeRangeTz } from "@/lib/format";
+import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 
 /**
  * The lines under the waiver's title: what the page is for, and the trip this

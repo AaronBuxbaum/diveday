@@ -25,8 +25,8 @@ vi.mock("@/features/reports/funnel", () => ({
   countSetupRequestsBySource: vi.fn(),
   countUnnotifiedSetupRequests: vi.fn(),
 }));
-vi.mock("@/lib/clock", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/clock")>();
+vi.mock("@/lib/time/clock", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/time/clock")>();
   return { ...actual, nowDate: vi.fn() };
 });
 vi.mock("@/lib/notifications", () => ({ notify: vi.fn() }));
@@ -43,7 +43,7 @@ vi.mock("@sentry/nextjs", () => ({
 const { getDb } = await import("@/db/client");
 const metrics = await import("@/features/reports/founder-metrics");
 const funnel = await import("@/features/reports/funnel");
-const { nowDate } = await import("@/lib/clock");
+const { nowDate } = await import("@/lib/time/clock");
 const { notify } = await import("@/lib/notifications");
 const Sentry = await import("@sentry/nextjs");
 const { GET } = await import("./route");

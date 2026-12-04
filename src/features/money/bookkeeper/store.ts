@@ -10,7 +10,6 @@ import { sendNotification } from "@/db/notifications";
 import { ownerLogins, roleLogins } from "@/db/owner-logins";
 import { activityEvents, people, shops } from "@/db/schema/index";
 import { createBearerToken, hashBearerToken } from "@/lib/bearer-tokens";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import {
   type NotificationProvider,
@@ -18,6 +17,7 @@ import {
   recipientLocale,
 } from "@/lib/notifications/index";
 import { shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 import { BOOKKEEPER_CONFIRMATION_TTL_MS, bookkeeperMonthOnSet } from "./rules";
 
 /**

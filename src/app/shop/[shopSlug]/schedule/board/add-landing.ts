@@ -2,8 +2,8 @@ import type { AppDb } from "@/db/client";
 import { countShopTrips } from "@/db/trips";
 import { carryInterests } from "@/features/bookings/interest-roll";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { isValidCalendarDate } from "@/lib/calendar-date";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import type { TripDetailsResult } from "@/lib/trip-details";
 import { uuidParam } from "@/lib/uuid";
 

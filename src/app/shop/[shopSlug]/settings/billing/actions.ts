@@ -22,9 +22,9 @@ import {
 } from "@/features/money/shop-subscriptions";
 import { parseForm } from "@/features/platform/form-parse";
 import { freeTimeEndsAt } from "@/lib/billing/standing";
-import { nowDate } from "@/lib/clock";
 import { publicAppUrl } from "@/lib/notifications";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The two doors out to Stripe from Settings > Billing (ADR

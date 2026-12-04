@@ -3,7 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { type OffsetPage, offsetPage } from "@/db/paging";
 import type { BackupDeliveryTrigger, ShopBackupDelivery, ShopBackupDestination } from "@/db/schema";
 import { shopBackupDeliveries, shopBackupDestinations, shops } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The delivery ledger: one row per backup attempt, inserted as `started` and

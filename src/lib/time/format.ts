@@ -3,6 +3,7 @@
  * display dates to divers, so keep every user-facing date/time format here.
  */
 
+import { minorToMajor } from "@/lib/money";
 /**
  * Every `Intl.*Format` constructor here is called on essentially every render
  * (AGENTS.md requires locale-negotiated formatting for every date, time, and
@@ -17,7 +18,6 @@ import { type CalendarDate, calendarDateToUtcMidnight } from "./calendar-date";
 import { nowDate } from "./clock";
 import { keepUnitsWhole } from "./date-parts";
 import { cachedFormatter } from "./intl-cache";
-import { minorToMajor } from "./money";
 
 /**
  * True for a real IANA timezone name — the only thing an app-wide "store UTC
@@ -98,7 +98,7 @@ export function formatMoneyScanned(cents: number, currency = "usd", locale = "en
  * call sites across pages, emails, SMS, and the calendar feed, and no reviewer
  * reliably notices a third argument that isn't there. Callers with a shop row
  * in hand pass `shop.timezone`; a genuinely zone-free value (a date-only
- * calendar date, a wall-clock time of day) belongs in `src/lib/calendar-date.ts`
+ * calendar date, a wall-clock time of day) belongs in `src/lib/time/calendar-date.ts`
  * or `formatScheduleDayTime`, which format through a fixed UTC reference on
  * purpose — not here with the argument dropped.
  */
@@ -137,7 +137,7 @@ export function formatDateWithYear(date: Date, locale = "en-US", timeZone: strin
 
 /**
  * "7:30 AM", with U+00A0 before the day period so it never wraps away from the
- * time (`keepUnitsWhole`, src/lib/date-parts.ts). Every formatter here that
+ * time (`keepUnitsWhole`, src/lib/time/date-parts.ts). Every formatter here that
  * prints a time with its day period or zone, or a month with its day, joins
  * its parts the same way; `formatTimeZoneName` is a name, and stays words.
  */

@@ -17,8 +17,8 @@ import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
 import { bookings, people, recapPhotos, shops, tripRecapPhotos, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { isStaff } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
 import { firstNameOf } from "@/lib/person-name";
+import { nowDate } from "@/lib/time/clock";
 import { hasSentTripRecap } from "./recap-send.store";
 import {
   MAX_CREW_RECAP_PHOTOS_PER_TRIP,

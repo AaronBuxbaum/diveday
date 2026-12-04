@@ -6,8 +6,8 @@ import { people, tripAssignments, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { tripMeetings } from "@/features/crew-and-boats/staffing";
 import type { TripMeeting } from "@/features/crew-and-boats/staffing-week";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { type AvailabilityBlock, overlappingBlocks } from "@/lib/crew-requests";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 
 /** One crew member on a departure who told the shop they are away on a day it meets. */
 export type CrewAway = {

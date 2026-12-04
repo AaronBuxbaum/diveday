@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { markBookingNoShow } from "@/features/boarding/no-show";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { createBookingParty } from "./bookings";

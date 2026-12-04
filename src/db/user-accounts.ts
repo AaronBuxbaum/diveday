@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { consumeAccountToken } from "./account-tokens";
 import type { AppDb, DbExecutor } from "./client";
 import { accountSessions, accountSignInChallenges, people, shops, userAccounts } from "./schema";

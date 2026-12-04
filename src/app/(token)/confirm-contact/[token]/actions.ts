@@ -6,9 +6,9 @@ import { consumeBookkeeperConfirmation } from "@/features/money/bookkeeper";
 import { confirmContactLinkPath } from "@/features/people/contact-email-confirmation";
 import { consumeShoreAlertConfirmation } from "@/features/safety/shore-alert-tokens";
 import { consumeShopContactEmailConfirmation } from "@/features/shop-setup/shop-contact-email";
-import { nowDate } from "@/lib/clock";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request-ip";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The one mutating step: claims the token and stamps the address confirmed in

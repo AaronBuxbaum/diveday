@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listAvailableGearUnits } from "@/db/gear-availability";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 
 /**

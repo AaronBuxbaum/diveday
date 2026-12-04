@@ -1,6 +1,6 @@
 import { authSecret } from "@/lib/auth-secret";
-import { nowMs } from "@/lib/clock";
 import { deriveLabelKey, signPayload, tagMatches } from "@/lib/signed-token";
+import { nowMs } from "@/lib/time/clock";
 
 const PURPOSE = "schedule-move-result-v1";
 const MAX_AGE_MS = 2 * 60 * 1000;

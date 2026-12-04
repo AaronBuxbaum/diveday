@@ -1,4 +1,4 @@
-import { nowDate } from "./clock";
+import { nowDate } from "./time/clock";
 
 /**
  * The provider seam for signature capture. V1 keeps the evidence local and

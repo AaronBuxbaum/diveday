@@ -7,13 +7,13 @@ import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { ageOnDate, birthdayCallout } from "@/lib/age";
 import { STAFF_ROLES } from "@/lib/authz";
 import { isWaiverCode } from "@/lib/blockers";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate, nowMs } from "@/lib/clock";
 import { tripReservationWindow } from "@/lib/gear";
 import { log } from "@/lib/log";
 import { type RollCallCheckpoint, rollCallCompleteness } from "@/lib/manifests";
 import { serializeManifests } from "@/lib/offline-manifests";
 import type { RollCallCausalContext } from "@/lib/roll-call-causality";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import {
   clearAnswers,

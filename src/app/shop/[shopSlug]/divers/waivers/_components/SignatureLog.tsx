@@ -8,8 +8,8 @@ import { ledgerRowBoxClass } from "@/components/ui/ledger";
 import type { SignedWaiverEntry } from "@/db/waivers";
 import { guardianCoSignedText } from "@/i18n/guardian-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate, groupByLocalDay } from "@/lib/calendar-date";
-import { formatDateTimeTz, formatShortDate, formatTime } from "@/lib/format";
+import { formatCalendarDate, groupByLocalDay } from "@/lib/time/calendar-date";
+import { formatDateTimeTz, formatShortDate, formatTime } from "@/lib/time/format";
 
 /**
  * **The signature log as a day-grouped ledger** (ADR 20260827-people-not-lists,

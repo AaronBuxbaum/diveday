@@ -25,14 +25,14 @@ import { fieldGuideCards } from "@/i18n/marine-life-labels";
 import { tripRequirementList } from "@/i18n/readiness-labels";
 import { requestReaderUnits, requestTranslator } from "@/i18n/request";
 import { diveSiteDepthText } from "@/i18n/unit-labels";
-import { nowDate } from "@/lib/clock";
 import { parseDiveSiteSlug } from "@/lib/dive-site-slug";
-import { formatShortDate, formatTimeRange } from "@/lib/format";
 import { publicAppUrl } from "@/lib/notifications";
 import { publicDiveSitePath, publicSchedulePath, publicTripPath } from "@/lib/public-routes";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
 import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
 import { diveSitePageJsonLd } from "@/lib/structured-data";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate, formatTimeRange } from "@/lib/time/format";
 import { capacityLabel } from "@/lib/trips";
 
 // `instant = true`: the frame paints from this segment's `loading.tsx` while

@@ -4,7 +4,6 @@ import { recordMedicalAnswersExported } from "@/db/operations";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
-import { nowDate } from "@/lib/clock";
 import {
   buildExportBundle,
   ExportResourceLimitError,
@@ -13,6 +12,7 @@ import {
   fetchExportPhotos,
   zipExportBundle,
 } from "@/lib/export";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Returns the full-shop export ZIP (ADR 20260722-full-shop-export). The shop

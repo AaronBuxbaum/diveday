@@ -1,6 +1,6 @@
 import { authSecret } from "@/lib/auth-secret";
-import { nowMs } from "@/lib/clock";
 import { deriveLabelKey, signPayload, tagMatches } from "@/lib/signed-token";
+import { nowMs } from "@/lib/time/clock";
 
 /**
  * The short-lived, shop-and-course-bound capability lets the public proxy

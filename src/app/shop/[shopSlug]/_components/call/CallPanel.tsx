@@ -23,12 +23,16 @@ import { getNewBookingPage } from "@/features/bookings/new-booking-page";
 import { departurePickerWindow } from "@/features/trips/departure-picker-window";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import type { DiveDaySession } from "@/lib/auth";
-import { calendarDateInTimezone, formatCalendarDate, groupByLocalDay } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { dateRequestsByDay } from "@/lib/date-requests";
-import { formatShortDate, formatTime, formatTimeRange } from "@/lib/format";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
 import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import {
+  calendarDateInTimezone,
+  formatCalendarDate,
+  groupByLocalDay,
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate, formatTime, formatTimeRange } from "@/lib/time/format";
 import { callPanelHref, isCallOutcome } from "@/lib/took-a-call";
 import { seatsOnSale, spotsRemaining } from "@/lib/trips";
 import { uuidParam } from "@/lib/uuid";

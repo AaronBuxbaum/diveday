@@ -11,8 +11,8 @@ import { getTripOverview } from "@/features/trips/trip-overview";
 import { readTripPaperIdentity } from "@/features/trips/trip-paper-identity";
 import { getTripPrepPage } from "@/features/trips/trip-prep";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
 import { PACKET_PAPER } from "@/lib/print-sheets";
+import { nowDate } from "@/lib/time/clock";
 import { ShopSheet, sheetAttribution } from "../../../../print/_components/ShopSheet";
 import {
   DeparturePaperIdentity,

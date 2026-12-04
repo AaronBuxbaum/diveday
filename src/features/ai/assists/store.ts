@@ -12,7 +12,6 @@ import {
   shopMonthlyCapMicroUsd,
 } from "@/features/ai/claude";
 import { keepClaudeCallContent } from "@/features/ai/claude-call-content";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
 import {
   CLAUDE_MODELS,
   type ClaudeModel,
@@ -25,10 +24,11 @@ import {
   type StructuredCall,
   type StructuredResult,
 } from "@/lib/claude/structured";
-import { MINUTE_MS, nowDate } from "@/lib/clock";
 import { periodBounds } from "@/lib/cost-guardrails";
 import { log } from "@/lib/log";
-import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { MINUTE_MS, nowDate } from "@/lib/time/clock";
+import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import { e2eClaudeFixtureProvider } from "./e2e-fixtures";
 
 /**

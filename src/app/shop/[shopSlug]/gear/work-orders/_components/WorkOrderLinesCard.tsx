@@ -6,8 +6,8 @@ import { TBody, Td, THead, Th, Tr } from "@/components/ui/table";
 import type { WorkOrderLine } from "@/db/schema";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { workOrderLineKindLabel } from "@/i18n/work-order-labels";
-import { formatMoneyCents } from "@/lib/format";
 import { minorToMajor, type ShopCurrency } from "@/lib/money";
+import { formatMoneyCents } from "@/lib/time/format";
 import {
   WORK_ORDER_TEXT_LIMITS,
   workOrderLineTotalCents,

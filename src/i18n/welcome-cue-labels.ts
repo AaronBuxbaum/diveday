@@ -1,6 +1,6 @@
-import { formatOrdinal } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
 import { firstNameOf } from "@/lib/person-name";
+import { formatOrdinal } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { WelcomeCue, WelcomeHello } from "@/lib/welcome-cue";
 import { CERTIFICATION_LEVEL_KEYS, type CertificationSummaryShape } from "./readiness-labels";
 import type { StaffTranslator } from "./staff-messages";

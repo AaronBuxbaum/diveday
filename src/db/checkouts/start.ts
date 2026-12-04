@@ -32,7 +32,6 @@ import {
 } from "@/db/stripe-providers";
 import { liveTrip } from "@/db/trips-live";
 import { seatHeld } from "@/db/trips-queries";
-import { nowDate } from "@/lib/clock";
 import { checkoutCharge, seatCheckoutCharge } from "@/lib/deposits";
 import { groupHoldCheckoutDeadline } from "@/lib/group-holds";
 import { log } from "@/lib/log";
@@ -42,6 +41,7 @@ import { capturedPaymentStatuses } from "@/lib/payment-source";
 import { type CheckoutProvider, stripeLineDescription } from "@/lib/payments/checkout";
 import type { PromotionProvider } from "@/lib/payments/promotions";
 import { discountOffCents, type PromoDiscount, promoDiscountOf } from "@/lib/promo-codes";
+import { nowDate } from "@/lib/time/clock";
 import { latestCheckoutForBookingIds } from "./reads";
 import {
   CAPPED_SESSION_LIFETIME_MS,

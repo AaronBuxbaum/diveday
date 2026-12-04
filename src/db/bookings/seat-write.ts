@@ -20,7 +20,6 @@ import {
   type IdentityClaim,
   participantTypeRefusal,
 } from "@/lib/booking-gates";
-import { nowDate } from "@/lib/clock";
 import { rowCanBeReactivated } from "@/lib/no-show";
 import {
   isDiver,
@@ -30,6 +29,7 @@ import {
 } from "@/lib/participant-types";
 import { personNamesMatch } from "@/lib/person-name";
 import { partnerReferralSlug } from "@/lib/referrals";
+import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import {
   type CourseSessionRead,

@@ -1,6 +1,6 @@
-import { nowDate } from "./clock";
 import { hasCrossed } from "./departure-clock";
 import type { SimilarDeparture } from "./similar-departures";
+import { nowDate } from "./time/clock";
 import { hasSailed } from "./trips";
 
 /**

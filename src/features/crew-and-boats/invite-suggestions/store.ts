@@ -34,10 +34,10 @@ import { tripPrimarySiteId, tripVisitsSite } from "@/db/trip-primary-site";
 import { livePerson, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
 
 import { WAIVER_STATE_COLUMNS } from "@/db/waiver-record-columns";
-import { nowDate } from "@/lib/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { inTrainingBefore } from "@/lib/in-training";
 import { requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
+import { nowDate } from "@/lib/time/clock";
 import { decideTripAdmission, type TripAdmissionEvidence } from "@/lib/trip-admission";
 import { INVITE_SUGGESTIONS_SHOWN, inviteCooldownStart } from "./rules";
 

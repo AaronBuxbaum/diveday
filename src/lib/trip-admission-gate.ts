@@ -1,6 +1,6 @@
 import { authSecret } from "./auth-secret";
-import { nowMs } from "./clock";
 import { deriveLabelKey, signPayload, tagMatches } from "./signed-token";
+import { nowMs } from "./time/clock";
 import {
   decodeTripAdmissionRefusal,
   encodeTripAdmissionRefusal,

@@ -32,10 +32,10 @@ import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integra
 import { addPanelHref } from "@/lib/add-panel";
 import { trackEvent } from "@/lib/analytics";
 import type { DiveDaySession } from "@/lib/auth";
-import { nowMs } from "@/lib/clock";
 import { type HeldSendPayload, heldSendPayloadSchema } from "@/lib/held-sends";
 import { majorToMinor, toShopCurrency } from "@/lib/money";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { nowMs } from "@/lib/time/clock";
 
 /**
  * The three moves of a send you can take back (ADR 20260906-before-you-ask,

@@ -1,8 +1,8 @@
 import { and, asc, eq, gte, isNotNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Client } from "pg";
-import { DAY_MS, nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import type { AppDb } from "./client";
 import { withExplicitSslMode } from "./connection-string";

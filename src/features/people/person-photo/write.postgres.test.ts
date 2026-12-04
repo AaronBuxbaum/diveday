@@ -16,7 +16,7 @@ import {
 } from "@/db/schema";
 import { removeStaffMember } from "@/features/accounts/staff-accounts";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { cleanupPrivatePersonPhotos } from "./cleanup";
 import { changePrivatePersonPhoto } from "./write";

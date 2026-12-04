@@ -201,7 +201,7 @@ export async function openRecapDoor(page: Page, door: string): Promise<Locator> 
 
 /**
  * "Now" as the server sees it. The e2e fleet freezes its clock at
- * E2E_FROZEN_CLOCK (playwright.config.ts → src/lib/clock.ts), so any date a
+ * E2E_FROZEN_CLOCK (playwright.config.ts → src/lib/time/clock.ts), so any date a
  * test computes for a form input, or any year it asserts against a
  * server-rendered calendar, must be relative to *that* instant — not the real
  * wall clock. Anchoring here is what keeps date-driven specs (and the visual

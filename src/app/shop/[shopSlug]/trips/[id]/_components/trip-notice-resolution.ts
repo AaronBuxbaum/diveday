@@ -1,8 +1,8 @@
 import { tripAdmissionRefusalText } from "@/i18n/readiness-labels";
 import { sendLimitWords } from "@/i18n/shared-sentences";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
 import { type FormNotice, noticeFromParam } from "@/lib/staff-notices";
+import { formatCalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { tripGateBinding, verifyTripAdmissionGate } from "@/lib/trip-admission-gate";
 import { DETAILS_SAVE_NOTICES } from "./details-save-notices";
 import { DIVE_NOT_MADE_NOTICES } from "./dive-not-made-notices";

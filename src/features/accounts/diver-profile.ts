@@ -9,7 +9,7 @@ import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { recordPersonEmergencyContact } from "@/db/waivers";
 import { readTripCredit } from "@/features/money/trip-credit";
 import { readinessLinkPath } from "@/lib/booking-capabilities";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The signed-in diver's own page at one shop** (ADR 20261125-diver-sign-in):

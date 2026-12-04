@@ -1,9 +1,9 @@
 "use client";
 
 import type { DiverMessageKey } from "@/i18n/messages";
-import { formatMoneyCents } from "@/lib/format";
 import type { ShopCurrency } from "@/lib/money";
 import type { RentableItemKind, RentalPricing } from "@/lib/rentals";
+import { formatMoneyCents } from "@/lib/time/format";
 
 /**
  * `src/lib/rentals.ts` returns item codes, never rendered words (see the

@@ -1,6 +1,6 @@
 import type { DivePackageScope } from "@/db/schema";
-import { isValidCalendarDate } from "./calendar-date";
-import { nowDate } from "./clock";
+import { isValidCalendarDate } from "./time/calendar-date";
+import { nowDate } from "./time/clock";
 
 /**
  * **What a shop sells when it sells "ten dives", and when one of those dives

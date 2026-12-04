@@ -3,7 +3,7 @@ import {
   signRosterHistoryScope,
 } from "@/features/boarding/offline-manifest-snapshots";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { ManifestRosterFreshness } from "./ManifestRosterFreshness";
 
 /** Bind this particular server-rendered roster to its live-session check. */

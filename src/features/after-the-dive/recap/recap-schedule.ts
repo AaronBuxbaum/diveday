@@ -1,5 +1,5 @@
-import { HOUR_MS } from "@/lib/clock";
 import { rungTime } from "@/lib/departure-clock";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /**
  * When the automatic recap goes out. Its delay is the departure clock's

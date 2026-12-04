@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
-import { calendarDateWeekday, isValidCalendarDate } from "@/lib/calendar-date";
+import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-date";
 
 export type RepeatFieldsCopy = {
   howOftenLabel: string;

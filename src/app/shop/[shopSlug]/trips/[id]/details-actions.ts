@@ -33,7 +33,6 @@ import { getBoatById } from "@/features/crew-and-boats/boats";
 import { checkbox, formValue, readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { getTripLens } from "@/features/trips/trip-lenses";
-import { nowDate } from "@/lib/clock";
 import { perDiverBookingPriceCents } from "@/lib/courses";
 import { parseWetsuitThicknessMm } from "@/lib/gear";
 import { meetingPointMoved, meetingPointOfRows } from "@/lib/meeting-point";
@@ -41,11 +40,12 @@ import { MAX_DECISION_HOURS, MAX_MINIMUM_BOOKINGS, MIN_DECISION_HOURS } from "@/
 import { minorToMajor } from "@/lib/money";
 import { noticeUrl } from "@/lib/staff-notices";
 import { deleteStoredImage, storeArrivalImage } from "@/lib/storage";
+import { nowDate } from "@/lib/time/clock";
+import { toDateInputValue, toTimeInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { laterHoursFromForm, MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trip-days";
 import { firstOfferedDiveMode, shopOffersDiveMode, tripDetailsPatch } from "@/lib/trip-details";
 import { MAX_COURSE_DIVES } from "@/lib/trip-dive-limits";
 import { tripDiveDraftsFromForm } from "@/lib/trip-dives";
-import { toDateInputValue, toTimeInputValue, utcToWallTime } from "@/lib/zoned";
 import {
   DEPARTURE_SECTION_FIELDS,
   type DepartureDetailsSection,

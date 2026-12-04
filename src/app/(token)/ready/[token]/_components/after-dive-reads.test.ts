@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 vi.mock("@/features/after-the-dive/recap/store", async (actual) => ({
   dockWordForSeat: (await actual<typeof import("@/features/after-the-dive/recap/store")>())

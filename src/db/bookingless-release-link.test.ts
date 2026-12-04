@@ -1,11 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { DAY_MS, MINUTE_MS } from "@/lib/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import type { NotificationProvider } from "@/lib/notifications";
 import type { CourtesyProviders } from "@/lib/notifications/courtesy";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { DAY_MS, MINUTE_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { openOnDevice, shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { mintCapability } from "./capabilities";

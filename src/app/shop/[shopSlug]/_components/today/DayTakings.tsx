@@ -3,7 +3,7 @@ import { FIGURE_CLASS } from "@/components/ui/typography";
 import type { DayTakings as DayTakingsReading } from "@/features/day/today";
 import { formatReportMoney } from "@/features/reports/reporting";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatTime } from "@/lib/format";
+import { formatTime } from "@/lib/time/format";
 
 /**
  * **What today made** — the evening's one money reading, above the closing

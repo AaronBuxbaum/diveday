@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerRow } from "@/components/ui/ledger";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 
 /**
  * **The month's departures as a ledger** — ADR 20260827-the-shops-shelves,

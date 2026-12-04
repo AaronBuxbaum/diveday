@@ -1,7 +1,7 @@
 import { FLAT_MONTHLY_CENTS, type PlanTerms } from "@/lib/billing/pricing-plans";
-import { formatMoneyScanned } from "@/lib/format";
-import { cachedFormatter } from "@/lib/intl-cache";
 import { earlyAccessPrice } from "@/lib/marketing";
+import { formatMoneyScanned } from "@/lib/time/format";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 
 /**
  * A plan's numbers as the figures copy interpolates (ADR

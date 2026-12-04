@@ -26,7 +26,7 @@ const DAILY_TICK_UTC_MINUTE = 7;
  * to decide when a check-in is *missing* and is therefore the dead-man's
  * switch on this whole cadence.
  *
- * `src/lib/cron-schedule.test.ts` asserts this equals config/crons.json's entry, so
+ * `src/lib/time/cron-schedule.test.ts` asserts this equals config/crons.json's entry, so
  * the "must stay in lockstep with config/crons.json" instruction that was previously
  * only a comment is now a failing test if the two drift.
  */

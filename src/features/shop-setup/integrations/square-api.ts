@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 
 /** Read-only receipt evidence. No payment, refund, customer or catalog write scope. */
 export const SQUARE_SCOPES = ["PAYMENTS_READ", "MERCHANT_PROFILE_READ"] as const;

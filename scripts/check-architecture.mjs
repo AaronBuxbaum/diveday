@@ -65,9 +65,9 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *    internal: a file can be split, renamed, or merged without a repo-wide edit, and the
  *    concept's surface is reviewable in one file rather than inferred from every call site.
  *
- * 5. **An index is a door** (issue #2754). A directory directly under `src/lib`
- *    or `src/db` that contains an `index.ts` is a module, and from outside it
- *    only the index is importable: a file beside it is the module's own, free
+ * 5. **An index is a door.** A directory under `src/lib` or `src/db`, or a
+ *    concept folder inside one of their area folders, that contains an
+ *    `index.ts` is a module, and from outside it only the index is importable: a file beside it is the module's own, free
  *    to be split or merged without a repo-wide edit, and adding a function to
  *    a sibling does not publish it. (`src/features` concepts say the same in
  *    rule 3.) Tests are exempt, like every seam.
@@ -269,16 +269,29 @@ async function moduleDirectories(root) {
     }
     for (const entry of entries.filter((item) => item.isDirectory())) {
       const directory = `${moduleRoot}/${entry.name}`;
-      for (const index of ["index.ts", "index.tsx"]) {
-        try {
-          await stat(path.join(root, directory, index));
-          modules.push(directory);
-          break;
-        } catch {}
+      if (await hasIndex(root, directory)) {
+        modules.push(directory);
+        continue;
+      }
+      // An area folder has no door; each concept folder inside it with an index is one.
+      const concepts = await readdir(path.join(root, directory), { withFileTypes: true });
+      for (const concept of concepts.filter((item) => item.isDirectory())) {
+        const conceptDirectory = `${directory}/${concept.name}`;
+        if (await hasIndex(root, conceptDirectory)) modules.push(conceptDirectory);
       }
     }
   }
   return modules;
+}
+
+async function hasIndex(root, directory) {
+  for (const index of ["index.ts", "index.tsx"]) {
+    try {
+      await stat(path.join(root, directory, index));
+      return true;
+    } catch {}
+  }
+  return false;
 }
 
 /** The repo file a specifier names, or null for a package or a file not on disk. */

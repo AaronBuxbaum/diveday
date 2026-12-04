@@ -8,7 +8,7 @@ import { shops } from "@/db/schema/index";
 import { getShopCurrency } from "@/db/stripe-accounts";
 import { createTrip, listStaff } from "@/db/trips";
 import { grantTripCredit } from "@/features/money/trip-credit";
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /**
  * **A signed-in diver with trip credit** (`signedInDiver`, ADR

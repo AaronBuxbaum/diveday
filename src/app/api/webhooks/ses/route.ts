@@ -10,8 +10,8 @@ import {
 } from "@/features/messages/email-events";
 import { gateSnsWebhook } from "@/features/messages/sns-webhook";
 import { recordBookkeeperDeliveryOutcome } from "@/features/money/bookkeeper";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The SES delivery-outcome webhook (ADR 20260802-ses-adapter-and-webhook,

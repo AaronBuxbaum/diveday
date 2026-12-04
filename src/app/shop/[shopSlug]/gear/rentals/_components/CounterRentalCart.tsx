@@ -23,10 +23,10 @@ import {
 } from "@/components/ui/form";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
 import { isEnrichedFill, isOneCoreSet, o2CleanWarnsForFill } from "@/lib/counter-rentals";
-import { formatMoneyCents } from "@/lib/format";
 import type { GearItemKind } from "@/lib/gear";
 import { currencySymbol, majorToMinor } from "@/lib/money";
 import type { NitroxFillMethod } from "@/lib/nitrox-fill";
+import { formatMoneyCents } from "@/lib/time/format";
 import {
   CART_CONFIRMED_FIELD,
   CART_FILLS_FIELD,

@@ -4,17 +4,17 @@ import { people, safetyDrillParticipants, safetyDrills, shops } from "@/db/schem
 import { listStaff } from "@/db/trips";
 import { canPersonViewShopReports } from "@/features/reports/reporting";
 import {
-  calendarDateInTimezone,
-  isValidCalendarDate,
-  shiftCalendarDateMonths,
-} from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import {
   DRILL_BACKDATE_MONTHS,
   DRILL_NOTE_MAX,
   type DrillKind,
   isDrillKind,
 } from "@/lib/safety-drills";
+import {
+  calendarDateInTimezone,
+  isValidCalendarDate,
+  shiftCalendarDateMonths,
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The drill log's writer, its delete and its two readers** (loop 5, row 2;

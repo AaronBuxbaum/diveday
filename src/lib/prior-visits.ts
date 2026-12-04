@@ -14,7 +14,7 @@
  * part and it is unit-tested rather than eyeballed in a rendered page.
  */
 
-import { type CalendarDate, calendarDateInTimezone } from "./calendar-date";
+import { type CalendarDate, calendarDateInTimezone } from "./time/calendar-date";
 
 /** The prior system's own status word, and what DiveDay is willing to say about it. */
 export type PriorVisitStanding = "recorded" | "did_not_happen";

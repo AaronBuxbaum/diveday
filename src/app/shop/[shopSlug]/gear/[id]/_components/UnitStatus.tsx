@@ -4,8 +4,8 @@ import { FormStatus } from "@/components/ui/form";
 import type { GearItemDetail } from "@/db/gear";
 import { gearStatusLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
 import { benchReturnConcerns } from "@/lib/gear";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { deleteGearItemAction, setGearItemStatusAction } from "../actions";
 import { PullForServiceButton } from "./PullForServiceButton";
 

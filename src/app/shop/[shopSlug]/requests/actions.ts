@@ -6,9 +6,9 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { sendInterestReply } from "@/features/bookings/interest-replies";
 import { parseForm, single } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { nowDate } from "@/lib/clock";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 const outcomeForm = z.object({
   requestId: single(z.uuid()),

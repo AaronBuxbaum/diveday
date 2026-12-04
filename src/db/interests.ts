@@ -1,6 +1,4 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import type { CalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { courseRatioRefusal } from "@/lib/course-admission";
 import type { CourseInquiryExperience } from "@/lib/course-inquiry";
 import type { DateRequestOutcome } from "@/lib/date-requests";
@@ -18,8 +16,10 @@ import {
 import { rowCanBeReactivated } from "@/lib/no-show";
 import { seatRefusal } from "@/lib/participant-types";
 import { unionRequirements } from "@/lib/requirement";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { hasSailed, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
-import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
 import { courseStudentSeatCap } from "./bookings";
 import { issueCapability, verifyCapability } from "./capabilities";
 import { specialtyCardSpecialty } from "./card-columns";

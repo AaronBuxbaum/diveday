@@ -1,9 +1,9 @@
-import { nowDate } from "@/lib/clock";
 import type { DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
 import type { SiteCertRequirement } from "@/lib/readiness";
 import { requirementWithin } from "@/lib/requirement";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { hasSailed } from "@/lib/trips";
-import { utcToWallTime } from "@/lib/zoned";
 
 /**
  * **The right departure, not just the next open seat** (ADR

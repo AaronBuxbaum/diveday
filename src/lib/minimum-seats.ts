@@ -1,4 +1,4 @@
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * A departure that only runs if enough people book it (a long-range charter, a

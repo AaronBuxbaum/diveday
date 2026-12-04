@@ -193,7 +193,7 @@ displayed in the shop's own zone, so every date/time render passes `shop.timezon
 locale. This is not a style preference: `Intl` falls back to the *host* zone when no zone is given,
 and every DiveDay server and CI box is UTC, so an omission renders a 7:30 AM departure as 11:30 AM —
 plausible, green, and four hours wrong on the screen a diver uses to decide when to leave. A value
-with no instant in it says `timeZone: "UTC"` explicitly (`src/lib/calendar-date.ts`).
+with no instant in it says `timeZone: "UTC"` explicitly (`src/lib/time/calendar-date.ts`).
 Biome's `timezone` rule enforces the rest ([Now Biome rules](biome.md#now-biome-rules)).
 
 ## Copy comes from a message bundle, never a component

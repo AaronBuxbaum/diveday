@@ -82,7 +82,7 @@ Crew changes reach the database through three functions, and every surface calls
   later by an unassign would already be in the inbox. The 24-hour line takes that cost only where
   waiting is worse.
 - **A five-minute cron.** It would cut the worst-case delay from about an hour to about seven minutes,
-  but it wakes the database twelve times an hour for a few rows (`src/lib/cron-schedule.test.ts`
+  but it wakes the database twelve times an hour for a few rows (`src/lib/time/cron-schedule.test.ts`
   holds the hourly passes to `:00` for that reason). That trade is the product owner's call, and the
   route and rule do not change if it is made.
 - **Web push.** `push_subscriptions` are per-departure manifest opt-ins: a device subscribed to one

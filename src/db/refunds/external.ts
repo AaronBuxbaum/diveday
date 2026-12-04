@@ -17,10 +17,10 @@ import {
 import { findStripePaymentTarget } from "@/db/stripe-payment-targets";
 import { recordTipRefund } from "@/db/tip-reversals";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/attempts";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import { capturedPaymentStatuses } from "@/lib/payment-source";
 import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
+import { nowDate } from "@/lib/time/clock";
 import { enqueueCheckoutRefundEvent, parkStripeReversal } from "./cancellation";
 
 /**

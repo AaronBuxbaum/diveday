@@ -1,4 +1,4 @@
-import { cachedDisplayNames } from "@/lib/intl-cache";
+import { cachedDisplayNames } from "@/lib/time/intl-cache";
 
 /**
  * Names for languages, resolved from CLDR rather than from a message bundle —

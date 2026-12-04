@@ -8,9 +8,9 @@ import {
   SHOP_TICK_SCANS,
   shopTickIsHealthy,
 } from "@/features/platform/shop-tick";
-import { nowDate } from "@/lib/clock";
-import { SHOP_TICK_CRONTAB } from "@/lib/cron-schedule";
 import { log } from "@/lib/log";
+import { nowDate } from "@/lib/time/clock";
+import { SHOP_TICK_CRONTAB } from "@/lib/time/cron-schedule";
 
 /** A whole boat's reminders or recaps can come due at once; keep the provider-bound pass bounded. */
 export const maxDuration = 300;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { WallTime } from "./time/zoned";
 import {
   isTripDayCount,
   laterMeetingDates,
@@ -13,7 +14,6 @@ import {
   rollCallDayOf,
   rollCallDayStarts,
 } from "./trip-days";
-import type { WallTime } from "./zoned";
 
 const wall = (
   year: number,

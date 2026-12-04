@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { __resetForTests as forgetWebhookRefusalReports } from "@/features/platform/webhook-refusal";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { eventPayload, secret, signedHeader, webhookRequest } from "./webhook-request.test-support";
 
 vi.mock("@/db/client", async (importOriginal) => {

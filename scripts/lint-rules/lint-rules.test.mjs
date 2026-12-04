@@ -35,7 +35,10 @@ describe("clock", () => {
 
   it("leaves the clock module and its own test alone", () => {
     expect(
-      refusals({ "src/lib/clock.ts": wallClock, "src/lib/clock.test.ts": wallClock }, "clock"),
+      refusals(
+        { "src/lib/time/clock.ts": wallClock, "src/lib/time/clock.test.ts": wallClock },
+        "clock",
+      ),
     ).toEqual([]);
   });
 
@@ -92,8 +95,8 @@ describe("intlCache", () => {
     expect(
       refusals(
         {
-          "src/lib/intl-cache.ts": source,
-          "src/lib/format.test.ts": source,
+          "src/lib/time/intl-cache.ts": source,
+          "src/lib/time/format.test.ts": source,
           "src/test/x.ts": source,
           "scripts/x.mjs": source,
         },

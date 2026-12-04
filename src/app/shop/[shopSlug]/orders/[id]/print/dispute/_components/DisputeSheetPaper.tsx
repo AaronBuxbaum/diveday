@@ -13,7 +13,7 @@ import {
   formatDateWithYear,
   formatMoneyCents,
   formatTimeZoneName,
-} from "@/lib/format";
+} from "@/lib/time/format";
 import { lineKindKey, STATUS_KEYS } from "../../../order-detail-keys";
 
 const RESULT_KEYS: Record<DisputeRollCallResult, StaffMessageKey> = {

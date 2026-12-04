@@ -7,10 +7,10 @@ import {
 } from "@/features/crew-and-boats/staffing-week";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabels } from "@/i18n/staff-role-labels";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { resolveWeekStart } from "@/lib/week-board";
-import { parseWallTime, wallTimeToUtc } from "@/lib/zoned";
 
 type ShopSurface = Awaited<ReturnType<typeof requireShopSurface>>;
 

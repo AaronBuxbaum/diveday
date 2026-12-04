@@ -1,6 +1,6 @@
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { formatWeekdayTime } from "@/lib/format";
 import { LONG_DAY_HOURS, type StaffingWarning } from "@/lib/staffing-warnings";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatWeekdayTime } from "@/lib/time/format";
 import type { StaffTranslator } from "./staff-messages";
 
 /**

@@ -3,7 +3,7 @@ import { latestServiceClocks } from "@/db/gear";
 import { listStaff } from "@/db/trips";
 import { assistsAvailable } from "@/features/ai/assists";
 import { getWorkOrderDetail } from "@/features/gear/work-orders";
-import type { CalendarDate } from "@/lib/calendar-date";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * The work order page's question in one call: the ticket, the shop's staff,

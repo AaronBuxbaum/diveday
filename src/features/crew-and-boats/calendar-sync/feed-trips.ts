@@ -2,7 +2,7 @@ import { and, asc, eq, exists, gte, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { courses, diveSites, people, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
 import { liveTrip, notRehearsal, tripPrimarySiteId } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import type { FeedTrip } from "./feed-document";
 import type { FeedScope } from "./feed-store";
 

@@ -2,8 +2,8 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate, nowMs } from "@/lib/clock";
-import { formatWeekdayTime } from "@/lib/format";
+import { nowDate, nowMs } from "@/lib/time/clock";
+import { formatWeekdayTime } from "@/lib/time/format";
 import type { WaterStanding } from "../water-standing";
 import { WhatHappenedCard } from "./WrappedPanels";
 

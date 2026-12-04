@@ -19,9 +19,9 @@ import {
   issueWaiverRequest,
   recordWaiverDraft,
 } from "@/db/waivers";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   verifyWaiverIntegrity,
   WAIVER_INTEGRITY_VERSION_ERASED,

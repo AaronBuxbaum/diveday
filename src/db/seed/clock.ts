@@ -1,18 +1,18 @@
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { DAY_MS, nowDate, nowMs } from "@/lib/clock";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { DAY_MS, nowDate, nowMs } from "@/lib/time/clock";
 import {
   addCalendarDays,
   shopDayBounds,
   toDateInputValue,
   utcToWallTime,
   wallTimeToUtc,
-} from "@/lib/zoned";
+} from "@/lib/time/zoned";
 
 /**
  * The seed's clock.
  *
  * Every date the demo data lands on is computed here, from `nowMs()`/`nowDate()`
- * (`src/lib/clock.ts`) and never from a direct wall-clock read. That is what
+ * (`src/lib/time/clock.ts`) and never from a direct wall-clock read. That is what
  * lets the e2e fleet freeze one instant and get a pixel-identical demo shop on
  * every run: the
  * boat that sails "today", the cert that lapsed last month, and the row order on

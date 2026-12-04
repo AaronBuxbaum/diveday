@@ -1,5 +1,5 @@
 import type { Notification } from "./notifications/kinds";
-import { utcToWallTime } from "./zoned";
+import { utcToWallTime } from "./time/zoned";
 
 /** Every message kind this app can send, from the one place that enumerates them. */
 export type SendableKind = Notification["kind"];

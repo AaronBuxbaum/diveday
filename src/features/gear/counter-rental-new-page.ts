@@ -10,7 +10,7 @@ import {
   counterRentalWaiverStandings,
 } from "@/features/gear/gear-counter-rentals";
 import { listDiverSummaries } from "@/features/people/divers";
-import type { CalendarDate } from "@/lib/calendar-date";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * The counter rental page's question in one call. Who: the chosen person (or

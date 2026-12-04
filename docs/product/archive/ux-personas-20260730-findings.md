@@ -428,7 +428,7 @@ built in English in the domain layer (`src/db/checkouts/`, `src/lib/courses.ts`)
     waiver footer's `href="/"` to the shop's contact while there.
     **Done — PR #272.**
 35. **[L] Localize money end-to-end.** Add `currency` to `shops` (schema-change skill), thread it
-    through `formatMoneyCents` (`src/lib/format.ts` defaults `"usd"`), checkout creation
+    through `formatMoneyCents` (`src/lib/time/format.ts` defaults `"usd"`), checkout creation
     (`src/db/checkouts/`), tip presets (`recap/[token]/page.tsx` — `TIP_PRESETS_USD`), and
     course fee display. Stripe owns conversion arithmetic. This is a prerequisite for any
     non-US shop; needs an ADR note and careful test coverage of the payments path.
@@ -472,7 +472,7 @@ built in English in the domain layer (`src/db/checkouts/`, `src/lib/courses.ts`)
     pages with an English voice. Thread `requestLocale()` into the root layout's `lang`
     attribute. Probably the highest-impact one-line i18n fix in the app.
     **Done — PR #272.**
-126. **[S] Localize the calendar week start.** `ScheduleCalendar.tsx` + `src/lib/calendar.ts`
+126. **[S] Localize the calendar week start.** `ScheduleCalendar.tsx` + `src/lib/time/calendar.ts`
     hardcode Sunday-first; Spanish/German calendars are Monday-first. Use
     `Intl.Locale.prototype.getWeekInfo()` with a Sunday fallback.
     **Done — PR #272.**

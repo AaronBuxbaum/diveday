@@ -23,7 +23,7 @@ import {
   type CuratedTimeZone,
   type CuratedTimezoneGroupKey,
   DEFAULT_TIMEZONE,
-} from "@/lib/timezones";
+} from "@/lib/time/timezones";
 import { OnboardDemoDoor } from "./_components/OnboardDemoDoor";
 import { SetupLinkField, setupLinkDoor } from "./_components/setup-link-door";
 import { onboardAction } from "./actions";
@@ -50,7 +50,7 @@ export const instant = true;
  * document outline a screen reader walks does not.
  */
 /**
- * The words for the timezone picker's structure. `src/lib/timezones.ts` hands
+ * The words for the timezone picker's structure. `src/lib/time/timezones.ts` hands
  * back zone ids and group keys — data with no language in it — and this is
  * where those become headings and labels, the same division every other
  * domain-layer code in this file goes through.

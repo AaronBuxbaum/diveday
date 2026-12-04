@@ -10,7 +10,7 @@ import {
   personRoles,
   trips,
 } from "@/db/schema/index";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createDiver, findSimilarDivers, lastDiveDaysHere } from "./store";
 

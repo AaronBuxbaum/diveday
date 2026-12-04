@@ -9,9 +9,9 @@ import {
   people,
   trips,
 } from "@/db/schema/index";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { HOUR_MS } from "@/lib/clock";
 import { tripReservationWindow } from "@/lib/gear";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { HOUR_MS } from "@/lib/time/clock";
 import { REEF_TRIP_TITLE } from "./reef-trip-title";
 
 /**

@@ -2,9 +2,9 @@ import { createHash, createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 import { authSecret } from "@/lib/auth-secret";
 import { hashBearerToken } from "@/lib/bearer-tokens";
 import { DIVEDAY_BRAND_COLOR, deriveBrandTheme } from "@/lib/brand";
-import { DAY_MS } from "@/lib/clock";
 import { dockCallAt } from "@/lib/dock-call";
-import { formatDateWithYear, formatTimeTz } from "@/lib/format";
+import { DAY_MS } from "@/lib/time/clock";
+import { formatDateWithYear, formatTimeTz } from "@/lib/time/format";
 import type { PassContent, PassField } from "@/lib/wallet-passes";
 
 export type PassLabels = Record<

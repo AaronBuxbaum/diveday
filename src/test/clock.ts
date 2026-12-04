@@ -1,5 +1,5 @@
 import { onTestFinished, vi } from "vitest";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 
 /**
  * Moves the application clock forward for the rest of the current test. Every

@@ -5,7 +5,7 @@
  * client writes the memory.
  */
 
-import { DAY_MS, HOUR_MS, nowDate } from "@/lib/clock";
+import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 
 const STORAGE_PREFIX = "diveday:returning-diver:v2:";
 const DEVICE_SLOT_PREFIX = "diveday:returning-diver:device:v1:";

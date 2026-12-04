@@ -25,8 +25,12 @@ import {
   setWorkOrderStatus,
 } from "@/features/gear/work-orders";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone, formatCalendarDate, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate, nowMs } from "@/lib/clock";
+import {
+  calendarDateInTimezone,
+  formatCalendarDate,
+  shiftCalendarDate,
+} from "@/lib/time/calendar-date";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { ACTION_KIND_META, type TodayAction } from "./today";
 import { pushEquipmentRows } from "./today-equipment-rows";

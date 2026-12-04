@@ -16,9 +16,9 @@ import { whatsAppSignupConfigFromEnvironment } from "@/features/messages/whatsap
 import { requestLocale } from "@/i18n/request";
 import { ownerOrManagerWords, sayWords } from "@/i18n/shared-sentences";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
 import { secretKeyFromEnvironment } from "@/lib/secret-box";
 import type { NoticeCodeOf } from "@/lib/staff-notices";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { settingsPaneClass } from "../_components/settings-pane";
 import {
   completeWhatsAppSignupAction,

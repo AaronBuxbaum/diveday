@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { HOUR_MS, nowMs } from "@/lib/clock";
+import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { seededTestDb } from "@/test/db";
 import { tipsOf } from "@/test/tips";
 import { DEMO_SHOP_SLUG } from "./demo-shop";

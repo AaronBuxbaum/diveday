@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { turnBookingAway } from "@/features/boarding/turn-away";
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordRollCall } from "./manifests";
 import { bookings, rollCallEvents } from "./schema";

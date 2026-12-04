@@ -1,9 +1,3 @@
-import {
-  type CalendarDate,
-  calendarDateInTimezone,
-  isCalendarDateExpired,
-  isValidCalendarDate,
-} from "@/lib/calendar-date";
 import type { CrewCredentialSnapshot } from "@/lib/crew-credential-snapshot";
 import {
   isCredentialedRole,
@@ -17,6 +11,12 @@ import {
   isAccountedForAfterDive,
   type RollCallState,
 } from "@/lib/roll-call-population";
+import {
+  type CalendarDate,
+  calendarDateInTimezone,
+  isCalendarDateExpired,
+  isValidCalendarDate,
+} from "@/lib/time/calendar-date";
 
 /**
  * **The month's safety, read from what the shop already records** (the

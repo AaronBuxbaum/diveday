@@ -28,7 +28,6 @@ import { invalidateTrainingPlansForCrewChange } from "@/db/training-plan-crew";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { STAFF_ROLES } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
 import {
   isRollCallCheckpoint,
   RETRACTION_SUPERSEDED,
@@ -37,6 +36,7 @@ import {
 } from "@/lib/manifests";
 import { offlineRollCallWitnessEnabled } from "@/lib/offline-roll-call-witness";
 import type { RollCallEventStatus } from "@/lib/roll-call";
+import { nowDate } from "@/lib/time/clock";
 import { logOfflineRetractionSignals } from "./build";
 import { isOnTripCrew } from "./crew";
 import {

@@ -4,8 +4,8 @@ import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-s
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, walletPasses, walletPassRegistrations } from "@/db/schema";
 import { hashBearerToken } from "@/lib/bearer-tokens";
-import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
+import { nowDate } from "@/lib/time/clock";
 import type { PassContent, WalletPlatform } from "@/lib/wallet-passes";
 import { pushAppleDevice } from "./apns";
 import { applePassBytes } from "./apple";

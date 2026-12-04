@@ -1,5 +1,5 @@
 import type { DiveSpecialty } from "@/db/schema";
-import { type CalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
+import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { IMPORT_AGENCIES, type ImportAgency, type ImportLevel } from "./fields";
 
 /**

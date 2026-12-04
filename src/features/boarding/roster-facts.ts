@@ -3,8 +3,8 @@ import type { AppDb } from "@/db/client";
 import { bookings, orders, people, priorVisits, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { sharedInHorizonReadiness } from "@/features/boarding/blockers";
-import { nowDate } from "@/lib/clock";
 import { type AboardBlockerKind, aboardBlockerKind } from "@/lib/readiness";
+import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 
 /**

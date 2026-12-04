@@ -4,7 +4,7 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { RETENTION_DAYS } from "@/features/records/retention/rules";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { TEST_FROZEN_CLOCK } from "@/test/frozen-clock";
 import { purgeAsVerifiedShop } from "@/test/offline-manifest-purge";
 import { rawStoredRecord } from "@/test/offline-raw-record";

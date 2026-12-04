@@ -58,7 +58,7 @@ So this is not a greenfield migration. It is finishing one that is most of the w
 
 | Vendor | What we buy | How coupled the code is |
 | --- | --- | --- |
-| **Vercel** | Compute, CDN, image optimizer, five cron schedules, Blob object storage, Analytics, Speed Insights, DNS, per-PR preview deploys, instant rollback, build-time migrations | Deep but *seam-shaped*. Named couplings: `vercel.json` crons, `scripts/vercel-build.mjs`, `src/lib/storage/` + `blob-host.ts` + `next.config.ts` `remotePatterns`, `src/lib/analytics.ts`, `src/app/observability-client.tsx`, `src/lib/request-ip.ts` (trusted-proxy policy), `src/lib/cron-schedule.ts` (asserts lockstep with `vercel.json`), `VERCEL_GIT_COMMIT_SHA` in `/api/health`, `maxDuration` budgets on the streaming and cron routes |
+| **Vercel** | Compute, CDN, image optimizer, five cron schedules, Blob object storage, Analytics, Speed Insights, DNS, per-PR preview deploys, instant rollback, build-time migrations | Deep but *seam-shaped*. Named couplings: `vercel.json` crons, `scripts/vercel-build.mjs`, `src/lib/storage/` + `blob-host.ts` + `next.config.ts` `remotePatterns`, `src/lib/analytics.ts`, `src/app/observability-client.tsx`, `src/lib/request-ip.ts` (trusted-proxy policy), `src/lib/time/cron-schedule.ts` (asserts lockstep with `vercel.json`), `VERCEL_GIT_COMMIT_SHA` in `/api/health`, `maxDuration` budgets on the streaming and cron routes |
 | **Neon** | Production Postgres, PITR, branch-from-timestamp restore, LISTEN/NOTIFY for the manifest stream | Only through `DATABASE_URL`/`DATABASE_URL_UNPOOLED` and the documented connection ceiling ([realtime-manifest-events-runbook.md](../engineering/realtime-manifest-events-runbook.md)). The driver is stock `drizzle-orm/node-postgres` |
 | **Sentry** | Thrown exceptions (server + client), source-map symbolication, release attribution, issue grouping, one cron monitor | `next.config.ts` `withSentryConfig`, `src/instrumentation*.ts`, `src/app/global-error.tsx`, one explicit check-in in `/api/cron/reminders` |
 | **Upstash** | Distributed rate-limit store — **currently unset**, so the in-memory store is what runs | One `RateLimitStore` implementation behind an interface |
@@ -298,7 +298,7 @@ Five schedules in `vercel.json` today, each hitting an HTTPS route guarded by `C
 **Buys:** EventBridge Scheduler calls an HTTPS endpoint directly with a Secrets Manager connection,
 so **the route handlers do not change at all**. It adds built-in retries and a dead-letter queue,
 and every invocation becomes a CloudWatch metric — which is most of AWS-3a's cron half for free.
-It also removes a constraint the code currently documents: `src/lib/cron-schedule.ts` explains that
+It also removes a constraint the code currently documents: `src/lib/time/cron-schedule.ts` explains that
 the daily cadence is a *hosting-plan* limit, not a product choice. Sub-daily retry drains become
 possible.
 
@@ -306,7 +306,7 @@ possible.
 
 **Risk:** two schedulers firing the same idempotent route is survivable but wasteful — it is one or
 the other, and `vercel.json`'s `crons` array must be emptied in the same change.
-`src/lib/cron-schedule.test.ts` currently asserts lockstep with `vercel.json`; it moves to assert
+`src/lib/time/cron-schedule.test.ts` currently asserts lockstep with `vercel.json`; it moves to assert
 against the CDK registry.
 
 **Recommendation: yes, independent of hosting.** Cheap, reversible, and it lifts a real constraint.
