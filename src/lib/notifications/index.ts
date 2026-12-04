@@ -146,4 +146,5 @@ export {
   whatsAppReopenText,
 } from "./staff-reply-text";
 export { type WaiverLinkTextInput, waiverLinkText } from "./waiver-text";
+export { isAllowedPushEndpoint, webPushPublicKey } from "./web-push";
 export { GRAPH_API_ORIGIN, GRAPH_API_VERSION } from "./whatsapp";

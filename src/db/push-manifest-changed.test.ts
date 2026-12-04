@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
-import { people, pushSubscriptions, trips } from "./schema";
+import { listShopStaff } from "../features/accounts/staff-accounts";
+import { pushSubscriptions, trips } from "./schema";
 
 // Mocked at the transport boundary: everything above it (claiming, coalescing,
 // locale resolution, pruning) is the real code under test.
@@ -12,7 +13,7 @@ vi.mock("@/lib/notifications/web-push", async (importOriginal) => {
 });
 
 const { sendWebPush } = await import("@/lib/notifications/web-push");
-const { pushManifestChanged, recordPushSubscription } = await import("./push-subscriptions");
+const { pushManifestChanged, recordPushDevice } = await import("./push-subscriptions");
 
 const ENDPOINT = "https://fcm.googleapis.com/fcm/send/device-a";
 
@@ -21,15 +22,14 @@ async function subscribed() {
   const trips = await upcomingTripsWithCounts(db, shop.id);
   const trip = trips.find((candidate) => candidate.title === "Two-Tank Reef — Molasses & French");
   if (!trip) throw new Error("expected seeded trip missing");
-  const [person] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(eq(people.shopId, shop.id));
-  if (!person) throw new Error("expected a seeded person");
-  await recordPushSubscription(db, {
+  // An owner's device follows every departure.
+  const owner = (await listShopStaff(db, shop.id)).find(
+    (member) => member.accountStatus === "active" && member.roles.includes("owner"),
+  );
+  if (!owner) throw new Error("expected a seeded owner");
+  await recordPushDevice(db, {
     shopId: shop.id,
-    tripId: trip.id,
-    personId: person.id,
+    personId: owner.personId,
     endpoint: ENDPOINT,
     p256dh: "p",
     auth: "a",
@@ -86,7 +86,7 @@ describe("pushManifestChanged", () => {
     await pushManifestChanged(db, shop.id, trip.id, trip.startsAt);
 
     expect(
-      await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.tripId, trip.id)),
+      await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.endpoint, ENDPOINT)),
     ).toHaveLength(0);
   });
 
@@ -97,7 +97,7 @@ describe("pushManifestChanged", () => {
     await pushManifestChanged(db, shop.id, trip.id, trip.startsAt);
 
     expect(
-      await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.tripId, trip.id)),
+      await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.endpoint, ENDPOINT)),
     ).toHaveLength(1);
   });
 

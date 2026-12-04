@@ -944,7 +944,7 @@ test("the manifest offers a per-device push opt-in without asking for permission
   // honest about what it promises, and does *not* request notification
   // permission on load. The subscribe round trip itself needs a real push
   // service, which the fleet has no route to — `DIVEDAY_DISABLE_EXTERNAL_HTTP`
-  // blocks it — so it is covered by unit tests over `recordPushSubscription` and
+  // blocks it — so it is covered by unit tests over `recordPushDevice` and
   // `pushManifestChanged` instead.
 
   // Deny rather than grant: a page that requests permission unprompted would
@@ -962,7 +962,7 @@ test("the manifest offers a per-device push opt-in without asking for permission
   // preference is one tap away rather than standing at the foot of the boat
   // screen (ADR 20260827-the-departure-is-two-working-surfaces, decision 2).
   await openOnThisPhone(page);
-  const optIn = page.getByRole("heading", { name: "Wake this phone" });
+  const optIn = page.getByRole("heading", { name: "Alerts on this phone" });
   await expect(optIn).toBeVisible();
 
   // The promise the copy makes is the one the feature can keep. "A ping can be
@@ -972,10 +972,8 @@ test("the manifest offers a per-device push opt-in without asking for permission
   await expect(page.getByText(/A ping can be missed/)).toBeVisible();
 
   // Present, and off until someone taps it.
-  await expect(page.getByRole("button", { name: "Notify this device" })).toBeVisible();
-  await expect(
-    page.getByText("This device gets a heads-up when the manifest changes near departure."),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Turn on alerts" })).toBeVisible();
+  await expect(page.getByText("On for every departure you crew.")).toHaveCount(0);
 
   // Nothing asked for permission merely by rendering the page: the prompt is
   // behind the button, because a denial on load cannot be retried from here.

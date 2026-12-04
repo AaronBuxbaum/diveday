@@ -204,6 +204,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - 30-day invite cooldown
 - Activation milestone
 - After-state
+- Alerts on this phone
 - Arrival event
 - Arrival lookup
 - Arrivals window

@@ -1,0 +1,316 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "211c8e55-34d2-4f5d-8fc6-38bc6be16e2a",
+  "prevIds": [
+    "12a6abc7-824c-48b7-ad9a-553687e68bf4"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "push_subscriptions"
+      ],
+      "writes": [
+        "s|fk|public.push_subscriptions.push_subscriptions_trip_id_trips_id_fkey",
+        "n|fk|public.push_subscriptions.push_subscriptions_trip_id_trips_id_fkey",
+        "e|fk|public.push_subscriptions.push_subscriptions_trip_id_trips_id_fkey",
+        "n|con|public.push_subscriptions.push_subscriptions_trip_id_trips_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.push_subscriptions",
+        "n|sch|public",
+        "e|col|public.push_subscriptions.trip_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "push_subscriptions",
+        "push_subscriptions_endpoint_trip_unique"
+      ],
+      "writes": [
+        "s|idx|public.push_subscriptions_endpoint_trip_unique",
+        "n|idx|public.push_subscriptions_endpoint_trip_unique",
+        "e|idx|public.push_subscriptions_endpoint_trip_unique",
+        "n|rel|public.push_subscriptions_endpoint_trip_unique"
+      ],
+      "reads": [
+        "n|tbl|public.push_subscriptions",
+        "n|sch|public",
+        "e|col|public.push_subscriptions.endpoint",
+        "e|col|public.push_subscriptions.trip_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.push_subscriptions.endpoint.trip_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "push_subscriptions",
+        "push_subscriptions_trip_pushed_idx"
+      ],
+      "writes": [
+        "s|idx|public.push_subscriptions_trip_pushed_idx",
+        "n|idx|public.push_subscriptions_trip_pushed_idx",
+        "e|idx|public.push_subscriptions_trip_pushed_idx",
+        "n|rel|public.push_subscriptions_trip_pushed_idx"
+      ],
+      "reads": [
+        "e|tbl|public.push_subscriptions",
+        "n|sch|public",
+        "e|col|public.push_subscriptions.trip_id",
+        "e|col|public.push_subscriptions.last_pushed_at"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "push_subscriptions",
+        "push_subscriptions_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.push_subscriptions_created_at_idx",
+        "n|idx|public.push_subscriptions_created_at_idx",
+        "e|idx|public.push_subscriptions_created_at_idx",
+        "n|rel|public.push_subscriptions_created_at_idx"
+      ],
+      "reads": [
+        "e|tbl|public.push_subscriptions",
+        "n|sch|public",
+        "e|col|public.push_subscriptions.created_at"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "push_subscriptions",
+        "confirmed_at"
+      ],
+      "writes": [
+        "s|col|public.push_subscriptions.confirmed_at",
+        "n|col|public.push_subscriptions.confirmed_at",
+        "e|col|public.push_subscriptions.confirmed_at"
+      ],
+      "reads": [
+        "n|tbl|public.push_subscriptions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "push_subscriptions",
+        "trip_id"
+      ],
+      "writes": [
+        "s|col|public.push_subscriptions.trip_id",
+        "n|col|public.push_subscriptions.trip_id",
+        "e|col|public.push_subscriptions.trip_id"
+      ],
+      "reads": [
+        "n|tbl|public.push_subscriptions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "push_subscriptions",
+        "push_subscriptions_shop_endpoint_unique"
+      ],
+      "writes": [
+        "s|idx|public.push_subscriptions_shop_endpoint_unique",
+        "n|idx|public.push_subscriptions_shop_endpoint_unique",
+        "e|idx|public.push_subscriptions_shop_endpoint_unique",
+        "n|rel|public.push_subscriptions_shop_endpoint_unique"
+      ],
+      "reads": [
+        "n|tbl|public.push_subscriptions",
+        "n|sch|public",
+        "n|col|public.push_subscriptions.shop_id",
+        "n|col|public.push_subscriptions.endpoint"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "push_subscriptions",
+        "push_subscriptions_shop_person_idx"
+      ],
+      "writes": [
+        "s|idx|public.push_subscriptions_shop_person_idx",
+        "n|idx|public.push_subscriptions_shop_person_idx",
+        "e|idx|public.push_subscriptions_shop_person_idx",
+        "n|rel|public.push_subscriptions_shop_person_idx"
+      ],
+      "reads": [
+        "n|tbl|public.push_subscriptions",
+        "n|sch|public",
+        "n|col|public.push_subscriptions.shop_id",
+        "n|col|public.push_subscriptions.person_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "push_subscriptions",
+        "push_subscriptions_confirmed_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.push_subscriptions_confirmed_at_idx",
+        "n|idx|public.push_subscriptions_confirmed_at_idx",
+        "e|idx|public.push_subscriptions_confirmed_at_idx",
+        "n|rel|public.push_subscriptions_confirmed_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.push_subscriptions",
+        "n|sch|public",
+        "n|col|public.push_subscriptions.confirmed_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "push_subscriptions",
+        "name": "confirmed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "push_subscriptions",
+        "name": "push_subscriptions_shop_endpoint_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "endpoint",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "push_subscriptions",
+        "name": "push_subscriptions_shop_person_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "person_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "push_subscriptions",
+        "name": "push_subscriptions_confirmed_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "confirmed_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"push_subscriptions\",\"trip_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"push_subscriptions_endpoint_trip_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"push_subscriptions_trip_pushed_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"push_subscriptions_created_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"push_subscriptions\",\"push_subscriptions_trip_id_trips_id_fkey\"]"
+    }
+  ]
+}

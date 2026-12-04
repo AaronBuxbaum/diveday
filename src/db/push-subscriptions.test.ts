@@ -1,218 +1,188 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { listShopStaff } from "../features/accounts/staff-accounts";
 import {
   COALESCE_WINDOW_MS,
   claimDuePushTargets,
-  deletePushSubscription,
+  confirmPushDevice,
+  deletePushDevice,
   deletePushSubscriptionsById,
-  isDeviceSubscribed,
-  isDeviceSubscribedAnywhere,
-  recordPushSubscription,
+  recordPushDevice,
 } from "./push-subscriptions";
-import { pushSubscriptions } from "./schema";
+import { people, pushSubscriptions, shops, tripAssignments } from "./schema";
 
 const ENDPOINT = "https://fcm.googleapis.com/fcm/send/device-a";
 const OTHER_ENDPOINT = "https://fcm.googleapis.com/fcm/send/device-b";
 
-async function context() {
-  const { db, shop } = ctx;
-  const trips = await upcomingTripsWithCounts(db, shop.id);
-  const trip = trips.find((candidate) => candidate.title === "Two-Tank Reef — Molasses & French");
-  if (!trip) throw new Error("expected seeded trip missing");
-  return { db, shop, trip };
-}
-
-/** A staff person id from the seeded shop, for the subscription's owner column. */
-async function staffPersonId(db: Awaited<ReturnType<typeof context>>["db"], shopId: string) {
-  const { people } = await import("./schema");
-  const [row] = await db.select({ id: people.id }).from(people).where(eq(people.shopId, shopId));
-  if (!row) throw new Error("expected a seeded person");
-  return row.id;
-}
-
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
+// One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
 beforeEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("recordPushSubscription", () => {
-  it("refuses a trip that belongs to another shop", async () => {
-    const { db, shop } = await context();
-    const personId = await staffPersonId(db, shop.id);
-    const outcome = await recordPushSubscription(db, {
-      shopId: shop.id,
-      tripId: "11111111-1111-1111-1111-111111111111",
-      personId,
-      endpoint: ENDPOINT,
-      p256dh: "p",
-      auth: "a",
-    });
-    // The tenant check: a caller cannot register against a trip that is not
-    // their shop's, and gets a code rather than a sentence.
-    expect(outcome).toEqual({ ok: false, reason: "not_found" });
-  });
+/** A seeded departure and an active non-owner staffer crewing it. */
+async function context() {
+  const { db, shop } = ctx;
+  const [trip, other] = await upcomingTripsWithCounts(db, shop.id);
+  const staffer = (await listShopStaff(db, shop.id)).find(
+    (member) => member.accountStatus === "active" && !member.roles.includes("owner"),
+  );
+  if (!trip || !other || !staffer) throw new Error("expected two seeded trips and a staffer");
+  await db
+    .insert(tripAssignments)
+    .values({ tripId: trip.id, personId: staffer.personId })
+    .onConflictDoNothing();
+  const device = {
+    shopId: shop.id,
+    personId: staffer.personId,
+    endpoint: ENDPOINT,
+    p256dh: "p",
+    auth: "a",
+  };
+  return { db, shop, trip, other, personId: staffer.personId, device };
+}
 
+describe("recordPushDevice", () => {
   it("upserts rather than accumulating rows when a device re-subscribes", async () => {
-    const { db, shop, trip } = await context();
-    const personId = await staffPersonId(db, shop.id);
-    const input = {
-      shopId: shop.id,
-      tripId: trip.id,
-      personId,
-      endpoint: ENDPOINT,
-      p256dh: "p",
-      auth: "a",
-    };
-    expect(await recordPushSubscription(db, input)).toEqual({ ok: true });
-    expect(await recordPushSubscription(db, { ...input, p256dh: "rotated" })).toEqual({ ok: true });
+    const { db, shop, device } = await context();
+    expect(await recordPushDevice(db, device)).toEqual({ ok: true });
+    expect(await recordPushDevice(db, { ...device, p256dh: "rotated" })).toEqual({ ok: true });
 
     const rows = await db
       .select()
       .from(pushSubscriptions)
-      .where(eq(pushSubscriptions.tripId, trip.id));
-    // One row, carrying the newer key — not two rows both pushing one phone.
+      .where(and(eq(pushSubscriptions.shopId, shop.id), eq(pushSubscriptions.endpoint, ENDPOINT)));
     expect(rows).toHaveLength(1);
     expect(rows[0]?.p256dh).toBe("rotated");
   });
 
+  it("refuses a sixth device for one person", async () => {
+    const { db, device } = await context();
+    for (let n = 0; n < 5; n += 1) {
+      expect(await recordPushDevice(db, { ...device, endpoint: `${ENDPOINT}-${n}` })).toEqual({
+        ok: true,
+      });
+    }
+    expect(await recordPushDevice(db, { ...device, endpoint: `${ENDPOINT}-6` })).toEqual({
+      ok: false,
+      reason: "too_many",
+    });
+  });
+
   it("does not reset the coalescing window when a device re-subscribes", async () => {
-    const { db, shop, trip } = await context();
-    const personId = await staffPersonId(db, shop.id);
-    const input = {
-      shopId: shop.id,
-      tripId: trip.id,
-      personId,
-      endpoint: ENDPOINT,
-      p256dh: "p",
-      auth: "a",
-    };
-    await recordPushSubscription(db, input);
+    const { db, shop, trip, device } = await context();
+    await recordPushDevice(db, device);
     const now = trip.startsAt;
     await claimDuePushTargets(db, shop.id, trip.id, now);
 
-    // Re-subscribing must not hand back an immediate extra push, or a device
-    // that reconnects in a loop becomes a way to bypass the throttle.
-    await recordPushSubscription(db, { ...input, p256dh: "rotated" });
+    await recordPushDevice(db, { ...device, p256dh: "rotated" });
     expect(await claimDuePushTargets(db, shop.id, trip.id, now)).toEqual([]);
   });
 });
 
 describe("claimDuePushTargets", () => {
-  async function subscribed() {
-    const { db, shop, trip } = await context();
-    const personId = await staffPersonId(db, shop.id);
-    await recordPushSubscription(db, {
-      shopId: shop.id,
-      tripId: trip.id,
-      personId,
-      endpoint: ENDPOINT,
-      p256dh: "p",
-      auth: "a",
-    });
-    return { db, shop, trip };
-  }
-
-  it("claims a due subscription once and then coalesces inside the window", async () => {
-    const { db, shop, trip } = await subscribed();
+  it("claims a crew member's device once and then coalesces inside the window", async () => {
+    const { db, shop, trip, device } = await context();
+    await recordPushDevice(db, device);
     const now = trip.startsAt;
 
     const first = await claimDuePushTargets(db, shop.id, trip.id, now);
-    expect(first).toHaveLength(1);
-    expect(first[0]?.endpoint).toBe(ENDPOINT);
-
-    // The burst case: more roll-call writes land immediately after. They must
-    // collapse into the one notification already sent.
-    const second = await claimDuePushTargets(db, shop.id, trip.id, now);
-    expect(second).toEqual([]);
-
+    expect(first.map((target) => target.endpoint)).toContain(ENDPOINT);
+    expect(await claimDuePushTargets(db, shop.id, trip.id, now)).toEqual([]);
     const stillInside = new Date(now.getTime() + COALESCE_WINDOW_MS - 1);
     expect(await claimDuePushTargets(db, shop.id, trip.id, stillInside)).toEqual([]);
-  });
-
-  it("claims again once the coalescing window has passed", async () => {
-    const { db, shop, trip } = await subscribed();
-    const now = trip.startsAt;
-    await claimDuePushTargets(db, shop.id, trip.id, now);
 
     const afterWindow = new Date(now.getTime() + COALESCE_WINDOW_MS + 1);
-    expect(await claimDuePushTargets(db, shop.id, trip.id, afterWindow)).toHaveLength(1);
+    expect(
+      (await claimDuePushTargets(db, shop.id, trip.id, afterWindow)).map((t) => t.endpoint),
+    ).toContain(ENDPOINT);
   });
 
-  // The departure window is no longer decided here — it is checked against the
-  // live trip row before this runs, and its cases (boundaries, a moved trip, a
-  // multi-day course) live in src/lib/departure-clock.test.ts. `claimDuePushTargets`
-  // now owns exactly one throttle: coalescing.
+  it("leaves out a staffer who does not crew the departure", async () => {
+    const { db, shop, other, personId, device } = await context();
+    await db
+      .delete(tripAssignments)
+      .where(and(eq(tripAssignments.tripId, other.id), eq(tripAssignments.personId, personId)));
+    await recordPushDevice(db, device);
+    const claimed = await claimDuePushTargets(db, shop.id, other.id, other.startsAt);
+    expect(claimed.map((target) => target.endpoint)).not.toContain(ENDPOINT);
+  });
 
-  it("never claims another shop's subscriptions", async () => {
-    const { db, trip } = await subscribed();
+  it("never claims another shop's devices", async () => {
+    const { db, trip, device } = await context();
+    await recordPushDevice(db, device);
     expect(
       await claimDuePushTargets(db, "22222222-2222-2222-2222-222222222222", trip.id, trip.startsAt),
     ).toEqual([]);
   });
 });
 
-describe("deletePushSubscription", () => {
+describe("deletePushDevice", () => {
   it("deletes only within the caller's own shop", async () => {
-    const { db, shop, trip } = await context();
-    const personId = await staffPersonId(db, shop.id);
-    await recordPushSubscription(db, {
-      shopId: shop.id,
-      tripId: trip.id,
-      personId,
-      endpoint: ENDPOINT,
-      p256dh: "p",
-      auth: "a",
-    });
+    const { db, shop, device } = await context();
+    await recordPushDevice(db, device);
 
-    // Another shop presenting the same endpoint must not be able to drop it.
-    await deletePushSubscription(db, "22222222-2222-2222-2222-222222222222", trip.id, ENDPOINT);
-    expect(
-      await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.tripId, trip.id)),
-    ).toHaveLength(1);
+    await deletePushDevice(db, "22222222-2222-2222-2222-222222222222", ENDPOINT);
+    expect(await confirmPushDevice(db, shop.id, ENDPOINT)).toBe(true);
 
-    await deletePushSubscription(db, shop.id, trip.id, ENDPOINT);
-    expect(
-      await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.tripId, trip.id)),
-    ).toHaveLength(0);
+    expect(await deletePushDevice(db, shop.id, ENDPOINT)).toEqual({ usedElsewhere: false });
+    expect(await confirmPushDevice(db, shop.id, ENDPOINT)).toBe(false);
+  });
+
+  it("says when another shop still pushes to the same browser subscription", async () => {
+    const { db, shop, device } = await context();
+    const [second] = await db
+      .insert(shops)
+      .values({ name: "Second dock", slug: "push-second-shop", timezone: "UTC" })
+      .returning();
+    if (!second) throw new Error("missing second shop");
+    const [person] = await db
+      .insert(people)
+      .values({ shopId: second.id, fullName: "Two-shop captain" })
+      .returning();
+    if (!person) throw new Error("missing second person");
+    await recordPushDevice(db, device);
+    await recordPushDevice(db, { ...device, shopId: second.id, personId: person.id });
+
+    expect(await deletePushDevice(db, shop.id, ENDPOINT)).toEqual({ usedElsewhere: true });
+    expect(await confirmPushDevice(db, second.id, ENDPOINT)).toBe(true);
+  });
+});
+
+describe("confirmPushDevice", () => {
+  it("refreshes the clock retention measures from", async () => {
+    const { db, shop, device } = await context();
+    await recordPushDevice(db, device);
+    const old = new Date("2026-01-01T00:00:00Z");
+    await db
+      .update(pushSubscriptions)
+      .set({ confirmedAt: old })
+      .where(eq(pushSubscriptions.endpoint, ENDPOINT));
+
+    expect(await confirmPushDevice(db, shop.id, ENDPOINT)).toBe(true);
+    const [row] = await db
+      .select({ confirmedAt: pushSubscriptions.confirmedAt })
+      .from(pushSubscriptions)
+      .where(eq(pushSubscriptions.endpoint, ENDPOINT));
+    expect(row?.confirmedAt.getTime()).toBeGreaterThan(old.getTime());
   });
 });
 
 describe("deletePushSubscriptionsById", () => {
   it("is a no-op on an empty list rather than deleting everything", async () => {
-    // A `where id = any('{}')` mistake here would wipe every subscription in
-    // the table, so the empty case is asserted rather than assumed.
-    const { db, shop, trip } = await context();
-    const personId = await staffPersonId(db, shop.id);
-    await recordPushSubscription(db, {
-      shopId: shop.id,
-      tripId: trip.id,
-      personId,
-      endpoint: ENDPOINT,
-      p256dh: "p",
-      auth: "a",
-    });
-
+    const { db, shop, device } = await context();
+    await recordPushDevice(db, device);
     await deletePushSubscriptionsById(db, shop.id, []);
     expect(await db.select().from(pushSubscriptions)).toHaveLength(1);
   });
 
   it("deletes exactly the named rows", async () => {
-    const { db, shop, trip } = await context();
-    const personId = await staffPersonId(db, shop.id);
+    const { db, shop, device } = await context();
     for (const endpoint of [ENDPOINT, OTHER_ENDPOINT]) {
-      await recordPushSubscription(db, {
-        shopId: shop.id,
-        tripId: trip.id,
-        personId,
-        endpoint,
-        p256dh: "p",
-        auth: "a",
-      });
+      await recordPushDevice(db, { ...device, endpoint });
     }
     const rows = await db.select().from(pushSubscriptions);
     const doomed = rows.find((row) => row.endpoint === ENDPOINT);
@@ -220,82 +190,6 @@ describe("deletePushSubscriptionsById", () => {
 
     await deletePushSubscriptionsById(db, shop.id, [doomed.id]);
     const remaining = await db.select().from(pushSubscriptions);
-    expect(remaining).toHaveLength(1);
-    expect(remaining[0]?.endpoint).toBe(OTHER_ENDPOINT);
-  });
-});
-
-describe("per-trip subscription state", () => {
-  /** Two departures the same captain might run on one day, one phone. */
-  async function twoTrips() {
-    const { db, shop } = ctx;
-    const trips = await upcomingTripsWithCounts(db, shop.id);
-    const [morning, afternoon] = trips;
-    if (!morning || !afternoon) throw new Error("expected two seeded trips");
-    const personId = await staffPersonId(db, shop.id);
-    return { db, shop, morning, afternoon, personId };
-  }
-
-  it("reports on for the trip that has a row and off for the one that does not", async () => {
-    // The bug this guards: the control used to derive its state from
-    // `pushManager.getSubscription()`, which is origin-wide. A captain who
-    // opted the morning trip in then saw the afternoon trip's control reading
-    // "on" with no row behind it — and could not turn it on without first
-    // turning the morning trip off.
-    const { db, shop, morning, afternoon, personId } = await twoTrips();
-    await recordPushSubscription(db, {
-      shopId: shop.id,
-      tripId: morning.id,
-      personId,
-      endpoint: ENDPOINT,
-      p256dh: "p",
-      auth: "a",
-    });
-
-    expect(await isDeviceSubscribed(db, shop.id, morning.id, ENDPOINT)).toBe(true);
-    expect(await isDeviceSubscribed(db, shop.id, afternoon.id, ENDPOINT)).toBe(false);
-  });
-
-  it("never reports another shop's row as this device's", async () => {
-    const { db, shop, morning, personId } = await twoTrips();
-    await recordPushSubscription(db, {
-      shopId: shop.id,
-      tripId: morning.id,
-      personId,
-      endpoint: ENDPOINT,
-      p256dh: "p",
-      auth: "a",
-    });
-    expect(
-      await isDeviceSubscribed(db, "22222222-2222-2222-2222-222222222222", morning.id, ENDPOINT),
-    ).toBe(false);
-  });
-
-  it("keeps the browser subscription alive while another departure still needs it", async () => {
-    // One phone, both boats. Turning the morning trip off must report that the
-    // afternoon still wants pushes, so the caller does not tear down the shared
-    // origin-wide subscription and silently kill the second boat.
-    const { db, shop, morning, afternoon, personId } = await twoTrips();
-    for (const trip of [morning, afternoon]) {
-      await recordPushSubscription(db, {
-        shopId: shop.id,
-        tripId: trip.id,
-        personId,
-        endpoint: ENDPOINT,
-        p256dh: "p",
-        auth: "a",
-      });
-    }
-
-    expect(await deletePushSubscription(db, shop.id, morning.id, ENDPOINT)).toEqual({
-      hasOtherTrips: true,
-    });
-    expect(await isDeviceSubscribed(db, shop.id, afternoon.id, ENDPOINT)).toBe(true);
-
-    // …and once the last one goes, the caller is told it may unsubscribe.
-    expect(await deletePushSubscription(db, shop.id, afternoon.id, ENDPOINT)).toEqual({
-      hasOtherTrips: false,
-    });
-    expect(await isDeviceSubscribedAnywhere(db, shop.id, ENDPOINT)).toBe(false);
+    expect(remaining.map((row) => row.endpoint)).toEqual([OTHER_ENDPOINT]);
   });
 });

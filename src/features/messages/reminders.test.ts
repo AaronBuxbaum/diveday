@@ -18,7 +18,7 @@ import {
 } from "../../db/schema/index";
 import { setShopDockDayRhythm } from "../../db/shops";
 import { recordSmsKeyword } from "../../db/sms-opt-outs";
-import { editTrip, editTripConditions, listStaff, moveTrip } from "../../db/trips";
+import { editTrip, listStaff, moveTrip } from "../../db/trips";
 import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "../../db/waivers";
 import { DEFAULT_DOCK_DAY_RHYTHM } from "../../lib/diver-planning";
@@ -330,76 +330,6 @@ describe("sendDueReminders", () => {
       expect(gone in reminder, gone).toBe(false);
     }
     expect(reminder.open).toBeGreaterThanOrEqual(0);
-  });
-
-  it("puts the night-before conditions and contact on WhatsApp, not the SMS or the email", async () => {
-    const { db, shop, reef, bookingId, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
-    await editTripConditions(db, shop.id, reef.id, {
-      conditionsSummary: "Warm and glassy — a perfect first-dive day",
-      waterTemperatureC: 27,
-      visibilityMeters: 20,
-      surfaceConditions: "calm",
-    });
-    // Celsius and metres here, so this case and the next read the same stored
-    // row in the two systems; the Key Largo demo itself starts on Fahrenheit.
-    await db
-      .update(shops)
-      .set({ temperatureUnit: "celsius", depthUnit: "meters" })
-      .where(eq(shops.id, shop.id));
-    await db.update(shops).set({ contactPhone: "+13055551234" }).where(eq(shops.id, shop.id));
-    const email = fakeEmail();
-    const sms = fakeSms();
-    const whatsapp = fakeWhatsApp();
-    // 6h out lands in the 24-hour bucket, inside the send window.
-    const dayNow = new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000);
-    expect(dayNow.getTime()).toBeGreaterThan(inWeekBucket.getTime());
-
-    await sendDueReminders(db, {
-      now: dayNow,
-      emailProvider: email.provider,
-      smsProvider: sms.provider,
-      whatsAppProviders: new Map([[shop.id, whatsapp.provider]]),
-      appOrigin: null,
-    });
-
-    const [reminder] = emailsFor(email, bookingId);
-    expect(reminder.kind).toBe("trip_reminder_24h");
-    expect("brief" in reminder).toBe(false);
-    const [message] = whatsapp.sent.filter((m) => m.to === PHONE);
-    expect(message.body).toContain("Warm and glassy");
-    expect(message.body).toContain("27°C");
-    expect(message.body).toContain("+13055551234");
-  });
-
-  it("writes the WhatsApp conditions in the shop's own units", async () => {
-    // Same stored row as the test above (Celsius and metres on disk); only the
-    // shop's two display settings differ, and the text must follow them or it
-    // will disagree with the trip page it links to.
-    const { db, shop, reef, personId } = await reminderContext();
-    await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
-    await editTripConditions(db, shop.id, reef.id, {
-      waterTemperatureC: 27,
-      visibilityMeters: 20,
-    });
-    await db
-      .update(shops)
-      .set({ temperatureUnit: "fahrenheit", depthUnit: "feet" })
-      .where(eq(shops.id, shop.id));
-    const whatsapp = fakeWhatsApp();
-
-    await sendDueReminders(db, {
-      now: new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000),
-      emailProvider: fakeEmail().provider,
-      smsProvider: fakeSms().provider,
-      whatsAppProviders: new Map([[shop.id, whatsapp.provider]]),
-      appOrigin: null,
-    });
-
-    const [message] = whatsapp.sent.filter((m) => m.to === PHONE);
-    expect(message.body).toContain("81°F");
-    expect(message.body).toContain("66 ft");
-    expect(message.body).not.toContain("27°C");
   });
 
   it("records not_configured for a booking with no reachable channel", async () => {

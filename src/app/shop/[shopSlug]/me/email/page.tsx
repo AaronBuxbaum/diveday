@@ -11,6 +11,7 @@ import { nowDate } from "@/lib/clock";
 import { deskTimeOn } from "@/lib/desk-hours";
 import { formatTime, formatTimeZoneName } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
+import { PhoneAlerts } from "../../_components/PhoneAlerts";
 import { staffPageClass } from "../../_components/staff-page";
 import { setAfterHoursPingAction, setHowItWentEmailAction, setWeeklyDigestAction } from "./actions";
 import { EmailPreferenceSwitch } from "./EmailPreferenceSwitch";
@@ -23,7 +24,7 @@ export const instant = true;
 export const metadata: Metadata = { title: "Email — DiveDay" };
 
 /**
- * **The staffer's own email settings** — the Monday email
+ * **The staffer's own email settings and this phone's alerts** — the Monday email
  * (`src/lib/weekly-digest.ts`) and the after-hours desk ping
  * (`src/lib/desk-hours.ts`), and for an owner the How it went email
  * (`src/features/day/how-it-went/email.ts`). No `allow` gate, like the calendar feeds: what
@@ -57,6 +58,10 @@ export default async function EmailSettingsPage({
     <main className={staffPageClass("reading")}>
       <ShopPageHeader eyebrow={t("settings.security.title")} title={t("emailSettings.title")} />
       <div className="space-y-10">
+        {/* Empty on a browser that cannot push: the switch renders nothing. */}
+        <div className="rounded-inset bg-surface-sunken/70 p-4 empty:hidden">
+          <PhoneAlerts t={t} />
+        </div>
         <SectionCard aria-label={t("emailSettings.digest.heading")}>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
             <h2 className={SECTION_TITLE_CLASS}>{t("emailSettings.digest.heading")}</h2>

@@ -1159,7 +1159,7 @@
   and the Reports **Safety** tab. Nothing a diver sees, and never a gate. It is not the
   **departure log**, which prints recorded facts and judges nothing; the report is the shop's
   narrative beside it. Filing a report of kind **missing diver** is also an alarm: it emails every
-  active owner and pushes the manifest's followers at once, naming no one (H-20261016-missing-diver-report-alerts,
+  active owner and pushes the departure's followers at once, naming no one (H-20261016-missing-diver-report-alerts,
   `sendMissingDiverAlerts`), and the filed report says when the owners were alerted or that they
   were not reached yet. The roll-call row's **"Missing diver, alert owners now"** sends the same
   alert before the report is written, raising its draft, which is then never deleted, and says
@@ -1194,12 +1194,18 @@
   for both again; clearing it clears them. Their copy names the shop and its phone, the departure,
   the dive and the counts, in the shop's language, with no names and one link, the one that takes
   the address off the shop (H-20261014-stale-roll-call-recipients, `src/lib/shore-alert-contact.ts`, `src/features/safety/shore-alert-tokens.ts`).
+- **Alerts on this phone** (following a departure) — a staffer's one switch per device per shop,
+  on Me → Email and in the manifest's "On this phone" group. The device then **follows** every
+  departure its person crews, and an owner's follows every departure, read from the roster when a
+  push goes; the stale roll call, the missing-diver report, a manifest change, a diver running late
+  and a day-of help request push the followers. `src/db/push-subscriptions.ts`, ADR
+  20261204-staff-alerts-follow-the-person.
 - **Stale roll call** — an after-dive roll call still open after its departure was due back. The
   hourly crew-notices pass asks from 30 minutes past the end; a count nobody started is open only
   once the boat is due home (the end plus the one-hour return buffer), so it alerts at the first
   hourly pass after that, while a started count or a person recorded not back aboard can alert at
   the first pass past the half hour. Once per departure the owners are emailed ("after the boat was
-  due back at 4:00 PM EDT") and every device following the manifest is pushed
+  due back at 4:00 PM EDT") and every device following the departure is pushed
   (`sendStaleRollCallAlerts`), and the Today row says when. The **shore alert contact** is
   emailed too, from the save, under a claim of its own (H-20261014-stale-roll-call-recipients). It informs and never closes or changes the count.
 - **Unaccounted for** — the six ways a head count can be open, in descending severity. A person is

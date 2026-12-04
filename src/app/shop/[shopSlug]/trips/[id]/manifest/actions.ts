@@ -19,15 +19,9 @@ import { type ExecutedDiveRefusal, upsertExecutedDive } from "@/db/executed-dive
 import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import { addInternalNote } from "@/db/operations";
 import { recordPreDepartureCheck } from "@/db/pre-departure-check";
-import {
-  deletePushSubscription,
-  isDeviceSubscribed,
-  isDeviceSubscribedAnywhere,
-  recordPushSubscription,
-} from "@/db/push-subscriptions";
 import { getShopById, shopHasFeatureOn } from "@/db/shops";
 import { markTripCaughtUp } from "@/db/trip-read-marks";
-import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
+import { requireShopSurface } from "@/features/accounts/session";
 import { answerSnag, noteSnag } from "@/features/crew-and-boats/boat-snags";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { deleteTripSighting, recordTripSighting } from "@/features/sites/trip-sightings";
@@ -36,7 +30,6 @@ import { trackEvent } from "@/lib/analytics";
 import { nowDate } from "@/lib/clock";
 import { depthToMeters, MAX_ENTERED_DEPTH_METERS } from "@/lib/depth-units";
 import type { RollCallCheckpoint } from "@/lib/manifests";
-import { isAllowedPushEndpoint } from "@/lib/notifications/web-push";
 import { teamUpRefusal } from "@/lib/party-teams";
 import { PLAN_CHANGE_NOTE_MAX, PLAN_CHANGE_REASONS } from "@/lib/plan-change";
 import { SNAG_NOTE_MAX } from "@/lib/pre-departure-check";
@@ -328,19 +321,6 @@ export async function deleteSightingAction(
   return { status: "ok" };
 }
 
-/**
- * The endpoint is a URL the *browser* supplies that this server later POSTs to,
- * so it is validated against the known push services rather than merely parsed
- * — see `isAllowedPushEndpoint`. The key material is base64url and bounded;
- * both are opaque to us beyond that.
- */
-const pushEndpointSchema = z.string().refine(isAllowedPushEndpoint);
-const pushSubscriptionSchema = z.object({
-  endpoint: pushEndpointSchema,
-  p256dh: z.string().min(1).max(256),
-  auth: z.string().min(1).max(256),
-});
-
 const privateNoteSchema = z.object({
   bookingId: z.string().uuid(),
   note: z.string().trim().min(1).max(1_000),
@@ -434,65 +414,6 @@ const BUDDY_ERROR_CODE: Record<BuddyTeamRefusal, string> = {
 
 function buddyErrorCode(reason: BuddyTeamRefusal): string {
   return BUDDY_ERROR_CODE[reason];
-}
-
-// Web Push opt-in for this device (ADR 20260804-manifest-web-push). Both
-// actions re-derive the shop from the session rather than trusting anything
-// the client sent, so one shop's staff can never register or drop a
-// subscription against another's trip; `recordPushSubscription` additionally
-// refuses a trip that isn't theirs.
-export async function subscribePushAction(
-  tripId: string,
-  input: {
-    endpoint: string;
-    p256dh: string;
-    auth: string;
-  },
-): Promise<{ ok: boolean }> {
-  const staff = await requireStaffSession();
-  const parsed = pushSubscriptionSchema.safeParse(input);
-  if (!parsed.success) return { ok: false };
-  const outcome = await recordPushSubscription(await getDb(), {
-    shopId: staff.user.shopId,
-    tripId,
-    personId: staff.user.personId,
-    endpoint: parsed.data.endpoint,
-    p256dh: parsed.data.p256dh,
-    auth: parsed.data.auth,
-  });
-  return { ok: outcome.ok };
-}
-
-export async function unsubscribePushAction(
-  tripId: string,
-  endpoint: string,
-): Promise<{ ok: boolean; hasOtherTrips: boolean }> {
-  const staff = await requireStaffSession();
-  const parsed = pushEndpointSchema.safeParse(endpoint);
-  if (!parsed.success) return { ok: false, hasOtherTrips: false };
-  const outcome = await deletePushSubscription(
-    await getDb(),
-    staff.user.shopId,
-    tripId,
-    parsed.data,
-  );
-  return { ok: true, hasOtherTrips: outcome.hasOtherTrips };
-}
-
-// Read by the control on mount. The browser's own subscription object is
-// origin-wide, so only the server can say whether *this* trip is on.
-export async function isPushSubscribedAction(tripId: string, endpoint: string): Promise<boolean> {
-  const staff = await requireStaffSession();
-  const parsed = pushEndpointSchema.safeParse(endpoint);
-  if (!parsed.success) return false;
-  return isDeviceSubscribed(await getDb(), staff.user.shopId, tripId, parsed.data);
-}
-
-export async function isPushSubscribedAnywhereAction(endpoint: string): Promise<boolean> {
-  const staff = await requireStaffSession();
-  const parsed = pushEndpointSchema.safeParse(endpoint);
-  if (!parsed.success) return false;
-  return isDeviceSubscribedAnywhere(await getDb(), staff.user.shopId, parsed.data);
 }
 
 export async function rollCallAction(
