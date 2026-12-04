@@ -10,7 +10,11 @@ import { guardianSignatureOf, guardianSignatureRequired } from "@/lib/guardian";
 import { heldSeatBlockers } from "@/lib/identity-match";
 import { cachedListFormat } from "@/lib/intl-cache";
 import { flaggedMedicalPrompts } from "@/lib/medical";
-import { paymentSourceLine } from "@/lib/payment-source";
+import {
+  isCapturedPaymentStatus,
+  type PaymentStatusValue,
+  paymentSourceLine,
+} from "@/lib/payment-source";
 import type { RosterRowContext } from "./RosterRow";
 import { rosterSeatWaiver, seatMoveForRow } from "./roster-model";
 import type { RosterEntry } from "./types";
@@ -399,6 +403,16 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
           ),
         })
       : undefined;
+  // Remove's confirm says what happens to the money, the way the remove action will settle it.
+  const removeConfirm = removeConfirmText(t, {
+    name: person.fullName,
+    paymentStatus,
+    byCard: seatRow?.paymentProvider === "stripe",
+    facts: markFacts,
+    hasWindow: cancellationDeadline !== null,
+    insideWindow: refundEligible,
+    locale,
+  });
   const holdOpen =
     keepOpenBookingId === booking.id ||
     namesakeRefused ||
@@ -456,6 +470,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     // Marked aboard a boat that has left: Remove says so and changes nothing (H-20261015-aboard-diver-removal-at).
     removeRefusedAboard: aboardAtSea?.get(booking.id) ?? null,
     carriedChartersNote,
+    removeConfirm,
     materialsDone,
     courseProgress,
     elearningCode: elearningCodes
@@ -534,4 +549,41 @@ function paymentSourceText(
                 : paymentSourceCode === "waived"
                   ? t("trips.roster.paymentSourceWaived")
                   : null;
+}
+
+/**
+ * Remove's confirm, in money: the card refund it sends, the counter money it leaves on Orders, or
+ * that nothing comes back past the window. A seat with nothing captured asks only the question.
+ */
+export function removeConfirmText(
+  t: RosterRowContext["t"],
+  seat: {
+    name: string;
+    paymentStatus: PaymentStatusValue | null | undefined;
+    byCard: boolean;
+    facts: PaymentMarkFacts | null;
+    hasWindow: boolean;
+    insideWindow: boolean;
+    locale: string;
+  },
+): string {
+  const { name } = seat;
+  if (!isCapturedPaymentStatus(seat.paymentStatus)) {
+    return t("trips.roster.removeConfirm.unpaid", { name });
+  }
+  if (seat.hasWindow && !seat.insideWindow)
+    return t("trips.roster.removeConfirm.forfeit", { name });
+  const facts = seat.facts;
+  const heldCents = seat.byCard
+    ? (facts?.onlineHeldCents ?? null)
+    : (facts?.mark?.amountCents ?? facts?.manualHeldCents ?? null);
+  const currency = facts?.paymentCurrency ?? facts?.shopCurrency ?? "usd";
+  const amount =
+    heldCents && heldCents > 0
+      ? formatMoneyCents(heldCents, currency, seat.locale)
+      : t("trips.roster.removeConfirm.whatTheyPaid");
+  if (!seat.hasWindow) return t("trips.roster.removeConfirm.noWindow", { name, amount });
+  return seat.byCard
+    ? t("trips.roster.removeConfirm.refundCard", { name, amount })
+    : t("trips.roster.removeConfirm.refundCounter", { name, amount });
 }

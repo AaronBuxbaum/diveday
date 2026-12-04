@@ -8,6 +8,7 @@ import type {
   OwedShopCancellationRefund,
 } from "@/db/unfinished";
 import type { PaidAfterCloseCheckout } from "@/features/money/checkouts-paid-after-close";
+import { refundFailureReasonOf } from "@/features/money/payments/refund-failure-reason";
 import type { UnattributedRefund } from "@/features/money/unattributed-refunds";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatMoneyCents, formatShortDate, joinFacts } from "@/lib/format";
@@ -127,19 +128,9 @@ export function OwedCancellationRefundsQueue({
   );
 }
 
-const FAILURE_REASONS = [
-  "declined",
-  "expired_or_canceled_card",
-  "lost_or_stolen_card",
-  "insufficient_funds",
-  "charge_for_pending_refund_disputed",
-  "merchant_request",
-] as const;
-
-/** Stripe's failure code in plain words; an unknown or missing code says Stripe gave none. */
+/** Stripe's failure code in plain words; a missing code reads as Stripe giving none. */
 function failureReasonKey(reason: string | null) {
-  const known = FAILURE_REASONS.find((code) => code === reason);
-  return `orders.index.failedRefunds.reason.${known ?? "unknown"}` as const;
+  return `orders.index.failedRefunds.reason.${refundFailureReasonOf(reason) ?? "unknown"}` as const;
 }
 
 type QueueProps<Row> = {

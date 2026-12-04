@@ -296,9 +296,7 @@ export function OpenedGuest({
             // (docs/design/principles.md §7).
             <form action={seat.removeBookingAction} className="space-y-3">
               <input type="hidden" name="bookingId" value={booking.id} />
-              <p className="text-sm">
-                {t("trips.roster.confirmRemoveBooking", { name: person.fullName })}
-              </p>
+              <p className="text-sm">{seat.removeConfirm}</p>
               {seat.carriedChartersNote ? (
                 <p className="text-sm text-muted">{seat.carriedChartersNote}</p>
               ) : null}

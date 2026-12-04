@@ -18,6 +18,7 @@ export function SeatFootActions({
   aboardAtSea = null,
   moveSeat,
   carriedChartersNote,
+  removeConfirm,
 }: {
   booking: RosterEntry["booking"];
   person: RosterEntry["person"];
@@ -38,6 +39,8 @@ export function SeatFootActions({
    * #2058), said before Remove and in the move. Absent when there are none.
    */
   carriedChartersNote?: string;
+  /** What Remove does with the seat's money (`removeConfirmText`). */
+  removeConfirm: string;
 }) {
   return (
     // Plain links, never behind a "Booking actions" fold (ADR
@@ -102,7 +105,7 @@ export function SeatFootActions({
           <input type="hidden" name="bookingId" value={booking.id} />
           <InlineConfirm
             triggerLabel={t("trips.roster.removeBooking")}
-            message={t("trips.roster.confirmRemoveBooking", { name: person.fullName })}
+            message={removeConfirm}
             confirmLabel={t("trips.roster.removeBookingConfirmButton")}
             cancelLabel={t("words.dismiss.neverMind")}
             evidence={carriedChartersNote}

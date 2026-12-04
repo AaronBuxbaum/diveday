@@ -32,6 +32,7 @@ export type RowReferenceInput = Pick<
   | "removeRefusedAboard"
   | "moveSeat"
   | "carriedChartersNote"
+  | "removeConfirm"
   | "setParticipantTypeAction"
   | "addNoteAction"
   | "deleteNoteAction"
@@ -65,6 +66,7 @@ export function rowReference(seat: RowReferenceInput) {
     removeRefusedAboard,
     moveSeat,
     carriedChartersNote,
+    removeConfirm,
     setParticipantTypeAction,
     addNoteAction,
     deleteNoteAction,
@@ -219,6 +221,7 @@ export function rowReference(seat: RowReferenceInput) {
         aboardAtSea={removeRefusedAboard}
         moveSeat={moveSeat}
         carriedChartersNote={carriedChartersNote}
+        removeConfirm={removeConfirm}
       />
     </>
   );
