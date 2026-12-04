@@ -18,6 +18,7 @@ const KEY_ID = "manifest-aes-gcm-v1";
 const META_KEYS: Record<OfflineMetaName, string> = {
   "tenant-verification-round": "tenant-verification-round-v1",
   "discarded-pending-roll-call": "discarded-pending-roll-call-v1",
+  "storage-persistence": "storage-persistence-v1",
 };
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {

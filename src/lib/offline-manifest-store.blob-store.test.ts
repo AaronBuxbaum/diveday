@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { memoryBlobStore } from "@/test/offline-memory-blob-store";
-import { setOfflineBlobStore } from "./offline-blob-store";
+import { OfflineStorageBlocked, setOfflineBlobStore } from "./offline-blob-store";
 import {
   appendOfflineRollCall,
   beginOfflineTenantVerificationRound,
@@ -93,4 +93,22 @@ describe("the offline manifest store on a non-IndexedDB adapter", () => {
     expect(await purgeOfflineManifestsExceptShop("blue-mantis", current)).toEqual([tripId]);
     expect(await loadOfflineManifest(tripId)).toBeNull();
   });
+
+  it("passes an adapter's OfflineStorageBlocked through instead of treating the copy as corrupt", async () => {
+    const store = memoryBlobStore();
+    await setAndSave(store);
+    const blocked = () => Promise.reject(new OfflineStorageBlocked());
+    setOfflineBlobStore({ ...store, readRecord: blocked });
+    await expect(saveOfflineManifest(payload("blue-mantis"))).rejects.toBeInstanceOf(
+      OfflineStorageBlocked,
+    );
+    await expect(loadOfflineManifest(tripId)).rejects.toBeInstanceOf(OfflineStorageBlocked);
+    setOfflineBlobStore(store);
+    expect((await loadOfflineManifest(tripId))?.snapshot.manifests[0].divers).toHaveLength(1);
+  });
 });
+
+async function setAndSave(store: ReturnType<typeof memoryBlobStore>) {
+  setOfflineBlobStore(store);
+  await saveOfflineManifest(payload("blue-mantis"));
+}

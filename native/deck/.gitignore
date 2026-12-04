@@ -2,3 +2,4 @@ ios/
 build/
 screenshots/
 node_modules/
+capacitor.config.json

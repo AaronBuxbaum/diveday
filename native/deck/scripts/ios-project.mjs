@@ -6,14 +6,16 @@
  *
  *   DECK_SERVER_URL=http://localhost:3000/ node scripts/ios-project.mjs
  *
- * DECK_SERVER_URL overrides the start URL in capacitor.config.json (the
- * production Deck); CI points it at the app it serves on the runner.
+ * DECK_SERVER_URL overrides the start URL in deck.config.json (the
+ * production Deck) in the generated, ignored capacitor.config.json; CI points
+ * it at the app it serves on the runner.
  */
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { writeCapacitorConfig } from "./deck-config.mjs";
 
 const DECK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = path.resolve(DECK, "../..");
@@ -47,14 +49,7 @@ if (process.platform !== "darwin") {
   process.exit(1);
 }
 
-const config = JSON.parse(readFileSync(path.join(DECK, "capacitor.config.json"), "utf8"));
-const serverUrl = process.env.DECK_SERVER_URL || config.server.url;
-if (process.env.DECK_SERVER_URL) {
-  writeFileSync(
-    path.join(DECK, "capacitor.config.json"),
-    `${JSON.stringify({ ...config, server: { ...config.server, url: serverUrl } }, null, 2)}\n`,
-  );
-}
+const serverUrl = writeCapacitorConfig(DECK, process.env.DECK_SERVER_URL);
 
 if (!existsSync(path.join(DECK, "ios"))) {
   run("pnpm", ["exec", "cap", "add", "ios", "--packagemanager", "SPM"]);

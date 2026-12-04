@@ -6,12 +6,20 @@ This folder is its own package. Capacitor is never a dependency of the web app.
 
 | File | What it is |
 | --- | --- |
-| `capacitor.config.json` | App id `day.dive.deck`, name, start URL (`https://www.dive.day/shop`) |
-| `www/offline.html` | What the shell shows when the app cannot load and nothing is saved |
+| `deck.config.json` | App id `day.dive.deck`, name, start URL (`https://www.dive.day/shop`); `ios-project` writes it to `capacitor.config.json` (generated, not committed) |
+| `www/offline.html` | What the shell shows when it cannot reach DiveDay |
 | `scripts/ios-project.mjs` | Generates `ios/` (not committed) and applies the shell's settings |
 | `scripts/build-simulator.mjs` | Unsigned simulator build, no Apple account |
 | `scripts/capture-simulator.mjs` | iPhone and iPad screenshots, online and with the server stopped |
 | `scripts/testflight.mjs` | Signed archive and upload to TestFlight |
+
+## Where the saved boats live, and when iOS may clear them
+
+The Deck keeps its saved boats where the web app does: sealed records and a non-extractable key in IndexedDB inside the shell's WKWebView. iOS may clear that storage when the device runs low on space. After the first saved copy the app asks once to keep it (`navigator.storage.persist()`) and records the answer; when the device refuses, the Deck says plainly that it may clear saved boats. A grant lowers the odds of eviction; it is not a promise from iOS. A native adapter for the sealed records (key still page-side) is the fix, and it comes after the Apple membership.
+
+## The offline page
+
+`www/offline.html` is shown when the shell cannot load DiveDay at all. It cannot see the saved boats, so it claims nothing about them beyond "may still open" and offers Retry. It is an allowed exception to the rule that copy comes from a message bundle: the page loads before, and without, the app that serves the bundles, so its English and Spanish are written in the file.
 
 ## What CI does without an Apple account
 
@@ -35,4 +43,4 @@ The same membership signs the wallet passes that are already built.
 
 ## Working on it
 
-On a Mac: `pnpm --dir native/deck install --ignore-workspace`, then `pnpm --dir native/deck ios:simulator`, then `pnpm --dir native/deck capture` (needs `idb`: `brew install facebook/fb/idb-companion` and `pipx install fb-idb`). Set `DECK_SERVER_URL` before `ios:project` to start somewhere other than production.
+On a Mac: `pnpm --dir native/deck install --ignore-workspace`, then `pnpm --dir native/deck ios:simulator`, then `pnpm --dir native/deck capture` (needs `idb`: `brew install facebook/fb/idb-companion` and `pipx install fb-idb`). Set `DECK_SERVER_URL` before `ios:project` to start somewhere other than production; it lands only in the generated `capacitor.config.json`, never in `deck.config.json`.

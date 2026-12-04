@@ -4,9 +4,10 @@
  * (`src/lib/offline-manifest-store.ts`) owns the format, the encryption and
  * every rule about what a copy may hold; an adapter only keeps bytes and
  * answers the few compare-and-write steps that must be atomic. IndexedDB is
- * the web adapter; a native shell supplies one that keeps the key in the
- * Keychain and the records in the app's own files, and both pass
- * `contract.test.ts`.
+ * the web adapter. The key stays page-side, a non-extractable CryptoKey in
+ * IndexedDB, on every adapter: a native adapter keeps only sealed records and
+ * small values in the app's own files and takes the key from IndexedDB, so no
+ * native code ever holds key bytes. Every adapter passes `contract.test.ts`.
  */
 
 /** One sealed departure. The plaintext fields are non-name metadata the store rechecks without decrypting. */
@@ -20,7 +21,10 @@ export type SealedManifestRecord = {
 };
 
 /** Small device-local values kept beside the records. Never personal data. */
-export type OfflineMetaName = "tenant-verification-round" | "discarded-pending-roll-call";
+export type OfflineMetaName =
+  | "tenant-verification-round"
+  | "discarded-pending-roll-call"
+  | "storage-persistence";
 
 export interface OfflineBlobStore {
   /** The device's one AES-GCM key, created on first use and never extractable by page code. */

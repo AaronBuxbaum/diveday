@@ -141,8 +141,24 @@ odds for background work, never a guarantee.
   adapter only keeps sealed records, the key and a few device-local values, with the two
   compare-and-write steps (write under the newest tenant round; delete only when the record and
   round still allow it) atomic. IndexedDB is the first adapter, unchanged on disk. A native adapter
-  (key in the Keychain, records in the app's files) is one more adapter that passes
+  (sealed records and the small device values in the app's files) is one more adapter that passes
   `contract.test.ts`; nothing in the sync protocol is written twice.
+- **The key stays page-side.** Every adapter, the native one included, keeps the AES-GCM key as a
+  non-extractable `CryptoKey` in IndexedDB; a native adapter stores only sealed records. So the
+  port's promise that the key is never extractable by page code holds on every adapter, and no
+  native code or Keychain entry ever holds key bytes. The cost is stated: if iOS evicts the
+  webview's IndexedDB, the key goes with it and the native records can no longer be opened, so a
+  native adapter lowers the loss to the same event rather than removing it. Moving the key to the
+  Keychain would need an extractable key crossing the bridge, which this record refuses.
+- **Eviction, said honestly.** Until the native adapter ships, the Deck's saved boats live in
+  WKWebView IndexedDB, which iOS may clear under storage pressure. After the first saved copy the
+  store calls `navigator.storage.persist()` once and records the answer; when it is refused the
+  Deck shows a plain line that this device may clear saved boats. A grant lowers the odds; it is
+  not a guarantee.
+- **The offline page is the one copy outside a bundle.** `native/deck/www/offline.html` shows
+  when the shell cannot load DiveDay at all, so it cannot reach the message bundles; its English
+  and Spanish live in the file. It cannot see the saved boats and says only that they may still
+  open, with Retry.
 - **App-bound domains.** The shell lists its hosts in `WKAppBoundDomains` and sets
   `limitsNavigationsToAppBoundDomains`, the condition for a service worker inside `WKWebView`.
 - **Evidence before money.** `.github/workflows/deck-ios.yml` builds the shell unsigned on a named

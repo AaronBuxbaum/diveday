@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import { memoryBlobStore } from "@/test/offline-memory-blob-store";
 import { indexedDbBlobStore } from "./indexeddb";
-import type { OfflineBlobStore, SealedManifestRecord } from "./port";
+import { type OfflineBlobStore, OfflineStorageBlocked, type SealedManifestRecord } from "./port";
 
 /**
  * What every adapter must do. A native adapter joins the list below and
@@ -134,5 +134,20 @@ describe.each(ADAPTERS)("the %s blob store", (_name, make) => {
     await store.writeRecord(record("tenant-verification-round"));
     expect(await store.readMeta("tenant-verification-round")).toBe(4);
     expect(await store.recordIds()).toEqual(["tenant-verification-round"]);
+  });
+});
+
+describe("the IndexedDB blob store behind an older tab", () => {
+  it("rejects with OfflineStorageBlocked while an older version stays open", async () => {
+    const older = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("diveday-offline-manifests", 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      await expect(indexedDbBlobStore().recordIds()).rejects.toBeInstanceOf(OfflineStorageBlocked);
+    } finally {
+      older.close();
+    }
   });
 });

@@ -37,6 +37,7 @@ import {
   sendableOfflineRollCallEvents,
   withMedicalAlertWords,
 } from "./offline-manifests";
+import { askToKeepOfflineCopiesOnce } from "./offline-storage-persistence";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "./roll-call-protocol";
 
 const blobs = () => offlineBlobStore();
@@ -788,9 +789,7 @@ export async function saveOfflineManifest(
   options: {
     /**
      * False when the server says this viewer may no longer hold the words
-     * (`offlineManifestMayHoldMedicalAlertWords`, security review 2, L3): the
-     * refresh drops any saved words along with who saved them. The manifest
-     * page's own save, whose viewer the page just checked, leaves it true.
+     * (`offlineManifestMayHoldMedicalAlertWords`): the refresh drops them and who saved them.
      */
     keepMedicalAlertWords?: boolean;
     /** Shared tenant-verification round allocated before the payload request. */
@@ -895,6 +894,7 @@ export async function saveOfflineManifest(
     const persisted = await persistEnvelope(envelope, options.tenantRound, "snapshot");
     if (!persisted && options.tenantRound !== undefined)
       throw new OfflineManifestError("shop_changed");
+    if (persisted) void askToKeepOfflineCopiesOnce(); // a prompt never holds up the save
     return envelope;
   });
 }

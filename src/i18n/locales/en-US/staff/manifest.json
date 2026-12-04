@@ -440,6 +440,7 @@
     "savedMissing": "Not back aboard recorded",
     "observedLabel": "Observed",
     "copyCaveat": "Saved copy · Check who’s on the boat",
-    "savedCopy": "Saved on this device"
+    "savedCopy": "Saved on this device",
+    "storageMayClear": "This device may clear saved boats when it runs low on space."
   }
 }

@@ -440,6 +440,7 @@
     "savedMissing": "Ausencia a bordo registrada",
     "observedLabel": "Observación",
     "copyCaveat": "Copia guardada · Verifica quién está a bordo",
-    "savedCopy": "Guardado en este dispositivo"
+    "savedCopy": "Guardado en este dispositivo",
+    "storageMayClear": "Este dispositivo puede borrar los barcos guardados si se queda sin espacio."
   }
 }

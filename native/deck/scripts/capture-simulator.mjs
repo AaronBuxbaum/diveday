@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 const DECK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = path.resolve(DECK, "../..");
 const APP = path.join(DECK, "build/Build/Products/Debug-iphonesimulator/App.app");
-const BUNDLE = JSON.parse(readFileSync(path.join(DECK, "capacitor.config.json"), "utf8")).appId;
+const BUNDLE = JSON.parse(readFileSync(path.join(DECK, "deck.config.json"), "utf8")).appId;
 const PORT = 3000;
 const ORIGIN = `http://localhost:${PORT}`;
 const OUT = path.join(DECK, "screenshots");
