@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { accountSignInChallenges, people, shops, userAccounts } from "@/db/schema";
 import {
   createPendingHandle,

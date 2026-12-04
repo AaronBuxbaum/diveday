@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
-import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
-import type { DbExecutor } from "./client";
-import { privatePersonPhotoUploads } from "./schema";
+import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import type { DbExecutor } from "@/db/client";
+import { privatePersonPhotoUploads } from "@/db/schema";
 
 export const DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED = "demo_private_photo_cleanup_required";
 

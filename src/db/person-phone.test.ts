@@ -8,7 +8,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { commitContactImport } from "@/test/words-wiring";
 import { createBooking } from "./bookings";
-import { DEV_STAFF_LOGINS } from "./dev-credentials";
+import { DEV_STAFF_LOGINS } from "./demo/dev-credentials";
 import { findOrCreatePerson } from "./people";
 import { storedPhone } from "./person-phone";
 import { people, shops, userAccounts } from "./schema";

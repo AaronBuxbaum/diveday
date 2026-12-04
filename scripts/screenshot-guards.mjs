@@ -6,7 +6,7 @@
  * imported it would start Chromium to assert a string.
  */
 
-import demoShop from "../src/db/demo-shop.json" with { type: "json" };
+import demoShop from "../src/db/demo/demo-shop.json" with { type: "json" };
 
 /**
  * A skeleton still standing where the page's body belongs.
@@ -59,7 +59,7 @@ export const OFFLINE_SETTLED_SELECTOR = "html[data-offline-settled]";
 /** The staff manifest's own line once it has saved this phone's copy. */
 export const OFFLINE_COPY_SAVED = /(Fresh|Aging|Stale) copy/;
 
-/** The demo shop the dev logins belong to (src/db/demo-shop.json). */
+/** The demo shop the dev logins belong to (src/db/demo/demo-shop.json). */
 export const DEMO_SHOP_SLUG = demoShop.slug;
 
 /**

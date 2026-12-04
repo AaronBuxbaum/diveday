@@ -90,7 +90,7 @@ const IS_TEST = /\.test\.tsx?$/;
  *   written at the two query sites as well, where a reader will meet it.
  */
 const SKIPPED_FILES = new Set(
-  ["src/db/demo-refresh.ts", "src/db/export/index.ts"].map((file) => path.normalize(file)),
+  ["src/db/demo/demo-refresh.ts", "src/db/export/index.ts"].map((file) => path.normalize(file)),
 );
 
 /**

@@ -2,7 +2,7 @@ import { and, eq, or } from "drizzle-orm";
 import type { Notification, NotificationDelivery } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import type { DbExecutor } from "./client";
-import { notificationHeldForRehearsal, REHEARSAL_HELD_DELIVERY } from "./rehearsals";
+import { notificationHeldForRehearsal, REHEARSAL_HELD_DELIVERY } from "./demo/rehearsals";
 import { emailBounces } from "./schema";
 
 /**

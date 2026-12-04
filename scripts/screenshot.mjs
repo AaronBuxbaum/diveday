@@ -45,7 +45,7 @@ import {
  *   documented as matched — a design review of those surfaces should be
  *   looking at the width CI checks them at.
  * - `/shop/**` paths sign in automatically through the seeded dev credentials
- *   (see src/db/dev-credentials.ts); pick a role with --as <owner|instructor|
+ *   (see src/db/demo/dev-credentials.ts); pick a role with --as <owner|instructor|
  *   divemaster|captain>.
  * - PNGs land in screenshots/ (gitignored), named after path, scheme and
  *   width — plus the role, when it is not the default `owner`, so capturing

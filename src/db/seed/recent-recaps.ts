@@ -37,7 +37,7 @@ import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
  * that state, and a developer's `.pglite` stays in it indefinitely.
  *
  * So this is a **keeper**, not a scenario — the same shape as
- * `ensureDemoSailsToday` (`src/db/demo-refresh.ts`), and deliberately not a line
+ * `ensureDemoSailsToday` (`src/db/demo/demo-refresh.ts`), and deliberately not a line
  * in `index.ts`'s orchestrator: a seed cannot write a row for a boat that has not
  * sailed yet, which is precisely the row that goes missing later. It runs from
  * the daily demo-refresh pass and writes at most a few dozen rows, wiping

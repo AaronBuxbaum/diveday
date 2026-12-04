@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { people } from "@/db/schema";
 import { createDemoShop, deleteDemoShopCascade } from "@/db/seed";
 import { getShopBySlug } from "@/db/shops";

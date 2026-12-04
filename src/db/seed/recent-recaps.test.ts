@@ -1,7 +1,7 @@
 import { and, count, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { refreshCanonicalDemoSchedule } from "@/db/demo-refresh";
+import { refreshCanonicalDemoSchedule } from "@/db/demo/demo-refresh";
 import { bookingCheckouts, bookings, people, recapPhotos, tripReviews, trips } from "@/db/schema";
 import { recapClosedReason } from "@/features/after-the-dive/recap/store";
 import { summarizeMonth } from "@/features/reports/reporting/rules";

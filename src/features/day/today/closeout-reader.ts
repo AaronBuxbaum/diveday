@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, max, ne } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo-account-guard";
+import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-guard";
 import { listDepartureRollCallByTrip, readAfterDiveRollCallByTrip } from "@/db/manifests";
 import { effectiveCausalRowsForDb } from "@/db/roll-call-causal-store";
 import { newestMarkFirst, oldestMarkFirst } from "@/db/roll-call-order";

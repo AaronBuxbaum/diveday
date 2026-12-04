@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { mergeDiverRecords } from "@/db/diver-merge";
 import { askAnytime } from "@/db/interests";
 import { findOrCreatePerson } from "@/db/people";

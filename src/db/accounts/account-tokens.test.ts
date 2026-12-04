@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { capabilities, userAccounts } from "@/db/schema";
 import { PASSWORD_RESET_TTL_MS } from "@/lib/accounts/account-tokens";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";

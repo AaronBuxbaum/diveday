@@ -33,8 +33,8 @@ import { and, asc, count, eq, getTableColumns, inArray, isNotNull, isNull, or } 
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { sortBuddyMemberRowsByTeam } from "@/db/buddy-teams";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
+import { shopRehearsalIds } from "@/db/demo/rehearsals";
 import { queryBatches } from "@/db/platform/query-helpers";
-import { shopRehearsalIds } from "@/db/rehearsals";
 import { countRollCallMarks, splitRollCallRows } from "@/db/roll-call-subject";
 import {
   bookingCheckoutBookings,

@@ -1,19 +1,8 @@
 import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createBoat } from "@/features/crew-and-boats/boats/store";
-import { DAY_MS, nowDate } from "@/lib/time/clock";
-import { shopDayBounds } from "@/lib/time/zoned";
-import { fileScopedShopContext, unseededTestDb } from "@/test/db";
-import { captureDepartureBoatSafety } from "./boat-safety";
-import type { AppDb } from "./client";
-import {
-  DEMO_SCHEDULE_MIN_RUNWAY_DAYS,
-  ensureDemoSailsToday,
-  refreshCanonicalDemoSchedule,
-} from "./demo-refresh";
-import { DEV_STAFF_LOGINS } from "./dev-credentials";
-import { getTripManifest } from "./manifests";
+import { captureDepartureBoatSafety } from "@/db/boat-safety";
+import type { AppDb } from "@/db/client";
+import { getTripManifest } from "@/db/manifests";
 import {
   crewAvailabilityBlocks,
   departureBoatSafetySnapshots,
@@ -30,18 +19,29 @@ import {
   tripSightings,
   trips,
   userAccounts,
-} from "./schema";
+} from "@/db/schema";
 import {
   AT_SEA_DAY_TITLE,
   AT_SEA_DUSK_TITLE,
   bringDemoBoatsAtSeaHome,
   seedBoatAtSea,
-} from "./seed/boat-at-sea";
-import { LEAD_INSTRUCTOR_NAME, RELIEF_INSTRUCTOR_NAME, staffDefs } from "./seed/cast";
-import { DEMO_SHOP_TIMEZONE } from "./seed/clock";
-import { DEMO_COMPLETED_TRIP_TITLE } from "./seed/more-trips";
-import { upcomingScheduleRange } from "./trips";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
+} from "@/db/seed/boat-at-sea";
+import { LEAD_INSTRUCTOR_NAME, RELIEF_INSTRUCTOR_NAME, staffDefs } from "@/db/seed/cast";
+import { DEMO_SHOP_TIMEZONE } from "@/db/seed/clock";
+import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { upcomingScheduleRange } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createBoat } from "@/features/crew-and-boats/boats/store";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import {
+  DEMO_SCHEDULE_MIN_RUNWAY_DAYS,
+  ensureDemoSailsToday,
+  refreshCanonicalDemoSchedule,
+} from "./demo-refresh";
+import { DEV_STAFF_LOGINS } from "./dev-credentials";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

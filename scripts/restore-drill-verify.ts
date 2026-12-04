@@ -32,7 +32,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import type { AppDb } from "@/db/client";
 import { verifyCredentials } from "@/db/credentials";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { getTripManifest } from "@/db/manifests";
 import { withExplicitSslMode } from "@/db/platform/connection-string";
 import { people, personRoles, shops, trips, userAccounts } from "@/db/schema";

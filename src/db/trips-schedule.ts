@@ -143,7 +143,7 @@ export type MoveTripOutcome =
  * promising a move the mutation then refuses.
  *
  * Deliberately stricter than the rehearsal sweep's `rehearsalsWithEvidence`
- * (`src/db/rehearsals.ts`), which treats a dockside `not_boarded` as
+ * (`src/db/demo/rehearsals.ts`), which treats a dockside `not_boarded` as
  * clerical: a person is refused on any row, and only the automatic sweep
  * clears a clerical-only rehearsal. Both policies are stated there.
  */

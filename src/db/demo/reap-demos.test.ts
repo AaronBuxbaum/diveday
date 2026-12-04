@@ -2,10 +2,6 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { HOUR_MS, nowMs } from "@/lib/time/clock";
-import { seededTestDb } from "@/test/db";
-import { tipsOf } from "@/test/tips";
-import { DEMO_SHOP_SLUG } from "./demo-shop";
 import {
   accountSessions,
   bookings,
@@ -15,13 +11,17 @@ import {
   shops,
   tripReviews,
   userAccounts,
-} from "./schema";
+} from "@/db/schema";
 import {
   createDemoShop,
   deleteDemoShopCascade,
   MINTED_DEMO_BRAND_COLOR,
   reapExpiredDemoShops,
-} from "./seed";
+} from "@/db/seed";
+import { HOUR_MS, nowMs } from "@/lib/time/clock";
+import { seededTestDb } from "@/test/db";
+import { tipsOf } from "@/test/tips";
+import { DEMO_SHOP_SLUG } from "./demo-shop";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

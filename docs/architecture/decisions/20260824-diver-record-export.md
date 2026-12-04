@@ -125,4 +125,4 @@ of it.
   a `security-reviewer` pass before merge, not by the first design pass — proof that the "same three
   questions" discipline above needs the second read as much as it needs the first. Both are fixed in
   the version this ADR describes and covered by regression tests
-  (`src/db/diver-export.test.ts`) that build the exact fixture each gap needed to be visible in.
+  (`src/db/demo/diver-export.test.ts`) that build the exact fixture each gap needed to be visible in.

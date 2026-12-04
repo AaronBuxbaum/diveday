@@ -1,7 +1,7 @@
 import { and, eq, gt, gte, lt, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { claudeDemoSpend, claudeUsage, shops } from "@/db/schema/index";
 import {
   type AssistDarkReason,

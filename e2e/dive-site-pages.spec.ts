@@ -1,4 +1,4 @@
-import { DEMO_SHOP_SLUG } from "../src/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { diverTranslator } from "../src/i18n/messages";
 import { MAP_REACHABILITY_PROBES } from "../src/lib/sites/maps";
 import { expect, READ_ONLY, test } from "./fixtures";

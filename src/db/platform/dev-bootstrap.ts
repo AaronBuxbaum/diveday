@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { shops } from "@/db/schema";
 
 // The demo bootstrap `getDb()` runs on a database's first open: the seeded demo
@@ -98,7 +98,7 @@ export async function refreshPgliteDemo(db: AppDb, databaseUrl = process.env.DAT
   // Imported here, not at module scope: the demo keeper reaches the trips
   // modules and the Stripe account reads, and a deployment (which runs
   // `seedProductionDb` from this file on a cold start) never needs them.
-  const { refreshCanonicalDemoSchedule } = await import("@/db/demo-refresh");
+  const { refreshCanonicalDemoSchedule } = await import("@/db/demo/demo-refresh");
   await refreshCanonicalDemoSchedule(db);
 }
 

@@ -1,14 +1,8 @@
 import { and, eq, inArray, isNull, lte, ne, or } from "drizzle-orm";
-import { REHEARSAL_KEPT_DAYS, rehearsalMayClear } from "@/lib/demo/rehearsal-clearing";
-import type { RehearsalIds } from "@/lib/demo/rehearsal-export";
-import type { Notification, NotificationDelivery } from "@/lib/messages/notifications";
-import { log } from "@/lib/platform/log";
-import { isUuid } from "@/lib/platform/uuid";
-import { DAY_MS, nowDate } from "@/lib/time/clock";
-import { releasePackageCoverageForBooking } from "./bookings";
-import type { AppDb, DbExecutor } from "./client";
-import { releaseUnclaimedGearReservationsForTrips } from "./gear-reservations";
-import { crewMarks, seatMarks } from "./roll-call-subject";
+import { releasePackageCoverageForBooking } from "@/db/bookings";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { releaseUnclaimedGearReservationsForTrips } from "@/db/gear-reservations";
+import { crewMarks, seatMarks } from "@/db/roll-call-subject";
 import {
   bookingCheckouts,
   bookings,
@@ -19,9 +13,15 @@ import {
   shops,
   trips,
   waiverRecords,
-} from "./schema";
-import { liveTrip } from "./trips-live";
-import { seatNotCancelled } from "./trips-queries";
+} from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
+import { REHEARSAL_KEPT_DAYS, rehearsalMayClear } from "@/lib/demo/rehearsal-clearing";
+import type { RehearsalIds } from "@/lib/demo/rehearsal-export";
+import type { Notification, NotificationDelivery } from "@/lib/messages/notifications";
+import { log } from "@/lib/platform/log";
+import { isUuid } from "@/lib/platform/uuid";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 
 /**
  * **Rehearsal departures** (ADR 20261012-rehearsal-departures; glossary

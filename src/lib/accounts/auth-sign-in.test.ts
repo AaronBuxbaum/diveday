@@ -2,7 +2,7 @@ import { count, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { beginTotpEnrollment, enableTotp } from "@/db/accounts/account-security";
 import type { AppDb } from "@/db/client";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import {
   accountSecurity,
   accountSessions,

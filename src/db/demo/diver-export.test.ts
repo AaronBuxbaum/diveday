@@ -1,16 +1,14 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
-import { nowDate } from "@/lib/time/clock";
-import { fileScopedShopContext, type seededShopContext } from "@/test/db";
-import { createBookingParty } from "./bookings";
-import { formBuddyTeam } from "./buddy-teams";
+import { createBookingParty } from "@/db/bookings";
+import { formBuddyTeam } from "@/db/buddy-teams";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import {
   canPersonExportShopData,
   loadDiverExportBundleInput,
   loadShopExportBundleInput,
-} from "./export";
-import { addDiverNote } from "./platform/operations";
+} from "@/db/export";
+import { addDiverNote } from "@/db/platform/operations";
 import {
   bookings,
   orderLineItems,
@@ -20,9 +18,11 @@ import {
   shops,
   userAccounts,
   waiverRecords,
-} from "./schema";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { getCurrentWaiverTemplate } from "./waivers";
+} from "@/db/schema";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
 

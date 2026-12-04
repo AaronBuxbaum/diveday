@@ -10,7 +10,7 @@ import {
   smsRecipient,
 } from "@/lib/messages/notifications";
 import type { AppDb } from "./client";
-import { isRehearsalTrip } from "./rehearsals";
+import { isRehearsalTrip } from "./demo/rehearsals";
 import { stopListedSmsProvider } from "./sms-opt-outs";
 import { whatsAppProvidersForShops } from "./whatsapp-accounts";
 

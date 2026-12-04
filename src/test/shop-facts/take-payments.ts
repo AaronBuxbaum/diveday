@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ownerLogins } from "@/db/accounts/owner-logins";
 import { startBookingCheckout } from "@/db/checkouts";
 import type { AppDb } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { createDivePackage } from "@/db/dive-packages";
 import { createOrder } from "@/db/orders";
 import { bookings, orderLineItems, orders, people, personRoles, shops } from "@/db/schema/index";

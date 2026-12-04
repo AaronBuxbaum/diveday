@@ -6,7 +6,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { commitContactImport } from "@/test/words-wiring";
 import type { AppDb } from "./client";
-import { DEV_STAFF_LOGINS } from "./dev-credentials";
+import { DEV_STAFF_LOGINS } from "./demo/dev-credentials";
 import { getDiverMergePreview, mergeDiverRecords } from "./diver-merge";
 import {
   activityEvents,

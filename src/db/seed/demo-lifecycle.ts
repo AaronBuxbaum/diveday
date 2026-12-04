@@ -1,16 +1,16 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import {
   DemoSightingCleanupBlocked,
   refuseEncounteredDockSightings,
-} from "@/db/demo-sighting-guard";
-import { deleteHeldSendsAndDeskRows } from "@/db/departure-notes";
-import { isTransactionExecutor } from "@/db/platform/query-helpers";
+} from "@/db/demo/demo-sighting-guard";
 import {
   clearCompletedDemoPhotoObligations,
   DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED,
-} from "@/db/private-photo-demo-guard";
+} from "@/db/demo/private-photo-demo-guard";
+import { deleteHeldSendsAndDeskRows } from "@/db/departure-notes";
+import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import {
   accountSecurity,
   accountSessions,

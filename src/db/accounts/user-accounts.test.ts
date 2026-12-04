@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { people, shops, userAccounts } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {

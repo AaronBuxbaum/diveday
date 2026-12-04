@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { issueAccountToken } from "@/db/accounts/account-tokens";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { userAccounts } from "@/db/schema/index";
 import { setShopShoreAlertContact } from "@/db/shops";
 import { listStaff } from "@/db/trips";

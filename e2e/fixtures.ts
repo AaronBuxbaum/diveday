@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { Page, Request } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
-import { DEV_STAFF_LOGINS } from "../src/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { DEMO_SHOP_TIMEZONE } from "../src/db/seed/clock";
 import { BASEMAP_TILE_HOSTS } from "../src/lib/sites/basemap";
 import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "../src/lib/sites/maps";

@@ -14,7 +14,7 @@
 
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import demoShop from "../src/db/demo-shop.json" with { type: "json" };
+import demoShop from "../src/db/demo/demo-shop.json" with { type: "json" };
 
 export const DEFAULT_BASE_URL = "https://dive.day";
 export const DEFAULT_SLUG = demoShop.slug;

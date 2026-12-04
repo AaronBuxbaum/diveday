@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { withdrawAccountTokens } from "@/db/accounts/account-tokens";
 import { revokePersonCapabilities } from "@/db/accounts/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { lockDemoShopIdentityChanges } from "@/db/demo-account-guard";
+import { lockDemoShopIdentityChanges } from "@/db/demo/demo-account-guard";
 import { createPerson, selectActivePersonByEmail } from "@/db/people";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {

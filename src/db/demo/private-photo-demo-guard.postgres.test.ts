@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { people, privatePersonPhotoUploads, shops } from "@/db/schema";
+import { clearDemoSchedule, deleteDemoShopCascade } from "@/db/seed";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED } from "./private-photo-demo-guard";
-import { people, privatePersonPhotoUploads, shops } from "./schema";
-import { clearDemoSchedule, deleteDemoShopCascade } from "./seed";
 
 describePostgres("demo cleanup and photo staging", () => {
   it.each(["reset", "reap"] as const)(

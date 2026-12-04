@@ -4,8 +4,8 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/demo-refresh", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/demo-refresh")>();
+vi.mock("@/db/demo/demo-refresh", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/demo/demo-refresh")>();
   return { ...actual, refreshCanonicalDemoSchedule: vi.fn() };
 });
 // The routes report only where a DSN is configured; the suite runs without one.
@@ -20,7 +20,7 @@ vi.mock("@sentry/nextjs", () => ({
 
 const { getDb } = await import("@/db/client");
 const { DEMO_SCHEDULE_MIN_RUNWAY_DAYS, refreshCanonicalDemoSchedule } = await import(
-  "@/db/demo-refresh"
+  "@/db/demo/demo-refresh"
 );
 const Sentry = await import("@sentry/nextjs");
 const { GET } = await import("./route");

@@ -197,7 +197,7 @@ describe("an index is a door", () => {
       "src/lib/other.ts": 'import type { P } from "@/db/schema/people";\n',
       "src/db/seed/index.ts": 'export { bringHome } from "./boat-at-sea";\n',
       "src/db/seed/boat-at-sea.ts": "export const bringHome = 1;\n",
-      "src/db/demo-refresh.ts": 'import { bringHome } from "./seed/boat-at-sea";\n',
+      "src/db/demo/demo-refresh.ts": 'import { bringHome } from "./seed/boat-at-sea";\n',
       "src/features/day/README.md": "# day\n",
       "src/features/day/tick.ts": 'import { bringHome } from "@/db/seed";\n',
     });
@@ -206,7 +206,7 @@ describe("an index is a door", () => {
         'src/app/page.tsx: imports @/lib/platform/storage/limits \u2014 src/lib/platform/storage is a module, reach it through "@/lib/platform/storage"',
       ),
       expect.stringContaining(
-        'src/db/demo-refresh.ts: imports ./seed/boat-at-sea \u2014 src/db/seed is a module, reach it through "@/db/seed"',
+        'src/db/demo/demo-refresh.ts: imports ./seed/boat-at-sea \u2014 src/db/seed is a module, reach it through "@/db/seed"',
       ),
       expect.stringContaining("src/lib/other.ts: imports @/db/schema/people"),
     ]);

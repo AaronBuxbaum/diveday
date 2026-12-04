@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { boats, crewAvailabilityBlocks, people, personRoles, shops } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";

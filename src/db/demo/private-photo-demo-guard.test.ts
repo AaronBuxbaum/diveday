@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { people, privatePersonPhotoUploads } from "@/db/schema";
+import { clearDemoSchedule, deleteDemoShopCascade } from "@/db/seed";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearCompletedDemoPhotoObligations,
   DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED,
 } from "./private-photo-demo-guard";
-import { people, privatePersonPhotoUploads } from "./schema";
-import { clearDemoSchedule, deleteDemoShopCascade } from "./seed";
 
 const ctx = fileScopedShopContext();
 

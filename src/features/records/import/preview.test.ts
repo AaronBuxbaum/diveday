@@ -60,7 +60,7 @@ it("rechecks advisory matches at commit and repeats a manually mapped file witho
   const { userAccounts, cards, waiverRecords, internalNotes, rentalFitProfiles } = await import(
     "@/db/schema"
   );
-  const { DEV_STAFF_LOGINS } = await import("@/db/dev-credentials");
+  const { DEV_STAFF_LOGINS } = await import("@/db/demo/dev-credentials");
   const [account] = await db
     .select()
     .from(userAccounts)
@@ -100,7 +100,7 @@ it.each(["recognized", "assisted", "manual"] as const)(
     const { prepareContactImport: prepare } = await import("@/lib/records/import");
     const { commitContactImport } = await import("@/test/words-wiring");
     const { userAccounts } = await import("@/db/schema");
-    const { DEV_STAFF_LOGINS } = await import("@/db/dev-credentials");
+    const { DEV_STAFF_LOGINS } = await import("@/db/demo/dev-credentials");
     const [account] = await ctx.db
       .select()
       .from(userAccounts)

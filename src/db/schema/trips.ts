@@ -685,7 +685,7 @@ export const trips = pgTable(
      * The nightly cron deletes a rehearsal once fly-safe's look-back has run
      * out, and never one with a diver or crew boarding, an after-dive count, a
      * logged dive or an incident report (`clearFinishedRehearsals`,
-     * src/db/rehearsals.ts).
+     * src/db/demo/rehearsals.ts).
      */
     isRehearsal: boolean("is_rehearsal").notNull().default(false),
     /**

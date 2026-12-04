@@ -1,5 +1,5 @@
 import { getDb } from "@/db/client";
-import { clearFinishedRehearsals } from "@/db/rehearsals";
+import { clearFinishedRehearsals } from "@/db/demo/rehearsals";
 import { clearPassedReopensOn } from "@/db/shops";
 import { rollAllSeriesForward } from "@/db/trips";
 import { rollSailedSeriesInterests } from "@/features/bookings/interest-roll";

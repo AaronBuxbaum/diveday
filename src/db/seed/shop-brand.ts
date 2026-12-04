@@ -1,7 +1,7 @@
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { demoIllustration } from "@/content/demo-illustrations";
 import type { DbExecutor } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { shops } from "@/db/schema";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { DEMO_SHOP_BRAND_COLOR } from "./identifiers";

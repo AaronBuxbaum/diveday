@@ -1,7 +1,7 @@
 import { and, count, eq, gt, gte, isNull, lt, ne } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { requestCrewAssignment } from "@/db/crew-requests";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { bookings, people, personRoles, tripAssignments, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips";
 import { seatDiver } from "@/features/bookings/seat-diver";

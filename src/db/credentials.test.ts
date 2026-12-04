@@ -1,7 +1,7 @@
 import { compare, hash } from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { userAccounts } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { verifyCredentials } from "./credentials";

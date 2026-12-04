@@ -139,7 +139,7 @@ function isAllowed(lines, index) {
  * them is constructed, and a per-line comment would be forty copies of one
  * sentence — and `demo-refresh` slides a whole fixture forward in time.
  */
-const SKIPPED_FILES = new Set([path.normalize("src/db/demo-refresh.ts")]);
+const SKIPPED_FILES = new Set([path.normalize("src/db/demo/demo-refresh.ts")]);
 
 /**
  * The first line within {@link BINDING_WINDOW} that compares `name` against the

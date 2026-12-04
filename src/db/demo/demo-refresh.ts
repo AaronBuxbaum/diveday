@@ -1,13 +1,9 @@
 import { and, asc, eq, gt, gte, isNull, lt, sql } from "drizzle-orm";
-import { DAY_MS, nowDate } from "@/lib/time/clock";
-import { shopDayBounds } from "@/lib/time/zoned";
-import { rebindDepartureBoatSafetyTime } from "./boat-safety";
-import type { AppDb, DbExecutor } from "./client";
-import { clearCrewAwayAcknowledgements } from "./crew-away-acknowledgements";
-import { isDemoShopWithDemoOwnerOrCaptainAccount } from "./demo-account-guard";
-import { DEMO_SHOP_SLUG } from "./demo-shop";
-import { nextOfflineGeneration } from "./offline-generation";
-import { shops, trips } from "./schema";
+import { rebindDepartureBoatSafetyTime } from "@/db/boat-safety";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { clearCrewAwayAcknowledgements } from "@/db/crew-away-acknowledgements";
+import { nextOfflineGeneration } from "@/db/offline-generation";
+import { shops, trips } from "@/db/schema";
 import {
   bringDemoBoatsAtSeaHome,
   demoTodayDepartureStart,
@@ -15,11 +11,15 @@ import {
   syncDemoShopBrand,
   syncDemoShopPackingCopy,
   syncDemoShopWelcome,
-} from "./seed";
-import { syncDemoStripeAccount } from "./stripe-accounts";
-import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
-import { upcomingScheduleRange } from "./trips";
-import { liveTrip } from "./trips-live";
+} from "@/db/seed";
+import { syncDemoStripeAccount } from "@/db/stripe-accounts";
+import { lockTripRevisionNotificationFence } from "@/db/trip-revision-notification-fence";
+import { upcomingScheduleRange } from "@/db/trips";
+import { liveTrip } from "@/db/trips-live";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
+import { isDemoShopWithDemoOwnerOrCaptainAccount } from "./demo-account-guard";
+import { DEMO_SHOP_SLUG } from "./demo-shop";
 
 /**
  * The keeper of the canonical demo shop's schedule.
@@ -189,7 +189,7 @@ async function refreshCanonicalDemoScheduleInTransaction(
     // Deferred for the same reason as `dev-bootstrap.ts`'s `seedIfEmpty`: a static
     // edge to `./seed` from a module this widely imported drags the schema and
     // the course templates into most of the app's route graphs.
-    const { resetDemoSchedule } = await import("./seed");
+    const { resetDemoSchedule } = await import("@/db/seed");
     await db.transaction(async (tx) => {
       await resetDemoSchedule(tx, shop.id, "history");
     });

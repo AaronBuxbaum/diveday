@@ -2,13 +2,13 @@ import { hash } from "bcryptjs";
 import { and, eq, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
 import { demoIllustration } from "@/content/demo-illustrations";
 import type { DbExecutor } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
-import { refuseEncounteredDockSightings } from "@/db/demo-sighting-guard";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
+import { refuseEncounteredDockSightings } from "@/db/demo/demo-sighting-guard";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
+import { clearCompletedDemoPhotoObligations } from "@/db/demo/private-photo-demo-guard";
 import { deleteHeldSendsAndDeskRows } from "@/db/departure-notes";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
 import { deleteDemoSafetyTrail } from "@/db/incident-reports";
 import { isTransactionExecutor, isUniqueConstraintViolation } from "@/db/platform/query-helpers";
-import { clearCompletedDemoPhotoObligations } from "@/db/private-photo-demo-guard";
 import {
   accountSecurity,
   accountSessions,
@@ -218,7 +218,7 @@ const DEMO_BOAT_CAPACITIES = {
  *
  * `./recent-recaps.ts` is deliberately **not** in this table, though
  * `THE_DAY` calls it in the `history` set. It is a keeper, run by the daily
- * demo-refresh pass (`src/db/demo-refresh.ts`), for the tips and reviews that go
+ * demo-refresh pass (`src/db/demo/demo-refresh.ts`), for the tips and reviews that go
  * missing as the demo ages past the instant this seed ran — read its docstring
  * before assuming it belongs here.
  *
@@ -1573,7 +1573,7 @@ async function restoreMissingStableStaff(db: DbExecutor, shopId: string): Promis
   if (owedRoles.length > 0) await db.insert(personRoles).values(owedRoles);
 }
 
-/** What the daily demo refresh (`src/db/demo-refresh.ts`) runs from the seed. */
+/** What the daily demo refresh (`src/db/demo/demo-refresh.ts`) runs from the seed. */
 export { bringDemoBoatsAtSeaHome } from "./boat-at-sea";
 export { demoTodayDepartureStart } from "./clock";
 /**

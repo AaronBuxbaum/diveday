@@ -1,4 +1,4 @@
-import { DEV_STAFF_LOGINS } from "../src/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { diverTranslator } from "../src/i18n/messages";
 import { DEMO_BYPASS_PASSWORD } from "../src/lib/demo/demo-bypass";
 import { enrollSignInChallenge, startSignInChallenge } from "./auth-challenge";

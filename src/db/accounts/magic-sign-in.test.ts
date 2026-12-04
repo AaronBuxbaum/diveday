@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { capabilities, people, personRoles, shops, userAccounts } from "@/db/schema";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { bindSignInToken } from "@/lib/accounts/magic-sign-in";

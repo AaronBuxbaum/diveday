@@ -1,20 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { HOUR_MS } from "@/lib/time/clock";
-import { fileScopedShopContext } from "@/test/db";
-import { createBookingParty } from "./bookings";
-import type { AppDb } from "./client";
-import { listNotificationDeliveryIssues } from "./notification-deliveries";
-import { recordNotificationDelivery } from "./notifications";
-import {
-  clearFinishedRehearsals,
-  isRehearsalTrip,
-  REHEARSAL_HELD_DELIVERY,
-  rehearsalsWithEvidence,
-  shopRehearsalIds,
-} from "./rehearsals";
-import { crewSubject } from "./roll-call-subject";
+import { createBookingParty } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { listNotificationDeliveryIssues } from "@/db/notification-deliveries";
+import { recordNotificationDelivery } from "@/db/notifications";
+import { crewSubject } from "@/db/roll-call-subject";
 import {
   bookings,
   executedDives,
@@ -23,8 +13,18 @@ import {
   personRoles,
   shops,
   trips,
-} from "./schema";
-import { createTrip } from "./trips";
+} from "@/db/schema";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { createTrip } from "@/db/trips";
+import { HOUR_MS } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import {
+  clearFinishedRehearsals,
+  isRehearsalTrip,
+  REHEARSAL_HELD_DELIVERY,
+  rehearsalsWithEvidence,
+  shopRehearsalIds,
+} from "./rehearsals";
 
 /**
  * The module's own contract, one function at a time. The ADR's whole list of

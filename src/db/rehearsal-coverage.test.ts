@@ -8,11 +8,11 @@ import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createBookingParty } from "./bookings";
+import { clearFinishedRehearsals, notificationHeldForRehearsal } from "./demo/rehearsals";
 import { countSpendableDives, createDivePackage, grantPackageEntitlements } from "./dive-packages";
 import { peopleWhoDivedBefore } from "./executed-dives";
 import { loadShopExportBundleInput, loadShopExportCounts } from "./export";
 import { sendNotification } from "./notifications";
-import { clearFinishedRehearsals, notificationHeldForRehearsal } from "./rehearsals";
 import {
   bookings,
   divePackageEntitlements,

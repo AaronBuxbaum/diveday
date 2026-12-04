@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { E2E_TEST_ROUTE_SECRET } from "../../e2e/servers";
 import { mintOnboardFormPath } from "../../e2e/setup-link";
-import { DEV_STAFF_LOGINS } from "../../src/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "../../src/db/demo/dev-credentials";
 import { runBounded, SUBPROCESS_TIMEOUTS } from "../subprocess.mjs";
 import { classify } from "./findings.mjs";
 import { DEMO_SHOP_SLUG, JUDGE_PERSONAS, walkPlan } from "./personas.mjs";

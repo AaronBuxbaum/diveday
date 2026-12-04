@@ -1,12 +1,12 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it, onTestFinished } from "vitest";
+import { createPerson } from "@/db/people";
+import { cards, internalNotes, people, shops, userAccounts, waiverRecords } from "@/db/schema";
+import { seedDemo } from "@/db/seed";
 import { prepareContactImport } from "@/lib/records/import";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { commitContactImport } from "@/test/words-wiring";
 import { DEV_STAFF_LOGINS } from "./dev-credentials";
-import { createPerson } from "./people";
-import { cards, internalNotes, people, shops, userAccounts, waiverRecords } from "./schema";
-import { seedDemo } from "./seed";
 
 // PGlite cannot make an uncommitted insert invisible to the initial roster
 // read while the same insert blocks this import's unique-email constraint.

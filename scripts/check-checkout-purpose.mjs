@@ -44,7 +44,7 @@ const PROOF = /fareCheckout\(\)|tipCheckout\(\)|diveday:any-checkout-purpose:[ \
 const IS_TEST = /\.test\.tsx?$|\.test-support\.ts$/;
 
 /** A file that writes every purpose by construction: the demo refresh (the seeds are `SEED_DIRECTORY`). */
-const SKIPPED_FILES = new Set(["src/db/demo-refresh.ts"].map((file) => path.normalize(file)));
+const SKIPPED_FILES = new Set(["src/db/demo/demo-refresh.ts"].map((file) => path.normalize(file)));
 const SKIPPED_DIRECTORY = path.normalize("src/app/api/test/");
 
 export function findUnnamedCheckoutReads(source) {

@@ -21,7 +21,7 @@
  * unit-tested without a network.
  */
 
-import demoShop from "../../src/db/demo-shop.json" with { type: "json" };
+import demoShop from "../../src/db/demo/demo-shop.json" with { type: "json" };
 
 /** The demo shop every surface below belongs to. Never a real shop. */
 export const DEMO_SHOP_SLUG = demoShop.slug;
@@ -55,7 +55,7 @@ export const DEAD_CAPABILITY_TOKENS = Object.freeze(["not-a-real-token"]);
  * The fifteen personas, in the order `docs/product/personas.md` numbers them,
  * each with the surfaces its entry names under **Surfaces**.
  *
- * `as` is the staff role a surface is opened under (`src/db/dev-credentials.ts`);
+ * `as` is the staff role a surface is opened under (`src/db/demo/dev-credentials.ts`);
  * a surface with no `as` is walked anonymously, which for a `/s/**` or public
  * route is the *point* — Nadia and Tomas never have a session.
  *

@@ -16,7 +16,7 @@ import {
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
-import { DEMO_SHOP_SLUG } from "./demo-shop";
+import { DEMO_SHOP_SLUG } from "./demo/demo-shop";
 import type { ShopStripeAccount } from "./schema";
 import { shopStripeAccounts, shops } from "./schema";
 

@@ -1,5 +1,8 @@
 import { getDb } from "@/db/client";
-import { DEMO_SCHEDULE_MIN_RUNWAY_DAYS, refreshCanonicalDemoSchedule } from "@/db/demo-refresh";
+import {
+  DEMO_SCHEDULE_MIN_RUNWAY_DAYS,
+  refreshCanonicalDemoSchedule,
+} from "@/db/demo/demo-refresh";
 import { cronRoute } from "@/features/platform/cron-route";
 
 /**

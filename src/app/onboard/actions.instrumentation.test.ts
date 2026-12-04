@@ -171,7 +171,7 @@ describe("onboardAction instrumentation", () => {
       await expect(onboardAction(onboardForm())).rejects.toThrow("REDIRECT:/shop/reef-runners");
       const { mintAnAccountToken } = await import("@/test/shop-facts/mint-tokens");
       const { checkAccountToken } = await import("@/db/accounts/account-tokens");
-      const { DEV_STAFF_LOGINS } = await import("@/db/dev-credentials");
+      const { DEV_STAFF_LOGINS } = await import("@/db/demo/dev-credentials");
       const independent = await mintAnAccountToken(db, {
         email: DEV_STAFF_LOGINS.owner.email,
         purpose: "email_verification",

@@ -1,5 +1,5 @@
 import type { APIRequestContext } from "@playwright/test";
-import { DEMO_SHOP_SLUG } from "../src/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { FEATURE_PAGE_SLUGS, featurePagePath } from "../src/lib/public-site/feature-pages";
 import { expect, READ_ONLY, test } from "./fixtures";
 

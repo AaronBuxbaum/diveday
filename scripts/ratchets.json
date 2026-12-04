@@ -1290,7 +1290,7 @@
     "src/db/crew-schedule-lock.ts": 1,
     "src/db/platform/cursor.ts": 2,
     "src/db/platform/data-dir-lock.ts": 1,
-    "src/db/demo-refresh.ts": 1,
+    "src/db/demo/demo-refresh.ts": 1,
     "src/db/departure-notes.ts": 2,
     "src/db/dive-days.ts": 5,
     "src/db/dive-not-made.ts": 4,

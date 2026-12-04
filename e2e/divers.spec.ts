@@ -1,4 +1,4 @@
-import { DEMO_SHOP_SLUG } from "../src/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { PAGE_SIZE } from "../src/db/platform/paging";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";

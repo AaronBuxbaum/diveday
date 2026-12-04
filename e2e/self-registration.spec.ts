@@ -1,4 +1,4 @@
-import { DEMO_SHOP_SLUG } from "../src/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { SELF_DECLARED_AGENCIES, SELF_DECLARED_LEVELS } from "../src/lib/people/self-registration";

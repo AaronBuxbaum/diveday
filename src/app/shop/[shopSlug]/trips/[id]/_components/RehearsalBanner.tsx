@@ -2,7 +2,7 @@ import { TONE_PANEL_CLASS } from "@/components/ui/card";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { SUB_TITLE_CLASS } from "@/components/ui/typography";
 import { getDb } from "@/db/client";
-import { isRehearsalTrip, rehearsalsWithEvidence } from "@/db/rehearsals";
+import { isRehearsalTrip, rehearsalsWithEvidence } from "@/db/demo/rehearsals";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";

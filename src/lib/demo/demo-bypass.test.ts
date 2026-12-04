@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { DEMO_BYPASS_PASSWORD, demoBypassAccepted, demoBypassEnabled } from "./demo-bypass";
 import { generateDemoShopIdentity } from "./demo-identity";
 

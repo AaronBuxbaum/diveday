@@ -1,11 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { cards, internalNotes, people, userAccounts, waiverRecords } from "@/db/schema";
 import { prepareContactImport as prepareManual } from "@/lib/records/import";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { commitContactImport } from "@/test/words-wiring";
 import { DEV_STAFF_LOGINS } from "./dev-credentials";
-import { cards, internalNotes, people, userAccounts, waiverRecords } from "./schema";
 
 const ctx = fileScopedShopContext();
 

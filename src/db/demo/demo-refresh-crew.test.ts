@@ -1,13 +1,13 @@
 import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { staffShifts, tripAssignments, trips } from "@/db/schema";
+import { AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE } from "@/db/seed/boat-at-sea";
+import { demoTodayDepartureStart } from "@/db/seed/clock";
+import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import type { AppDb } from "./client";
 import { ensureDemoSailsToday } from "./demo-refresh";
-import { staffShifts, tripAssignments, trips } from "./schema";
-import { AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE } from "./seed/boat-at-sea";
-import { demoTodayDepartureStart } from "./seed/clock";
-import { DEMO_COMPLETED_TRIP_TITLE } from "./seed/more-trips";
 
 const historyCtx = fileScopedShopContext({ history: true });
 
@@ -52,7 +52,7 @@ async function upcoming(db: AppDb, shopId: string) {
 
 it("preserves a crew member's day off and clears stale acknowledgements when a demo departure moves", async () => {
   const { db, shop } = historyCtx;
-  const { crewAvailabilityBlocks, crewAwayAcknowledgements } = await import("./schema");
+  const { crewAvailabilityBlocks, crewAwayAcknowledgements } = await import("@/db/schema");
   const { calendarDateInTimezone, shiftCalendarDate } = await import("@/lib/time/calendar-date");
   await pushTheBoardLater(db, shop.id, 4);
   const [candidate] = await upcoming(db, shop.id);

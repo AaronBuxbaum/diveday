@@ -10,7 +10,7 @@ vi.mock("@/db/seed", async (importOriginal) => {
   };
 });
 
-vi.mock("@/db/demo-refresh", () => ({
+vi.mock("@/db/demo/demo-refresh", () => ({
   refreshCanonicalDemoSchedule: vi.fn(async () => ({
     found: true,
     runwayDays: 30,
@@ -23,7 +23,7 @@ const { isDemoShopSeeded, refreshPgliteDemo, seedProductionDb, takeSeedLock } = 
   "./dev-bootstrap"
 );
 const { seedIfEmpty } = await import("@/db/seed");
-const { refreshCanonicalDemoSchedule } = await import("@/db/demo-refresh");
+const { refreshCanonicalDemoSchedule } = await import("@/db/demo/demo-refresh");
 
 describe("seedProductionDb (cold-start fast path)", () => {
   it("runs the seed on a genuinely fresh database", async () => {

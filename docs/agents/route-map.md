@@ -41,7 +41,7 @@ A row moves between here and AGENTS.md in one commit, never duplicated.
 | Outbound integrations a shop connects for itself (Shopify, QuickBooks, Zapier) | `src/features/shop-setup/integrations/`; rows in `src/features/shop-setup/integrations/store.ts` + `src/db/integration-events.ts`; staff at `src/app/shop/[shopSlug]/settings/integrations`; callbacks under `src/app/api/integrations/` |
 | A Claude assist (a draft, a sort, a value read off a card or a website) | `runAssist` / `assistsAvailable` in `src/features/ai/assists/store.ts`; the seam in `src/lib/ai/claude/` (`callStructured`, `webFetchTool`, models and prices); on screen `src/components/assists/AssistDraftButton.tsx`; fake in `src/test/fakes.ts`; ADR 20261018-claude-assists |
 | Staff calendar subscriptions (iCalendar feeds) | `src/features/crew-and-boats/calendar-sync/` + `src/app/calendar/[token]/route.ts`; staff UI at `src/app/shop/[shopSlug]/me/calendar/` |
-| Dev/e2e staff logins | `src/db/dev-credentials.ts` |
+| Dev/e2e staff logins | `src/db/demo/dev-credentials.ts` |
 | Why a route paints instantly (or doesn't) | its `loading.tsx` and `export const instant = true` (ADR 20260804-instant-navigation; the **instant-navigation** skill) |
 | A design for a surface that does not exist yet | [docs/design/design-artifacts.md](../design/design-artifacts.md) first; canvases in `docs/design/canvases/` |
 | DB client / test db factory | `src/db/client.ts` (`getDb()`, `createTestDb()`) |
