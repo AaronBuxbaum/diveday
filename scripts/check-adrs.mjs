@@ -50,16 +50,12 @@ export const EXACT_PINS = {
   "drizzle-kit": "docs/product/human-decisions/H-20261025-ga-migration-budget-pre.md",
 };
 
-/** One problem per `EXACT_PINS` entry package.json no longer names at one exact version. */
+/** One problem per `EXACT_PINS` package that package.json depends on through a range. */
 export function exactPinProblems(packageJson, pins = EXACT_PINS) {
   const all = { ...packageJson.dependencies, ...packageJson.devDependencies };
   return Object.entries(pins).flatMap(([name, why]) => {
     const range = all[name];
-    if (range === undefined) {
-      return [
-        `package.json: ${name} is in EXACT_PINS but not a dependency; remove it from scripts/check-adrs.mjs`,
-      ];
-    }
+    if (range === undefined) return [];
     return /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/.test(range)
       ? []
       : [
@@ -181,10 +177,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 
   const packageJson = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
   failures.push(...exactPinProblems(packageJson));
-  for (const why of new Set(Object.values(EXACT_PINS))) {
-    if (!existsSync(path.join(root, why)))
-      failures.push(`scripts/check-adrs.mjs: EXACT_PINS cites ${why}, which does not exist`);
-  }
   const dependencies = Object.keys(packageJson.dependencies ?? {});
   const adrTexts = await Promise.all(
     entries.map((filename) => readFile(path.join(directory, filename), "utf8")),

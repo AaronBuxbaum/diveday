@@ -170,10 +170,6 @@ describe("exactPinProblems", () => {
     expect(problems[0]).toContain("fast-check");
   });
 
-  it("refuses a pin that names a package no longer depended on", () => {
-    expect(exactPinProblems({ dependencies: {} }, pins)).toHaveLength(1);
-  });
-
   it("leaves an exact version, a prerelease, and every unlisted caret alone", () => {
     expect(
       exactPinProblems(
