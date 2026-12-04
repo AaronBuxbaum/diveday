@@ -272,6 +272,30 @@ describe("feature areas and concept doors", () => {
     ]);
   });
 
+  it("refuses a ../ import that leaves its concept folder, tests included", async () => {
+    const root = await fixture({
+      ...area,
+      "src/lib/clock.ts": "export const now = 1;\n",
+      "src/features/crew-and-boats/calendar-sync/feed.ts":
+        'import { now } from "../../../lib/clock";\n',
+      "src/features/crew-and-boats/calendar-sync/feed.test.ts":
+        'import { boats } from "../boats";\n',
+    });
+    expect(flat(await collectViolations(root))).toEqual([
+      'src/features/crew-and-boats/calendar-sync/feed.test.ts: imports ../boats — a relative path that leaves its concept folder; name it "@/features/crew-and-boats/boats"',
+      'src/features/crew-and-boats/calendar-sync/feed.ts: imports ../../../lib/clock — a relative path that leaves its concept folder; name it "@/lib/clock"',
+    ]);
+  });
+
+  it("leaves ./ siblings and a ../ that stays inside its concept alone", async () => {
+    const root = await fixture({
+      ...area,
+      "src/features/crew-and-boats/calendar-sync/parts/one.ts": 'import { x } from "../feed";\n',
+      "src/features/crew-and-boats/crew.ts": 'import { x } from "./calendar-sync";\n',
+    });
+    expect(flat(await collectViolations(root))).toEqual([]);
+  });
+
   it("refuses an import of a bare area, which has no door", async () => {
     const root = await fixture({
       ...area,

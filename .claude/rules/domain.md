@@ -39,7 +39,8 @@ Today, notifications, offline manifests, auth). What they do not say:
   never hand-build the string (notice-code guard).
 - **Feature areas**: `src/features/<area>/` with a README (owns, does not own, invariants); a
   concept is `<area>/<concept>.ts` or a folder whose `index.ts` is its door, and
-  `@/features/<area>/<concept>` is the only importable form (ADR 20261121-feature-areas). A new
+  `@/features/<area>/<concept>` is the only importable form (ADR 20261121-feature-areas); a `../` that leaves its concept folder is
+  written `@/` (`check-architecture.mjs` rule 9). A new
   concept goes in the area it serves, never at the top of `src/features/`. A Zapier hook URL is
   pinned to `hooks.zapier.com`.
 

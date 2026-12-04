@@ -96,6 +96,11 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *    `"use server"` module (a Server Action file): a client file gets a call stub for it, and
  *    nothing it imports reaches the browser (issue #3635).
  *
+ * 9. **Leaving a concept folder names the target by `@/`.** Inside `src/features` a
+ *    relative `../` import that lands outside the importer's own concept is refused,
+ *    tests included: `../../lib/x` breaks the day either file moves, and a grep for
+ *    `@/db/notifications` should find every caller. Siblings keep `./`.
+ *
  * 8. **Substrate leaves own a concept** (issue #2753, ADR 20261121-feature-areas).
  *    A production file with no other production substrate importer belongs in a feature
  *    area, unless its exact path explains a retained primitive in substrate-primitives.json.
@@ -654,6 +659,21 @@ export async function collectViolations(root = ROOT) {
           );
         }
       }
+    }
+  }
+
+  // 9. Leaving a concept folder names the target by @/.
+  for (const file of await walk(root, FEATURES_DIR)) {
+    const importerConcept = conceptOf(path.normalize(file));
+    const contents = await readFile(path.join(root, file), "utf8");
+    for (const { specifier } of importsOf(contents)) {
+      if (!specifier.startsWith("../")) continue;
+      const target = resolveSpecifier(file, specifier);
+      if (importerConcept && conceptOf(target) === importerConcept) continue;
+      record(
+        file,
+        `${file.replaceAll(path.sep, "/")}: imports ${specifier} — a relative path that leaves its concept folder; name it "@/${target.replaceAll(path.sep, "/").slice(4)}"`,
+      );
     }
   }
 
