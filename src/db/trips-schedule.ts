@@ -12,7 +12,6 @@ import {
   wallTimeToUtc,
 } from "@/lib/time/zoned";
 import { arrivalTrailHighWater } from "./arrival-provenance";
-import { rebindDepartureBoatSafetyTime } from "./boat-safety";
 import { realignTripLinkExpiry } from "./booking-capabilities";
 import type { AppDb, AppTransaction, DbExecutor } from "./client";
 import { clearCrewAwayAcknowledgements } from "./crew-and-boats/crew-away-acknowledgements";
@@ -23,6 +22,7 @@ import { nextOfflineGeneration } from "./offline-generation";
 import { queryAll } from "./platform/query-helpers";
 import { rearmTripReminders } from "./reminder-rearm";
 import { crewMarks, seatMarks } from "./roll-call-subject";
+import { rebindDepartureBoatSafetyTime } from "./safety/boat-safety";
 import type { Trip } from "./schema";
 import {
   bookings,

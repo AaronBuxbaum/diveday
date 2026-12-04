@@ -5,9 +5,9 @@ import { openBoardingObservationsByTrip } from "@/db/boarding-observations";
 import type { AppDb } from "@/db/client";
 import { listCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { listCrewAvailabilityBlocks } from "@/db/crew-and-boats/crew-requests";
-import { flySafeToldUncorrected } from "@/db/fly-safe-correction";
 import { personClashesByTrip } from "@/db/person-clashes";
 import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "@/db/readiness";
+import { flySafeToldUncorrected } from "@/db/safety/fly-safe-correction";
 import { listDiveSites } from "@/db/sites/dive-sites";
 import {
   boatClashes,

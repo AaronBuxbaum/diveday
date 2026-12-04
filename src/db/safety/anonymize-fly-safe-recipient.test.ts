@@ -1,9 +1,9 @@
 import { and, eq, ne } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { bookings, people, personRoles } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { seededShopContext } from "@/test/db";
 import { recordFlySafeTold } from "./fly-safe-correction";
-import { bookings, people, personRoles } from "./schema";
 
 it("erases a sealed flying-advice recipient with the diver", async () => {
   const { db, shop } = await seededShopContext();

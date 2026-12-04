@@ -8,8 +8,8 @@ import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import { captureDepartureBoatSafety } from "./boat-safety";
 import { crewSubject } from "./roll-call-subject";
+import { captureDepartureBoatSafety } from "./safety/boat-safety";
 import { courses, departureBoatSafetySnapshots, tripDives, trips } from "./schema";
 import {
   createTrip,

@@ -12,7 +12,7 @@ import {
   listShopFlySafeFollowUps,
   recordFlySafeTold,
   sendFlySafeCorrections,
-} from "./fly-safe-correction";
+} from "./safety/fly-safe-correction";
 import { bookings, notificationSendQueue, people, personRoles, trips } from "./schema";
 import { seedDemo } from "./seed";
 import { getShopBySlug } from "./shops";

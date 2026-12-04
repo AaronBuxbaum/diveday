@@ -1,7 +1,7 @@
 // Which modules a diff's changed lines can change, followed through imports name by name
 // rather than file by file.
 //
-// A file-level import graph says a change to `src/db/incident-reports.ts` reaches 179 of 190
+// A file-level import graph says a change to `src/db/safety/incident-reports.ts` reaches 179 of 190
 // routes, because `seed/index.ts` imports one function from it and every public page imports the
 // demo action that imports the seed. The edit touched none of the functions `seed/index.ts` reads.
 // Followed by name, the edit reaches the incident pages only.

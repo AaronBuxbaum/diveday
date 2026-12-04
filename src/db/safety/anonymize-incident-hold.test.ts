@@ -1,9 +1,5 @@
 import { and, eq, ne, notExists } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/time/clock";
-import { fileScopedShopContext } from "@/test/db";
-import { removeIncidentPerson } from "./incident-reports";
 import {
   bookings,
   incidentReportAddenda,
@@ -13,8 +9,12 @@ import {
   personRoles,
   tripAssignments,
   trips,
-} from "./schema";
-import { liveTrip } from "./trips-live";
+} from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { removeIncidentPerson } from "./incident-reports";
 
 /**
  * **An erasure waits for an incident's legal hold** (Aaron chose option A on

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { departureBoatSafetySnapshot } from "@/db/boat-safety";
+import { departureBoatSafetySnapshot } from "@/db/safety/boat-safety";
 import { boats, departureBoatSafetySnapshots, trips } from "@/db/schema";
 import { BOAT_PAPER_HORIZON_DAYS } from "@/lib/safety/boat-safety";
 import { seededShopContext } from "@/test/db";

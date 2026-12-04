@@ -135,7 +135,7 @@
   late boat would make a time wrong (H-20261022-reminder-fly-safe-in): "Plan to fly no earlier than 24 hours after your last
   dive, and longer if you make decompression stops", only when this is the diver's last seat with
   the shop (any later seat, however far ahead, silences it) and silent wherever the planned form
-  is (`readReminderFlySafeHours`, `src/db/fly-safe-plan.ts`). A seat that email told records the
+  is (`readReminderFlySafeHours`, `src/db/safety/fly-safe-plan.ts`). A seat that email told records the
   hours (`bookings.fly_safe_hours_told`) and a sealed ledger of each recipient and interval. A
   possible exposure is reserved before sending; confirmed provider acceptance is recorded separately.
   After a move, reminder delivery, or trip edit, each uncorrected exposure is compared to the

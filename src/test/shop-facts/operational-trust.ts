@@ -1,10 +1,10 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { captureDepartureBoatSafety } from "@/db/boat-safety";
 import { formBuddyTeam } from "@/db/buddy-teams";
 import type { AppDb } from "@/db/client";
 import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import { seatMarks } from "@/db/roll-call-subject";
+import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
 import {
   boats,
   bookings,

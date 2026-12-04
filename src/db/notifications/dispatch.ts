@@ -4,7 +4,7 @@ import {
   withErasureCoordinatedBookingSend,
   withErasureCoordinatedPersonSend,
 } from "@/db/erasure-coordinated-send";
-import { queuedFlySafeCorrectionState } from "@/db/fly-safe-correction";
+import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-correction";
 import { notificationSendQueue, shops, trips, waiverRecords } from "@/db/schema";
 import { notificationHeldBeforeSend } from "@/db/send-holds";
 import { liveTrip } from "@/db/trips-live";

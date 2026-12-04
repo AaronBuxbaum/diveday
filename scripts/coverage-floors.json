@@ -127,7 +127,7 @@
   "src/db/manifests/crew.ts": 100,
   "src/db/manifests/roll-call-gates.ts": 88.52,
   "src/db/manifests/roll-call.ts": 94.97,
-  "src/db/medical-alerts.ts": 95.71,
+  "src/db/safety/medical-alerts.ts": 95.71,
   "src/db/gear/nitrox.ts": 83.6,
   "src/db/offline-crew-roll-call-capture.ts": 90.32,
   "src/db/offline-roll-call-capture.ts": 95.34,

@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
-import { setIncidentLegalHold } from "@/db/incident-reports";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
+import { setIncidentLegalHold } from "@/db/safety/incident-reports";
 import {
   incidentReportAddenda,
   incidentReportPeople,

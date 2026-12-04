@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { listTripIncidentReports } from "@/db/incident-reports";
+import { listTripIncidentReports } from "@/db/safety/incident-reports";
 import type { requireShopSurface } from "@/features/accounts/session";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";

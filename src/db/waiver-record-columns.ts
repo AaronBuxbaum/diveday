@@ -19,7 +19,7 @@ import { waiverRecords } from "./schema";
  *   the seal covers them.
  * - `medicalAlert` — the diver's medical alert for the crew, medical-class
  *   free text that informs and never gates. Only its own readers see it
- *   (`src/db/medical-alerts.ts`, behind `canReadMedicalAlert`) and the signed
+ *   (`src/db/safety/medical-alerts.ts`, behind `canReadMedicalAlert`) and the signed
  *   record through {@link WAIVER_SEALED_COLUMNS}; a roster or readiness pass
  *   that carried it would hand it to every staffer.
  * - `integrityHash` — only the integrity check reads the seal, through

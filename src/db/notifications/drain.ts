@@ -1,6 +1,6 @@
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { rearmFailedFlySafeCorrection } from "@/db/fly-safe-correction";
+import { rearmFailedFlySafeCorrection } from "@/db/safety/fly-safe-correction";
 import { notificationSendQueue } from "@/db/schema";
 import type { NotificationProvider, NotificationSender } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";

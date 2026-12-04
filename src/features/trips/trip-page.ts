@@ -1,6 +1,6 @@
 import { canPersonRefund, canPersonRetireMedicalRefusal } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { mayStartTripIncidentReport } from "@/db/incident-reports";
+import { mayStartTripIncidentReport } from "@/db/safety/incident-reports";
 import { getBoatById, listBoats } from "@/features/crew-and-boats/boats";
 import { getCoursePulse } from "@/features/training/course-pulse";
 import {

@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createBookingParty } from "@/db/bookings";
+import { bookings } from "@/db/schema";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { createBookingParty } from "./bookings";
 import { listShopFlySafeFollowUps, recordFlySafeTold } from "./fly-safe-correction";
-import { bookings } from "./schema";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 const ctx = fileScopedShopContext();
 

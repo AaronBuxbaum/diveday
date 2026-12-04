@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { activityEvents, incidentReports, trips } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { complete, fixture } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
 import {
@@ -11,7 +12,6 @@ import {
   recordIncidentDraft,
   startIncidentReport,
 } from "./incident-reports";
-import { activityEvents, incidentReports, trips } from "./schema";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();

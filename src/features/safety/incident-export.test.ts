@@ -1,11 +1,5 @@
 import { desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  addIncidentAddendum,
-  fileIncidentReport,
-  recordIncidentDraft,
-  startIncidentReport,
-} from "@/db/incident-reports";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import {
   createChecklistItem,
@@ -14,6 +8,12 @@ import {
   recordPreDepartureCheck,
 } from "@/db/pre-departure-check";
 import { createCertification, reviewCertification } from "@/db/readiness";
+import {
+  addIncidentAddendum,
+  fileIncidentReport,
+  recordIncidentDraft,
+  startIncidentReport,
+} from "@/db/safety/incident-reports";
 import { activityEvents, shops, waiverRecords, waiverTemplates } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips";

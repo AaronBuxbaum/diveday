@@ -1,4 +1,4 @@
-import type { PrintedMedicalAlerts } from "@/db/medical-alerts";
+import type { PrintedMedicalAlerts } from "@/db/safety/medical-alerts";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifests";
 import { formatDateTimeTz } from "@/lib/time/format";

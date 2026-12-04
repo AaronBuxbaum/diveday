@@ -1,24 +1,8 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import type { Role } from "@/lib/accounts/authz";
-import { nowDate } from "@/lib/time/clock";
-import { fileScopedShopContext } from "@/test/db";
-import {
-  clearAnswers,
-  now,
-  waiverContextFor,
-} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import type { AppDb } from "./client";
-import { getTripManifest } from "./manifests";
-import {
-  emergencyReadMedicalAlert,
-  medicalAlertForSeat,
-  medicalAlertPrefill,
-  medicalAlertsForTrip,
-  readMedicalAlertsForPrint,
-  recordMedicalAlertsPrint,
-} from "./medical-alerts";
-import * as operations from "./platform/operations";
+import type { AppDb } from "@/db/client";
+import { getTripManifest } from "@/db/manifests";
+import * as operations from "@/db/platform/operations";
 import {
   activityEvents,
   bookings,
@@ -28,10 +12,26 @@ import {
   trips,
   userAccounts,
   waiverRecords,
-} from "./schema";
-import { completeWaiver } from "./waivers-completion";
-import { issueWaiverRequest } from "./waivers-requests";
-import { recordWaiverTemplate } from "./waivers-templates";
+} from "@/db/schema";
+import { completeWaiver } from "@/db/waivers-completion";
+import { issueWaiverRequest } from "@/db/waivers-requests";
+import { recordWaiverTemplate } from "@/db/waivers-templates";
+import type { Role } from "@/lib/accounts/authz";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import {
+  clearAnswers,
+  now,
+  waiverContextFor,
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import {
+  emergencyReadMedicalAlert,
+  medicalAlertForSeat,
+  medicalAlertPrefill,
+  medicalAlertsForTrip,
+  readMedicalAlertsForPrint,
+  recordMedicalAlertsPrint,
+} from "./medical-alerts";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const fileCtx = fileScopedShopContext();

@@ -1,4 +1,4 @@
-import type { PrintedMedicalAlerts } from "@/db/medical-alerts";
+import type { PrintedMedicalAlerts } from "@/db/safety/medical-alerts";
 import type { requireShopSurface } from "@/features/accounts/session";
 import { boatSafetySection } from "@/i18n/boat-safety-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";

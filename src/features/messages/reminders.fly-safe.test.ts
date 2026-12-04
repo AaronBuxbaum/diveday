@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings";
-import { listShopFlySafeFollowUps, sendFlySafeCorrections } from "@/db/fly-safe-correction";
-import { openFlySafeExposures } from "@/db/fly-safe-exposures";
+import { listShopFlySafeFollowUps, sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
+import { openFlySafeExposures } from "@/db/safety/fly-safe-exposures";
 import { bookings, people, trips } from "@/db/schema/index";
 import { createTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

@@ -7,17 +7,17 @@ import { fileScopedShopContext } from "@/test/db";
 import { demoteOwnerToManager } from "@/test/staff-session";
 import type { AppDb } from "./client";
 import {
-  fileIncidentReport,
-  getIncidentReport,
-  recordIncidentDraft,
-  startIncidentReport,
-} from "./incident-reports";
-import {
   MISSING_DIVER_ALERT_LOOKBACK_MS,
   MISSING_DIVER_LEASE_MS,
   MISSING_DIVER_OVERDUE_MS,
   sendMissingDiverAlerts,
 } from "./missing-diver-alerts";
+import {
+  fileIncidentReport,
+  getIncidentReport,
+  recordIncidentDraft,
+  startIncidentReport,
+} from "./safety/incident-reports";
 import { incidentReports, personRoles, shops, trips, userAccounts } from "./schema";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

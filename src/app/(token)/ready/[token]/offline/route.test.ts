@@ -24,7 +24,7 @@ vi.mock("@/db/trips", () => ({
   listTripDives: async () => [{ diveSite: { name: "Palancar Reef" } }],
 }));
 vi.mock("@/db/trip-change-events", () => ({ listTripChangeEvents: async () => [] }));
-vi.mock("@/db/fly-safe-plan", () => ({ readPlannedFlySafe: async () => null }));
+vi.mock("@/db/safety/fly-safe-plan", () => ({ readPlannedFlySafe: async () => null }));
 vi.mock("@/lib/boarding/readiness-summary", () => ({
   buildDiverChecklist: () => [
     { state: "done", detailCode: "waiver_done" },

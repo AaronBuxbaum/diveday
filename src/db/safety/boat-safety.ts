@@ -1,4 +1,10 @@
 import { and, asc, eq, inArray, isNull, lte } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { latestServiceClocks } from "@/db/gear/gear";
+import { queryAll } from "@/db/platform/query-helpers";
+import { latestPreDepartureChecksForTrip, listChecklistItemsAsOf } from "@/db/pre-departure-check";
+import { boats, departureBoatSafetySnapshots, gearItems, shops, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
 import type { GearItemKind } from "@/lib/gear/gear";
 import { log } from "@/lib/platform/log";
 import {
@@ -21,12 +27,6 @@ import {
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
-import type { DbExecutor } from "./client";
-import { latestServiceClocks } from "./gear/gear";
-import { queryAll } from "./platform/query-helpers";
-import { latestPreDepartureChecksForTrip, listChecklistItemsAsOf } from "./pre-departure-check";
-import { boats, departureBoatSafetySnapshots, gearItems, shops, trips } from "./schema";
-import { liveTrip } from "./trips-live";
 
 /**
  * The boat's papers and the safety kit aboard it, read for the pre-departure

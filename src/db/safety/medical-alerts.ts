@@ -17,18 +17,18 @@
  * roll call or a count.
  */
 import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";
-import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 import {
   canPersonPrintMedicalAlerts,
   canPersonReadMedicalAlertOnTrip,
   emergencyMedicalAlertStanding,
-} from "./accounts/authz";
-import type { DbExecutor } from "./client";
-import { recordDiverActivity } from "./platform/operations";
-import { listTripReadiness } from "./readiness";
-import { activityEvents, bookings, people, trips, waiverRecords } from "./schema";
-import { livePerson, liveTrip } from "./trips-live";
+} from "@/db/accounts/authz";
+import type { DbExecutor } from "@/db/client";
+import { recordDiverActivity } from "@/db/platform/operations";
+import { listTripReadiness } from "@/db/readiness";
+import { activityEvents, bookings, people, trips, waiverRecords } from "@/db/schema";
+import { livePerson, liveTrip } from "@/db/trips-live";
+import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";
+import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 
 /** One readiness row as far as this module reads it. */
 type StandingReleaseRow = {

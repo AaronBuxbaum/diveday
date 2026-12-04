@@ -2,7 +2,7 @@ import {
   EmergencyReferenceCard,
   type EmergencyReferenceCopy,
 } from "@/components/EmergencyReferenceCard";
-import type { DepartureKitRecord } from "@/db/boat-safety";
+import type { DepartureKitRecord } from "@/db/safety/boat-safety";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { DepartureEmergencyReference } from "@/lib/safety/emergency-reference";
 import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";

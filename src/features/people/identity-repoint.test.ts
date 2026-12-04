@@ -3,9 +3,9 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking, splitBookingIdentity } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { recordFlySafeTold, sendFlySafeCorrections } from "@/db/fly-safe-correction";
 import { listTripActivity, pagedDiverActivity } from "@/db/platform/operations";
 import { getBookingReadiness } from "@/db/readiness";
+import { recordFlySafeTold, sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
 import {
   bookings,
   lostItems,

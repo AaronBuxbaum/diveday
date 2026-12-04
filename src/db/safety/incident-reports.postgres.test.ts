@@ -1,12 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { nowDate } from "@/lib/time/clock";
-import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import type { AppDb } from "./client";
-import { startIncidentReport, startMissingDiverReport } from "./incident-reports";
-import { crewSubject } from "./roll-call-subject";
+import type { AppDb } from "@/db/client";
+import { crewSubject } from "@/db/roll-call-subject";
 import {
   incidentReports,
   people,
@@ -15,7 +11,11 @@ import {
   tripAssignments,
   trips,
   userAccounts,
-} from "./schema";
+} from "@/db/schema";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { nowDate } from "@/lib/time/clock";
+import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { startIncidentReport, startMissingDiverReport } from "./incident-reports";
 
 /**
  * **One draft per writer per departure, under genuine contention** (safety

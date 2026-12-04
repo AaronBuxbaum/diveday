@@ -3,7 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { fareCheckout } from "@/db/checkout-purpose";
 import type { AppDb } from "@/db/client";
 import { findCourtesyEmailRecipientByAddress } from "@/db/courtesy-email";
-import { rearmFailedFlySafeCorrection } from "@/db/fly-safe-correction";
+import { rearmFailedFlySafeCorrection } from "@/db/safety/fly-safe-correction";
 import { bookingCheckouts, interests, notificationSendQueue, people } from "@/db/schema";
 import { shopHasFeatureOn } from "@/db/shops";
 import { type Notification, notificationSchema } from "@/lib/messages/notifications";

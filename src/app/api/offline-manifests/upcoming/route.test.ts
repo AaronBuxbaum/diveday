@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { standingReleaseByBooking } from "@/db/medical-alerts";
 import { listTripReadiness } from "@/db/readiness";
+import { standingReleaseByBooking } from "@/db/safety/medical-alerts";
 import {
   people,
   personRoles,

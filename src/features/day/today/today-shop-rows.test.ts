@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
 import { markInboundAnswered, recordInboundMessage } from "@/db/inbound-messages";
-import { startIncidentReport } from "@/db/incident-reports";
 import { setDateInterestOutcome } from "@/db/interests";
 import { startPaymentOperation } from "@/db/payment-operations";
 import { setBookingPayment } from "@/db/payments";
 import { queueMediaDeletion, resolveMediaDeletion } from "@/db/platform/media-deletions";
+import { startIncidentReport } from "@/db/safety/incident-reports";
 import {
   inboundMessages,
   incidentReports,

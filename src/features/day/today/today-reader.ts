@@ -1,6 +1,5 @@
 import { and, eq, gte, inArray, lte, or } from "drizzle-orm";
 import { listStaffCredentials } from "@/db/accounts/staff-credentials";
-import { todayBoatSafety } from "@/db/boat-safety";
 import type { AppDb } from "@/db/client";
 import { sharedWelcomeSeatsByTrip } from "@/db/day/welcome-cues";
 import {
@@ -10,7 +9,6 @@ import {
   listOverdueGearReservations,
 } from "@/db/gear/gear";
 import { countUnansweredMessages } from "@/db/inbound-messages";
-import { listUnfiledIncidentDrafts } from "@/db/incident-reports";
 import { countWaitingDateInterests } from "@/db/interest-dates";
 import { listOpenAnytimeWindows } from "@/db/interests";
 import {
@@ -21,6 +19,8 @@ import {
 import { listNotificationDeliveryIssues } from "@/db/notification-deliveries";
 import { openOrdersForBookings } from "@/db/orders";
 import { listOwedSeatRefunds, listUnfinished } from "@/db/platform/unfinished";
+import { todayBoatSafety } from "@/db/safety/boat-safety";
+import { listUnfiledIncidentDrafts } from "@/db/safety/incident-reports";
 import { shops, tripAssignments, trips } from "@/db/schema";
 import {
   canAcceptPayments,

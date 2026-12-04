@@ -1,6 +1,6 @@
 import type { AppDb } from "@/db/client";
 import { packageDivesForBooking } from "@/db/dive-packages";
-import { readPlannedFlySafe } from "@/db/fly-safe-plan";
+import { readPlannedFlySafe } from "@/db/safety/fly-safe-plan";
 import { getShopBySlug } from "@/db/shops";
 import { getCourseFormsForBooking } from "@/db/training/course-forms";
 import { listTripChangeEvents } from "@/db/trip-change-events";

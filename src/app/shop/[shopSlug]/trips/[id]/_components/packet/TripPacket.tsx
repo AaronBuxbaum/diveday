@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { SECTION_TITLE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
 import { getDb } from "@/db/client";
-import type { PrintedMedicalAlerts } from "@/db/medical-alerts";
+import type { PrintedMedicalAlerts } from "@/db/safety/medical-alerts";
 import type { requireShopSurface } from "@/features/accounts/session";
 import { departureVessels } from "@/features/crew-and-boats/boats";
 import { stablePacket } from "@/features/trips/stable-packet";

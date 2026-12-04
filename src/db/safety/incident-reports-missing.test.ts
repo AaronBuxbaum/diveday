@@ -1,5 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { crewSubject } from "@/db/roll-call-subject";
+import {
+  incidentReportPeople,
+  incidentReports,
+  tripAssignments,
+  tripScheduleDays,
+} from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { DAY_MS, HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -10,7 +18,6 @@ import {
   OTHER_SHOP,
   OTHER_TRIP,
 } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
-import type { AppDb } from "./client";
 import {
   addIncidentPerson,
   fileIncidentReport,
@@ -18,8 +25,6 @@ import {
   startIncidentReport,
   startMissingDiverReport,
 } from "./incident-reports";
-import { crewSubject } from "./roll-call-subject";
-import { incidentReportPeople, incidentReports, tripAssignments, tripScheduleDays } from "./schema";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();

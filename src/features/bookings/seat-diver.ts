@@ -9,10 +9,13 @@ import {
   moveParty as moveWholeParty,
 } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { correctFlySafeForPerson, type FlySafeCorrectionOutcome } from "@/db/fly-safe-correction";
 import { publishManifestEvent } from "@/db/manifest-events";
 import { sendCourseSeatConfirmation, sendStaffSeatingConfirmation } from "@/db/notifications";
 import { recordSeatChange, type SeatChangeCode } from "@/db/platform/operations";
+import {
+  correctFlySafeForPerson,
+  type FlySafeCorrectionOutcome,
+} from "@/db/safety/fly-safe-correction";
 import { people, trips } from "@/db/schema/index";
 import { type SendRescheduleNoticesOptions, sendSeatMoveNotice } from "@/db/trip-rescheduled";
 import { liveTrip } from "@/db/trips";

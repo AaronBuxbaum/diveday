@@ -4,7 +4,7 @@ import { ThreadShell } from "@/components/thread/ThreadShell";
 import { FieldErrorFocus } from "@/components/ui/FieldErrorFocus";
 import { ShopNotice } from "@/components/ui/outcome";
 import type { AppDb } from "@/db/client";
-import { medicalAlertPrefill } from "@/db/medical-alerts";
+import { medicalAlertPrefill } from "@/db/safety/medical-alerts";
 import type { WaiverDraft, waiverRecords } from "@/db/schema";
 import type { getShopById } from "@/db/shops";
 import { getWaiverSignerOnFile, getWaiverTripHeader } from "@/db/waiver-signing";

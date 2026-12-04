@@ -15,6 +15,7 @@ import {
   secondSeat,
   stateOf,
 } from "@/test/substrate-fixtures/db/missing-diver-test-fixtures";
+import { sendMissingDiverAlerts, sendMissingDiverAllClear } from "./missing-diver-alerts";
 import {
   addIncidentAddendum,
   fileIncidentReport,
@@ -25,8 +26,7 @@ import {
   raiseMissingDiverAlert,
   recordIncidentDraft,
   startIncidentReport,
-} from "./incident-reports";
-import { sendMissingDiverAlerts, sendMissingDiverAllClear } from "./missing-diver-alerts";
+} from "./safety/incident-reports";
 import { activityEvents, incidentReports, tripAssignments, tripScheduleDays } from "./schema";
 
 // The boat's followers are pushed by the alert; counted here, never sent.

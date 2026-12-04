@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createBookingParty } from "@/db/bookings";
+import { sendNotification } from "@/db/notifications";
+import { bookings, trips as tripRows } from "@/db/schema";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
-import { createBookingParty } from "./bookings";
 import { recordFlySafeTold, sendFlySafeCorrections } from "./fly-safe-correction";
-import { sendNotification } from "./notifications";
-import { bookings, trips as tripRows } from "./schema";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 /**
  * **A throw mid-batch strands nobody** (issue #2927, domain review). Every

@@ -8,7 +8,7 @@ import {
   boatTripFixture,
   tripBoatPatch,
 } from "@/test/substrate-fixtures/db/trip-boat-test-fixtures";
-import { captureDepartureBoatSafety, departureBoatSafetySnapshot } from "./boat-safety";
+import { captureDepartureBoatSafety, departureBoatSafetySnapshot } from "./safety/boat-safety";
 import { activityEvents, boats, departureBoatSafetySnapshots, trips } from "./schema";
 import { editTrip, getTripWithBooked, listStaff } from "./trips";
 

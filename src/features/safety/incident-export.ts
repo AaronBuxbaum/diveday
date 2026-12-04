@@ -2,14 +2,8 @@ import { and, asc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { canPersonExportIncidentRecord } from "@/db/accounts/authz";
 import { listExecutedDives } from "@/db/after-the-dive/executed-dives";
-import {
-  departureBoatId,
-  departureBoatSafetySnapshot,
-  departureChecklistAnswer,
-} from "@/db/boat-safety";
 import { listTripBuddyTeamEvents, listTripBuddyTeams } from "@/db/buddy-teams";
 import type { AppDb } from "@/db/client";
-import { listDepartureLogIncidentReports } from "@/db/incident-reports";
 import { getTripManifests } from "@/db/manifests";
 import { survivingPersonNames } from "@/db/people";
 import {
@@ -19,6 +13,12 @@ import {
 import { listTripReadiness } from "@/db/readiness";
 import { auditMarkFirst } from "@/db/roll-call-order";
 import { asCrewMark, asSeatMark, crewMarks, seatMarks } from "@/db/roll-call-subject";
+import {
+  departureBoatId,
+  departureBoatSafetySnapshot,
+  departureChecklistAnswer,
+} from "@/db/safety/boat-safety";
+import { listDepartureLogIncidentReports } from "@/db/safety/incident-reports";
 import { activityEvents, bookings, people, rollCallEvents } from "@/db/schema/index";
 import { getShopById } from "@/db/shops";
 import { listStaff } from "@/db/trips";

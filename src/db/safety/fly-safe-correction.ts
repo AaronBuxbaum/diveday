@@ -1,5 +1,13 @@
 import { createHash } from "node:crypto";
 import { and, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
+import { notificationProviderForDb, sendNotification } from "@/db/notifications";
+import { isTransactionExecutor, queryAll } from "@/db/platform/query-helpers";
+import { bookings, notificationSendQueue, people, shops, trips } from "@/db/schema";
+import { livePerson, liveTrip, notRehearsal } from "@/db/trips-live";
+import { seatHeld } from "@/db/trips-queries";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import {
   type Notification,
@@ -10,20 +18,12 @@ import {
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
-import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
-import type { AppDb, DbExecutor } from "./client";
-import { withErasureCoordinatedBookingSend } from "./erasure-coordinated-send";
 import {
   type FlySafeExposure,
   openFlySafeExposures,
   sealFlySafeExposures,
 } from "./fly-safe-exposures";
 import { readReminderFlySafeHours } from "./fly-safe-plan";
-import { notificationProviderForDb, sendNotification } from "./notifications";
-import { isTransactionExecutor, queryAll } from "./platform/query-helpers";
-import { bookings, notificationSendQueue, people, shops, trips } from "./schema";
-import { livePerson, liveTrip, notRehearsal } from "./trips-live";
-import { seatHeld } from "./trips-queries";
 
 /**
  * Correct an interval that no longer matches the diver's current itinerary.

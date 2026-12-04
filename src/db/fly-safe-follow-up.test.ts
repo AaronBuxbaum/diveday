@@ -6,14 +6,14 @@ import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { createBookingParty } from "./bookings";
+import { drainNotificationRetries } from "./notifications";
 import {
   acknowledgeFlySafeFollowUp,
   FLY_SAFE_CORRECTION_WINDOW_MS,
   listShopFlySafeFollowUps,
   recordFlySafeTold,
   sendFlySafeCorrections,
-} from "./fly-safe-correction";
-import { drainNotificationRetries } from "./notifications";
+} from "./safety/fly-safe-correction";
 import { bookings, notificationSendQueue, people, trips as tripRows } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

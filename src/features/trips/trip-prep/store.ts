@@ -10,7 +10,7 @@ import {
 } from "@/db/gear/gear";
 import { listTripUnitsToCheckIn } from "@/db/gear/gear-returns";
 import { listTripPrepDivers } from "@/db/gear/rental-fit";
-import { mayStartTripIncidentReport } from "@/db/incident-reports";
+import { mayStartTripIncidentReport } from "@/db/safety/incident-reports";
 import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
 import { getTripCrewAssignments, getTripWithBooked, listStaff } from "@/db/trips";
 import { getBoatById } from "@/features/crew-and-boats/boats";

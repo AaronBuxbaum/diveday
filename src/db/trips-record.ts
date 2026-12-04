@@ -33,11 +33,6 @@ import { remainingTripDefaults } from "@/lib/trips/trip-defaults";
 import type { TripDiveMode } from "@/lib/trips/trip-details";
 import { tripSiteList, tripSiteListChanged } from "@/lib/trips/trip-revision";
 import { hasSailed } from "@/lib/trips/trips";
-import {
-  captureDepartureBoatSafety,
-  departureBoatSafetySnapshot,
-  rebindDepartureBoatSafetyTime,
-} from "./boat-safety";
 import { realignTripLinkExpiry } from "./booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";
 import { clearCrewAwayAcknowledgements } from "./crew-and-boats/crew-away-acknowledgements";
@@ -47,13 +42,21 @@ import {
   recordCrewTimeMoved,
 } from "./crew-and-boats/crew-notices";
 import { recordShopActivityWithin } from "./day/shop-activity";
-import { correctFlySafeForTripChange, type FlySafeCorrectionOutcome } from "./fly-safe-correction";
 import { releaseUnclaimedGearReservationsForTrips } from "./gear/gear";
 import { publishManifestEvent } from "./manifest-events";
 import { nextOfflineGeneration } from "./offline-generation";
 import { recordDeskLine } from "./platform/operations";
 import { rearmTripReminders } from "./reminder-rearm";
 import { recordedRollCallRows } from "./roll-call-history";
+import {
+  captureDepartureBoatSafety,
+  departureBoatSafetySnapshot,
+  rebindDepartureBoatSafetyTime,
+} from "./safety/boat-safety";
+import {
+  correctFlySafeForTripChange,
+  type FlySafeCorrectionOutcome,
+} from "./safety/fly-safe-correction";
 import type { Trip } from "./schema";
 import {
   boats,

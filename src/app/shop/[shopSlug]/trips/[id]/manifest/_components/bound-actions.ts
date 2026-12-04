@@ -1,4 +1,4 @@
-import type { PrintedMedicalAlerts } from "@/db/medical-alerts";
+import type { PrintedMedicalAlerts } from "@/db/safety/medical-alerts";
 import {
   markMissingSubjectFoundAction,
   raiseMissingDiverAlertAction,

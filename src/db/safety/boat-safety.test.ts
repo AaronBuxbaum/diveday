@@ -1,4 +1,13 @@
 import { describe, expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import {
+  createGearItem,
+  deleteGearItem,
+  editGearItem,
+  recordGearService,
+  setGearItemStatus,
+} from "@/db/gear/gear";
+import { shops, trips } from "@/db/schema";
 import { createBoat, deleteBoat, getBoatById } from "@/features/crew-and-boats/boats/store";
 import { editBoat } from "@/features/crew-and-boats/boats/store.test-support";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
@@ -9,15 +18,6 @@ import {
   departureKitRecord,
   todayBoatSafety,
 } from "./boat-safety";
-import type { AppDb } from "./client";
-import {
-  createGearItem,
-  deleteGearItem,
-  editGearItem,
-  recordGearService,
-  setGearItemStatus,
-} from "./gear/gear";
-import { shops, trips } from "./schema";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();

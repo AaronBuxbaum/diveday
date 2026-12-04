@@ -1,12 +1,12 @@
 import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { shops, trips } from "@/db/schema";
+import { editTrip } from "@/db/trips-record";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { captureDepartureBoatSafety, departureBoatSafetySnapshot } from "./boat-safety";
-import { shops, trips } from "./schema";
-import { editTrip } from "./trips-record";
 
 describePostgres("boat snapshot capture against a hull swap", () => {
   it("cannot read the old hull while a swap waits to replace its snapshot", async () => {

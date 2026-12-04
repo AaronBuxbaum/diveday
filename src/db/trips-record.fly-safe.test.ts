@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
 import { createBookingParty } from "./bookings";
-import { recordFlySafeTold } from "./fly-safe-correction";
+import { recordFlySafeTold } from "./safety/fly-safe-correction";
 import { bookings, trips as tripRows } from "./schema";
 import { createTrip } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
@@ -17,8 +17,8 @@ import { editTrip } from "./trips-record";
 
 const hooks = vi.hoisted(() => ({ explode: false }));
 
-vi.mock("./fly-safe-correction", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./fly-safe-correction")>();
+vi.mock("./safety/fly-safe-correction", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./safety/fly-safe-correction")>();
   return {
     ...actual,
     correctFlySafeForTripChange: async (

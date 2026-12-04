@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { incidentReports } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
 import { complete, fixture } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
@@ -10,7 +11,6 @@ import {
   setIncidentLegalHold,
   startIncidentReport,
 } from "./incident-reports";
-import { incidentReports } from "./schema";
 
 const ctx = fileScopedShopContext();
 

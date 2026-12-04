@@ -4,7 +4,6 @@ import {
   boardingCertificationSnapshot,
   lockBoardingCertificationEvidence,
 } from "@/db/boarding-certification-snapshot";
-import { captureDepartureBoatSafety } from "@/db/boat-safety";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { publishManifestEvent } from "@/db/manifest-events";
 import {
@@ -22,6 +21,7 @@ import {
   refreshCausalRollCall,
 } from "@/db/roll-call-causal-store";
 import { crewMarks, markSubjectId, seatMarks } from "@/db/roll-call-subject";
+import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
 import { bookings, rollCallEvents, trips } from "@/db/schema";
 import { lockSeatDeparture } from "@/db/seat-locks";
 import { liveTrip } from "@/db/trips-live";

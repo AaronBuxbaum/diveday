@@ -11,8 +11,8 @@ import {
   stateOf,
 } from "@/test/substrate-fixtures/db/missing-diver-test-fixtures";
 import type { AppDb } from "./client";
-import { markMissingDiverFound, raiseMissingDiverAlert } from "./incident-reports";
 import { sendMissingDiverAlerts, sendMissingDiverAllClear } from "./missing-diver-alerts";
+import { markMissingDiverFound, raiseMissingDiverAlert } from "./safety/incident-reports";
 import { incidentReports, personRoles, userAccounts } from "./schema";
 
 // The boat's followers are pushed by the alarm; never sent here.

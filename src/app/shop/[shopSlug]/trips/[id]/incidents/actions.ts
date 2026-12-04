@@ -20,7 +20,7 @@ import {
   setIncidentLegalHold,
   startIncidentReport,
   startMissingDiverReport,
-} from "@/db/incident-reports";
+} from "@/db/safety/incident-reports";
 import { requireShopSurface } from "@/features/accounts/session";
 import { formValue, readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

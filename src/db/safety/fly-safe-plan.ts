@@ -1,16 +1,16 @@
 import { and, asc, eq, gt } from "drizzle-orm";
+import { diveDaysBefore } from "@/db/after-the-dive/executed-dives";
+import type { DbExecutor } from "@/db/client";
+import { diveDay } from "@/db/dive-days";
+import { queryAll } from "@/db/platform/query-helpers";
+import { bookings, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import {
   DEFAULT_FLY_SAFE_HOURS,
   type PlannedFlySafe,
   plannedFlySafeFrom,
 } from "@/lib/safety/fly-safe";
-import { diveDaysBefore } from "./after-the-dive/executed-dives";
-import type { DbExecutor } from "./client";
-import { diveDay } from "./dive-days";
-import { queryAll } from "./platform/query-helpers";
-import { bookings, trips } from "./schema";
-import { liveTrip } from "./trips-live";
 
 /**
  * **When a diver may fly home, read before the boat sails** (fifth-loop ideas,

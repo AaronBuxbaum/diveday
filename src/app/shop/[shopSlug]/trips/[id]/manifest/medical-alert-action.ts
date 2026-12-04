@@ -6,7 +6,7 @@ import {
   emergencyReadMedicalAlert,
   medicalAlertForSeat,
   recordMedicalAlertTrailLine,
-} from "@/db/medical-alerts";
+} from "@/db/safety/medical-alerts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";
 import { uuidParam } from "@/lib/platform/uuid";

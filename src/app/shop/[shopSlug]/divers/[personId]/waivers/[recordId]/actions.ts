@@ -1,8 +1,8 @@
 "use server";
 
 import { canPersonReadMedicalAlert, canPersonReadMedicalAnswers } from "@/db/accounts/authz";
-import { recordMedicalAlertTrailLine } from "@/db/medical-alerts";
 import { recordDiverActivity } from "@/db/platform/operations";
+import { recordMedicalAlertTrailLine } from "@/db/safety/medical-alerts";
 import { getSignedWaiverForDiver } from "@/db/waivers";
 import { requireShopSurface } from "@/features/accounts/session";
 import { uuidParam } from "@/lib/platform/uuid";

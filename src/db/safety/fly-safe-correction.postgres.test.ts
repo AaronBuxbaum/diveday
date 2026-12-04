@@ -1,20 +1,20 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { createBookingParty } from "@/db/bookings";
+import { bookings, people, trips } from "@/db/schema";
+import { seedDemo } from "@/db/seed";
+import { getShopBySlug } from "@/db/shops";
+import { createTrip } from "@/db/trips";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fakeEmail } from "@/test/fakes";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { createBookingParty } from "./bookings";
 import {
   rearmFailedFlySafeCorrection,
   recordFlySafeTold,
   sendFlySafeCorrections,
 } from "./fly-safe-correction";
 import { openFlySafeExposures } from "./fly-safe-exposures";
-import { bookings, people, trips } from "./schema";
-import { seedDemo } from "./seed";
-import { getShopBySlug } from "./shops";
-import { createTrip } from "./trips";
 
 describePostgres("fly-safe correction leases across connections", () => {
   it("allows one live claim and records acceptance only when the provider returns", async () => {

@@ -10,7 +10,7 @@ import { routeSource } from "@/test/route-source";
  * whole trip packet, so these read its source: who it checks, that it records
  * before it renders, and that no other print ever carries the words. The
  * check and the recording themselves are `readMedicalAlertsForPrint`'s and `recordMedicalAlertsPrint`'s tests
- * (src/db/medical-alerts.test.ts); the rendered sheet is
+ * (src/db/safety/medical-alerts.test.ts); the rendered sheet is
  * `DiverRowMedicalAlert.test.tsx`'s and the e2e's.
  */
 const SOURCE = routeSource(import.meta.dirname, "MedicalAlertsPacketSheet.tsx");

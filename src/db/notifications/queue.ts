@@ -1,8 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
 import type { DbExecutor } from "@/db/client";
-import { queuedFlySafeCorrectionState } from "@/db/fly-safe-correction";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
+import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-correction";
 import { bookings, notificationSendQueue, people, waiverRecords } from "@/db/schema";
 import { livePerson } from "@/db/trips-live";
 import {

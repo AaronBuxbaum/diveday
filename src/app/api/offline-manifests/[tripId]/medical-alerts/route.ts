@@ -1,5 +1,5 @@
 import { getDb } from "@/db/client";
-import { medicalAlertsForOfflineSave } from "@/db/medical-alerts";
+import { medicalAlertsForOfflineSave } from "@/db/safety/medical-alerts";
 import { getShopById } from "@/db/shops";
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";
 import { auth } from "@/lib/accounts/auth";

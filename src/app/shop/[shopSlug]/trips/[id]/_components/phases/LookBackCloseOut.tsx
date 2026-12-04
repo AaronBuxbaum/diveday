@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { listFlySafeFollowUps } from "@/db/fly-safe-correction";
 import { listTripUnitsToCheckIn } from "@/db/gear/gear";
-import { listTripIncidentReports } from "@/db/incident-reports";
+import { listFlySafeFollowUps } from "@/db/safety/fly-safe-correction";
+import { listTripIncidentReports } from "@/db/safety/incident-reports";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { readManifestView } from "../../manifest/_components/manifest-view";
 import { QUIET_ACTION } from "../trip-ink";

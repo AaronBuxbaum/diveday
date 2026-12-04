@@ -13,6 +13,39 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import type { AppDb, DbExecutor } from "@/db/client";
+import {
+  type MissingDiverAllClearOutcome,
+  sendMissingDiverAlerts,
+  sendMissingDiverAllClear,
+} from "@/db/missing-diver-alerts";
+import {
+  affectedSubjects,
+  backAboard,
+  type MissingSubject,
+  standingNotBackAboardSince,
+  subjectOnDeparture,
+  subjectRollCallEvents,
+} from "@/db/missing-subject";
+import { recordTripActivity } from "@/db/platform/operations";
+import { queryAll } from "@/db/platform/query-helpers";
+import {
+  bookings,
+  diveSites,
+  incidentReportAddenda,
+  incidentReportPeople,
+  incidentReports,
+  people,
+  personRoles,
+  rollCallEvents,
+  tripAssignments,
+  trips,
+  userAccounts,
+} from "@/db/schema";
+import { listDiveSites } from "@/db/sites/dive-sites";
+import { liveTrip, notRehearsal } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { OFFLINE_EVENT_SKEW_MS } from "@/lib/boarding/offline-events";
 import { seatName } from "@/lib/bookings/held-seat";
@@ -36,39 +69,6 @@ import {
   mayWriteIncidentReport,
 } from "@/lib/safety/incident-reports";
 import { nowDate } from "@/lib/time/clock";
-import { loadActiveStaffRoles } from "./accounts/authz";
-import type { AppDb, DbExecutor } from "./client";
-import {
-  type MissingDiverAllClearOutcome,
-  sendMissingDiverAlerts,
-  sendMissingDiverAllClear,
-} from "./missing-diver-alerts";
-import {
-  affectedSubjects,
-  backAboard,
-  type MissingSubject,
-  standingNotBackAboardSince,
-  subjectOnDeparture,
-  subjectRollCallEvents,
-} from "./missing-subject";
-import { recordTripActivity } from "./platform/operations";
-import { queryAll } from "./platform/query-helpers";
-import {
-  bookings,
-  diveSites,
-  incidentReportAddenda,
-  incidentReportPeople,
-  incidentReports,
-  people,
-  personRoles,
-  rollCallEvents,
-  tripAssignments,
-  trips,
-  userAccounts,
-} from "./schema";
-import { listDiveSites } from "./sites/dive-sites";
-import { liveTrip, notRehearsal } from "./trips-live";
-import { seatNotCancelled } from "./trips-queries";
 
 /**
  * **Incident reports** (ADR 20261012-incident-reports): one per incident, on a
@@ -118,7 +118,7 @@ async function loadIncidentViewer(
   return { personId, roles, onCrew: crew.length > 0 };
 }
 
-export type { MissingSubject } from "./missing-subject";
+export type { MissingSubject } from "@/db/missing-subject";
 
 export type IncidentWriteRefusal =
   | "not_found"

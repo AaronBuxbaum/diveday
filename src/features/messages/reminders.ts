@@ -4,20 +4,20 @@ import { issueBookingCapabilities } from "@/db/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import {
+  notificationProviderForDb,
+  recordNotificationDelivery,
+  sendNotification,
+} from "@/db/notifications";
+import { listTripsReadiness } from "@/db/readiness";
+import {
   correctFlySafeForBooking,
   deliveryCarriesFigure,
   discardRefusedFlySafeExposure,
   prepareFlySafeExposure,
   rememberFlySafeTold,
   retryOwedFlySafeCorrections,
-} from "@/db/fly-safe-correction";
-import { readReminderFlySafeHours } from "@/db/fly-safe-plan";
-import {
-  notificationProviderForDb,
-  recordNotificationDelivery,
-  sendNotification,
-} from "@/db/notifications";
-import { listTripsReadiness } from "@/db/readiness";
+} from "@/db/safety/fly-safe-correction";
+import { readReminderFlySafeHours } from "@/db/safety/fly-safe-plan";
 import type { TripRequirement } from "@/db/schema/index";
 import { bookings, courses, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
 import { optedOutPhones, stopListedSmsProvider } from "@/db/sms-opt-outs";

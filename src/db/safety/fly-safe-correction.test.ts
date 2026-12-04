@@ -1,11 +1,14 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { createBookingParty } from "@/db/bookings";
+import { drainNotificationRetries, sendNotification } from "@/db/notifications";
+import { bookings, notificationSendQueue, people, trips as tripRows } from "@/db/schema";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { sendDueReminders } from "@/features/messages/reminders";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
-import { createBookingParty } from "./bookings";
 import {
   deliveryCarriesFigure,
   FLY_SAFE_CORRECTION_LEASE_MS,
@@ -18,9 +21,6 @@ import {
   sendFlySafeCorrections,
 } from "./fly-safe-correction";
 import { openFlySafeExposures } from "./fly-safe-exposures";
-import { drainNotificationRetries, sendNotification } from "./notifications";
-import { bookings, notificationSendQueue, people, trips as tripRows } from "./schema";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 /**
  * **A diver told a fly-safe wait hears once that it no longer applies**

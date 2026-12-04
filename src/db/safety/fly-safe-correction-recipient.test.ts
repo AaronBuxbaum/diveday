@@ -1,17 +1,17 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createBookingParty } from "@/db/bookings";
+import { drainNotificationRetries } from "@/db/notifications";
+import { bookings, people, trips } from "@/db/schema";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
-import { createBookingParty } from "./bookings";
 import {
   listFlySafeFollowUps,
   recordFlySafeTold,
   sendFlySafeCorrections,
 } from "./fly-safe-correction";
-import { drainNotificationRetries } from "./notifications";
-import { bookings, people, trips } from "./schema";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 const ctx = fileScopedShopContext();
 

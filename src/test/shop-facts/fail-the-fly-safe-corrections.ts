@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { recordFlySafeTold, sendFlySafeCorrections } from "@/db/fly-safe-correction";
+import { recordFlySafeTold, sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
 import { bookings, people, personRoles, trips } from "@/db/schema/index";
 import type { NotificationProvider } from "@/lib/messages/notifications/index";
 import { HOUR_MS } from "@/lib/time/clock";

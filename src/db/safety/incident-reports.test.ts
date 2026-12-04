@@ -1,5 +1,16 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { loadShopExportBundleInput } from "@/db/export";
+import {
+  activityEvents,
+  bookings,
+  incidentReportAddenda,
+  incidentReportPeople,
+  incidentReports,
+  trips,
+} from "@/db/schema";
+import { getTripRoster } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { pruneExpiredRecords } from "@/features/records/retention/store";
 import { nowDate, nowMs } from "@/lib/time/clock";
@@ -14,7 +25,6 @@ import {
   OTHER_SHOP,
   OTHER_TRIP,
 } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
-import { loadShopExportBundleInput } from "./export";
 import {
   addIncidentAddendum,
   addIncidentPerson,
@@ -31,16 +41,6 @@ import {
   setIncidentLegalHold,
   startIncidentReport,
 } from "./incident-reports";
-import {
-  activityEvents,
-  bookings,
-  incidentReportAddenda,
-  incidentReportPeople,
-  incidentReports,
-  trips,
-} from "./schema";
-import { getTripRoster } from "./trips";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 // One seeded database for the file and a rolled-back transaction per test:
 // every test writes its own report and reads it back.

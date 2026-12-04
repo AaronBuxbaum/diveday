@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { activityEvents, people, shops } from "@/db/schema";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { recordMedicalAlertTrailLine } from "./medical-alerts";
-import { activityEvents, people, shops } from "./schema";
 
 /**
  * **One read line per reader, diver and departure in ten minutes, under real

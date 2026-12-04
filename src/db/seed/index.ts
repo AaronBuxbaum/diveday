@@ -7,8 +7,8 @@ import { refuseEncounteredDockSightings } from "@/db/demo/demo-sighting-guard";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { clearCompletedDemoPhotoObligations } from "@/db/demo/private-photo-demo-guard";
 import { deleteHeldSendsAndDeskRows } from "@/db/departure-notes";
-import { deleteDemoSafetyTrail } from "@/db/incident-reports";
 import { isTransactionExecutor, isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { deleteDemoSafetyTrail } from "@/db/safety/incident-reports";
 import {
   accountSecurity,
   accountSessions,

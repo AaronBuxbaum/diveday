@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/db/fly-safe-correction", () => ({ acknowledgeFlySafeFollowUp: vi.fn() }));
+vi.mock("@/db/safety/fly-safe-correction", () => ({ acknowledgeFlySafeFollowUp: vi.fn() }));
 
-const { acknowledgeFlySafeFollowUp } = await import("@/db/fly-safe-correction");
+const { acknowledgeFlySafeFollowUp } = await import("@/db/safety/fly-safe-correction");
 const { revalidatePath } = await import("next/cache");
 const { requireShopSurface } = await import("@/features/accounts/session");
 const { acknowledgeFlySafeAction } = await import("./fly-safe-follow-up-actions");

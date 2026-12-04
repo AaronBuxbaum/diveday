@@ -9,7 +9,7 @@ import {
   correctFlySafeForPerson,
   recordFlySafeTold,
   sendFlySafeCorrections,
-} from "./fly-safe-correction";
+} from "./safety/fly-safe-correction";
 import { bookings, notificationSendQueue, trips } from "./schema";
 import { createTrip, listStaff } from "./trips";
 

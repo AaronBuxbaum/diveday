@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("@/db/fly-safe-correction", () => ({
+vi.mock("@/db/safety/fly-safe-correction", () => ({
   listShopFlySafeFollowUps: vi.fn(async () => [
     {
       bookingId: "seat-1",

@@ -1,16 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBoat } from "@/features/crew-and-boats/boats/store";
-import { nowMs } from "@/lib/time/clock";
-import { fileScopedShopContext } from "@/test/db";
-import {
-  captureDepartureBoatSafety,
-  departureBoatSafetySnapshot,
-  departureChecklistAnswer,
-} from "./boat-safety";
-import type { AppDb } from "./client";
-import { createGearItem } from "./gear/gear";
-import { recordCrewRollCall } from "./manifests";
+import type { AppDb } from "@/db/client";
+import { createGearItem } from "@/db/gear/gear";
+import { recordCrewRollCall } from "@/db/manifests";
 import {
   boats,
   departureBoatSafetySnapshots,
@@ -19,8 +11,16 @@ import {
   shops,
   tripAssignments,
   trips,
-} from "./schema";
-import { listStaff } from "./trips";
+} from "@/db/schema";
+import { listStaff } from "@/db/trips";
+import { createBoat } from "@/features/crew-and-boats/boats/store";
+import { nowMs } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import {
+  captureDepartureBoatSafety,
+  departureBoatSafetySnapshot,
+  departureChecklistAnswer,
+} from "./boat-safety";
 
 /**
  * **The departure log keeps the boat as it left** (#2300). The snapshot is

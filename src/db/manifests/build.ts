@@ -5,7 +5,6 @@ import { welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
 import { listTripGearAssignments } from "@/db/gear/gear";
 import { verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import { rentalFitByBooking } from "@/db/gear/rental-fit";
-import { bookingsWithMedicalAlert, standingReleaseByBooking } from "@/db/medical-alerts";
 import { queryAll } from "@/db/platform/query-helpers";
 import { listTripReadiness } from "@/db/readiness";
 import {
@@ -13,6 +12,7 @@ import {
   recountApplies,
   recountHasUnknownDay,
 } from "@/db/roll-call-causal-store";
+import { bookingsWithMedicalAlert, standingReleaseByBooking } from "@/db/safety/medical-alerts";
 import { people } from "@/db/schema";
 import { getShopById } from "@/db/shops";
 import { resolveTrainingMarks } from "@/db/training/training-mark-resolve";

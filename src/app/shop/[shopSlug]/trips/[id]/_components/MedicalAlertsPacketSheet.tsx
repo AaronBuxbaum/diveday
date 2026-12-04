@@ -5,7 +5,7 @@ import {
   type PrintedMedicalAlerts,
   readMedicalAlertsForPrint,
   recordMedicalAlertsPrint,
-} from "@/db/medical-alerts";
+} from "@/db/safety/medical-alerts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";
 import { requestLocale } from "@/i18n/request";

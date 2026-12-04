@@ -18,6 +18,7 @@ import {
 } from "@/test/substrate-fixtures/db/missing-diver-test-fixtures";
 import { ownerLogins } from "./accounts/owner-logins";
 import type { AppDb } from "./client";
+import { sendMissingDiverAlerts } from "./missing-diver-alerts";
 import {
   discardIncidentDraft,
   fileIncidentReport,
@@ -26,8 +27,7 @@ import {
   recordIncidentDraft,
   removeIncidentPerson,
   startMissingDiverReport,
-} from "./incident-reports";
-import { sendMissingDiverAlerts } from "./missing-diver-alerts";
+} from "./safety/incident-reports";
 import { activityEvents, incidentReportPeople, incidentReports, personRoles } from "./schema";
 
 // The boat's followers are pushed by the alert; counted here, never sent.

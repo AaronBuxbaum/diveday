@@ -13,7 +13,7 @@ import {
   correctFlySafeForBooking,
   correctFlySafeForPerson,
   correctFlySafeForTripChange,
-} from "./fly-safe-correction";
+} from "./safety/fly-safe-correction";
 import { bookingCapabilities, bookings } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

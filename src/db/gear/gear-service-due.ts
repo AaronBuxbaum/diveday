@@ -112,7 +112,7 @@ export async function listGearServiceDue(
         eq(gearItems.shopId, shopId),
         liveGearItem(),
         // The boat's own emergency kit is Today's boat rows' to say
-        // (`todayBoatSafety`, src/db/boat-safety.ts): on a departure sailing
+        // (`todayBoatSafety`, src/db/safety/boat-safety.ts): on a departure sailing
         // today, or as the owner's errand once it lapses. A bench-clock row
         // too would put one dead AED on Today twice.
         notInArray(gearItems.kind, [...SAFETY_KIT_KINDS]),

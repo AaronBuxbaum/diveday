@@ -1,6 +1,6 @@
 import { verifyBookingCapability } from "@/db/booking-capabilities";
 import { getDb } from "@/db/client";
-import { readPlannedFlySafe } from "@/db/fly-safe-plan";
+import { readPlannedFlySafe } from "@/db/safety/fly-safe-plan";
 import { getShopBySlug } from "@/db/shops";
 import { listTripChangeEvents } from "@/db/trip-change-events";
 import { listTripDives } from "@/db/trips";
