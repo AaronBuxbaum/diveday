@@ -14,6 +14,7 @@ import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import type { GearItemStatus } from "@/db/schema";
 import { liveTrip } from "@/db/trips";
 import type { AppDb } from "../../db/client";
+import { gearUnitSearchMatch } from "../../db/gear";
 import { personNameMatch, personSearchMatch } from "../../db/person-search";
 import { courses, diveSites, gearItems, orders, people, trips } from "../../db/schema/index";
 import { tripPrimarySiteId } from "../../db/trip-primary-site";
@@ -162,11 +163,8 @@ export async function searchShop(
         and(
           eq(gearItems.shopId, shopId),
           isNull(gearItems.deletedAt),
-          or(
-            ilike(gearItems.label, like),
-            ilike(gearItems.serialNumber, like),
-            ilike(gearItems.brandModel, like),
-          ),
+          // The register's own search box asks the same question.
+          gearUnitSearchMatch(query),
         ),
       )
       .orderBy(gearItems.label)

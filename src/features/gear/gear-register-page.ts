@@ -23,15 +23,22 @@ export async function getGearRegisterPage(
   options: {
     todayLocal: CalendarDate;
     kind?: GearItemKind;
+    /** The search box: tag, serial or brand. It narrows the groups' view. */
+    query?: string;
     view: GearRegisterView;
     page: number;
     timezone: string;
   },
 ) {
-  const { todayLocal, kind, view, page, timezone } = options;
+  const { todayLocal, kind, query, view, page, timezone } = options;
   const [groups, deletedPage, countsByKind, serviceDue, rentalHolders, rentalsPage] =
     await Promise.all([
-      gearRegisterGroups(db, shopId, { todayLocal, kind, page: view === "groups" ? page : 1 }),
+      gearRegisterGroups(db, shopId, {
+        todayLocal,
+        kind,
+        query,
+        page: view === "groups" ? page : 1,
+      }),
       listDeletedGearItems(db, shopId, { page: view === "deleted" ? page : 1 }),
       countGearItemsByKind(db, shopId),
       listGearServiceDueRows(db, shopId, { todayLocal }),

@@ -109,6 +109,33 @@ describe("the register's three groups", () => {
     expect(tanks.onWall.rows.map((row) => row.item.id)).toEqual([tank.id]);
   });
 
+  it("finds a unit by its tag, serial or brand in every group, and nothing else", async () => {
+    const { db, shop, out, overdue } = await registerShop();
+    const reg = mustCreate(
+      await createGearItem(db, {
+        shopId: shop.id,
+        kind: "regulator",
+        label: "REG 14",
+        serialNumber: "SN-77031",
+        brandModel: "Apeks XTX50",
+      }),
+    );
+    const byTag = await gearRegisterGroups(db, shop.id, { todayLocal: TODAY, query: "bcd #2" });
+    expect(byTag.out).toEqual([]);
+    expect(byTag.overdue.map((row) => row.item.id)).toEqual([overdue.id]);
+    expect(byTag.onWall.total).toBe(0);
+
+    for (const query of ["77031", "apeks", "reg 14"]) {
+      const found = await gearRegisterGroups(db, shop.id, { todayLocal: TODAY, query });
+      expect(found.onWall.rows.map((row) => row.item.id)).toEqual([reg.id]);
+      expect(found.out).toEqual([]);
+    }
+
+    const blank = await gearRegisterGroups(db, shop.id, { todayLocal: TODAY, query: "  " });
+    expect(blank.out.map((row) => row.item.id)).toEqual([out.id]);
+    expect(blank.onWall.total).toBe(3);
+  });
+
   it("carries the departure's own clock, for the row that has to name a time", async () => {
     const { db, shop, out } = await registerShop();
     const groups = await gearRegisterGroups(db, shop.id, { todayLocal: TODAY });

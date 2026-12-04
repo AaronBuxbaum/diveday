@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
+import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { EmptyState } from "@/components/EmptyState";
 import { FlashParams } from "@/components/FlashParams";
 import { keptTypedScope } from "@/components/kept-typed-scope";
@@ -9,6 +11,8 @@ import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { UndoToast } from "@/components/UndoToast";
 import { buttonClass } from "@/components/ui/button";
 import { type FilterChip, FilterChips } from "@/components/ui/FilterChips";
+import { SearchField } from "@/components/ui/form";
+import { QueryForm } from "@/components/ui/QueryForm";
 import type { NoticeTone } from "@/components/ui/tone";
 import { requireShopSurface } from "@/features/accounts/session";
 import { getGearRegisterPage } from "@/features/gear/gear-register-page";
@@ -115,6 +119,9 @@ export default async function GearRegisterPage({
 
   const todayLocal = calendarDateInTimezone(nowDate(), shop.timezone);
   const kind = parseKind(kindParam);
+  // The search box: a unit by its tag, serial or brand. `find`, because the rent-out
+  // panel's person search already owns `q` on this URL.
+  const find = search.find?.trim() || undefined;
   const requestedPage = Number.parseInt(page ?? "", 10);
   const wantedPage = Number.isFinite(requestedPage) ? requestedPage : 1;
   // The one view that leaves the live fleet behind. Its own paging, so a long
@@ -131,6 +138,7 @@ export default async function GearRegisterPage({
     await getGearRegisterPage(db, shop.id, {
       todayLocal,
       kind,
+      query: find,
       view: deletedView ? "deleted" : serviceView ? "service" : rentalsView ? "rentals" : "groups",
       page: wantedPage,
       timezone: shop.timezone,
@@ -161,6 +169,7 @@ export default async function GearRegisterPage({
     !showService &&
     !showRentals &&
     kind === undefined &&
+    find === undefined &&
     fleetTotal > 0 &&
     groups.out.length === 0 &&
     groups.overdue.length === 0;
@@ -181,8 +190,10 @@ export default async function GearRegisterPage({
     deleted?: boolean;
     service?: boolean;
     rentals?: boolean;
+    find?: string;
   }) => {
     const query = new URLSearchParams();
+    if (target.find) query.set("find", target.find);
     if (target.deleted) query.set("view", "deleted");
     if (target.service) query.set("view", "service");
     if (target.rentals) query.set("view", "rentals");
@@ -196,7 +207,7 @@ export default async function GearRegisterPage({
   if (fleetTotal > 0) {
     chips.push({
       key: "all",
-      href: gearHref({}),
+      href: gearHref({ find }),
       active: !showDeleted && !showService && !showRentals && kind === undefined,
       label: t("gear.fleet.filterAll", { count: fleetTotal }),
     });
@@ -205,7 +216,7 @@ export default async function GearRegisterPage({
       if (count === 0) continue;
       chips.push({
         key: option,
-        href: gearHref({ kind: option }),
+        href: gearHref({ kind: option, find }),
         active: !showDeleted && !showService && !showRentals && kind === option,
         label: t("gear.fleet.filterKind", { label: gearItemKindLabel(t, option), count }),
       });
@@ -315,6 +326,33 @@ export default async function GearRegisterPage({
                     : t("gear.fleet.ariaLabel")
             }
           >
+            {fleetTotal > 0 && !showDeleted && !showService && !showRentals ? (
+              <QueryForm
+                aria-label={t("gear.fleet.searchLabel")}
+                keep={{ kind }}
+                className="mb-3 flex items-center gap-2"
+              >
+                <SearchField
+                  id="gear-search"
+                  name="find"
+                  label={t("gear.fleet.searchLabel")}
+                  defaultValue={find ?? ""}
+                  placeholder={t("gear.fleet.searchPlaceholder")}
+                  className="w-full min-w-0 sm:w-80"
+                />
+                {find ? (
+                  <Link
+                    href={gearHref({ kind })}
+                    scroll={false}
+                    aria-label={t("gear.fleet.searchClear")}
+                    title={t("gear.fleet.searchClear")}
+                    className={buttonClass({ variant: "ghost", size: "icon" })}
+                  >
+                    <DiveDayIcon name="close" className="size-4" />
+                  </Link>
+                ) : null}
+              </QueryForm>
+            ) : null}
             {chips.length > 0 ? (
               <FilterChips label={t("gear.fleet.filterAriaLabel")} chips={chips} />
             ) : null}
@@ -356,6 +394,8 @@ export default async function GearRegisterPage({
                 checkOutAction={checkOutGearReservationAction}
                 releaseAction={releaseGearReservationFromRegisterAction}
               />
+            ) : find && groups.out.length + groups.overdue.length + groups.onWall.total === 0 ? (
+              <EmptyState title={t("gear.fleet.noMatch")} className="mt-6" />
             ) : (
               <div className="mt-6">
                 <GearRegisterLedger
@@ -367,7 +407,7 @@ export default async function GearRegisterPage({
                   todayLocal={todayLocal}
                   allHome={allHome}
                   celebrate={notice === "returned"}
-                  pageHref={(target) => gearHref({ kind, page: target })}
+                  pageHref={(target) => gearHref({ kind, find, page: target })}
                   returnAction={returnGearReservationAction}
                   checkOutAction={checkOutGearReservationAction}
                   releaseAction={releaseGearReservationFromRegisterAction}
