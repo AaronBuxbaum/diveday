@@ -1,7 +1,7 @@
-import type { MonthFigure } from "@/app/shop/[shopSlug]/reports/_components/MonthFigures";
 import type { OwnerStats } from "@/features/reports/owner-stats";
 import { formatPercent } from "@/features/reports/reporting";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { MonthFigure } from "./MonthFigures";
 
 /** Past two days a count of hours stops being a number a person reads. */
 const DAYS_FROM_HOURS = 48;

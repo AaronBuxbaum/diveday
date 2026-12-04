@@ -14,9 +14,19 @@ import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import type { GearItemStatus } from "@/db/schema";
 import { liveTrip } from "@/db/trips";
 import type { AppDb } from "../../db/client";
-import { personSearchMatch } from "../../db/person-search";
-import { courses, diveSites, gearItems, orders, people, trips } from "../../db/schema/index";
+import { gearUnitSearchMatch } from "../../db/gear";
+import { personNameMatch, personSearchMatch } from "../../db/person-search";
+import {
+  courses,
+  diveSites,
+  gearItems,
+  orders,
+  people,
+  trips,
+  workOrders,
+} from "../../db/schema/index";
 import { tripPrimarySiteId } from "../../db/trip-primary-site";
+import { staffTranslator } from "../../i18n/staff-messages";
 import { nowDate } from "../../lib/clock";
 import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "../../lib/format";
 import { containsPattern } from "../../lib/like-pattern";
@@ -38,6 +48,7 @@ export const EMPTY_RESULTS: SearchResults = {
   courses: [],
   orders: [],
   gear: [],
+  workOrders: [],
 };
 
 export async function searchShop(
@@ -76,108 +87,136 @@ export async function searchShop(
   // truncates, and sorting eight already-wrong rows changes nothing.
   const nearestToNow = sql`abs(extract(epoch from ${trips.startsAt} - ${now}::timestamptz))`;
 
-  const [diverRows, tripRows, diveSiteRows, courseRows, orderRows, gearRows] = await Promise.all([
-    db
-      .select({
-        id: people.id,
-        fullName: people.fullName,
-        email: people.email,
-        phone: people.phone,
-      })
-      .from(people)
-      .where(
-        and(
-          eq(people.shopId, shopId),
-          isNull(people.deletedAt),
-          // Name, email and phone through the one shared predicate
-          // (`src/db/person-search.ts`), which is where the digits-to-digits
-          // phone comparison and its index coupling are argued.
-          personSearchMatch(query),
-        ),
-      )
-      .orderBy(people.fullName)
-      .limit(PER_GROUP),
-    db
-      .select({
-        id: trips.id,
-        title: trips.title,
-        startsAt: trips.startsAt,
-        siteName: diveSites.name,
-      })
-      .from(trips)
-      .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
-      .where(
-        and(
-          eq(trips.shopId, shopId),
-          liveTrip(),
-          or(ilike(trips.title, like), ilike(diveSites.name, like)),
-        ),
-      )
-      // The tie-break: a departure the same distance either side of now reads
-      // as the upcoming one first, which is the old idiom kept where it is right.
-      .orderBy(nearestToNow, desc(trips.startsAt))
-      .limit(PER_GROUP),
-    db
-      .select({ id: diveSites.id, name: diveSites.name })
-      .from(diveSites)
-      .where(and(eq(diveSites.shopId, shopId), ilike(diveSites.name, like)))
-      .orderBy(diveSites.name)
-      .limit(PER_GROUP),
-    db
-      .select({ id: courses.id, slug: courses.slug, title: courses.title })
-      .from(courses)
-      .where(and(eq(courses.shopId, shopId), ilike(courses.title, like)))
-      .orderBy(courses.title)
-      .limit(PER_GROUP),
-    db
-      .select({
-        id: orders.id,
-        personName: sql<string>`coalesce(${people.fullName}, nullif(${orders.description}, ''), ${orders.id}::text)`,
-        description: orders.description,
-        totalCents: orders.totalCents,
-        currency: orders.currency,
-        createdAt: orders.createdAt,
-      })
-      .from(orders)
-      .leftJoin(people, eq(people.id, orders.personId))
-      .where(
-        and(
-          eq(orders.shopId, shopId),
-          or(ilike(people.fullName, like), ilike(orders.description, like)),
-        ),
-      )
-      .orderBy(desc(orders.createdAt))
-      .limit(PER_GROUP),
-    // The register is opt-in **by presence** (ADR 20260815-minimal-gear-register),
-    // so a shop that has never used it simply matches nothing here and the
-    // group does not render — no extra "does this shop have gear" query, and no
-    // empty heading for the shops that don't.
-    db
-      .select({
-        id: gearItems.id,
-        label: gearItems.label,
-        status: gearItems.status,
-        brandModel: gearItems.brandModel,
-        serialNumber: gearItems.serialNumber,
-      })
-      .from(gearItems)
-      .where(
-        and(
-          eq(gearItems.shopId, shopId),
-          isNull(gearItems.deletedAt),
-          or(
-            ilike(gearItems.label, like),
-            ilike(gearItems.serialNumber, like),
-            ilike(gearItems.brandModel, like),
+  // A bare ticket number, with or without its "#", finds that ticket; a name or a unit's tag finds
+  // the tickets it is on, open or picked up long ago.
+  const ticketNumber = /^#?\d{1,9}$/.test(query) ? Number(query.replace("#", "")) : null;
+  const [diverRows, tripRows, diveSiteRows, courseRows, orderRows, gearRows, workOrderRows] =
+    await Promise.all([
+      db
+        .select({
+          id: people.id,
+          fullName: people.fullName,
+          email: people.email,
+          phone: people.phone,
+        })
+        .from(people)
+        .where(
+          and(
+            eq(people.shopId, shopId),
+            isNull(people.deletedAt),
+            // Name, email and phone through the one shared predicate
+            // (`src/db/person-search.ts`), which is where the digits-to-digits
+            // phone comparison and its index coupling are argued.
+            personSearchMatch(query),
           ),
-        ),
-      )
-      .orderBy(gearItems.label)
-      .limit(PER_GROUP),
-  ]);
+        )
+        .orderBy(people.fullName)
+        .limit(PER_GROUP),
+      db
+        .select({
+          id: trips.id,
+          title: trips.title,
+          startsAt: trips.startsAt,
+          siteName: diveSites.name,
+        })
+        .from(trips)
+        .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
+        .where(
+          and(
+            eq(trips.shopId, shopId),
+            liveTrip(),
+            or(ilike(trips.title, like), ilike(diveSites.name, like)),
+          ),
+        )
+        // The tie-break: a departure the same distance either side of now reads
+        // as the upcoming one first, which is the old idiom kept where it is right.
+        .orderBy(nearestToNow, desc(trips.startsAt))
+        .limit(PER_GROUP),
+      db
+        .select({ id: diveSites.id, name: diveSites.name })
+        .from(diveSites)
+        .where(and(eq(diveSites.shopId, shopId), ilike(diveSites.name, like)))
+        .orderBy(diveSites.name)
+        .limit(PER_GROUP),
+      db
+        .select({ id: courses.id, slug: courses.slug, title: courses.title })
+        .from(courses)
+        .where(and(eq(courses.shopId, shopId), ilike(courses.title, like)))
+        .orderBy(courses.title)
+        .limit(PER_GROUP),
+      db
+        .select({
+          id: orders.id,
+          personName: sql<string>`coalesce(${people.fullName}, nullif(${orders.description}, ''), ${orders.id}::text)`,
+          description: orders.description,
+          totalCents: orders.totalCents,
+          currency: orders.currency,
+          createdAt: orders.createdAt,
+        })
+        .from(orders)
+        .leftJoin(people, eq(people.id, orders.personId))
+        .where(
+          and(
+            eq(orders.shopId, shopId),
+            or(personNameMatch(query), ilike(orders.description, like)),
+          ),
+        )
+        .orderBy(desc(orders.createdAt))
+        .limit(PER_GROUP),
+      // The register is opt-in **by presence** (ADR 20260815-minimal-gear-register),
+      // so a shop that has never used it simply matches nothing here and the
+      // group does not render — no extra "does this shop have gear" query, and no
+      // empty heading for the shops that don't.
+      db
+        .select({
+          id: gearItems.id,
+          label: gearItems.label,
+          status: gearItems.status,
+          brandModel: gearItems.brandModel,
+          serialNumber: gearItems.serialNumber,
+        })
+        .from(gearItems)
+        .where(
+          and(
+            eq(gearItems.shopId, shopId),
+            isNull(gearItems.deletedAt),
+            // The register's own search box asks the same question.
+            gearUnitSearchMatch(query),
+          ),
+        )
+        .orderBy(gearItems.label)
+        .limit(PER_GROUP),
+      db
+        .select({
+          id: workOrders.id,
+          number: workOrders.number,
+          personName: people.fullName,
+          unitLabel: gearItems.label,
+          reportedProblem: workOrders.reportedProblem,
+        })
+        .from(workOrders)
+        .leftJoin(people, and(eq(people.id, workOrders.personId), eq(people.shopId, shopId)))
+        .leftJoin(
+          gearItems,
+          and(eq(gearItems.id, workOrders.gearItemId), eq(gearItems.shopId, shopId)),
+        )
+        .where(
+          and(
+            eq(workOrders.shopId, shopId),
+            isNull(workOrders.deletedAt),
+            or(
+              ticketNumber === null ? undefined : eq(workOrders.number, ticketNumber),
+              personNameMatch(query),
+              gearUnitSearchMatch(query),
+            ),
+          ),
+        )
+        .orderBy(desc(workOrders.number))
+        .limit(PER_GROUP),
+    ]);
 
   return toResults(
-    { diverRows, tripRows, diveSiteRows, courseRows, orderRows, gearRows },
+    { diverRows, tripRows, diveSiteRows, courseRows, orderRows, gearRows, workOrderRows },
     locale,
     timeZone,
   );
@@ -202,13 +241,21 @@ type Rows = {
     brandModel: string | null;
     serialNumber: string | null;
   }[];
+  workOrderRows?: {
+    id: string;
+    number: number;
+    personName: string | null;
+    unitLabel: string | null;
+    reportedProblem: string;
+  }[];
 };
 
 function toResults(
-  { diverRows, tripRows, diveSiteRows, courseRows, orderRows, gearRows }: Rows,
+  { diverRows, tripRows, diveSiteRows, courseRows, orderRows, gearRows, workOrderRows = [] }: Rows,
   locale: string,
   timeZone: string,
 ): SearchResults {
+  const t = staffTranslator(locale);
   return {
     divers: diverRows.map((row) => ({
       id: row.id,
@@ -240,6 +287,13 @@ function toResults(
       // when a recall or a service centre names one, and then it is the whole
       // question, so it wins the line.
       detail: row.serialNumber ?? row.brandModel ?? null,
+    })),
+    workOrders: workOrderRows.map((row) => ({
+      id: row.id,
+      label: [t("workOrders.number", { number: row.number }), row.personName ?? row.unitLabel]
+        .filter(Boolean)
+        .join(" · "),
+      detail: row.reportedProblem,
     })),
   };
 }

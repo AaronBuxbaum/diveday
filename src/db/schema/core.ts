@@ -1386,17 +1386,17 @@ export const people = pgTable(
     uniqueIndex("people_shop_email_unique")
       .on(table.shopId, sql`lower(${table.email})`)
       .where(sql`${table.deletedAt} is null and ${table.email} is not null`),
-    // Backs the leading-wildcard ILIKE search every staff box runs
-    // (`personSearchMatch`, src/db/person-search.ts) — a plain btree can't serve
-    // `ilike '%query%'`, only pg_trgm's GIN similarity index can (CR-018).
-    index("people_full_name_trgm_idx").using("gin", sql`${table.fullName} gin_trgm_ops`),
+    // Backs the leading-wildcard ILIKE every staff box runs: only pg_trgm's GIN index can serve
+    // `ilike '%query%'`. The name without its accents ("Jose" finds José), in the same
+    // expression as `personNameMatch` (src/db/person-search.ts), or Postgres will not use it.
+    index("people_full_name_trgm_idx").using(
+      "gin",
+      sql`immutable_unaccent(${table.fullName}) gin_trgm_ops`,
+    ),
     index("people_email_trgm_idx").using("gin", sql`${table.email} gin_trgm_ops`),
     index("people_phone_trgm_idx").using("gin", sql`${table.phone} gin_trgm_ops`),
-    // The same column with its punctuation removed. `people.phone` is free text
-    // — the seed holds "+1 305 555 0142" — so a staffer typing the digits off a
-    // caller ID matched nothing (issue #719). Search compares digits to digits
-    // now, and an expression index is what keeps that comparison indexed rather
-    // than turning every bare-digit query into a sequential scan. The
+    // The same column with its punctuation removed: `people.phone` is free text ("+1 305 555
+    // 0142"), and search compares the digits off a caller ID to digits, indexed. The
     // expression here must stay character-for-character identical to the one in
     // `src/db/person-search.ts`, or Postgres will not use this index at all.
     //

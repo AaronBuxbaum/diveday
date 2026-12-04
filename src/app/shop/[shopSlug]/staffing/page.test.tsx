@@ -46,7 +46,10 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/shop/blue-mantis/staffing",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
-vi.mock("../schedule/_components/ScheduleViews", () => ({ ScheduleViews: () => null }));
+vi.mock("../schedule/_components/ScheduleViews", () => ({
+  ScheduleViews: () => null,
+  scheduleViewsCopy: () => ({}),
+}));
 
 const { requireShopSurface } = await import("../../../../features/accounts/session");
 const { default: StaffingPage } = await import("./page");

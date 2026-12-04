@@ -3,6 +3,7 @@
   "views": {
     "label": "Vistas de la agenda",
     "week": "Salidas",
+    "month": "Mes",
     "crew": "Tripulación",
     "plan": "Turnos",
     "boats": "Barcos"
@@ -218,6 +219,15 @@
     "lastYearLine": "El año pasado esta semana: {count, plural, one {# salida} other {# salidas}}.",
     "lastYearCopy": "Copiarlas aquí",
     "lastYearCopying": "Copiando…"
+  },
+  "month": {
+    "ariaLabel": "El mes",
+    "previous": "Mes anterior",
+    "next": "Mes siguiente",
+    "thisMonth": "Este mes",
+    "empty": "Nada sale este mes.",
+    "more": "{count} más",
+    "openDay": "{date}, todos los barcos"
   },
   "addBooking": "Agregar una reserva"
 }

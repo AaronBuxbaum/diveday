@@ -32,8 +32,9 @@ import { formValue, readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { staffRoleLabels } from "@/i18n/staff-role-labels";
 import { inviteLinkPath } from "@/lib/account-tokens";
-import { type Role, STAFF_ROLE_LABELS, STAFF_ROLES } from "@/lib/authz";
+import { type Role, STAFF_ROLES } from "@/lib/authz";
 import { isValidCalendarDate } from "@/lib/calendar-date";
 import { RENEWAL_DATE_REQUIRED_KINDS } from "@/lib/crew-roles";
 import { log } from "@/lib/log";
@@ -170,7 +171,8 @@ async function sendInviteEmail(input: {
       inviteeName: input.inviteeName,
       shopName: input.shopName,
       inviterName: input.inviterName,
-      roleLabels: input.roles.map((role) => STAFF_ROLE_LABELS[role]),
+      // In the invitee's language, the one the rest of the email is written in.
+      roleLabels: staffRoleLabels(staffTranslator(input.locale), input.roles),
       inviteUrl: new URL(inviteLinkPath(issued.token), `${origin}/`).toString(),
       expiresAt: issued.expiresAt,
       timezone: input.timezone,

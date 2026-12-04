@@ -1001,7 +1001,6 @@
     "src/app/shop/[shopSlug]/safety/actions.ts": 1,
     "src/app/shop/[shopSlug]/safety/print/loading.tsx": 1,
     "src/app/shop/[shopSlug]/safety/print/page.tsx": 1,
-    "src/app/shop/[shopSlug]/schedule/_components/ScheduleViews.tsx": 1,
     "src/app/shop/[shopSlug]/schedule/blowout/day/[date]/actions.ts": 1,
     "src/app/shop/[shopSlug]/schedule/blowout/day/[date]/loading.tsx": 1,
     "src/app/shop/[shopSlug]/schedule/board/_components/add-panel-groups.tsx": 1,
@@ -1123,7 +1122,6 @@
     "src/app/shop/[shopSlug]/staffing/page.tsx": 3,
     "src/app/shop/[shopSlug]/staffing/print/loading.tsx": 1,
     "src/app/shop/[shopSlug]/staffing/print/page.tsx": 1,
-    "src/app/shop/[shopSlug]/stats/page.tsx": 1,
     "src/app/shop/[shopSlug]/trip-tags/actions.ts": 1,
     "src/app/shop/[shopSlug]/trip-tags/page.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/_arrivals/actions.ts": 6,
@@ -1422,7 +1420,7 @@
     "src/components/RollCallTouchCue.tsx": 2,
     "src/components/row-tones.ts": 2,
     "src/components/ScrollToHash.tsx": 2,
-    "src/components/search/CommandPalette.tsx": 6,
+    "src/components/search/CommandPalette.tsx": 5,
     "src/components/search/LazyCommandPalette.tsx": 1,
     "src/components/search/palette-hooks.ts": 1,
     "src/components/search/palette-recents.ts": 1,
@@ -1572,7 +1570,7 @@
     "src/db/schema/capabilities.ts": 1,
     "src/db/schema/certifications.ts": 9,
     "src/db/schema/columns.ts": 1,
-    "src/db/schema/core.ts": 56,
+    "src/db/schema/core.ts": 55,
     "src/db/schema/course-forms.ts": 4,
     "src/db/schema/courses.ts": 5,
     "src/db/schema/crew.ts": 14,
@@ -2793,7 +2791,7 @@
     "src/app/shop/[shopSlug]/orders/page.test.tsx": 926,
     "src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx": 984,
     "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": 1144,
-    "src/components/search/CommandPalette.tsx": 913,
+    "src/components/search/CommandPalette.tsx": 912,
     "src/components/ui/button.test.ts": 966,
     "src/components/ui/form.test.tsx": 1436,
     "src/components/ui/form.tsx": 1153,
@@ -2809,8 +2807,8 @@
     "src/db/course-forms.ts": 2004,
     "src/db/dive-sites.test.ts": 1156,
     "src/db/dive-sites.ts": 1886,
-    "src/db/diver-merge.test.ts": 1158,
-    "src/db/diver-merge.ts": 1369,
+    "src/db/diver-merge.test.ts": 1154,
+    "src/db/diver-merge.ts": 1326,
     "src/db/executed-dives.test.ts": 1085,
     "src/db/export/index.test.ts": 940,
     "src/db/export/index.ts": 1633,
@@ -2828,7 +2826,7 @@
     "src/db/notifications.ts": 2197,
     "src/db/operations.ts": 1125,
     "src/db/orders.test.ts": 3176,
-    "src/db/orders.ts": 3072,
+    "src/db/orders.ts": 3071,
     "src/db/participant-types.test.ts": 1192,
     "src/db/person-columns.ts": 1825,
     "src/db/readiness.test.ts": 1323,
@@ -2882,6 +2880,7 @@
     "src/features/gear/work-order-follow-up/store.ts": 983,
     "src/features/gear/work-orders.test.ts": 1397,
     "src/features/gear/work-orders.ts": 1640,
+    "src/features/messages/reminders.test.ts": 931,
     "src/features/messages/reminders.ts": 996,
     "src/features/money/checkout-recovery/store.test.ts": 901,
     "src/features/people/divers/store.test.ts": 2759,
@@ -2981,8 +2980,7 @@
       {
         "why": "Feature-areas move: @/features imports gained an area segment and Biome wrapped two long import lines; no code added",
         "files": {
-          "src/app/shop/[shopSlug]/orders/page.tsx": "422 -> 426",
-          "src/app/shop/[shopSlug]/settings/team/page.tsx": "514 -> 517"
+          "src/app/shop/[shopSlug]/orders/page.tsx": "422 -> 426"
         }
       }
     ],
@@ -2993,7 +2991,7 @@
     "src/app/shop/[shopSlug]/page.tsx": 571,
     "src/app/shop/[shopSlug]/promos/page.tsx": 407,
     "src/app/shop/[shopSlug]/reports/page.tsx": 412,
-    "src/app/shop/[shopSlug]/settings/team/page.tsx": 517
+    "src/app/shop/[shopSlug]/settings/team/page.tsx": 512
   },
   "tokens": {
     "//": "Non-token color values still in components, per file. Written by `node scripts/check-tokens.mjs --write`. This number may only go down — see scripts/check-tokens.mjs. The embed-snippet generator is here by design: its hex is pasted into third-party sites where our tokens do not exist."

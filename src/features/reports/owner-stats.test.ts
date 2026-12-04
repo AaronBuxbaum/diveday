@@ -19,6 +19,8 @@ const ctx = fileScopedShopContext();
 
 const NOW = new Date("2021-01-01T12:00:00Z");
 const TZ = "UTC";
+/** The twelve months before NOW: the reader takes any window. */
+const YEAR = { since: new Date("2020-01-01T12:00:00Z"), until: NOW };
 const HOUR = 3_600_000;
 
 async function person(db: AppDb, shopId: string, name: string): Promise<string> {
@@ -90,7 +92,7 @@ async function waiver(
 describe("readOwnerStats", () => {
   it("reads zeros and nulls for a shop with nothing in the window", async () => {
     const { db, shop } = ctx;
-    const stats = await readOwnerStats(db, shop.id, { now: NOW, timeZone: TZ });
+    const stats = await readOwnerStats(db, shop.id, { ...YEAR, timeZone: TZ });
     expect(stats).toEqual({
       repeat: { divers: 0, repeat: 0 },
       courses: [],
@@ -119,7 +121,7 @@ describe("readOwnerStats", () => {
     await seat(db, shop.id, future.id, cy);
     await seat(db, shop.id, cancelledTrip.id, cy);
 
-    const { repeat } = await readOwnerStats(db, shop.id, { now: NOW, timeZone: TZ });
+    const { repeat } = await readOwnerStats(db, shop.id, { ...YEAR, timeZone: TZ });
     expect(repeat).toEqual({ divers: 3, repeat: 1 });
   });
 
@@ -145,7 +147,7 @@ describe("readOwnerStats", () => {
     });
 
     const { waivers, departures } = await readOwnerStats(db, shop.id, {
-      now: NOW,
+      ...YEAR,
       timeZone: TZ,
     });
     expect(waivers).toEqual({ seats: 3, signedByDeparture: 2 });
@@ -163,11 +165,11 @@ describe("readOwnerStats", () => {
     // the day before it in UTC.
     await waiver(db, shop.id, ana, new Date("2020-06-10T11:00:00Z"));
     const honolulu = await readOwnerStats(db, shop.id, {
-      now: NOW,
+      ...YEAR,
       timeZone: "Pacific/Honolulu",
     });
     expect(honolulu.departures).toEqual({ counted: 1, ready: 0 });
-    const utc = await readOwnerStats(db, shop.id, { now: NOW, timeZone: "UTC" });
+    const utc = await readOwnerStats(db, shop.id, { ...YEAR, timeZone: "UTC" });
     expect(utc.departures).toEqual({ counted: 1, ready: 1 });
   });
 
@@ -192,7 +194,7 @@ describe("readOwnerStats", () => {
     // No review needed, so no clock.
     await waiver(db, shop.id, dee, signed);
 
-    const { medical } = await readOwnerStats(db, shop.id, { now: NOW, timeZone: TZ });
+    const { medical } = await readOwnerStats(db, shop.id, { ...YEAR, timeZone: TZ });
     expect(medical).toEqual({ cleared: 2, medianHours: 16, waiting: 1 });
   });
 
@@ -232,7 +234,7 @@ describe("readOwnerStats", () => {
       issuedFromTripId: t.id,
     });
 
-    const { courses: funnel } = await readOwnerStats(db, shop.id, { now: NOW, timeZone: TZ });
+    const { courses: funnel } = await readOwnerStats(db, shop.id, { ...YEAR, timeZone: TZ });
     expect(funnel).toEqual([
       { courseId: course.id, title: "Open Water", asked: 1, booked: 2, certified: 1 },
     ]);

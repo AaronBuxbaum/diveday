@@ -34,14 +34,13 @@ import {
   editWorkOrderLine,
   getWorkOrderDetail,
   listCustomerGearItems,
-  listDeletedWorkOrders,
   listWorkOrdersForPerson,
   recordWorkOrder,
   recordWorkOrderWork,
   restoreWorkOrder,
   setWorkOrderStatus,
-  workOrderBoard,
 } from "./work-orders";
+import { listDeletedWorkOrders, workOrderBoard } from "./work-orders-board";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

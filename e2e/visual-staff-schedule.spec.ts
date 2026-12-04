@@ -353,6 +353,13 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "schedule-boats-day", scheme);
       });
 
+      // The month: each day's departures with their seats, for planning a season.
+      test(`the month view draws each day's boats (${scheme})`, async ({ page }) => {
+        await page.goto("/shop/blue-mantis/schedule/month");
+        await page.getByRole("heading", { level: 1 }).waitFor();
+        await capture(page, "schedule-month", scheme);
+      });
+
       test(`the multi-day course shows its first-session time (${scheme})`, async ({ page }) => {
         const week = weekStartOf(daysFromNow(9));
         await page.goto(`/shop/blue-mantis/schedule/board?week=${week}`);
