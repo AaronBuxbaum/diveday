@@ -40,8 +40,10 @@ vi.mock("@/lib/offline-manifest-store", () => ({
 }));
 vi.mock("@/lib/offline-manifests", async (original) => ({
   ...(await original<typeof import("@/lib/offline-manifests")>()),
-  fetchOfflineManifestShopSlug: vi.fn(
-    () => new Promise<string | null>((resolve) => (identity.resolver = resolve)),
+  fetchOfflineManifestIdentity: vi.fn(() =>
+    new Promise<string | null>((resolve) => (identity.resolver = resolve)).then((shopSlug) =>
+      shopSlug ? { shopSlug } : null,
+    ),
   ),
 }));
 

@@ -45,16 +45,10 @@ vi.mock("@/lib/offline-manifest-store", async (importOriginal) => {
 vi.mock("@/lib/offline-manifests", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/offline-manifests")>();
   const fetchOfflineManifestShopSlug = vi.fn().mockResolvedValue("blue-mantis");
-  return {
-    ...actual,
-    fetchOfflineManifestShopSlug,
-    // The live sync reads the whole identity; it answers whatever shop the
-    // test's slug mock says, so one mock drives both.
-    fetchOfflineManifestIdentity: async () => {
-      const shopSlug = await fetchOfflineManifestShopSlug();
-      return shopSlug ? { shopSlug } : null;
-    },
-  };
+  const fetchOfflineManifestIdentity = async () => ({
+    shopSlug: await fetchOfflineManifestShopSlug(),
+  });
+  return { ...actual, fetchOfflineManifestShopSlug, fetchOfflineManifestIdentity };
 });
 
 const TRIP_ID = "11111111-1111-1111-1111-111111111111";
@@ -696,22 +690,14 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalledTimes(4));
   });
 
-  it("says it could not reach the server when a sync gives up", async () => {
-    vi.mocked(syncOfflineManifest).mockRejectedValue(new OfflineManifestError("sync_unreachable"));
+  it.each([
+    ["sync_unreachable", "could not reach"],
+    ["sync_paused", "sync paused; use manual roll call"],
+    ["sign_in_required", "signed out; sign in again"],
+  ] as const)("words a %s sync failure (mobile-dock-04)", async (code, words) => {
+    vi.mocked(syncOfflineManifest).mockRejectedValue(new OfflineManifestError(code));
     const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
-    await waitFor(() => expect(result.current.message).toBe("could not reach"));
-  });
-
-  it("says sign in again, not no connection, when the session ended (mobile-dock-04)", async () => {
-    vi.mocked(syncOfflineManifest).mockRejectedValue(new OfflineManifestError("sign_in_required"));
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
-    await waitFor(() => expect(result.current.message).toBe("signed out; sign in again"));
-  });
-
-  it("tells staff to use manual roll call when offline sync is paused", async () => {
-    vi.mocked(syncOfflineManifest).mockRejectedValue(new OfflineManifestError("sync_paused"));
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
-    await waitFor(() => expect(result.current.message).toBe("sync paused; use manual roll call"));
+    await waitFor(() => expect(result.current.message).toBe(words));
   });
 });
 

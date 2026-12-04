@@ -52,6 +52,18 @@ function savedReadKey(tripId: string, payload: OfflineManifestPayload): string |
     : null;
 }
 
+/**
+ * A failed sync, in words: a maintenance pause, a session that ended (no
+ * retry sends anything until someone signs in, mobile-dock-04), or no answer.
+ * The same IDs stay pending after each.
+ */
+function reconcileFailureMessage(error: unknown, copy: OfflineManifestSyncCopy): string {
+  const code = typeof error === "object" && error !== null && "code" in error ? error.code : null;
+  if (code === "sync_paused") return copy.reconcilePaused;
+  if (code === "sign_in_required") return copy.reconcileSignIn;
+  return copy.reconcileErrorFallback;
+}
+
 /** Forget which reads this tab saved (a test starting clean). */
 export function forgetSavedOfflineReads() {
   savedReads.clear();
@@ -206,13 +218,10 @@ export function useOfflineManifestSync(
       const tenantRound = await beginOfflineTenantVerificationRound();
       const expectedShopSlug = payloadRef.current.shop.slug;
       const identity = await fetchOfflineManifestIdentity();
-      if (identity && "signedOut" in identity) {
-        setMessage(copy.reconcileSignIn);
-        return;
-      }
-      const verifiedShopSlug = identity?.shopSlug ?? null;
-      if (verifiedShopSlug !== expectedShopSlug) {
-        setMessage(copy.reconcileErrorFallback);
+      if (!identity || !("shopSlug" in identity) || identity.shopSlug !== expectedShopSlug) {
+        setMessage(
+          identity && "signedOut" in identity ? copy.reconcileSignIn : copy.reconcileErrorFallback,
+        );
         return;
       }
       const envelope = await syncOfflineManifest(tripId, expectedShopSlug, tenantRound);
@@ -261,15 +270,7 @@ export function useOfflineManifestSync(
       // English sentence. A maintenance refusal gets its own manual-roll-call
       // instruction; other errors retain the ordinary reachability message.
       // The same IDs remain pending after either kind of refusal.
-      const code =
-        typeof error === "object" && error !== null && "code" in error ? error.code : null;
-      setMessage(
-        code === "sync_paused"
-          ? copy.reconcilePaused
-          : code === "sign_in_required"
-            ? copy.reconcileSignIn
-            : copy.reconcileErrorFallback,
-      );
+      setMessage(reconcileFailureMessage(error, copy));
       // Same reasoning as the offline branch above: a failed flush is exactly
       // what Background Sync is for, and this page may not be here to retry.
       // Not awaited, for the same reason as above.
