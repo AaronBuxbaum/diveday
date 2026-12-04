@@ -59,6 +59,7 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [tinted-ink](repo-checks/tinted-ink.md)
 - [type-ramp](repo-checks/type-ramp.md)
 - [unknown-casts](repo-checks/unknown-casts.md)
+- [declared-actions](repo-checks/declared-actions.md)
 - [page-length](repo-checks/page-length.md)
 - [form-controls](repo-checks/form-controls.md)
 - [voice](repo-checks/voice.md)

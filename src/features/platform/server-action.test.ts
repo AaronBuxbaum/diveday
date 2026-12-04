@@ -19,7 +19,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: mocks.requireStaffSession }));
 
-const { actionContext, defineAction, land } = await import("./server-action");
+const { actionContext, defineAction, land, reasonNotice } = await import("./server-action");
 type ActionGate = import("./server-action").ActionGate;
 
 const SHOP = { shopId: "shop-1", shopSlug: "reef life", personId: "person-1" };
@@ -130,6 +130,20 @@ describe("defineAction", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("tells `invalid` which fields refused and what was posted", async () => {
+    const action = defineAction({
+      gate: "staff",
+      input: z.object({ id: z.string(), on: z.iso.date() }),
+      invalid: ({ path }, { fields, form }) =>
+        land(path("gear", String(form.get("id"))), fields[0] === "on" ? "invalid-date" : "invalid"),
+      run: async () => land("/x", "saved"),
+    });
+
+    expect(await redirectedTo(() => action(form({ id: "u1", on: "soon" })))).toBe(
+      "/shop/reef%20life/gear/u1?notice=invalid-date",
+    );
+  });
+
   it("throws on a refused form when the declaration has no `invalid`, as readForm does", async () => {
     const action = defineAction({
       gate: "staff",
@@ -191,6 +205,13 @@ describe("actionContext", () => {
     expect(await redirectedTo(() => actionContext([GATE_SHUT]))).toBe(
       "/shop/reef%20life?notice=settings-not-authorized",
     );
+  });
+});
+
+describe("reasonNotice", () => {
+  it("lands a domain reason in its kebab spelling", () => {
+    const reason = "already_checked_out" as "already_checked_out" | "not_found";
+    expect(land("/x", reasonNotice(reason)).notice).toBe("already-checked-out");
   });
 });
 

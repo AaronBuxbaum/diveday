@@ -29,7 +29,7 @@ import { GearSearchForm } from "./_components/GearSearchForm";
 import { RegisterHeaderActions } from "./_components/RegisterHeaderActions";
 import {
   checkOutGearReservationAction,
-  releaseGearReservationFromRegisterAction,
+  releaseGearReservationAction,
   restoreGearItemAction,
   returnGearReservationAction,
 } from "./actions";
@@ -364,7 +364,7 @@ export default async function GearRegisterPage({
                 todayLocal={todayLocal}
                 returnAction={returnGearReservationAction}
                 checkOutAction={checkOutGearReservationAction}
-                releaseAction={releaseGearReservationFromRegisterAction}
+                releaseAction={releaseGearReservationAction}
               />
             ) : find && groups.out.length + groups.overdue.length + groups.onWall.total === 0 ? (
               <EmptyState title={t("gear.fleet.noMatch")} className="mt-6" />
@@ -382,7 +382,7 @@ export default async function GearRegisterPage({
                   pageHref={(target) => gearHref({ kind, find, page: target })}
                   returnAction={returnGearReservationAction}
                   checkOutAction={checkOutGearReservationAction}
-                  releaseAction={releaseGearReservationFromRegisterAction}
+                  releaseAction={releaseGearReservationAction}
                 />
               </div>
             )}

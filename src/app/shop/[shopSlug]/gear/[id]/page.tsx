@@ -28,16 +28,16 @@ import { gearServiceState, reservationPhase } from "@/lib/gear";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
 import { noticeFromParam } from "@/lib/staff-notices";
 import { uuidParam } from "@/lib/uuid";
+import {
+  checkOutGearReservationAction,
+  releaseGearReservationAction,
+  returnGearReservationAction,
+} from "../actions";
 import { GearItemNotes, NoteDoor } from "./_components/GearItemNotes";
 import { aboardText, gearUnitHull } from "./_components/KindFacts";
 import { ServiceLogDoor } from "./_components/ServiceLogDoor";
 import { DeleteUnitFoot } from "./_components/UnitStatus";
 import { UnitSummary } from "./_components/UnitSummary";
-import {
-  checkOutGearReservationFromUnitAction,
-  releaseGearReservationAction,
-  returnGearReservationFromUnitAction,
-} from "./actions";
 
 const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
   updated: { tone: "success", key: "gear.notice.updated" },
@@ -246,7 +246,7 @@ export default async function GearUnitPage({
                     <div className="flex gap-2">
                       {reservation.checkedOutAt === null ? (
                         <>
-                          <form action={checkOutGearReservationFromUnitAction}>
+                          <form action={checkOutGearReservationAction}>
                             <input type="hidden" name="gearItemId" value={item.id} />
                             <input
                               type="hidden"
@@ -276,7 +276,7 @@ export default async function GearUnitPage({
                           </form>
                         </>
                       ) : (
-                        <form action={returnGearReservationFromUnitAction}>
+                        <form action={returnGearReservationAction}>
                           <input type="hidden" name="gearItemId" value={item.id} />
                           <input
                             type="hidden"
