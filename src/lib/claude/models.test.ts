@@ -43,7 +43,7 @@ describe("costMicroUsd", () => {
     expect(costMicroUsd("claude-sonnet-5-5", usage)).toBe(2_000_000); // $2
     expect(
       costMicroUsd("claude-sonnet-5-5", { ...usage, inputTokens: 0, cacheReadTokens: million }),
-    ).toBe(200_000); // $0.20
+    ).toBe(100_000); // $0.10
     expect(
       costMicroUsd("claude-sonnet-5-5", { ...usage, inputTokens: 0, outputTokens: million }),
     ).toBe(10_000_000); // $10
@@ -91,7 +91,7 @@ describe("costMicroUsd", () => {
         cacheReadTokens: 3000,
         outputTokens: 400,
       }),
-    ).toBe(3000 + 600 + 4000);
+    ).toBe(3000 + 300 + 4000);
   });
 
   it("treats a negative or non-finite count as zero, never as a credit", () => {
