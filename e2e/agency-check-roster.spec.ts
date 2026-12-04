@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   addReturningGuest,
@@ -34,36 +35,12 @@ const DEPARTURE = /Two-Tank Reef — French Reef/;
  * the real ones.
  */
 async function installFakeExtension(page: Page, answer: "match" | "captcha") {
+  await installExtensionStandIn(page);
   await page.addInitScript((mode) => {
-    const announce = () => {
-      document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
-      window.dispatchEvent(new Event("diveday-cert-check-ready"));
-    };
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", announce);
-    } else {
-      announce();
-    }
     const counted = window as unknown as { __agencyLookups: number };
     counted.__agencyLookups = 0;
     window.addEventListener("message", (event) => {
       const data = event.data;
-      if (data?.source === "diveday-page" && data.type === "hello") {
-        window.postMessage(
-          {
-            source: "diveday-cert-check",
-            type: "agency-check-result",
-            requestId: data.requestId,
-            ok: true,
-            version: "1.8.0",
-            agencies: ["padi", "ssi", "gue"],
-            elearning: ["padi"],
-            blocked: [],
-          },
-          window.location.origin,
-        );
-        return;
-      }
       if (data?.source !== "diveday-page" || data.type !== "agency-check") return;
       counted.__agencyLookups += 1;
       const name = `${data.query.firstName} ${data.query.lastName}`;
