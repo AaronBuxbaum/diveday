@@ -10,19 +10,16 @@ vi.mock("@/app/actions/demo", () => ({ enterDemoAction: vi.fn() }));
 
 const {
   ClosingCta,
-  ScopePhase,
-  FareHarborTransferChoice,
-  ImportPhase,
   DividedList,
   GUIDE_BAND_CLASS,
   GUIDE_BAND_LEDE_CLASS,
-  GuideBodySkeleton,
   GuideContext,
   GuideHero,
-  MovePath,
-  MovePhase,
   SourcesFootnote,
 } = await import("./guide");
+const { ScopePhase, ImportPhase, MovePath, MovePhase } = await import("./guide-phases");
+const { FareHarborTransferChoice } = await import("./guide-fareharbor");
+const { GuideBodySkeleton } = await import("./guide-skeleton");
 
 afterEach(cleanup);
 
@@ -404,7 +401,7 @@ describe("guide contents and import reference", () => {
   );
 
   it("keeps import categories visible and preserves every detail in the expandable reference", async () => {
-    const { ScopePhase } = await import("./guide");
+    const { ScopePhase } = await import("./guide-phases");
     const { container } = render(
       <ol>
         <ScopePhase locale="en-US" />

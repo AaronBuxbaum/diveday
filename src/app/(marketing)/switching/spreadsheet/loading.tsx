@@ -1,5 +1,5 @@
 import { MarketingFooterFallback } from "@/components/MarketingFooter";
-import { GuideBodySkeleton } from "../_components/guide";
+import { GuideBodySkeleton } from "../_components/guide-skeleton";
 import { SPREADSHEET_SKELETON_LINES } from "../_components/guide-skeleton-lines";
 
 /**

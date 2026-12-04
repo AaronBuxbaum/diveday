@@ -21,11 +21,8 @@ import {
   GuideContents,
   GuideContext,
   GuideHero,
-  ImportPhase,
-  MovePath,
-  MovePhase,
-  ScopePhase,
 } from "../_components/guide";
+import { ImportPhase, MovePath, MovePhase, ScopePhase } from "../_components/guide-phases";
 
 // `instant = true`: navigating here paints immediately. Every request-scoped
 // read sits behind a `<Suspense>` boundary — this segment's `loading.tsx`, or

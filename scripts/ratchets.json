@@ -152,16 +152,6 @@
     "//": "Issue numbers, ISO dates and review-item citations inside src comments, per file. Written by `node scripts/check-comment-history.mjs --write`. Each number may only go down — see .claude/rules/comments.md.",
     "//absorbed": [
       {
-        "why": "split of src/lib/import.ts into src/lib/import/: the same comments moved file by file, none added",
-        "files": {
-          "src/lib/import/cards.ts": "0 -> 6",
-          "src/lib/import/cells.ts": "0 -> 4",
-          "src/lib/import/contacts.ts": "0 -> 3",
-          "src/lib/import/fields.ts": "0 -> 1",
-          "src/lib/import/types.ts": "0 -> 2"
-        }
-      },
-      {
         "why": "split of src/db/checkouts.ts into src/db/checkouts/: the same comments and functions moved file by file",
         "files": {
           "src/db/checkouts/reads.ts": "0 -> 4",
@@ -249,6 +239,13 @@
           "src/app/s/[shopSlug]/trips/[id]/_components/TripFullSection.tsx": "0 -> 6",
           "src/app/s/[shopSlug]/trips/[id]/_components/TripStateNotices.tsx": "0 -> 1"
         }
+      },
+      {
+        "why": "split of the switching guide composition: the same comments moved",
+        "files": {
+          "src/app/(marketing)/switching/_components/guide-phases.tsx": "0 -> 1",
+          "src/app/(marketing)/switching/_components/guide-skeleton.tsx": "0 -> 1"
+        }
       }
     ],
     "src/app/_brand/colors.ts": 1,
@@ -280,8 +277,10 @@
     "src/app/(marketing)/product/_components/IncludedList.tsx": 1,
     "src/app/(marketing)/product/_components/OneListBand.tsx": 2,
     "src/app/(marketing)/product/page.tsx": 3,
+    "src/app/(marketing)/switching/_components/guide-phases.tsx": 1,
     "src/app/(marketing)/switching/_components/guide-skeleton-lines.ts": 1,
-    "src/app/(marketing)/switching/_components/guide.tsx": 3,
+    "src/app/(marketing)/switching/_components/guide-skeleton.tsx": 1,
+    "src/app/(marketing)/switching/_components/guide.tsx": 1,
     "src/app/(marketing)/switching/_components/hub.tsx": 1,
     "src/app/(marketing)/switching/_components/HubGuideRow.tsx": 1,
     "src/app/(marketing)/switching/[competitor]/page.tsx": 3,

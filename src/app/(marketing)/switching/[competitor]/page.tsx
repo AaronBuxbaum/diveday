@@ -26,21 +26,23 @@ import {
 import { GuideProof } from "../_components/GuideProof";
 import {
   ClosingCta,
-  FareHarborTransferChoice,
   GUIDE_BAND_CLASS,
   GUIDE_BAND_LEDE_CLASS,
-  GuideBodySkeleton,
   GuideContents,
   GuideContext,
   GuideHero,
+  SourcesFootnote,
+} from "../_components/guide";
+import { FareHarborTransferChoice } from "../_components/guide-fareharbor";
+import {
   ImportPhase,
   MovePath,
   MovePhase,
   PhaseNotes,
   ScopePhase,
-  SourcesFootnote,
   StepList,
-} from "../_components/guide";
+} from "../_components/guide-phases";
+import { GuideBodySkeleton } from "../_components/guide-skeleton";
 import { GUIDE_SKELETON_LINES } from "../_components/guide-skeleton-lines";
 import { CALLOUT_LINK_CLASS, ReplaceCallout } from "../_components/ReplaceCallout";
 
