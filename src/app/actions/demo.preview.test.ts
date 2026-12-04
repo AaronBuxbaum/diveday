@@ -82,6 +82,7 @@ const PROSPECT: PreviewInput = {
   position: null,
   departureTimes: [],
   boatNames: [],
+  logoUrl: null,
 };
 
 async function enter(id: unknown): Promise<string> {

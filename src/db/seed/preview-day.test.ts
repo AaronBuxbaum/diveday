@@ -115,6 +115,7 @@ describe("a preview shop's day", () => {
         position: null,
         departureTimes: ["08:30", "13:00"],
         boatNames: ["Reef Runner", "Sea Hunter"],
+        logoUrl: null,
       },
       now,
     );
@@ -187,6 +188,7 @@ describe("a preview shop's day", () => {
         position: null,
         departureTimes: [],
         boatNames: [],
+        logoUrl: null,
       },
       nowDate(),
     );

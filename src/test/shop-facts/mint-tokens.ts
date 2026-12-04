@@ -212,6 +212,7 @@ export async function buildADemoPreview(
       position: null,
       departureTimes: [],
       boatNames: [],
+      logoUrl: null,
     },
     builtAt,
   );
