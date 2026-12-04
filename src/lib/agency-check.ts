@@ -1,7 +1,7 @@
 import type { DiveSpecialty } from "@/db/schema";
 import { ageOnDate, JUNIOR_AGE_END } from "@/lib/age";
 import { MIN_CARD_NUMBER_LENGTH } from "@/lib/card-number";
-import type { CertificationLevel } from "@/lib/certification-levels";
+import { type CertificationLevel, certificationRank } from "@/lib/certification-levels";
 import type { CERTIFICATION_AGENCIES } from "@/lib/certification-options";
 import { escapeRegExp } from "@/lib/escape-regexp";
 
@@ -42,9 +42,12 @@ type CertificationAgency = (typeof CERTIFICATION_AGENCIES)[number];
  *   (`isAgencyCheckableLevel`). Their names turn up in result rows as the
  *   *trainer's* title, and a professional rating is checked through the
  *   agency's own professional lookup, not this one.
- * - A higher rating's wording contains the lower one's ("Advanced Scuba
- *   Diver" contains "Scuba Diver"), so it matches the lower claim. A lower
- *   rating never matches a higher claim.
+ * - A higher rating on the diver's own record matches a lower claim: the
+ *   higher rung is only issued over the lower one, so "Rescue Diver" alone
+ *   certifies an Open Water card, as readiness clears a diver at or above the
+ *   level required. Only the agency's own level wording counts, never a card
+ *   name, and an agency whose row has no higher rung matches nothing higher.
+ *   A lower rating never matches a higher claim.
  * - **PADI DiveChek** (signed in, H-20261014-padi-divechek) is narrower still, below
  *   (`ONE_RECORD_ONLY`): one diver, a record that ends at the first line that
  *   could be someone else's, the birth date before the level, and the card
@@ -766,6 +769,10 @@ function readAgencyPage(input: AgencyPageInput): {
   const oneDiver = ONE_RECORD_ONLY.has(input.agency);
   const levelWords = LEVEL_WORDING[input.agency];
   const wording = (levelWords[input.level] ?? []).map(foldText);
+  // The agency's wording for every rung above the claimed one.
+  const higherWording = (Object.entries(levelWords) as [CertificationLevel, readonly string[]][])
+    .filter(([level]) => certificationRank(level) > certificationRank(input.level))
+    .flatMap(([, phrases]) => phrases.map(foldText));
   const everyLevelWording = Object.values(levelWords).flat().map(foldText);
   const everyListedWording = [
     ...Object.values(LISTED_CARD_WORDING[input.agency]).flat(),
@@ -954,9 +961,10 @@ function readAgencyPage(input: AgencyPageInput): {
         return "junior_under_15";
       }
     }
-    if (!levelLines.some((line) => wording.some((phrase) => hasWords(line, phrase)))) {
-      return "level_unconfirmed";
-    }
+    const claimedOrHigher = (line: string) =>
+      wording.some((phrase) => hasWords(line, phrase)) ||
+      higherWording.some((phrase) => hasWords(withoutCardNames(line), phrase));
+    if (!levelLines.some(claimedOrHigher)) return "level_unconfirmed";
     if (oneDiver && input.cardNumber && !hasCardNumber(recordLines, input.cardNumber)) {
       return "level_unconfirmed";
     }
