@@ -15,7 +15,7 @@ import {
   tripBlowouts,
   trips,
 } from "@/db/schema";
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { isUuid } from "@/lib/platform/uuid";
 import { validRecoveryActivity } from "@/lib/recovery-activities";
 import { nowDate } from "@/lib/time/clock";

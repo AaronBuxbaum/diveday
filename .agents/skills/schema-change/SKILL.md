@@ -13,7 +13,7 @@ questions — read the schema module.
 
 1. **Edit the domain's module under `src/db/schema/`** (a new table goes beside its domain; a
    new domain gets a module and an `export *` line in `index.ts`). Keep TS unions aligned with their pg enums (e.g. `Role` in
-   `src/lib/authz.ts` ↔ `person_role`). Multi-tenancy rule: every domain table carries
+   `src/lib/accounts/authz.ts` ↔ `person_role`). Multi-tenancy rule: every domain table carries
    `shop_id`. A surprising modeling choice gets an ADR; a new domain concept goes in the
    glossary — same PR.
 2. **Generate the migration**: `pnpm db:generate` (drizzle-kit will prompt a name via

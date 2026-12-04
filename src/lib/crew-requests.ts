@@ -50,7 +50,7 @@ export type AwayStatus = "pending" | "approved" | "declined";
  * **Who may read why somebody is away** (issue #2673, decided by Aaron
  * 2026-10-17): a crew member may write the reason ("hospital appointment"),
  * which is personal. The person themself and the staff who manage staff
- * accounts (owners and managers, `canReadCrewAwayNote` in src/lib/authz.ts)
+ * accounts (owners and managers, `canReadCrewAwayNote` in src/lib/accounts/authz.ts)
  * read the note;
  * everyone else reads the dates alone. `"dates_only"` is every read that
  * prints no note at all (Today, the board, a crew chip, the diver pages).

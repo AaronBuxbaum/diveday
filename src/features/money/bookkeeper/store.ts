@@ -9,7 +9,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/notifications";
 import { ownerLogins, roleLogins } from "@/db/owner-logins";
 import { activityEvents, people, shops } from "@/db/schema/index";
-import { createBearerToken, hashBearerToken } from "@/lib/bearer-tokens";
+import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   type NotificationProvider,
   publicAppUrl,

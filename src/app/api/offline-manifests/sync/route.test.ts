@@ -15,8 +15,8 @@ import {
 import { getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
-import type { DiveDaySession } from "@/lib/auth";
-import type { Role } from "@/lib/authz";
+import type { DiveDaySession } from "@/lib/accounts/auth";
+import type { Role } from "@/lib/accounts/authz";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -37,10 +37,10 @@ vi.mock("@/db/client", async (importOriginal) => {
 // type is NextAuth's overloaded (session-getter | middleware) signature,
 // which confuses `vi.mocked()`'s overload resolution — type the mock
 // directly as the narrow shape this route actually calls.
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/lib/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
@@ -497,7 +497,7 @@ describe("POST /api/offline-manifests/sync", () => {
    * The write side of the same window `/api/offline-manifests/identity` and
    * `/upcoming` closed (78ba3c4). The gate used to read the roles baked into
    * the JWT at sign-in, and the session it came from lasted thirty days
-   * (NextAuth's default, before the move to Better Auth; src/lib/auth.ts sets
+   * (NextAuth's default, before the move to Better Auth; src/lib/accounts/auth.ts sets
    * no `expiresIn` now, so the default is seven days, renewed while in use).
    * `/api/**` is excluded from the edge gate (src/proxy.ts), so this handler is
    * the only wall — which meant a staffer removed from the shop could keep

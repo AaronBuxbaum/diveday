@@ -13,7 +13,7 @@ import { canPersonViewShopReports } from "@/features/reports/reporting";
 import { seasonScale } from "@/features/reports/season-scale";
 import { firstRunFrom, readFirstRun } from "@/features/shop-setup/first-run";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 import { seasonStartInstant } from "@/lib/season";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { assembleEveningClose, type DayCloseoutState, tomorrowNoon } from "./closeout";
@@ -80,7 +80,7 @@ async function readTodayFirstWave({
     // the same rows inside the close-out, and the day's takings below. All three read
     // `canPersonViewShopReports` now; two of them read `canViewShopReports(session.user.roles)`
     // until this change, and that is the **JWT's** roles — snapshotted once at sign-in and never
-    // re-derived (`src/lib/auth.ts`, `input: false`). A manager demoted to captain this morning
+    // re-derived (`src/lib/accounts/auth.ts`, `input: false`). A manager demoted to captain this morning
     // still passes `requireStaffSession` as staff, so the stale claim kept handing them owed-refund
     // rows naming a diver and an amount for the life of the session. The live read closes that
     // window, the way export and import already close theirs.

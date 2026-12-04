@@ -52,14 +52,14 @@ export const accountSignInChallenges = pgTable(
  *
  * **`token` holds the SHA-256 of what the cookie carries, never the token
  * itself** (code review 2026-10-11, item 40). better-auth's adapter is wrapped
- * (`withHashedSessionTokens`, src/lib/session-token-hash.ts) so it hashes the
+ * (`withHashedSessionTokens`, src/lib/accounts/session-token-hash.ts) so it hashes the
  * token on every write and lookup and only ever sees the raw value; a copy of
  * this table hands its reader nothing a browser could present. The column
  * keeps better-auth's field name because better-auth addresses it by that
  * name.
  *
  * `personId`/`shopId`/`shopSlug`/`roles` are a snapshot taken once, at
- * sign-in, by the credentials plugin (src/lib/auth.ts) — exactly what
+ * sign-in, by the credentials plugin (src/lib/accounts/auth.ts) — exactly what
  * next-auth's `jwt()` callback used to snapshot onto the token. A role change
  * takes effect on next sign-in, not instantly; ADR-0006 already accepted this
  * and this migration does not change it. `roles` only ever backs the edge

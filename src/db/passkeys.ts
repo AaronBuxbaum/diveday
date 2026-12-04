@@ -8,15 +8,15 @@ import {
 } from "@simplewebauthn/server";
 import { compare } from "bcryptjs";
 import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
-import { isStaff, type Role } from "@/lib/authz";
+import { isStaff, type Role } from "@/lib/accounts/authz";
 import {
   PASSKEY_CHALLENGE_TTL_SECONDS,
   type PasskeyBinding,
   type PasskeyCeremony,
-} from "@/lib/passkeys";
-import { createPendingHandle, hashPendingHandle } from "@/lib/pending-sign-in";
-import type { StepUpPurpose } from "@/lib/security-step-up";
-import { STAFF_IDLE_LIMIT_MS } from "@/lib/session-idle";
+} from "@/lib/accounts/passkeys";
+import { createPendingHandle, hashPendingHandle } from "@/lib/accounts/pending-sign-in";
+import type { StepUpPurpose } from "@/lib/accounts/security-step-up";
+import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { beginTotpEnrollment, enableTotp, grantStepUp, hasStepUp } from "./account-security";
 import type { AppTransaction, DbExecutor } from "./client";

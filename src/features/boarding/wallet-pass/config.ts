@@ -1,5 +1,5 @@
 import { createPrivateKey, X509Certificate } from "node:crypto";
-import { authSecret } from "@/lib/auth-secret";
+import { authSecret } from "@/lib/accounts/auth-secret";
 import { publicAppUrl } from "@/lib/notifications";
 import type { WalletPlatform } from "@/lib/wallet-passes";
 

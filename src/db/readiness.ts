@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { asLevelCard, asNitroxCard, asSpecialtyCard, splitCardsByKind } from "@/lib/card-ledger";
 import { outstandingCourseForms } from "@/lib/course-forms";
 import { checkDepthCeiling, diverDepthLimit } from "@/lib/depth-ceiling";

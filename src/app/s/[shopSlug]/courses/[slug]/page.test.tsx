@@ -31,7 +31,7 @@ vi.mock("@/features/crew-and-boats/crew-away-diver", () => ({
 vi.mock("@/features/public-site/public-staff-profiles", () => ({
   assignedPublicStaffProfiles: vi.fn(async () => []),
 }));
-vi.mock("@/lib/auth", () => ({ auth: vi.fn(async () => null) }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn(async () => null) }));
 vi.mock("@/features/accounts/session", () => ({
   isLiveShopStaff: vi.fn(async () => false),
 }));

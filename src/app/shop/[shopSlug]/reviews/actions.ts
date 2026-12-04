@@ -249,7 +249,7 @@ export async function publishReviewsAction(
  * content; acting on one is part of reading it, so it takes the same gate the
  * panel does — `canReadPrivateRecapPulse`, whose own doc says why it is the
  * pulse's predicate and not the reports gate this used to borrow
- * (src/lib/authz.ts).
+ * (src/lib/accounts/authz.ts).
  *
  * Checked here and not only on the page: a hidden control is not a gate, and a
  * hand-made POST reaches this action all the same (ADR-0006).

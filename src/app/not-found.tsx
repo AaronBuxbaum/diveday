@@ -21,8 +21,8 @@ import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { auth } from "@/lib/auth";
-import { isStaff, staffDestinationGates } from "@/lib/authz";
+import { auth } from "@/lib/accounts/auth";
+import { isStaff, staffDestinationGates } from "@/lib/accounts/authz";
 import { REFUSED_SHOP_SLUG_HEADER, REQUEST_PATH_HEADER } from "@/lib/embed-routes";
 import { shopPath } from "@/lib/platform/staff-notices";
 import {

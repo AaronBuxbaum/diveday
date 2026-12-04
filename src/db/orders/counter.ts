@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/order-limits";
 import type { InvoicingProvider } from "@/lib/payments/invoicing";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";

@@ -4,7 +4,7 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { canEditDiveSites } from "@/lib/authz";
+import { canEditDiveSites } from "@/lib/accounts/authz";
 import { NewSitePanel } from "../_components/NewSitePanel";
 
 export const instant = true;

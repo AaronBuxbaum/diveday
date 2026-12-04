@@ -39,7 +39,7 @@ import { people, personRoles, shops, trips, userAccounts } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
 import { listShopDayDepartures } from "@/db/trips-queries";
 import { tomorrowNoon } from "@/features/day/today";
-import { isStaff, type Role } from "@/lib/authz";
+import { isStaff, type Role } from "@/lib/accounts/authz";
 import { DEMO_BYPASS_PASSWORD, demoBypassEnabled } from "@/lib/demo-bypass";
 import { nowDate } from "@/lib/time/clock";
 

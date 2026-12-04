@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireShopSurface } from "@/features/accounts/session";
 import { markShopSetupHidden } from "@/features/shop-setup/setup-facts";
-import { canManageShopSettings } from "@/lib/authz";
+import { canManageShopSettings } from "@/lib/accounts/authz";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**

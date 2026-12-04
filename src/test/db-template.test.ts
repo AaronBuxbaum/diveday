@@ -37,7 +37,7 @@ it("fingerprints helper edits, lockfiles and every declared input", async () => 
   const files = [
     ...TEMPLATE_INPUT_FILES,
     "src/lib/time/clock.ts",
-    "src/lib/capabilities.ts",
+    "src/lib/accounts/capabilities.ts",
     "config/env-registry.mjs",
     "drizzle/migration.sql",
   ];

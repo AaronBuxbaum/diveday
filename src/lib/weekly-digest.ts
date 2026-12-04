@@ -1,4 +1,4 @@
-import { canViewShopReports, type Role } from "@/lib/authz";
+import { canViewShopReports, type Role } from "@/lib/accounts/authz";
 import { DEFAULT_SEND_WINDOW, isWithinSendWindow } from "@/lib/send-window";
 import {
   type CalendarDate,

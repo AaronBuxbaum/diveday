@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import {
   type BoardingObservationConflict,
   isBoardingObservationConflict,

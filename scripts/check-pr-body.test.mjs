@@ -150,7 +150,7 @@ describe("which reviewer a diff needs", () => {
   it("asks security-reviewer for auth, token routes, personal-data schema and export/import", () => {
     for (const file of [
       "src/proxy.ts",
-      "src/lib/authz.ts",
+      "src/lib/accounts/authz.ts",
       "src/app/(token)/waivers/[token]/actions.ts",
       "src/app/calendar/[token]/route.ts",
       "src/db/export/index.ts",
@@ -252,7 +252,7 @@ describe("reading the body", () => {
 
 describe("the whole check", () => {
   const manifest = ["src/lib/manifests.ts"];
-  const both = ["src/lib/manifests.ts", "src/lib/authz.ts"];
+  const both = ["src/lib/manifests.ts", "src/lib/accounts/authz.ts"];
 
   it("passes a diff that needs no reviewer whatever the body says", () => {
     expect(bodyProblems({ body: "", files: ["src/app/page.tsx"] })).toEqual([]);
@@ -329,7 +329,7 @@ describe("the whole check", () => {
 
   it("leaves a non-safety reviewer at one answered line", () => {
     const body = "## Reviews launched\n\n- `security-reviewer`: launched, found nothing\n";
-    expect(bodyProblems({ body, files: ["src/lib/authz.ts"] })).toEqual([]);
+    expect(bodyProblems({ body, files: ["src/lib/accounts/authz.ts"] })).toEqual([]);
   });
 
   it("does not read a reviewer named outside the Reviews section", () => {

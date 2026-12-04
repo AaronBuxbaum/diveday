@@ -68,7 +68,7 @@ import {
   workOrderLines,
 } from "@/db/schema";
 import { fieldGuideCardsIn } from "@/i18n/marine-life-labels";
-import { canExportShopData, STAFF_ROLES } from "@/lib/authz";
+import { canExportShopData, STAFF_ROLES } from "@/lib/accounts/authz";
 import { splitCardsByKind } from "@/lib/card-ledger";
 import {
   type DiverExportBundleInput,

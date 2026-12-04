@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { listAccountPasskeys } from "@/db/passkeys";
 import { userAccounts } from "@/db/schema/index";
 import type { StepUpPurpose } from "@/features/accounts/security-step-up";
-import type { DiveDaySession } from "@/lib/auth";
+import type { DiveDaySession } from "@/lib/accounts/auth";
 
 /**
  * TOTP and passkeys are optional. With either enrolled, every sensitive operation needs a

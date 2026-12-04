@@ -21,7 +21,7 @@ import {
 const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
 
-vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
@@ -36,7 +36,7 @@ vi.mock("@/db/operations", async (importOriginal) => {
   return { ...actual, recordDiverActivity: vi.fn(actual.recordDiverActivity) };
 });
 
-const { auth } = await import("@/lib/auth");
+const { auth } = await import("@/lib/accounts/auth");
 const { recordDiverActivity } = await import("@/db/operations");
 const { getDb } = await import("@/db/client");
 const { readS3Object } = await import("@/lib/platform/storage");

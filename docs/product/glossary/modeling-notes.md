@@ -101,7 +101,7 @@
   that opens 36 hours ahead is no evidence the person was at the desk. **Open to every live staff role on
   purpose**: the flag is raised at the counter, and a staffer who cannot clear one they just
   raised strands a walk-in until a manager walks past — what carries the weight is the trail, not
-  the role list (`src/lib/authz.ts`). **When the answer is no**, staff use the other answer on the
+  the role list (`src/lib/accounts/authz.ts`). **When the answer is no**, staff use the other answer on the
   same row, **Split off a held seat** below. Nothing else may be attested onto a held seat in the meantime —
   recording a paper release on one is refused at the writer (`recordInPersonWaiver`), because a
   staff-attested signature with a medical tick would land on the very record the flag says the

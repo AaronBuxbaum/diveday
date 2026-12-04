@@ -268,7 +268,7 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
   });
 
   /**
-   * The gate lives here as well as on the route (src/lib/authz.ts,
+   * The gate lives here as well as on the route (src/lib/accounts/authz.ts,
    * `canExportIncidentRecord`). The document names whoever generated it, so
    * "the route forgot to check" cannot be the only thing standing between a
    * captain and a departure's whole evidentiary record — and read-only-looking

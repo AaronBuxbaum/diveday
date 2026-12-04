@@ -23,7 +23,7 @@ already establish the pattern this decision extends.
 
 ## Decision
 
-Add five role predicates to `src/lib/authz.ts`, each guarding one surface, and enforce each in
+Add five role predicates to `src/lib/accounts/authz.ts`, each guarding one surface, and enforce each in
 **both** layers the codebase already uses: the page that renders the surface and the server
 action(s) that mutate it, never one alone (ADR-0006). The UI additionally hides the control from
 roles that lack it, so a crew member is never shown a button they would be bounced from — but

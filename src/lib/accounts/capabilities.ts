@@ -1,3 +1,5 @@
+import { SETUP_LINK_TTL_MS } from "@/lib/setup-links";
+import { DAY_MS, MINUTE_MS } from "@/lib/time/clock";
 import {
   DEMO_SIGN_IN_TTL_MS,
   EMAIL_VERIFICATION_TTL_MS,
@@ -5,8 +7,6 @@ import {
   MAGIC_SIGN_IN_TTL_MS,
   PASSWORD_RESET_TTL_MS,
 } from "./account-tokens";
-import { SETUP_LINK_TTL_MS } from "./setup-links";
-import { DAY_MS, MINUTE_MS } from "./time/clock";
 
 /** A diver's emailed sign-in link lasts as long as the staff one (ADR 20261125-diver-sign-in). */
 export const DIVER_SIGN_IN_TTL_MS = 15 * MINUTE_MS;
@@ -21,7 +21,7 @@ export const DIVER_SESSION_TTL_MS = 180 * DAY_MS;
  *
  * A capability is a URL-is-the-credential link a shop mails out: possession is
  * the authorization, so the token is 256 random bits and the database keeps
- * only its digest (`src/lib/bearer-tokens.ts`). Each kind used to own a table,
+ * only its digest (`src/lib/accounts/bearer-tokens.ts`). Each kind used to own a table,
  * a module and a lifecycle. They are moving onto one `capabilities` table
  * (`src/db/schema/capabilities.ts`), one at a time, and every purpose that has
  * moved has exactly one row here. The table module (`src/db/capabilities.ts`)

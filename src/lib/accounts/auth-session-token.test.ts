@@ -4,8 +4,8 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { accountSessions, people, personRoles, shops, userAccounts } from "@/db/schema";
-import { createAuth, DIGEST_BLIND_SESSION_PATHS } from "@/lib/auth";
-import { authSecret } from "@/lib/auth-secret";
+import { createAuth, DIGEST_BLIND_SESSION_PATHS } from "@/lib/accounts/auth";
+import { authSecret } from "@/lib/accounts/auth-secret";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
@@ -19,7 +19,7 @@ const ctx = fileScopedShopContext();
  * table, a replica or a support query then hands its reader nothing a browser
  * could present. Runs the real better-auth instance over a seeded database,
  * because the hashing sits between better-auth and its adapter
- * (`withHashedSessionTokens`, src/lib/session-token-hash.ts) and only the real
+ * (`withHashedSessionTokens`, src/lib/accounts/session-token-hash.ts) and only the real
  * session lifecycle shows every call it has to cover.
  */
 

@@ -231,7 +231,7 @@ previous shop's roster — both directions of the bug this check exists to preve
 
 **Amendment (2026-08-06): both routes gate on live roles, not the ones the token was stamped with**
 (F4, security review of this PR). Both handlers checked `isStaff(session.user.roles)` — the roles
-baked into the JWT at sign-in. No `maxAge` is set on the session (`src/lib/auth.config.ts`), so
+baked into the JWT at sign-in. No `maxAge` is set on the session (`src/lib/accounts/auth.config.ts`), so
 NextAuth's 30-day default applies, and `/api/**` is excluded from the edge gate (`src/proxy.ts`), which
 leaves each handler's own `auth()` as the only wall. A staffer removed from a shop therefore kept
 pulling that shop's complete 48-hour board — diver names, emergency contacts, readiness and medical
@@ -277,7 +277,7 @@ Still open, and the reason these fixes were needed one route at a time: `recordR
 (`src/db/manifests/`) authorizes with its own `person_roles` join that checks neither
 `people.deleted_at` nor `user_accounts.status`, so the *writer* still accepts a deleted person or a
 disabled account holding a stale role row. Every route above it now refuses them, but a future call
-site would inherit the hole. And `src/lib/auth.config.ts` sets no `session.maxAge`, so NextAuth's
+site would inherit the hole. And `src/lib/accounts/auth.config.ts` sets no `session.maxAge`, so NextAuth's
 30-day default is what every one of these gates exists to bound — shortening it would shrink the
 class rather than patching its members.
 

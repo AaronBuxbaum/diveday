@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, staffCredentials } from "@/db/schema";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 

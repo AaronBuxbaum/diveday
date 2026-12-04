@@ -2,9 +2,9 @@ import { eq } from "drizzle-orm";
 import { beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
-vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
 
-const { auth } = await import("@/lib/auth");
+const { auth } = await import("@/lib/accounts/auth");
 
 import type { Notification, NotificationProvider } from "@/lib/notifications";
 import { currentSendActor, type SendActor, withSendActor } from "@/lib/notifications/send-actor";

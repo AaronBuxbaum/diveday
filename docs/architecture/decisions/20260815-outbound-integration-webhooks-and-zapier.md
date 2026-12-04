@@ -30,7 +30,7 @@ Constraints a lower-context agent must not miss:
 - **DiveDay has no outbound-webhook infrastructure today.** `src/app/api/webhooks/{ses,sms,stripe,whatsapp}`
   are all **inbound** receivers; nothing in the codebase signs or delivers a webhook outward. This
   is genuinely new infrastructure, not an extension of an existing pattern.
-- **`src/lib/bearer-tokens.ts` is the right primitive for the read-API's auth, and explicitly the
+- **`src/lib/accounts/bearer-tokens.ts` is the right primitive for the read-API's auth, and explicitly the
   wrong one for webhook signing** — its own docstring rules out "a shared secret two systems both
   hold (a webhook signing key)," which "wants an HMAC over the payload, not a stored digest of the
   key." Read-API tokens are possession-based, same as `/waivers/[token]`; webhook payloads need a

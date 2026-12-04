@@ -2,7 +2,7 @@ import { and, eq, exists, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { shopContactEmailConfirmationTokens, shops } from "@/db/schema/index";
 import { CONTACT_EMAIL_CONFIRMATION_TTL_MS } from "@/features/people/contact-email-confirmation";
-import { createBearerToken, hashBearerToken } from "@/lib/bearer-tokens";
+import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { nowDate } from "@/lib/time/clock";
 
 /**

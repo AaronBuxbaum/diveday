@@ -20,7 +20,7 @@ import * as medicalDb from "@/db/waivers-medical";
 import { recordMedicalEvaluation } from "@/db/waivers-medical";
 import * as requestsDb from "@/db/waivers-requests";
 import { seatParty } from "@/features/bookings/seat-diver";
-import { hashBearerToken } from "@/lib/bearer-tokens";
+import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { signingDate } from "@/lib/guardian";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import * as clockLib from "@/lib/time/clock";

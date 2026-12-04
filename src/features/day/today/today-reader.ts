@@ -48,8 +48,8 @@ import {
   unitsUnconfirmedDetailText,
   unitsUnconfirmedSubjectText,
 } from "@/i18n/today-labels";
+import type { Role } from "@/lib/accounts/authz";
 import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
-import type { Role } from "@/lib/authz";
 import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/divemaster-ratio";
 import { emergencyCardHasNumbers } from "@/lib/emergency-reference";
 import { operationalWindow } from "@/lib/operational-window";

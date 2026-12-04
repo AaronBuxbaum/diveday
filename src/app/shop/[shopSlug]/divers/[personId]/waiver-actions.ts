@@ -109,7 +109,7 @@ export async function markWaiverInPersonAction(
  * *attributed* — `medical_cleared_by_person_id` names whoever pressed it — and
  * that it can only ever lift a hold the questionnaire itself created. If this
  * ever needs narrowing, the gate belongs beside `canErasePersonalData` in
- * `src/lib/authz.ts` and applies to the paper attestation too; splitting them
+ * `src/lib/accounts/authz.ts` and applies to the paper attestation too; splitting them
  * would leave the weaker door open.
  *
  * **The hold is resolved before the evaluation is stored.** Uploading first and

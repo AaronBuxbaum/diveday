@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { accountSessions } from "@/db/schema";
 import { e2eTestRouteAuthorized, testRouteRefused } from "@/features/platform/e2e-test-routes";
-import { auth } from "@/lib/auth";
-import { STAFF_IDLE_LIMIT_MS } from "@/lib/session-idle";
+import { auth } from "@/lib/accounts/auth";
+import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { nowDate } from "@/lib/time/clock";
 
 /** Age only the calling test's session; never enabled with a real database. */

@@ -34,7 +34,7 @@ Postgres/PGlite this app already runs. No new infrastructure.
   `people.full_name`). New tables: `account_sessions` (Better Auth's `session` model, with
   `personId`/`shopId`/`shopSlug`/`roles`/`name` snapshotted once at sign-in — exactly what
   next-auth's `jwt()` callback used to do; since 2026-10-12 its `token` column holds the
-  token's SHA-256, hashed by a wrapper around the adapter, `src/lib/session-token-hash.ts`) and functionally-unused
+  token's SHA-256, hashed by a wrapper around the adapter, `src/lib/accounts/session-token-hash.ts`) and functionally-unused
   `auth_provider_accounts`/`auth_verifications` (required adapter scaffolding; no OAuth, and
   email verification/password reset/invites all still run through the pre-existing, untouched
   `src/db/account-tokens.ts`). *Amended 2026-09-09 (issue #1588):* scaffolding is not the same as
@@ -46,7 +46,7 @@ Postgres/PGlite this app already runs. No new infrastructure.
   Auth's own place for a credentials hash and must stay empty while `src/db/credentials.ts` reads
   `user_accounts.hashed_password`.
 - **Credential verification stays ours.** A custom Better Auth plugin
-  (`diveDayCredentialsPlugin`, `src/lib/auth.ts`) ports the old Credentials provider's
+  (`diveDayCredentialsPlugin`, `src/lib/accounts/auth.ts`) ports the old Credentials provider's
   `authorize()` body unchanged — rate limiting, the account-enumeration timing defense
   (`src/db/credentials.ts`'s decoy-hash compare), and the demo-bypass containment
   (`src/lib/demo-bypass.ts`) all untouched — and calls Better Auth's own
@@ -72,7 +72,7 @@ Postgres/PGlite this app already runs. No new infrastructure.
   cookie, the partner referral of issue #1285. It is not a credential, is not derived from the
   session, is path-scoped to `/s/` so it never travels with a staff request, and is minted only on a
   document navigation — none of which is what the deleted module guarded against.)
-- **Everything downstream of `auth()` is unchanged.** `src/lib/auth.ts` keeps exporting an
+- **Everything downstream of `auth()` is unchanged.** `src/lib/accounts/auth.ts` keeps exporting an
   `auth()` async function of the same shape; `src/features/accounts/session.ts`'s `requireStaffSession()` and
   the H-20260724-staff-role-reach live-role gates in `src/db/authz.ts` (which already re-read roles from the database
   rather than trusting the session) needed no changes at all.

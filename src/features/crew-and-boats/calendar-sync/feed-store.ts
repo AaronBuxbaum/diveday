@@ -8,8 +8,8 @@ import {
 } from "@/db/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { people, personRoles, shops, userAccounts } from "@/db/schema";
-import { STAFF_ROLES } from "@/lib/authz";
-import type { CapabilityPurpose } from "@/lib/capabilities";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import type { CapabilityPurpose } from "@/lib/accounts/capabilities";
 import { nowDate } from "@/lib/time/clock";
 
 export type FeedScope = "assignments" | "shop_trips";

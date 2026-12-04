@@ -22,15 +22,18 @@ import {
   startMagicSignIn,
   startPasskeySignIn,
 } from "@/db/sign-in";
-import { authSecret } from "@/lib/auth-secret";
-import { isStaff, type Role } from "@/lib/authz";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications/app-url";
+import { authSecret } from "@/lib/accounts/auth-secret";
+import { isStaff, type Role } from "@/lib/accounts/authz";
 import {
   pendingCookie,
   readPendingHandle,
   signInOrigins,
   trustedSignInOrigin,
-} from "@/lib/pending-sign-in";
+} from "@/lib/accounts/pending-sign-in";
+import { readSessionCookieCache } from "@/lib/accounts/session-cookie-cache";
+import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
+import { withHashedSessionTokens } from "@/lib/accounts/session-token-hash";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications/app-url";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 import {
@@ -40,12 +43,9 @@ import {
   refundRateLimit,
 } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
-import { readSessionCookieCache } from "@/lib/session-cookie-cache";
-import { STAFF_IDLE_LIMIT_MS } from "@/lib/session-idle";
-import { withHashedSessionTokens } from "@/lib/session-token-hash";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { nowMs } from "@/lib/time/clock";
 import { passkeyAssertionSchema, passkeyCookie, passkeyRelyingParty } from "./passkeys";
-import { runtimeMode } from "./platform/runtime-mode";
 
 /**
  * Our own credentials chokepoint as a better-auth plugin, rather than
@@ -303,7 +303,7 @@ function signedInResponse(value: ProviderSession) {
 /**
  * better-auth's by-user session endpoints, switched off (issue #2493). They
  * read sessions back without naming a token, and with the token stored as its
- * digest (src/lib/session-token-hash.ts) they would list digests and revoke
+ * digest (src/lib/accounts/session-token-hash.ts) they would list digests and revoke
  * nothing, while reporting success. DiveDay revokes by session id
  * (`src/db/account-security.ts`). `disabledPaths` closes them over HTTP for
  * the day a route mounts the handler; `auth-session-token.test.ts` refuses an
@@ -335,7 +335,7 @@ export function createAuth(db: DbExecutor) {
     // fallback is the compiled-in production origin; APP_HOST still lets
     // local, preview, and self-hosted deployments opt into their own host.
     baseURL: publicAppUrl() ?? APP_ORIGIN,
-    // The session token is stored as its SHA-256 (src/lib/session-token-hash.ts);
+    // The session token is stored as its SHA-256 (src/lib/accounts/session-token-hash.ts);
     // better-auth and the cookie only ever see the raw token.
     database: hashedSessionAdapter(
       drizzleAdapter(db, {
@@ -562,7 +562,7 @@ export async function readSessionFrom(
 /**
  * Kept the same name and shape as the old next-auth `auth()` export so
  * `src/features/accounts/session.ts`'s `requireStaffSession()` and every test that mocks
- * `@/lib/auth` need no changes — only where the fields come from changed
+ * `@/lib/accounts/auth` need no changes — only where the fields come from changed
  * (a better-auth session row, not a JWT).
  */
 async function readSession(): Promise<DiveDaySession | null> {

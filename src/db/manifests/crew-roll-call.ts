@@ -27,7 +27,7 @@ import { bookings, people, personRoles, rollCallEvents, tripAssignments, trips }
 import { invalidateTrainingPlansForCrewChange } from "@/db/training-plan-crew";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import {
   isRollCallCheckpoint,
   RETRACTION_SUPERSEDED,

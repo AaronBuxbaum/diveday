@@ -22,7 +22,7 @@ import type { DateInterestRow } from "@/db/interest-dates";
 import { getNewBookingPage } from "@/features/bookings/new-booking-page";
 import { departurePickerWindow } from "@/features/trips/departure-picker-window";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import type { DiveDaySession } from "@/lib/auth";
+import type { DiveDaySession } from "@/lib/accounts/auth";
 import { dateRequestsByDay } from "@/lib/date-requests";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";

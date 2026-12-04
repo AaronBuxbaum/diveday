@@ -6,7 +6,7 @@ import {
   setStaffAccountStatus,
   setStaffLanguages,
 } from "@/features/accounts/staff-accounts";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import { people, personRoles, shops, tripAssignments } from "./schema";
 import { listStaff, setTripCrew, tripCrewSpokenLanguages, tripPublicCrew } from "./trips";

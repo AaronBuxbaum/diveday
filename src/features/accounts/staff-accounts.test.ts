@@ -12,7 +12,7 @@ import {
   shops,
   userAccounts,
 } from "@/db/schema/index";
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import {
   inviteStaffMember,

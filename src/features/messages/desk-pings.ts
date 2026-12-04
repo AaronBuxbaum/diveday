@@ -14,7 +14,7 @@ import {
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/notifications";
 import { inboundMessages, people, personRoles, shops, userAccounts } from "@/db/schema/index";
-import { isStaff, type Role } from "@/lib/authz";
+import { isStaff, type Role } from "@/lib/accounts/authz";
 import {
   AFTER_HOURS_PING_INTERVAL_MS,
   afterHoursPingWanted,

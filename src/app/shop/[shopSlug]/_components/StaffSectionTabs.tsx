@@ -1,6 +1,6 @@
 import { SectionTabs } from "@/components/SectionTabs";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import { type Role, staffDestinationGates } from "@/lib/authz";
+import { type Role, staffDestinationGates } from "@/lib/accounts/authz";
 import {
   STAFF_DESTINATION_LABEL_KEYS,
   STAFF_SECTION_TAB_LABEL_KEYS,

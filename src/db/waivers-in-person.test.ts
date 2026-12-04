@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,

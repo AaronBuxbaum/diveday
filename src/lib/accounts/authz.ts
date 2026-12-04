@@ -5,8 +5,8 @@
  * — the proxy is never the only layer (ADR-0006).
  */
 
-import type { EmergencyReadWindow } from "./medical-alert";
-import type { StaffDestinationGates } from "./platform/staff-destinations";
+import type { EmergencyReadWindow } from "@/lib/medical-alert";
+import type { StaffDestinationGates } from "@/lib/platform/staff-destinations";
 
 export const ALL_ROLES = [
   "owner",

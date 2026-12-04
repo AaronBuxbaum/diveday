@@ -4,7 +4,7 @@
  * Imported through the `./waivers` barrel.
  */
 import { and, desc, eq, gte, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
-import { canRetireMedicalRefusal } from "@/lib/authz";
+import { canRetireMedicalRefusal } from "@/lib/accounts/authz";
 import { guardianSignatureRequired } from "@/lib/guardian";
 import {
   answeredMedicalForm,

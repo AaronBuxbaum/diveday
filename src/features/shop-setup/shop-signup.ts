@@ -10,9 +10,9 @@ import {
 } from "@/db/schema/index";
 import { pricingConfig } from "@/features/money/pricing-flags";
 import { recordSetupLinkShop, spendSetupLink } from "@/features/shop-setup/setup-links";
+import { hashPassword } from "@/lib/accounts/password-hashing";
 import { configuredPricing, type PricingConfig } from "@/lib/billing/pricing-plans";
 import { shopDefaultsForTimeZone } from "@/lib/curated-defaults";
-import { hashPassword } from "@/lib/password-hashing";
 import { shopNameNeedsReview } from "@/lib/shop-name-review";
 import { nowDate } from "@/lib/time/clock";
 import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";

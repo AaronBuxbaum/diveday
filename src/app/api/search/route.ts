@@ -9,8 +9,8 @@ import {
 import { EMPTY_RESULTS, resolveRecentRecords, searchShop } from "@/features/platform/search";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { auth } from "@/lib/auth";
-import { isStaff } from "@/lib/authz";
+import { auth } from "@/lib/accounts/auth";
+import { isStaff } from "@/lib/accounts/authz";
 import { parseRecentParam } from "@/lib/platform/recent-refs";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -65,7 +65,7 @@ export async function GET(request: Request) {
   }
 
   // The gate that decides: live roles, re-read on every keystroke's request.
-  // The session sets no `expiresIn` (src/lib/auth.ts), so Better Auth's
+  // The session sets no `expiresIn` (src/lib/accounts/auth.ts), so Better Auth's
   // seven-day default applies, renewed while it is in use — a staffer removed
   // from this shop this morning can still carry `captain` in their session for
   // days, and `/api/**` is outside the edge gate (src/proxy.ts), so this

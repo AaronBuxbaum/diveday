@@ -58,8 +58,8 @@ import {
 } from "@/db/waivers";
 import { friendsBroughtBy } from "@/features/bookings/buddy-referrals";
 import { releaseHelpRequestsOfPerson } from "@/features/messages/help-requests";
-import { STAFF_ROLES } from "@/lib/authz";
-import { personPurposesThatMerge } from "@/lib/capabilities";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
 import { asLevelCard, asNitroxCard, asSpecialtyCard } from "@/lib/card-ledger";
 import { minorDeclaredOnLiveUpcomingSeat } from "@/lib/guardian";
 import {

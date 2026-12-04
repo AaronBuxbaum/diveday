@@ -18,8 +18,8 @@ import {
   type WaiverBatchCode,
   waiverBatchLabelText,
 } from "@/i18n/today-labels";
+import type { Role } from "@/lib/accounts/authz";
 import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
-import type { Role } from "@/lib/authz";
 import { BLOCKER_ACTIONS, blockerDestination, isWaiverCode, primaryBlocker } from "@/lib/blockers";
 import type { DiveIntentCount } from "@/lib/dive-intent";
 import type { CrewIncompleteReason } from "@/lib/manifests";

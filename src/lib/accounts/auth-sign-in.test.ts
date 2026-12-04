@@ -9,7 +9,7 @@ import {
   accountSignInChallenges,
   userAccounts,
 } from "@/db/schema";
-import { totpCode } from "@/lib/totp";
+import { totpCode } from "@/lib/accounts/totp";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
@@ -27,7 +27,7 @@ vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }
 
 const { getDb } = await import("@/db/client");
 const { checkRateLimit, rateLimitKey, refundRateLimit } = await import("@/lib/platform/rate-limit");
-const { createAuth } = await import("@/lib/auth");
+const { createAuth } = await import("@/lib/accounts/auth");
 
 const OWNER = DEV_STAFF_LOGINS.owner;
 

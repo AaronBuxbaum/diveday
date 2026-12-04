@@ -17,7 +17,7 @@ import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { nowMs } from "@/lib/time/clock";

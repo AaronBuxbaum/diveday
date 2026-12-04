@@ -19,8 +19,8 @@ vi.mock("better-auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("better-auth")>()),
   betterAuth: () => ({ api: { getSession: request.getSession } }),
 }));
-vi.mock("./time/clock", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./time/clock")>()),
+vi.mock("@/lib/time/clock", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/time/clock")>()),
   nowMs: request.nowMs,
 }));
 

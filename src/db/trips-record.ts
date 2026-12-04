@@ -13,7 +13,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { cache } from "react";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { sellableSeats } from "@/lib/boat-safety";
 import type { TripCrewRole } from "@/lib/crew-roles";
 import type { DiveSiteDifficulty } from "@/lib/dive-site-difficulty";

@@ -39,7 +39,7 @@ import {
   canViewShopActivity,
   isStaff,
   type Role,
-} from "@/lib/authz";
+} from "@/lib/accounts/authz";
 import { type EmergencyReadWindow, emergencyReadWindow } from "@/lib/medical-alert";
 import { nowDate } from "@/lib/time/clock";
 import { rolesMayActOnKind, type TodayActionKind } from "@/lib/today-kinds";
@@ -180,15 +180,15 @@ export const canPersonActOnKind = (
   kind: TodayActionKind,
 ) => canPerson(db, shopId, personId, (roles) => rolesMayActOnKind(kind, roles));
 
-/** Live DB-checked companions of the H-20260724-staff-role-reach predicates (src/lib/authz.ts). */
+/** Live DB-checked companions of the H-20260724-staff-role-reach predicates (src/lib/accounts/authz.ts). */
 export const canPersonManagePaymentSettings = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canManagePaymentSettings);
 
-/** Live DB-checked companion of the owner-only billing gate (src/lib/authz.ts). */
+/** Live DB-checked companion of the owner-only billing gate (src/lib/accounts/authz.ts). */
 export const canPersonManageBilling = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canManageBilling);
 
-/** Live DB-checked companion of the owner-only integration backfill gate (src/lib/authz.ts). */
+/** Live DB-checked companion of the owner-only integration backfill gate (src/lib/accounts/authz.ts). */
 export const canPersonBackfillIntegrations = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canBackfillIntegrations);
 
@@ -201,12 +201,12 @@ export const canPersonManageMessagingSettings = (
 export const canPersonRefund = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canRefund);
 
-/** Live DB-checked companion of the activity-log gate (src/lib/authz.ts). */
+/** Live DB-checked companion of the activity-log gate (src/lib/accounts/authz.ts). */
 export const canPersonViewShopActivity = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canViewShopActivity);
 
 /**
- * Live DB-checked companion of the invoicing gate (src/lib/authz.ts).
+ * Live DB-checked companion of the invoicing gate (src/lib/accounts/authz.ts).
  * `createOrder` calls this itself as well as the route/action above it: an
  * invoice is a bill sent to a real customer on the shop's own Stripe account,
  * so "the caller forgot to check" is not something a later apology undoes.
@@ -218,7 +218,7 @@ export const canPersonManageOrders = (db: DbExecutor, shopId: string, personId: 
 export const canPersonQuoteCharter = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canQuoteCharter);
 
-/** Live DB-checked companion of the dispute-sheet gate (src/lib/authz.ts). */
+/** Live DB-checked companion of the dispute-sheet gate (src/lib/accounts/authz.ts). */
 export const canPersonExportDisputeSheet = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canExportDisputeSheet);
 
@@ -226,7 +226,7 @@ export const canPersonManageWaiverTemplates = (db: DbExecutor, shopId: string, p
   canPerson(db, shopId, personId, canManageWaiverTemplates);
 
 /**
- * Live DB-checked companion of the settings gate (src/lib/authz.ts). The
+ * Live DB-checked companion of the settings gate (src/lib/accounts/authz.ts). The
  * settings page and every one of its mutations call this rather than reading
  * the JWT's roles, so a demoted staff member loses the shop's configuration on
  * their next request instead of at their next sign-in.
@@ -234,7 +234,7 @@ export const canPersonManageWaiverTemplates = (db: DbExecutor, shopId: string, p
 export const canPersonManageShopSettings = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canManageShopSettings);
 
-/** Live DB-checked companions of the three register gates (src/lib/authz.ts, issue #2659). */
+/** Live DB-checked companions of the three register gates (src/lib/accounts/authz.ts, issue #2659). */
 export const canPersonManageBoats = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canManageBoats);
 
@@ -244,7 +244,7 @@ export const canPersonManageTripTags = (db: DbExecutor, shopId: string, personId
 export const canPersonManageSafetyChecklist = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canManageSafetyChecklist);
 
-/** Live DB-checked companion of the dive-site editing gate (src/lib/authz.ts). */
+/** Live DB-checked companion of the dive-site editing gate (src/lib/accounts/authz.ts). */
 export const canPersonEditDiveSites = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canEditDiveSites);
 
@@ -262,7 +262,7 @@ export const canPersonManageRentalSettings = (db: DbExecutor, shopId: string, pe
     (roles) => canManageShopSettings(roles) && canManagePaymentSettings(roles),
   );
 
-/** Live DB-checked companion of the add-a-diver gate, which every staff role holds (src/lib/authz.ts). */
+/** Live DB-checked companion of the add-a-diver gate, which every staff role holds (src/lib/accounts/authz.ts). */
 export const canPersonAddDiver = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canAddDiver);
 
@@ -426,15 +426,15 @@ export const canPersonRetireMedicalRefusal = (db: DbExecutor, shopId: string, pe
 export const canPersonReadPrivateRecapPulse = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canReadPrivateRecapPulse);
 
-/** Live DB-checked companion of the review-reply gate (src/lib/authz.ts). */
+/** Live DB-checked companion of the review-reply gate (src/lib/accounts/authz.ts). */
 export const canPersonReplyToReviews = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canReplyToReviews);
 
 export const canPersonConfigureTrips = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canConfigureTrips);
 
-/** Live DB-checked companion of the day weather-call gate (src/lib/authz.ts). */
-/** Live DB-checked companion of the course-template gate (src/lib/authz.ts). */
+/** Live DB-checked companion of the day weather-call gate (src/lib/accounts/authz.ts). */
+/** Live DB-checked companion of the course-template gate (src/lib/accounts/authz.ts). */
 export const canPersonEditCourseTemplates = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canEditCourseTemplates);
 
@@ -443,18 +443,18 @@ export const canPersonCallDayBlowout = (db: DbExecutor, shopId: string, personId
 
 /**
  * Live DB-checked companion of the owner-only incident-export gate
- * (src/lib/authz.ts). The export route calls this itself as well as the
+ * (src/lib/accounts/authz.ts). The export route calls this itself as well as the
  * manifest that links to it: the document names whoever generated it, so
  * "the link was hidden" is not a control.
  */
 export const canPersonExportIncidentRecord = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canExportIncidentRecord);
 
-/** Live DB-checked companion of the "Change anyway" card-check override (src/lib/authz.ts). */
+/** Live DB-checked companion of the "Change anyway" card-check override (src/lib/accounts/authz.ts). */
 export const canPersonOverrideCertBlock = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canOverrideCertBlock);
 
-/** Live DB-checked companion of the H-20260724-initial-gear-policy-sizing gear-override gate (src/lib/authz.ts). */
+/** Live DB-checked companion of the H-20260724-initial-gear-policy-sizing gear-override gate (src/lib/accounts/authz.ts). */
 export const canPersonOverrideGearRequest = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canOverrideGearRequest);
 

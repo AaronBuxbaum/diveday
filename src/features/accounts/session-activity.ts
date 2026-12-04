@@ -1,7 +1,7 @@
 import { and, eq, gt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { accountSessions } from "@/db/schema/index";
-import { STAFF_IDLE_LIMIT_MS } from "@/lib/session-idle";
+import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { nowDate } from "@/lib/time/clock";
 
 /** An atomic touch cannot revive an expired or revoked session. */

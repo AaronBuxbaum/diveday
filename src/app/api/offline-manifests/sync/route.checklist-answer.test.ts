@@ -9,7 +9,7 @@ import {
 } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { getIncidentExport } from "@/features/safety/incident-export";
-import type { DiveDaySession } from "@/lib/auth";
+import type { DiveDaySession } from "@/lib/accounts/auth";
 import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
 import { nowDate } from "@/lib/time/clock";
@@ -24,10 +24,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/lib/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;

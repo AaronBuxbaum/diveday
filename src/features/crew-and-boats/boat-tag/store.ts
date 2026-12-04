@@ -7,7 +7,7 @@ import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trip-meeting-windo
 import { liveTrip } from "@/db/trips";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { AT_SEA_STAGES, boatStageOf } from "@/lib/trip-phase";
 import { pickBoatDeparture } from "./rules";

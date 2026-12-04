@@ -2,7 +2,8 @@ import { randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
-import type { DiveDaySession } from "@/lib/auth";
+import type { DiveDaySession } from "@/lib/accounts/auth";
+import { recoveryCodeHashes, TOTP_STEP_SECONDS, totpCode } from "@/lib/accounts/totp";
 import {
   keyringOpensStored,
   openSecret,
@@ -10,7 +11,6 @@ import {
   secretKeyFromEnvironment,
 } from "@/lib/platform/secret-box";
 import { nowDate, nowMs } from "@/lib/time/clock";
-import { recoveryCodeHashes, TOTP_STEP_SECONDS, totpCode } from "@/lib/totp";
 import { fileScopedShopContext } from "@/test/db";
 import {
   beginTotpEnrollment,

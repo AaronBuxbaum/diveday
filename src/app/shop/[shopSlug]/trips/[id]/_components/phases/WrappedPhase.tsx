@@ -7,7 +7,7 @@ import { listTripIncidentReports } from "@/db/incident-reports";
 import { listTripLostItems } from "@/features/day/lost-items";
 import { getTripMoney } from "@/features/money/trip-money";
 import type { TripGuests } from "@/features/trips/trip-guests";
-import { canExportIncidentRecord, canViewShopReports } from "@/lib/authz";
+import { canExportIncidentRecord, canViewShopReports } from "@/lib/accounts/authz";
 import { depthInUnit } from "@/lib/depth-units";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { tripPacketPath } from "@/lib/print-sheets";

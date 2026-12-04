@@ -6,7 +6,7 @@ import { enqueueOrderIntegrationEvent } from "@/db/integration-events";
 import { getOrderableCustomer, type NewCounterOrderInput, recordCounterOrder } from "@/db/orders";
 import { activityEvents, orders, people } from "@/db/schema";
 import { getShopCurrency } from "@/db/stripe-accounts";
-import { canManageOrders, isStaff } from "@/lib/authz";
+import { canManageOrders, isStaff } from "@/lib/accounts/authz";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 import { remainingCounterReceipt } from "./rules";

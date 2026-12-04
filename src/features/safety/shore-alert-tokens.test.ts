@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { activityEvents, shops } from "@/db/schema/index";
 import { setShopShoreAlertContact } from "@/db/shops";
 import { listStaff } from "@/db/trips";
-import { CAPABILITY_POLICY } from "@/lib/capabilities";
+import { CAPABILITY_POLICY } from "@/lib/accounts/capabilities";
 import type { Notification, NotificationProvider } from "@/lib/notifications/index";
 import { ACTIVITY_CODE_KINDS } from "@/lib/shop-activity";
 import { fileScopedShopContext } from "@/test/db";

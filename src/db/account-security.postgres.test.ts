@@ -1,8 +1,8 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { recoveryCodeHashes, TOTP_STEP_SECONDS, totpCode } from "@/lib/accounts/totp";
 import { secretKeyFromEnvironment } from "@/lib/platform/secret-box";
 import { nowDate, nowMs } from "@/lib/time/clock";
-import { recoveryCodeHashes, TOTP_STEP_SECONDS, totpCode } from "@/lib/totp";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import {
   beginTotpEnrollment,

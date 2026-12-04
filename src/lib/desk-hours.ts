@@ -1,4 +1,4 @@
-import type { Role } from "./authz";
+import type { Role } from "./accounts/authz";
 import { addCalendarDays, utcToWallTime, type WallTime, wallTimeToUtc } from "./time/zoned";
 
 /**

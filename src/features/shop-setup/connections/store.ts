@@ -8,7 +8,7 @@ import {
   shopStripeAccounts,
   shopWhatsappAccounts,
 } from "@/db/schema/index";
-import { reusablePurposes } from "@/lib/capabilities";
+import { reusablePurposes } from "@/lib/accounts/capabilities";
 import { type Connection, shopConnections } from "./rules";
 
 /**

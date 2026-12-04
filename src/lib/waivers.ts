@@ -67,7 +67,7 @@ export function isSampleRelease(body: string | null | undefined): boolean {
 // and `src/i18n/readiness-labels.ts`, so it imports no `node:crypto`: that one
 // import once put 440 KB of Node polyfills, `eval` and all, into the
 // first-load bundle of the public schedule (the CSP report-only pass, issue
-// #718). A waiver's link is a capability (`src/lib/capabilities.ts`).
+// #718). A waiver's link is a capability (`src/lib/accounts/capabilities.ts`).
 
 /** Any referral-flagged "yes" needs physician review; fails closed (medical.ts). */
 export function needsMedicalReview(answers: MedicalAnswers): boolean {

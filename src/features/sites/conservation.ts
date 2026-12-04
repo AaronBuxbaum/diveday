@@ -4,7 +4,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { shops, tripConservation, trips } from "@/db/schema/index";
 import { tripDetailsAreEditable } from "@/db/trip-editability";
 import { liveTrip, notRehearsal } from "@/db/trips";
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { type ConservationFact, conservationFactSchema } from "@/lib/conservation";
 import { nowDate } from "@/lib/time/clock";
 

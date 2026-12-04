@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, people, personRoles, trips } from "@/db/schema";
-import { ALL_ROLES } from "@/lib/authz";
+import { ALL_ROLES } from "@/lib/accounts/authz";
 import { SEND_HOLD_MS } from "@/lib/held-sends";
 import { nowMs } from "@/lib/time/clock";
 import { KIND_AUDIENCE } from "@/lib/today-kinds";

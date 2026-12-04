@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import type { AppDb } from "./client";
 import { people, personRoles, staffCredentialKind } from "./schema";

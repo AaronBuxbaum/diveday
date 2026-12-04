@@ -193,7 +193,7 @@
   "src/features/waivers/waiver-draft.ts": 95.45,
   "src/features/waivers/waiver-guardian-copy.ts": 80,
   "src/features/waivers/waivers-page.ts": 100,
-  "src/lib/authz.ts": 100,
+  "src/lib/accounts/authz.ts": 100,
   "src/lib/booking-gates.ts": 100,
   "src/lib/cert-check-extension.ts": 89.23,
   "src/lib/certification-cards.ts": 100,

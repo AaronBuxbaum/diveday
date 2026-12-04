@@ -3,7 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { crewMarks } from "@/db/roll-call-subject";
 import { people, personRoles, rollCallEvents, tripAssignments, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { effectiveCrewRoles, standingRatingsBesideJob } from "@/lib/crew-roles";
 import type { ManifestCrewMember } from "@/lib/manifests";
 

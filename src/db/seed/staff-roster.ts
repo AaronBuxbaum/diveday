@@ -9,7 +9,7 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { LEAD_INSTRUCTOR_NAME } from "./cast";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";

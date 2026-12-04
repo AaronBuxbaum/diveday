@@ -3,7 +3,7 @@ import { loadActiveStaffRoles } from "@/db/authz";
 import type { AppDb } from "@/db/client";
 import { activityEvents, orders } from "@/db/schema";
 import { retentionCutoff } from "@/features/records/retention";
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { shopDaysBounds } from "@/lib/time/zoned";

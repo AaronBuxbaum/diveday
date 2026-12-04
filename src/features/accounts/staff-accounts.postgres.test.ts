@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { people, personRoles, shops } from "@/db/schema/index";
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { setStaffRoles } from "./staff-accounts";
 

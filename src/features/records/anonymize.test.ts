@@ -37,7 +37,7 @@ import {
 import { upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { listUnfinished } from "@/db/unfinished";
 import { recordShopIntegration } from "@/features/shop-setup/integrations/store";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { DeleteCustomerResult } from "@/lib/payments/customers";
 import { fileScopedShopContext } from "@/test/db";
 import { insertTip, tipsOf } from "@/test/tips";

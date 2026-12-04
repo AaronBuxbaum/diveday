@@ -5,7 +5,7 @@
   waivers, boats, trip tags and the pre-departure checklist are registers. A register is edited
   whenever the world changes (a hull is bought, a site is added), lives at `/shop/<slug>/<noun>`
   beside dive sites and gear, and carries a permission of its own rather than borrowing Settings':
-  `canManageBoats`, `canManageTripTags` and `canManageSafetyChecklist` (`src/lib/authz.ts`) are owner
+  `canManageBoats`, `canManageTripTags` and `canManageSafetyChecklist` (`src/lib/accounts/authz.ts`) are owner
   and manager today, the same people who held the Settings gate before the move. Delete is soft and
   worded Delete. Decided by Aaron on 2026-10-17 (issue #2659), who moved boats, trip tags and the
   safety checklist out of Settings; Team stays in Settings because it is a connection to people's

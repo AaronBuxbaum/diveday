@@ -13,7 +13,7 @@ import { getTripOverview, type TripOverviewShop } from "@/features/trips/trip-ov
 import { gearToPack, getTripPrep, type TripPrepShop } from "@/features/trips/trip-prep";
 import { loadTripSharedReads } from "@/features/trips/trip-shared-reads";
 import { latestTripStage } from "@/features/trips/trip-stages";
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 
 export type TripManifestShop = TripOverviewShop &
   TripGuestsShop & {

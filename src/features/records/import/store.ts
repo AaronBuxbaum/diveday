@@ -53,7 +53,7 @@ import {
 import { getCurrentWaiverTemplate } from "@/db/waivers";
 import { ingestImageUrl } from "@/features/platform/storage";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-import { canImportShopData } from "@/lib/authz";
+import { canImportShopData } from "@/lib/accounts/authz";
 import type { RentalItemKind } from "@/lib/dive-prep";
 import { type PreparedImport, type PreparedRow, parseImportedMoney } from "@/lib/import";
 import { importIdentityConflicts, sameImportIdentity } from "@/lib/import-identity";

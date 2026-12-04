@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { removeStaffMember, setStaffAccountStatus } from "@/features/accounts/staff-accounts";
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import {
   checkAccountToken,

@@ -28,7 +28,7 @@ describe("areas", () => {
   it("calls a promo code, a deposit and an authorization file what they are", () => {
     expect(areasOf("src/lib/promo-codes.ts")).toContain("money");
     expect(areasOf("src/lib/deposits.ts")).toContain("money");
-    expect(areasOf("src/lib/authz.ts")).toContain("safety");
+    expect(areasOf("src/lib/accounts/authz.ts")).toContain("safety");
   });
 
   it("leaves a screen, a test and a doc out of money and safety", () => {

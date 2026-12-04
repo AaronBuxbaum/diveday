@@ -105,19 +105,19 @@ describe("coverage-floors", () => {
 
   it("--write banks rises and refuses a fall without a reason", () => {
     const floors = all(80);
-    expect(nextFloors(floors, all(85)).floors["src/lib/authz.ts"]).toBe(85);
-    const fell = { ...all(85), "src/lib/authz.ts": 70 };
-    expect(nextFloors(floors, fell).refused).toEqual(["src/lib/authz.ts: 80% → 70%"]);
+    expect(nextFloors(floors, all(85)).floors["src/lib/accounts/authz.ts"]).toBe(85);
+    const fell = { ...all(85), "src/lib/accounts/authz.ts": 70 };
+    expect(nextFloors(floors, fell).refused).toEqual(["src/lib/accounts/authz.ts: 80% → 70%"]);
   });
 
   it("--write --absorb records the fall and its reason", () => {
-    const fell = { ...all(85), "src/lib/authz.ts": 70 };
+    const fell = { ...all(85), "src/lib/accounts/authz.ts": 70 };
     const { floors } = nextFloors(all(80), fell, "deleted a dead branch's test with the branch");
-    expect(floors["src/lib/authz.ts"]).toBe(70);
+    expect(floors["src/lib/accounts/authz.ts"]).toBe(70);
     expect(floors["//absorbed"]).toEqual([
       {
         why: "deleted a dead branch's test with the branch",
-        files: { "src/lib/authz.ts": "80 -> 70" },
+        files: { "src/lib/accounts/authz.ts": "80 -> 70" },
       },
     ]);
   });

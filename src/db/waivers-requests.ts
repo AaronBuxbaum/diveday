@@ -2,7 +2,7 @@
  * Waivers: opening a release to sign, for a seat or a person. The record
  * carries no link and no clock: a seat's release is signed on its holder's
  * thread link or a counter link, and a release with no seat on a counter link
- * or a release link (`src/lib/capabilities.ts`, issue #3983). Imported through
+ * or a release link (`src/lib/accounts/capabilities.ts`, issue #3983). Imported through
  * the `./waivers` barrel.
  */
 import { randomUUID } from "node:crypto";

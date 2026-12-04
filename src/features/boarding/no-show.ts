@@ -19,7 +19,7 @@ import { shopHasFeatureOn } from "@/db/shops";
 import { tripPrimarySiteId } from "@/db/trip-primary-site";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips";
 
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import type { BoardingObservationConflict } from "@/lib/boarding-observations";
 import { seatName } from "@/lib/held-seat";
 import { type NoShowGate, noShowGate, type SalvageOffer, salvageOffer } from "@/lib/no-show";

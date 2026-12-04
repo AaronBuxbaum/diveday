@@ -1,4 +1,4 @@
-import { authSecret } from "@/lib/auth-secret";
+import { authSecret } from "@/lib/accounts/auth-secret";
 import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
 
 type Scope = { shopId: string; personId: string; dayStart: string; mode: "initialize" | "ack" };

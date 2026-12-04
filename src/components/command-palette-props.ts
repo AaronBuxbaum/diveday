@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { gearStatusLabels } from "@/i18n/gear-labels";
 import type { StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { getAuth } from "@/lib/auth";
+import { getAuth } from "@/lib/accounts/auth";
 import {
   STAFF_DESTINATION_LABEL_KEYS,
   STAFF_DESTINATION_TITLE_KEYS,

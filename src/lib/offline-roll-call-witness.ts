@@ -1,4 +1,4 @@
-import { authSecret } from "./auth-secret";
+import { authSecret } from "./accounts/auth-secret";
 import { runtimeMode } from "./platform/runtime-mode";
 import { deriveLabelKey, signPayload, tagMatches } from "./platform/signed-token";
 import { rollCallEvidenceIdPattern } from "./roll-call-causality";

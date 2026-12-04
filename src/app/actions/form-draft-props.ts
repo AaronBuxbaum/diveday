@@ -1,6 +1,6 @@
 import type { FormDraftProps } from "@/components/FormDraft";
 import type { FormDraft } from "@/features/platform/form-drafts";
-import type { DiveDaySession } from "@/lib/auth";
+import type { DiveDaySession } from "@/lib/accounts/auth";
 import { formatTime } from "@/lib/time/format";
 import { discardFormDraftAction, saveFormDraftAction } from "./form-drafts";
 

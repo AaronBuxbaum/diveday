@@ -20,7 +20,7 @@ abuse where the holder gains nothing, enumeration oracles, or "an attacker could
 plausible attacker. Never ask for a new refusal, expiry, lockout, revoked link or extra step for
 an honest user; if a finding's only fix adds friction, say so and rate it low.
 
-First read `src/lib/authz.ts` and skim `src/proxy.ts` so you know what the route gate does and
+First read `src/lib/accounts/authz.ts` and skim `src/proxy.ts` so you know what the route gate does and
 does not guarantee; the proxy is convenience, not the security boundary.
 
 Scrutinize, in order of severity:
@@ -49,7 +49,7 @@ Scrutinize, in order of severity:
 Report findings ordered by severity. Each finding carries its evidence or is not reported:
 
 - **The line it violates**: the ADR, the rule (`AGENTS.subagent.md`, a path-scoped rule), or the
-  guarantee in `src/lib/authz.ts`, by path and heading, id or line.
+  guarantee in `src/lib/accounts/authz.ts`, by path and heading, id or line.
 - **A concrete failing input or a test**: the file:line and the attack — who sends what, from
   where, and what they get back — written so the implementer can turn it into a test and run it.
 - **A label**: **confirmed** (you traced the request through the code to the leak or the bypass)

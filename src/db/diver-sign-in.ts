@@ -1,5 +1,5 @@
 import { and, eq, exists, isNull, sql } from "drizzle-orm";
-import { hashBearerToken } from "@/lib/bearer-tokens";
+import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { nowDate } from "@/lib/time/clock";
 import { mintCapability, openCapability, spendCapability } from "./capabilities";
 import type { AppDb, DbExecutor } from "./client";

@@ -26,7 +26,11 @@ describe("classifyScope", () => {
       expect(classifyScope(file), file).toBe("money");
   });
   it("names safety files from the coverage list", () => {
-    for (const file of ["src/lib/readiness.ts", "src/lib/trip-admission.ts", "src/lib/authz.ts"])
+    for (const file of [
+      "src/lib/readiness.ts",
+      "src/lib/trip-admission.ts",
+      "src/lib/accounts/authz.ts",
+    ])
       expect(classifyScope(file), file).toBe("safety");
   });
   it("leaves tests, seed data, other areas and look-alike names alone", () => {

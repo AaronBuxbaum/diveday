@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
  * better-auth itself (the cookie it sets, the cookie cache, the sliding
  * refresh) never sees a digest. The database never sees the raw value. Every
  * other model passes straight through. This is the same at-rest promise
- * `capabilities.token_hash` (src/lib/bearer-tokens.ts) and the booking
+ * `capabilities.token_hash` (src/lib/accounts/bearer-tokens.ts) and the booking
  * links already make.
  *
  * **One limit, on purpose.** A read that does not name the token (better-auth's
@@ -21,7 +21,7 @@ import { createHash } from "node:crypto";
  * neither: the security settings page revokes by session id
  * (`src/db/account-security.ts`), and every other sign-out path deletes by
  * account; those endpoints are disabled and no source may call them
- * (`DIGEST_BLIND_SESSION_PATHS`, src/lib/auth.ts). A digest is never accepted as a token, so this can only fail
+ * (`DIGEST_BLIND_SESSION_PATHS`, src/lib/accounts/auth.ts). A digest is never accepted as a token, so this can only fail
  * closed: a `where` value is always hashed, never trusted as "already hashed".
  */
 

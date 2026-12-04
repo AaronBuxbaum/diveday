@@ -9,7 +9,7 @@ import { listStaff } from "@/db/trips";
 import { claimBookkeeperMonth, setBookkeeper } from "@/features/money/bookkeeper/store";
 import { issueWeeklyDigestUnsubscribeToken } from "@/features/reports/weekly-digest/store";
 import { issueShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
-import { createBearerToken, hashBearerToken } from "@/lib/bearer-tokens";
+import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { fileScopedShopContext } from "@/test/db";
 import { resolveUnsubscribeToken, unsubscribeByToken } from "./unsubscribe";
 

@@ -5,8 +5,8 @@ import { getDb } from "@/db/client";
 import { touchStaffSession } from "@/features/accounts/session-activity";
 import { isQuietDemoDevice, QUIET_DEMO_COOKIE } from "@/features/demo/quiet-demo-device";
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";
-import { auth } from "@/lib/auth";
-import { isStaff } from "@/lib/authz";
+import { auth } from "@/lib/accounts/auth";
+import { isStaff } from "@/lib/accounts/authz";
 import { withE2EApiTiming } from "@/lib/platform/observability/query-timing";
 
 /** Check the server's deadline without treating a background read as activity. */

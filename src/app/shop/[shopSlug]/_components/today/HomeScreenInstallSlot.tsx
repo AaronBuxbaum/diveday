@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { isStaff, type Role } from "@/lib/authz";
+import { isStaff, type Role } from "@/lib/accounts/authz";
 import { HomeScreenInstall } from "./HomeScreenInstall";
 
 /** The manifest is open to all staff. Keep this convenience below every first operational task. */

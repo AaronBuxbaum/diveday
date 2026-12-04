@@ -3,8 +3,8 @@ import { getDb } from "@/db/client";
 import { recordDiverActivity } from "@/db/operations";
 import { getShopById } from "@/db/shops";
 import { getMedicalClearanceDocument } from "@/db/waivers";
-import { auth } from "@/lib/auth";
-import { isStaff } from "@/lib/authz";
+import { auth } from "@/lib/accounts/auth";
+import { isStaff } from "@/lib/accounts/authz";
 import { log } from "@/lib/platform/log";
 import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/platform/storage";
 import {

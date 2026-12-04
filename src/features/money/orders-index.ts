@@ -15,7 +15,11 @@ import {
   type ImportedPaymentHistoryFilter,
   listImportedPaymentHistory,
 } from "@/features/records/imported-payment-history";
-import { canManageOrders, canManagePaymentSettings, canViewShopReports } from "@/lib/authz";
+import {
+  canManageOrders,
+  canManagePaymentSettings,
+  canViewShopReports,
+} from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 

@@ -24,7 +24,7 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { forgetTrainingPlanPeople } from "@/db/training-plan-privacy";
-import { personPurposesThatMerge } from "@/lib/capabilities";
+import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
 import {
   type DiverDuplicateReason,
   diverDuplicateReasons,

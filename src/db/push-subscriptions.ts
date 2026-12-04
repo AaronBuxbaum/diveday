@@ -1,5 +1,5 @@
 import { and, desc, eq, exists, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { pushIsLive } from "@/lib/departure-clock";
 import { manifestChangedPush, type StaffPushWords } from "@/lib/notifications";
 import { recipientLocale } from "@/lib/notifications/kind-fields";

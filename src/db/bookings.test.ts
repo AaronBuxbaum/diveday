@@ -2254,7 +2254,7 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
    * the RFH-07 layer). Clearing this flag hands a stranger the matched diver's
    * live signed release — `issueWaiverOnJoin` asks for no new one — plus their
    * cards and any prepaid dives, and every staff role can make the tap. That is
-   * the trade `src/lib/authz.ts` states for the most sensitive read in the
+   * the trade `src/lib/accounts/authz.ts` states for the most sensitive read in the
    * product: what makes it safe is the trail, not the role list. So a
    * confirmation that wrote no history would be the role list alone.
    *

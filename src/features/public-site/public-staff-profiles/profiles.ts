@@ -3,7 +3,7 @@ import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-s
 import type { AppDb } from "@/db/client";
 import { queueMediaDeletion, retryMediaDeletion } from "@/db/media-deletions";
 import { people, personRoles, shops, userAccounts } from "@/db/schema";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { type PublicStaffProfile, publicStaffProfileSchema } from "@/lib/public-staff-profile";
 
 /** Only explicit profile consent, never crew-name consent, publishes these words. */

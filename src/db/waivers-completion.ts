@@ -4,7 +4,7 @@
  * Imported through the `./waivers` barrel.
  */
 import { and, desc, eq, getTableColumns, gt, isNotNull, isNull, sql } from "drizzle-orm";
-import { hashBearerToken } from "@/lib/bearer-tokens";
+import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { readEmergencyContact } from "@/lib/contact";
 import {
   type GuardianRelationship,

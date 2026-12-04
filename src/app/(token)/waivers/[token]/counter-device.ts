@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { CAPABILITY_POLICY } from "@/lib/capabilities";
+import { CAPABILITY_POLICY } from "@/lib/accounts/capabilities";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 /**

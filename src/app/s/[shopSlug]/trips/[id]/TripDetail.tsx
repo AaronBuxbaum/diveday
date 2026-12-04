@@ -15,7 +15,7 @@ import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLocale, requestReaderUnits } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/accounts/auth";
 import { perDiverBookingPriceCents } from "@/lib/courses";
 import { checkoutSeatTerms } from "@/lib/deposits";
 import type { DepthUnit } from "@/lib/depth-units";

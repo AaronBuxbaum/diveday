@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createBearerToken } from "./bearer-tokens";
+import { createBearerToken } from "./accounts/bearer-tokens";
 import { recapLinkPath, signRecapToken, verifyRecapToken } from "./recap-links";
 
 const BOOKING = "11111111-2222-3333-4444-555555555555";
@@ -78,7 +78,7 @@ describe("recap tokens", () => {
     // The pre-fix scheme: HMAC directly with the session-JWT secret over
     // "recap:<bookingId>" — no HKDF derivation, no issued-at. AUTH_SECRET's dev
     // fallback is "diveday-dev-secret-not-for-production"
-    // (src/lib/auth-secret.ts).
+    // (src/lib/accounts/auth-secret.ts).
     const payload = Buffer.from(`recap:${BOOKING}`, "utf8").toString("base64url");
     const signature = createHmac("sha256", "diveday-dev-secret-not-for-production")
       .update(payload)

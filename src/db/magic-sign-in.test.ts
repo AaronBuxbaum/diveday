@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { hashBearerToken } from "@/lib/bearer-tokens";
+import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
+import { bindSignInToken } from "@/lib/accounts/magic-sign-in";
+import { totpCode } from "@/lib/accounts/totp";
 import { DEMO_BYPASS_ENV_VAR } from "@/lib/demo-bypass";
-import { bindSignInToken } from "@/lib/magic-sign-in";
 import { nowDate } from "@/lib/time/clock";
-import { totpCode } from "@/lib/totp";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { beginTotpEnrollment, enableTotp } from "./account-security";

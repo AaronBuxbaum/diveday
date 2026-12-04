@@ -20,7 +20,7 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabelRecord } from "@/i18n/staff-role-labels";
-import { type Role, STAFF_ROLES } from "@/lib/authz";
+import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
 import { type FormNotice, noticeForForm, noticeFromParam } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

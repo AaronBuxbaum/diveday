@@ -44,8 +44,8 @@ import {
   weeklyDigestSends,
   whatsAppDeliveredUsage,
 } from "@/db/schema/index";
+import { purposesNaming } from "@/lib/accounts/capabilities";
 import { DESK_ONLY_CODES } from "@/lib/activity";
-import { purposesNaming } from "@/lib/capabilities";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import {

@@ -1,4 +1,4 @@
-import { authSecret } from "./auth-secret";
+import { authSecret } from "./accounts/auth-secret";
 import { deriveLabelKey, signPayload, tagMatches } from "./platform/signed-token";
 import { nowMs } from "./time/clock";
 import {

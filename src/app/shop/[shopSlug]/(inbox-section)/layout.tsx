@@ -5,7 +5,7 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { staffDestinationGates } from "@/lib/authz";
+import { staffDestinationGates } from "@/lib/accounts/authz";
 import {
   STAFF_DESTINATION_LABEL_KEYS,
   STAFF_SECTION_TAB_LABEL_KEYS,

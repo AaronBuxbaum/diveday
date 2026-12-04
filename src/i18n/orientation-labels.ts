@@ -1,4 +1,4 @@
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 import {
   type StaffDestinationId,
   staffDestination,

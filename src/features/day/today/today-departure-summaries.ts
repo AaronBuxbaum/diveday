@@ -29,7 +29,7 @@ import type { HorizonReadinessEvidence } from "@/features/boarding/blockers";
 import { diveIntentTallyForTrips } from "@/features/trips/dive-intent";
 import { plannedSitesByTrip } from "@/features/trips/trip-planned-sites";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { perDiverBookingPriceCents } from "@/lib/courses";
 import type { AvailabilityBlock } from "@/lib/crew-requests";
 import { effectiveCrewRoles, groupCrewAssignments } from "@/lib/crew-roles";

@@ -50,7 +50,7 @@ vi.mock("next/server", () => ({
   }),
 }));
 vi.mock("next/headers", () => nextHeadersStub({ cookies: hoisted.cookies }));
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/lib/accounts/auth", () => ({
   auth: vi.fn(),
   getAuth: vi.fn(async () => ({
     api: {

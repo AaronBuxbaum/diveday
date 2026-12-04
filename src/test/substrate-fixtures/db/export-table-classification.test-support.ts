@@ -104,7 +104,7 @@ export const EXCLUDED_TABLES = [
   "account_security", // TOTP seeds and recovery-code hashes are credentials
   "account_step_ups", // short-lived second-factor grants are credentials
   // better-auth adapter scaffolding, functionally unused (no OAuth, no
-  // built-in email/password flow — src/lib/auth.ts) but still credential-
+  // built-in email/password flow — src/lib/accounts/auth.ts) but still credential-
   // shaped by name, same reasoning as user_accounts.
   "auth_provider_accounts",
   "auth_verifications",

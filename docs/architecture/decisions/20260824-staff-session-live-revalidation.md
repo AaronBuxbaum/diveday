@@ -50,7 +50,7 @@ JWT itself is the only record.
   deleted). The second question stays exactly where it already lived: `requireShopSurface`'s
   tenant assert, which 404s on it. `people.shop_id` is never reassigned once a person row exists,
   so scoping by `personId` alone is unambiguous.
-- **The edge proxy's `authorized()` callback (`src/lib/auth.config.ts`) stops bouncing
+- **The edge proxy's `authorized()` callback (`src/lib/accounts/auth.config.ts`) stops bouncing
   `?session=ended` away from `/sign-in`.** The edge has no database access by design (ADR-0006)
   and can only ever see the same stale, `isStaff`-shaped JWT claims this whole fix exists to
   stop trusting — so its existing "already signed in, skip the sign-in form" shortcut would

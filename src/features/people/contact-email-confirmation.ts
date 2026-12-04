@@ -4,7 +4,7 @@ import { DAY_MS } from "@/lib/time/clock";
  * The bearer link that proves a shop controls its front-desk address before
  * that address becomes `Reply-To` on diver mail (issue #1288; ADR
  * 20260902-sender-standards-for-ses, amended). Token bytes and digest come from
- * `src/lib/bearer-tokens.ts`; this module holds only what is specific to the
+ * `src/lib/accounts/bearer-tokens.ts`; this module holds only what is specific to the
  * surface: how long a link lives and where it points.
  *
  * Three days, the same window as account email verification and for the same

@@ -32,7 +32,7 @@ import { createHash, randomBytes } from "node:crypto";
  * a calendar feed never
  * expires at all, because a lapsed one would stop a captain's calendar updating
  * silently (20260730-calendar-feed-subscriptions). A stored link's lifetime is
- * its purpose's record in `CAPABILITY_POLICY` (`src/lib/capabilities.ts`),
+ * its purpose's record in `CAPABILITY_POLICY` (`src/lib/accounts/capabilities.ts`),
  * which `src/db/capabilities.ts` checks at verify time. All this module
  * promises is: enough entropy that the token cannot be guessed, and a
  * stored form that cannot be replayed by whoever reads the database.

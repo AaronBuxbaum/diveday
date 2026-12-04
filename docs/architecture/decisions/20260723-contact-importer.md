@@ -58,7 +58,7 @@ system is not clearance under this shop's waiver.
   for an instant preview and again on the server before any write, so the client is never trusted to
   have enforced the rules. The write is `commitContactImport` in `src/features/records/import/store.ts`, one
   transaction, scoped by the session's shop, never the URL.
-- Access: **owner/manager only** (`canImportShopData` in `src/lib/authz.ts`, delegating to the
+- Access: **owner/manager only** (`canImportShopData` in `src/lib/accounts/authz.ts`, delegating to the
   export predicate), re-checked against the **database** on every commit
   (`canPersonImportShopData`) — a bulk write to the whole roster carries the same accountability
   weight as the export, and a demoted or disabled manager must lose it immediately, not at token

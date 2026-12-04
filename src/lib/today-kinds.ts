@@ -1,4 +1,4 @@
-import type { Role } from "./authz";
+import type { Role } from "./accounts/authz";
 
 /**
  * **What a Today row can be, and who may act on it.** The two tables below the

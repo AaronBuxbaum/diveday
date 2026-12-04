@@ -10,8 +10,8 @@ import { boatIdFromTag, boatTagLanding, boatTagPath } from "@/features/crew-and-
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { auth } from "@/lib/auth";
-import { authSecret } from "@/lib/auth-secret";
+import { auth } from "@/lib/accounts/auth";
+import { authSecret } from "@/lib/accounts/auth-secret";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 

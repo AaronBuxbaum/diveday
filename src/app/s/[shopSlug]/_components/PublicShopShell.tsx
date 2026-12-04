@@ -47,7 +47,7 @@ import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLanguageFallback, requestLocale } from "@/i18n/request";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/accounts/auth";
 import { whatsAppChatHref } from "@/lib/contact-links";
 import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo-roles";
 import { deskTimeOn } from "@/lib/desk-hours";

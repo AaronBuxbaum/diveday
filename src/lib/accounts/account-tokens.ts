@@ -6,7 +6,7 @@ import { DAY_MS } from "@/lib/time/clock";
  * authorizing a password reset (20260725-account-lifecycle-emails), and a
  * third for accepting a staff invite (20260726-staff-invite-accounts). Each is
  * a `capabilities` row naming the account and no shop, its policy one record
- * in `CAPABILITY_POLICY` (`src/lib/capabilities.ts`, ADR
+ * in `CAPABILITY_POLICY` (`src/lib/accounts/capabilities.ts`, ADR
  * 20261105-capabilities-shop-id-nullable), which reads its time limit from
  * the constants below. Stored as a digest and expiring, not stateless like
  * `recap-links.ts`: a password-reset (or invite-acceptance) token is a

@@ -289,7 +289,7 @@ export const RELOCATED_TEST_ORIGINS: Readonly<Record<string, string>> = {
   "src/features/money/room-charges.test.ts": "src/db/room-charges.test.ts",
   "src/features/boarding/roster-facts.test.ts": "src/db/roster-facts.test.ts",
   "src/features/bookings/seat-diver.test.ts": "src/db/seat-diver.test.ts",
-  "src/features/accounts/security-step-up.test.ts": "src/lib/security-step-up.test.ts",
+  "src/features/accounts/security-step-up.test.ts": "src/lib/accounts/security-step-up.test.ts",
   "src/features/shop-setup/setup-links.test.ts": "src/db/setup-links.test.ts",
   "src/features/money/shop-subscriptions.test.ts": "src/db/shop-subscriptions.test.ts",
   "src/features/safety/shore-alert-tokens.adversarial.test.ts":

@@ -4,7 +4,7 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { passContentHash } from "@/features/boarding/wallet-pass";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { hashBearerToken } from "@/lib/bearer-tokens";
+import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { fileScopedShopContext } from "@/test/db";
 import { schemaTableNameOf } from "@/test/schema-tables";
 import { ERASURE_KEEPS } from "@/test/substrate-fixtures/db/erasure-coverage-keeps.test-support";

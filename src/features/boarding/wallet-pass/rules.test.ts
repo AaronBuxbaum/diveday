@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { hashBearerToken } from "@/lib/bearer-tokens";
+import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { DIVEDAY_BRAND_COLOR } from "@/lib/brand";
 import { configuredWalletPlatforms } from "./config";
 import {

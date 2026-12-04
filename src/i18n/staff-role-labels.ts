@@ -1,4 +1,4 @@
-import { ALL_ROLES, type Role } from "@/lib/authz";
+import { ALL_ROLES, type Role } from "@/lib/accounts/authz";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**

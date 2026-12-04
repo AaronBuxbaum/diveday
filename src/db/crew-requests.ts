@@ -1,5 +1,5 @@
 import { and, asc, eq, gte, inArray, isNull, lte, ne, or } from "drizzle-orm";
-import { canManageStaffAccounts, canReadCrewAwayNote, STAFF_ROLES } from "@/lib/authz";
+import { canManageStaffAccounts, canReadCrewAwayNote, STAFF_ROLES } from "@/lib/accounts/authz";
 import { courseCrewGap, courseSession } from "@/lib/course-ratios";
 import {
   type AvailabilityBlock,

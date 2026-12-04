@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { capabilities, people, personRoles, shops, userAccounts } from "@/db/schema";
 import { removeStaffMember, setStaffRoles } from "@/features/accounts/staff-accounts";
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { issueCalendarFeed } from "./feed-store";
 

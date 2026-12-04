@@ -15,8 +15,8 @@ import {
   latestOfflineManifestSnapshotRevisions,
   offlineSyncInstants,
 } from "@/features/boarding/offline-manifest-snapshots";
-import { auth } from "@/lib/auth";
-import { isStaff } from "@/lib/authz";
+import { auth } from "@/lib/accounts/auth";
+import { isStaff } from "@/lib/accounts/authz";
 import { ROLL_CALL_NOTE_MAX, type RollCallCheckpoint } from "@/lib/manifests";
 import type { OfflineManifestUpcomingResponse } from "@/lib/offline-manifests";
 import { log } from "@/lib/platform/log";
@@ -235,7 +235,7 @@ export async function POST(request: Request) {
   const db = await getDb();
 
   // The gate that decides: live roles, re-read on every request. The session
-  // sets no `expiresIn` (src/lib/auth.ts), so Better Auth's seven-day default
+  // sets no `expiresIn` (src/lib/accounts/auth.ts), so Better Auth's seven-day default
   // applies, renewed while it is in use — a staffer removed from this shop this
   // morning can still carry `captain` in their session for days, and `/api/**`
   // is outside the edge gate (src/proxy.ts), so this handler is the only wall.

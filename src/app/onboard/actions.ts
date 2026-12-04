@@ -13,8 +13,8 @@ import { createFirstDay, parseFirstDayFields } from "@/features/shop-setup/first
 import { createSignedUpShop, type ShopSignupOutcome } from "@/features/shop-setup/shop-signup";
 import { DEFAULT_DIVER_LOCALE, toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { verifyAccountLinkPath } from "@/lib/account-tokens";
-import { getAuth } from "@/lib/auth";
+import { verifyAccountLinkPath } from "@/lib/accounts/account-tokens";
+import { getAuth } from "@/lib/accounts/auth";
 import { isDemoAccountEmail } from "@/lib/demo-identity";
 import { publicAppUrl } from "@/lib/notifications";
 import { onboardSchema } from "@/lib/onboarding";

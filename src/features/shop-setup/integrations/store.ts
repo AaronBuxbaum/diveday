@@ -37,7 +37,7 @@ function encryptionKey(): SecretKey | IntegrationKeyRefusal {
  * **A plain SHA-256 rather than a password hash is deliberate, and CodeQL
  * disagrees.** `js/insufficient-password-hash` reads the value
  * `createIntegrationOAuthState` returns as a credential and this as a weak hash
- * of it; the reasoning it cannot see is the same one `src/lib/bearer-tokens.ts`
+ * of it; the reasoning it cannot see is the same one `src/lib/accounts/bearer-tokens.ts`
  * writes down for the identical primitive. The state is 32 bytes from a CSPRNG,
  * never user-chosen, so there is no dictionary to attack and no work factor
  * worth paying on a callback path a person is waiting on. What the digest is for

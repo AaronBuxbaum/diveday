@@ -1,12 +1,12 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/auth", () => ({ auth: vi.fn(async () => null) }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn(async () => null) }));
 vi.mock("@/db/client", async (original) => ({
   ...(await original<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
 
-const { auth } = await import("@/lib/auth");
+const { auth } = await import("@/lib/accounts/auth");
 const { getDb } = await import("@/db/client");
 const { POST } = await import("./route");
 

@@ -28,7 +28,7 @@ import {
 import { demoStartDeparture, demoStartFrom } from "@/features/demo/demo-starts";
 import { mintDemoShop } from "@/features/demo/demo-template";
 import { isQuietDemoDevice, QUIET_DEMO_COOKIE } from "@/features/demo/quiet-demo-device";
-import { auth, getAuth } from "@/lib/auth";
+import { auth, getAuth } from "@/lib/accounts/auth";
 import { DEMO_BYPASS_PASSWORD } from "@/lib/demo-bypass";
 import { demoLandingFrom, demoLandingPath } from "@/lib/demo-landings";
 import { DEMO_ROLE_IDS, type DemoRoleId } from "@/lib/demo-roles";

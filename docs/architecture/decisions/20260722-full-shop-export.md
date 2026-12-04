@@ -33,7 +33,7 @@ the strategy criticizes), tenant-scoped by the session's shop, and boringly dete
   `src/db/export/index.ts`; the route stays thin and reads the shop from the session, never the URL.
 - New runtime dependency **`fflate`** for ZIP writing (`zipSync`/`unzipSync`): zero-dependency,
   ~8 kB, synchronous API, widely used; the unzip side also lets tests round-trip the bundle.
-- Access: **owner/manager only** (`canExportShopData` in `src/lib/authz.ts`), the one staff
+- Access: **owner/manager only** (`canExportShopData` in `src/lib/accounts/authz.ts`), the one staff
   feature gated past `isStaff`. Staff surfaces show only *flagged* medical prompts; the bundle
   carries every diver's complete signed medical answers plus the whole roster's contact details,
   so "staff can already see it" does not hold here. Other staff get an explanation on the page

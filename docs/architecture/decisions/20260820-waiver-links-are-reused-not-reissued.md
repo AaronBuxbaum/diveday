@@ -23,7 +23,7 @@ queue, Today, or the diver record — superseded that record and took the half-f
 with it. Nothing in the product told anyone this had happened.
 
 What made it hard to fix is that the token is stored as a SHA-256 digest and nothing else
-(`src/lib/bearer-tokens.ts`): "a database reader — a backup, a support query, a leaked dump — must
+(`src/lib/accounts/bearer-tokens.ts`): "a database reader — a backup, a support query, a leaked dump — must
 not come away holding usable credentials." A digest cannot be read back, so there was no way to
 re-send the link a diver already had. Reissuing was not a policy anyone chose; it was the only
 thing the storage could do.

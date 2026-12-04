@@ -7,7 +7,7 @@ import {
   canManageStaffAccounts,
   canManageWaiverTemplates,
   type Role,
-} from "@/lib/authz";
+} from "@/lib/accounts/authz";
 import { FEATURE_ROWS, type FeatureRowGate } from "./features/feature-rows";
 
 /**

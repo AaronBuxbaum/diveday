@@ -3,7 +3,7 @@ import { loadActiveStaffRoles } from "@/db/authz";
 import type { AppDb } from "@/db/client";
 import { publishManifestEventsForPerson } from "@/db/manifest-events";
 import { cards, certificationJuniorReviews, people } from "@/db/schema/index";
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 
 /** A staff sighting of the actual card wording, never an inference from a lookup or age. */

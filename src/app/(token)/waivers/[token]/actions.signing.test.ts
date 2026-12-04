@@ -7,7 +7,7 @@ import { createPerson } from "@/db/people";
 import { activityEvents, bookingCapabilities, capabilities, waiverRecords } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { completeWaiver, threadWaiverKey } from "@/db/waivers-completion";
-import { hashBearerToken } from "@/lib/bearer-tokens";
+import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   emptyMedicalAnswers,
   medicalQuestionField,

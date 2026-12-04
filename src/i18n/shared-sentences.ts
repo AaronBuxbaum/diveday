@@ -17,7 +17,7 @@ export type SendLimitThing = "replies" | "recaps" | "invites" | "links" | "notes
  * **Owner-only acts never join this list** (security review N8): the sentence
  * says "an owner or manager", and an owner-only refusal (billing, integration
  * backfill, a departure's log) says "an owner" in its own words. Every act here
- * is gated by an `isOwnerOrManager` check in `src/lib/authz.ts`.
+ * is gated by an `isOwnerOrManager` check in `src/lib/accounts/authz.ts`.
  */
 export type OwnerOrManagerAct =
   | "whatsapp"

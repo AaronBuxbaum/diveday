@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { STAFF_IDLE_LIMIT_MS } from "@/lib/session-idle";
+import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { MINUTE_MS } from "@/lib/time/clock";
 
 /** How often a visible page re-reads itself. */

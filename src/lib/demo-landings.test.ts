@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { staffDestinationGates } from "./authz";
+import { staffDestinationGates } from "./accounts/authz";
 import { DEMO_LANDINGS, demoLandingFrom, demoLandingPath } from "./demo-landings";
 import { FEATURE_PAGES } from "./feature-pages";
 import { visibleStaffDestinations } from "./platform/staff-destinations";

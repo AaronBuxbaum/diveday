@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import marketing from "@/i18n/locales/en-US/content/marketing.json";
-import { staffDestinationGates } from "./authz";
+import { staffDestinationGates } from "./accounts/authz";
 import {
   FEATURE_PAGE_SLUGS,
   FEATURE_PAGES,

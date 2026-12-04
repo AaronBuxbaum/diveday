@@ -19,7 +19,7 @@ import {
 } from "@/db/schema/index";
 import { deleteTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips";
 import { getCurrentWaiverTemplate } from "@/db/waivers";
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import { insertTip } from "@/test/tips";

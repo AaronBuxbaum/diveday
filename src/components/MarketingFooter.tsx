@@ -1,6 +1,6 @@
 import { requestLocale } from "@/i18n/request";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/accounts/auth";
 import { MarketingFooterView } from "./MarketingFooterView";
 
 /**

@@ -94,7 +94,7 @@ loses the lead entirely.
    signed out, you can tap through to the course page. Add a line to the e2e schedule spec.
    **Done — this PR.**
 2. **[L] Open the public course catalog.** Make `/shop/[shopSlug]/courses` (index) publicly
-   viewable for active courses: extend `isPublicShopRoute` in `src/lib/auth.config.ts` and split
+   viewable for active courses: extend `isPublicShopRoute` in `src/lib/accounts/auth.config.ts` and split
    the page's staff editor affordances behind the session check, the way the schedule page
    already does. This touches the public-route allowlist → **needs a `security-reviewer` pass**
    per AGENTS.md. Verify: signed-out visit renders active courses only; editor controls absent;
@@ -138,7 +138,7 @@ loses the lead entirely.
     and that a shop-B staff session viewing shop A's page gets `staffView === false`; POST
     directly to `visibilityAction`/`setPathVisibilityAction`/`createPathAction`/`savePathAction`/
     `deletePathAction` with no session and with a wrong-shop session; extend
-    `src/lib/auth.config.test.ts` with explicit `false` cases for the editor/new routes alongside
+    `src/lib/accounts/auth.config.test.ts` with explicit `false` cases for the editor/new routes alongside
     the new `true` cases; and run `pnpm check:copy`/`check:domain-strings` plus `pnpm visual` for
     the new public surfaces.
 4. **[S] Stop lying about prerequisite refusals.** In

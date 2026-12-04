@@ -34,7 +34,7 @@ paid date") makes a single dashboard incoherent — the numbers stop describing 
   (`summarizeMonth`), exhaustively unit-tested. The three aggregate queries live in
   `src/features/reports/reporting/store.ts` (`getMonthlyReport`), which converts nothing about time — the route turns the
   shop-local month into a UTC window with `src/lib/time/zoned.ts` and hands it two instants.
-- **Owner/manager only** (`canViewShopReports` in `src/lib/authz.ts`, delegating to the export
+- **Owner/manager only** (`canViewShopReports` in `src/lib/accounts/authz.ts`, delegating to the export
   predicate). Revenue is owner-grade information the daily crew has no reason to see; the page shows
   the same owner-only notice the export does when a captain or instructor lands on it.
 - **The demo is seeded with a realistic trailing quarter** so reporting is not hollow the first time

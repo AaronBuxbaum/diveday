@@ -15,7 +15,7 @@ Module shape: [20260730-feature-module-contracts](../../../../docs/architecture/
 
 ## Does not own
 
-- The `capabilities` table *definition* and its policy (`src/lib/capabilities.ts`); the table
+- The `capabilities` table *definition* and its policy (`src/lib/accounts/capabilities.ts`); the table
   lives in `src/db/schema/` with every other table — one schema file stays the source of truth
   (ADR-0005).
 - The iCalendar primitives (`src/features/trips/trip-calendar.ts`), shared with the diver's one-off `.ics`

@@ -11,7 +11,7 @@ import {
   userAccounts,
 } from "@/db/schema";
 import { livePerson } from "@/db/trips";
-import { canExportShopData, isStaff } from "@/lib/authz";
+import { canExportShopData, isStaff } from "@/lib/accounts/authz";
 import {
   type ComputerLogbookProvider,
   type ComputerParseOptions,

@@ -1,4 +1,4 @@
-import { canReadEveryIncidentReport, isStaff, type Role } from "@/lib/authz";
+import { canReadEveryIncidentReport, isStaff, type Role } from "@/lib/accounts/authz";
 
 /**
  * **An incident report's rules, without a database** (ADR

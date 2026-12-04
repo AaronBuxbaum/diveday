@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   authLoaded: vi.fn(),
 }));
 vi.mock("next/headers", () => ({ headers: mocks.headers }));
-vi.mock("@/lib/auth", () => {
+vi.mock("@/lib/accounts/auth", () => {
   mocks.authLoaded();
   return { auth: mocks.auth };
 });

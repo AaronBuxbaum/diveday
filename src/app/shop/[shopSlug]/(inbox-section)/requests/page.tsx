@@ -10,7 +10,7 @@ import { adviseRequests, departureShapeFor } from "@/features/bookings/request-a
 import { getRequestsPage } from "@/features/bookings/requests-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { canQuoteCharter } from "@/lib/authz";
+import { canQuoteCharter } from "@/lib/accounts/authz";
 import { addDepartureHref } from "@/lib/date-requests";
 import { displayStoredPhone } from "@/lib/forgiving-fields";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";

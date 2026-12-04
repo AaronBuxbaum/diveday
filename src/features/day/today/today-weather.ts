@@ -3,7 +3,7 @@ import type { HorizonReadinessEvidence } from "@/features/boarding/blockers";
 import { plannedSitesByTrip } from "@/features/trips/trip-planned-sites";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { highWindAlertDetailText, openTripActionText } from "@/i18n/today-labels";
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 import {
   type AutomatedMarineForecast,
   fetchAutomatedMarineForecast,

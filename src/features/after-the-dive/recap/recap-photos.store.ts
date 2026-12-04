@@ -16,7 +16,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
 import { bookings, people, recapPhotos, shops, tripRecapPhotos, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { firstNameOf } from "@/lib/person-name";
 import { nowDate } from "@/lib/time/clock";
 import { hasSentTripRecap } from "./recap-send.store";

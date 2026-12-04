@@ -26,7 +26,7 @@ Next's per-request `AsyncLocalStorage` and throw (`throwForMissingRequestStore`,
 real Next request — which is exactly what a Vitest/Testing-Library render would do. Reproducing that
 context reliably means shimming Next internals Next explicitly doesn't support shimming.
 `next-auth@5.0.0-beta.31` (paired with the `next@16.3.0-preview.6` preview) adds a second landmine:
-importing `@/lib/auth` under Vitest fails to resolve `next/server` at all
+importing `@/lib/accounts/auth` under Vitest fails to resolve `next/server` at all
 (`ERR_MODULE_NOT_FOUND`, because `next`'s `package.json` has no `"exports"` map for a bare
 `next/server` specifier and Next's own bundler — not plain Node/Vite resolution — is what normally
 papers over that). MSW mocks `fetch`/XHR; it has nothing to intercept for this class of page either.

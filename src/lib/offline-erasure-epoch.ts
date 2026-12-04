@@ -1,4 +1,4 @@
-import { authSecret } from "./auth-secret";
+import { authSecret } from "./accounts/auth-secret";
 import { deriveLabelKey, signPayload, tagMatches } from "./platform/signed-token";
 
 const uuidShape = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -132,8 +132,8 @@ import {
   workOrders,
 } from "@/db/schema";
 import { syncDemoStripeAccount } from "@/db/stripe-accounts";
-import { STAFF_ROLES } from "@/lib/authz";
-import { reusablePurposes } from "@/lib/capabilities";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { reusablePurposes } from "@/lib/accounts/capabilities";
 import { crewPublicNameToStore } from "@/lib/crew-public-name";
 import { shopDefaults } from "@/lib/curated-defaults";
 import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo-identity";

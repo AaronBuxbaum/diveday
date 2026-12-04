@@ -37,7 +37,7 @@ vi.mock("next/server", () => ({
   }),
 }));
 vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/lib/accounts/auth", () => ({
   getAuth: vi.fn(async () => ({
     api: { signInDiveDayCredentials: vi.fn(async () => ({})) },
   })),

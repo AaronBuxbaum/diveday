@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { offlineManifestSnapshotRevisions, shops, trips } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
 import { nextOfflineManifestSnapshotRevision } from "@/features/boarding/offline-manifest-snapshots";
-import type { DiveDaySession } from "@/lib/auth";
-import type { Role } from "@/lib/authz";
+import type { DiveDaySession } from "@/lib/accounts/auth";
+import type { Role } from "@/lib/accounts/authz";
 import { verifyOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
 import type { OfflineManifestSnapshotResponse } from "@/lib/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADER, ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
@@ -17,10 +17,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/lib/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;

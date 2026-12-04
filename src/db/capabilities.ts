@@ -1,5 +1,5 @@
 import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, type SQL } from "drizzle-orm";
-import { createBearerToken, hashBearerToken } from "@/lib/bearer-tokens";
+import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   CAPABILITY_POLICY,
   type CapabilityPolicy,
@@ -9,7 +9,7 @@ import {
   onePerPersonPurposes,
   purposesNaming,
   reusablePurposes,
-} from "@/lib/capabilities";
+} from "@/lib/accounts/capabilities";
 import { nowDate } from "@/lib/time/clock";
 import type { DbExecutor } from "./client";
 import { capabilities, people, shops, userAccounts, waiverRecords } from "./schema";
@@ -18,7 +18,7 @@ import { capabilities, people, shops, userAccounts, waiverRecords } from "./sche
  * The `capabilities` table's rows and the transitions on them (issue #2710):
  * mint one, verify one for a named purpose, open a live one, and spend one
  * whose purpose a use spends. The policy each purpose follows
- * is `CAPABILITY_POLICY` in `src/lib/capabilities.ts`; this module reads the
+ * is `CAPABILITY_POLICY` in `src/lib/accounts/capabilities.ts`; this module reads the
  * subject from it and nothing else, so a caller never chooses which column its
  * subject id lands in.
  *

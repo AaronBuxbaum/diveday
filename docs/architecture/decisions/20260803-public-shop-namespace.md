@@ -8,7 +8,7 @@
 `/shop/**` is the staff namespace: auth-gated at the edge (`src/proxy.ts`) and re-checked in every
 page and action. It was never *entirely* staff, though. The public schedule, each departure's
 booking page, the course catalog, each course page, and the certification paths all lived inside it
-and were carved back out by an allowlist — `isPublicShopRoute` in `src/lib/auth.config.ts`, a
+and were carved back out by an allowlist — `isPublicShopRoute` in `src/lib/accounts/auth.config.ts`, a
 growing set of `$`-anchored patterns with reserved-segment carve-outs so a course slugged `catalog`
 could not impersonate a staff page.
 

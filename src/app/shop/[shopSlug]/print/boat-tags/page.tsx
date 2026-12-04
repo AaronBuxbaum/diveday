@@ -6,7 +6,7 @@ import { boatTagPath, boatTagToken } from "@/features/crew-and-boats/boat-tag";
 import { canPersonManageBoats, getBoatsPage } from "@/features/crew-and-boats/boats-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { authSecret } from "@/lib/auth-secret";
+import { authSecret } from "@/lib/accounts/auth-secret";
 import { publicAppUrl } from "@/lib/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { COUNTER_CARD_PAPER } from "@/lib/print-sheets";

@@ -13,7 +13,7 @@ import { getMergedIntoPersonId } from "@/db/people";
 import { requireShopSurface } from "@/features/accounts/session";
 import { diverRecordIsClear } from "@/features/people/diver-record";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 

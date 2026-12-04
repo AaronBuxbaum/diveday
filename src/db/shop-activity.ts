@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { type ActivityEntry, DESK_ONLY_CODES } from "@/lib/activity";
-import { STAFF_ROLES } from "@/lib/authz";
 import type { BoatPaperField } from "@/lib/boat-safety";
 import { log } from "@/lib/platform/log";
 import { isUuid } from "@/lib/platform/uuid";

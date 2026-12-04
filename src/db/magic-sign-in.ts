@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
-import { isStaff, type Role } from "@/lib/authz";
+import { isStaff, type Role } from "@/lib/accounts/authz";
+import { bindSignInToken, openSignInToken } from "@/lib/accounts/magic-sign-in";
 import { demoBypassEnabled } from "@/lib/demo-bypass";
 import { isDemoAccountEmail } from "@/lib/demo-identity";
-import { bindSignInToken, openSignInToken } from "@/lib/magic-sign-in";
 import { checkAccountToken, consumeAccountToken, issueAccountToken } from "./account-tokens";
 import type { AppTransaction, DbExecutor } from "./client";
 import type { VerifiedUser } from "./credentials";

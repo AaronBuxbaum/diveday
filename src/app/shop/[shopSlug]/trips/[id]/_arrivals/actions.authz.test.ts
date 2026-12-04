@@ -33,7 +33,7 @@ import { staffSession } from "@/test/staff-session";
  *    merely unrecorded.
  *
  * There is no role list to check here. The counter's actions are the day's work
- * — arrivals, a seat given back, an identity attested — and `src/lib/authz.ts` is explicit that those stay open to every
+ * — arrivals, a seat given back, an identity attested — and `src/lib/accounts/authz.ts` is explicit that those stay open to every
  * live staff role; `requireShopSurface` re-reads the account on every call, so
  * "live" is a fact and not a 30-day-old claim (issue #701).
  */

@@ -76,7 +76,7 @@ export function pricingFaq(
     {
       // The per-seat fear, answered where the flat price raises it: the
       // number above is per *location*, and the roles it covers are the six
-      // in src/lib/authz.ts's STAFF_ROLES. Divers never authenticate at all —
+      // in src/lib/accounts/authz.ts's STAFF_ROLES. Divers never authenticate at all —
       // they book on the public shop pages and reach their own trip through a
       // capability link, so a growing customer list is not a growing bill
       // either.

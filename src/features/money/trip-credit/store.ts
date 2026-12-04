@@ -8,7 +8,7 @@ import { getBookingPayment, setBookingPayment } from "@/db/payments";
 import { bookingCapabilities, bookings, shops, tripCreditEntries, trips } from "@/db/schema";
 import { lockTripCreditPerson, tripCreditBalance } from "@/db/trip-credit-ledger";
 import { liveTrip } from "@/db/trips";
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { seatCheckoutCharge } from "@/lib/deposits";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";

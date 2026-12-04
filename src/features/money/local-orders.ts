@@ -7,7 +7,7 @@ import { boundLockWaits, isLockWaitRefusal } from "@/db/lock-bounds";
 import type { NewOrderLineItem } from "@/db/orders";
 import { activityEvents, orderLineItems, orders, people, shops } from "@/db/schema";
 import { getShopCurrency } from "@/db/stripe-accounts";
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { isUuid } from "@/lib/platform/uuid";
 import {
   ancillaryFingerprint,

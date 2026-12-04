@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { isStaff } from "@/lib/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { packageOnSale } from "@/lib/dive-packages";
 import type { InvoicingProvider } from "@/lib/payments/invoicing";
 import { log } from "@/lib/platform/log";

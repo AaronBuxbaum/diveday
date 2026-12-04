@@ -25,7 +25,8 @@ import {
   COURSE_PREVIEW_PARAM,
   coursePreviewIsValid,
 } from "@/features/training/course-preview-gate";
-import { isStaff, type Role } from "@/lib/authz";
+import { isStaff, type Role } from "@/lib/accounts/authz";
+import { readSessionCookieCache } from "@/lib/accounts/session-cookie-cache";
 import { arcgisApiKey } from "@/lib/basemap";
 import {
   EMBED_BRAND_HEADER,
@@ -49,7 +50,6 @@ import {
   REFERRAL_COOKIE_MAX_AGE,
   REFERRAL_COOKIE_PATH,
 } from "@/lib/referrals";
-import { readSessionCookieCache } from "@/lib/session-cookie-cache";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 
 const STAFF_PREFIX = "/shop";
@@ -120,7 +120,7 @@ async function authGateResponse(req: NextRequest): Promise<Response | undefined>
   }
   const hasSession = getSessionCookie(req) !== null;
   // The same reader the server-side session read asks whether the cache is
-  // warm (`src/lib/session-cookie-cache.ts`), so the two cannot disagree.
+  // warm (`src/lib/accounts/session-cookie-cache.ts`), so the two cannot disagree.
   const cache = hasSession ? await readSessionCookieCache(req) : null;
   const session = cache?.session as unknown as CachedSessionSnapshot | undefined;
   const roles = session?.roles;

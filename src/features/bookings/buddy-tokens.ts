@@ -1,5 +1,5 @@
 import { isBuddyReferralIdShape } from "@/features/bookings/buddy-links";
-import { authSecret } from "@/lib/auth-secret";
+import { authSecret } from "@/lib/accounts/auth-secret";
 import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
 import { isUuid } from "@/lib/platform/uuid";
 

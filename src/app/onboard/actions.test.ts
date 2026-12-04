@@ -31,7 +31,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 // lands long before either, and stubbing avoids standing up the real
 // better-auth instance (which wants a resolved database handle).
 const hoisted = vi.hoisted(() => ({ signInDiveDayCredentials: vi.fn() }));
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/lib/accounts/auth", () => ({
   getAuth: vi.fn(async () => ({
     api: { signInDiveDayCredentials: hoisted.signInDiveDayCredentials },
   })),

@@ -15,7 +15,7 @@ import {
 import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
 import { pingCrewAboutDiver } from "@/features/boarding/diver-pings";
 import { lockHelpRequestDeparture } from "@/features/messages/help-request-lock";
-import { isStaff, STAFF_ROLES } from "@/lib/authz";
+import { isStaff, STAFF_ROLES } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 
 export type HelpRequestKind = (typeof tripHelpRequests.kind.enumValues)[number];

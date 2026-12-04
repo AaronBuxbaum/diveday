@@ -50,7 +50,7 @@ import { bookingDiverName } from "./reads";
  * diver merge. The role list stays open — a counter staffer who cannot clear the
  * flag they just raised is its own failure mode, and merge's owner/manager
  * boundary would strand a walk-in until a manager walked past — and
- * `src/lib/authz.ts` is explicit about what carries that weight instead: what
+ * `src/lib/accounts/authz.ts` is explicit about what carries that weight instead: what
  * makes the most sensitive act in the product safe is the trail, not the role
  * list.
  *

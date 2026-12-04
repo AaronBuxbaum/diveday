@@ -45,7 +45,7 @@ import {
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { buddyReferredSeatsForWindow } from "@/features/bookings/buddy-referrals";
 import type { ShopYearDay, ShopYearInput } from "@/features/reports/shop-year";
-import { canViewShopReports } from "@/lib/authz";
+import { canViewShopReports } from "@/lib/accounts/authz";
 import type { CertificationLevel } from "@/lib/certification-levels";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { seatListPriceCents } from "@/lib/deposits";

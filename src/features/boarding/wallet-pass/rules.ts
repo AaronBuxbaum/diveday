@@ -1,6 +1,6 @@
 import { createHash, createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
-import { authSecret } from "@/lib/auth-secret";
-import { hashBearerToken } from "@/lib/bearer-tokens";
+import { authSecret } from "@/lib/accounts/auth-secret";
+import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { DIVEDAY_BRAND_COLOR, deriveBrandTheme } from "@/lib/brand";
 import { dockCallAt } from "@/lib/dock-call";
 import { DAY_MS } from "@/lib/time/clock";

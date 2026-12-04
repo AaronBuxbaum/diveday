@@ -1,5 +1,11 @@
 import { and, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import {
+  createTotpSecret,
+  generateRecoveryCodes,
+  matchTotpStep,
+  recoveryCodeHashes,
+} from "@/lib/accounts/totp";
+import {
   openingKeys,
   openSecretWithKeyring,
   type StoredSealing,
@@ -9,12 +15,6 @@ import {
   secretKeyFromEnvironment,
 } from "@/lib/platform/secret-box";
 import { HOUR_MS, MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
-import {
-  createTotpSecret,
-  generateRecoveryCodes,
-  matchTotpStep,
-  recoveryCodeHashes,
-} from "@/lib/totp";
 import type { AppDb, DbExecutor } from "./client";
 import {
   accountPasskeys,

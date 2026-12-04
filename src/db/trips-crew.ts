@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { blockCoversMeetings } from "@/lib/crew-requests";
 import { countInWaterCrew, type TripCrewRole } from "@/lib/crew-roles";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";

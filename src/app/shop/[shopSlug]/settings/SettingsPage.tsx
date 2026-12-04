@@ -13,7 +13,6 @@ import { countBoatsWithoutRadioIdentity } from "@/features/crew-and-boats/boats"
 import { readShopConnections } from "@/features/shop-setup/connections";
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import { isAddressLookupConfigured } from "@/lib/address-lookup";
 import {
   canExportShopData,
   canImportShopData,
@@ -21,7 +20,8 @@ import {
   canManageMessagingSettings,
   canManageStaffAccounts,
   canManageWaiverTemplates,
-} from "@/lib/authz";
+} from "@/lib/accounts/authz";
+import { isAddressLookupConfigured } from "@/lib/address-lookup";
 import { toShopCurrency } from "@/lib/money";
 import { publicAppUrl } from "@/lib/notifications";
 import { CONNECT_CLIENT_ID } from "@/lib/payments/connect";
@@ -155,7 +155,7 @@ export default async function SettingsPage({
   const { shopSlug } = await params;
   const { notice, saved, count, from, sites } = await searchParams;
   // Every row on this page changes the shop rather than the day, so the page
-  // itself is owner/manager work (src/lib/authz.ts — canManageShopSettings),
+  // itself is owner/manager work (src/lib/accounts/authz.ts — canManageShopSettings),
   // checked against live roles. Bounced to Today with an explanatory notice
   // rather than teleporting silently, exactly like the export and import pages
   // below it. The reader's own pages (sign-in, calendar feed, email) are at

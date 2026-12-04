@@ -26,7 +26,7 @@ first place.
   including staff and sign-in pages — was technically framable by any third-party page, a latent
   clickjacking exposure this slice closes as a side effect. `src/proxy.ts` now sets
   `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'` on every response
-  except the routes `isEmbeddableShopRoute` (`src/lib/auth.config.ts`) matches — deliberately narrower
+  except the routes `isEmbeddableShopRoute` (`src/lib/accounts/auth.config.ts`) matches — deliberately narrower
   than the public namespace itself: course pages are public but not a supported embed surface, so they
   stay denied.
 - **Embed mode always renders the diver-facing view**, even if the visitor happens to be signed-in

@@ -4,7 +4,7 @@ import { nextHeadersStub } from "@/test/next-headers";
 
 /**
  * The sign-in form's one action. The credentials check, the rate limit and the
- * second factor all live behind `signInDiveDayCredentials` (src/lib/auth.ts);
+ * second factor all live behind `signInDiveDayCredentials` (src/lib/accounts/auth.ts);
  * what this file owns is the answer: every refusal is the same `?error=1`
  * except the two second-factor ones, and success lands on the staffer's own shop.
  */
@@ -27,7 +27,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/lib/accounts/auth", () => ({
   getAuth: vi.fn(async () => ({
     api: hoisted,
   })),

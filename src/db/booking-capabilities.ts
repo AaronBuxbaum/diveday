@@ -1,5 +1,5 @@
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
-import { hashBearerToken } from "@/lib/bearer-tokens";
+import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { capabilityExpiryFor, seatAddressIsLeadTyped } from "@/lib/booking-capabilities";
 import {
   bookingLinkToken,

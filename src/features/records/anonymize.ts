@@ -157,9 +157,9 @@ import {
   type ProcessorErasureTargetInput,
   recordProcessorErasureObligations,
 } from "@/features/records/processor-erasure";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
 import { ACTIVITY_REDACTED, DESK_ONLY_CODES } from "@/lib/activity";
-import { STAFF_ROLES } from "@/lib/authz";
-import { personPurposesThatMerge } from "@/lib/capabilities";
 import {
   COURSE_FORM_INTEGRITY_VERSION_ERASED,
   courseFormSeal,

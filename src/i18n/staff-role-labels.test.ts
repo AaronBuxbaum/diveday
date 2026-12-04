@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_ROLES } from "@/lib/authz";
+import { ALL_ROLES } from "@/lib/accounts/authz";
 import { DIVER_LOCALES } from "./settings";
 import { staffTranslator } from "./staff-messages";
 import {

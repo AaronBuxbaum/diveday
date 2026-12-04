@@ -15,16 +15,20 @@ import {
 } from "@/db/passkeys";
 import { isStepUpPurpose, safeStepUpReturnPath } from "@/features/accounts/security-step-up";
 import { requireShopSurface } from "@/features/accounts/session";
-import { getAuth } from "@/lib/auth";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications";
+import { getAuth } from "@/lib/accounts/auth";
 import {
   type PasskeyCeremony,
   passkeyAssertionSchema,
   passkeyCookie,
   passkeyRegistrationSchema,
   passkeyRelyingParty,
-} from "@/lib/passkeys";
-import { readPendingHandle, signInOrigins, trustedSignInOrigin } from "@/lib/pending-sign-in";
+} from "@/lib/accounts/passkeys";
+import {
+  readPendingHandle,
+  signInOrigins,
+  trustedSignInOrigin,
+} from "@/lib/accounts/pending-sign-in";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
 import { runtimeMode } from "@/lib/platform/runtime-mode";

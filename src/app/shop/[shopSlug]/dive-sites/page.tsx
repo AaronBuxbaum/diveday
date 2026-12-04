@@ -25,7 +25,7 @@ import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { canEditDiveSites } from "@/lib/authz";
+import { canEditDiveSites } from "@/lib/accounts/authz";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { CatalogView } from "./_components/CatalogView";
 import { SiteLibraryLayout } from "./_components/SiteLibraryLayout";

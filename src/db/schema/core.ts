@@ -963,7 +963,7 @@ export type MedicalJurisdiction = (typeof medicalJurisdiction.enumValues)[number
 
 /**
  * The standing roles a person holds in a shop. Keep aligned with `ALL_ROLES`
- * in src/lib/authz.ts.
+ * in src/lib/accounts/authz.ts.
  *
  * `assistant_instructor` is a **rung**, not a job on a boat, which is why it is
  * here and deliberately not in `trip_assignment_role` below. It was added

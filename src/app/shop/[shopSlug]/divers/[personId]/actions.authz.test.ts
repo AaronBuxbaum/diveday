@@ -13,7 +13,7 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

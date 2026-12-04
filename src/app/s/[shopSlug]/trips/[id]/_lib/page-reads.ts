@@ -29,7 +29,7 @@ import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import { siteSightings } from "@/features/sites/trip-sightings";
 import { publicRunOf } from "@/features/trips/series-next";
 import { requestLocale } from "@/i18n/request";
-import type { auth } from "@/lib/auth";
+import type { auth } from "@/lib/accounts/auth";
 import { readinessLinkPath } from "@/lib/booking-capabilities";
 import type { SiteCertRequirement } from "@/lib/readiness";
 import { hasSailed, seatsOnSale } from "@/lib/trips";

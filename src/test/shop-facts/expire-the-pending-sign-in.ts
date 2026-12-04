@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { accountSignInChallenges } from "@/db/schema/index";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications/index";
 import {
   hashPendingHandle,
   pendingCookie,
   readPendingHandle,
   signInOrigins,
-} from "@/lib/pending-sign-in";
+} from "@/lib/accounts/pending-sign-in";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications/index";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { FactRefused } from "./refusal";
 

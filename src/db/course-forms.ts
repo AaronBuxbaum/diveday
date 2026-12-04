@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, ne } from "drizzle-orm";
-import { authSecret } from "@/lib/auth-secret";
-import { canManageWaiverTemplates, isStaff } from "@/lib/authz";
+import { authSecret } from "@/lib/accounts/auth-secret";
+import { canManageWaiverTemplates, isStaff } from "@/lib/accounts/authz";
 import {
   COURSE_FORM_INTEGRITY_VERSION_ERASED,
   COURSE_FORM_INTEGRITY_VERSION_SIGNED,

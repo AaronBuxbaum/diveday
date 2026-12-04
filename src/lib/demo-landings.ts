@@ -1,4 +1,4 @@
-import { staffDestinationGates } from "./authz";
+import { staffDestinationGates } from "./accounts/authz";
 import type { DemoRoleId } from "./demo-roles";
 import {
   type StaffDestinationId,

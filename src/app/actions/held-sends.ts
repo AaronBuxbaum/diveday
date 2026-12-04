@@ -29,7 +29,7 @@ import {
   trimmedText,
 } from "@/features/platform/form-parse";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import type { DiveDaySession } from "@/lib/auth";
+import type { DiveDaySession } from "@/lib/accounts/auth";
 import { type HeldSendPayload, heldSendPayloadSchema } from "@/lib/held-sends";
 import { majorToMinor, toShopCurrency } from "@/lib/money";
 import { addPanelHref } from "@/lib/platform/add-panel";

@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabelRecord } from "@/i18n/staff-role-labels";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { FormNotice } from "@/lib/platform/staff-notices";
 import { inviteStaffAction } from "../actions";
 

@@ -2,13 +2,13 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
 import { accountSignInChallenges, people, shops, userAccounts } from "@/db/schema";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications/app-url";
 import {
   createPendingHandle,
   hashPendingHandle,
   pendingCookie,
   signInOrigins,
-} from "@/lib/pending-sign-in";
+} from "@/lib/accounts/pending-sign-in";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications/app-url";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 

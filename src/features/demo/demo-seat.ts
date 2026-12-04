@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { authSecret } from "@/lib/auth-secret";
+import { authSecret } from "@/lib/accounts/auth-secret";
 import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 

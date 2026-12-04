@@ -10,7 +10,7 @@ import {
   canManageMessagingSettings,
   canManageStaffAccounts,
   canManageWaiverTemplates,
-} from "@/lib/authz";
+} from "@/lib/accounts/authz";
 import { SettingsRail } from "./_components/SettingsRail";
 import { SettingsRailSkeleton } from "./_components/SettingsRailSkeleton";
 import { SETTINGS_GROUPS, settingsRailGatesFor, settingsRailRowsFor } from "./settings-groups";

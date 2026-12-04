@@ -1,7 +1,7 @@
 import { getDb } from "@/db/client";
 import { isLiveShopStaff } from "@/features/accounts/session";
 import { currentPrivatePersonPhoto } from "@/features/people/person-photo";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/accounts/auth";
 import {
   PRIVATE_PERSON_PHOTO_PREFIX,
   privatePersonPhotoNotFound,

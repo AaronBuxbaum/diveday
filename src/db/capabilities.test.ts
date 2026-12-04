@@ -2,14 +2,14 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { recordSetupRequest } from "@/features/reports/funnel";
-import { hashBearerToken } from "@/lib/bearer-tokens";
+import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   CAPABILITY_POLICY,
   CAPABILITY_PURPOSES,
   type CapabilityPurpose,
   capabilityExpiry,
   personPurposesThatMerge,
-} from "@/lib/capabilities";
+} from "@/lib/accounts/capabilities";
 import { fileScopedShopContext } from "@/test/db";
 import {
   issueCapability,

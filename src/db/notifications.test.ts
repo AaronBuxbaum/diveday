@@ -374,7 +374,7 @@ describe("notification delivery status", () => {
 /**
  * **No raw bearer token may sit in `notification_send_queue`** (issue #1297).
  *
- * The promise is `src/lib/bearer-tokens.ts`'s: a database reader — a backup, a
+ * The promise is `src/lib/accounts/bearer-tokens.ts`'s: a database reader — a backup, a
  * support query, a leaked dump — must not come away holding usable
  * credentials. Everywhere else in this schema the token exists only as a
  * SHA-256 digest, and the queue's own idempotency key already refuses it

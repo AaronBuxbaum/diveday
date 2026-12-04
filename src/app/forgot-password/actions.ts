@@ -8,7 +8,7 @@ import { getDb } from "@/db/client";
 import { sendNotification } from "@/db/notifications";
 import { findActiveAccountByEmail } from "@/db/user-accounts";
 import { toDiverLocale } from "@/i18n/settings";
-import { resetPasswordLinkPath } from "@/lib/account-tokens";
+import { resetPasswordLinkPath } from "@/lib/accounts/account-tokens";
 import { publicAppUrl } from "@/lib/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";

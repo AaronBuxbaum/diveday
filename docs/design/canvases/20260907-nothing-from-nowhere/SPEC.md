@@ -82,7 +82,7 @@ which is why it is stored.
 | images | `icon.png` / `icon@2x.png` / `icon@3x.png` = DiveDay's bubble mark, bundled under the module; no `logo.png` in v1, `logoText` carries the shop | bundled |
 | barcode | **none** | — |
 | `serialNumber` | the `wallet_passes` row id | — |
-| `authenticationToken` | a bearer token from `createBearerToken()` (Apple requires ≥ 16 characters); only its hash is stored | `src/lib/bearer-tokens.ts` |
+| `authenticationToken` | a bearer token from `createBearerToken()` (Apple requires ≥ 16 characters); only its hash is stored | `src/lib/accounts/bearer-tokens.ts` |
 | `webServiceURL` | `${origin}/api/wallet` (https; Apple refuses http outside a developer-mode device) | `src/lib/platform/configured.ts` |
 | `passTypeIdentifier`, `teamIdentifier`, `organizationName` | env; the shop's name | env |
 

@@ -1,4 +1,4 @@
-import { type Role, STAFF_ROLES } from "@/lib/authz";
+import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
 
 /**
  * Which form on the team page a `?notice=` belongs to.

@@ -19,7 +19,7 @@ import {
   issueShoreAlertConfirmation,
   issueShoreAlertStopToken,
 } from "@/features/safety/shore-alert-tokens";
-import { CAPABILITY_POLICY } from "@/lib/capabilities";
+import { CAPABILITY_POLICY } from "@/lib/accounts/capabilities";
 import { addMonths, monthKey, parseMonthKey } from "@/lib/time/calendar";
 import { digestWeeks } from "@/lib/weekly-digest";
 import { FactRefused } from "./refusal";

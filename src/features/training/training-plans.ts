@@ -11,7 +11,7 @@ import {
   trustedCrewOfTrips,
 } from "@/db/training-mark-resolve";
 import { livePerson, liveTrip } from "@/db/trips";
-import { canConfigureTrips } from "@/lib/authz";
+import { canConfigureTrips } from "@/lib/accounts/authz";
 import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-roles";
 import type { ParticipantType } from "@/lib/participant-types";
 import { nowDate } from "@/lib/time/clock";

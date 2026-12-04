@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { accountSessions, people, userAccounts } from "@/db/schema";
-import type { DiveDaySession } from "@/lib/auth";
-import { STAFF_IDLE_LIMIT_MS } from "@/lib/session-idle";
+import type { DiveDaySession } from "@/lib/accounts/auth";
+import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
@@ -11,13 +11,13 @@ vi.mock("@/db/client", async (original) => ({
   ...(await original<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/server", () => ({ after: vi.fn((task: () => unknown) => task()) }));
 vi.mock("@/app/actions/demo-instrumentation", () => ({
   announcePreviewActivity: vi.fn(async () => {}),
 }));
 const { getDb } = await import("@/db/client");
-const { auth } = await import("@/lib/auth");
+const { auth } = await import("@/lib/accounts/auth");
 const { announcePreviewActivity } = await import("@/app/actions/demo-instrumentation");
 const { GET, POST } = await import("./route");
 

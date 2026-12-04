@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listShopStaff, setStaffAccountStatus } from "@/features/accounts/staff-accounts";
-import { STAFF_ROLES } from "@/lib/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import { personRoles, pushSubscriptions, tripAssignments, userAccounts } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

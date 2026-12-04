@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { compare } from "bcryptjs";
 import { and, eq, isNull } from "drizzle-orm";
-import { isStaff, type Role } from "@/lib/authz";
+import { isStaff, type Role } from "@/lib/accounts/authz";
+import { hashPassword } from "@/lib/accounts/password-hashing";
 import { demoBypassAccepted } from "@/lib/demo-bypass";
-import { hashPassword } from "@/lib/password-hashing";
 import type { DbExecutor } from "./client";
 import { people, personRoles, shops, userAccounts } from "./schema";
 
@@ -60,7 +60,7 @@ function decoyPasswordHash(): Promise<string> {
  * password for a real one. The remaining asymmetry is the two extra row reads
  * a found account triggers; those are microseconds against bcrypt's tens of
  * milliseconds, and the sign-in chokepoint is rate-limited by IP and by email
- * on top (`src/lib/auth.ts`).
+ * on top (`src/lib/accounts/auth.ts`).
  */
 export async function verifyCredentials(
   db: DbExecutor,
@@ -84,7 +84,7 @@ export async function verifyCredentials(
         .select()
         .from(people)
         // A person removed from the shop's lists signs in to nothing, rather
-        // than being admitted and bounced by the next gate (src/lib/authz.ts).
+        // than being admitted and bounced by the next gate (src/lib/accounts/authz.ts).
         .where(and(eq(people.id, account.personId), isNull(people.deletedAt)))
         .limit(1)
     : [];

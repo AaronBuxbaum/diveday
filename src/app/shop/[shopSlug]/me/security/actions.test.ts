@@ -10,9 +10,9 @@ import {
 import type { AppDb } from "@/db/client";
 import { beginPasskeyRegistration, registerAccountPasskey } from "@/db/passkeys";
 import { accountSessions, accountStepUps, people, personRoles, userAccounts } from "@/db/schema";
+import { TOTP_STEP_SECONDS, totpCode } from "@/lib/accounts/totp";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate, nowMs } from "@/lib/time/clock";
-import { TOTP_STEP_SECONDS, totpCode } from "@/lib/totp";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { passkeyAuthenticator } from "@/test/passkey-authenticator";

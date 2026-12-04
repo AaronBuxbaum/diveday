@@ -536,7 +536,7 @@ describe("who may run each action on the trip page", () => {
   /**
    * The day's work, and deliberately open. Running the boat, the roster, the
    * notes, the wait list and the head count is what the crew are for, and
-   * `src/lib/authz.ts` is explicit that these stay open. `removeBookingAction`
+   * `src/lib/accounts/authz.ts` is explicit that these stay open. `removeBookingAction`
    * is the subtle one and has its own case above: a captain may free a seat,
    * and the refund that would otherwise fire is handed up to an owner.
    */
@@ -577,7 +577,7 @@ describe("who may run each action on the trip page", () => {
     // shared inbox, and a staffer who cannot clear the flag they just raised
     // strands a walk-in until a manager walks past. What carries it instead is
     // the trail `confirmBookingIdentity` now writes under the staffer's name,
-    // on the departure and on the matched diver's record — `src/lib/authz.ts`'s
+    // on the departure and on the matched diver's record — `src/lib/accounts/authz.ts`'s
     // own standard for the most sensitive read in the product.
     "confirmDiverIdentityAction",
     // The other answer to the same flag, open for the same reason: the staffer
