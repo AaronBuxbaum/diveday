@@ -84,7 +84,7 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
   reviews received and …
 - <a id="a-shop-can-pay-diveday-delivered-2026-10-07"></a> **A shop can pay DiveDay** (delivered 2026-10-07): Settings > Billing
   (`/shop/[slug]/settings/billing`, owner only) shows the plan, the shop's billing standing
-  (trialing, free term, active, past due, canceled, trial ended) and the next charge or end date.
+  and the next charge or end date.
   ([ADR](../architecture/decisions/20261007-subscription-billing.md))
 - **A set-up request form, and the founder's numbers** (delivered 2026-10-07): Every public "Get set
   up" door, which used to be a mail to `onboarding@dive.day`, now opens `/get-set-up?from=<tag>`.
