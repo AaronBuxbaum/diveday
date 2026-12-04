@@ -176,7 +176,18 @@ describe("likely duplicates", () => {
     const candidates = await listDiverMergeCandidates(f.db, f.shop.id, priya.id);
     expect(candidates.some((c) => c.reasons.includes("same_email"))).toBe(false);
     expect(candidates.length).toBeLessThan(5);
-    expect((await listDiverMergeDuplicateIds(f.db, f.shop.id)).length).toBeLessThan(10);
+    const roster = await f.db
+      .select({ id: people.id })
+      .from(people)
+      .innerJoin(personRoles, eq(personRoles.personId, people.id))
+      .where(and(eq(people.shopId, f.shop.id), eq(personRoles.role, "diver")));
+    expect(roster.length).toBeGreaterThan(20);
+    const flagged = await listDiverMergeDuplicateIds(
+      f.db,
+      f.shop.id,
+      roster.map((row) => row.id),
+    );
+    expect(flagged.length).toBeLessThan(10);
   });
 
   it("offers a shared phone, strongest candidates first", async () => {
@@ -217,9 +228,32 @@ describe("likely duplicates", () => {
       "same_name_and_birth_date",
     ]);
     expect(candidates.some((c) => c.id === son.id)).toBe(false);
-    const flagged = await listDiverMergeDuplicateIds(db, shop.id);
+    const flagged = await listDiverMergeDuplicateIds(db, shop.id, [father.id, again.id, son.id]);
     expect(flagged).toEqual(expect.arrayContaining([father.id, again.id]));
     expect(flagged).not.toContain(son.id);
+  });
+
+  it("badges a page row whose partner is on another page, and only the page's rows", async () => {
+    const { db, shop } = ctx;
+    const rows = await db
+      .insert(people)
+      .values([
+        { shopId: shop.id, fullName: "Mary-Ann O’Brien", dateOfBirth: "1979-11-02" },
+        { shopId: shop.id, fullName: "mary ann o'brien", dateOfBirth: "1979-11-02" },
+        { shopId: shop.id, fullName: "Ines Calloway", email: " Ines@Example.org " },
+        { shopId: shop.id, fullName: "I. Calloway", email: "ines@example.org" },
+      ])
+      .returning({ id: people.id });
+    const [mary, maryAgain, ines, inesAgain] = rows;
+    if (!mary || !maryAgain || !ines || !inesAgain) throw new Error("insert failed");
+    await db
+      .insert(personRoles)
+      .values(rows.map((row) => ({ personId: row.id, role: "diver" as const })));
+
+    expect(await listDiverMergeDuplicateIds(db, shop.id, [mary.id, ines.id])).toEqual(
+      [mary.id, ines.id].sort(),
+    );
+    expect(await listDiverMergeDuplicateIds(db, shop.id, [])).toEqual([]);
   });
 });
 

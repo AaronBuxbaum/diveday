@@ -12,9 +12,9 @@ import { canDeleteDiver, canImportShopData, canMergeDiver } from "../../lib/auth
  * the list runs depends on one of them: the removed view is the restore view,
  * so it takes delete's owner/manager gate here and not just on the chip — a
  * hand-typed `?filter=removed` lists nobody removed to a deckhand. Then the
- * page of divers beside the possible duplicates (merge's gate), then the four
- * roster facts, which take the ids the page just returned: all
- * `inArray`-bounded to this page rather than read over the whole roster.
+ * page of divers, then the possible duplicates (merge's gate) beside the four
+ * roster facts, which take the ids the page just returned: all bounded to this
+ * page rather than read over the whole roster.
  *
  * A non-numeric `page` reads as page 1; the query clamps it into range.
  */
@@ -34,24 +34,20 @@ export async function getDiversPage(
   const sort = isDiverSort(input.sort) ? input.sort : "name";
   const requested = isDiverFilter(input.filter) ? input.filter : "all";
   const filter = requested === "removed" && !can.delete ? "all" : requested;
-  const [diverPage, possibleDuplicateIds] = await Promise.all([
-    listDiverSummaries(db, shop.id, {
-      query: input.query,
-      page: input.page,
-      filter,
-      sort,
-      // "Diving today" is the shop's own calendar day, not the server's.
-      timeZone: shop.timezone,
-      now,
-    }),
-    can.merge ? listDiverMergeDuplicateIds(db, shop.id) : Promise.resolve([]),
+  const diverPage = await listDiverSummaries(db, shop.id, {
+    query: input.query,
+    page: input.page,
+    filter,
+    sort,
+    // "Diving today" is the shop's own calendar day, not the server's.
+    timeZone: shop.timezone,
+    now,
+  });
+  const pageIds = diverPage.divers.map((diver) => diver.id);
+  const [possibleDuplicateIds, facts] = await Promise.all([
+    can.merge ? listDiverMergeDuplicateIds(db, shop.id, pageIds) : Promise.resolve([]),
+    rosterFacts(db, shop.id, pageIds, { now }),
   ]);
-  const facts = await rosterFacts(
-    db,
-    shop.id,
-    diverPage.divers.map((diver) => diver.id),
-    { now },
-  );
   return {
     can,
     sort,

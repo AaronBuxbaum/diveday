@@ -29,9 +29,7 @@ import { nowDate } from "@/lib/clock";
 import {
   type DiverDuplicateReason,
   diverDuplicateReasons,
-  emailMatchKey,
   matchRestsOnNameAlone,
-  phoneMatchKey,
 } from "@/lib/diver-duplicates";
 import { normalizePersonName, personNamesMatch } from "@/lib/person-name";
 import { hasReturned } from "@/lib/trips";
@@ -324,45 +322,79 @@ function candidateStrength(reasons: readonly DiverDuplicateReason[]): number {
 }
 
 /**
- * Mark the active roster rows that have a likely duplicate. The roster only
- * needs the ids: the record page does the candidate query with the reasons and
- * contact details. Rows are bucketed by each exact key first, so the pairwise
- * check (which is what lets two different birth dates veto a name match) only
- * runs inside a bucket, never across the whole roster.
+ * Of the roster rows on one page, the ones with a likely duplicate anywhere in the shop. The
+ * roster only needs the ids: the record page does the candidate query with the reasons and
+ * contact details.
+ *
+ * Asked about the page's ids only, so a page turn after a five-thousand-diver import reads
+ * the page's partners rather than the roster. The database pairs each page row with every
+ * active diver sharing a loose key (the email lowercased, the phone's digits, the name without
+ * accents, case, spaces or punctuation), a superset of the exact keys; the pairwise check that
+ * lets two different birth dates veto a name match then runs on those few pairs here.
  */
-export async function listDiverMergeDuplicateIds(db: AppDb, shopId: string): Promise<string[]> {
-  const rows = await db
-    .select(duplicateSignals)
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(activeDiverWhere(shopId))
-    .orderBy(asc(people.fullName), asc(people.id));
-
-  const buckets = new Map<string, (typeof rows)[number][]>();
-  const file = (key: string | null, person: (typeof rows)[number]) => {
-    if (!key) return;
-    buckets.set(key, [...(buckets.get(key) ?? []), person]);
-  };
-  for (const person of rows) {
-    file(phoneMatchKey(person.phone) && `phone:${phoneMatchKey(person.phone)}`, person);
-    file(emailMatchKey(person.email) && `email:${emailMatchKey(person.email)}`, person);
-    const name = normalizePersonName(person.fullName);
-    file(name && `name:${name}`, person);
-  }
-
+export async function listDiverMergeDuplicateIds(
+  db: AppDb,
+  shopId: string,
+  pageIds: readonly string[],
+): Promise<string[]> {
+  if (pageIds.length === 0) return [];
+  const result = await db.execute<PairRow>(sql`
+    with active as (
+      select ${people.id} as id,
+             ${people.fullName} as full_name,
+             ${people.email} as email,
+             ${people.phone} as phone,
+             ${people.dateOfBirth}::text as date_of_birth,
+             nullif(lower(btrim(${people.email})), '') as email_key,
+             nullif(regexp_replace(coalesce(${people.phone}, ''), '[^0-9]', '', 'g'), '') as phone_key,
+             nullif(regexp_replace(lower(immutable_unaccent(${people.fullName})), '[[:space:][:punct:]’]+', '', 'g'), '') as name_key
+        from ${people}
+        join ${personRoles} on ${personRoles.personId} = ${people.id}
+       where ${activeDiverWhere(shopId)}
+    )
+    select page.id as page_id,
+           page.full_name as page_full_name, page.email as page_email,
+           page.phone as page_phone, page.date_of_birth as page_date_of_birth,
+           other.full_name, other.email, other.phone, other.date_of_birth
+      from active page
+      join active other
+        on other.id <> page.id
+       and (other.email_key = page.email_key
+            or other.phone_key = page.phone_key
+            or other.name_key = page.name_key)
+     where page.id in ${pageIds}
+  `);
+  const rows = (Array.isArray(result) ? result : (result.rows ?? [])) as PairRow[];
   const duplicateIds = new Set<string>();
-  for (const group of buckets.values()) {
-    for (const [index, left] of group.entries()) {
-      for (const right of group.slice(index + 1)) {
-        if (diverDuplicateReasons(left, right).length > 0) {
-          duplicateIds.add(left.id);
-          duplicateIds.add(right.id);
-        }
-      }
-    }
+  for (const row of rows) {
+    const page = {
+      fullName: row.page_full_name,
+      email: row.page_email,
+      phone: row.page_phone,
+      dateOfBirth: row.page_date_of_birth,
+    };
+    const other = {
+      fullName: row.full_name,
+      email: row.email,
+      phone: row.phone,
+      dateOfBirth: row.date_of_birth,
+    };
+    if (diverDuplicateReasons(page, other).length > 0) duplicateIds.add(row.page_id);
   }
   return [...duplicateIds].sort();
 }
+
+type PairRow = {
+  page_id: string;
+  page_full_name: string;
+  page_email: string | null;
+  page_phone: string | null;
+  page_date_of_birth: string | null;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  date_of_birth: string | null;
+};
 
 type NoCertificationStamp = {
   noCertificationDeclaredAt: Date | null;

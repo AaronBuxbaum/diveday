@@ -109,7 +109,7 @@ describe("diver record merge", () => {
     expect(candidates.find((candidate) => candidate.id === survivor.id)).toEqual(
       expect.objectContaining({ id: survivor.id, reasons: ["same_phone", "same_name"] }),
     );
-    expect(await listDiverMergeDuplicateIds(db, shop.id)).toEqual(
+    expect(await listDiverMergeDuplicateIds(db, shop.id, [source.id, survivor.id])).toEqual(
       expect.arrayContaining([source.id, survivor.id]),
     );
 
