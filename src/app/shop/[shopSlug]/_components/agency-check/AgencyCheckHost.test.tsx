@@ -51,6 +51,51 @@ function card(n: number, agency: "ssi" | "naui" | "padi" = "naui"): AgencyChecka
   };
 }
 
+/** extension-certs-12: a card checked in the last day, by anyone, waits on its row with what it came to. */
+it("leaves a card checked in the last day out of Check all", () => {
+  const now = Date.parse("2026-12-04T12:00:00Z");
+  const recent = {
+    ...card(1),
+    lastCheck: { verdict: "no_record" as const, at: "2026-12-04T08:02:00Z", byName: "Ana" },
+  };
+  const older = {
+    ...card(2),
+    lastCheck: { verdict: "no_record" as const, at: "2026-12-03T08:02:00Z", byName: "Ana" },
+  };
+  expect(agencyCheckCardsToRun([recent, older, card(3)], {}, now)).toEqual([older, card(3)]);
+});
+
+it("shows a card's last check on its row, with who ran it and when", () => {
+  withExtension();
+  const checked = {
+    ...card(1),
+    lastCheck: { verdict: "no_record" as const, at: "2026-12-04T08:02:00Z", byName: "Ana" },
+  };
+  render(
+    <AgencyCheckHost action={vi.fn()} copies={copies} pauseMs={0} locale="en-US" timeZone="UTC">
+      <AgencyCheckRow personId="person-1" cards={[checked]} />
+    </AgencyCheckHost>,
+  );
+  expect(screen.getByText(/^Last checked with NAUI .* by Ana\. NAUI has no match/)).toBeVisible();
+});
+
+/** extension-certs-08: a page that could not be read keeps the agency's link beside the button. */
+it("keeps the agency's link under a check that could not read the page", async () => {
+  withExtension();
+  vi.mocked(requestAgencyPage).mockResolvedValue({ ok: false, reason: "timeout" });
+  render(
+    <AgencyCheckHost action={vi.fn()} copies={copies} pauseMs={0} locale="en-US" timeZone="UTC">
+      <AgencyCheckRow personId="person-1" cards={[card(1)]} />
+    </AgencyCheckHost>,
+  );
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Check with NAUI" }));
+  });
+  expect(await screen.findByText("Couldn’t read NAUI’s page.")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Check with NAUI" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Check with NAUI" })).toBeEnabled();
+});
+
 it("leaves SSI's manual lookups out of Check all", () => {
   expect(agencyCheckCardsToRun([card(1, "ssi"), card(2, "naui")], {})).toEqual([card(2, "naui")]);
 });
@@ -63,7 +108,7 @@ afterEach(() => {
 });
 
 function withExtension() {
-  document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
+  document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
 }
 
 /** A departure of these cards, one row per diver, under one host. */
@@ -93,6 +138,8 @@ function renderDeparture(
       offersAt={options.offersAt}
       copies={copies}
       pauseMs={0}
+      locale="en-US"
+      timeZone="UTC"
     >
       <AgencyCheckAll cards={cards} copy={agencyCheckAllCopy(t, cards.length)} />
       <ul>
@@ -648,7 +695,7 @@ describe("AgencyCheckRow with a nitrox card beside a level card", () => {
       }),
     );
     render(
-      <AgencyCheckHost action={action} copies={copies} pauseMs={0}>
+      <AgencyCheckHost action={action} copies={copies} pauseMs={0} locale="en-US" timeZone="UTC">
         <AgencyCheckRow personId="person-1" cards={[level, nitrox]} />
       </AgencyCheckHost>,
     );

@@ -273,7 +273,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.getByRole("link", { name: "Check with SSI", exact: true }).waitFor();
         await capture(page, "diver-agency-verification-link", scheme);
         await page.evaluate(() => {
-          document.documentElement.setAttribute("data-diveday-cert-check", "1.6.0");
+          document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
           window.dispatchEvent(new Event("diveday-cert-check-ready"));
           window.addEventListener("message", (event) => {
             const data = event.data;
@@ -594,7 +594,7 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         await page.addInitScript(() => {
           const announce = () => {
-            document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
+            document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
             window.dispatchEvent(new Event("diveday-cert-check-ready"));
           };
           if (document.readyState === "loading") {
@@ -690,7 +690,7 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         await page.addInitScript(() => {
           const announce = () => {
-            document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
+            document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
             window.dispatchEvent(new Event("diveday-cert-check-ready"));
           };
           if (document.readyState === "loading") {

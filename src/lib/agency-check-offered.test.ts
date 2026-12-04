@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { agencyCheckOffered, agencyCheckQuery, judgeAgencyPage } from "./agency-check";
+import {
+  agencyCheckOffered,
+  agencyCheckQuery,
+  isJudgedAgency,
+  judgeAgencyPage,
+} from "./agency-check";
 
 /**
  * Who is offered a check, and the agencies' own "nobody found" wording, read
@@ -25,18 +30,9 @@ describe("agencyCheckOffered", () => {
       firstName: "Lena",
       lastName: "",
     });
-    expect(
-      judgeAgencyPage({
-        agency: "ssi",
-        level: "open_water",
-        firstName: "Lena",
-        lastName: "Ortiz",
-        birthDate: "1990-04-12",
-        cardNumber: null,
-        today: "2026-10-26",
-        pageText: "Lena Ortiz\n1990-04-12\nOpen Water Diver",
-      }).verdict,
-    ).not.toBe("match");
+    // Never judged from a page: the staffer reads SSI's answer and marks the card.
+    expect(isJudgedAgency("ssi")).toBe(false);
+    expect(isJudgedAgency("tdi")).toBe(true);
   });
   it("offers PADI only at a shop that turned PADI checks on, and every other agency anywhere", () => {
     expect(agencyCheckOffered("padi", { padiChecksEnabled: false })).toBe(false);

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   AGENCY_CHECKS,
-  type CheckableAgency,
   foldText,
+  isJudgedAgency,
+  type JudgedAgency,
   judgeAgencyPage,
   LEVEL_WORDING,
 } from "./agency-check";
@@ -96,8 +97,7 @@ const OTHERS = [
 ] as const;
 
 /** Page furniture from each agency's live form page (2026-10-15), levels named in menus included. */
-const HEADER: Record<CheckableAgency, readonly string[]> = {
-  ssi: ["Online Diver Check", "Open Water Diver", "Advanced Adventurer", "Stress & Rescue"],
+const HEADER: Record<JudgedAgency, readonly string[]> = {
   naui: [
     "Verify Certification",
     "Verify NAUI training online instantly.",
@@ -110,6 +110,16 @@ const HEADER: Record<CheckableAgency, readonly string[]> = {
     "Date of Birth",
   ],
   sdi: [
+    "Certification Search",
+    "Dry Suit Diver",
+    "Advanced Adventure",
+    "Date of Birth (YYYY-MM-DD)",
+    "First Name",
+    "Last Name",
+    "Search",
+  ],
+  // TDI is searched on SDI's own page.
+  tdi: [
     "Certification Search",
     "Dry Suit Diver",
     "Advanced Adventure",
@@ -159,7 +169,7 @@ const MONTHS = [
 ] as const;
 
 /** Every way {@link writeDate} may print a date. */
-function everyWriting(iso: string, agency: CheckableAgency): string[] {
+function everyWriting(iso: string, agency: JudgedAgency): string[] {
   const [year, month, day] = iso.split("-") as [string, string, string];
   const monthName = MONTHS[Number(month) - 1] as string;
   return [
@@ -193,7 +203,7 @@ function writeDate(iso: string, order: "mdy" | "dmy", r: Random): string {
   ]);
 }
 
-function randomNumber(agency: CheckableAgency, r: Random, unlike?: string): string {
+function randomNumber(agency: JudgedAgency, r: Random, unlike?: string): string {
   for (;;) {
     const digits = () => String(100000 + r.int(900000));
     const number =
@@ -225,7 +235,7 @@ const SPLIT_LABELS = [
  * lookup each sits on its own line.
  */
 function block(input: {
-  agency: CheckableAgency;
+  agency: JudgedAgency;
   r: Random;
   first: string;
   middle: string;
@@ -278,7 +288,7 @@ function block(input: {
 
 type Case = {
   seed: number;
-  agency: CheckableAgency;
+  agency: JudgedAgency;
   query: Parameters<typeof judgeAgencyPage>[0];
   blocks: { kind: "target" | "namesake" | "other"; lines: string[] }[];
   header: string[];
@@ -299,7 +309,7 @@ type Case = {
   otherNames: string[];
 };
 
-function generate(agency: CheckableAgency, seed: number): Case {
+function generate(agency: JudgedAgency, seed: number): Case {
   const r = random(seed);
   const diver = r.pick(DIVERS);
   const { needs } = AGENCY_CHECKS[agency];
@@ -532,21 +542,19 @@ function check(c: Case, r: Random): void {
 }
 
 describe("judgeAgencyPage, fuzzed", () => {
-  it.each(Object.keys(AGENCY_CHECKS) as CheckableAgency[])(
-    "keeps every promise on %s pages",
-    (agency) => {
-      const base = 0x5eed0000 + Object.keys(AGENCY_CHECKS).indexOf(agency) * 100_000;
-      let matches = 0;
-      for (let i = 0; i < CASES_PER_AGENCY; i += 1) {
-        const c = generate(agency, base + i);
-        check(c, random(base + i + 1));
-        if (judgeAgencyPage({ ...c.query, pageText: render(c, c.blocks) }).verdict === "match") {
-          matches += 1;
-        }
+  const judged = Object.keys(AGENCY_CHECKS).filter(isJudgedAgency);
+  it.each(judged)("keeps every promise on %s pages", (agency) => {
+    const base = 0x5eed0000 + judged.indexOf(agency) * 100_000;
+    let matches = 0;
+    for (let i = 0; i < CASES_PER_AGENCY; i += 1) {
+      const c = generate(agency, base + i);
+      check(c, random(base + i + 1));
+      if (judgeAgencyPage({ ...c.query, pageText: render(c, c.blocks) }).verdict === "match") {
+        matches += 1;
       }
-      // The generator reaches both sides of the gate.
-      expect(matches).toBeGreaterThan(CASES_PER_AGENCY / 10);
-      expect(matches).toBeLessThan(CASES_PER_AGENCY * 0.9);
-    },
-  );
+    }
+    // The generator reaches both sides of the gate.
+    expect(matches).toBeGreaterThan(CASES_PER_AGENCY / 10);
+    expect(matches).toBeLessThan(CASES_PER_AGENCY * 0.9);
+  });
 });

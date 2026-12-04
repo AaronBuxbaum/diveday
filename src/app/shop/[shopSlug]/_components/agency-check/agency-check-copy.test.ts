@@ -6,7 +6,7 @@ import { agencyCheckCopies } from "./agency-check-copy";
 describe("agencyCheckCopy's no-record words", () => {
   it("names what each agency was searched by, and sends a CMAS diver to their federation", () => {
     const copies = agencyCheckCopies(staffTranslator("en-US"));
-    expect(copies.ssi.noRecord).toBe("SSI has no match for this card number.");
+    expect(copies.tdi.noRecord).toBe("TDI has no match for this name and birth date.");
     expect(copies.gue.noRecord).toBe("GUE has no match for this card number.");
     expect(copies.naui.noRecord).toBe("NAUI has no match for this name and birth date.");
     expect(copies.padi.noRecord).toBe("PADI has no match for this name and birth date.");
@@ -17,7 +17,7 @@ describe("agencyCheckCopy's no-record words", () => {
 
   it("says the same in Spanish", () => {
     const copies = agencyCheckCopies(staffTranslator("es-ES"));
-    expect(copies.ssi.noRecord).toContain("número de certificación");
+    expect(copies.gue.noRecord).toContain("número de certificación");
     expect(copies.cmas.noRecord).toContain("federación");
   });
 });

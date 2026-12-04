@@ -64,6 +64,21 @@ export const cardDeletionKind = pgEnum("card_deletion_kind", ["staff", "system"]
  * only a `verified` one clears a gate, with the provenance stamps below saying
  * where the row began.
  */
+/**
+ * What an agency check last came to, short of a match (extension-certs-12):
+ * the verdict codes of `judgeAgencyPage` (src/lib/agency-check.ts) but
+ * `match`, which certifies the card instead. A code, never the page's words.
+ */
+export const agencyCheckVerdict = pgEnum("agency_check_verdict", [
+  "level_unconfirmed",
+  "limited_card",
+  "junior_under_15",
+  "namesake",
+  "no_record",
+  "several_records",
+  "unreadable",
+]);
+
 export const cards = pgTable(
   "cards",
   {
@@ -152,6 +167,20 @@ export const cards = pgTable(
      * it with the rest of the review.
      */
     agencyCheckedAt: timestamp("agency_checked_at", { withTimezone: true }),
+    /**
+     * **The last agency check that came short of a match** (extension-certs-12):
+     * its verdict code, when, and the staffer whose browser ran it, so the next
+     * staffer sees "Checked with NAUI 08:02 by Ana" instead of an unchecked
+     * card, and a "Check all" passes over it for a day. A code only: the page's
+     * words, which may be a namesake's, are never kept. A match clears all
+     * three; a card certified any other way stops showing them, since only a
+     * card still waiting for a confirm is offered a check.
+     */
+    agencyCheckVerdict: agencyCheckVerdict("agency_check_verdict"),
+    agencyCheckVerdictAt: timestamp("agency_check_verdict_at", { withTimezone: true }),
+    agencyCheckVerdictByPersonId: uuid("agency_check_verdict_by_person_id").references(
+      () => people.id,
+    ),
     /**
      * Provenance for a card brought in by the contact importer
      * (ADR 20260724-import-verified-cards). An imported card lands `verified`

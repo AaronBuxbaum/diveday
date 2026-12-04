@@ -113,7 +113,17 @@
         "add": "Add",
         "added": "Added",
         "failed": "Couldn’t add them. Reload to see this diver’s certifications."
-      }
+      },
+      "noAccess": "Chrome keeps the extension off {agency}’s site. Turn it on in Extensions, DiveDay certification check, Details, Site access.",
+      "extensionReloaded": "The extension was updated. Reload this page.",
+      "signIn": "Sign in to PADI",
+      "missing": "Add {identity, select, card_number {the card number} other {a birth date}} to check with {agency}.",
+      "anotherSpelling": "Try another spelling",
+      "givenName": "Given name",
+      "familyName": "Family name",
+      "checkAgain": "Check again",
+      "lastChecked": "Last checked with {agency} {when} by {name}.",
+      "lastCheckedNoName": "Last checked with {agency} {when}."
     },
     "sightCard": "Verify certification record",
     "sightCardHint": "The diver told us this level. Enter the agency and number from the certification record you verified.",

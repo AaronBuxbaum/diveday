@@ -39,9 +39,37 @@
         { source: EXTENSION_SOURCE, type: RESULT_TYPE, requestId: data.requestId, ...result },
         window.location.origin,
       );
-    chrome.runtime
-      .sendMessage({ type: data.type, query: data.query })
+    let sent;
+    try {
+      sent = chrome.runtime.sendMessage({ type: data.type, query: data.query });
+    } catch {
+      sent = Promise.reject(new Error("no runtime"));
+    }
+    sent
       .then((result) => reply(result && typeof result === "object" ? result : { ok: false }))
-      .catch(() => reply({ ok: false, reason: "tab_failed" }));
+      .catch(() =>
+        reply(
+          orphaned()
+            ? { ok: false, reason: "extension_reloaded" }
+            : { ok: false, reason: "tab_failed" },
+        ),
+      );
   });
+
+  /**
+   * Whether this content script outlived its extension: Chrome updated,
+   * reloaded or removed it while the page stayed open, and the copy it now
+   * runs never reaches this page's script. The page is told at once, and the
+   * marker comes off so no further check is offered until a reload.
+   */
+  function orphaned() {
+    let alive = false;
+    try {
+      alive = Boolean(chrome.runtime?.id);
+    } catch {
+      alive = false;
+    }
+    if (!alive) document.documentElement.removeAttribute(MARKER_ATTRIBUTE);
+    return !alive;
+  }
 })();

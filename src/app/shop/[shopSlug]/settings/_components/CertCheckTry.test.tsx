@@ -64,15 +64,15 @@ describe("CertCheckTry", () => {
     document.documentElement.setAttribute("data-diveday-cert-check", "1.2.0");
     render(<CertCheckTry agencies={AGENCIES} copy={COPY} padiOn supportEmail="support@dive.day" />);
     expect(
-      screen.getByText("Update the extension: this browser has 1.2.0, DiveDay needs 1.5.0."),
+      screen.getByText("Update the extension: this browser has 1.2.0, DiveDay needs 1.7.0."),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Run the checks" })).toBeDisabled();
   });
 
   it("says how each sample lookup and the PADI tab went, and reports no person", async () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
     vi.mocked(requestExtensionHello).mockResolvedValue({
-      version: "1.5.0",
+      version: "1.7.0",
       agencies: ["ssi", "naui"],
       elearning: ["padi"],
     });
@@ -90,7 +90,7 @@ describe("CertCheckTry", () => {
     );
     vi.mocked(requestPadiSession).mockResolvedValue("signed_in");
     render(<CertCheckTry agencies={AGENCIES} copy={COPY} padiOn supportEmail="support@dive.day" />);
-    expect(screen.getByText("Added to this browser (1.5.0)")).toBeVisible();
+    expect(screen.getByText("Added to this browser (1.7.0)")).toBeVisible();
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Run the checks" }));
@@ -127,8 +127,8 @@ describe("CertCheckTry", () => {
       "browser",
     ]);
     expect(report).toMatchObject({
-      extension: "1.5.0",
-      minimum: "1.5.0",
+      extension: "1.7.0",
+      minimum: "1.7.0",
       padi: "signed_in",
       samples: {
         ssi: { result: "passed", hostAccess: true },
@@ -140,7 +140,7 @@ describe("CertCheckTry", () => {
 
   /** Domain review R7 (adversarial), nit: no extension answering, no dry runs sent. */
   it("sends no dry run when the extension does not answer", async () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
     vi.mocked(requestExtensionHello).mockResolvedValue(null);
     vi.mocked(requestDryRun).mockClear();
     vi.mocked(requestPadiSession).mockClear();
@@ -156,9 +156,9 @@ describe("CertCheckTry", () => {
 
   /** Domain review R7 (adversarial) 5 and (operational) 3. */
   it("fails a sample whose agency's site Chrome keeps the extension off, and says what to do next", async () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
     vi.mocked(requestExtensionHello).mockResolvedValue({
-      version: "1.5.0",
+      version: "1.7.0",
       agencies: ["ssi", "naui", "gue"],
       elearning: ["padi"],
     });
@@ -211,7 +211,7 @@ describe("CertCheckTry", () => {
 
   /** Domain review R7 (operational), nit: step 3 says when the shop's PADI switch is off. */
   it("says the shop's PADI checks are off beside the PADI step", () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
     render(
       <CertCheckTry
         agencies={AGENCIES}

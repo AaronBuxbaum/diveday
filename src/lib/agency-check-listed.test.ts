@@ -22,84 +22,94 @@ describe("judgeAgencyListedCard", () => {
     overrides: Partial<Parameters<typeof judgeAgencyListedCard>[0]> = {},
   ) =>
     judgeAgencyListedCard({
-      agency: "ssi",
+      agency: "naui",
       kind,
       ...lena,
-      birthDate: null,
       today: "2026-10-14",
       pageText,
       ...overrides,
     });
-  const SSI = [
+  const NAUI = [
     "Online Diver Check",
-    "Lena Ortiz",
+    "Lena Ortiz 04/12/1990",
     "Card N-12345",
     "Open Water Diver",
-    "Enriched Air Nitrox 32 · 12.05.2021",
-    "Deep Diving",
+    "Enriched Air Nitrox Diver 32 · 05/12/2021",
+    "Deep Diver",
   ].join("\n");
   const EVIDENCE =
-    "Lena Ortiz · Card N-12345 · Open Water Diver · Enriched Air Nitrox 32 · 12.05.2021 · Deep Diving";
+    "Lena Ortiz 04/12/1990 · Card N-12345 · Open Water Diver · Enriched Air Nitrox Diver 32 · 05/12/2021 · Deep Diver";
 
   it("matches a nitrox card and a specialty card the diver's record lists, with the diver's own words", () => {
-    expect(check(SSI, "nitrox")).toEqual({ verdict: "match", evidence: EVIDENCE });
-    expect(check(SSI, "deep")).toEqual({ verdict: "match", evidence: EVIDENCE });
+    expect(check(NAUI, "nitrox")).toEqual({ verdict: "match", evidence: EVIDENCE });
+    expect(check(NAUI, "deep")).toEqual({ verdict: "match", evidence: EVIDENCE });
   });
 
   it("does not match a kind the record does not list, and shows the diver's words", () => {
-    expect(check(SSI, "wreck")).toEqual({ verdict: "level_unconfirmed", evidence: EVIDENCE });
+    expect(check(NAUI, "wreck")).toEqual({ verdict: "level_unconfirmed", evidence: EVIDENCE });
   });
 
   it("does not match from a level card alone", () => {
-    const levelOnly = ["Lena Ortiz", "Card N-12345", "Open Water Diver"].join("\n");
+    const levelOnly = ["Lena Ortiz 04/12/1990", "Card N-12345", "Open Water Diver"].join("\n");
     expect(check(levelOnly, "nitrox").verdict).toBe("level_unconfirmed");
   });
 
   it("does not match under another card's number, even with the birth date right", () => {
-    const record = ["Lena Ortiz 04/12/1990", "Card N-77777", "Enriched Air Nitrox"].join("\n");
+    const record = ["Lena Ortiz 04/12/1990", "Card N-77777", "Enriched Air Nitrox Diver"].join(
+      "\n",
+    );
     expect(check(record, "nitrox", { agency: "naui", birthDate: "1990-04-12" }).verdict).toBe(
       "level_unconfirmed",
     );
     // Without the birth date the number is the only proof, and it is another diver's.
-    expect(check(SSI.replace("N-12345", "N-77777"), "nitrox").verdict).toBe("namesake");
+    expect(check(NAUI.replace("N-12345", "N-77777"), "nitrox", { birthDate: null }).verdict).toBe(
+      "namesake",
+    );
   });
 
   it("does not match a neighbour's record or a card listed after their name", () => {
     const neighbour = [
-      "Lena Ortiz",
+      "Lena Ortiz 04/12/1990",
       "Card N-12345",
       "Open Water Diver",
       "Mark Lee",
-      "Enriched Air Nitrox",
+      "Enriched Air Nitrox Diver",
     ].join("\n");
     expect(check(neighbour, "nitrox").verdict).toBe("level_unconfirmed");
-    const namesake = ["Lena Ortiz", "Card N-99999", "Open Water Diver", "Deep Diving"].join("\n");
-    expect(check(namesake, "deep").verdict).toBe("namesake");
+    const namesake = [
+      "Lena Ortiz 04/12/1990",
+      "Card N-99999",
+      "Open Water Diver",
+      "Deep Diver",
+    ].join("\n");
+    expect(check(namesake, "deep", { birthDate: null }).verdict).toBe("namesake");
   });
 
   it("does not read a technical or professional rating as the card it contains", () => {
     for (const line of [
-      "Deep Diving Instructor",
-      "Tec Deep Diving",
+      "Deep Diver Instructor",
+      "Tec Deep Diver",
       "Enriched Air Nitrox Instructor",
     ]) {
-      const record = ["Lena Ortiz", "Card N-12345", "Open Water Diver", line].join("\n");
+      const record = ["Lena Ortiz 04/12/1990", "Card N-12345", "Open Water Diver", line].join("\n");
       const kind = line.includes("Nitrox") ? "nitrox" : "deep";
       expect(check(record, kind).verdict, line).not.toBe("match");
     }
   });
 
   it("does not match a limited or unfinished row, and says so", () => {
-    expect(check(SSI.replace("Deep Diving", "Deep Diving (in progress)"), "deep").verdict).toBe(
+    expect(check(NAUI.replace("Deep Diver", "Deep Diver (in progress)"), "deep").verdict).toBe(
       "limited_card",
     );
     expect(
-      check(SSI.replace("Open Water Diver", "Junior Open Water Diver"), "nitrox").verdict,
+      check(NAUI.replace("Open Water Diver", "Junior Open Water Diver"), "nitrox").verdict,
     ).toBe("limited_card");
   });
 
   it("does not match for an agency whose table lists no such kind", () => {
-    const gue = ["Lena Ortiz", "GUE-4411", "Recreational Diver 1", "Deep Diver"].join("\n");
+    const gue = ["Lena Ortiz 04/12/1990", "GUE-4411", "Recreational Diver 1", "Deep Diver"].join(
+      "\n",
+    );
     expect(check(gue, "deep", { agency: "gue", cardNumber: "GUE-4411" }).verdict).toBe(
       "level_unconfirmed",
     );

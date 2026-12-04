@@ -22,7 +22,7 @@ Each row is a claim and what holds it. All of them run in CI.
 
 | Claim | Proven by |
 | --- | --- |
-| The manifest asks only for the agencies' lookup hosts, and its content script runs only on `https://dive.day/shop/*` | `src/lib/cert-check-extension.test.ts` |
+| The manifest asks only for the agencies' lookup hosts, and its content script runs only on `https://www.dive.day/shop/*` | `src/lib/cert-check-extension.test.ts` |
 | The filler finds each agency's boxes by what they say about themselves, types nothing until every box and the search's own button are found, and presses only that button | `src/lib/cert-check-extension-fill.test.ts` |
 | On a signed-in page it refuses a sign-in, sign-up or account address, a password box, an email box that does not search, another host; it answers `signed_out` | `src/lib/cert-check-extension-fill.test.ts`, `e2e/agency-check-extension.spec.ts` (the real extension in a real Chromium, against stand-in agency pages on the agencies' own host names) |
 | On DiveChek it hands back only the diver's records, from the line naming them (on one line or over two labeled lines, paired as the judge pairs them) to the line where the judge ends the record, read with the judge's own words (`DIVECHEK_RECORD`, held equal in `extension/protocol.js`), with a gap line between lines that were not neighbors; every other line comes back only as its words saying why or how many | `excerptAroundName` in `src/lib/cert-check-extension-excerpt.test.ts` |
@@ -33,7 +33,7 @@ Each row is a claim and what holds it. All of them run in CI.
 | "Check all" pauses between cards, skips one unreadable diver, stops at two in a row or at a sign-in | `src/lib/agency-check-queue.test.ts` |
 | Both PADI checks are off unless the shop turns on "PADI checks (beta)", and the server refuses a check posted anyway | `src/lib/agency-check-offered.test.ts`, `e2e/agency-check-padi.spec.ts` |
 | The page-shape report a failed check sends (logged as `agency_check.page_shape`) carries structure only: labels, button words and headings, no diver's name, nothing typed, no query string, no result line | the report's own unit tests and the real-Chromium e2e |
-| The zip holds exactly the files the manifest names (its service worker and the scripts that imports, its content scripts, its icons, and the pages it opens with what they load), never a symlink; a host the extension does not look up, a content script beyond `https://dive.day/shop/*`, a localhost match or a version mismatch is refused | `scripts/pack-extension.test.mjs` |
+| The zip holds exactly the files the manifest names (its service worker and the scripts that imports, its content scripts, its icons, and the pages it opens with what they load), never a symlink; a host the extension does not look up, a content script beyond `https://www.dive.day/shop/*`, a localhost match or a version mismatch is refused | `scripts/pack-extension.test.mjs` |
 
 To run the real-extension e2e locally: `pnpm e2e:build`, then
 `pnpm e2e:run e2e/agency-check-extension.spec.ts --reporter=line` with the full Chromium
@@ -58,7 +58,7 @@ Needs nobody else and no sign-in. Aaron can run it today.
 1. Load the extension unpacked ([extension/README.md](../../extension/README.md), "Try it locally"),
    in a browser that is **not** signed in to the PADI Pros' Site.
 2. In DiveDay, open Settings, Bookings. The **Card checks** row says "Added to
-   this browser (1.5.0)" (or "Not added", or "Update the extension: this browser has …"). Open
+   this browser (1.7.0)" (or "Not added", or "Update the extension: this browser has …"). Open
    **Try the checks** in that row and press **Run the checks**. Its steps, **Extension**, **Sample lookups**,
    **PADI Pros’ Site** and **Session report**, each say "Passed", "Failed" or "Not in this copy".
    The sample lookups fill the extension's own sample page for each agency with a made-up diver.
@@ -98,7 +98,7 @@ A screen-share, or the pilot alone with **Try the checks**: its steps are this s
 
 | Step | Expected | If not |
 | --- | --- | --- |
-| 1. Extension present and current | Settings: "Added to this browser (1.5.0)"; Try the checks: Extension "Passed" | "Not added" or "Update the extension: this browser has …": reinstall from the store link in Settings |
+| 1. Extension present and current | Settings: "Added to this browser (1.7.0)"; Try the checks: Extension "Passed" | "Not added" or "Update the extension: this browser has …": reinstall from the store link in Settings |
 | 2. A public agency, no record | `no_record` | Session 0 was skipped; run it |
 | 3. PADI, signed out | Try the checks: PADI Pros’ Site "Signed out"; a card's check: "Sign in to the PADI Pros’ Site first, then check again." | The page report names the host and path PADI sent the tab to: `SIGN_IN_PATH` in `extension/protocol.js`, or `PADI_ORIGINS` and the manifest's hosts in `extension/agencies.js` |
 | 4. PADI, signed in, **dry run** on the test subject's card | "Would mark certified: …" and nothing written | [Reading a report](#reading-a-report) |
@@ -164,7 +164,7 @@ Chrome Web Store publishing is Aaron's (#2253). What is ready:
   (`--out <dir>` to put it elsewhere). It packs only the files the manifest names and what they load
   (`background.js` and its `importScripts`, the content scripts, the icons, `sample.html` and its
   scripts), and refuses a symlink, a file the manifest names that is missing, a host permission
-  for a site the extension does not look up, a content script beyond `https://dive.day/shop/*`
+  for a site the extension does not look up, a content script beyond `https://www.dive.day/shop/*`
   (`<all_urls>`, `https://*/*` and `file://` included), a localhost or plain-http match, or a
   `manifest.json` version that `protocol.js` does not announce. Edge Add-ons takes the same zip.
 
@@ -193,9 +193,10 @@ up: no real diver may appear.
    signed in to PADI: the demo shop has PADI checks on.
 2. Set the window to 1280×800 (DevTools, device toolbar, Responsive, 1280 × 800, zoom 100%).
 3. Capture, with DevTools' "Capture screenshot": Settings, Bookings, saying the
-   extension is added; a diver record with a pending SSI card and its "Check with SSI" button; the
+   extension is added; a diver record with a pending NAUI card and its "Check with NAUI" button; the
    same card after the check, "Marked certified" with its Undo; and the other cards the page lists,
-   offered under it.
+   offered under it. SSI is never marked certified by the extension (it only fills SSI's form), so
+   its card is not a screenshot.
 4. Save them as `extension/store/screenshot-<n>.png` (left out of the zip).
 
 The real-Chromium e2e already drives these surfaces against stand-in agency pages; a scripted

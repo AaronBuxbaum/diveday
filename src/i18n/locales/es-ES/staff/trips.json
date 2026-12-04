@@ -624,7 +624,9 @@
       "stopped": "Se detuvo en {name}: no se pudo leer la página de {agency}. El resto queda para ti.",
       "stoppedTransport": "Se detuvo en {name}: DiveDay no respondió. Recarga para ver cómo quedó cada certificación.",
       "stoppedSignedOut": "Se detuvo en {name}: inicia sesión en el PADI Pros’ Site primero. El resto queda para ti.",
-      "left": "Las demás certificaciones de {agency} quedan para ti: verifícalas en su página."
+      "left": "Las demás certificaciones de {agency} quedan para ti: verifícalas en su página.",
+      "stoppedReloaded": "Se detuvo en {name}: la extensión se actualizó. Recarga esta página.",
+      "startDays": "{count, plural, one {Verificar # certificación pendiente de los próximos 3 días} other {Verificar # certificaciones pendientes de los próximos 3 días}}"
     },
     "certifyConfirm": "Confirmar certificación",
     "processedMark": "Marcar como enviada a {agency}",

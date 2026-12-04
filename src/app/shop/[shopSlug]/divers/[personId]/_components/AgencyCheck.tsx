@@ -1,7 +1,7 @@
 // i18n-exempt-file: every visible label arrives as an already-translated prop.
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useState } from "react";
 import {
   AgencyListedOffer,
   agencyListedForm,
@@ -12,16 +12,18 @@ import {
   agencyCheckEvidence,
   agencyCheckFailure,
   agencyCheckForm,
+  agencyCheckLink,
   agencyCheckMatchedText,
+  agencyCheckMissedName,
   agencyCheckOutcomeText,
   agencyCheckSendsToAgency,
 } from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-outcome";
 import { reportFailedCheck } from "@/app/shop/[shopSlug]/_components/agency-check/report-failed-check";
 import { UndoToast } from "@/components/UndoToast";
 import { buttonClass } from "@/components/ui/button";
-import { FormStatus } from "@/components/ui/form";
+import { controlClass, FormStatus } from "@/components/ui/form";
 import { requestAgencyPage, useCertCheckExtension } from "@/components/useCertCheckExtension";
-import type { AgencyCheckQuery } from "@/lib/agency-check";
+import { type AgencyCheckQuery, alternateNameSplit } from "@/lib/agency-check";
 import type { AgencyCheckResult, AgencyListedAddResult } from "../agency-check-actions";
 
 export type { AgencyCheckCopy };
@@ -63,6 +65,9 @@ export function AgencyCheck({
   addListed,
   copy,
   offNote,
+  missing,
+  lastChecked,
+  fullName,
 }: {
   href: string;
   /** The lookup the extension types, or null when this card cannot be checked. */
@@ -86,10 +91,23 @@ export function AgencyCheck({
    * (H-20261014-padi-divechek), so a staffer with the extension knows why there is no button.
    */
   offNote?: string;
+  /** "Add a birth date to check with NAUI", and where to add it: the record lacks what the lookup types. */
+  missing?: { text: string; href: string } | null;
+  /** "Last checked with NAUI … by Ana. NAUI has no match…": the card's last check short of a match. */
+  lastChecked?: string | null;
+  /** The diver's whole name, for the second reading of a name of three or more words. */
+  fullName?: string;
 }) {
   const hasExtension = useCertCheckExtension();
-  const [result, formAction, judging] = useActionState(action, null);
+  const [result, setResult] = useState<AgencyCheckResult>(null);
+  const [judging, setJudging] = useState(false);
   const [asking, setAsking] = useState(false);
+  // "Try another spelling": open, and the two names as the staffer is typing them.
+  const [respelling, setRespelling] = useState(false);
+  const [names, setNames] = useState({
+    firstName: query?.firstName ?? "",
+    lastName: query?.lastName ?? "",
+  });
   const [failure, setFailure] = useState<AgencyCheckFailure>(null);
   // The page the server judged, kept so a ticked offer posts the same text
   // and the server can judge it again.
@@ -97,32 +115,61 @@ export function AgencyCheck({
   // Once the offer's cards are filed the page's text is dropped (S5); the
   // offer stays, saying so.
   const [listedAdded, setListedAdded] = useState(false);
-  const [, startTransition] = useTransition();
   const busy = asking || judging;
 
-  async function check() {
-    if (!query) return;
-    setAsking(true);
-    setFailure(null);
-    const reply = await requestAgencyPage(query);
-    setAsking(false);
-    if (!reply.ok) {
-      reportFailedCheck(query.agency, reply);
-      setFailure(agencyCheckFailure(reply.reason));
-      return;
+  /** Post a form to the action, keeping what it said: the check, or the Undo. */
+  async function post(formData: FormData): Promise<AgencyCheckResult> {
+    setJudging(true);
+    try {
+      const answered = await action(result, formData);
+      setResult(answered);
+      return answered;
+    } finally {
+      setJudging(false);
     }
-    setPageText(reply.pageText);
-    setListedAdded(false);
-    const formData = agencyCheckForm(certificationId, reply.pageText, { cardType });
-    startTransition(() => formAction(formData));
   }
 
+  /**
+   * One lookup and its verdict. A name of three or more words that the page
+   * did not find is looked up once more with the rest of the name as the
+   * family name (extension-certs-10), unless the staffer typed the names.
+   */
+  async function check(typed?: { firstName: string; lastName: string }) {
+    if (!query) return;
+    setFailure(null);
+    const tries = typed
+      ? [typed]
+      : [null, alternateNameSplit(fullName ?? "")].filter((each) => each !== undefined);
+    for (const [index, spelling] of tries.entries()) {
+      if (index > 0 && !spelling) break;
+      setAsking(true);
+      const reply = await requestAgencyPage(spelling ? { ...query, ...spelling } : query);
+      setAsking(false);
+      if (!reply.ok) {
+        reportFailedCheck(query.agency, reply);
+        setFailure(agencyCheckFailure(reply.reason));
+        return;
+      }
+      setPageText(reply.pageText);
+      setListedAdded(false);
+      const answered = await post(
+        agencyCheckForm(certificationId, reply.pageText, {
+          cardType,
+          ...(spelling ? { names: spelling } : {}),
+        }),
+      );
+      if (!agencyCheckMissedName(answered)) return;
+    }
+  }
+
+  // The agency's page, or PADI's sign-in when that is the step (extension-certs-08).
+  const linked = agencyCheckLink(failure, { href, label: copy.link }, copy);
   const link = (
     // buttonClass owns the target's size and inline-flex centering; this row
     // keeps that target below the credential instead of running into its text.
     <span className="flex">
-      <a href={href} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
-        {copy.link}
+      <a href={linked.href} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
+        {linked.label}
       </a>
     </span>
   );
@@ -143,7 +190,7 @@ export function AgencyCheck({
         <span className="flex">
           <button
             type="button"
-            onClick={check}
+            onClick={() => void check()}
             disabled={busy}
             aria-busy={busy}
             className={LINK_CLASS}
@@ -157,12 +204,70 @@ export function AgencyCheck({
       {awaiting && hasExtension && !query && offNote ? (
         <span className="mt-1 block text-sm text-muted">{offNote}</span>
       ) : null}
+      {awaiting && hasExtension && !query && missing ? (
+        <a href={missing.href} className={`${LINK_CLASS} block text-sm`}>
+          {missing.text}
+        </a>
+      ) : null}
+      {awaiting && lastChecked && !result && !failure ? (
+        <span className="mt-1 block text-sm text-muted">{lastChecked}</span>
+      ) : null}
       {awaiting && outcome ? (
         <span className="mt-1 block">
           <FormStatus tone={result && !result.ok ? "danger" : "warning"}>{outcome}</FormStatus>
           {evidence ? <span className="mt-1 block italic">{evidence}</span> : null}
           {hasExtension && query ? link : null}
+          {hasExtension && query && agencyCheckMissedName(result) && !respelling ? (
+            <span className="flex">
+              <button
+                type="button"
+                onClick={() => setRespelling(true)}
+                disabled={busy}
+                className={LINK_CLASS}
+              >
+                {copy.anotherSpelling}
+              </button>
+            </span>
+          ) : null}
         </span>
+      ) : null}
+      {awaiting && hasExtension && query && respelling ? (
+        <form
+          className="mt-2 flex flex-wrap items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setRespelling(false);
+            void check({ firstName: names.firstName.trim(), lastName: names.lastName.trim() });
+          }}
+        >
+          <label className="text-sm">
+            <span className="block text-muted">{copy.givenName}</span>
+            <input
+              className={controlClass}
+              required
+              maxLength={100}
+              value={names.firstName}
+              onChange={(event) => setNames({ ...names, firstName: event.target.value })}
+            />
+          </label>
+          <label className="text-sm">
+            <span className="block text-muted">{copy.familyName}</span>
+            <input
+              className={controlClass}
+              required
+              maxLength={100}
+              value={names.lastName}
+              onChange={(event) => setNames({ ...names, lastName: event.target.value })}
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={busy}
+            className={buttonClass({ variant: "secondary", size: "sm" })}
+          >
+            {copy.checkAgain}
+          </button>
+        </form>
       ) : null}
       {match?.offers && addListed && (pageText || listedAdded) ? (
         <AgencyListedOffer
@@ -182,7 +287,9 @@ export function AgencyCheck({
       {undo ? (
         <UndoToast
           message={match ? agencyCheckMatchedText(match, copy) : copy.matched}
-          action={formAction}
+          action={async (formData: FormData) => {
+            await post(formData);
+          }}
           fields={{
             certificationId: undo.certificationId,
             ...(cardType ? { cardType } : {}),

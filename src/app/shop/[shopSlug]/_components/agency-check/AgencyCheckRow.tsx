@@ -9,6 +9,8 @@ import { agencyListedOffers, useAgencyCheckHost } from "./AgencyCheckHost";
 import { AgencyListedOffer } from "./AgencyListedOffer";
 import {
   agencyCheckEvidence,
+  agencyCheckLastText,
+  agencyCheckLink,
   agencyCheckMatchedText,
   agencyCheckOutcomeText,
   agencyCheckSendsToAgency,
@@ -98,7 +100,22 @@ export function AgencyCheckRow({
         host.offersAt === "row" && host.queue.phase !== "running"
           ? agencyListedOffers(state)
           : null;
-      if (!copy || (!showButton && !outcome && !rowUndo && !offers)) return null;
+      // What the card's last check came to, by whom and when, until this page checks it again.
+      const lastChecked =
+        !state && card.lastCheck && copy
+          ? agencyCheckLastText(
+              card.lastCheck,
+              host.when(card.lastCheck.at),
+              copy,
+              `${card.query.firstName} ${card.query.lastName}`,
+            )
+          : null;
+      // The agency's page under every outcome, or PADI's sign-in when that is the step.
+      const link =
+        copy && settled
+          ? agencyCheckLink(settled.failure, { href: copy.href, label: copy.link }, copy)
+          : null;
+      if (!copy || (!showButton && !outcome && !rowUndo && !offers && !lastChecked)) return null;
       return (
         <div
           key={card.certificationId}
@@ -127,18 +144,19 @@ export function AgencyCheckRow({
                 {outcome}
               </FormStatus>
               {evidence ? <span className="mt-1 block italic">{evidence}</span> : null}
-              {answered ? (
+              {link ? (
                 <a
-                  href={copy.href}
+                  href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={LINK_BUTTON}
                 >
-                  {copy.link}
+                  {link.label}
                 </a>
               ) : null}
             </div>
           ) : null}
+          {lastChecked ? <p className="mt-1 text-sm text-muted">{lastChecked}</p> : null}
           {rowUndo ? (
             <form
               action={() => host.undo(card)}

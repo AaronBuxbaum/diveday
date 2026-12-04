@@ -1,4 +1,9 @@
-import type { AgencyCheckQuery, AgencyListedKind, CheckableAgency } from "./agency-check";
+import type {
+  AgencyCheckLast,
+  AgencyCheckQuery,
+  AgencyListedKind,
+  CheckableAgency,
+} from "./agency-check";
 
 /**
  * **"Check all N with their agencies", one card at a time** (H-20261008-cert-check-extension, layer 1 of
@@ -51,6 +56,8 @@ export type AgencyCheckableCard = {
   fullName: string;
   agency: CheckableAgency;
   query: AgencyCheckQuery;
+  /** What the card's last check came to, short of a match, and who ran it when (extension-certs-12). */
+  lastCheck?: AgencyCheckLast | null;
 };
 
 /** What one card's check came to, as the queue reads it. */
@@ -84,6 +91,10 @@ export type AgencyCheckOutcome =
   | "signed_out"
   /** DiveDay's server did not answer: as unreadable, two in a row stop the queue. */
   | "transport"
+  /** Chrome keeps the extension off the agency's site: that agency's other cards are left. */
+  | "no_access"
+  /** Chrome updated or removed the extension under this page: stops the queue at once. */
+  | "extension_reloaded"
   /** DiveDay refused this one card (already certified meanwhile, gone): the queue goes on. */
   | "refused";
 
@@ -92,7 +103,7 @@ export const AGENCY_CHECK_QUEUE_PAUSE_MS = 2_000;
 
 /** Whether this outcome ends the run at once: every card after it would meet the same state. */
 export function stopsAgencyCheckQueue(outcome: AgencyCheckOutcome): boolean {
-  return outcome === "signed_out";
+  return outcome === "signed_out" || outcome === "extension_reloaded";
 }
 
 /** Whether this outcome counts toward the two in a row that stop the run. */
@@ -102,7 +113,12 @@ export function isUnreadableOutcome(outcome: AgencyCheckOutcome): boolean {
 
 /** Whether this outcome leaves the rest of that agency's cards unsent: every one would meet the same page. */
 export function leavesAgencyCards(outcome: AgencyCheckOutcome): boolean {
-  return outcome === "captcha" || outcome === "page_changed" || outcome === "unsupported";
+  return (
+    outcome === "captcha" ||
+    outcome === "page_changed" ||
+    outcome === "unsupported" ||
+    outcome === "no_access"
+  );
 }
 
 /** How many unreadable results or transport failures in a row stop the run. */

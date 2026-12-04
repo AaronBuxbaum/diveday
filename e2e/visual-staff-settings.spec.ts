@@ -276,7 +276,7 @@ for (const scheme of ["light", "dark"] as const) {
             get: () => "Chromium (visual capture)",
           });
           const announce = () => {
-            document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
+            document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
             window.dispatchEvent(new Event("diveday-cert-check-ready"));
           };
           if (document.readyState === "loading") {
@@ -290,7 +290,7 @@ for (const scheme of ["light", "dark"] as const) {
             const answers: Record<string, object> = {
               hello: {
                 ok: true,
-                version: "1.5.0",
+                version: "1.7.0",
                 agencies: ["ssi", "naui", "sdi", "gue", "cmas", "padi"],
                 elearning: ["padi"],
               },

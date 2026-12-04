@@ -3,10 +3,16 @@ import {
   agencyCheckCopy,
   agencyLinkLabel,
 } from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-copy";
+import { agencyCheckLastText } from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-outcome";
 import { buttonClass } from "@/components/ui/button";
 import type { CertificationAgency } from "@/db/schema";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { AgencyCheckQuery, AgencyListedKind } from "@/lib/agency-check";
+import type {
+  AgencyCheckLast,
+  AgencyCheckMissing,
+  AgencyCheckQuery,
+  AgencyListedKind,
+} from "@/lib/agency-check";
 import type { AgencyCheckResult, AgencyListedAddResult } from "../agency-check-actions";
 import { AgencyCheck } from "./AgencyCheck";
 
@@ -38,6 +44,14 @@ export function AgencyCheckLink({
     query: AgencyCheckQuery | null;
     /** The shop's switch keeps this agency's check off (H-20261014-padi-divechek): say so beside the link. */
     switchedOff?: boolean;
+    /** What the record lacks for the agency's form, said in the button's place (extension-certs-11). */
+    missing?: AgencyCheckMissing | null;
+    /** The card's last check short of a match (extension-certs-12), its time already written. */
+    lastCheck?: AgencyCheckLast | null;
+    /** When it ran, written in the shop's zone. */
+    lastCheckedAt?: string | null;
+    /** The diver as the record names them, for a last check that did not find them. */
+    diverName?: string;
     action: (previous: AgencyCheckResult, formData: FormData) => Promise<AgencyCheckResult>;
     /** Files the page's other cards the staffer ticked, after a match (layer 3). */
     addListed?: (
@@ -67,16 +81,26 @@ export function AgencyCheckLink({
       </span>
     );
   }
+  const copy = withCardButton(agencyCheckCopy(t, agency, link.label), check.card?.kind);
   return (
     <AgencyCheck
       href={link.href}
+      missing={
+        check.missing ? { text: copy.missing[check.missing], href: "#diver-date-of-birth" } : null
+      }
+      lastChecked={
+        check.lastCheck && check.lastCheckedAt
+          ? agencyCheckLastText(check.lastCheck, check.lastCheckedAt, copy, check.diverName ?? "")
+          : null
+      }
       query={check.query}
       certificationId={check.certificationId}
       cardType={check.card?.type}
       awaiting={check.awaiting}
       action={check.action}
       addListed={check.addListed}
-      copy={withCardButton(agencyCheckCopy(t, agency, link.label), check.card?.kind)}
+      copy={copy}
+      fullName={check.diverName}
       offNote={check.switchedOff ? t("shared.padiChecksOff") : undefined}
     />
   );

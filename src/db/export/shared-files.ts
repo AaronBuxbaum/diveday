@@ -176,6 +176,15 @@ export const CARDS_CSV = sharedFile<ShopRow<"cardRows">>({
     { header: "issued_by_shop_at", in: "shop", value: (row) => row.issuedByShopAt },
     { header: "issued_from_trip_id", in: "shop", value: (row) => row.issuedFromTripId },
     { header: "issued_by_person_id", in: "shop", value: (row) => row.issuedByPersonId },
+    // What the card's last agency check came to short of a match, a code,
+    // and who ran it when (extension-certs-12): the shop's own working note.
+    { header: "agency_check_verdict", in: "shop", value: (row) => row.agencyCheckVerdict },
+    { header: "agency_check_verdict_at", in: "shop", value: (row) => row.agencyCheckVerdictAt },
+    {
+      header: "agency_check_verdict_by_person_id",
+      in: "shop",
+      value: (row) => row.agencyCheckVerdictByPersonId,
+    },
     // The shop's own record that it told the agency (item 46).
     {
       header: "processed_with_agency_at",
