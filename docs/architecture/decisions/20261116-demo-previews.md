@@ -11,7 +11,7 @@ The demo already mints a seeded shop per visitor (ADR 20260724-per-visitor-demo-
 
 ## Decision
 
-A **demo preview** is a minted demo shop plus one `demo_previews` row. `pnpm preview build <site>` runs where the operator's database access is, requests the prospect's public home page once, and creates the shop under the name, main colour and town it read; flags override the page. Its logo (the touch icon, else the share image) is copied once into DiveDay's own media through the same ingest a pasted image address takes, so the storefront never draws from the prospect's host; `--logo` overrides it and `--logo none` leaves it off. Nothing is sent to the prospect: the command prints a link.
+A **demo preview** is a minted demo shop plus one `demo_previews` row. `pnpm preview build <site>` runs where the operator's database access is, requests the prospect's public home page once, and creates the shop under the name, main colour and town it read; flags override the page. Its logo is copied once into DiveDay's media, as a pasted image address is. Nothing is sent to the prospect: the command prints a link.
 
 The link is `/preview/<row id>`. The random id is the capability, and the route is in the telemetry redaction list. It opens one demo shop of seeded divers for seven days. The page names the prospect and DiveDay, is not indexed, and posts to `enterPreviewAction` from the browser, which signs the visitor in as the demo's owner through the existing demo bypass. After the week, or once the reaper has deleted the shop, the page says the preview ended.
 
@@ -24,7 +24,7 @@ The row holds a business name and a public website and no person. It names its s
 - A hosted route behind a shared secret: rejected, because database access is the operator gate.
 - Counting the open as interest: a scanner that runs scripts posts the form.
 - Keeping an active preview's shop past the reaper: left to the reaper's own rule.
-- Copying the prospect's photographs: deferred. The logo is copied (amended 2026-12-04, issue #5091): a preview sent to the shop itself shows the shop its own mark, nowhere else.
+- Copying the prospect's photographs: deferred. The logo is copied (amended 2026-12-04, #5091).
 
 ## Consequences
 
