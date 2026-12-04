@@ -77,7 +77,7 @@ divemaster."
 ### What it feeds
 
 A support-diver requirement changes what a departure needs, and it feeds the ratio arithmetic **as
-information**. `src/lib/divemaster-ratio.ts` is the model: it shows the target beside what is
+information**. `src/lib/crew-and-boats/divemaster-ratio.ts` is the model: it shows the target beside what is
 rostered and binds nothing. `src/lib/course-ratios.ts` is not touched — those are agency standards
 that really do refuse a seat, and no diver's support needs may move one.
 

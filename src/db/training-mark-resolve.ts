@@ -2,7 +2,7 @@ import { and, asc, countDistinct, eq, inArray, isNotNull, ne } from "drizzle-orm
 import { alias } from "drizzle-orm/pg-core";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { trainingCourseRatioRule } from "@/lib/course-ratios";
-import { groupCrewAssignments } from "@/lib/crew-roles";
+import { groupCrewAssignments } from "@/lib/crew-and-boats/crew-roles";
 import {
   type CrewMember,
   type TrainingDiveCourse,

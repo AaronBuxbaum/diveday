@@ -375,7 +375,7 @@ describe("staffing view", () => {
     const staff = await listStaff(db, shop.id);
     // Rostered as this trip's captain, so what else they hold in the shop is
     // beside the point: a captain is driving the boat, not supervising anybody
-    // in the water (`inWaterCrewRole`, src/lib/crew-roles.ts).
+    // in the water (`inWaterCrewRole`, src/lib/crew-and-boats/crew-roles.ts).
     const captain = staff.find((entry) => entry.roles.includes("captain"));
     const divemaster = staff.find(
       (entry) => entry.roles.includes("divemaster") && entry.person.id !== captain?.person.id,
@@ -570,7 +570,7 @@ describe("staffing view", () => {
       const captain = staff.find((entry) => entry.roles.includes("captain"));
       if (!captain) throw new Error("seeded captain missing");
       // A captain is driving the boat, not supervising anybody in the water
-      // (`inWaterCrewRole`, src/lib/crew-roles.ts), so this is a session with a
+      // (`inWaterCrewRole`, src/lib/crew-and-boats/crew-roles.ts), so this is a session with a
       // crew row and nobody in the water — the state that reads most
       // convincingly as "a divemaster is already on it".
       const { trip, readWeek } = await courseSession(db, shop.id, "Empty session", [
@@ -805,7 +805,7 @@ describe("staffing view", () => {
    * booking gate all ask "is this course session staffed" and all used to
    * answer it from shop-wide roles alone, so an instructor rostered as this
    * trip's deck hand cleared the gap on his own. One definition now decides it
-   * (`countInWaterCrew`, src/lib/crew-roles.ts) — and because the roster's
+   * (`countInWaterCrew`, src/lib/crew-and-boats/crew-roles.ts) — and because the roster's
    * count is composed from Today's own reader, it cannot drift from Today
    * again.
    */

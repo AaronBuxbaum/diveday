@@ -4,7 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerRow } from "@/components/ui/ledger";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { AvailabilityBlock, AwayStatus } from "@/lib/crew-requests";
+import type { AvailabilityBlock, AwayStatus } from "@/lib/crew-and-boats/crew-requests";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { formatCalendarDateRange, formatTimeRange } from "@/lib/time/format";
 import { DayAdd } from "./DayAdd";

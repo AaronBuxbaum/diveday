@@ -39,7 +39,7 @@ does not change when the outing has a syllabus attached.
 **It binds nothing.** No booking is refused by it, no manifest is held up by it, no crew change is
 blocked by it. A shop may crew a departure however it likes; DiveDay shows the departure against the
 target and suggests a divemaster count, and that is the whole of its authority. The one definition
-lives in `src/lib/divemaster-ratio.ts`, whose only reportable state is `under_target`.
+lives in `src/lib/crew-and-boats/divemaster-ratio.ts`, whose only reportable state is `under_target`.
 
 **It is measured and reported separately from the agency caps, never merged with them.** A shop
 typing a generous number here cannot loosen PADI's published ratio, and typing a tight one does not
@@ -49,7 +49,7 @@ like*. Merging them into one number would have made a shop preference look like 
 which is the more dangerous direction of the two.
 
 **Who counts as a divemaster for it: everyone supervising in the water.** `countInWaterCrew`
-(`src/lib/crew-roles.ts`) splits instructors from certified assistants because the agency ratios need
+(`src/lib/crew-and-boats/crew-roles.ts`) splits instructors from certified assistants because the agency ratios need
 the split. This target adds them: an instructor guiding a fun dive is guiding it, and a shop that
 rosters two instructors and no divemaster has not left the water unsupervised.
 

@@ -7,10 +7,10 @@ import {
 } from "@/features/crew-and-boats/staffing-week";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabels } from "@/i18n/staff-role-labels";
+import { resolveWeekStart } from "@/lib/crew-and-boats/week-board";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
-import { resolveWeekStart } from "@/lib/week-board";
 
 type ShopSurface = Awaited<ReturnType<typeof requireShopSurface>>;
 
@@ -48,7 +48,7 @@ export async function readStaffingWeek({
   const now = nowDate();
   const today = calendarDateInTimezone(now, shop.timezone);
   // The same `?week=` grammar the schedule board pages by, over the same dates
-  // (`src/lib/week-board.ts`; ADR 20260827-clearwater-surface-language,
+  // (`src/lib/crew-and-boats/week-board.ts`; ADR 20260827-clearwater-surface-language,
   // decision 5). Total by construction: a malformed or missing value lands on
   // the week the shop is in rather than refusing the page.
   const weekStart = resolveWeekStart(weekParam, today);

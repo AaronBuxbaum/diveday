@@ -697,7 +697,7 @@ describe("ScheduleBuilder week board", () => {
    * opens the board on a Thursday to answer — *which boat has no divemaster* —
    * off the board entirely, with nothing going red for it.
    *
-   * The rule is `src/lib/usual-crew.ts` and is tested there. What these pin is
+   * The rule is `src/lib/crew-and-boats/usual-crew.ts` and is tested there. What these pin is
    * that the grid asks it, and asks it of the week it is drawing.
    */
   describe("the week says who is crewing, and only where it differs", () => {

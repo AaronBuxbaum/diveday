@@ -16,7 +16,7 @@ import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
 import { WeekPager } from "@/components/ui/week-pager";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 import { fill } from "@/i18n/fill";
-import { isUsualCrew, mostCommonCrew } from "@/lib/usual-crew";
+import { isUsualCrew, mostCommonCrew } from "@/lib/crew-and-boats/usual-crew";
 import { isSoldOut, seatFill } from "@/lib/week-seats";
 import type { WeekAsk } from "./builder-types";
 import { CopyLastYear, LastYearTally, type LastYearWeekView } from "./CopyLastYear";
@@ -373,7 +373,7 @@ function PriceFlag({
  * ~2,700px of scroll, a multi-day course drawn once as a spanning bar rather
  * than once per day it covers, today marked, past days set down. The
  * cursor-paged stream underneath is a different reading of the same rows and
- * keeps its own contract; this pages by `?week=` (`src/lib/week-board.ts`) and
+ * keeps its own contract; this pages by `?week=` (`src/lib/crew-and-boats/week-board.ts`) and
  * the two deliberately never mix.
  *
  * Nothing here holds state. The disclosures a cell opens — the day's add
@@ -679,7 +679,7 @@ export function WeekBoard({
   }
   // **The habit this week runs with**, voted on here rather than handed down,
   // so nothing can pass the grid a `usual` that disagrees with the rows it is
-  // about to draw (#1923; the rule is `src/lib/usual-crew.ts`). Boats only:
+  // about to draw (#1923; the rule is `src/lib/crew-and-boats/usual-crew.ts`). Boats only:
   // the vote is over departures that have a crew to assign, and a course bar
   // names its instructor in its own meta.
   const usualCrew = mostCommonCrew(

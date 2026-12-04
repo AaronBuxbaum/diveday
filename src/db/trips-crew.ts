@@ -2,8 +2,8 @@ import { and, asc, eq, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm
 import { alias } from "drizzle-orm/pg-core";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { reviewManifestChange } from "@/lib/boarding/manifest-change-review";
-import { blockCoversMeetings } from "@/lib/crew-requests";
-import { countInWaterCrew, type TripCrewRole } from "@/lib/crew-roles";
+import { blockCoversMeetings } from "@/lib/crew-and-boats/crew-requests";
+import { countInWaterCrew, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { shopDayOf } from "@/lib/shop-day";
 import { nowDate } from "@/lib/time/clock";
@@ -45,7 +45,7 @@ import { livePerson, liveTrip } from "./trips-live";
  * drop anybody carrying per-person roll-call history (ADR
  * 20260803-per-person-crew-roll-call), both require a course session to keep an
  * instructor, and both read who is doing what through `countInWaterCrew`
- * (`src/lib/crew-roles.ts`) rather than re-deriving it from `person_roles`.
+ * (`src/lib/crew-and-boats/crew-roles.ts`) rather than re-deriving it from `person_roles`.
  *
  * Neither refuses an over-ratio crew: the manifest is a safety document and
  * must say who is actually aboard. The gap surfaces as `over_ratio`, and new
@@ -666,7 +666,7 @@ export async function setTripCrew(
       const assignedIds = new Set(valid);
       // Who is doing what on *this* sailing, with the roles this very edit
       // would leave in place — never the shop-wide list alone (`countInWaterCrew`,
-      // src/lib/crew-roles.ts, ADR 20260803-per-trip-crew-role). Reading
+      // src/lib/crew-and-boats/crew-roles.ts, ADR 20260803-per-trip-crew-role). Reading
       // `person_roles` here was the sixth copy of a rule that already has one
       // home, and it let the session's only instructor be rostered onto the
       // deck as its captain while this check happily read "1 instructor"
@@ -1051,7 +1051,7 @@ export async function countCrewDeparturesNotHome(
 /**
  * Whether a course session's crew, as a change would leave it, still has an
  * instructor in the water: the one definition (`countInWaterCrew`,
- * src/lib/crew-roles.ts) with the per-trip roles the change leaves in place,
+ * src/lib/crew-and-boats/crew-roles.ts) with the per-trip roles the change leaves in place,
  * never `person_roles` alone (review 20260803, D8). Ratio is deliberately not
  * asked: an over-ratio crew is recorded and surfaced as `over_ratio`.
  */

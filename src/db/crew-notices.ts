@@ -5,7 +5,7 @@ import {
   CREW_NOTICE_URGENT_MS,
   type CrewNoticeChange,
   netCrewNotices,
-} from "@/lib/crew-notices";
+} from "@/lib/crew-and-boats/crew-notices";
 import {
   type Notification,
   type NotificationProvider,
@@ -32,7 +32,7 @@ import { liveTrip, notRehearsal } from "./trips-live";
 /**
  * Pending crew news and the hourly pass that tells it (ADR
  * 20261009-crew-hear-about-their-boats). The netting rule is
- * `src/lib/crew-notices.ts`; this module stores and sends.
+ * `src/lib/crew-and-boats/crew-notices.ts`; this module stores and sends.
  */
 
 /** Most departures one message lists; the schema's own cap. */

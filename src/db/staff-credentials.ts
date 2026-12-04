@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
-import type { RatingCredential } from "@/lib/crew-roles";
+import type { RatingCredential } from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import type { DbExecutor } from "./client";
@@ -49,7 +49,7 @@ export async function listStaffCredentials(db: DbExecutor, shopId: string) {
 
 /**
  * Each person's live ratings, as much of each as currency needs — the input
- * `lapsedRungs` (src/lib/crew-roles.ts) reads to decide whether somebody on a
+ * `lapsedRungs` (src/lib/crew-and-boats/crew-roles.ts) reads to decide whether somebody on a
  * crew is still worth what their role says to the supervision ratio
  * (issue #1853).
  *

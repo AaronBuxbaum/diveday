@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { people, personRoles, staffCredentials, tripAssignments, trips } from "@/db/schema";
 import { ratingCredentialsByPerson } from "@/db/staff-credentials";
 import { getSafetyMonth, getSafetyYear } from "@/features/safety/safety-report/store";
-import { lapsedRungs, lastDayOfDeparture } from "@/lib/crew-roles";
+import { lapsedRungs, lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";

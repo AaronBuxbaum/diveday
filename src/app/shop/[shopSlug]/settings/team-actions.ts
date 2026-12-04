@@ -7,7 +7,7 @@ import {
   DEFAULT_DIVERS_PER_DIVEMASTER,
   MAX_DIVERS_PER_DIVEMASTER,
   MIN_DIVERS_PER_DIVEMASTER,
-} from "@/lib/divemaster-ratio";
+} from "@/lib/crew-and-boats/divemaster-ratio";
 import { SETTINGS_GATE } from "./action-gates";
 
 const crewScheduleForm = z.object({

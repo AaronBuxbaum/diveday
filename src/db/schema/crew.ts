@@ -41,7 +41,7 @@ export const staffCredentialKind = pgEnum("staff_credential_kind", [
  * a lapsed `instructor_rating` / `assistant_instructor_rating` /
  * `divemaster_rating` (the last rung's kind added by issue #1850) narrow the **supervision
  * claim** — Today, the staffing week, the trip page — through `lapsedRungs`
- * (src/lib/crew-roles.ts); the booking gate and the crew editor's refusals
+ * (src/lib/crew-and-boats/crew-roles.ts); the booking gate and the crew editor's refusals
  * still never read this table.
  */
 export const staffCredentials = pgTable(
@@ -117,7 +117,7 @@ export const staffCredentialHistory = pgTable(
  * What a person is rostered to do on **one trip**. A deliberate subset of
  * `person_role` — `owner`, `manager`, and `diver` are standing facts about a
  * person, never a job on a boat. Keep aligned with `TRIP_CREW_ROLES` in
- * src/lib/crew-roles.ts.
+ * src/lib/crew-and-boats/crew-roles.ts.
  *
  * `assistant_instructor` is deliberately **not** here either, and for a
  * different reason than those three: it is a *rating* rather than a job, and
@@ -152,7 +152,7 @@ export const tripAssignments = pgTable(
      * captain still counted as an in-water certified assistant and raised the
      * supervision-ratio capacity by two per head. Every row written before
      * this column existed is null and must keep counting exactly as it did —
-     * by shop-wide inference (`inWaterCrewRole`, src/lib/crew-roles.ts).
+     * by shop-wide inference (`inWaterCrewRole`, src/lib/crew-and-boats/crew-roles.ts).
      *
      * The role can only ever *narrow* what a person is worth to the ratio: it
      * says which job they are doing, while `person_roles` stays the evidence
@@ -439,7 +439,7 @@ export const crewAssignmentRequests = pgTable(
 
 /**
  * What happened to a crew member's place on one departure, from their side.
- * Keep aligned with `CREW_NOTICE_CHANGES` in src/lib/crew-notices.ts.
+ * Keep aligned with `CREW_NOTICE_CHANGES` in src/lib/crew-and-boats/crew-notices.ts.
  */
 export const crewNoticeChange = pgEnum("crew_notice_change", [
   "assigned",

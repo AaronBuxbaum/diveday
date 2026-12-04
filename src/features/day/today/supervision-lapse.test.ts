@@ -16,7 +16,7 @@ import { getStaffingView } from "@/features/crew-and-boats/staffing/store";
 import { shopClock } from "@/features/day/shop-clock";
 import { getTripOverview } from "@/features/trips/trip-overview";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { lastDayOfDeparture } from "@/lib/crew-roles";
+import { lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";

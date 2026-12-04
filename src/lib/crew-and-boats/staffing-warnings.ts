@@ -1,13 +1,13 @@
-import { credentialIssuedBy, lastDayOfDeparture, RUNG_EVIDENCE_KINDS } from "./crew-roles";
 import {
   type CalendarDate,
   calendarDateInTimezone,
   isCalendarDateExpired,
   isValidCalendarDate,
   shiftCalendarDate,
-} from "./time/calendar-date";
-import { parseWallTime, wallTimeToUtc } from "./time/zoned";
-import { hasReturned } from "./trips";
+} from "@/lib/time/calendar-date";
+import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
+import { hasReturned } from "@/lib/trips";
+import { credentialIssuedBy, lastDayOfDeparture, RUNG_EVIDENCE_KINDS } from "./crew-roles";
 
 /**
  * **What the staffing week warns about** (batch 4, D3): three facts about the
@@ -33,7 +33,7 @@ import { hasReturned } from "./trips";
  * are `src/i18n/staffing-warning-labels.ts`.
  *
  * Two silences are deliberate, and both follow `lapsedRungs`
- * (`src/lib/crew-roles.ts`):
+ * (`src/lib/crew-and-boats/crew-roles.ts`):
  *
  * - **A shop that records no credential of a kind is never warned about it.**
  *   Most shops record nothing; reading silence as "nobody aboard is O2

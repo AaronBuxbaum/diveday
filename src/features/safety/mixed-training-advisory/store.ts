@@ -12,7 +12,7 @@ import {
 import { liveTrip, seatHeld } from "@/db/trips";
 
 import { courseRatioKind } from "@/lib/course-ratios";
-import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-roles";
+import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { mixedTrainingCandidates, type TrainingSession } from "./rules";
 
 /** A possible overlap, not evidence that these students are on the same boat or in one group. */

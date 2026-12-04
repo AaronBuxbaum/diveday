@@ -375,14 +375,14 @@ export type ManifestCrewMember = {
   photoPath?: string | null;
   /**
    * What this person is doing on **this** trip when the roster says so
-   * (`effectiveCrewRoles`, src/lib/crew-roles.ts), otherwise their standing
+   * (`effectiveCrewRoles`, src/lib/crew-and-boats/crew-roles.ts), otherwise their standing
    * shop-wide roles. Display only — the supervision ratio reads the per-trip
    * role and the shop-wide roles together, never this list.
    */
   roles: string[];
   /**
    * The standing professional ratings the job in `roles` does not already say
-   * (`standingRatingsBesideJob`, src/lib/crew-roles.ts; issue #1852): an
+   * (`standingRatingsBesideJob`, src/lib/crew-and-boats/crew-roles.ts; issue #1852): an
    * Assistant Instructor rostered as the day's divemaster carries
    * `["assistant_instructor"]` here. Empty is the ordinary state. Read by the
    * departure log and the incident export, which are asked what rating each

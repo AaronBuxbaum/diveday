@@ -17,7 +17,7 @@ import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { maxRecordedDiveNumber } from "@/lib/boarding/manifests";
 import { sellableSeats } from "@/lib/boat-safety";
 import type { ParticipantTermsPatch } from "@/lib/bookings/participant-terms";
-import type { TripCrewRole } from "@/lib/crew-roles";
+import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
 import { log } from "@/lib/platform/log";
 import type { SpokenLanguageTag } from "@/lib/spoken-languages";

@@ -4,13 +4,13 @@ import {
   isAccountedForAfterDive,
   type RollCallState,
 } from "@/lib/boarding/roll-call-population";
-import type { CrewCredentialSnapshot } from "@/lib/crew-credential-snapshot";
+import type { CrewCredentialSnapshot } from "@/lib/crew-and-boats/crew-credential-snapshot";
 import {
   isCredentialedRole,
   lastDayOfDeparture,
   rolesMissingCredential,
   type TripCrewRole,
-} from "@/lib/crew-roles";
+} from "@/lib/crew-and-boats/crew-roles";
 import {
   type CalendarDate,
   calendarDateInTimezone,
@@ -244,7 +244,7 @@ export function rollCallClosure(
  * The credential kinds a person had lapsed on `divesOn`: every record of the
  * kind carries a real renewal date before that day. One current record of a
  * kind is enough, and a record with no date says nothing — the same reading
- * `lapsedRungs` makes for the supervision ratio (src/lib/crew-roles.ts).
+ * `lapsedRungs` makes for the supervision ratio (src/lib/crew-and-boats/crew-roles.ts).
  */
 export function lapsedCredentialKinds(
   credentials: readonly SafetyCredential[],

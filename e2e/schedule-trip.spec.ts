@@ -139,7 +139,7 @@ test("a multi-day departure is one trip with a meeting day per day", async ({ pa
   await expect(page.getByRole("status")).toContainText(title);
 
   // One row on the board, badged with its span — not three look-alikes.
-  // `?week=` takes any date inside the week it means (src/lib/week-board.ts),
+  // `?week=` takes any date inside the week it means (src/lib/crew-and-boats/week-board.ts),
   // so the departure's own date names the week that holds it.
   await page.goto(`/shop/blue-mantis/schedule/board?week=${date}`);
   const row = page.getByRole("listitem").filter({ hasText: title });

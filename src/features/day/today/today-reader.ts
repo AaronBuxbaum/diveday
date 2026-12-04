@@ -50,7 +50,7 @@ import {
 } from "@/i18n/today-labels";
 import type { Role } from "@/lib/accounts/authz";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
-import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/divemaster-ratio";
+import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/crew-and-boats/divemaster-ratio";
 import { emergencyCardHasNumbers } from "@/lib/emergency-reference";
 import { operationalWindow } from "@/lib/operational-window";
 import { raisedOnTodayBefore } from "@/lib/platform/attempts";

@@ -25,7 +25,7 @@ import {
   courseStudentCap,
   decideCourseAdmission,
 } from "@/lib/course-admission";
-import { countInWaterCrew, groupCrewAssignments } from "@/lib/crew-roles";
+import { countInWaterCrew, groupCrewAssignments } from "@/lib/crew-and-boats/crew-roles";
 import { inTrainingBefore } from "@/lib/in-training";
 import { requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -35,7 +35,7 @@ import type { TripDiveMode } from "@/lib/trip-details";
 
 /**
  * The instructors and certified assistants currently assigned to a trip, as the
- * ratio rules count them — `countInWaterCrew` (src/lib/crew-roles.ts) is the one
+ * ratio rules count them — `countInWaterCrew` (src/lib/crew-and-boats/crew-roles.ts) is the one
  * definition of that, shared with Today, the staffing window, and the trip page.
  * One query for every seat-granting path, so the undo of a roster removal can
  * never read a looser crew than the booking that preceded it. Exported for the

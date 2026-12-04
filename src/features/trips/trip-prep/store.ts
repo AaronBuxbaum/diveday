@@ -18,7 +18,7 @@ import { counterRentalsHeldDuring } from "@/features/gear/gear-counter-rentals";
 import { proposalKey, proposeRentalUnits } from "@/features/gear/gear-proposals";
 import { latestTripStage, readDepartureStage } from "@/features/trips/trip-stages";
 import { rentsKind } from "@/lib/bookings/participant-types";
-import { divesOnTrip } from "@/lib/crew-roles";
+import { divesOnTrip } from "@/lib/crew-and-boats/crew-roles";
 import {
   buildDivePrepChecklist,
   buildHotelPickupList,
@@ -139,7 +139,7 @@ export async function getTripPrep(
   // or deckhand assigned for the boat stays dry and is not part of the plan.
   // The job rostered on *this* trip decides it, so a divemaster driving the
   // boat today gets no tank (issue #1851); with no job rostered, the standing
-  // roles do (`divesOnTrip`, src/lib/crew-roles.ts).
+  // roles do (`divesOnTrip`, src/lib/crew-and-boats/crew-roles.ts).
   const tripRoleByPerson = new Map(crew.map((entry) => [entry.personId, entry.tripRole]));
   const divingCrew = staff
     .filter(

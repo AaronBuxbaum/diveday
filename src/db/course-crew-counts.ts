@@ -9,7 +9,7 @@ import {
   rungLostToLapse,
   rungLostToUnverified,
   unverifiedRungs,
-} from "@/lib/crew-roles";
+} from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import type { AppDb } from "./client";
 import { people, personRoles, shops, tripAssignments, trips } from "./schema";
@@ -19,7 +19,7 @@ import { liveTrip } from "./trips-live";
 /**
  * How many instructors and certified assistants (divemasters) each course
  * trip's crew has, counted by the one definition every ratio gate shares
- * (`countInWaterCrew`, src/lib/crew-roles.ts).
+ * (`countInWaterCrew`, src/lib/crew-and-boats/crew-roles.ts).
  *
  * Its own module because the shift roster's crew-gap summary composes *this*
  * reader — the one Today's own `instructor_missing` detection runs on — rather than
@@ -29,7 +29,7 @@ import { liveTrip } from "./trips-live";
  * **This is the supervision claim, so it reads the credentials** (issue
  * #1853). A rostered professional whose every recorded rating has lapsed by
  * the departure's last shop-local day counts for the rung they are still
- * current on, or for nothing (`lapsedRungs`, src/lib/crew-roles.ts). `lapsed`
+ * current on, or for nothing (`lapsedRungs`, src/lib/crew-and-boats/crew-roles.ts). `lapsed`
  * names who a lapse took down a rung, so every surface that shows a gap this
  * count opened can say why rather than showing one more shortfall. The money
  * and roster paths do not come through here: `tripCourseCrewCounts`

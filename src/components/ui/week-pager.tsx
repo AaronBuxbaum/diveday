@@ -8,7 +8,7 @@ import { buttonClass } from "@/components/ui/button";
  *
  * Links, not buttons: each step is a whole reading of the surface and belongs
  * in the URL a staffer can keep open. The parameter behind them is `?week=`
- * (`src/lib/week-board.ts`), and it is deliberately one grammar across every
+ * (`src/lib/crew-and-boats/week-board.ts`), and it is deliberately one grammar across every
  * surface that reads a week — the schedule board (ADR
  * 20260827-clearwater-surface-language, decision 5) and the staffing week (ADR
  * 20260827-the-shops-shelves, decision 3). This component is that control

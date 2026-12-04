@@ -6,7 +6,7 @@
  */
 import type { Page, Request, Route } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { weekStartOf } from "../src/lib/week-board";
+import { weekStartOf } from "../src/lib/crew-and-boats/week-board";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   addDiverFormPath,

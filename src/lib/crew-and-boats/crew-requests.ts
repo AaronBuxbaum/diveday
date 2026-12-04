@@ -1,7 +1,7 @@
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { hasReturned } from "@/lib/trips";
 import type { InWaterCrewRole } from "./crew-roles";
-import type { CalendarDate } from "./time/calendar-date";
-import { calendarDateInTimezone } from "./time/calendar-date";
 
 /**
  * **The crew's own half of the staffing week** — what a person says about their
@@ -80,7 +80,7 @@ export type CrewAssignmentRequest = {
   personName: string;
   /**
    * What this person would contribute to the **in-water supervision ratio** if
-   * the ask were approved — `inWaterCrewRole` (src/lib/crew-roles.ts) read over
+   * the ask were approved — `inWaterCrewRole` (src/lib/crew-and-boats/crew-roles.ts) read over
    * their standing roles, because a request names no per-trip job yet.
    *
    * Carried on the request because the person who answers it is not the person

@@ -1,5 +1,5 @@
 import { certificationLevel } from "@/db/schema";
-import { type AwayNoteReader, awayNoteFor } from "@/lib/crew-requests";
+import { type AwayNoteReader, awayNoteFor } from "@/lib/crew-and-boats/crew-requests";
 import { EXPORT_FILE_NOTES } from "@/lib/export";
 import { privatePersonPhotoId } from "@/lib/person-photo";
 import { WEEKDAY_EXPORT_CODES, weekdaysIn } from "@/lib/recurrence";

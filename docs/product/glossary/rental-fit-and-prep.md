@@ -350,7 +350,7 @@
   for. Crew get one air tank per planned dive when their job on this trip puts them in the water:
   the job rostered for this departure decides it (instructor or divemaster yes, captain or deck
   crew no), and only when no job is set do their standing roles (instructor, assistant instructor,
-  divemaster) stand in (`divesOnTrip`, `src/lib/crew-roles.ts`; issue #1851). Purely derived —
+  divemaster) stand in (`divesOnTrip`, `src/lib/crew-and-boats/crew-roles.ts`; issue #1851). Purely derived —
   nothing on it is an allocation. A diver who **dives dry** (above, rented
   suit or their own) is the one diver whose weights line deliberately carries no number: every fit
   form asks usual weighting against a

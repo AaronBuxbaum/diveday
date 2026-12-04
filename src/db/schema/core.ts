@@ -151,7 +151,7 @@ export const shops = pgTable(
      * `5` is "5:1". It applies to every dive the shop runs, fun dives and
      * course sessions alike, and it binds nothing — DiveDay shows a departure
      * against it and sizes a day's requests by it, and refuses nothing
-     * (`src/lib/divemaster-ratio.ts`).
+     * (`src/lib/crew-and-boats/divemaster-ratio.ts`).
      *
      * Not null, because every suggestion needs a number and a null would only
      * be a second spelling of the default. A shop that has never opened the

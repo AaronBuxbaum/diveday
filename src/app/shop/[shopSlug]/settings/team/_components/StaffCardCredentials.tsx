@@ -7,7 +7,7 @@ import { controlClass, DateField, Field, FieldGrid, FormStatus } from "@/compone
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { Role } from "@/lib/accounts/authz";
-import { rolesMissingCredential } from "@/lib/crew-roles";
+import { rolesMissingCredential } from "@/lib/crew-and-boats/crew-roles";
 import type { FormNotice } from "@/lib/platform/staff-notices";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { type CardCredential, CREDENTIALED_ROLES } from "../credential-rows";

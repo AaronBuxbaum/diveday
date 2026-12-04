@@ -45,7 +45,7 @@ Crew changes reach the database through three functions, and every surface calls
 - **The actor is never told.** `recordCrewNotices` drops a row whose person is its actor. Every staff
   surface passes its session's person as `actorPersonId`; a caller that passes none (a seed) tells
   everyone affected.
-- **The coalescing rule** is `src/lib/crew-notices.ts`, and it is the whole of it:
+- **The coalescing rule** is `src/lib/crew-and-boats/crew-notices.ts`, and it is the whole of it:
   1. A person's notices wait until their crew has been still for two minutes
      (`CREW_NOTICE_SETTLE_MS`).
   2. The hourly pass (the `crew-notices` scan of `/api/cron/shop-tick`, `0 * * * *`, since issue

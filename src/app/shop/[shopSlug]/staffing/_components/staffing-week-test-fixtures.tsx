@@ -3,7 +3,7 @@ import { render } from "@testing-library/react";
 import { vi } from "vitest";
 import { staffWeek, type WeekGap, type WeekPerson } from "@/features/crew-and-boats/staffing-week";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-import type { AvailabilityBlock, CrewAssignmentRequest } from "@/lib/crew-requests";
+import type { AvailabilityBlock, CrewAssignmentRequest } from "@/lib/crew-and-boats/crew-requests";
 import { type GapWords, StaffingWeek, type StaffingWeekWords } from "./StaffingWeek";
 
 /** The staffing week's shared fixtures: a Key Largo week, its words, and one render. */

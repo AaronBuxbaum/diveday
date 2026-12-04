@@ -13,8 +13,8 @@ import {
   uncrewedDepartureDetailText,
 } from "@/i18n/today-labels";
 import { courseSession } from "@/lib/course-ratios";
-import type { InWaterCrewCount } from "@/lib/crew-roles";
-import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/divemaster-ratio";
+import type { InWaterCrewCount } from "@/lib/crew-and-boats/crew-roles";
+import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/crew-and-boats/divemaster-ratio";
 import type { TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
 
@@ -132,13 +132,13 @@ export function pushCrewGapRows(
     });
   }
 
-  // The shop's own target (`divemasterRatioGap`, src/lib/divemaster-ratio.ts)
+  // The shop's own target (`divemasterRatioGap`, src/lib/crew-and-boats/divemaster-ratio.ts)
   // — every dive the shop runs, course session or fun dive alike, unlike
   // `courseCrewGap` above, which is an agency-published training ratio and
   // only ever fires for a course (issue #732). It reuses `counts`: the same
   // crew count `courseCrewGap` read, never a second query or a second
   // definition of who is in the water (`countInWaterCrew`,
-  // src/lib/crew-roles.ts). Binds nothing — informs only, as on the trip page.
+  // src/lib/crew-and-boats/crew-roles.ts). Binds nothing — informs only, as on the trip page.
   //
   // Still one row per departure. The below-target row is suppressed when the
   // instructor gap was placed above, because that gap is the more precise

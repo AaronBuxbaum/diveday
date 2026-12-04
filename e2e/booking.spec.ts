@@ -282,7 +282,7 @@ test.describe("staff", () => {
     await expect(page.getByText("Canceled").filter({ visible: true }).first()).toBeVisible();
     // **On the departure's own week**, because the board is one week now
     // (#1923) and `?week=` takes any date inside the one it means
-    // (src/lib/week-board.ts). A `toHaveCount(0)` on the week the board opens
+    // (src/lib/crew-and-boats/week-board.ts). A `toHaveCount(0)` on the week the board opens
     // to would pass whatever the cancel did, which is the weaker assertion
     // this used to be.
     await page.goto(tripWeek);

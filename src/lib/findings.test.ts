@@ -13,7 +13,7 @@ import {
   diverDepthLimit,
 } from "./certifications/depth-ceiling";
 import { courseCrewGap } from "./course-ratios";
-import { divemasterRatioGap } from "./divemaster-ratio";
+import { divemasterRatioGap } from "./crew-and-boats/divemaster-ratio";
 import {
   ADVISORY_CODES,
   type Advisory,

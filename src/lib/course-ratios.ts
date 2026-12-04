@@ -7,7 +7,7 @@ export type CourseRatioRule = {
   /**
    * Extra students each certified assistant adds — a Divemaster **or an
    * Assistant Instructor**, in DiveDay's role model (`inWaterCrewRole`,
-   * src/lib/crew-roles.ts). Zero means assistants buy nothing.
+   * src/lib/crew-and-boats/crew-roles.ts). Zero means assistants buy nothing.
    */
   assistantBonusPerInstructor: number;
   /** Hard per-instructor ceiling, whatever the assistant count. */

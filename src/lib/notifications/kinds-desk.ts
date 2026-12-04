@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 import { DECLARABLE_CERTIFICATION_LEVELS } from "@/lib/certifications/dive-declaration";
-import { CREW_NOTICE_CHANGES, CREW_TRIP_ROLES } from "@/lib/crew-notices";
+import { CREW_NOTICE_CHANGES, CREW_TRIP_ROLES } from "@/lib/crew-and-boats/crew-notices";
 import { DEPARTURE_NOTE_MAX, departureNoteProblem } from "@/lib/departure-notes";
 import { GEAR_KIND_ORDER, GEAR_SERVICE_KINDS } from "@/lib/gear";
 import {
@@ -352,7 +352,7 @@ export const gearServiceDueSchema = z.object({
 /**
  * **A crew member's boats changed** (ADR 20261009-crew-hear-about-their-boats):
  * put on a departure, taken off one, or an answer to their own ask — netted
- * and batched by `src/lib/crew-notices.ts`, so a copied week is one message.
+ * and batched by `src/lib/crew-and-boats/crew-notices.ts`, so a copied week is one message.
  *
  * Staff mail, in the staffer's own locale. No `bookingId`, so no delivery row
  * and no `notification_kind` value. `noticeId` is the newest `crew_notices`

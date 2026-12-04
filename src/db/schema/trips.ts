@@ -544,7 +544,7 @@ export const trips = pgTable(
      * **This departure is meant to run without an in-water guide, and the shop
      * says so.**
      *
-     * The shop's divemaster target (`src/lib/divemaster-ratio.ts`) applies to
+     * The shop's divemaster target (`src/lib/crew-and-boats/divemaster-ratio.ts`) applies to
      * every dive it runs and binds nothing — but the Today queue's
      * `uncrewed_departure` row is warning-toned and sits near the top, and a
      * shop whose ordinary product *is* self-guided buddy-pair charters had no

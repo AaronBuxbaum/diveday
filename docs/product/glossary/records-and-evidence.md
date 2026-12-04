@@ -243,7 +243,7 @@
   professional's recorded ratings read (`courseCrewCountsByTrip`, `getTripOverview`). A rung is
   **lapsed** when at least one `instructor_rating` (for the instructor rung) or dive-professional
   rating (for the certified-assistant rung) is on file and every one of them renewed before the
-  departure's last shop-local day (`lapsedRungs`, `src/lib/crew-roles.ts`); nothing on file, or no
+  departure's last shop-local day (`lapsedRungs`, `src/lib/crew-and-boats/crew-roles.ts`); nothing on file, or no
   date on file, is not a lapse. Distinct from the **roster's claim** — the same count with no
   credential read — which the booking gate, the seat cap and the crew editor's refusals use, because
   H-20260825-staff-credentials-renewal-clock keeps a locally recorded renewal date from ever refusing a sale or an assignment (issue

@@ -10,7 +10,7 @@ import { INSET_NOTE_BOX, INSET_NOTE_CLASS } from "@/components/ui/card";
 import { controlClass, FormStatus } from "@/components/ui/form";
 import type { TripCrewChange } from "@/db/trips";
 import { fill } from "@/i18n/fill";
-import { TRIP_CREW_ROLES, type TripCrewRole } from "@/lib/crew-roles";
+import { TRIP_CREW_ROLES, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { StaffList } from "./types";
 import { useCrewRoster } from "./use-crew-roster";
 
@@ -23,7 +23,7 @@ export type CrewSectionCopy = {
   /**
    * The shop's own diver-to-divemaster target, pre-rendered with the numbers
    * in it, or null when this departure already meets it
-   * (`src/lib/divemaster-ratio.ts`). Advice: it refuses nothing, which is why
+   * (`src/lib/crew-and-boats/divemaster-ratio.ts`). Advice: it refuses nothing, which is why
    * it reads in the section's ordinary ink rather than the warning block the
    * two agency gates above it use.
    */

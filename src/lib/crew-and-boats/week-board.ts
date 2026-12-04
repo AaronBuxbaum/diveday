@@ -3,8 +3,8 @@ import {
   calendarDateWeekday,
   isValidCalendarDate,
   shiftCalendarDate,
-} from "./time/calendar-date";
-import { joinFacts } from "./time/format";
+} from "@/lib/time/calendar-date";
+import { joinFacts } from "@/lib/time/format";
 
 /**
  * The `?week=` grammar the staff board pages by, and the calendar arithmetic
@@ -131,7 +131,7 @@ export function weekIsWhollyUnpriced(board: {
  * place rather than leaving a gap — it has no hull to name, and that absence
  * is itself the fact (`vessel` is whichever of the two the caller resolved).
  * Who is *crewing* it is not here: that prints on its own line, and only on
- * the departures where it differs from the board's habit (`src/lib/usual-crew.ts`).
+ * the departures where it differs from the board's habit (`src/lib/crew-and-boats/usual-crew.ts`).
  *
  * A sailed boat says only that it sailed. Its hull and its site are no longer
  * decisions anyone can act on, and the row is being read rather than worked.

@@ -1,4 +1,4 @@
-import { weekStartOf } from "@/lib/week-board";
+import { weekStartOf } from "@/lib/crew-and-boats/week-board";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   createTrip,

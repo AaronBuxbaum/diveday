@@ -7,8 +7,8 @@ import type {
 } from "./certifications/depth-ceiling";
 import type { DiveRecencyBand } from "./certifications/dive-recency";
 import type { CourseCrewGap, CourseCrewRemedy, CourseRatioKind } from "./course-ratios";
+import type { DivemasterRatioGap } from "./crew-and-boats/divemaster-ratio";
 import type { DepthUnit } from "./depth-units";
-import type { DivemasterRatioGap } from "./divemaster-ratio";
 import type { MinimumSeatsState } from "./minimum-seats";
 
 /**

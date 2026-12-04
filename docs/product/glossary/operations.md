@@ -1500,13 +1500,13 @@
   the session. Unassign-then-reassign does not preserve it: the row and its role go together, and
   the picker is how it is set again. The manifest's crew rows, the departure log and the incident
   export print the professional rating beside a set job when the job does not already say it
-  ("Divemaster (Assistant Instructor)", `standingRatingsBesideJob` in `src/lib/crew-roles.ts`), so
+  ("Divemaster (Assistant Instructor)", `standingRatingsBesideJob` in `src/lib/crew-and-boats/crew-roles.ts`), so
   narrowing the job never takes the rating off the record (#1852).
 - **In-water certified assistant** — a Divemaster **or an Assistant Instructor** actually
   supervising students in the water on this trip; each one extends the **entry-level in-water
   ratio** by two students per instructor. A person holding both instructor and divemaster roles is
   counted as the instructor, never as their own assistant; an Assistant Instructor is counted here
-  and never as an instructor, whatever the roster says. One definition, `countInWaterCrew` in `src/lib/crew-roles.ts`, shared by the
+  and never as an instructor, whatever the roster says. One definition, `countInWaterCrew` in `src/lib/crew-and-boats/crew-roles.ts`, shared by the
   booking gate, the trip page, the Today queue, and — through Today's own reader — the shift
   roster's crew-gap count.
 - **Departure clock** — the one ladder of offsets measured from a departure's scheduled start and
@@ -2438,7 +2438,7 @@
   lapse the crew editor's supervision claim already shows on the departure. A credential with no
   renewal date counts as current, a renewal date is good through the end of that day, and a kind
   the shop has never recorded for anybody raises nothing. Pure logic in
-  `src/lib/staffing-warnings.ts`; words in `src/i18n/staffing-warning-labels.ts`.
+  `src/lib/crew-and-boats/staffing-warnings.ts`; words in `src/i18n/staffing-warning-labels.ts`.
 - **Decompression card reminder** — one line per departure, on the staff roster, the roll call at the dock checkpoint, the printed packet and the offline copy, telling crew to check each diver's and guide's decompression card because DiveDay records no technical card ([H-20261017-decompression-departure-reminds-crew](../human-decisions/H-20261017-decompression-departure-reminds-crew.md)). Shown when the departure is marked `exceeds_no_deco_limits` and someone aboard dives; never on a finished departure's record. It informs and never gates: `needsDecompressionCardReminder` in `src/lib/decompression-reminder.ts`, read by none of readiness, trip admission or the roll-call readiness.
 - **Seat** — one passenger place, the thing a diver buys and the trip offers, said by staff and divers alike ([H-20261014-seat-is-the-word](../human-decisions/H-20261014-seat-is-the-word.md)): "3 seats left", "Book 2 seats", "Cancel my seat". Sellable seats subtract one boat-occupant place for each assigned crew member. Never "spot" for capacity. its row in `config/vocabulary.mjs` refuses "spot" in every en-US bundle (`scripts/check-vocabulary.mjs`), and its `allow` keeps words that are not the thing bought (a marine-life "spot", "on the spot").
 - **Ask to move** — a diver's request, from their own `/ready`, that the shop move their seat to another date ([H-20261014-ask-to-move](../human-decisions/H-20261014-ask-to-move.md)). Offered on a paid seat the diver may still release where cancelling would return nothing right away: past the free-cancellation window, or on a trip with none. It is a request, not a move: it files one Inbox row per booking and departure on the `page` channel, naming the booking (`inbound_messages.booking_id`, `recordMoveAsk` in `src/db/inbound-messages.ts`), and the page then says it was asked while that row stands. Staff decide, and a move is a **seat move**, which answers the ask; one staff answered or deleted no longer stands, and asking again files it anew.

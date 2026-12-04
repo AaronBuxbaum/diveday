@@ -21,7 +21,7 @@ import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import { ROLL_CALL_EVENT_STATUSES, ROLL_CALL_SUBJECT_KINDS } from "@/lib/boarding/roll-call";
 import type { BoatPaperRecord, BoatRadioRecord, BoatSafetyNotice } from "@/lib/boat-safety";
-import type { CrewCredentialSnapshot } from "@/lib/crew-credential-snapshot";
+import type { CrewCredentialSnapshot } from "@/lib/crew-and-boats/crew-credential-snapshot";
 import type { RecoveryOutcome } from "@/lib/disruption-recovery";
 import type { IncidentCertificationEvidence } from "@/lib/incident-export";
 import { DRILL_KINDS } from "@/lib/safety-drills";

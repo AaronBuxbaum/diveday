@@ -32,9 +32,9 @@ import {
 } from "@/features/crew-and-boats/staffing-week";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { courseSession } from "@/lib/course-ratios";
-import type { InWaterCrewCount } from "@/lib/crew-roles";
-import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/divemaster-ratio";
-import { shiftsCoverWindow } from "@/lib/shift-coverage";
+import type { InWaterCrewCount } from "@/lib/crew-and-boats/crew-roles";
+import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/crew-and-boats/divemaster-ratio";
+import { shiftsCoverWindow } from "@/lib/crew-and-boats/shift-coverage";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 
 /*
@@ -59,7 +59,7 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
  * composed from the same readers Today's detection runs on
  * (`courseCrewCountsByTrip`, src/db/course-crew-counts.ts + `courseCrewGap`,
  * src/lib/course-ratios.ts + `divemasterRatioGap`,
- * src/lib/divemaster-ratio.ts). There is still no second detector, and still no
+ * src/lib/crew-and-boats/divemaster-ratio.ts). There is still no second detector, and still no
  * second set of words: {@link StaffingGapTrip} hands back the very departures
  * this walk counted, in Today's own codes, so the staffing week can put each
  * gap in the day it belongs to with a door into that trip's crew section —
@@ -349,7 +349,7 @@ export async function getStaffingView(
   // Today's own reader, not a second one: `courseCrewCountsByTrip`
   // (src/features/day/today/today-reader.ts) is what `instructor_missing` is computed from, and it
   // counts in-water crew by the one definition every ratio gate shares
-  // (`countInWaterCrew`, src/lib/crew-roles.ts) — a divemaster rostered as
+  // (`countInWaterCrew`, src/lib/crew-and-boats/crew-roles.ts) — a divemaster rostered as
   // this trip's captain is not their own assistant here either. It is the
   // supervision claim, so a professional whose every recorded rating lapses
   // before the departure counts for less here than on the booking gate, which

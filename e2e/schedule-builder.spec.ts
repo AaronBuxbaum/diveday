@@ -765,7 +765,7 @@ test.describe("schedule builder", () => {
     await expect(page.getByRole("status")).toContainText(`“${title}” is on the board.`);
 
     // `?week=` takes any date inside the week and normalises it to that
-    // week's Monday (src/lib/week-board.ts), so the departure's own day is a
+    // week's Monday (src/lib/crew-and-boats/week-board.ts), so the departure's own day is a
     // valid address for the week it sails in — no paging, no guessing.
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${BOARD}?week=${addDay}`);

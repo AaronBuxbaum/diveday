@@ -885,7 +885,7 @@ describe("restoreBooking (undo of a roster removal)", () => {
    * deck hand still counted as the session's instructor and cleared
    * `course_unstaffed` on his own, and a divemaster rostered as the captain
    * still bought two students' worth of ratio capacity. The one definition is
-   * `countInWaterCrew` (src/lib/crew-roles.ts); this is it reaching the gate
+   * `countInWaterCrew` (src/lib/crew-and-boats/crew-roles.ts); this is it reaching the gate
    * that actually refuses a seat.
    */
   describe("a per-trip role decides who counts toward the ratio", () => {

@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { shiftsCoverWindow } from "@/lib/shift-coverage";
+import { shiftsCoverWindow } from "@/lib/crew-and-boats/shift-coverage";
 import type { DbExecutor } from "./client";
 import { shops, staffShifts, tripScheduleDays } from "./schema";
 

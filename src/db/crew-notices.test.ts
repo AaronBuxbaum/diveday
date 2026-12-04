@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { CREW_NOTICE_SETTLE_MS } from "@/lib/crew-notices";
+import { CREW_NOTICE_SETTLE_MS } from "@/lib/crew-and-boats/crew-notices";
 import type { Notification, NotificationProvider } from "@/lib/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

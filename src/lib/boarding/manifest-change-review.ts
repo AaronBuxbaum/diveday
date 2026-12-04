@@ -1,4 +1,4 @@
-import { inWaterCrewRole, type TripCrewAssignment } from "@/lib/crew-roles";
+import { inWaterCrewRole, type TripCrewAssignment } from "@/lib/crew-and-boats/crew-roles";
 
 /**
  * The preflight checklist for a material manifest-affecting change. It is
@@ -28,7 +28,7 @@ export function reviewManifestChange(input: {
   /**
    * The crew the change would leave on the trip — each with the job they are
    * rostered to do here and the roles they hold shop-wide. "Has an instructor"
-   * is decided by `inWaterCrewRole` (src/lib/crew-roles.ts), the one definition
+   * is decided by `inWaterCrewRole` (src/lib/crew-and-boats/crew-roles.ts), the one definition
    * (ADR 20260803-per-trip-crew-role), never by scanning `person_roles` here:
    * a shop-wide instructor rostered as this session's captain is driving the
    * boat, and a course session whose only instructor is on the helm has no

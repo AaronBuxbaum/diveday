@@ -5,16 +5,16 @@ import {
   type CrewAssignmentRequest,
   crewRequestRefusal,
   overlappingBlocks,
-} from "@/lib/crew-requests";
-import type { InWaterCrewCount } from "@/lib/crew-roles";
+} from "@/lib/crew-and-boats/crew-requests";
+import type { InWaterCrewCount } from "@/lib/crew-and-boats/crew-roles";
 import {
   type DivemasterRatioGap,
   divemasterRatioGap,
   inWaterDivemasterCount,
-} from "@/lib/divemaster-ratio";
+} from "@/lib/crew-and-boats/divemaster-ratio";
+import { weekDates } from "@/lib/crew-and-boats/week-board";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { hasReturned } from "@/lib/trips";
-import { weekDates } from "@/lib/week-board";
 
 /**
  * **Staffing read as a week** — people down the side, the shop's seven days
@@ -45,7 +45,7 @@ import { weekDates } from "@/lib/week-board";
  * the same rows the schedule board's week reads for the same reason.
  *
  * The `?week=` grammar itself is not redefined here: it is
- * `src/lib/week-board.ts`, shared with the schedule board (ADR
+ * `src/lib/crew-and-boats/week-board.ts`, shared with the schedule board (ADR
  * 20260827-clearwater-surface-language, decision 5). One spelling, two
  * surfaces.
  */
@@ -54,7 +54,7 @@ import { weekDates } from "@/lib/week-board";
  * Why a departure in this week is short-handed, in the vocabulary of the two
  * surfaces that can *fix* it: `courseCrewGap` (src/lib/course-ratios.ts) for
  * the agency training ratio, and `divemasterRatioGap`
- * (src/lib/divemaster-ratio.ts) for the shop's own target, whose two cases
+ * (src/lib/crew-and-boats/divemaster-ratio.ts) for the shop's own target, whose two cases
  * Today already words as `uncrewed_departure` and `crew_below_target`.
  *
  * There is deliberately no code for "this departure has no `trip_assignments`
@@ -95,7 +95,7 @@ export type StaffGapCode =
  * departure.
  *
  * `crew_below_target` is deliberately quiet: the shop's target "binds
- * nothing" (src/lib/divemaster-ratio.ts), so it is advice rather than a
+ * nothing" (src/lib/crew-and-boats/divemaster-ratio.ts), so it is advice rather than a
  * problem, and paying for it in the warning ink this surface reserves for a
  * boat with nobody in the water is how a warning channel stops meaning
  * anything. A code, never copy — the words come from the message bundle.
@@ -391,7 +391,7 @@ export type PlacedGap = PlacedTrip & {
    * close it (issue #1339): an intro session's cap is instructor-to-student,
    * and they hold no instructor role.
    *
-   * **It informs, never gates** — the same rule `src/lib/crew-requests.ts`
+   * **It informs, never gates** — the same rule `src/lib/crew-and-boats/crew-requests.ts`
    * states for a blackout. The owner chose to warn rather than refuse: a
    * divemaster on a DSD session is a legitimate ask (a second pair of hands in
    * the water is worth having), so `viewerMayRequest` is untouched by this and
@@ -416,7 +416,7 @@ export type PlacedGap = PlacedTrip & {
  * The requester was warned before they tapped; the owner or manager working the
  * queue is the person who can actually close an intro-ratio gap, and saw only a
  * name and two buttons. `inWaterRole` rides on the request
- * (src/lib/crew-requests.ts) so the same sentence can sit beside Approve.
+ * (src/lib/crew-and-boats/crew-requests.ts) so the same sentence can sit beside Approve.
  */
 export type PlacedGapRequest = CrewAssignmentRequest & {
   /** Pending, on an intro-ratio gap, from somebody who is not an instructor. */

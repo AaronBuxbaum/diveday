@@ -32,8 +32,8 @@ import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { type CrewIncompleteReason, rollCallCompleteness } from "@/lib/boarding/manifests";
 import { perDiverBookingPriceCents } from "@/lib/courses";
-import type { AvailabilityBlock } from "@/lib/crew-requests";
-import { effectiveCrewRoles, groupCrewAssignments } from "@/lib/crew-roles";
+import type { AvailabilityBlock } from "@/lib/crew-and-boats/crew-requests";
+import { effectiveCrewRoles, groupCrewAssignments } from "@/lib/crew-and-boats/crew-roles";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import type { DiveIntentCount } from "@/lib/dive-intent";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -606,7 +606,7 @@ export async function departureCardFacts(
   const boatNames = new Map(boatRows.map((row) => [row.id, row.name] as const));
 
   // What each person is doing on *this* boat when the roster says so, otherwise
-  // their standing roles — `effectiveCrewRoles` (src/lib/crew-roles.ts), the one
+  // their standing roles — `effectiveCrewRoles` (src/lib/crew-and-boats/crew-roles.ts), the one
   // definition. This used to be re-implemented inline right here, a sixth copy
   // of a rule that already had a home (review 20260803, D8); the standing role
   // list is true and misleading at once on a board whose whole question is "who

@@ -13,7 +13,14 @@ import type { LastYearWeek, WeekConflicts, WeekCrew } from "@/features/trips/sch
 import { awayDatesText } from "@/i18n/away-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { addDepartureHref, groupDateRequests } from "@/lib/bookings/date-requests";
-import type { AvailabilityBlock } from "@/lib/crew-requests";
+import type { AvailabilityBlock } from "@/lib/crew-and-boats/crew-requests";
+import {
+  shiftWeek,
+  weekDates,
+  weekEntryMeta,
+  weekIsWhollyUnpriced,
+  weekStartOf,
+} from "@/lib/crew-and-boats/week-board";
 import type { ShopCurrency } from "@/lib/money";
 import { type HullHeldSpan, type ServiceWindow, serviceWindowCovers } from "@/lib/service-window";
 import { calendarDateInTimezone, calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
@@ -28,13 +35,6 @@ import {
 } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { toTimeInputValue, utcToWallTime } from "@/lib/time/zoned";
-import {
-  shiftWeek,
-  weekDates,
-  weekEntryMeta,
-  weekIsWhollyUnpriced,
-  weekStartOf,
-} from "@/lib/week-board";
 import { weekSeatTally } from "@/lib/week-seats";
 import type { BuilderWeek, WeekEntry, WeekSpan } from "./WeekBoard";
 
@@ -294,7 +294,7 @@ export function boardWeekView({
         seatsLabel: seats,
         // **Who is crewing it**, in the shop's own lead-first order. The row
         // decides nothing with this — `WeekBoard` votes on the week's habit and
-        // prints only the departures that differ (`src/lib/usual-crew.ts`).
+        // prints only the departures that differ (`src/lib/crew-and-boats/usual-crew.ts`).
         // Null for a shop that keeps no crew schedule: no crew line at all.
         crew: shop.crewScheduleEnabled
           ? (crewByTrip.get(entry.tripId) ?? []).map((member) => member.name)
@@ -391,7 +391,7 @@ export function boardWeekView({
   // on seven blank columns, and the stream that would have listed them is
   // `display:none` at this width. So the one week that is empty says where the
   // next one is and links straight to it — `?week=` takes any date inside a
-  // week and normalises it (src/lib/week-board.ts).
+  // week and normalises it (src/lib/crew-and-boats/week-board.ts).
   const weekIsEmpty =
     weekViewSpans.length === 0 && weekViewDays.every((day) => day.entries.length === 0);
   const weekNextDeparture =

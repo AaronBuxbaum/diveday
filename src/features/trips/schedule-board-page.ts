@@ -10,9 +10,9 @@ import { listBoatsForHistory } from "@/features/crew-and-boats/boats";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
 import { readFormDraft } from "@/features/platform/form-drafts";
 import { listActiveCourses } from "@/features/training/courses";
-import type { AvailabilityBlock } from "@/lib/crew-requests";
+import type { AvailabilityBlock } from "@/lib/crew-and-boats/crew-requests";
+import { shiftWeek, weekDates } from "@/lib/crew-and-boats/week-board";
 import type { CalendarDate } from "@/lib/time/calendar-date";
-import { shiftWeek, weekDates } from "@/lib/week-board";
 import { weekSeatTally } from "@/lib/week-seats";
 
 type WeekRows = Awaited<ReturnType<typeof weekBoard>>;

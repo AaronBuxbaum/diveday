@@ -23,6 +23,7 @@ import { SEAT_WAITING_CONFLICTS } from "@/lib/boarding/boarding-observations";
 import { sellableSeats } from "@/lib/boat-safety";
 import type { SeatCounts } from "@/lib/bookings/participant-types";
 import { perDiverBookingPriceCents } from "@/lib/courses";
+import { shiftWeek, weekDates } from "@/lib/crew-and-boats/week-board";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import {
   boatServiceWindow,
@@ -41,7 +42,6 @@ import {
   type TripDiveSiteRef,
   type TripDiveSiteSummary,
 } from "@/lib/trip-dives";
-import { shiftWeek, weekDates } from "@/lib/week-board";
 import type { AppDb, DbExecutor } from "./client";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { offsetPage } from "./paging";

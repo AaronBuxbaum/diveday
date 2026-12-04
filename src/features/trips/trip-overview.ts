@@ -36,8 +36,8 @@ import {
   narrowedByLapse,
   rungLostToUnverified,
   unverifiedRungs,
-} from "@/lib/crew-roles";
-import { divemasterRatioGap, inWaterDivemasterCount } from "@/lib/divemaster-ratio";
+} from "@/lib/crew-and-boats/crew-roles";
+import { divemasterRatioGap, inWaterDivemasterCount } from "@/lib/crew-and-boats/divemaster-ratio";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds, utcToWallTime } from "@/lib/time/zoned";
@@ -291,7 +291,7 @@ export async function getTripOverview(
   );
   const assignedCrew = staff.filter((entry) => crewIds.includes(entry.person.id));
   // Who counts as an instructor or an in-water certified assistant is
-  // `countInWaterCrew` (src/lib/crew-roles.ts) — one definition shared with the
+  // `countInWaterCrew` (src/lib/crew-and-boats/crew-roles.ts) — one definition shared with the
   // booking gate, the staffing window, and Today, so a divemaster rostered as
   // this trip's captain stops buying two students' worth of capacity here too
   // (DOM-M3).

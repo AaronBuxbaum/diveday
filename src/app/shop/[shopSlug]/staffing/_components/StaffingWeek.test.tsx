@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ledgerRowBoxClass, ledgerRowRoomClass } from "@/components/ui/ledger";
 import type { WeekGap, WeekPerson } from "@/features/crew-and-boats/staffing-week/rules";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { CrewAssignmentRequest } from "@/lib/crew-requests";
+import type { CrewAssignmentRequest } from "@/lib/crew-and-boats/crew-requests";
 import { rendersFlush } from "@/test/button-flush";
 import { weekTailRowClass } from "./StaffingWeek";
 import { KEIKO, renderWeek, THURSDAY, WORDS } from "./staffing-week-test-fixtures";
@@ -183,7 +183,7 @@ describe("StaffingWeek", () => {
 
   /**
    * The shop's own divemaster target "binds nothing"
-   * (src/lib/divemaster-ratio.ts) — Today ranks it with the advisory rows and
+   * (src/lib/crew-and-boats/divemaster-ratio.ts) — Today ranks it with the advisory rows and
    * gives it a neutral tone. Drawn here in the warning fill reserved for a boat
    * with nobody in the water, it would spend the one alarm channel this surface
    * has on a nudge, which is the failure `crewShiftCoverage` already guards

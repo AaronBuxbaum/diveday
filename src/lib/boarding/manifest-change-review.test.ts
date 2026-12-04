@@ -31,7 +31,7 @@ describe("reviewManifestChange", () => {
   });
 
   /**
-   * "Has an instructor" is `inWaterCrewRole` (src/lib/crew-roles.ts), the one
+   * "Has an instructor" is `inWaterCrewRole` (src/lib/crew-and-boats/crew-roles.ts), the one
    * definition — never a scan of `person_roles` here. A shop-wide instructor
    * rostered as *this session's captain* is driving the boat, and a course
    * session whose only instructor is on the helm has no instructor (review

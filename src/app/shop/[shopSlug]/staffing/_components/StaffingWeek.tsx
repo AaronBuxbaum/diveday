@@ -15,7 +15,7 @@ import {
 } from "@/features/crew-and-boats/staffing-week";
 import { awayDatesText } from "@/i18n/away-labels";
 import { fill } from "@/i18n/fill";
-import type { AvailabilityBlock } from "@/lib/crew-requests";
+import type { AvailabilityBlock } from "@/lib/crew-and-boats/crew-requests";
 import { formatTimeRangeTz } from "@/lib/time/format";
 import { CrewPortrait } from "./CrewPortrait";
 import { StaffingDepartureCrew } from "./StaffingDepartureCrew";

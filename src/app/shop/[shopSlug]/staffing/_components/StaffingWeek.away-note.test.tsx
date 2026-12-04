@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { type AvailabilityBlock, type AwayNoteReader, awayNoteFor } from "@/lib/crew-requests";
+import {
+  type AvailabilityBlock,
+  type AwayNoteReader,
+  awayNoteFor,
+} from "@/lib/crew-and-boats/crew-requests";
 import { KEIKO, renderWeek, THURSDAY } from "./staffing-week-test-fixtures";
 
 afterEach(cleanup);

@@ -5,7 +5,7 @@ import { people, personRoles, rollCallEvents, tripAssignments, trips } from "@/d
 import { liveTrip } from "@/db/trips-live";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { ManifestCrewMember } from "@/lib/boarding/manifests";
-import { effectiveCrewRoles, standingRatingsBesideJob } from "@/lib/crew-roles";
+import { effectiveCrewRoles, standingRatingsBesideJob } from "@/lib/crew-and-boats/crew-roles";
 
 /**
  * "Is this person on this trip's crew?", as one SQL condition, so the crew
@@ -110,7 +110,7 @@ export async function listTripCrew(db: DbExecutor, shopId: string, tripId: strin
     // back to whatever job the roster recorded for them on this trip.
     if (role) crew.shopRoles.push(role);
     // The job on *this* boat when the roster says so, otherwise the standing
-    // roles — one definition, src/lib/crew-roles.ts.
+    // roles — one definition, src/lib/crew-and-boats/crew-roles.ts.
     crew.roles = effectiveCrewRoles({ tripRole, shopRoles: crew.shopRoles });
     // And the rating the job does not already say, beside it rather than
     // instead of it: the log and the incident export are asked what rating

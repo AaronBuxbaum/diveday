@@ -35,7 +35,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabels } from "@/i18n/staff-role-labels";
 import { inviteLinkPath } from "@/lib/accounts/account-tokens";
 import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
-import { RENEWAL_DATE_REQUIRED_KINDS } from "@/lib/crew-roles";
+import { RENEWAL_DATE_REQUIRED_KINDS } from "@/lib/crew-and-boats/crew-roles";
 import { publicAppUrl } from "@/lib/notifications";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";

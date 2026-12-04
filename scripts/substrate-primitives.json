@@ -68,7 +68,7 @@
   "src/lib/after-the-dive/site-mark.ts": "Site-mark drawing primitives shared by reusable LogEntryPreview and SiteMark illustrations. Concrete consumer: src/components/LogEntryPreview.tsx.",
   "src/lib/site-runs.ts": "Site-run facts shared by ReadyDaySheet and its separately persisted offline snapshot. Concrete consumer: src/app/(token)/ready/[token]/_components/ReadyDaySheet.tsx.",
   "src/lib/platform/staff-routes.ts": "Staff route ancestry shared by the reusable EyebrowWayUp navigation component. Concrete consumer: src/components/EyebrowWayUp.tsx.",
-  "src/lib/staffing-warnings.ts": "Staffing warning codes shared by crew-warning composition and localized staffing-warning labels. Concrete consumer: src/app/shop/[shopSlug]/staffing/_components/crew-warning-lines.ts.",
+  "src/lib/crew-and-boats/staffing-warnings.ts": "Staffing warning codes shared by crew-warning composition and localized staffing-warning labels. Concrete consumer: src/app/shop/[shopSlug]/staffing/_components/crew-warning-lines.ts.",
   "src/lib/platform/stale-deploy-error.ts": "Deployment chunk-error recognition is an application-root primitive consumed by global-error. Concrete consumer: src/app/global-error.tsx.",
   "src/lib/structured-data.ts": "Pure structured-data builders are shared by public courses, schedule pages, and reusable JSON-LD composition. Concrete consumer: src/app/_components/home-json-ld.ts.",
   "src/lib/platform/tell-us.ts": "Support contact link construction shared by the reusable ShopIdentityMenu component. Concrete consumer: src/components/ShopIdentityMenu.tsx.",
@@ -76,7 +76,7 @@
   "src/lib/took-a-call.ts": "Call-seat form and selection primitives shared by CallPanel and DepartureWindowSection clients. Concrete consumer: src/app/shop/[shopSlug]/_components/call/CallPanel.tsx.",
   "src/lib/bookings/trip-admission-gate.ts": "Admission gate response projection shared by seating action adapters and their user-facing decision controls. Concrete consumer: src/app/actions/seat-diver-surfaces.ts.",
   "src/lib/trip-clock.ts": "The Clock's five phases, built on tripPhaseOf: a pure reading of the departure's clock and the crew's tap, shared by the Trip page and its Gear page, which both draw the phase strip. Concrete consumer: src/app/shop/[shopSlug]/trips/[id]/page.tsx.",
-  "src/lib/usual-crew.ts": "Pure usual-crew suggestions are read by the interactive WeekBoard without importing a staff-store barrel. Concrete consumer: src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx.",
+  "src/lib/crew-and-boats/usual-crew.ts": "Pure usual-crew suggestions are read by the interactive WeekBoard without importing a staff-store barrel. Concrete consumer: src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx.",
   "src/lib/web-push-key.ts": "Web-push public key conversion is a client-safe primitive used by reusable PushOptIn. Concrete consumer: src/components/PushOptIn.tsx.",
   "src/lib/week-seats.ts": "Pure weekly seat summaries are shared by the interactive WeekBoard and board-week view composition. Concrete consumer: src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx.",
   "src/lib/platform/zod-jitless.ts": "Turns Zod's jitless flag on for the browser bundle without importing Zod there. Concrete consumer: src/instrumentation-client.ts."

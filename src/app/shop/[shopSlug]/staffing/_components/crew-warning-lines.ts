@@ -3,8 +3,8 @@ import { ratingCredentialsByPerson } from "@/db/staff-credentials";
 import type { getStaffingView } from "@/features/crew-and-boats/staffing";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffingWarningText } from "@/i18n/staffing-warning-labels";
+import { staffingWarnings, type WarningDeparture } from "@/lib/crew-and-boats/staffing-warnings";
 import { shopPath } from "@/lib/platform/staff-notices";
-import { staffingWarnings, type WarningDeparture } from "@/lib/staffing-warnings";
 import { CREDENTIAL_KIND_KEYS } from "../../settings/team/credential-kinds";
 
 /** One warning, already in words, and where it can be fixed. */

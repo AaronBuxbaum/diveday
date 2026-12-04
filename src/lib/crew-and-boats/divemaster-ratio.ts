@@ -47,7 +47,7 @@ export const MAX_DIVERS_PER_DIVEMASTER = 20;
  * Who counts as a divemaster for this target: everybody supervising divers in
  * the water on this sailing.
  *
- * `countInWaterCrew` (src/lib/crew-roles.ts) splits its answer in two because
+ * `countInWaterCrew` (src/lib/crew-and-boats/crew-roles.ts) splits its answer in two because
  * the agency course ratios need the split — an instructor is worth eight
  * students, a certified assistant buys two more. This target does not care:
  * an instructor guiding a fun dive is guiding it, and a shop that rosters two

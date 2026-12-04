@@ -7,13 +7,13 @@ import {
   awayNoteFor,
   type CrewAssignmentRequest,
   type CrewRequestState,
-} from "@/lib/crew-requests";
+} from "@/lib/crew-and-boats/crew-requests";
 import {
   inWaterCrewRole,
   lapsedRungs,
   lastDayOfDeparture,
   unverifiedRungs,
-} from "@/lib/crew-roles";
+} from "@/lib/crew-and-boats/crew-roles";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { loadActiveStaffRoles } from "./authz";
@@ -40,7 +40,7 @@ import { bookedDiversCount, seatNotCancelled } from "./trips-queries";
  * Staffing shipped as the owner's shift roster (ADR
  * 20260806-staffing-is-the-shift-roster) and every write on it was the owner's.
  * This is the second actor. Everything here holds to one rule, stated in
- * `src/lib/crew-requests.ts` and enforced here: **a crew member writes only
+ * `src/lib/crew-and-boats/crew-requests.ts` and enforced here: **a crew member writes only
  * their own rows**, and an approved request goes onto a boat through the
  * ordinary `changeTripCrew` mutation rather than around it — so the agency
  * training ratio, the course rules and the roll-call guard all still apply.
@@ -493,7 +493,7 @@ export async function tripRatioGapNeedsInstructor(
 /**
  * A crew member asks to work one departure.
  *
- * The blackout check lives in `src/lib/crew-requests.ts` and runs at the
+ * The blackout check lives in `src/lib/crew-and-boats/crew-requests.ts` and runs at the
  * surface, so the affordance and the write agree; this refuses the shapes only
  * the database can see — a departure that is not this shop's or not live, and a
  * second ask, which the partial unique index makes a race-safe fact rather than

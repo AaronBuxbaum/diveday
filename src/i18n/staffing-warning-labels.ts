@@ -1,11 +1,11 @@
-import { LONG_DAY_HOURS, type StaffingWarning } from "@/lib/staffing-warnings";
+import { LONG_DAY_HOURS, type StaffingWarning } from "@/lib/crew-and-boats/staffing-warnings";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatWeekdayTime } from "@/lib/time/format";
 import type { StaffTranslator } from "./staff-messages";
 
 /**
  * The one sentence each staffing-week warning renders as
- * (`src/lib/staffing-warnings.ts`). The lib hands back codes; this is the only
+ * (`src/lib/crew-and-boats/staffing-warnings.ts`). The lib hands back codes; this is the only
  * place they become words, so the week and anything that reads these next
  * cannot say them two ways.
  *
