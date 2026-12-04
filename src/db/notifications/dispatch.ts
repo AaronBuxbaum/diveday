@@ -20,7 +20,7 @@ import {
   notificationProviderSignal,
   notify,
 } from "@/lib/notifications";
-import { notificationTripTitle } from "@/lib/notifications/kinds";
+import { notificationTripTitle } from "@/lib/notifications/kind-fields";
 import { hasSailed } from "@/lib/trips";
 import {
   recordIndependentWaiverDelivery,

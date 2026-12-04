@@ -102,22 +102,16 @@ export {
   timestampFrom,
 } from "./events";
 export { inboundEmailDomain } from "./inbound-address";
+export { notificationTripTitle, recipientLocale } from "./kind-fields";
 export {
   notificationIdempotencyKey,
   notificationIsQueueable,
   notificationSubjectEmail,
   notificationSubjectPhone,
 } from "./kind-policy";
-export {
-  type CustomerGearPiece,
-  type Notification,
-  type NotificationSender,
-  notificationSchema,
-  notificationTripTitle,
-  recipientLocale,
-  threadableMessageId,
-  type WeeklyDigestEmailSection,
-} from "./kinds";
+export { type Notification, type NotificationSender, notificationSchema } from "./kinds";
+export type { CustomerGearPiece } from "./kinds-desk";
+export { threadableMessageId, type WeeklyDigestEmailSection } from "./kinds-messages";
 export {
   NOTIFICATION_PROVIDER_TIMEOUT_MS,
   type NotificationDelivery,

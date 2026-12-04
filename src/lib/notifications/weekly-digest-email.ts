@@ -11,7 +11,7 @@ import { escapeHtml } from "@/lib/html";
 import { seatFillPercent } from "@/lib/weekly-digest";
 import type { NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
-import type { WeeklyDigestEmailSection } from "./kinds";
+import type { WeeklyDigestEmailSection } from "./kinds-messages";
 
 // i18n-exempt-file: the terminal renderer for the Monday email, on the same
 // footing as `./email.ts` — no React component picks words for a sent message,

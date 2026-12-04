@@ -226,6 +226,18 @@
           "src/lib/notifications/platform-alert-emails.ts": "0 -> 2",
           "src/lib/notifications/trip-emails.ts": "0 -> 1"
         }
+      },
+      {
+        "why": "split of src/lib/notifications/kinds.ts into kind-fields and kinds-* siblings: the same comments moved",
+        "files": {
+          "src/lib/notifications/kind-fields.ts": "0 -> 8",
+          "src/lib/notifications/kinds-account.ts": "0 -> 2",
+          "src/lib/notifications/kinds-alerts.ts": "0 -> 5",
+          "src/lib/notifications/kinds-booking.ts": "0 -> 15",
+          "src/lib/notifications/kinds-desk.ts": "0 -> 13",
+          "src/lib/notifications/kinds-messages.ts": "0 -> 4",
+          "src/lib/notifications/kinds-trip.ts": "0 -> 5"
+        }
       }
     ],
     "src/app/_brand/colors.ts": 1,
@@ -1920,7 +1932,14 @@
     "src/lib/notifications/email.ts": 2,
     "src/lib/notifications/incident-emails.ts": 1,
     "src/lib/notifications/interest-received-ack.ts": 1,
-    "src/lib/notifications/kinds.ts": 57,
+    "src/lib/notifications/kind-fields.ts": 8,
+    "src/lib/notifications/kinds-account.ts": 2,
+    "src/lib/notifications/kinds-alerts.ts": 5,
+    "src/lib/notifications/kinds-booking.ts": 15,
+    "src/lib/notifications/kinds-desk.ts": 13,
+    "src/lib/notifications/kinds-messages.ts": 4,
+    "src/lib/notifications/kinds-trip.ts": 5,
+    "src/lib/notifications/kinds.ts": 5,
     "src/lib/notifications/offer-emails.ts": 3,
     "src/lib/notifications/package-gift.ts": 1,
     "src/lib/notifications/paperwork-emails.ts": 4,
@@ -2721,7 +2740,6 @@
     "src/lib/manifests.test.ts": 1019,
     "src/lib/manifests.ts": 1437,
     "src/lib/notifications/email.test.ts": 1095,
-    "src/lib/notifications/kinds.ts": 2280,
     "src/lib/offline-manifest-store.test.ts": 997,
     "src/lib/offline-manifest-store.ts": 1674,
     "src/lib/offline-manifests.test.ts": 2076,

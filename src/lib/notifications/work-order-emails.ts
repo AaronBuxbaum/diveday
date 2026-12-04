@@ -8,7 +8,7 @@ import { cachedListFormat } from "@/lib/intl-cache";
 import { shortenForText } from "@/lib/work-order-follow-up";
 import type { NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
-import type { CustomerGearPiece } from "./kinds";
+import type { CustomerGearPiece } from "./kinds-desk";
 
 // i18n-exempt-file: the terminal renderer for the bench's two messages to a
 // customer, on the same footing as `./email.ts` — no React component picks
