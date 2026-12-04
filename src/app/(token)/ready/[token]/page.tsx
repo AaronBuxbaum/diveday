@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FlashParams } from "@/components/FlashParams";
-import { RecapWaitingCard } from "@/components/RecapWaitingCard";
 import { buttonClass } from "@/components/ui/button";
 import { ShopNotice } from "@/components/ui/outcome";
 import { noticeRole } from "@/components/ui/tone";
@@ -9,7 +8,6 @@ import { verifyBookingCapability } from "@/db/booking-capabilities";
 import { type AppDb, getDb } from "@/db/client";
 import { getBookedCard } from "@/features/boarding/ready";
 import { connectionForRoute } from "@/features/platform/render-connection";
-import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { checklistDetailText } from "@/i18n/readiness-summary-labels";
 import { requestLocale } from "@/i18n/request";
@@ -25,11 +23,9 @@ import {
   type ThreadStep,
   theBoatIsHome,
 } from "@/lib/thread-steps";
-import { HeldAfterDiveCard, NoShowCard, releasedSeat } from "./_components/AfterDiveDoors";
-import { AfterState } from "./_components/AfterState";
+import { releasedSeat } from "./_components/AfterDiveDoors";
+import { afterTheDive } from "./_components/AfterTheDive";
 import { AtShopMoney } from "./_components/AtShopMoney";
-import { readAfterTheDive } from "./_components/after-dive-reads";
-import { readyAfterStateProps } from "./_components/after-state-actions";
 import { BoatStageLine } from "./_components/BoatStageLine";
 import { cancelledNoticeForReady } from "./_components/CancelledNotice";
 import { CertificationEntries } from "./_components/CertificationEntries";
@@ -114,6 +110,18 @@ export default async function ReadyTokenPage({
     return readyDeadLink({ db, token, cancelled, sent, error, anonT });
   }
   const { bookingId, shopId: capabilityShopId, delivered } = capability;
+  // Once the boat is home the afterglow is decided first, and the thread's
+  // loader below runs only for a diver whose day is not over.
+  if (theBoatIsHome({ endsAt: capability.tripEndsAt })) {
+    const afterglow = await afterTheDive({
+      db,
+      token,
+      bookingId,
+      shopId: capabilityShopId,
+      delivered,
+    });
+    if (afterglow) return afterglow;
+  }
 
   /**
    * **The booked card in the first paint** (UX review 2026-10-10, items 7 and
@@ -214,61 +222,6 @@ async function DiverReadinessPage({
   const { contactEmail, contactPhone } = shop;
   const shopContact = { name: detail.shop.name, contactEmail, contactPhone };
 
-  /**
-   * **After the dive, the same link** (ADR 20260827-the-divers-thread,
-   * decision 4). Once this diver's day is over, everything below this point —
-   * the spine, the packing list, the self-cancel door — is about a day that
-   * has already happened. The page becomes the afterglow instead: the
-   * keepsake, one review ask, and quiet doors. `/recap/[token]` renders
-   * exactly this, from its own token.
-   *
-   * **Whose day, not just what time it is.** The switch used to be the clock
-   * alone, and the clock cannot tell whether this diver was on the boat — so
-   * the crew's own departure roll call decides it wherever a shop kept one,
-   * and the four-hour recap floor decides it where none exists
-   * (`readAfterTheDive`, beside this page). The read only happens once the
-   * boat is scheduled home, so an ordinary night-before page load never pays
-   * for it.
-   *
-   * The three recap actions are bound to a **recap** token minted here, never
-   * to this page's readiness token: the two capabilities are domain-separated
-   * on purpose (`src/lib/recap-links.ts`), and widening the recap actions to
-   * accept a readiness token would hand a review form the power to cancel a
-   * booking. The cost is that acting on one of them lands the diver on the
-   * `/recap` URL, which renders this same surface.
-   */
-  const afterDive = await readAfterTheDive(db, {
-    shopId: shop.id,
-    tripId: detail.trip.id,
-    endsAt: detail.trip.endsAt,
-    bookingId,
-    identityHeld: data.identityHeld,
-  });
-  if (afterDive.afterTheDive) {
-    if (data.identityHeld) return alone(<HeldAfterDiveCard shop={shopContact} t={t} />);
-    const recapState = await afterDive.recap();
-    if (recapState.kind === "waiting") return alone(<RecapWaitingCard shop={shopContact} t={t} />);
-    const recap = recapState.kind === "recap" ? recapState.data : null;
-    if (!recap) return alone(<NoShowCard shop={shopContact} t={t} turnedAway={data.turnedAway} />);
-    const after = await readyAfterStateProps({
-      db,
-      data: recap,
-      bookingId,
-      locale,
-      t,
-      token,
-      delivered,
-    });
-    return alone(
-      <DiverIntlProvider
-        locale={locale}
-        timeZone={detail.shop.timezone}
-        namespaces={["recap", "common", "booking", "reviews", "trip"]}
-      >
-        <AfterState context={{ ...after, yourDays }} />
-      </DiverIntlProvider>,
-    );
-  }
   if (data.seatReleased) return releasedSeat(db, shop.id, bookingId, locale, shopContact, t);
 
   const notice = noticeFromParam(

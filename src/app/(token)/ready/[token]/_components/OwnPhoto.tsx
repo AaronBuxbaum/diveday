@@ -1,6 +1,6 @@
 import { SectionCard } from "@/components/ui/card";
 import type { AppDb } from "@/db/client";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { ReadyPageHead } from "@/features/boarding/ready-head";
 import { getDiverPhotoState } from "@/features/people/person-photo";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
@@ -21,7 +21,7 @@ export function OwnPhotoAndDays({
   db: AppDb;
   token: string;
   bookingId: string;
-  data: ReadyPageData;
+  data: ReadyPageHead;
   delivered: boolean;
   locale: DiverLocale;
   t: DiverTranslator;

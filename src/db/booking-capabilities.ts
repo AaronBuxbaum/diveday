@@ -897,6 +897,7 @@ export type BookingCapabilityContext = {
   shopId: string;
   personId: string;
   tripId: string;
+  tripEndsAt: Date;
   /** The token reached the bearer only through the contact on file. */
   delivered: boolean;
 };
@@ -923,13 +924,9 @@ export async function verifyBookingCapability(
   if (row.bookingStatus === "cancelled") return null;
   if (row.personAnonymized) return null;
   if (row.personMerged) return null;
-  // Trip cancellation doesn't cascade into cancelling its bookings (a
-  // separate, pre-existing gap outside this ticket's scope), so a booking
-  // can still read "booked" after the trip itself is called off — a
-  // security review of CR-002/CR-003 found this let an outstanding
-  // capability keep paying/rental-fit/contact authority for a trip that no
-  // longer runs. Fail closed here too, the same way `issueWaiverRequest`
-  // already does for waivers (src/db/waivers.ts).
+  // A called-off trip leaves its bookings "booked", so the trip's own status
+  // fails the link closed: no paying, fitting or contact for a boat that no
+  // longer runs (`issueWaiverRequest` does the same).
   if (row.tripStatus === "cancelled") return null;
   // A deleted departure is gone from every staff surface, so a link to it
   // reads as dead too, even while its status still says scheduled (#2926).
@@ -940,6 +937,7 @@ export async function verifyBookingCapability(
     shopId: row.capabilityShopId,
     personId: row.personId,
     tripId: row.tripId,
+    tripEndsAt: row.tripEndsAt,
     delivered: row.delivered,
   };
 }
@@ -996,6 +994,7 @@ async function liveCapabilityRow(
       tripId: bookings.tripId,
       bookingStatus: bookings.status,
       tripStatus: trips.status,
+      tripEndsAt: trips.endsAt,
       tripDeleted: sql<boolean>`${trips.deletedAt} is not null`,
       delivered: bookingCapabilities.delivered,
     })

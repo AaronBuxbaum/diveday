@@ -409,6 +409,7 @@ export async function getRecapPageState(
   bookingId: string,
   checkoutProvider?: CheckoutProvider,
   now: Date = nowDate(),
+  sharedDock?: Promise<DockEvidence>,
 ): Promise<RecapPageState> {
   const row = await readRecapRow(db, bookingId);
   if (!row) return { kind: "unknown" };
@@ -431,9 +432,12 @@ export async function getRecapPageState(
   // that same read with the gallery's check of other divers' shared photos.
   // The same read answers whether the roll call put this diver aboard, for
   // the logbook sheet's signature line (reviews of #2745).
-  const dock = readDockEvidence(db, [
-    { booking: { id: bookingId }, shop: { id: row.shopId }, trip: { id: row.tripId } },
-  ]);
+  // `/ready` hands in the read it already made for the afterglow's question.
+  const dock =
+    sharedDock ??
+    readDockEvidence(db, [
+      { booking: { id: bookingId }, shop: { id: row.shopId }, trip: { id: row.tripId } },
+    ]);
   const leftAtDock = dock.then(leftAtTheDockOf);
   const [bySeat, loaded] = await Promise.all([
     recapClosedBySeat(db, row, bookingId, now, leftAtDock),
@@ -604,21 +608,6 @@ export async function isRecapOpen(
 }
 
 /**
- * The departure roll call for one booking, corrected for a late boarding: a
- * dock `not_boarded` stands only while no after-dive `boarded` says the diver
- * joined the boat later. The /ready page asks this the same way the recap does.
- */
-export async function departureAfterLateBoarding<T extends string | null>(
-  db: DbExecutor,
-  departure: T,
-  candidate: { booking: { id: string }; shop: { id: string }; trip: { id: string } },
-): Promise<T | "boarded"> {
-  if (departure !== "not_boarded") return departure;
-  const leftAtTheDock = await bookingsLeftAtTheDock(db, [candidate]);
-  return leftAtTheDock.has(candidate.booking.id) ? departure : "boarded";
-}
-
-/**
  * **The bookings the crew left at the dock**, out of a set of candidates: the
  * standing departure result is `not_boarded` and no after-dive `boarded` says
  * the diver sailed after all (a diver who joined the boat at the second site).
@@ -633,7 +622,7 @@ export async function departureAfterLateBoarding<T extends string | null>(
  * departure with no roll call at all is never in the set — a shop that does
  * not take one still sends every recap. A booking the crew never counted, on a
  * departure whose roll call was taken, is in it
- * ({@link bookingsNeverCountedAtRollCall}, issue #3822).
+ * ({@link dockWordForSeat}, issue #3822).
  *
  * Grouped by shop because the cron's scan spans every shop, and the readers
  * are tenant-scoped.
@@ -654,39 +643,42 @@ function leftAtTheDockOf(evidence: DockEvidence): Set<string> {
 }
 
 /**
- * **The bookings nobody counted on a departure whose roll call was taken**
- * (issue #3822), out of a set of candidates: the crew stood at the dock and
- * counted (`departureRollCallTakenTripIds`), and this booking has no word at
- * any checkpoint, neither a standing dock result nor an after-dive one. A diver
- * who checked in, was held at the desk and was never tapped is the shape. The
- * crew spoke for everyone else and left this seat unsaid (`sailingUnsaid`), so
- * no clock says they dived: the afterglow and the recap stay shut, as for a
- * diver left at the dock ({@link bookingsLeftAtTheDock}, which includes them).
- * A departure with no roll call at all has no such booking: a shop that does
- * not take one still sends every recap.
+ * **What the dock said about one seat**, read off {@link readDockEvidence}: the
+ * departure roll call corrected for a late boarding (a dock `not_boarded`
+ * stands only while no after-dive `boarded` says the diver joined later), and
+ * whether the crew counted this departure and never this seat (issue #3822).
+ * `/ready` asks this the same way the recap does, from the same read, so the
+ * two links never disagree about whether there was a day. A departure with no
+ * roll call at all answers null and not uncounted: a shop that does not take
+ * one still sends every recap.
  */
-export async function bookingsNeverCountedAtRollCall(
-  db: DbExecutor,
-  candidates: readonly {
-    booking: { id: string };
-    shop: { id: string };
-    trip: { id: string };
-  }[],
-): Promise<Set<string>> {
-  return (await readDockEvidence(db, candidates)).neverCounted;
+export function dockWordForSeat(
+  evidence: DockEvidence,
+  bookingId: string,
+): { departure: "boarded" | "not_boarded" | null; uncounted: boolean } {
+  const departure = evidence.notBoarded.has(bookingId)
+    ? "not_boarded"
+    : evidence.boarded.has(bookingId)
+      ? "boarded"
+      : null;
+  return { departure, uncounted: evidence.neverCounted.has(bookingId) };
 }
 
-type DockEvidence = { notBoarded: Set<string>; neverCounted: Set<string>; boarded: Set<string> };
+export type DockEvidence = {
+  notBoarded: Set<string>;
+  neverCounted: Set<string>;
+  boarded: Set<string>;
+};
 
 /**
  * The dock's evidence for a set of candidates, in the shapes the recap and
  * the afterglow ask for: a standing dock `not_boarded` with no after-dive
  * `boarded` after it, no word at all on a counted departure, and `boarded`:
  * the departure roll call corrected for a late boarding, as
- * {@link departureAfterLateBoarding} answers it for one seat (a dock
+ * {@link dockWordForSeat} answers it for one seat (a dock
  * `boarded`, or a dock `not_boarded` an after-dive `boarded` overrules).
  */
-async function readDockEvidence(
+export async function readDockEvidence(
   db: DbExecutor,
   candidates: readonly {
     booking: { id: string };

@@ -2,14 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { nowDate } from "@/lib/clock";
 
-vi.mock("@/db/manifests", () => ({ departureRollCallForBooking: vi.fn() }));
-vi.mock("@/features/after-the-dive/recap/store", () => ({
-  bookingsNeverCountedAtRollCall: vi.fn(async () => new Set<string>()),
-  departureAfterLateBoarding: vi.fn(),
+vi.mock("@/features/after-the-dive/recap/store", async (actual) => ({
+  dockWordForSeat: (await actual<typeof import("@/features/after-the-dive/recap/store")>())
+    .dockWordForSeat,
+  readDockEvidence: vi.fn(),
   getRecapPageState: vi.fn(async () => ({ kind: "recap" })),
 }));
 
-const manifests = await import("@/db/manifests");
 const recap = await import("@/features/after-the-dive/recap/store");
 const { readAfterTheDive } = await import("./after-dive-reads");
 
@@ -17,11 +16,11 @@ const db = {} as AppDb;
 const HOUR_MS = 60 * 60 * 1000;
 
 function read(endsAgoHours: number, rollCall: "boarded" | "not_boarded" | null, uncounted = false) {
-  vi.mocked(manifests.departureRollCallForBooking).mockResolvedValue(rollCall as never);
-  vi.mocked(recap.bookingsNeverCountedAtRollCall).mockResolvedValue(
-    new Set(uncounted ? ["booking"] : []),
-  );
-  vi.mocked(recap.departureAfterLateBoarding).mockResolvedValue(rollCall);
+  vi.mocked(recap.readDockEvidence).mockResolvedValue({
+    notBoarded: new Set(rollCall === "not_boarded" ? ["booking"] : []),
+    boarded: new Set(rollCall === "boarded" ? ["booking"] : []),
+    neverCounted: new Set(uncounted ? ["booking"] : []),
+  });
   return readAfterTheDive(db, {
     shopId: "shop",
     tripId: "trip",
@@ -51,6 +50,9 @@ describe("readAfterTheDive's recap read", () => {
   it("starts the recap beside the roll call past the floor, and reads it once", async () => {
     const afterDive = await read(6, null);
     expect(recap.getRecapPageState).toHaveBeenCalledTimes(1);
+    // The recap is handed the afterglow's own dock read rather than asking again.
+    expect(recap.readDockEvidence).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(recap.getRecapPageState).mock.calls[0]?.[4]).toBeInstanceOf(Promise);
     expect(afterDive.afterTheDive).toBe(true);
     await afterDive.recap();
     expect(recap.getRecapPageState).toHaveBeenCalledTimes(1);
@@ -78,8 +80,7 @@ describe("readAfterTheDive's recap read", () => {
   it("never reads anything for a boat still out", async () => {
     const afterDive = await read(-2, null);
     expect(afterDive.afterTheDive).toBe(false);
-    expect(manifests.departureRollCallForBooking).not.toHaveBeenCalled();
-    expect(recap.bookingsNeverCountedAtRollCall).not.toHaveBeenCalled();
+    expect(recap.readDockEvidence).not.toHaveBeenCalled();
     expect(recap.getRecapPageState).not.toHaveBeenCalled();
   });
 });

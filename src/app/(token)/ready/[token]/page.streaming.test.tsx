@@ -14,6 +14,7 @@ vi.mock("@/db/booking-capabilities", async (original) => ({
   verifyBookingCapability: vi.fn(async () => ({
     bookingId: "booking",
     shopId: "shop",
+    tripEndsAt: new Date("2099-10-26T16:00:00Z"),
     delivered: true,
   })),
 }));

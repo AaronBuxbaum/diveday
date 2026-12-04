@@ -19,6 +19,8 @@ import { routeSource } from "@/test/route-source";
 const SOURCE = component("page.tsx");
 /** The after-dive reads the page asks first (code review 2026-10-13, item 29). */
 const AFTER_DIVE_READS = component("after-dive-reads.ts");
+/** The afterglow, asked before the thread's loader once the boat is home. */
+const AFTER_THE_DIVE = component("AfterTheDive.tsx");
 /** The after-state's doors, bound (security review r5-4, F3). */
 const AFTER_STATE_ACTIONS = component("after-state-actions.ts");
 
@@ -103,21 +105,19 @@ describe("a terminal card under the booked header", () => {
   });
 
   it("returns none of the terminal cards bare", () => {
-    for (const card of [
-      "<UnavailableReadyLink",
-      "<HeldAfterDiveCard",
-      "<RecapWaitingCard",
-      "<NoShowCard",
-      "<DiverIntlProvider",
-    ]) {
+    for (const card of ["<UnavailableReadyLink"]) {
       const bare = beforeThread.split(`return ${card}`).length - 1;
       expect(bare, card).toBe(0);
     }
     // The cancelled notice is only reached after the explicit exit.
     expect(beforeThread).toContain("return alone(null) ?? cancelledNoticeForReady(");
     expect(beforeThread).not.toContain("return cancelledNoticeForReady(");
-    // And the after-dive state is wrapped.
-    expect(beforeThread).toContain("return alone(\n      <DiverIntlProvider");
+    // The after-dive cards never reach the booked header: they are decided
+    // before it, and only once the boat is home, which the fast path declines.
+    expect(positionOf("const afterglow = await afterTheDive(")).toBeGreaterThan(-1);
+    expect(positionOf("const afterglow = await afterTheDive(")).toBeLessThan(
+      positionOf("await getBookedCard("),
+    );
   });
 });
 
@@ -165,9 +165,11 @@ describe("after the dive", () => {
     // happened yet. Composing it and then throwing it away would be several
     // queries and one long file's worth of reasoning spent on a diver who is
     // already home.
-    const after = positionOf("<AfterState");
-    expect(after).toBeGreaterThan(-1);
-    expect(after).toBeLessThan(positionOf("<ThreadStatus"));
+    expect(AFTER_THE_DIVE).toContain("<AfterState");
+    expect(SOURCE).toContain("if (theBoatIsHome({ endsAt: capability.tripEndsAt })) {");
+    const afterglow = positionOf("const afterglow = await afterTheDive(");
+    expect(afterglow).toBeGreaterThan(-1);
+    expect(afterglow).toBeLessThan(positionOf("readReadyActions(db, bookingId"));
   });
 
   it("asks the crew's own roll call before it says anybody dived", () => {
@@ -180,20 +182,21 @@ describe("after the dive", () => {
     // got on the boat, and the page consults it before composing the afterglow.
     // The reads live beside the page (`_components/after-dive-reads.ts`), and
     // the page asks them before it composes the afterglow.
-    expect(positionOf("await readAfterTheDive(db, {")).toBeGreaterThan(-1);
-    expect(positionOf("await readAfterTheDive(db, {")).toBeLessThan(positionOf("<AfterState"));
-    const rollCall = AFTER_DIVE_READS.indexOf("departureRollCallForBooking(db,");
+    const asked = AFTER_THE_DIVE.indexOf("await readAfterTheDive(db, {");
+    expect(asked).toBeGreaterThan(-1);
+    expect(asked).toBeLessThan(AFTER_THE_DIVE.indexOf("<AfterState"));
+    const rollCall = AFTER_DIVE_READS.indexOf("readDockEvidence(db, [candidate])");
     expect(rollCall).toBeGreaterThan(-1);
     // And the crew's silence about this diver, on a departure they did count
-    // (issue #3822), is asked beside it and handed to the same question.
-    expect(AFTER_DIVE_READS).toContain("bookingsNeverCountedAtRollCall(db, [candidate])");
-    expect(AFTER_DIVE_READS).toContain("uncountedAtRollCall: neverCounted.has(bookingId)");
+    // (issue #3822), is read from the same evidence and handed to the same question.
+    expect(AFTER_DIVE_READS).toContain("dockWordForSeat(await dock, bookingId)");
+    expect(AFTER_DIVE_READS).toContain("uncountedAtRollCall: word?.uncounted ?? false");
     expect(rollCall).toBeLessThan(AFTER_DIVE_READS.indexOf("isAfterTheDive({\n      endsAt,"));
     // Only once the boat is scheduled home: an ordinary night-before page load
     // never pays for the query.
     expect(AFTER_DIVE_READS).toContain("const boatIsHome = theBoatIsHome({ endsAt });");
-    expect(AFTER_DIVE_READS).toMatch(
-      /boatIsHome\s*\?\s*await Promise\.all\(\[\s*departureRollCallForBooking\(/,
+    expect(AFTER_DIVE_READS).toContain(
+      "const dock = boatIsHome ? readDockEvidence(db, [candidate]) : null;",
     );
   });
 
@@ -247,7 +250,7 @@ describe("after the dive", () => {
     // move its refund; the recap actions verify a *recap* token, and the two
     // are domain-separated on purpose (src/lib/recap-links.ts). Widening
     // either side would hand a review form the power to release a seat.
-    expect(SOURCE).toContain("readyAfterStateProps({");
+    expect(AFTER_THE_DIVE).toContain("readyAfterStateProps({");
     expect(AFTER_STATE_ACTIONS).toContain("actions: afterStateActions(token, recapToken)");
     expect(AFTER_STATE_ACTIONS).toContain("recapTokenFor(input.db, input.bookingId)");
     for (const action of ["submitReviewAction", "uploadRecapPhotoAction", "startTipAction"]) {
@@ -332,19 +335,16 @@ describe("a held seat's greeting", () => {
  */
 describe("a held seat after the dive", () => {
   it("answers with its own card before the recap is read", () => {
-    const held = positionOf("if (data.identityHeld) return alone(<HeldAfterDiveCard");
+    const held = AFTER_THE_DIVE.indexOf("if (head.identityHeld) return <HeldAfterDiveCard");
     expect(held).toBeGreaterThan(-1);
-    expect(held).toBeLessThan(positionOf("await afterDive.recap()"));
+    expect(held).toBeLessThan(AFTER_THE_DIVE.indexOf("await afterDive.recap()"));
     // The recap starts early beside the roll call (code review 2026-10-13,
     // item 29), but never for a held seat.
-    const AFTER_DIVE_READS = component("after-dive-reads.ts");
     expect(AFTER_DIVE_READS).toContain(
       "const speculate = boatIsHome && !input.identityHeld && isAfterTheDive({ endsAt });",
     );
-    expect(AFTER_DIVE_READS).toContain(
-      "const recapRead = speculate ? getRecapPageState(db, bookingId) : null;",
-    );
-    expect(positionOf("<NoShowCard")).toBeGreaterThan(held);
+    expect(AFTER_DIVE_READS).toContain("const recapRead = speculate ? readRecap() : null;");
+    expect(AFTER_THE_DIVE.indexOf("<NoShowCard")).toBeGreaterThan(held);
   });
 });
 
@@ -359,7 +359,7 @@ describe("a held seat after the dive", () => {
 describe("a seat the desk released", () => {
   it("answers with its own card before the prep page, after the finished day", () => {
     const released = positionOf("if (data.seatReleased) return releasedSeat(");
-    expect(released).toBeGreaterThan(positionOf("if (afterDive.afterTheDive)"));
+    expect(released).toBeGreaterThan(positionOf("const afterglow = await afterTheDive("));
     expect(released).toBeLessThan(positionOf("<ThreadStatus"));
   });
 

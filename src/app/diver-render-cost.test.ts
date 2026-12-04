@@ -14,7 +14,7 @@ import { createTripSeries, listRunningPublicSeries } from "@/db/trips";
 import { liveTrip } from "@/db/trips-live";
 import { getRecapPageState } from "@/features/after-the-dive/recap/store";
 import { buildAfterStateProps } from "@/features/after-the-dive/recap-after-state";
-import { getReadyPageData } from "@/features/boarding/ready";
+import { getReadyPageHead } from "@/features/boarding/ready-head";
 import { diverTranslator } from "@/i18n/messages";
 import { HOUR_MS, nowDate } from "@/lib/clock";
 import { queryTimingLogger, withQueryStats } from "@/lib/observability/query-timing";
@@ -114,9 +114,9 @@ async function readinessLinksForSeatsBeforeTheDive(plain: AppDb, shopId: string)
 
 /**
  * `/ready`'s reads before the dive, as the page awaits them: the capability,
- * `getReadyPageData` with the party claims chained on it, the after-dive check
- * (which reads nothing while the boat is not due home), the thread's one wave
- * and the group claim the thread's sections wait for.
+ * whose departure is not home, so no afterglow is asked; `getReadyPageData` with
+ * the party claims chained on it, the thread's one wave and the group claim the
+ * thread's sections wait for.
  */
 async function readyBeforeTheDiveReads(db: AppDb, token: string) {
   const capability = await verifyBookingCapability(db, { token, purpose: "readiness" });
@@ -129,14 +129,6 @@ async function readyBeforeTheDiveReads(db: AppDb, token: string) {
   );
   const data = await dataPromise;
   if (!data) throw new Error("no ready page data");
-  const afterDive = await readAfterTheDive(db, {
-    shopId: data.shop.id,
-    tripId: data.detail.trip.id,
-    endsAt: data.detail.trip.endsAt,
-    bookingId,
-    identityHeld: data.identityHeld,
-  });
-  if (afterDive.afterTheDive) throw new Error("the seat is after the dive");
   await readReadyThread(db, {
     data,
     bookingId,
@@ -154,25 +146,25 @@ async function readinessLinkForSeatAfterTheDive(plain: AppDb, shopId: string) {
 
 /**
  * `/ready`'s reads after the dive, as the page awaits them: the capability,
- * `getReadyPageData`, then the after-dive branch above the thread — the
- * departure roll call and late boarding with the recap started beside them,
- * and the after-state's one wave (`buildAfterStateProps`). The thread's own wave never runs on this
- * branch.
+ * whose departure is home, so the afterglow is asked first: the seat's head row,
+ * then one dock read with the recap started beside it and handed the same read,
+ * and the after-state's one wave (`buildAfterStateProps`). The thread's loader
+ * never runs on this branch.
  */
 async function readyAfterTheDiveReads(db: AppDb, token: string) {
   const capability = await verifyBookingCapability(db, { token, purpose: "readiness" });
   if (!capability) throw new Error("the readiness link did not verify");
-  const { bookingId } = capability;
-  const data = await getReadyPageData(db, bookingId);
-  if (!data) throw new Error("no ready page data");
-  const { detail, shop } = data;
+  const { bookingId, shopId } = capability;
+  const head = await getReadyPageHead(db, { shopId, bookingId });
+  if (!head) throw new Error("no ready page head");
+  const { detail, shop } = head;
   // The page's own after-dive reads: the roll call, with the recap beside it.
   const afterDive = await readAfterTheDive(db, {
     shopId: shop.id,
     tripId: detail.trip.id,
     endsAt: detail.trip.endsAt,
     bookingId,
-    identityHeld: data.identityHeld,
+    identityHeld: head.identityHeld,
   });
   if (!afterDive.afterTheDive) throw new Error("the seat is not after the dive");
   const recapState = await afterDive.recap();
@@ -288,9 +280,7 @@ describe("what a diver's page sends", () => {
   it("reads /ready after the dive", async () => {
     // The past days are history, seeded only on request.
     const { db, plain, shop } = await timedSeededShop({ history: true });
-    // The reads differ by seat (63 to 75 on the seeded shop: a seat whose trip has requirements,
-    // stages or schedule days pays more), and a seat's id is random, so the first seat found made
-    // this ceiling pass or fail by luck (issue #4849). The ceiling holds for the dearest seat.
+    // The reads differ by seat and a seat's id is random, so the ceiling holds for the dearest.
     const tokens = await readinessLinksForSeatsAfterTheDive(plain, shop.id);
     let dearest = 0;
     for (const token of tokens) {
@@ -400,56 +390,19 @@ describe("how many round trips a diver's page waits for, one after another", () 
   });
 });
 
-// Measured 2026-10-13 when the replays were added (code review 2026-10-13,
-// items 11 and 29), before either page's tail was grouped.
-// After the dive: the capability and `getReadyPageData` (4 phases), the
-// departure roll call, then the recap (8) and the after-state's wave (5).
-// 18 → 16 (code review 2026-10-13, item 29): the recap starts beside the roll
-// call, and its two seat checks (left at the dock, waiting on a missing
-// person) go out together.
-// 60 → 59 statements and 16 → 12 phases (code review 2026-10-13b, item 32):
-// the gate and the page start from one row, and the page's reads go out
-// beside the seat checks with the trip in the same wave, so the recap is 3
-// phases where it was 7. The after-state's 5 are its next-dive read and the
-// handoff it mints.
-// 59 → 60 (issue #2058): the next-dive pick reads the diver's course seats
-// once beside the cards (`nextDiveForBooking`), so a departure after a course
-// they are booked on is suggested as the booking door sells it. One statement
-// in the same wave; the phases stay.
-// 60 → 61 (layer r5-4, fifth-loop ideas item 37): the diver's own later
-// seats, read once beside the next-dive pick for both the pick and the
-// "You're booked" line, and only on a delivered link. The layer's other reads
-// went into ones already here: the boat's shared photos ride the diver's own
-// photo read, and this page asks the welcome reader for no dive-day count.
-// 61 → 63, and the recap's 29 → 31 (market sheet 2026-10-22, item 4): no
-// code changed, the seat did. The seeded diver after the dive is now a
-// regular who comes back (a seat on a later boat, a mask left aboard), and a
-// seat like that reads two statements more on each page than a one-off
-// diver's, which stays under both. Measured, not designed: worth a look if
-// either page is tightened again.
-// 63 → 64: minting the after-state's handoff now locks the diver before the
-// booking so it cannot race erasure. Those locks stay separate to preserve
-// erasure's person-then-booking order; the extra statement is one round trip.
-// 64 → 65: the sailed demo departures carry their planned dives now (the trip's
-// site lives only in `trip_dives`, issue #3237). No new query was added: the
-// recap's `dive_site_creatures` read (`listSiteFieldGuides`, src/db/dive-sites.ts,
-// which returns before sending when no dive names a site) used to be skipped for
-// them and now runs, one statement.
-// 65 → 66 (#1199): one tenant-scoped measured-conservation projection beside the recap's
-// existing reads. Departure validity and the owner switch are joined into that statement;
-// neither introduces another phase. The public recap remains under its existing ceiling.
-// 66 → 70 (issue #4328): the after-state's "what's next" row, the same four
-// statements the recap pays, in the after-state's one wave. No new phase.
-// 70 → 71 (this recap's dive chart): one read of the diver's and the crew's computer dives for the
-// trip day, in the after-state's one wave. No new phase.
-// 71 → 75 (issue #4849): the number is the dearest of the seeded shop's seats, not the first one
-// found, which was a random seat and read anywhere from 63 to 75.
-const READY_AFTER_CEILING = 75;
+// After the dive the boat is home, so the page asks the afterglow before the
+// thread's loader: the capability, the seat's head row, one dock read that the
+// recap is handed rather than reading again, the recap's own row and wave, and
+// the after-state's wave with the handoff it mints. The readiness engine,
+// payments, gear and the party are never read for a diver whose day is over.
+// The number is the dearest of the seeded shop's seats: a seat whose trip has
+// requirements, stages or schedule days pays a few more.
+const READY_AFTER_CEILING = 48;
 // Before the dive: the capability, the page data, the after-dive check and the
 // thread's one wave, set at what the dearest seeded seat reads today.
 const READY_BEFORE_CEILING = 43;
 const READY_BEFORE_PHASE_CEILING = 5;
-const READY_AFTER_PHASE_CEILING = 12;
+const READY_AFTER_PHASE_CEILING = 7;
 // `/recap/[token]`, replayed from item 32: the recap's 3 and the after-state's
 // next-dive read, with no handoff. Before item 32 the same reads were 7 + 2.
 // 31 → 32: the sailed demo departures now carry their planned dives (the trip's

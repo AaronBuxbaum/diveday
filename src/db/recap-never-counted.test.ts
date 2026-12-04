@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import {
   bookingsLeftAtTheDock,
-  bookingsNeverCountedAtRollCall,
   getRecapPageData,
+  readDockEvidence,
 } from "@/features/after-the-dive/recap/store";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
@@ -87,7 +87,7 @@ describe("a diver nobody counted on a counted departure", () => {
   it("is in the set the afterglow asks, and the counted diver is not", async () => {
     const { db, cy, una, record, candidate } = await counted();
     await record(cy, "boarded");
-    expect(await bookingsNeverCountedAtRollCall(db, [cy, una].map(candidate))).toEqual(
+    expect((await readDockEvidence(db, [cy, una].map(candidate))).neverCounted).toEqual(
       new Set([una]),
     );
     expect(await bookingsLeftAtTheDock(db, [cy, una].map(candidate))).toEqual(new Set([una]));
@@ -95,7 +95,7 @@ describe("a diver nobody counted on a counted departure", () => {
 
   it("is in no set where nobody was counted at all", async () => {
     const { db, cy, una, candidate } = await counted();
-    expect(await bookingsNeverCountedAtRollCall(db, [cy, una].map(candidate))).toEqual(new Set());
+    expect((await readDockEvidence(db, [cy, una].map(candidate))).neverCounted).toEqual(new Set());
   });
 
   it("gets no recap page and no recap email, while the counted diver gets both", async () => {
@@ -121,7 +121,7 @@ describe("a diver nobody counted on a counted departure", () => {
     const { db, cy, una, record, candidate } = await counted();
     await record(cy, "boarded");
     await record(una, "boarded", "after_dive_1");
-    expect(await bookingsNeverCountedAtRollCall(db, [candidate(una)])).toEqual(new Set());
+    expect((await readDockEvidence(db, [candidate(una)])).neverCounted).toEqual(new Set());
     expect(await getRecapPageData(db, una)).not.toBeNull();
   });
 

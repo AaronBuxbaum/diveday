@@ -1,6 +1,6 @@
 import { SectionCard } from "@/components/ui/card";
 import type { AppDb } from "@/db/client";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { ReadyPageHead } from "@/features/boarding/ready-head";
 import { listYourDays } from "@/features/bookings/your-days";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
@@ -26,7 +26,7 @@ export async function YourDays({
   className = "mt-10",
 }: {
   /** This page's own reads: the booking it opened and what was read for it. */
-  ready: { db: AppDb; token: string; bookingId: string; data: ReadyPageData; delivered: boolean };
+  ready: { db: AppDb; token: string; bookingId: string; data: ReadyPageHead; delivered: boolean };
   locale: DiverLocale;
   t: DiverTranslator;
   className?: string;
