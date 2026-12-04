@@ -148,12 +148,12 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "no link-preview card names it",
   },
   {
-    file: "src/db/bookings/",
+    file: "src/db/bookings/seat-write.ts",
     holds: 'actor === "staff" || !trip.isRehearsal',
     why: "only staff seat anyone on a rehearsal",
   },
   {
-    file: "src/db/bookings/",
+    file: "src/db/bookings/packages.ts",
     holds: "input.trip.isRehearsal",
     why: "`settlePackageCoverage`: a rehearsal seat spends no prepaid dive",
   },
