@@ -1,5 +1,5 @@
-import { BASEMAP_TILE_HOSTS, VECTOR_LABEL_HOSTS } from "../../lib/basemap";
-import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "../../lib/maps";
+import { BASEMAP_TILE_HOSTS, VECTOR_LABEL_HOSTS } from "@/lib/basemap";
+import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "@/lib/maps";
 
 /**
  * The app's Content-Security-Policy.

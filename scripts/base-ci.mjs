@@ -1,4 +1,4 @@
-// What CI says about the layer below, for `pnpm verify:push` (scripts/verify-push.mjs).
+// What CI says about the layer below, for `pnpm verify --push` (scripts/verify-push.mjs).
 //
 // A layer pushed on a red base is a red CI run for that layer and for every layer above it, and
 // each of those layers then pushes again to merge the fix (2026-10-14: main went red at
@@ -199,7 +199,7 @@ export function baseDecision(verdict, { base, extra = [] }) {
         "layer above. Read that job's log (the GitHub MCP's get_job_logs), then either fix it " +
         "in the layer that broke (its owner, through the coordinator) and merge it once green, " +
         "or carry the fix here and name the failing files so they run here too: " +
-        "`pnpm verify:push --base-red <file…>`.",
+        "`pnpm verify --push --base-red <file…>`.",
       files,
       specs,
       lines,

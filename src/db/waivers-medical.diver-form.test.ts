@@ -1,13 +1,13 @@
 import { and, eq, ne } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
-import { anonymizeDiver } from "../features/records/anonymize";
 import {
   clearAnswers,
   medicalReferralAnswers,
   now,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { recordDiverActivity } from "./operations";
 import {
   activityEvents,

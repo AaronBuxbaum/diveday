@@ -7,7 +7,7 @@ import {
   STRIPE_FIXTURE_DIR,
   STRIPE_OBJECT_FIXTURES,
   stripeEventFixture,
-} from "../../test/substrate-fixtures/lib/payments/__fixtures__/stripe/index";
+} from "@/test/substrate-fixtures/lib/payments/__fixtures__/stripe/index";
 
 /**
  * The guard that makes the pinned Stripe API version *visible*, and keeps a

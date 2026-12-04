@@ -10,6 +10,8 @@
  * verbatim, and no sentence is composed here (AGENTS.md: `src/lib` returns
  * codes, not copy).
  */
+
+import { trimmedOrNull } from "@/lib/text";
 export type ShopAddressParts = {
   street: string | null;
   locality: string | null;
@@ -18,21 +20,17 @@ export type ShopAddressParts = {
   country: string | null;
 };
 
-function clean(value: string | null | undefined): string | null {
-  return value?.trim() || null;
-}
-
 /**
  * The address as display lines in postal order — street on its own, then
  * "locality, region postcode", then country. Empty parts are dropped rather
  * than leaving stray commas.
  */
 export function shopAddressLines(address: ShopAddressParts): string[] {
-  const street = clean(address.street);
-  const locality = clean(address.locality);
-  const region = clean(address.region);
-  const postalCode = clean(address.postalCode);
-  const country = clean(address.country);
+  const street = trimmedOrNull(address.street);
+  const locality = trimmedOrNull(address.locality);
+  const region = trimmedOrNull(address.region);
+  const postalCode = trimmedOrNull(address.postalCode);
+  const country = trimmedOrNull(address.country);
 
   const cityLine = [locality, [region, postalCode].filter(Boolean).join(" ").trim() || null]
     .filter(Boolean)
@@ -51,6 +49,6 @@ export function shopAddressLines(address: ShopAddressParts): string[] {
  */
 export function shopMapQuery(shopName: string, address: ShopAddressParts): string | null {
   const lines = shopAddressLines(address);
-  if (!clean(address.street) && !clean(address.locality)) return null;
+  if (!trimmedOrNull(address.street) && !trimmedOrNull(address.locality)) return null;
   return [shopName.trim(), ...lines].filter(Boolean).join(", ");
 }

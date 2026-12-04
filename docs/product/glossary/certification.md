@@ -71,7 +71,7 @@
   their browser, not signed by the agency, so it attests no more than **Mark certified** does, with
   the same permission. Anything else writes nothing and leaves the link. A match on a pending card
   says it certified it; on an imported card, that it confirmed it. Level cards only, for NAUI,
-  SDI, GUE, CMAS and PADI, never divemaster or instructor (a professional rating is checked on the
+  SDI, TDI, GUE, CMAS and PADI, never divemaster or instructor (a professional rating is checked on the
   agency's professional tool); an unsighted self-declaration still needs its sighting. The lookup carries
   only what the agency's form asks for: a birth date or a card number, both only for CMAS. SSI's
   manual handoff fills the name and known birth date, leaves its terms and search to the staffer,
@@ -91,23 +91,22 @@
   outside a fixed vocabulary of form words becomes "_", and the diver's own names always do, so no
   name, date or number on the page is in it. The server checks it again, logs it as one line
   (`agency_check.page_shape`) and never shows it. It travels with two fixed reasons the staffer
-  reads beside the agency's link: **captcha** ("SSI is asking if you're human. Check on its page."),
+  reads beside the agency's link: **captcha** ("SDI is asking if you're human. Check on its page."),
   a captcha on the lookup's own form, where nothing is typed, or on an answer that says nothing
-  about the diver, whose text is never handed back; and **page changed** ("SSI's page has
+  about the diver, whose text is never handed back; and **page changed** ("SDI's page has
   changed. Check on its page."), a lookup page with a form but no box or button where the
   extension expects one. In a **Check all**, either leaves that agency's other cards for the
-  staffer.
+  staffer. SSI's manual handoff never reads a page, so it never draws either.
 - **Minimum extension version** — the oldest copy of the extension the app talks to
   (`MIN_EXTENSION_VERSION`). An older copy is treated as absent: the agency's link, never its
-  button, and Settings says "Update the extension". SSI manual fill requires version 1.6.0 or newer;
-  older supported copies show an update prompt for SSI and continue checking other agencies. The extension also answers **hello** with its
-  version and the agencies it checks.
-- **Try the checks** — Settings' disclosure (owners and managers), on the Card checks row, that runs the extension in this browser
-  against nothing real: whether it is here and current, a **dry run** of each public agency's lookup
-  on a sample page the extension carries, filled with a made-up diver by the real filler and never
-  sent, whether Chrome lets the extension on each agency's own site, and whether an open PADI Pros'
-  Site tab is signed in, read without a search. It ends in a copyable session report of versions,
-  outcomes and **Page-shape reports**, with no person in it, to email to DiveDay's support address.
+  button, and Settings says "Update the extension". The extension also answers **hello** with its
+  version, the agencies it checks, and those whose site Chrome keeps it off.
+- **Card checks readiness** — the line Settings' Card checks row works out when it loads, from
+  **hello** and the PADI tab's sign-in: "Ready for NAUI, SDI, GUE, CMAS · PADI: signed in", with
+  the one step anything short of ready needs (add, update, allow a site, sign in to PADI). Its
+  **Details** run a **dry run** of each public agency's lookup on a sample page the extension
+  carries, filled with a made-up diver by the real filler and never sent, and one tap sends the
+  outcomes, with no person in them, to DiveDay.
 - **DiveChek check** — the **Agency check** for a PADI card, on PADI's DiveChek in the staffer's own
   browser, signed in to the PADI Pros' Site (H-20261014-padi-divechek); the "(member sign-in)" link opens the same
   site. Searched by name and birth date, so a diver with no birth date on file keeps the link.

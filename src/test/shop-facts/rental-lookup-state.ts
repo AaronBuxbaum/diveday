@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { gearItems, people } from "../../db/schema/index";
-import { livePerson } from "../../db/trips-live";
+import type { AppDb } from "@/db/client";
+import { gearItems, people } from "@/db/schema/index";
+import { livePerson } from "@/db/trips-live";
 
 export type RentalLookupFleet = {
   personId: string;

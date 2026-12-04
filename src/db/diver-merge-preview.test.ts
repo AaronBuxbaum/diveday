@@ -5,12 +5,7 @@ import { guardianSignatureMissing } from "@/lib/guardian";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { issueBookingCapability, verifyBookingCapability } from "./booking-capabilities";
 import { createBooking } from "./bookings";
-import {
-  getDiverMergePreview,
-  listDiverMergeCandidates,
-  listDiverMergeDuplicateIds,
-  mergeDiverRecords,
-} from "./diver-merge";
+import { getDiverMergePreview, listDiverMergeCandidates, mergeDiverRecords } from "./diver-merge";
 import { recordInboundMessage } from "./inbound-messages";
 import { listTripReadiness } from "./readiness";
 import {
@@ -176,7 +171,6 @@ describe("likely duplicates", () => {
     const candidates = await listDiverMergeCandidates(f.db, f.shop.id, priya.id);
     expect(candidates.some((c) => c.reasons.includes("same_email"))).toBe(false);
     expect(candidates.length).toBeLessThan(5);
-    expect((await listDiverMergeDuplicateIds(f.db, f.shop.id)).length).toBeLessThan(10);
   });
 
   it("offers a shared phone, strongest candidates first", async () => {
@@ -217,9 +211,6 @@ describe("likely duplicates", () => {
       "same_name_and_birth_date",
     ]);
     expect(candidates.some((c) => c.id === son.id)).toBe(false);
-    const flagged = await listDiverMergeDuplicateIds(db, shop.id);
-    expect(flagged).toEqual(expect.arrayContaining([father.id, again.id]));
-    expect(flagged).not.toContain(son.id);
   });
 });
 

@@ -117,7 +117,7 @@ export const REVIEWS = [
       /^src\/lib\/requirement[^/]*\.ts$/,
       /(^|\/)paperwork-actions[^/]*\.tsx?$/,
       /^src\/lib\/assists\/cert-scan[^/]*\.ts$/,
-      /^src\/db\/bookings\.ts$/,
+      /^src\/db\/bookings\/[^/]*\.ts$/,
       // A card's Undo returns a verified card to every readiness read, and the window is all
       // that stops a wrongly verified card coming back (reviews 3837, S1).
       /(^|\/)card-(restore|undo)[^/]*\.ts$/,
@@ -456,7 +456,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (problems.length > 0) {
     console.error(`Pull request body:\n${problems.map((p) => `- ${p}`).join("\n")}`);
     console.error(
-      "The section is in .github/pull_request_template.md; why: docs/agents/repo-checks.md#pr-body.",
+      "The section is in .github/pull_request_template.md; why: docs/agents/repo-checks/pr-body.md.",
     );
     process.exit(1);
   }

@@ -1,6 +1,6 @@
-import type { AppDb } from "../../db/client";
-import { getBookingContext, getOrderableCustomer } from "../../db/orders";
-import { canAcceptPayments, getShopStripeAccount } from "../../db/stripe-accounts";
+import type { AppDb } from "@/db/client";
+import { getBookingContext, getOrderableCustomer } from "@/db/orders";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 
 /**
  * The new order panel's question in one call. A shop that cannot accept

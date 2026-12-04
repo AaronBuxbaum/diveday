@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../db/bookings";
-import { bookings, people, trips } from "../../db/schema/index";
-import { listStaff, setTripCrew } from "../../db/trips-crew";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { nowDate, nowMs } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
-import { setStaffLanguages } from "../accounts/staff-accounts";
+import { createBooking } from "@/db/bookings";
+import { bookings, people, trips } from "@/db/schema/index";
+import { listStaff, setTripCrew } from "@/db/trips-crew";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { setStaffLanguages } from "@/features/accounts/staff-accounts";
+import { nowDate, nowMs } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { getTripOverview } from "./trip-overview";
 
 // One seeded database for the file and a rolled-back transaction per test

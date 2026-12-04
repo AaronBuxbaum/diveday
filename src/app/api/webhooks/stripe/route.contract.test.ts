@@ -5,7 +5,7 @@ import {
   type StripeEventFixture,
   stripeEventFixture,
   stripeEventFixtureRaw,
-} from "../../../../test/substrate-fixtures/lib/payments/__fixtures__/stripe/index";
+} from "@/test/substrate-fixtures/lib/payments/__fixtures__/stripe/index";
 
 /**
  * The webhook route, driven by **real-shaped Stripe event payloads** instead of
@@ -42,11 +42,11 @@ vi.mock("@/db/orders", () => ({
   recordOrderPaymentIntent: vi.fn(),
 }));
 vi.mock("@/db/refunds", () => ({ recordStripeChargeRefund: vi.fn() }));
-vi.mock("../../../../features/money/refund-failures", () => ({
+vi.mock("@/features/money/refund-failures", () => ({
   recordStripeRefundFailure: vi.fn(),
 }));
-vi.mock("../../../../features/money/payment-disputes", () => ({ recordStripeDispute: vi.fn() }));
-vi.mock("../../../../features/money/payouts/store", () => ({
+vi.mock("@/features/money/payment-disputes", () => ({ recordStripeDispute: vi.fn() }));
+vi.mock("@/features/money/payouts/store", () => ({
   recordStripePayout: vi.fn(),
   summarizeStripePayout: vi.fn(),
 }));
@@ -55,20 +55,20 @@ vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
   after: vi.fn(),
 }));
-vi.mock("../../../../features/money/stripe-restricted", () => ({
+vi.mock("@/features/money/stripe-restricted", () => ({
   tellOwnersPaymentsRestricted: vi.fn(),
 }));
 vi.mock("@/db/stripe-accounts", () => ({
   applyStripeAccountStatus: vi.fn(),
   disconnectShopStripeAccount: vi.fn(),
 }));
-vi.mock("../../../../features/platform/webhook-events", () => ({
+vi.mock("@/features/platform/webhook-events", () => ({
   claimStripeWebhookEvent: vi.fn(),
   hasNewerAccountUpdate: vi.fn(),
   releaseStripeWebhookEventClaim: vi.fn(),
 }));
 // The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("../../../../features/platform/sentry-dsn", () => ({
+vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
@@ -84,17 +84,17 @@ const { applyInvoicePaid, markOrderVoidedByInvoiceId, recordOrderPaymentIntent }
   "@/db/orders"
 );
 const { recordStripeChargeRefund } = await import("@/db/refunds");
-const { recordStripeRefundFailure } = await import("../../../../features/money/refund-failures");
-const { recordStripeDispute } = await import("../../../../features/money/payment-disputes");
+const { recordStripeRefundFailure } = await import("@/features/money/refund-failures");
+const { recordStripeDispute } = await import("@/features/money/payment-disputes");
 const { recordStripePayout, summarizeStripePayout } = await import(
-  "../../../../features/money/payouts/store"
+  "@/features/money/payouts/store"
 );
 const { after } = await import("next/server");
 const { applyStripeAccountStatus, disconnectShopStripeAccount } = await import(
   "@/db/stripe-accounts"
 );
 const { claimStripeWebhookEvent, hasNewerAccountUpdate } = await import(
-  "../../../../features/platform/webhook-events"
+  "@/features/platform/webhook-events"
 );
 const { POST } = await import("./route");
 

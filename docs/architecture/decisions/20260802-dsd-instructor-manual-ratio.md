@@ -32,7 +32,7 @@ DSD sessions.** `src/lib/course-ratios.ts` gains `DSD_RATIO` (confined-water 4:1
 `instructorCount * DSD_RATIO.openWaterStudentsPerInstructor`, with no assistant-bonus credit (none
 is published for DSD); when false (Open Water training and any other ungated PADI course),
 behavior is unchanged from the prior ADR. `courseCrewGap` and the booking-time gate in
-`src/db/bookings.ts` read `course.isIntroCourse` off the same course row they already have — no new
+`src/db/bookings/` read `course.isIntroCourse` off the same course row they already have — no new
 query — and so do `courseCrewGap`'s advisory consumers (the Today queue, the staffing coverage
 list, and the trip Overview page). See the [Amendment](#amendment-2026-08-02--agency-agnostic-scope-and-where-the-cap-is-enforced)
 for the two places the cap is deliberately *not* enforced.

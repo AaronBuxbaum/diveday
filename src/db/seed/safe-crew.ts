@@ -1,9 +1,9 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { people, personRoles, staffCredentials } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/authz";
 import { type CalendarDate, shiftCalendarDate } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
-import type { DbExecutor } from "../client";
-import { people, personRoles, staffCredentials } from "../schema";
 
 /** Fictional, current evidence for the demo cast; real shops supply their own records. */
 export async function seedSafeCrew(db: DbExecutor, shopId: string) {

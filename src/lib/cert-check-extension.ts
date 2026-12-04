@@ -29,11 +29,13 @@ export const SSI_MANUAL_REQUEST_TYPE = "ssi-manual-fill";
 export const ELEARNING_REQUEST_TYPE = "elearning-check";
 /** Which copy is here: its version and the agencies it checks. Answered with `CHECK_RESULT_TYPE`. */
 export const HELLO_REQUEST_TYPE = "hello";
-/** "Try the checks": fill a sample page the extension carries, for one agency. */
+/** the Card checks Details: fill a sample page the extension carries, for one agency. */
 export const DRY_RUN_REQUEST_TYPE = "dry-run";
-/** "Try the checks": whether a PADI Pros' Site tab in this browser is signed in. */
+/** the Card checks Details: whether a PADI Pros' Site tab in this browser is signed in. */
 export const PADI_SESSION_REQUEST_TYPE = "padi-session";
 export const CHECK_RESULT_TYPE = "agency-check-result";
+/** The SSI tab a manual check opened was closed, and this page brought back to the front. */
+export const SSI_RETURNED_TYPE = "ssi-returned";
 /** Longer than a slow agency page, shorter than a staffer's patience. */
 export const CHECK_TIMEOUT_MS = 45_000;
 
@@ -46,12 +48,12 @@ export const CHECK_TIMEOUT_MS = 45_000;
 export const EXTENSION_STORE_URL: string | null = null;
 
 /**
- * The oldest copy of the extension the app talks to. An older one is treated
- * as absent: the agency's link, never its button, and Settings says to update
- * it. Raise it when a fix must reach every browser before checks run again;
- * a staffer's browser may run whatever version was installed weeks ago.
+ * The oldest copy of the extension the app talks to: the one in `extension/`
+ * (`manifest.json`), since no copy has ever been published. An older one is
+ * treated as absent: the agency's link, never its button, and Settings says to
+ * update it. Raise it with the manifest when the wire format changes.
  */
-export const MIN_EXTENSION_VERSION = "1.5.0";
+export const MIN_EXTENSION_VERSION = "1.8.0";
 
 /** Whether `version` ("1.12.0") is at or above `minimum`, part by part; false for anything that is not one. */
 export function versionAtLeast(version: string | null, minimum: string): boolean {
@@ -89,7 +91,10 @@ export function extensionPresence(version: string | null): ExtensionPresence {
  * staffer is told to sign in, not that the page could not be read. `captcha`
  * is a page asking whether the staffer is human, and `page_changed` a lookup
  * page with no box or button where the lookup expects one: each has its own
- * sentence, beside the agency's link.
+ * sentence, beside the agency's link. `no_access` is Chrome's site access
+ * keeping the extension off the agency's site, and `extension_reloaded` a
+ * page still talking to a copy Chrome has since updated or removed: both are
+ * the browser, never the agency, and say how to fix it.
  */
 export const EXTENSION_FAILURE_REASONS = [
   "unsupported",
@@ -100,6 +105,8 @@ export const EXTENSION_FAILURE_REASONS = [
   "captcha",
   "page_changed",
   "manual_opened",
+  "no_access",
+  "extension_reloaded",
 ] as const;
 export type ExtensionFailureReason = (typeof EXTENSION_FAILURE_REASONS)[number];
 
@@ -120,8 +127,16 @@ export function extensionFailure(
   return pageShape ? { ok: false, reason, pageShape } : { ok: false, reason };
 }
 
-/** The extension's answer to hello: its version and the agencies it checks. */
-export type ExtensionHello = { version: string; agencies: string[]; elearning: string[] };
+/**
+ * The extension's answer to hello: its version, the agencies it checks, and
+ * those whose site Chrome keeps it off in this browser (`blocked`).
+ */
+export type ExtensionHello = {
+  version: string;
+  agencies: string[];
+  elearning: string[];
+  blocked: string[];
+};
 
 const AGENCY_KEY = /^[a-z]{2,10}$/;
 
@@ -135,8 +150,9 @@ export function parseExtensionHello(data: Record<string, unknown>): ExtensionHel
       : null;
   const agencies = keys(data.agencies);
   const elearning = keys(data.elearning);
-  if (!agencies || !elearning) return null;
-  return { version: data.version, agencies, elearning };
+  const blocked = keys(data.blocked ?? []);
+  if (!agencies || !elearning || !blocked) return null;
+  return { version: data.version, agencies, elearning, blocked };
 }
 
 /**

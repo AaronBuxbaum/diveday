@@ -19,11 +19,12 @@ import {
   FOLLOW_UP_QUOTA,
   filedInWindow,
   ledgerPath,
+  PAPERCUT_LABEL,
+  papercutFollowUp,
   parseFileArgs,
   parsePapercutArgs,
   QUOTA_LEDGER_ENV,
   renderFollowUpBody,
-  renderPapercut,
 } from "./file-follow-up.mjs";
 
 const root = path.join(import.meta.dirname, "..");
@@ -194,20 +195,20 @@ describe("--papercut", () => {
   const args = [
     "--papercut",
     "tail-refused",
-    "--project",
-    "tooling",
+    "--touches",
+    "scripts/guard-bash.mjs",
     "--symptom",
-    "a",
+    "guard-bash refused a piped tail three times while I only wanted the last lines of a log",
     "--fix",
-    "b",
+    "name the redirect-to-a-file form in the refusal, with the scratchpad path filled in",
   ];
 
   it("reads the four fields and a slug", () => {
     expect(parsePapercutArgs(args)).toEqual({
       slug: "tail-refused",
-      project: "tooling",
-      symptom: "a",
-      fix: "b",
+      touches: "scripts/guard-bash.mjs",
+      symptom: args[5],
+      fix: args[7],
       dryRun: false,
     });
   });
@@ -220,10 +221,12 @@ describe("--papercut", () => {
     );
   });
 
-  it("writes the four lines the papercuts doc asks for, one line each", () => {
-    expect(
-      renderPapercut({ date: "2026-10-13", project: "e2e", symptom: "one\ntwo", fix: "three" }),
-    ).toBe("Date: 2026-10-13\nProject: e2e\nSymptom: one two\nFix: three\n");
+  it("files a needs-triage improvement labelled papercut whose body passes the guard", () => {
+    const fields = papercutFollowUp(parsePapercutArgs(args));
+    expect(fields.title).toBe("Papercut: tail refused");
+    expect(fields.labels).toEqual(expect.arrayContaining(["needs-triage", PAPERCUT_LABEL]));
+    const body = renderFollowUpBody(fields);
+    expect(findIssueProblems({ number: 0, title: fields.title, body }).problems).toEqual([]);
   });
 });
 
@@ -486,21 +489,21 @@ describe("the refusal, at the process boundary", () => {
     expect(readFileSync(ledger, "utf8")).toMatch(/^\d{4}-\d\d-\d\dT[^\t]+\t.*\n$/);
   });
 
-  it("writes nothing under --papercut --dry-run, and names the file it would write", () => {
+  it("files nothing under --papercut --dry-run, and prints the issue it would file", () => {
     const result = run(
       "--papercut",
       "tail-refused",
-      "--project",
-      "tooling",
+      "--touches",
+      "scripts/guard-bash.mjs",
       "--symptom",
-      "guard-bash refused a piped tail",
+      "guard-bash refused a piped tail three times while I only wanted the last lines of a log",
       "--fix",
-      "redirect to a file",
+      "name the redirect to a file form in the refusal, with the scratchpad path filled in",
       "--dry-run",
     );
     expect(result.status).toBe(0);
     expect(result.spawnedGh).toBe(false);
-    expect(result.stdout).toMatch(/^docs\/agents\/papercuts\/\d{4}-\d\d-\d\d-tail-refused\.md$/m);
-    expect(result.stdout).toMatch(/^Fix: redirect to a file$/m);
+    expect(result.stdout).toMatch(/^\*\*Kind:\*\* improvement$/m);
+    expect(result.stdout).toContain("redirect to a file form");
   });
 });

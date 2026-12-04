@@ -1,5 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { assert, describe, expect, it, vi } from "vitest";
+import { recordStripeDispute } from "@/features/money/payment-disputes";
+import { editCourse } from "@/features/training/courses/store";
 import { nowDate } from "@/lib/clock";
 import { courseTotalCents } from "@/lib/courses";
 import type {
@@ -17,8 +19,6 @@ import {
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
 } from "@/test/staff-session";
-import { recordStripeDispute } from "../features/money/payment-disputes";
-import { editCourse } from "../features/training/courses/store";
 import { createBooking } from "./bookings";
 import { countSpendableDives, createDivePackage, deleteDivePackage } from "./dive-packages";
 import {
@@ -832,7 +832,7 @@ describe("orders", () => {
    * **What PGlite can and cannot prove here.** It is single-connection, so
    * this is not two transactions genuinely contending on the order row — the
    * `FOR UPDATE` in `claimOrderRefund` takes an uncontended lock and returns
-   * immediately (same limitation documented in `src/db/bookings.ts` and
+   * immediately (same limitation documented in `src/db/bookings/` and
    * `src/db/money-replay.test.ts`; real contention needs the real-Postgres CI
    * job, HD-19). What it proves exactly is the *ordering* the lock exists to
    * impose: the second attempt is driven re-entrantly from inside the first

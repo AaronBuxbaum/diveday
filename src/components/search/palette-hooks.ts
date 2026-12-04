@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { recentParam } from "@/lib/recent-refs";
-import type { SearchResults } from "../../lib/search-results";
+import type { SearchResults } from "@/lib/search-results";
 import { keepRecents, readRecents } from "./palette-recents";
 import { NO_RECENTS, type PaletteRecents } from "./palette-start-rows";
 
@@ -12,6 +12,7 @@ export const EMPTY: SearchResults = {
   courses: [],
   orders: [],
   gear: [],
+  workOrders: [],
 };
 
 // ⌘K / Ctrl-K from anywhere toggles the palette. Returns true once the

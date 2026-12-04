@@ -1,12 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "../../db/bookings";
-import { activityEvents, bookings, people, reviewReplies } from "../../db/schema/index";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { MAX_REVIEW_REPLY_LENGTH } from "../../lib/reviews";
-import { fileScopedShopContext } from "../../test/db";
-import { anonymizeDiver } from "../records/anonymize";
-import { deleteReviewReply, liveReviewReply, writeReviewReply } from "./review-replies";
+import { createBookingParty } from "@/db/bookings";
+import { activityEvents, bookings, people, reviewReplies } from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { MAX_REVIEW_REPLY_LENGTH } from "@/lib/reviews";
+import { fileScopedShopContext } from "@/test/db";
+import { deleteReviewReply, writeReviewReply } from "./review-replies";
+import { liveReviewReply } from "./review-replies.test-support";
 import {
   listPublishedShopReviews,
   listShopReviewsForStaff,

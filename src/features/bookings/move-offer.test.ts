@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking, moveBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { hasMoveAsk, pagedInboxMessages, recordMoveAsk } from "../../db/inbound-messages";
-import { shops, trips } from "../../db/schema/index";
-import { createTrip, setTripStatus } from "../../db/trips";
-import { nowMs } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+import { createBooking, moveBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { hasMoveAsk, pagedInboxMessages, recordMoveAsk } from "@/db/inbound-messages";
+import { shops, trips } from "@/db/schema/index";
+import { createTrip, setTripStatus } from "@/db/trips";
+import { nowMs } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { MOVE_OFFER_CANDIDATES, strandedMoveAsk, strandedMoveOffer } from "./move-offer";
 
 /**

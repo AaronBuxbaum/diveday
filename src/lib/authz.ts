@@ -36,23 +36,6 @@ export function isStaff(roles: readonly Role[] | undefined): boolean {
 }
 
 /**
- * Display copy for a role — the team-management UI and invite email
- * (20260726-staff-invite-accounts). Covers every `Role` (not just
- * `STAFF_ROLES`) so it's a plain `Record` any staff-role value can safely
- * index, even though the team UI only ever looks up staff roles.
- */
-export const STAFF_ROLE_LABELS: Record<Role, string> = {
-  owner: "Owner",
-  manager: "Manager",
-  instructor: "Instructor",
-  assistant_instructor: "Assistant Instructor",
-  divemaster: "Divemaster",
-  captain: "Captain",
-  crew: "Crew",
-  diver: "Diver",
-};
-
-/**
  * The full-shop export hands over more than any staff surface shows — every
  * diver's contact details plus complete signed medical answers — so it is the
  * one staff feature gated past `isStaff`, to the accountable roles

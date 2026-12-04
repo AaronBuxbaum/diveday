@@ -73,7 +73,7 @@ describe("OfflineManifestView note-loss status", () => {
     const rendered = render(<OfflineManifestView />);
 
     expect(
-      await screen.findByText(/Older offline note text was removed after a data erasure/),
+      await screen.findByText(/Notes typed offline were taken off these marks/),
     ).toBeInTheDocument();
     expect(screen.queryByText("Saved copies are recent.")).not.toBeInTheDocument();
     expect(screen.queryByText("Everything’s sent across these trips.")).not.toBeInTheDocument();
@@ -83,7 +83,7 @@ describe("OfflineManifestView note-loss status", () => {
     setOnline(false);
     render(<OfflineManifestView />);
     expect(
-      await screen.findByText(/Older offline note text was removed after a data erasure/),
+      await screen.findByText(/Notes typed offline were taken off these marks/),
     ).toBeInTheDocument();
     expect(screen.queryByText("Saved copies are recent.")).not.toBeInTheDocument();
     expect(screen.queryByText("Everything’s sent across these trips.")).not.toBeInTheDocument();
@@ -127,7 +127,7 @@ describe("OfflineManifestView note-loss status", () => {
     render(<OfflineManifestView />);
 
     expect(
-      await screen.findByText(/Older offline note text was removed after a data erasure/),
+      await screen.findByText(/Notes typed offline were taken off these marks/),
     ).toBeInTheDocument();
     expect(await screen.findByText("1 change waiting to send.")).toBeInTheDocument();
     expect(screen.queryByText("Saved copies are recent.")).not.toBeInTheDocument();
@@ -158,10 +158,10 @@ describe("OfflineManifestView note-loss status", () => {
     render(<OfflineManifestView />);
 
     expect(
-      await screen.findByText(/Older offline note text was removed after a data erasure/),
+      await screen.findByText(/Notes typed offline were taken off these marks/),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Synthetic own-shop trip" })).toBeInTheDocument();
-    expect(screen.getByText("Fresh manifest · older notes removed")).toBeInTheDocument();
+    expect(screen.getByText("Fresh copy · some notes taken off")).toBeInTheDocument();
     expect(screen.queryByText("Everything’s sent.")).not.toBeInTheDocument();
   });
 });

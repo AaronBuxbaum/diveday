@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { fileScopedShopContext } from "@/test/db";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   certificationForAgencyCheck,
   listAgencyCheckableCards,
   listedCardForAgencyCheck,
   undoAgencyCheck,
-} from "../features/certifications/agency-check";
+} from "@/features/certifications/agency-check";
+import { fileScopedShopContext } from "@/test/db";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import type { AppDb } from "./client";
 import { reviewNitroxCertification, unreviewNitroxCertification } from "./nitrox";
 import { reviewSpecialtyCertification, unreviewSpecialtyCertification } from "./readiness";
@@ -107,12 +107,13 @@ describe("listAgencyCheckableCards with the other card kinds", () => {
       [gas.id, "nitrox", "nitrox"],
       [deep.id, "specialty", "deep"],
     ]);
+    // SSI's page is filled by hand: the query carries the birth date, never the number.
     expect(all.get(personId)?.[1]?.query).toEqual({
       agency: "ssi",
       firstName: "Lena",
       lastName: "Ortiz",
       birthDate: "1990-04-12",
-      cardNumber: "N-4471",
+      cardNumber: null,
     });
   });
 
@@ -158,7 +159,7 @@ describe("listAgencyCheckableCards with the other card kinds", () => {
         deletedAt: new Date("2026-10-01T00:00:00Z"),
       }),
       // An agency the extension does not check.
-      await specialty(db, shop.id, personId, { specialty: "cavern", agency: "tdi" }),
+      await specialty(db, shop.id, personId, { specialty: "cavern", agency: "raid" }),
     ];
 
     const all = await listAgencyCheckableCards(db, {

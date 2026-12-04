@@ -1,5 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { recordSetupRequest } from "@/features/reports/funnel";
 import { hashBearerToken } from "@/lib/bearer-tokens";
 import {
   CAPABILITY_POLICY,
@@ -9,8 +11,6 @@ import {
   personPurposesThatMerge,
 } from "@/lib/capabilities";
 import { fileScopedShopContext } from "@/test/db";
-import { anonymizeDiver } from "../features/records/anonymize";
-import { recordSetupRequest } from "../features/reports/funnel";
 import {
   issueCapability,
   mintCapability,
@@ -576,6 +576,7 @@ describe("a capability and the person it opens", () => {
     expect(personPurposesThatMerge("refuse")).toEqual([
       "calendar_assignments",
       "calendar_shop_trips",
+      "dock_board",
     ]);
     // A diver's own sign-in stays on the merged-away record, which opens
     // nothing (ADR 20261125-diver-sign-in): the diver signs in again.

@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { courses, people, shops } from "@/db/schema";
 import { listPublicStaffProfiles } from "@/features/public-site/public-staff-profiles";
 import { readShopPick } from "@/features/public-site/shop-pick";
 import { nowDate } from "@/lib/clock";
 import { seededShopContext } from "@/test/db";
-import { courses, people, shops } from "../schema";
 import { resetDemoSchedule } from "./index";
 import { DEMO_SHOP_BRAND, syncDemoShopWelcome } from "./shop-brand";
 

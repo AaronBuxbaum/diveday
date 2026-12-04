@@ -1,5 +1,4 @@
-import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
+import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   cards,
@@ -15,7 +14,8 @@ import {
   tripScheduleDays,
   trips,
   waiverRecords,
-} from "../schema";
+} from "@/db/schema";
+import { demoEmail } from "@/lib/simulator-email";
 import { at, nextCreatedAt } from "./clock";
 import { paperRelease, signingNames } from "./paper-release";
 import { reviewedBy } from "./review";

@@ -1,23 +1,17 @@
 // i18n-exempt-file: test fixture; the readiness text is a stand-in for the resolved copy
-import { EMPTY_EMERGENCY_REFERENCE } from "../../../lib/emergency-reference";
+import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/emergency-reference";
 import {
   OFFLINE_MANIFEST_RECORD_VERSION,
   type OfflineManifestSnapshot,
-} from "../../../lib/offline-manifests";
+} from "@/lib/offline-manifests";
 
-/**
- * A copy with crew on it, in the two shapes a device can actually be holding:
- * one saved since H-20260814-where-diveday-sit-between, whose crew carry person ids and are therefore
- * recordable here, and one saved before it, whose crew carry none and are not.
- * Both have to render and both have to fail closed; only one has controls.
- */
-export function crewSnapshot(opts: { withIds?: boolean } = {}): OfflineManifestSnapshot {
-  const withIds = opts.withIds ?? true;
+/** A copy with two crew on it, each recordable by person id. */
+export function crewSnapshot(): OfflineManifestSnapshot {
   const saved = snapshot();
   for (const manifest of saved.manifests) {
     manifest.crew = [
-      { id: withIds ? "crew-dana" : undefined, fullName: "Dana Divemaster", roles: ["divemaster"] },
-      { id: withIds ? "crew-sal" : undefined, fullName: "Sal Ortiz", roles: ["captain"] },
+      { id: "crew-dana", fullName: "Dana Divemaster", roles: ["divemaster"] },
+      { id: "crew-sal", fullName: "Sal Ortiz", roles: ["captain"] },
     ];
   }
   return saved;

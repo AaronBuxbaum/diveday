@@ -26,6 +26,7 @@ import {
   withErasureCoordinatedBookingSend,
   withErasureCoordinatedPersonSend,
 } from "./erasure-coordinated-send";
+import { joinWaiverOwed } from "./join-waiver-owed";
 import {
   retryBookingConfirmation,
   sendAndRecordNotification,
@@ -949,33 +950,6 @@ export async function issueWaiverOnJoin(
 ): Promise<IssueAndDeliverWaiverResult | null> {
   if (!(await joinWaiverOwed(db, shopId, bookingId))) return null;
   return issueAndDeliverWaiver(db, shopId, bookingId, identity);
-}
-
-/**
- * The join-send's "is one owed?" rule, shared by the two ways a joining diver
- * is asked to sign: a waiver link on its own (`issueWaiverOnJoin`) or the
- * thread's Sign step inside the booking confirmation (`openJoinSignStep`).
- */
-async function joinWaiverOwed(db: DbExecutor, shopId: string, bookingId: string): Promise<boolean> {
-  const readiness = await getBookingReadiness(db, shopId, bookingId);
-  // A lapsed release is owed a link exactly as an unsent one is: nothing on
-  // file stands, and no link is out.
-  const needsWaiver = readiness?.blockers.some(
-    (blocker) =>
-      blocker.code === "waiver_not_sent" ||
-      blocker.code === "waiver_lapsed" ||
-      blocker.code === "waiver_runs_out",
-  );
-  if (!needsWaiver) return false;
-  // A held seat is owed nothing yet: its link would open on a record that may
-  // be somebody else’s, so `openWaiverInThread` refuses it. Nothing to report
-  // as a failure; confirming the seat sends it (issue #2125).
-  const [seat] = await db
-    .select({ identityUnconfirmedAt: bookings.identityUnconfirmedAt })
-    .from(bookings)
-    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
-    .limit(1);
-  return !seat?.identityUnconfirmedAt;
 }
 
 /**

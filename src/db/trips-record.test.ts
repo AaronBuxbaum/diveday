@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { createBoat, deleteBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import { createBoat, deleteBoat } from "../features/crew-and-boats/boats/store";
 import {
   boatTripFixture,
   tripBoatPatch,
-} from "../test/substrate-fixtures/db/trip-boat-test-fixtures";
+} from "@/test/substrate-fixtures/db/trip-boat-test-fixtures";
 import type { AppDb } from "./client";
 import { listDiveSites } from "./dive-sites";
 import { crewSubject } from "./roll-call-subject";

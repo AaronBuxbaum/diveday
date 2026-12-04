@@ -1,10 +1,8 @@
 import { and, asc, eq, exists, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
-import { lockHelpRequestDeparture } from "@/features/messages/help-request-lock";
-import { loadActiveStaffRoles } from "../../../db/authz";
-import type { AppDb, AppTransaction, DbExecutor } from "../../../db/client";
-import { recordDeskLine } from "../../../db/operations";
+import { loadActiveStaffRoles } from "@/db/authz";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
+import { recordDeskLine } from "@/db/operations";
 import {
   bookings,
   people,
@@ -13,10 +11,12 @@ import {
   tripAssignments,
   tripHelpRequests,
   trips,
-} from "../../../db/schema/index";
-
-import { isStaff, STAFF_ROLES } from "../../../lib/authz";
-import { nowDate } from "../../../lib/clock";
+} from "@/db/schema/index";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
+import { pingCrewAboutDiver } from "@/features/boarding/diver-pings";
+import { lockHelpRequestDeparture } from "@/features/messages/help-request-lock";
+import { isStaff, STAFF_ROLES } from "@/lib/authz";
+import { nowDate } from "@/lib/clock";
 
 export type HelpRequestKind = (typeof tripHelpRequests.kind.enumValues)[number];
 export type HelpRequestStatus = (typeof tripHelpRequests.status.enumValues)[number];
@@ -290,76 +290,59 @@ export async function recordHelpRequest(
   },
 ): Promise<SaveHelpRequestResult> {
   const now = input.now ?? nowDate();
-  return db.transaction(async (tx) => {
-    const [booking] = await tx
-      .select({
-        tripId: bookings.tripId,
-        personId: bookings.personId,
-        helpRequestsOn: shops.helpRequestsEnabled,
-      })
-      .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .innerJoin(shops, eq(shops.id, bookings.shopId))
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(trips.shopId, input.shopId),
-          liveTrip(),
-          eq(bookings.tripId, trips.id),
-          seatNotCancelled,
-          eq(trips.status, "scheduled"),
-          gt(trips.endsAt, now),
-        ),
-      )
-      .limit(1)
-      .for("update", { of: trips });
-    if (!booking) return { ok: false, reason: "unavailable" };
-    // **Help requests are a Features switch.** Off, nobody asks for a new one;
-    // a request already open stays on Today until the crew handles it, and
-    // the diver may still withdraw it.
-    if (input.kind !== "none" && !booking.helpRequestsOn) {
-      return { ok: false, reason: "unavailable" };
-    }
-
-    const [existing] = await tx
-      .select()
-      .from(tripHelpRequests)
-      .where(
-        and(
-          eq(tripHelpRequests.shopId, input.shopId),
-          eq(tripHelpRequests.bookingId, input.bookingId),
-        ),
-      )
-      .limit(1)
-      .for("update", { of: tripHelpRequests });
-    if (existing?.status === "handled") return { ok: false, reason: "handled" };
-
-    if (input.kind === "none") {
-      if (!existing) return { ok: true, request: null };
-      const [updated] = await tx
-        .update(tripHelpRequests)
-        .set({
-          revision: sql`${tripHelpRequests.revision} + 1`,
-          status: "withdrawn",
-          updatedAt: now,
-          acknowledgedAt: null,
-          handledAt: null,
-          helperPersonId: null,
-          resolvedByPersonId: null,
+  const saved = await db.transaction(
+    async (tx): Promise<SaveHelpRequestResult & { news?: boolean }> => {
+      const [booking] = await tx
+        .select({
+          tripId: bookings.tripId,
+          personId: bookings.personId,
+          helpRequestsOn: shops.helpRequestsEnabled,
         })
-        .where(eq(tripHelpRequests.id, existing.id))
-        .returning();
-      return { ok: true, request: updated ?? null };
-    }
+        .from(bookings)
+        .innerJoin(trips, eq(trips.id, bookings.tripId))
+        .innerJoin(shops, eq(shops.id, bookings.shopId))
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            eq(trips.shopId, input.shopId),
+            liveTrip(),
+            eq(bookings.tripId, trips.id),
+            seatNotCancelled,
+            eq(trips.status, "scheduled"),
+            gt(trips.endsAt, now),
+          ),
+        )
+        .limit(1)
+        .for("update", { of: trips });
+      if (!booking) return { ok: false, reason: "unavailable" };
+      // **Help requests are a Features switch.** Off, nobody asks for a new one;
+      // a request already open stays on Today until the crew handles it, and
+      // the diver may still withdraw it.
+      if (input.kind !== "none" && !booking.helpRequestsOn) {
+        return { ok: false, reason: "unavailable" };
+      }
 
-    const [request] = existing
-      ? await tx
+      const [existing] = await tx
+        .select()
+        .from(tripHelpRequests)
+        .where(
+          and(
+            eq(tripHelpRequests.shopId, input.shopId),
+            eq(tripHelpRequests.bookingId, input.bookingId),
+          ),
+        )
+        .limit(1)
+        .for("update", { of: tripHelpRequests });
+      if (existing?.status === "handled") return { ok: false, reason: "handled" };
+
+      if (input.kind === "none") {
+        if (!existing) return { ok: true, request: null };
+        const [updated] = await tx
           .update(tripHelpRequests)
           .set({
             revision: sql`${tripHelpRequests.revision} + 1`,
-            kind: input.kind,
-            status: "requested",
+            status: "withdrawn",
             updatedAt: now,
             acknowledgedAt: null,
             handledAt: null,
@@ -367,35 +350,66 @@ export async function recordHelpRequest(
             resolvedByPersonId: null,
           })
           .where(eq(tripHelpRequests.id, existing.id))
-          .returning()
-      : await tx
-          .insert(tripHelpRequests)
-          .values({
-            shopId: input.shopId,
-            tripId: booking.tripId,
-            bookingId: input.bookingId,
-            kind: input.kind,
-            status: "requested",
-            createdAt: now,
-            updatedAt: now,
-          })
           .returning();
-    // "Ben Okafor wants a hand from the crew." — the fourth of the arrival
-    // facts #1187 names, and the one that most often reaches the boat as
-    // nothing at all. **Which of the three kinds it was is deliberately not in
-    // the line**: the strip carries the fact that a diver asked, and the ask
-    // itself is one tap away on Today. No actor either — the diver asked on
-    // their own link, so this is news to every staffer including the desk.
-    await recordDeskLine(tx, {
+        return { ok: true, request: updated ?? null };
+      }
+
+      const [request] = existing
+        ? await tx
+            .update(tripHelpRequests)
+            .set({
+              revision: sql`${tripHelpRequests.revision} + 1`,
+              kind: input.kind,
+              status: "requested",
+              updatedAt: now,
+              acknowledgedAt: null,
+              handledAt: null,
+              helperPersonId: null,
+              resolvedByPersonId: null,
+            })
+            .where(eq(tripHelpRequests.id, existing.id))
+            .returning()
+        : await tx
+            .insert(tripHelpRequests)
+            .values({
+              shopId: input.shopId,
+              tripId: booking.tripId,
+              bookingId: input.bookingId,
+              kind: input.kind,
+              status: "requested",
+              createdAt: now,
+              updatedAt: now,
+            })
+            .returning();
+      // "Ben Okafor wants a hand from the crew." — the fourth of the arrival
+      // facts #1187 names, and the one that most often reaches the boat as
+      // nothing at all. **Which of the three kinds it was is deliberately not in
+      // the line**: the strip carries the fact that a diver asked, and the ask
+      // itself is one tap away on Today. No actor either — the diver asked on
+      // their own link, so this is news to every staffer including the desk.
+      await recordDeskLine(tx, {
+        shopId: input.shopId,
+        tripId: booking.tripId,
+        code: "desk_help_request",
+        bookingId: input.bookingId,
+        subjectPersonId: booking.personId,
+        occurredAt: now,
+      });
+      // A repeat of the open ask is not news to the crew.
+      const news = existing?.status !== "requested" || existing.kind !== input.kind;
+      return { ok: true, request: request ?? null, news };
+    },
+  );
+  if (saved.ok && saved.news && input.kind !== "none") {
+    await pingCrewAboutDiver(db, {
       shopId: input.shopId,
-      tripId: booking.tripId,
-      code: "desk_help_request",
       bookingId: input.bookingId,
-      subjectPersonId: booking.personId,
-      occurredAt: now,
+      about: "help",
+      help: input.kind,
     });
-    return { ok: true, request: request ?? null };
-  });
+  }
+  if (!saved.ok) return saved;
+  return { ok: true, request: saved.request };
 }
 
 export type HelpRequestMutationResult =

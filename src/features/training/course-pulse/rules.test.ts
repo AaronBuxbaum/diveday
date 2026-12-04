@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { TripRequirement } from "../../../db/schema/index";
-import { NO_REQUIREMENT } from "../../../lib/requirement";
+import type { TripRequirement } from "@/db/schema/index";
+import { NO_REQUIREMENT } from "@/lib/requirement";
 import { coursePrepItems } from "./rules";
 
 describe("course preparation categories", () => {

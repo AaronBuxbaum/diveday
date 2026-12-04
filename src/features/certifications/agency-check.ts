@@ -1,24 +1,27 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
-import { levelCardLevel, specialtyCardSpecialty } from "../../db/card-columns";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { publishManifestEventsForPerson } from "../../db/manifest-events";
-import { reverseNitroxReview } from "../../db/nitrox";
-import { isUniqueConstraintViolation, queryAll } from "../../db/query-helpers";
-import { reverseCertificationReview, reverseSpecialtyReview } from "../../db/readiness";
-import { type Card, type Certification, cards, people, shops } from "../../db/schema/index";
+import { alias } from "drizzle-orm/pg-core";
+import { levelCardLevel, specialtyCardSpecialty } from "@/db/card-columns";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { publishManifestEventsForPerson } from "@/db/manifest-events";
+import { reverseNitroxReview } from "@/db/nitrox";
+import { isUniqueConstraintViolation, queryAll } from "@/db/query-helpers";
+import { reverseCertificationReview, reverseSpecialtyReview } from "@/db/readiness";
+import { type Card, type Certification, cards, people, shops } from "@/db/schema/index";
 import {
   AGENCY_CHECKS,
   type AgencyCheckQuery,
+  type AgencyCheckVerdict,
   type AgencyListedKind,
+  agencyCheckLast,
   agencyCheckOffered,
   agencyCheckQuery,
   isAgencyCheckableLevel,
   isCheckableAgency,
-} from "../../lib/agency-check";
-import type { AgencyCheckableCard } from "../../lib/agency-check-queue";
-import { needsImportConfirm } from "../../lib/certification-cards";
-import { nowDate } from "../../lib/clock";
-import { isUnsightedSelfDeclaration, needsCardSighting } from "../../lib/readiness";
+} from "@/lib/agency-check";
+import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
+import { needsImportConfirm } from "@/lib/certification-cards";
+import { nowDate } from "@/lib/clock";
+import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/readiness";
 
 /**
  * One level card the DiveDay browser extension may check with its agency
@@ -262,6 +265,56 @@ export async function listedCardForAgencyCheck(
 }
 
 /**
+ * **Keep what a judged check came to on the card** (extension-certs-12): a
+ * verdict short of a match, when, and who ran it; a match clears them. Only
+ * the card on this diver at this shop. A code, never the page's words.
+ */
+export async function recordAgencyCheckVerdict(
+  db: AppDb,
+  input: {
+    shopId: string;
+    personId: string;
+    certificationId: string;
+    verdict: AgencyCheckVerdict["verdict"];
+    byPersonId: string;
+  },
+): Promise<void> {
+  const kept = input.verdict === "match" ? null : input.verdict;
+  await db
+    .update(cards)
+    .set({
+      agencyCheckVerdict: kept,
+      agencyCheckVerdictAt: kept ? nowDate() : null,
+      agencyCheckVerdictByPersonId: kept ? input.byPersonId : null,
+    })
+    .where(
+      and(
+        eq(cards.id, input.certificationId),
+        eq(cards.shopId, input.shopId),
+        eq(cards.personId, input.personId),
+      ),
+    );
+}
+
+/** The staffer who ran a card's last check, read beside the card. */
+const checker = alias(people, "agency_checker");
+
+/** The columns {@link agencyCheckLast} reads, for a select joined to {@link checker}. */
+const lastCheckColumns = {
+  agencyCheckVerdict: cards.agencyCheckVerdict,
+  agencyCheckVerdictAt: cards.agencyCheckVerdictAt,
+  agencyCheckVerdictByName: checker.fullName,
+};
+
+/** Join the staffer who ran the card's last check. */
+const checkerJoin = and(
+  eq(checker.id, cards.agencyCheckVerdictByPersonId),
+  eq(checker.shopId, cards.shopId),
+  // An erased staffer is nobody's name.
+  isNull(checker.anonymizedAt),
+);
+
+/**
  * **Every card these divers hold that the extension could check**, keyed by
  * diver, oldest card first: the cards a departure's Trip page and the Today
  * list offer to check, and the N of a departure's "Check all N". The same rule
@@ -304,10 +357,12 @@ export async function listAgencyCheckableCards(
         fullName: people.fullName,
         dateOfBirth: people.dateOfBirth,
         padiChecksEnabled: shops.padiChecksEnabled,
+        ...lastCheckColumns,
       })
       .from(cards)
       .innerJoin(people, eq(people.id, cards.personId))
       .innerJoin(shops, eq(shops.id, cards.shopId))
+      .leftJoin(checker, checkerJoin)
       .where(
         and(
           eq(cards.shopId, input.shopId),
@@ -328,6 +383,8 @@ export async function listAgencyCheckableCards(
     fullName: people.fullName,
     dateOfBirth: people.dateOfBirth,
     padiChecksEnabled: shops.padiChecksEnabled,
+    ...lastCheckColumns,
+    ...lastCheckColumns,
   };
   const readListed = [
     () =>
@@ -348,6 +405,7 @@ export async function listAgencyCheckableCards(
         .from(cards)
         .innerJoin(people, eq(people.id, cards.personId))
         .innerJoin(shops, eq(shops.id, cards.shopId))
+        .leftJoin(checker, checkerJoin)
         .where(
           and(
             eq(cards.shopId, input.shopId),
@@ -380,6 +438,7 @@ export async function listAgencyCheckableCards(
         .from(cards)
         .innerJoin(people, eq(people.id, cards.personId))
         .innerJoin(shops, eq(shops.id, cards.shopId))
+        .leftJoin(checker, checkerJoin)
         .where(
           and(
             eq(cards.shopId, input.shopId),
@@ -408,6 +467,7 @@ export async function listAgencyCheckableCards(
       fullName: row.fullName,
       agency: query.agency,
       query,
+      lastCheck: agencyCheckLast(row),
     });
   }
   for (const row of nitroxRows) {
@@ -421,6 +481,7 @@ export async function listAgencyCheckableCards(
       fullName: row.fullName,
       agency: checkable.query.agency,
       query: checkable.query,
+      lastCheck: agencyCheckLast(row),
     });
   }
   for (const { specialty, ...row } of specialtyRows) {
@@ -434,34 +495,10 @@ export async function listAgencyCheckableCards(
       fullName: row.fullName,
       agency: checkable.query.agency,
       query: checkable.query,
+      lastCheck: agencyCheckLast(row),
     });
   }
   return byPerson;
-}
-
-/**
- * Whether this card, on this diver at this shop, was certified by an agency
- * check: the one review the check's own Undo may take back.
- */
-export async function isAgencyCheckedCard(
-  db: AppDb,
-  input: { shopId: string; personId: string; certificationId: string },
-): Promise<boolean> {
-  const [row] = await db
-    .select({ id: cards.id })
-    .from(cards)
-    .where(
-      and(
-        eq(cards.id, input.certificationId),
-        eq(cards.shopId, input.shopId),
-        eq(cards.kind, "level"),
-        eq(cards.personId, input.personId),
-        isNotNull(cards.agencyCheckedAt),
-        isNull(cards.deletedAt),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
 }
 
 /**

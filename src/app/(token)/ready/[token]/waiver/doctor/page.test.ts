@@ -15,7 +15,7 @@ import {
   medicalReferralAnswers,
   now,
   waiverContextFor,
-} from "../../../../../../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

@@ -52,14 +52,13 @@ export const STAFF_DESTINATION_COVERAGE: Record<StaffDestinationId, FeatureCover
   rentOut: {
     core: "shown by presence: a shop with no rental items never sees rental, and nitrox lives in the rental items",
   },
-  certifications: {
+  courseFollowUp: {
     core: "the desk's list of cards to validate and send to the agency covers every diver, taught here or not",
   },
   courses: "courses",
   reviews: "reviews",
   requests: "dateRequests",
   reports: { core: "the money record" },
-  ownerStats: { core: "the owner's read of the shop's own rows; nothing to run" },
   // Money's Discounts tab holds three prices: codes, the last-minute deals and
   // the door to dive packages. It stays while any of them is on, and shows
   // only those (`promos/page.tsx`).
@@ -114,6 +113,7 @@ export const SHOP_BOOLEAN_COVERAGE: Record<string, FeatureCoverage> = {
   partnerLinksEnabled: "partnerLinks",
   weekOutReminderEnabled: "weekOutReminder",
   publicConditionsEnabled: "publicConditions",
+  morningReportEnabled: "morningReport",
   fieldGuideEnabled: "fieldGuide",
   seatSoldAlertsEnabled: "seatSoldAlerts",
   privateChartersEnabled: "privateCharters",

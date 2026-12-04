@@ -44,4 +44,12 @@ export const CALLER_CHECKED_LINKS: ReadonlyMap<string, CallerCheckedLink> = new 
         "The public inquiry action resolves the course by slug within the shop named in the page's own URL, and the desk's took-a-call action never passes a course",
     },
   ],
+  [
+    "inbound-messages.ts:recordCancelByText",
+    {
+      links: ["inbound_messages.person_id -> people", "inbound_messages.booking_id -> bookings"],
+      reason:
+        "Its one caller, noteCancelByText, passes the ids of one seat row, read by joining the booking to its person on the same shop. The texter's phone number is the only input from outside",
+    },
+  ],
 ]);

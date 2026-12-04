@@ -53,7 +53,7 @@ for (const scheme of ["light", "dark"] as const) {
       // affordance.
       test(`the staff course catalog renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/courses");
-        await page.getByRole("heading", { level: 1, name: "Certifications" }).waitFor();
+        await page.getByRole("heading", { level: 1, name: "Courses" }).waitFor();
         await page.getByRole("heading", { level: 2, name: "PADI" }).waitFor();
         await capture(page, "courses-list", scheme);
       });
@@ -70,7 +70,7 @@ for (const scheme of ["light", "dark"] as const) {
         // that disclosure is absent here, and its grammar is held by
         // CardsToProcess.test.tsx under a clock past the cut.
         await seedFacts(request, ["certifiedRecap"]);
-        await page.goto("/shop/blue-mantis/certifications");
+        await page.goto("/shop/blue-mantis/courses/follow-up");
         // The first ladder row: the demo now seeds two shop-certified cards
         // of its own (H-20261022-demo-seeds-six-hidden), so "See who" is on more than one step.
         const people = page.getByText("See who", { exact: true }).first();
@@ -89,7 +89,7 @@ for (const scheme of ["light", "dark"] as const) {
         page,
       }) => {
         await page.goto("/shop/blue-mantis/courses?page=2");
-        await page.getByRole("heading", { level: 1, name: "Certifications" }).waitFor();
+        await page.getByRole("heading", { level: 1, name: "Courses" }).waitFor();
         await page.getByRole("heading", { level: 2 }).first().waitFor();
         await capture(page, "courses-list-page-two", scheme);
       });
@@ -188,19 +188,12 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "reports", scheme);
       });
 
-      test(`owner stats render true to the design (${scheme})`, async ({ page }) => {
-        await page.goto("/shop/blue-mantis/stats");
-        await page.getByRole("heading", { level: 1, name: "Money" }).waitFor();
-        await page.getByRole("region", { name: staffCopy("stats.figuresLabel") }).waitFor();
-        await capture(page, "owner-stats", scheme);
-      });
-
-      test.describe("owner stats in Spanish", () => {
+      test.describe("the year in Spanish", () => {
         test.use({ locale: SPANISH });
 
-        test(`the stats read in Spanish (${scheme})`, async ({ page }) => {
+        test(`the year's stats read in Spanish (${scheme})`, async ({ page }) => {
           const copy = staffTranslator(SPANISH);
-          await page.goto("/shop/blue-mantis/stats");
+          await page.goto("/shop/blue-mantis/reports?range=year");
           await page.getByRole("region", { name: copy("stats.figuresLabel") }).waitFor();
           await capture(page, "owner-stats", scheme, { locale: SPANISH });
         });

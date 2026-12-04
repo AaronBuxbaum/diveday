@@ -1,13 +1,13 @@
 import { canReceiveText, homeNumberingArea } from "@/features/messages/phone-line-type";
-import { nowMs } from "../../lib/clock";
-import { toE164 } from "../../lib/phone";
+import { nowMs } from "@/lib/clock";
+import { toE164 } from "@/lib/phone";
 import {
   checkRateLimit,
   RATE_LIMITS,
   type RateLimitConfig,
   type RateLimitStore,
   rateLimitKey,
-} from "../../lib/rate-limit";
+} from "@/lib/rate-limit";
 
 /**
  * Why an anonymous registrant's release will not go out by text, or null when

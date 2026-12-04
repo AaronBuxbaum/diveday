@@ -645,7 +645,7 @@ substrate:
   the app and only shows up in someone else's chat window, which is precisely where these pages do
   their work.
   The card itself is `src/app/link-card/route.tsx`, named by `sharedLinkCardImage` in
-  `src/lib/site-metadata.ts`. It was `src/app/opengraph-image.tsx` until issue #1709, and while it
+  `src/lib/site-metadata.ts`. It was a root `opengraph-image.tsx` until issue #1709, and while it
   was, file-based image metadata being collected per route segment meant Next re-attached it to the
   root segment's own page for free — so `/` was the one marketing page that did not spread
   `sharedLinkCard`. A convention file is also attached to every page entry in its subtree, which put
@@ -820,7 +820,7 @@ The nine feature-page screens live in `src/components/MarketingFeatureScreens.ts
 (`src/lib/feature-pages.ts`), and the homepage's steps name theirs in `STEPS` (`src/app/(marketing)/page.tsx`).
 
 **A mockup is a claim, so it mirrors a real screen element for element.**
-A drawing names the files it mirrors in `@mirrors` docblock lines, and `pnpm check:mockup-mirrors` fails when one of them changes until the drawing is read again and its pin accepted (`docs/agents/repo-checks.md#mockup-mirrors`).
+A drawing names the files it mirrors in `@mirrors` docblock lines, and `pnpm check:mockup-mirrors` fails when one of them changes until the drawing is read again and its pin accepted (`docs/agents/repo-checks/mockup-mirrors.md`).
 `ImportPreviewFallback` exists because "we show you exactly what comes across" was the switching
 surface's whole promise and was being made only in prose; it reproduces the wizard's mapped-column
 chips, its "Not recognized, so ignored" line, three of its eight stat tiles, and its row table with

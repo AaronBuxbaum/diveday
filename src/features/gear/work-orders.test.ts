@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   createGearItem,
   getGearItemDetail,
   latestServiceClocks,
   openServiceConcerns,
-} from "../../db/gear";
+} from "@/db/gear";
 import {
   customerGearItems,
   gearItems,
@@ -19,15 +19,14 @@ import {
   workOrderCare,
   workOrderLines,
   workOrders,
-} from "../../db/schema/index";
-import type { Role } from "../../lib/authz";
-import { fileScopedShopContext } from "../../test/db";
-import { createDiver } from "../people/divers/store";
-import { anonymizeDiver } from "../records/anonymize";
+} from "@/db/schema/index";
+import { createDiver } from "@/features/people/divers/store";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import type { Role } from "@/lib/authz";
+import { fileScopedShopContext } from "@/test/db";
 import {
   addCustomerGearItem,
   addWorkOrderLine,
-  countWorkOrders,
   createWorkOrder,
   deleteCustomerGearItem,
   deleteWorkOrder,
@@ -35,14 +34,13 @@ import {
   editWorkOrderLine,
   getWorkOrderDetail,
   listCustomerGearItems,
-  listDeletedWorkOrders,
   listWorkOrdersForPerson,
   recordWorkOrder,
   recordWorkOrderWork,
   restoreWorkOrder,
   setWorkOrderStatus,
-  workOrderBoard,
 } from "./work-orders";
+import { listDeletedWorkOrders, workOrderBoard } from "./work-orders-board";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -1306,15 +1304,12 @@ describe("the board", () => {
     expect(board.groups[0].rows[0].totalCents).toBe(12000);
   });
 
-  it("counts live tickets for the nav, and leaves a deleted one out", async () => {
+  it("leaves a deleted ticket off the board", async () => {
     const { db, shop } = await workOrderShopContext();
     const maya = await diver(db, shop.id, "Maya Pressure");
     const piece = await customerPiece(db, shop.id, maya.id);
     const ticket = await customerTicket(db, shop.id, maya.id, piece.id);
-    expect(await countWorkOrders(db, shop.id)).toBe(1);
-
     expect((await deleteWorkOrder(db, { shopId: shop.id, workOrderId: ticket.id })).ok).toBe(true);
-    expect(await countWorkOrders(db, shop.id)).toBe(0);
     const board = await workOrderBoard(db, shop.id, { todayLocal: TODAY });
     expect(board.groups).toEqual([]);
     expect((await listDeletedWorkOrders(db, shop.id)).map((row) => row.id)).toEqual([ticket.id]);
@@ -1346,7 +1341,7 @@ describe("the board", () => {
     ).toEqual({ ok: false, reason: "not_found" });
 
     expect((await restoreWorkOrder(db, { shopId: shop.id, workOrderId: ticket.id })).ok).toBe(true);
-    expect(await countWorkOrders(db, shop.id)).toBe(1);
+    expect((await listDeletedWorkOrders(db, shop.id)).map((row) => row.id)).toEqual([]);
   });
 
   it("lists a diver's own tickets on their record", async () => {
@@ -1373,7 +1368,6 @@ describe("the board", () => {
       .returning();
     if (!rival) throw new Error("rival shop insert failed");
     expect((await workOrderBoard(db, rival.id, { todayLocal: TODAY })).groups).toEqual([]);
-    expect(await countWorkOrders(db, rival.id)).toBe(0);
     expect(await listWorkOrdersForPerson(db, rival.id, maya.id, { todayLocal: TODAY })).toEqual([]);
   });
 

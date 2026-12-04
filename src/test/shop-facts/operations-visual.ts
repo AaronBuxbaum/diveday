@@ -1,21 +1,21 @@
 import { createHash, randomUUID } from "node:crypto";
-import { readActiveStaffRoles } from "../../db/authz";
-import { callTripBlowout, getTripBlowout } from "../../db/blowouts";
-import { issueBookingCapability } from "../../db/booking-capabilities";
-import type { AppDb } from "../../db/client";
-import { setShopPassThroughFee } from "../../db/shops";
-import { setShopTaxEnabled } from "../../db/shops.test-support";
-import { getShopCurrency } from "../../db/stripe-accounts";
-import { createTrip, listStaff } from "../../db/trips";
-import { seatDiver } from "../../features/bookings/seat-diver";
-import { recordPurchase, recordPurchaseRefund } from "../../features/money/recorded-purchases";
-import { grantTripCredit, redeemTripCredit } from "../../features/money/trip-credit";
+import { readActiveStaffRoles } from "@/db/authz";
+import { callTripBlowout, getTripBlowout } from "@/db/blowouts";
+import { issueBookingCapability } from "@/db/booking-capabilities";
+import type { AppDb } from "@/db/client";
+import { setShopPassThroughFee } from "@/db/shops";
+import { setShopTaxEnabled } from "@/db/shops.test-support";
+import { getShopCurrency } from "@/db/stripe-accounts";
+import { createTrip, listStaff } from "@/db/trips";
+import { seatDiver } from "@/features/bookings/seat-diver";
+import { recordPurchase, recordPurchaseRefund } from "@/features/money/recorded-purchases";
+import { grantTripCredit, redeemTripCredit } from "@/features/money/trip-credit";
 import {
   createRecoveryActivity,
   transitionRecoveryActivity,
-} from "../../features/trips/recovery-activities/store";
-import { HOUR_MS } from "../../lib/clock";
-import { fakeEmail } from "../fakes";
+} from "@/features/trips/recovery-activities/store";
+import { HOUR_MS } from "@/lib/clock";
+import { fakeEmail } from "@/test/fakes";
 import { prepareWeatherAlternatives } from "./prepare-weather-alternatives";
 
 /** Real private-shop transactions; never manufacture money or seating projections. */

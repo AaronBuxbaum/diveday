@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "../../../db/bookings";
-import { diveSites, tripDives, tripReviews, trips as tripsTable } from "../../../db/schema/index";
-import { createTrip } from "../../../db/trips";
-import { fileScopedShopContext } from "../../../test/db";
+import { createBookingParty } from "@/db/bookings";
+import { diveSites, tripDives, tripReviews, trips as tripsTable } from "@/db/schema/index";
+import { createTrip } from "@/db/trips";
+import { fileScopedShopContext } from "@/test/db";
 import { listSiteReviews } from "./store";
 
 const OTHER_SHOP_ID = "00000000-0000-0000-0000-000000000000";

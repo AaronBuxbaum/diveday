@@ -1,11 +1,11 @@
+import type { AppDb } from "@/db/client";
+import { listStaff } from "@/db/trips";
 import {
   listBenchUnits,
   listCustomerGearItems,
   searchWorkOrderCustomers,
 } from "@/features/gear/work-orders";
 import { getDiverProfile } from "@/features/people/divers";
-import type { AppDb } from "../../db/client";
-import { listStaff } from "../../db/trips";
 
 /**
  * The new work order panel's question in one call. A ticket's subject is a

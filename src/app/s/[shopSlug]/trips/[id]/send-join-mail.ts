@@ -5,7 +5,12 @@ import { codeForConfirmation } from "@/db/course-codes";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import { sendAndRecordNotification } from "@/db/notifications";
 import { getTripWithBooked } from "@/db/trips";
-import { issueWaiverOnJoin, openJoinSignStep, settleJoinWaiverDelivery } from "@/db/waiver-issue";
+import {
+  issueWaiverOnJoin,
+  type JoinSignStep,
+  openJoinSignStep,
+  settleJoinWaiverDelivery,
+} from "@/db/waiver-issue";
 import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { DiverLocale } from "@/i18n/settings";
 import { readinessLinkPath, readinessWaiverLinkPath } from "@/lib/booking-capabilities";
@@ -40,6 +45,8 @@ export async function sendJoinMail(
     trip: Awaited<ReturnType<typeof getTripWithBooked>>;
     lead: Awaited<ReturnType<typeof getBookingForTrip>>;
     primaryBookingId: string;
+    /** The lead's release, opened before the response so her page can show it (`bookSpot`). */
+    leadSignStep?: JoinSignStep | null;
     bookings: readonly { bookingId: string; personId: string }[];
     ownLocale: DiverLocale | null;
     money: {
@@ -52,7 +59,7 @@ export async function sendJoinMail(
   const { chargesOnline, partyTypes } = input.money;
   const leadPersonId =
     lead?.person.id ?? bookings.find((seat) => seat.bookingId === primaryBookingId)?.personId;
-  let leadWaiver: Awaited<ReturnType<typeof openJoinSignStep>> = null;
+  let leadWaiver: JoinSignStep | null = input.leadSignStep ?? null;
   let confirmationSent = false;
   if (lead?.person.email && trip && leadPersonId) {
     try {
@@ -79,7 +86,9 @@ export async function sendJoinMail(
           });
           if (publicAppUrl() && !readiness) return null;
           // No readiness link, no Sign step: it is that link's own page.
-          const waiver = readiness ? await openJoinSignStep(tx, shop.id, primaryBookingId) : null;
+          const waiver = readiness
+            ? (input.leadSignStep ?? (await openJoinSignStep(tx, shop.id, primaryBookingId)))
+            : null;
           // The eLearning code goes out with the confirmation (ADR
           // 20261120-course-elearning-codes): the lead's seat, once.
           const elearningCode = freshTrip.course
@@ -121,7 +130,7 @@ export async function sendJoinMail(
         },
       );
       if (fenced) {
-        leadWaiver = fenced.waiver;
+        leadWaiver = fenced.waiver ?? leadWaiver;
         confirmationSent = fenced.delivery.status === "sent";
       }
       if (fenced?.delivery.status === "failed") {

@@ -81,7 +81,7 @@ export async function bookingsWithMedicalAlert(
  * **for a reader the caller has already admitted** for this departure. Seats
  * with none are absent.
  */
-async function medicalAlertsForTrip(
+export async function medicalAlertsForTrip(
   db: DbExecutor,
   shopId: string,
   tripId: string,
@@ -110,16 +110,6 @@ async function medicalAlertsForTrip(
     if (row?.text) alerts.set(bookingId, { personId: row.personId, text: row.text });
   }
   return alerts;
-}
-
-/** The texts alone, by booking id (`medicalAlertsForTrip`). */
-export async function medicalAlertTextsForTrip(
-  db: DbExecutor,
-  shopId: string,
-  tripId: string,
-): Promise<Map<string, string>> {
-  const alerts = await medicalAlertsForTrip(db, shopId, tripId);
-  return new Map([...alerts].map(([bookingId, alert]) => [bookingId, alert.text] as const));
 }
 
 /**

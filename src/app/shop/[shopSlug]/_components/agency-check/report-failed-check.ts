@@ -13,7 +13,16 @@ export function reportFailedCheck(
   agency: string,
   reply: Extract<ExtensionCheckReply, { ok: false }>,
 ): void {
-  if (reply.reason === "signed_out" || reply.reason === "manual_opened") return;
+  // The staffer's sign-in, a page left to the staffer, or their own browser:
+  // none of these is the agency's page.
+  if (
+    reply.reason === "signed_out" ||
+    reply.reason === "manual_opened" ||
+    reply.reason === "no_access" ||
+    reply.reason === "extension_reloaded"
+  ) {
+    return;
+  }
   const formData = new FormData();
   formData.set("agency", agency);
   formData.set("reason", reply.reason);

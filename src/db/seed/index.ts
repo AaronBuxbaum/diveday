@@ -1,22 +1,14 @@
 import { hash } from "bcryptjs";
 import { and, eq, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
 import { demoIllustration } from "@/content/demo-illustrations";
-import { STAFF_ROLES } from "@/lib/authz";
-import { reusablePurposes } from "@/lib/capabilities";
-import { nowDate } from "@/lib/clock";
-import { crewPublicNameToStore } from "@/lib/crew-public-name";
-import { shopDefaults } from "@/lib/curated-defaults";
-import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo-identity";
-import { demoEmail } from "@/lib/simulator-email";
-import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
-import type { DbExecutor } from "../client";
-import { DEMO_SHOP_SLUG } from "../demo-shop";
-import { refuseEncounteredDockSightings } from "../demo-sighting-guard";
-import { deleteHeldSendsAndDeskRows } from "../departure-notes";
-import { DEV_STAFF_LOGINS } from "../dev-credentials";
-import { deleteDemoSafetyTrail } from "../incident-reports";
-import { clearCompletedDemoPhotoObligations } from "../private-photo-demo-guard";
-import { isTransactionExecutor, isUniqueConstraintViolation } from "../query-helpers";
+import type { DbExecutor } from "@/db/client";
+import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { refuseEncounteredDockSightings } from "@/db/demo-sighting-guard";
+import { deleteHeldSendsAndDeskRows } from "@/db/departure-notes";
+import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
+import { deleteDemoSafetyTrail } from "@/db/incident-reports";
+import { clearCompletedDemoPhotoObligations } from "@/db/private-photo-demo-guard";
+import { isTransactionExecutor, isUniqueConstraintViolation } from "@/db/query-helpers";
 import {
   accountSecurity,
   accountSessions,
@@ -138,8 +130,16 @@ import {
   workOrderItems,
   workOrderLines,
   workOrders,
-} from "../schema";
-import { syncDemoStripeAccount } from "../stripe-accounts";
+} from "@/db/schema";
+import { syncDemoStripeAccount } from "@/db/stripe-accounts";
+import { STAFF_ROLES } from "@/lib/authz";
+import { reusablePurposes } from "@/lib/capabilities";
+import { nowDate } from "@/lib/clock";
+import { crewPublicNameToStore } from "@/lib/crew-public-name";
+import { shopDefaults } from "@/lib/curated-defaults";
+import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo-identity";
+import { demoEmail } from "@/lib/simulator-email";
+import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
 import { seedBackup } from "./backup";
 import { AT_SEA_CREW } from "./boat-at-sea";
 import { staffDefs } from "./cast";
@@ -151,7 +151,7 @@ import { seedPackages } from "./packages";
 import { seedPreDepartureChecklist } from "./pre-departure-checklist";
 import { dressPreviewShop, undressPreviewBoats } from "./preview-day";
 import { type SeedShape, seedDemoSchedule, shapeHas } from "./schedule";
-import { DEMO_SHOP_BRAND, DEMO_SHOP_DESK } from "./shop-brand";
+import { DEMO_SHOP_BRAND, DEMO_SHOP_DESK, demoShopSwitches } from "./shop-brand";
 import { seedStaffPortraits } from "./staff-portraits";
 import { seedStaffProfiles } from "./staff-profiles";
 
@@ -353,13 +353,11 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
       // "a demo shouting about its own broken setup is a worse demo" the
       // trouble-state facts already avoid (issue #835).
       unitsConfirmedAt: nowDate(),
-      // Its desk hours are its own, saved (the default 08:00 to 18:00), so the
-      // storefront footer prints them. Every switch on the Features page
-      // ("Our year", the crew schedule, the PADI checks, recap highlights
-      // without a tap, hotel pickups from the Key Largo resorts) starts on for
-      // every shop since 2026-10-23, so the demo photographs and exercises all
-      // of them without naming one here.
+      // Its desk hours are its own, saved (the default 08:00 to 18:00), so the storefront footer
+      // prints them. Every Features switch starts on for every shop, so the demo exercises all of
+      // them, but for the PADI checks (`demoShopSwitches`).
       deskHoursConfirmedAt: nowDate(),
+      ...demoShopSwitches(),
       // The desk takes cards and cash, and every "due at the shop" says so
       // (fifth-loop ideas, item 21); a new shop says nothing until it chooses.
       deskPayment: "card_and_cash",
@@ -397,10 +395,10 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
       //
       // Turning it on is what makes the staff invoice form ask for a customer
       // billing address, so `orders?add=1` prefills the demo's own address for
-      // it — see that page. `e2e/tax.spec.ts` drives freshly minted shops
-      // precisely so it never depends on this one's setting, and the "a shop
-      // starts with tax off" case still has a fixture: a minted demo.
+      // it — see that page. `e2e/tax.spec.ts` drives freshly minted shops,
+      // so the "a shop starts with tax off" case still has a fixture.
       taxEnabled: true,
+      morningReportEnabled: true,
       // A real street exercises the address end to end (structured data,
       // settings form) without publishing anything a search engine could act
       // on for a demo fixture.
@@ -696,6 +694,7 @@ async function insertDemoShop(db: DbExecutor, pinnedSlug?: string, brand = false
             nitroxCents: 1200,
           },
           isDemo,
+          ...demoShopSwitches(),
           hasShoreDiving: true,
           hasPoolDiving: true,
           ...(brand ? MINTED_DEMO_BRAND : {}),

@@ -82,6 +82,7 @@ function commandPaletteCopy(t: ReturnType<typeof staffTranslator>): CommandPalet
     groupCourses: t("shared.commandPalette.groupCourses"),
     groupOrders: t("shared.commandPalette.groupOrders"),
     groupGear: t("shared.commandPalette.groupGear"),
+    groupWorkOrders: t("shared.commandPalette.groupWorkOrders"),
     // Every status worded here, where the translator is: `src/db`
     // returns the code (`src/i18n/gear-labels.ts` owns the words).
     gearStatuses: gearStatusLabels(t),

@@ -4,10 +4,17 @@
 
 import { readBounded, SUBPROCESS_TIMEOUTS } from "../subprocess.mjs";
 
-/** `Map<path, Set<line>>` from the text of a `-U0` unified diff. */
+/**
+ * `Map<path, Set<line>>` from the text of a `-U0` unified diff. A line the diff also removes
+ * somewhere, word for word, was moved by a split or a rename, not changed: it is left out, one
+ * removed line excusing one added line.
+ */
 export function changedLines(diffText) {
   const changed = new Map();
+  const added = [];
+  const removed = new Map();
   let current = null;
+  let next = 0;
   for (const line of diffText.split("\n")) {
     if (line.startsWith("+++ ")) {
       const target = line.slice(4).trim();
@@ -15,12 +22,22 @@ export function changedLines(diffText) {
       if (current && !changed.has(current)) changed.set(current, new Set());
       continue;
     }
+    if (line.startsWith("--- ")) continue;
     const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
-    if (hunk && current) {
-      const start = Number(hunk[1]);
-      const count = hunk[2] === undefined ? 1 : Number(hunk[2]);
-      for (let n = start; n < start + count; n += 1) changed.get(current).add(n);
+    if (hunk) {
+      next = Number(hunk[1]);
+    } else if (line.startsWith("+") && current) {
+      added.push({ file: current, line: next, text: line.slice(1).trim() });
+      next += 1;
+    } else if (line.startsWith("-")) {
+      const text = line.slice(1).trim();
+      removed.set(text, (removed.get(text) ?? 0) + 1);
     }
+  }
+  for (const { file, line, text } of added) {
+    const spare = removed.get(text) ?? 0;
+    if (text && spare > 0) removed.set(text, spare - 1);
+    else changed.get(file).add(line);
   }
   for (const [file, lines] of changed) if (lines.size === 0) changed.delete(file);
   return changed;

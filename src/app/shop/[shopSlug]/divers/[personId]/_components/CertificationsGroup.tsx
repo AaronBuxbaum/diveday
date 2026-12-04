@@ -396,7 +396,7 @@ export function CertificationsGroup({
   const markCertified = markCertifiedCopy(t);
   const markCertify = markCertifiedAction.bind(null, shopSlug, personId);
   const agencyCheck = agencyCheckActions(shopSlug, personId);
-  const listed = listedChecks(diver.person, shop, agencyCheck);
+  const listed = listedChecks(diver.person, { ...shop, locale }, agencyCheck);
   const deleteLevel = deleteCertificationAction.bind(null, shopSlug, personId);
   const deleteSpecialty = deleteSpecialtyAction.bind(null, shopSlug, personId);
   // The diver's own "I hold no card", still standing: set, never cleared by
@@ -490,7 +490,7 @@ export function CertificationsGroup({
               check={{
                 certificationId: card.id,
                 awaiting: awaiting || needsImportConfirm(card),
-                ...levelCardCheck(card, diver.person, shop, selfDeclared),
+                ...levelCardCheck(card, diver.person, { ...shop, locale }, selfDeclared),
                 ...agencyCheck,
               }}
             />

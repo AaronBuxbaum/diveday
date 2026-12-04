@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { and, count, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { markBookingNoShow, undoBookingNoShow } from "../features/boarding/no-show";
-import { anonymizeDiver } from "../features/records/anonymize";
-import { MINUTE_MS } from "../lib/clock";
-import { fileScopedShopContext } from "../test/db";
+import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { MINUTE_MS } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import {
   dismissBoardingObservation,
   openBoardingObservationsByTrip,

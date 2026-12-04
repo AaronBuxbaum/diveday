@@ -4,18 +4,18 @@ import { getDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
 import { getShopBySlug } from "@/db/shops";
 import {
+  type DemoPurge,
+  type DemoReset,
+  purgeMintedDemoShopsWithoutTriggers,
+  resetDemoFromSnapshot,
+} from "@/features/demo/demo-reset-snapshot";
+import {
   clearNavigationGates,
   e2eTestRouteAuthorized,
   testRouteRefused,
 } from "@/features/platform/e2e-test-routes";
 import { expireShopRowsCaches } from "@/features/platform/runtime-cache";
-import {
-  type DemoPurge,
-  type DemoReset,
-  purgeMintedDemoShopsWithoutTriggers,
-  resetDemoFromSnapshot,
-} from "../../../../features/demo/demo-reset-snapshot";
-import { restoreBootClock } from "../../../../features/platform/test-clock";
+import { restoreBootClock } from "@/features/platform/test-clock";
 
 /**
  * Resets the seeded demo shop's schedule to its canonical fixture state.

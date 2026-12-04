@@ -1,4 +1,5 @@
 import { personsAboveTotalPersonsAboard } from "@/lib/boat-safety";
+import { counterIsDone, isSettledAtCounter } from "@/lib/check-in";
 import { keepUnitsWhole } from "@/lib/date-parts";
 import { cachedFormatter } from "@/lib/intl-cache";
 import { physicalPeople } from "@/lib/manifest-person-counts";
@@ -26,7 +27,6 @@ import {
   rejectedOfflineEventCount,
   sendableOfflineEventCount,
 } from "@/lib/offline-manifests";
-import { counterIsDone, isSettledAtCounter } from "../../lib/check-in";
 import { offlinePreviousGaps } from "./checkpoint-gap-inputs";
 import { deviceLocale } from "./shared";
 
@@ -260,20 +260,8 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
     crewSeen.set(base, nth + 1);
     return { ...member, key: member.id ?? `${base}\u0000${nth}` };
   });
-  // Two different facts, and a crew reading warning-yellow on every single dive
-  // stops reading it at all (review 20260803, D6):
-  //
-  // - somebody **is unaccounted for**: a named crew member was recorded not back
-  //   aboard. That is an emergency and reads as danger, wherever the divers are.
-  // - part of the crew half **cannot be recorded on this copy**: a snapshot
-  //   saved before crew ids rode along (H-20260814-where-diveday-sit-between) carries crew with no subject to
-  //   write an event against, so those people stay uncountable until this
-  //   device sees a newer copy. It is fail-closed — the checkpoint does *not*
-  //   read complete — and it is stated as a limitation of this saved copy, not
-  //   as an alarm. On a current copy it is not stated at all, because there is
-  //   no longer anything to apologise for.
+  // A named crew member recorded not back aboard is an emergency, wherever the divers are.
   const crewMissing = completeness.crewReason === "crew_not_back_aboard";
-  const crewWithoutId = crewWithKeys.filter((member) => !member.id).length;
   const unresolvedSaved =
     manifest.divers.some((diver) => diver.recountRequired || diver.historicalReviewRequired) ||
     manifest.crew.some((member) => member.recountRequired || member.historicalReviewRequired);
@@ -364,7 +352,6 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
     crewSeen,
     crewWithKeys,
     crewMissing,
-    crewWithoutId,
     rollCallComplete,
     totalDivers,
     allBoarded,

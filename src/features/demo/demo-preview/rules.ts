@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { parseBrandColor } from "../../../lib/brand";
-import { calendarDateInTimezone } from "../../../lib/calendar-date";
-import { DAY_MS } from "../../../lib/clock";
+import { parseBrandColor } from "@/lib/brand";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { DAY_MS } from "@/lib/clock";
 
 /** How long a preview link opens its shop: a week, the demo reaper's own window. */
 export const PREVIEW_TTL_MS = 7 * DAY_MS;
@@ -64,12 +64,18 @@ const previewInputSchema = z.object({
     .optional(),
   brandColor: z.string().trim().optional(),
   tagline: line(140).optional(),
+  description: line(600).optional(),
   locality: line(80).optional(),
   region: line(40).optional(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
   departureTimes: z.array(z.string()).max(PREVIEW_MAX_DEPARTURES).optional(),
   boatNames: z.array(line(40)).max(PREVIEW_MAX_BOATS).optional(),
+  logoUrl: z
+    .url()
+    .max(2048)
+    .refine((value) => /^https:\/\//i.test(value))
+    .optional(),
 });
 
 export type PreviewInput = {
@@ -78,6 +84,8 @@ export type PreviewInput = {
   /** One `#rrggbb`, or null to keep the minted demo's own colour. */
   brandColor: string | null;
   tagline: string | null;
+  /** The prospect's own about line; null leaves the storefront without one. */
+  description: string | null;
   locality: string | null;
   region: string | null;
   /** Both or neither: half a position is no position. */
@@ -89,6 +97,12 @@ export type PreviewInput = {
   departureTimes: string[];
   /** Names for the demo's two boats, in order; empty keeps the sample names. */
   boatNames: string[];
+  /**
+   * The prospect's own logo, already copied into DiveDay's media store, or
+   * null for the name alone. Never the prospect's own address: the storefront
+   * draws only images it hosts.
+   */
+  logoUrl: string | null;
 };
 
 /**
@@ -118,6 +132,7 @@ export function parsePreviewInput(
       site: data.site ?? null,
       brandColor,
       tagline: data.tagline ?? null,
+      description: data.description ?? null,
       locality: data.locality ?? null,
       region: data.region ?? null,
       position:
@@ -126,6 +141,7 @@ export function parsePreviewInput(
           : null,
       departureTimes: [...new Set(departureTimes as string[])].sort(),
       boatNames: [...new Set(data.boatNames ?? [])],
+      logoUrl: data.logoUrl ?? null,
     },
   };
 }

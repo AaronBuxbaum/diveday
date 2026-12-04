@@ -5,7 +5,8 @@ import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { verifyBookingCapability } from "./booking-capabilities";
 import { createBooking } from "./bookings";
-import { applyProviderEmailEvent, recordNotificationDelivery } from "./notifications";
+import { applyProviderEmailEvent } from "./notification-deliveries";
+import { recordNotificationDelivery } from "./notifications";
 import { bookings, tripRequirements, waiverDeliveries, waiverRecords } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 import {

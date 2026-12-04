@@ -37,7 +37,8 @@ export const ZERO_USAGE: TokenUsage = {
 /**
  * List prices in micro-USD per token, which is the same number as USD per
  * million tokens. Anthropic first-party rates as of 2026-10; a cache write
- * (five-minute TTL) is 1.25 times fresh input. Haiku 5.5 charges five times
+ * (five-minute TTL) is 1.25 times fresh input. A cache read is a tenth of fresh
+ * input on Haiku 5.5 and a twentieth on Sonnet 5.5. Haiku 5.5 charges five times
  * these rates for a prompt over 100K tokens ({@link LONG_PROMPT_PRICES}).
  */
 export const MODEL_PRICES_MICRO_USD_PER_TOKEN: Readonly<
@@ -52,7 +53,7 @@ export const MODEL_PRICES_MICRO_USD_PER_TOKEN: Readonly<
   >
 > = {
   "claude-haiku-5-5": { input: 0.1, cacheWrite: 0.125, cacheRead: 0.01, output: 0.5 },
-  "claude-sonnet-5-5": { input: 2, cacheWrite: 2.5, cacheRead: 0.2, output: 10 },
+  "claude-sonnet-5-5": { input: 2, cacheWrite: 2.5, cacheRead: 0.1, output: 10 },
 };
 
 /**

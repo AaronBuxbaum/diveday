@@ -1,21 +1,21 @@
 import { and, count, desc, eq, gte, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { notificationProviderForDb, sendNotification } from "../../../db/notifications";
-import { bookings, type LostItem, lostItems, people, shops, trips } from "../../../db/schema/index";
-import { stopListedSmsProvider } from "../../../db/sms-opt-outs";
-import { liveTrip, notRehearsal } from "../../../db/trips";
-import { whatsAppProvidersForShops } from "../../../db/whatsapp-accounts";
-import { DAY_MS, nowDate } from "../../../lib/clock";
-import { containsLink } from "../../../lib/departure-notes";
-import { type CourtesyProvider, sendCourtesyMessage } from "../../../lib/notifications/courtesy";
-import { lostItemText } from "../../../lib/notifications/desk-notes";
-import { type NotificationProvider, recipientLocale } from "../../../lib/notifications/index";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { notificationProviderForDb, sendNotification } from "@/db/notifications";
+import { bookings, type LostItem, lostItems, people, shops, trips } from "@/db/schema/index";
+import { stopListedSmsProvider } from "@/db/sms-opt-outs";
+import { liveTrip, notRehearsal } from "@/db/trips";
+import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
+import { DAY_MS, nowDate } from "@/lib/clock";
+import { containsLink } from "@/lib/departure-notes";
+import { type CourtesyProvider, sendCourtesyMessage } from "@/lib/notifications/courtesy";
+import { lostItemText } from "@/lib/notifications/desk-notes";
+import { type NotificationProvider, recipientLocale } from "@/lib/notifications/index";
 import {
   type SmsProvider,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "../../../lib/notifications/sms";
+} from "@/lib/notifications/sms";
 
 /**
  * **Lost and found** (batch 4, J2): what the crew finds aboard after a

@@ -1,0 +1,167 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "acf0b365-3042-4359-85d1-44164246439e",
+  "prevIds": [
+    "0b24a0c0-80a9-405a-ab03-9f6291572adc",
+    "e30a196c-78db-4c60-bf5e-1e3dbce6f03f",
+    "915c04af-7d9c-4ebc-9e39-05104aebe221"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "notification_channel"
+      ],
+      "writes": [
+        "s|enum|public.notification_channel",
+        "n|enum|public.notification_channel",
+        "e|enum|public.notification_channel",
+        "n|type|public.notification_channel"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trip_blowout_divers",
+        "texted_at"
+      ],
+      "writes": [
+        "s|col|public.trip_blowout_divers.texted_at",
+        "n|col|public.trip_blowout_divers.texted_at",
+        "e|col|public.trip_blowout_divers.texted_at"
+      ],
+      "reads": [
+        "n|tbl|public.trip_blowout_divers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "notification_deliveries",
+        "channel"
+      ],
+      "writes": [
+        "s|col|public.notification_deliveries.channel",
+        "n|col|public.notification_deliveries.channel",
+        "e|col|public.notification_deliveries.channel"
+      ],
+      "reads": [
+        "n|tbl|public.notification_deliveries",
+        "n|sch|public",
+        "n|enum|public.notification_channel"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "notification_deliveries",
+        "notification_deliveries_once_only_unique"
+      ],
+      "writes": [
+        "s|idx|public.notification_deliveries_once_only_unique",
+        "n|idx|public.notification_deliveries_once_only_unique",
+        "e|idx|public.notification_deliveries_once_only_unique",
+        "n|rel|public.notification_deliveries_once_only_unique"
+      ],
+      "reads": [
+        "n|tbl|public.notification_deliveries",
+        "n|sch|public",
+        "n|col|public.notification_deliveries.booking_id",
+        "n|col|public.notification_deliveries.kind",
+        "n|col|public.notification_deliveries.channel"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "a5b442f73e9189f8"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "notification_channel",
+        "values": [
+          "email",
+          "sms",
+          "whatsapp"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_blowout_divers",
+        "name": "texted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notification_deliveries",
+        "name": "channel",
+        "type": "notification_channel",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'email'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"notification_deliveries_once_only_unique\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "booking_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "channel",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

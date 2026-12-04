@@ -19,8 +19,6 @@ export const AUTH_NOTICES: Record<TodayRefusalNotice, StaffMessageKey | StaffWor
   // reason survives.
   "team-not-authorized": "shared.refusal.teamNotAuthorized",
   "import-not-authorized": "shared.refusal.importNotAuthorized",
-  "gear-import-not-authorized": "shared.refusal.gearImportNotAuthorized",
-  "dive-site-import-not-authorized": "shared.refusal.diveSiteImportNotAuthorized",
   "backup-not-authorized": ownerOrManagerWords("backup"),
   "whatsapp-not-authorized": ownerOrManagerWords("whatsapp"),
   "promos-not-authorized": "shared.refusal.promosNotAuthorized",

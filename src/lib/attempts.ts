@@ -35,6 +35,7 @@ export const UNFINISHED_KINDS = [
   "media_deletion",
   "processor_erasure",
   "shop_cancellation_refund",
+  "owed_cancellation_refund",
   "failed_refund",
 ] as const;
 
@@ -107,6 +108,11 @@ export const ATTEMPT_RULES = {
    * toward showing the money is the right direction to fail.
    */
   shop_cancellation_refund: { stuckAfterMs: 0, todayAfterMs: DAY_MS, unfinished: ["pending"] },
+  /**
+   * A seat cancelled with money captured that could not go back by itself. Owed from the
+   * moment of the cancel: the diver has already been told the shop will follow up.
+   */
+  owed_cancellation_refund: { stuckAfterMs: 0, todayAfterMs: 0, unfinished: ["pending"] },
   /** A refund Stripe accepted and later reported failed or canceled (issue #2291). */
   failed_refund: { stuckAfterMs: 0, todayAfterMs: 0, unfinished: ["failed"] },
 } as const satisfies Record<UnfinishedKind, AttemptRule>;
@@ -140,6 +146,7 @@ export const LEDGER_STATES = {
  */
 export const DERIVED_STATES = {
   shop_cancellation_refund: "pending",
+  owed_cancellation_refund: "pending",
   failed_refund: "failed",
 } as const satisfies Record<Exclude<UnfinishedKind, keyof typeof LEDGER_STATES>, AttemptState>;
 

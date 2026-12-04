@@ -132,8 +132,7 @@ describe("the mark's geometry has one home", () => {
  * that already walks the route tree for cards.
  *
  * The right shape for a card DiveDay owns app-wide is a **route handler**,
- * which is its own closure and is attached to nothing — `link-card/route.tsx`
- * and `pwa-icon-maskable/route.tsx`. A deeper `opengraph-image.tsx` is fine
+ * which is its own closure and is attached to nothing — `link-card/route.tsx`. A deeper `opengraph-image.tsx` is fine
  * and stays: its reach is its own subtree, which is the cost of the card that
  * subtree actually renders.
  */
@@ -159,11 +158,12 @@ describe("the root segment attaches no image renderer to every page in the app",
 });
 
 describe("every link-preview card wears the shared chrome", () => {
-  it("finds all four cards", async () => {
+  it("finds all five cards", async () => {
     const files = await cardFiles();
     expect(files.map((file) => path.relative(APP, file))).toEqual([
       path.join("(token)", "recap", "[token]", "opengraph-image.tsx"),
       path.join("link-card", "route.tsx"),
+      path.join("s", "[shopSlug]", "conditions", "opengraph-image.tsx"),
       path.join("s", "[shopSlug]", "opengraph-image.tsx"),
       path.join("s", "[shopSlug]", "trips", "[id]", "opengraph-image.tsx"),
     ]);

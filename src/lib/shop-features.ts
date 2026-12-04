@@ -11,7 +11,7 @@
  * dive packages, hotel pickups, abandoned-checkout emails, bring-a-buddy
  * links, marine-life sightings, recap photos, counter QR
  * self-registration, the waitlist, past-diver invites, day-of help requests,
- * partner links, the week-out reminder, public conditions and the dive-site
+ * partner links, the week-out reminder, the marine forecast, the Morning Report and the dive-site
  * field guide, private charters asked for on the date-request form, and the
  * computer dive files on a diver's record, teaching courses, the widgets a shop frames on
  * its own website, and the hourly seat-sold email to the desk (the one feature that starts off:
@@ -57,6 +57,7 @@ export const SHOP_FEATURES = [
   "partnerLinks",
   "weekOutReminder",
   "publicConditions",
+  "morningReport",
   "fieldGuide",
   "seatSoldAlerts",
   "privateCharters",
@@ -73,9 +74,14 @@ export type ShopFeature = (typeof SHOP_FEATURES)[number];
  * "every feature starts on". Seat-sold alerts add mail to a personal inbox, so
  * the shop asks for them (loop 5, row 8; Aaron, "off by default"). The public
  * safety record is a claim about the shop's own practice, so the owner
- * publishes it by choosing to (issue #4255).
+ * publishes it by choosing to (issue #4255). The Morning Report publishes the
+ * crew's own words under the shop's name, so the owner turns it on.
  */
-export const OFF_BY_DECISION: readonly ShopFeature[] = ["seatSoldAlerts", "safetyRecord"];
+export const OFF_BY_DECISION: readonly ShopFeature[] = [
+  "seatSoldAlerts",
+  "safetyRecord",
+  "morningReport",
+];
 
 /** The `shops` columns behind each feature, as Drizzle names them. */
 export const SHOP_FEATURE_COLUMNS = {
@@ -108,6 +114,7 @@ export const SHOP_FEATURE_COLUMNS = {
   partnerLinks: "partnerLinksEnabled",
   weekOutReminder: "weekOutReminderEnabled",
   publicConditions: "publicConditionsEnabled",
+  morningReport: "morningReportEnabled",
   fieldGuide: "fieldGuideEnabled",
   seatSoldAlerts: "seatSoldAlertsEnabled",
   privateCharters: "privateChartersEnabled",

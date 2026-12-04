@@ -16,7 +16,7 @@ const SHOP = "blue-mantis";
  * (`src/lib/cert-check-extension.ts`). The reply is the text an agency's page
  * might show; the verdict, the write and the Undo are the real ones.
  */
-async function installFakeExtension(page: Page, answer: "match" | "captcha", version = "1.6.0") {
+async function installFakeExtension(page: Page, answer: "match" | "captcha", version = "1.8.0") {
   await page.addInitScript(
     ([mode, announced]) => {
       const announce = () => {
@@ -139,7 +139,7 @@ test("a copy of the extension older than DiveDay needs is told to update, and ch
     .locator("details")
     .filter({ has: page.getByRole("heading", { name: "Card checks", exact: true }) });
   await expect(
-    row.getByText("Update the extension: this browser has 1.4.0, DiveDay needs 1.5.0."),
+    row.getByText("Update the extension: this browser has 1.4.0, DiveDay needs 1.8.0."),
   ).toBeVisible();
 
   const group = await diverWithPendingCard(page, "ssi", false);

@@ -8,12 +8,12 @@
  * coverage test must learn every dynamic public route.
  */
 
-import { parseDiveSiteSlug } from "../../lib/dive-site-slug";
-import { EMBED_TRIP_SEGMENT, isEmbedSegment } from "../../lib/embed-routes";
-import { getFeaturePage } from "../../lib/feature-pages";
-import { getMigrationGuide } from "../../lib/migration-guides";
-import { PUBLIC_SHOP_PREFIX } from "../../lib/public-routes";
-import { uuidParam } from "../../lib/uuid";
+import { parseDiveSiteSlug } from "@/lib/dive-site-slug";
+import { EMBED_TRIP_SEGMENT, isEmbedSegment } from "@/lib/embed-routes";
+import { getFeaturePage } from "@/lib/feature-pages";
+import { getMigrationGuide } from "@/lib/migration-guides";
+import { PUBLIC_SHOP_PREFIX } from "@/lib/public-routes";
+import { uuidParam } from "@/lib/uuid";
 
 export type PublicRouteShape =
   | { kind: "shop"; shopSlug: string }
@@ -34,6 +34,7 @@ const ABSENT: PublicRouteShape = { kind: "absent" };
 const SHOP_ONLY_CHILDREN = new Set([
   "courses",
   "reviews",
+  "conditions",
   "register",
   "packages",
   "availability.json",
@@ -97,6 +98,7 @@ function shopNamespaceShape(segments: string[]): PublicRouteShape | null {
     return first && SHOP_ONLY_CHILDREN.has(first) ? shop : unrouted;
   }
   if (rest.length === 2 && second) {
+    if (first === "conditions" && isPreviewImage(second)) return null;
     if (first === "courses") return { kind: "course", shopSlug, courseSlug: second };
     if (first === "sites") {
       const siteSlug = parseDiveSiteSlug(second);
@@ -115,6 +117,8 @@ function shopNamespaceShape(segments: string[]): PublicRouteShape | null {
     return tripShape(shopSlug, second);
   }
   if (rest.length === 3 && first === "trips" && isPreviewImage(third)) return null;
+  // A signed-in diver's own trip: any id is answered by the shop, a stranger's sent to the profile.
+  if (rest.length === 3 && first === "me" && second === "trips" && third) return shop;
   if (rest.length === 3 && first === "courses" && second && third && COURSE_CHILDREN.has(third)) {
     return { kind: "course", shopSlug, courseSlug: second };
   }

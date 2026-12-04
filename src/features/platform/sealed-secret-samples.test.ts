@@ -6,10 +6,10 @@ import {
   shopIntegrations,
   shops,
   shopWhatsappAccounts,
-} from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
-import { keyringOpensSamples, sealSecret } from "../../lib/secret-box";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import { nowDate } from "@/lib/clock";
+import { keyringOpensSamples, sealSecret } from "@/lib/secret-box";
+import { fileScopedShopContext } from "@/test/db";
 import { sealedSecretSamples } from "./sealed-secret-samples";
 
 const ctx = fileScopedShopContext();

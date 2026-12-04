@@ -8,11 +8,11 @@ import { bookings, gearReservations, shops } from "@/db/schema";
 import { setTripStatus } from "@/db/trips";
 import { createTrip } from "@/db/trips-create";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripPrep } from "@/features/trips/trip-prep/store";
 import { nowDate } from "@/lib/clock";
 import { gearKindIsLifeSupport, tripReservationWindow } from "@/lib/gear";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { staffSession } from "@/test/staff-session";
-import { getTripPrep } from "../../../../../../features/trips/trip-prep/store";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -35,12 +35,12 @@ vi.mock("@/db/gear", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/gear")>();
   return { ...actual, reserveGearUnit: vi.fn(actual.reserveGearUnit) };
 });
-vi.mock("../../../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { revalidatePath } = await import("next/cache");
 const { getDb } = await import("@/db/client");
 const { reserveGearUnit } = await import("@/db/gear");
-const { requireStaffSession } = await import("../../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { confirmProposedGearUnits } = await import("./proposal-actions");
 const { assignGearUnit } = await import("./actions");
 

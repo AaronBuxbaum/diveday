@@ -94,6 +94,7 @@
     "exitedAt": "Exited the water",
     "visibility": "Visibility",
     "current": "Current",
+    "onMorningReport": "Shown on your public Morning Report",
     "notRecordedDepth": "Depth was not recorded",
     "observedSpecies": "Seen on this dive",
     "speciesAddTyped": "Add “{name}”",
@@ -387,6 +388,12 @@
     "pushTitle": "Missing diver reported",
     "pushBody": "{title}: the crew filed a missing-diver report."
   },
+  "diverPing": {
+    "lateTitle": "Running late",
+    "lateBody": "{name} is running late for {title}.",
+    "helpTitle": "Asked for help",
+    "helpBody": "{name} asked for help with {help} on {title}."
+  },
   "conflicts": {
     "heading": "Resolve conflicting marks for {name}",
     "unknownOrder": "The order of these marks is unknown.",
@@ -417,7 +424,7 @@
     "details": "More",
     "exception": "Not aboard…",
     "receipt": "Recorded",
-    "pendingReceipt": "Saved here · Waiting to send",
+    "pendingReceipt": "Saved here · sends with signal",
     "complete": "Everyone accounted for",
     "attention": "Needs attention",
     "review": "Review reports",
@@ -440,6 +447,7 @@
     "savedMissing": "Not back aboard recorded",
     "observedLabel": "Observed",
     "copyCaveat": "Saved copy · Check who’s on the boat",
-    "savedCopy": "Saved on this device"
+    "savedCopy": "Saved on this device",
+    "storageMayClear": "This device may clear saved boats when it runs low on space."
   }
 }

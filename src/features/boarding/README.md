@@ -6,12 +6,14 @@ manifest and roll call, offline copies of it, and the reasons someone cannot boa
 ## Owns
 
 - Readiness on the day: `ready.ts`, `blockers.ts` (the shared readiness pass), `readiness-link-rescue.ts`,
-  `carried-preparation.ts`, `running-late.ts`, `turn-away.ts`, `no-show.ts`.
+  `carried-preparation.ts`, `running-late.ts`, `turn-away.ts`, `no-show.ts`, and
+  `diver-pings.ts` (a late diver or a help ask pushes the departure's followers).
 - The counter and the dock: `check-in/`, `dock-day-page.ts`, `dock-rider.ts`, `deck-counts/`,
   `arrival-card-document.ts`, `print-pass.ts`, `wallet-pass/`.
 - The roster and roll call: `roster-facts.ts`, `roster-filters.ts`, `roll-call-gaps.ts` (the one
   detector of open head counts), `roll-call-alerts/`, `standing-sailed-roll-call.ts`.
 - Offline manifests: `offline-manifest-snapshots/`.
+- The Dock Board: `dock-board/` (the shop's read-only wall screen of today's departures; names are first name and last initial, never a reason).
 - The public safety record's four counts: `safety-record.ts` (shown only when the owner turns it on).
 
 ## Does not own

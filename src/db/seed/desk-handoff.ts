@@ -1,9 +1,7 @@
 import { and, eq, inArray, isNull, lt, max, ne } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
-import { tripArrivalSnapshot } from "@/lib/trip-change-events";
-import type { DbExecutor } from "../client";
-import { recordActivityRow, recordDeskLine } from "../operations";
-import { getBookingReadiness } from "../readiness";
+import type { DbExecutor } from "@/db/client";
+import { recordActivityRow, recordDeskLine } from "@/db/operations";
+import { getBookingReadiness } from "@/db/readiness";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -13,8 +11,10 @@ import {
   tripHelpRequests,
   tripReadMarks,
   trips,
-} from "../schema";
-import { recordTripChangeEvent } from "../trip-change-events";
+} from "@/db/schema";
+import { recordTripChangeEvent } from "@/db/trip-change-events";
+import { nowDate } from "@/lib/clock";
+import { tripArrivalSnapshot } from "@/lib/trip-change-events";
 import { at } from "./clock";
 
 /**

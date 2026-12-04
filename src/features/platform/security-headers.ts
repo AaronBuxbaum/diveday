@@ -81,6 +81,10 @@ export const TOKEN_ROUTE_PREFIXES = [
   // A diver's own sign-in link (ADR 20261125-diver-sign-in): spending it opens
   // a session as that diver, so the token must not leave in a referrer.
   "diver-sign-in",
+  // A boat's printed tag and the shop's dock board display: each token reads
+  // that boat's or that shop's day, so it must not leave in a referrer.
+  "b",
+  "board",
 ];
 
 export function securityHeaderRules(): ConfigHeaderRule[] {

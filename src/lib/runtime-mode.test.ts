@@ -14,6 +14,7 @@ describe("runtimeMode", () => {
       capturePhotos: false,
       syntheticFixtures: false,
       fixtureSignIn: false,
+      demoPadiChecks: true,
       secureCookies: false,
       secureSessionCookies: true,
     });
@@ -29,6 +30,7 @@ describe("runtimeMode", () => {
         capturePhotos: true,
         syntheticFixtures: false,
         fixtureSignIn: true,
+        demoPadiChecks: true,
         secureCookies: false,
         secureSessionCookies: false,
       },
@@ -64,10 +66,16 @@ describe("runtimeMode", () => {
         capturePhotos: false,
         syntheticFixtures: false,
         fixtureSignIn: false,
+        demoPadiChecks: false,
         secureCookies: true,
         secureSessionCookies: true,
       });
     }
+  });
+
+  it("keeps a demo shop's PADI checks off on a real deployment", () => {
+    expect(runtimeMode({ DATABASE_URL: REAL, NODE_ENV: "production" }).demoPadiChecks).toBe(false);
+    expect(runtimeMode({ NODE_ENV: "development" }).demoPadiChecks).toBe(true);
   });
 
   it("treats an empty DATABASE_URL as unset, as the clock always did", () => {

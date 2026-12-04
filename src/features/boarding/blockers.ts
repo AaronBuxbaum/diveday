@@ -1,12 +1,12 @@
 import { cache } from "react";
+import type { AppDb } from "@/db/client";
+import { listTripsReadiness } from "@/db/readiness";
+import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
 import { pagedUpcomingTripsWithCounts } from "@/db/trips";
-import type { AppDb } from "../../db/client";
-import { listTripsReadiness } from "../../db/readiness";
-import { meetingWindowsByTrip } from "../../db/trip-meeting-windows";
-import { MINUTE_MS } from "../../lib/clock";
-import { isTurnedAwaySeat } from "../../lib/manifests";
-import { OPERATIONAL_MAX_TRIPS, operationalWindow } from "../../lib/operational-window";
-import { addCalendarDays, toDateInputValue, utcToWallTime } from "../../lib/zoned";
+import { MINUTE_MS } from "@/lib/clock";
+import { isTurnedAwaySeat } from "@/lib/manifests";
+import { OPERATIONAL_MAX_TRIPS, operationalWindow } from "@/lib/operational-window";
+import { addCalendarDays, toDateInputValue, utcToWallTime } from "@/lib/zoned";
 
 /**
  * Readiness across the shared operational horizon, read once. The nav badge

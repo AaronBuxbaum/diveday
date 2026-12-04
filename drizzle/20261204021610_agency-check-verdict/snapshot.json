@@ -1,0 +1,194 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a73e7c0c-5bb6-4c90-87e6-13d67d364ae2",
+  "prevIds": [
+    "acf0b365-3042-4359-85d1-44164246439e",
+    "c195e235-91f0-4212-8c29-4639417f727a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "agency_check_verdict"
+      ],
+      "writes": [
+        "s|enum|public.agency_check_verdict",
+        "n|enum|public.agency_check_verdict",
+        "e|enum|public.agency_check_verdict",
+        "n|type|public.agency_check_verdict"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cards",
+        "agency_check_verdict"
+      ],
+      "writes": [
+        "s|col|public.cards.agency_check_verdict",
+        "n|col|public.cards.agency_check_verdict",
+        "e|col|public.cards.agency_check_verdict"
+      ],
+      "reads": [
+        "n|tbl|public.cards",
+        "n|sch|public",
+        "n|enum|public.agency_check_verdict"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cards",
+        "agency_check_verdict_at"
+      ],
+      "writes": [
+        "s|col|public.cards.agency_check_verdict_at",
+        "n|col|public.cards.agency_check_verdict_at",
+        "e|col|public.cards.agency_check_verdict_at"
+      ],
+      "reads": [
+        "n|tbl|public.cards",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cards",
+        "agency_check_verdict_by_person_id"
+      ],
+      "writes": [
+        "s|col|public.cards.agency_check_verdict_by_person_id",
+        "n|col|public.cards.agency_check_verdict_by_person_id",
+        "e|col|public.cards.agency_check_verdict_by_person_id"
+      ],
+      "reads": [
+        "n|tbl|public.cards",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "cards"
+      ],
+      "writes": [
+        "s|fk|public.cards.cards_agency_check_verdict_by_person_id_people_id_fkey",
+        "n|fk|public.cards.cards_agency_check_verdict_by_person_id_people_id_fkey",
+        "e|fk|public.cards.cards_agency_check_verdict_by_person_id_people_id_fkey",
+        "n|con|public.cards.cards_agency_check_verdict_by_person_id_people_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cards",
+        "n|sch|public",
+        "n|tbl|public.people",
+        "n|sch|public",
+        "n|col|public.cards.agency_check_verdict_by_person_id",
+        "n|col|public.people.id",
+        "e|uniqueness|public.people.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "agency_check_verdict",
+        "values": [
+          "level_unconfirmed",
+          "limited_card",
+          "junior_under_15",
+          "namesake",
+          "no_record",
+          "several_records",
+          "unreadable"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cards",
+        "name": "agency_check_verdict",
+        "type": "agency_check_verdict",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cards",
+        "name": "agency_check_verdict_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cards",
+        "name": "agency_check_verdict_by_person_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cards",
+        "name": "cards_agency_check_verdict_by_person_id_people_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "agency_check_verdict_by_person_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "people",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

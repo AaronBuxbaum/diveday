@@ -3,10 +3,10 @@ import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { getMonthlyReport } from "@/features/reports/reporting/store";
 import { HOUR_MS } from "@/lib/clock";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/fly-safe";
 import { fileScopedShopContext } from "@/test/db";
-import { getMonthlyReport } from "../features/reports/reporting/store";
 import { createBookingParty } from "./bookings";
 import { countSpendableDives, createDivePackage, grantPackageEntitlements } from "./dive-packages";
 import { peopleWhoDivedBefore } from "./executed-dives";
@@ -148,12 +148,12 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "no link-preview card names it",
   },
   {
-    file: "src/db/bookings.ts",
+    file: "src/db/bookings/seat-write.ts",
     holds: 'actor === "staff" || !trip.isRehearsal',
     why: "only staff seat anyone on a rehearsal",
   },
   {
-    file: "src/db/bookings.ts",
+    file: "src/db/bookings/packages.ts",
     holds: "input.trip.isRehearsal",
     why: "`settlePackageCoverage`: a rehearsal seat spends no prepaid dive",
   },
@@ -283,7 +283,7 @@ const SENDERS: Record<string, string> = {
   "src/lib/notifications/web-push.ts": "the push primitive; its one caller is push-subscriptions",
   "src/db/notifications.ts": "the chokepoint itself",
   "src/db/push-subscriptions.ts":
-    "`pushManifestChanged` reads the departure with `notRehearsal()`; `pushTripAlert`'s one caller is roll-call-alerts",
+    "`followersOf` reads the departure with `notRehearsal()`, so no push of any kind",
   "src/features/boarding/roll-call-alerts/store.ts":
     "the candidate scan carries `notRehearsal()`, so no email or push",
   "src/db/manifest-events.ts": "calls `pushManifestChanged`, which reads with `notRehearsal()`",
@@ -302,6 +302,12 @@ const SENDERS: Record<string, string> = {
   "src/db/interest-offers.ts":
     "`offerSeats` offers nobody on a rehearsal, deal or not; the email is also held at the chokepoint",
   "src/db/blowouts.ts": HELD_AT_CHOKEPOINT,
+  "src/db/departure-call-texts.ts":
+    "the texter of a rehearsal departure texts nobody (`isRehearsalTrip`)",
+  "src/db/conditions-notices.ts":
+    "emails through the chokepoint; texts through the departure-call texter, which holds a rehearsal",
+  "src/features/platform/shop-tick/minimum-seats.ts":
+    "emails through the chokepoint; texts through the departure-call texter, which holds a rehearsal",
   "src/features/bookings/booking-cancelled-notice.ts": HELD_AT_CHOKEPOINT,
   "src/features/bookings/booking-handoff/store.ts": HELD_AT_CHOKEPOINT,
   "src/features/money/checkout-recovery/store.ts": HELD_AT_CHOKEPOINT,
@@ -318,7 +324,6 @@ const SENDERS: Record<string, string> = {
   "src/app/s/[shopSlug]/trips/[id]/actions.ts":
     "the public trip page, which a rehearsal never reaches",
   "src/app/s/[shopSlug]/trips/[id]/send-join-mail.ts": HELD_AT_CHOKEPOINT,
-  "src/app/shop/[shopSlug]/trips/[id]/conditions-actions.ts": HELD_AT_CHOKEPOINT,
   "src/db/departure-notes.ts": "its departure read carries `notRehearsal()`, so no note goes",
   "src/features/bookings/move-ask-alerts.ts":
     "its ask read carries `notRehearsal()`, so a practice run's ask emails nobody",
@@ -332,6 +337,8 @@ const SENDERS: Record<string, string> = {
     "its hold and its send read the departure with `notRehearsal()`, so no email or text",
   "src/features/training/course-certified.ts":
     "its departure read carries `notRehearsal()`, so a practice run certifies nobody and tells nobody",
+  "src/features/messages/sms-webhook/cancel-by-text.ts":
+    "its seat read carries `notRehearsal()`, so a practice run's seat gets no link; the email is also held at the chokepoint",
   "src/features/messages/desk-pings.ts": NOT_ABOUT_A_DEPARTURE,
   "src/features/money/stripe-restricted.ts": NOT_ABOUT_A_DEPARTURE,
   "src/features/safety/shore-alert-tokens.ts": NOT_ABOUT_A_DEPARTURE,

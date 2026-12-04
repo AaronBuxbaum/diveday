@@ -4,8 +4,10 @@ import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { isBoatTagReturn } from "@/features/crew-and-boats/boat-tag";
 import { parseForm } from "@/features/platform/form-parse";
 import { getAuth } from "@/lib/auth";
+import { isOfflineManifestReturn } from "@/lib/offline-manifests";
 import { safeShopReturnPath, shopPath } from "@/lib/staff-notices";
 
 // Rate limiting lives in the custom credentials plugin's endpoint handler
@@ -25,8 +27,12 @@ const signInForm = z.object({
  * another shop and traversal), else their shop's home, else `/shop`.
  */
 function landingPath(shopSlug: string | null | undefined, formData: FormData): string {
-  if (!shopSlug) return "/shop";
   const callback = formData.get("callbackUrl");
+  // A phone signed out with roll call waiting goes back to its saved boats.
+  if (typeof callback === "string" && isOfflineManifestReturn(callback)) return callback;
+  // A boat's tag tapped signed out goes back to the tag, which checks the shop itself.
+  if (typeof callback === "string" && isBoatTagReturn(callback)) return callback;
+  if (!shopSlug) return "/shop";
   return (
     safeShopReturnPath(shopSlug, typeof callback === "string" ? callback : null) ??
     shopPath(shopSlug)
@@ -37,7 +43,12 @@ function landingPath(shopSlug: string | null | undefined, formData: FormData): s
 function signInPath(error: string, formData: FormData): string {
   const callback = formData.get("callbackUrl");
   const query = new URLSearchParams({ error });
-  if (typeof callback === "string" && callback.startsWith("/shop/"))
+  if (
+    typeof callback === "string" &&
+    (callback.startsWith("/shop/") ||
+      isOfflineManifestReturn(callback) ||
+      isBoatTagReturn(callback))
+  )
     query.set("callbackUrl", callback);
   return `/sign-in?${query}`;
 }

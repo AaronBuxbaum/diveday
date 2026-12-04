@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "../../db/bookings";
+import { createBookingParty } from "@/db/bookings";
 import {
   createCertification,
   deleteCertification,
   getBookingReadiness,
   reviewCertification,
-} from "../../db/readiness";
+} from "@/db/readiness";
 import {
   bookingCapabilities,
   bookings,
@@ -15,17 +15,17 @@ import {
   people,
   shops,
   trips,
-} from "../../db/schema/index";
-import { setShopDockDayRhythm } from "../../db/shops";
-import { recordSmsKeyword } from "../../db/sms-opt-outs";
-import { editTrip, editTripConditions, listStaff, moveTrip } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "../../db/waivers";
-import { DEFAULT_DOCK_DAY_RHYTHM } from "../../lib/diver-planning";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
-import { fileScopedShopContext, seededShopContext } from "../../test/db";
-import { fakeEmail, fakeSms, fakeCourtesy as fakeWhatsApp } from "../../test/fakes";
-import { recordCourseMaterialsDone } from "../training/course-materials";
+} from "@/db/schema/index";
+import { setShopDockDayRhythm } from "@/db/shops";
+import { recordSmsKeyword } from "@/db/sms-opt-outs";
+import { editTrip, listStaff, moveTrip } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { recordCourseMaterialsDone } from "@/features/training/course-materials";
+import { DEFAULT_DOCK_DAY_RHYTHM } from "@/lib/diver-planning";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { fakeEmail, fakeSms, fakeCourtesy as fakeWhatsApp } from "@/test/fakes";
 import { sendDueReminders } from "./reminders";
 
 // The seeded shop already has bookings on several future trips, so
@@ -330,73 +330,6 @@ describe("sendDueReminders", () => {
       expect(gone in reminder, gone).toBe(false);
     }
     expect(reminder.open).toBeGreaterThanOrEqual(0);
-  });
-
-  it("texts the night-before conditions and contact; the email leaves them to the thread", async () => {
-    const { db, shop, reef, bookingId, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
-    await editTripConditions(db, shop.id, reef.id, {
-      conditionsSummary: "Warm and glassy — a perfect first-dive day",
-      waterTemperatureC: 27,
-      visibilityMeters: 20,
-      surfaceConditions: "calm",
-    });
-    // Celsius and metres here, so this case and the next read the same stored
-    // row in the two systems; the Key Largo demo itself starts on Fahrenheit.
-    await db
-      .update(shops)
-      .set({ temperatureUnit: "celsius", depthUnit: "meters" })
-      .where(eq(shops.id, shop.id));
-    await db.update(shops).set({ contactPhone: "+13055551234" }).where(eq(shops.id, shop.id));
-    const email = fakeEmail();
-    const sms = fakeSms();
-    // 6h out lands in the 24-hour bucket, inside the send window.
-    const dayNow = new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000);
-    expect(dayNow.getTime()).toBeGreaterThan(inWeekBucket.getTime());
-
-    await sendDueReminders(db, {
-      now: dayNow,
-      emailProvider: email.provider,
-      smsProvider: sms.provider,
-      appOrigin: null,
-    });
-
-    const [reminder] = emailsFor(email, bookingId);
-    expect(reminder.kind).toBe("trip_reminder_24h");
-    expect("brief" in reminder).toBe(false);
-    const [text] = sms.sent.filter((m) => m.to === PHONE);
-    expect(text.body).toContain("Warm and glassy");
-    expect(text.body).toContain("27°C");
-    expect(text.body).toContain("+13055551234");
-  });
-
-  it("writes the text's conditions in the shop's own units", async () => {
-    // Same stored row as the test above (Celsius and metres on disk); only the
-    // shop's two display settings differ, and the text must follow them or it
-    // will disagree with the trip page it links to.
-    const { db, shop, reef, personId } = await reminderContext();
-    await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
-    await editTripConditions(db, shop.id, reef.id, {
-      waterTemperatureC: 27,
-      visibilityMeters: 20,
-    });
-    await db
-      .update(shops)
-      .set({ temperatureUnit: "fahrenheit", depthUnit: "feet" })
-      .where(eq(shops.id, shop.id));
-    const sms = fakeSms();
-
-    await sendDueReminders(db, {
-      now: new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000),
-      emailProvider: fakeEmail().provider,
-      smsProvider: sms.provider,
-      appOrigin: null,
-    });
-
-    const [text] = sms.sent.filter((m) => m.to === PHONE);
-    expect(text.body).toContain("81°F");
-    expect(text.body).toContain("66 ft");
-    expect(text.body).not.toContain("27°C");
   });
 
   it("records not_configured for a booking with no reachable channel", async () => {

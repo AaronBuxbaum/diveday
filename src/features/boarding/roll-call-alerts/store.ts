@@ -1,23 +1,23 @@
 import { and, eq, gte, inArray, isNotNull, isNull, lt, lte, or } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { sendNotification } from "@/db/notifications";
+import { ownerLogins } from "@/db/owner-logins";
+import { pushTripAlert } from "@/db/push-subscriptions";
+import { shops, tripScheduleDays, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { listRollCallGaps, type OpenRollCall } from "@/features/boarding/roll-call-gaps";
 import { issueShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { sendNotification } from "../../../db/notifications";
-import { ownerLogins } from "../../../db/owner-logins";
-import { pushTripAlert } from "../../../db/push-subscriptions";
-import { shops, tripScheduleDays, trips } from "../../../db/schema/index";
-import { nowDate } from "../../../lib/clock";
-import { log } from "../../../lib/log";
+import { nowDate } from "@/lib/clock";
+import { log } from "@/lib/log";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
   staleRollCallPush,
-} from "../../../lib/notifications/index";
-import { notificationTripTitle } from "../../../lib/notifications/kinds";
-import { shoreAlertRecipient } from "../../../lib/shore-alert-contact";
-import { shopPath } from "../../../lib/staff-notices";
+} from "@/lib/notifications/index";
+import { notificationTripTitle } from "@/lib/notifications/kinds";
+import { shoreAlertRecipient } from "@/lib/shore-alert-contact";
+import { shopPath } from "@/lib/staff-notices";
 import {
   isMissingReason,
   isStaleRollCallReason,

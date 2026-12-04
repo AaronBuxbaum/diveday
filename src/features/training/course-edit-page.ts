@@ -1,8 +1,8 @@
+import { canPersonEditCourseTemplates } from "@/db/authz";
+import type { AppDb } from "@/db/client";
+import { courseCodeCounts } from "@/db/course-codes";
 import { assistsAvailable } from "@/features/ai/assists";
 import { getCourseBySlug, getCourseTemplateUpdate } from "@/features/training/courses";
-import { canPersonEditCourseTemplates } from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { courseCodeCounts } from "../../db/course-codes";
 
 /**
  * The course editor's question in one call: the course, whether this person

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FlashParams } from "@/components/FlashParams";
 import { KeepTypedOnRefusal } from "@/components/KeepTypedOnRefusal";
@@ -24,7 +25,7 @@ import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam, shopPath } from "@/lib/staff-notices";
 import { registerPaneClass } from "../_components/register-pane";
 import { BoatPaperFacts, BoatPaperFields } from "./_components/BoatPaperFields";
 import { createBoatAction, deleteBoatAction, updateBoatAction } from "./actions";
@@ -106,7 +107,20 @@ export default async function BoatsSettingsPage({
       <FlashParams
         params={["notice", "boat", "capacity", "passengers", "limit", "count", "dates"]}
       />
-      <ShopPageHeader eyebrow={t("settings.main.eyebrow")} title={t("boats.heading")} />
+      <ShopPageHeader
+        eyebrow={t("settings.main.eyebrow")}
+        title={t("boats.heading")}
+        actions={
+          shopBoats.length > 0 ? (
+            <Link
+              href={shopPath(shopSlug, "print", "boat-tags")}
+              className={buttonClass({ variant: "secondary" })}
+            >
+              {t("dock.tagsPrint")}
+            </Link>
+          ) : undefined
+        }
+      />
       {banner ? <StaffNoticeBanner tone={banner.tone}>{banner.text}</StaffNoticeBanner> : null}
 
       <DisclosureRowList>

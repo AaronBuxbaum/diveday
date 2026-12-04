@@ -327,6 +327,8 @@ function upcomingTripScope(
     byMeetingDay?: boolean;
     /** Just this departure, if it is still on the board: how the shop's pick is read back. */
     tripId?: string;
+    /** Leave out a departure on a conditions hold: its bookings are paused for the crew's call. */
+    notHeld?: boolean;
   },
 ) {
   return and(
@@ -334,6 +336,7 @@ function upcomingTripScope(
     bounds.tripId ? eq(trips.id, bounds.tripId) : undefined,
     eq(trips.status, "scheduled"),
     bounds.publicOnly ? eq(trips.isPrivate, false) : undefined,
+    bounds.notHeld ? eq(trips.conditionsHold, false) : undefined,
     bounds.byMeetingDay
       ? or(
           gte(trips.startsAt, bounds.from),
@@ -718,6 +721,7 @@ export async function pagedUpcomingTripsWithCounts(
     byMeetingDay?: boolean;
     /** Just this departure, if it is still on the board (see `upcomingTripScope`). */
     tripId?: string;
+    notHeld?: boolean;
   } = {},
 ): Promise<{
   trips: TripWithBookedCount[];
@@ -742,15 +746,7 @@ export async function pagedUpcomingTripsWithCounts(
   // #2175), so this filter resumes exactly after (or, reading back, exactly
   // before) the row the cursor names.
   const pageScope = and(
-    upcomingTripScope(shopId, {
-      from: lowerBound,
-      monthEnd: options.monthEnd,
-      tripType: options.tripType,
-      publicOnly: options.publicOnly,
-      lensId: options.lensId,
-      byMeetingDay: options.byMeetingDay,
-      tripId: options.tripId,
-    }),
+    upcomingTripScope(shopId, { ...options, from: lowerBound }),
     afterDate && after && !Number.isNaN(afterDate.getTime())
       ? or(
           gt(trips.startsAt, afterDate),

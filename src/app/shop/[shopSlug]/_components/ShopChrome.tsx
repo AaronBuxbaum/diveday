@@ -159,46 +159,36 @@ const loadShopChrome = cache(async (shopSlug: string) => {
   // today (`verifyCredentials` refuses a non-staff sign-in and the proxy
   // bounces one), but neither of those is this file's boundary to lean on.
   const showNav = ownShop && session?.user ? isStaff(session.user.roles) : false;
-  // The blocked-diver count for Today's nav badge (task 83) and the
-  // boat-boarding link, gated the same way the nav itself is so a render that
-  // shows no nav never pays for them. They do not depend on one another, so
-  // they resolve together rather than serially.
-  //
-  // **The count stays here rather than streaming into the badge separately.**
-  // It is the chrome's one expensive read — about ten queries and ~37ms on the
-  // seeded fixture (`src/features/boarding/blockers.ts`) — so a slot was the obvious next
-  // optimisation, and it is the wrong one: the number is also the `{count}` of
-  // the badge's pluralised accessible label (`shared.shopNavLinks.badgeBlocked`
-  // in `ShopNavLinks`), so an opaque ReactNode would leave a screen reader
-  // hearing "0 blocked" until it arrived, on a badge that counts divers held
-  // back by medical review. The whole chrome already streams beside the page,
-  // which is what issue #1446 was about; buying 37ms off the chrome by
-  // mislabelling a safety count is not a trade worth making.
-  //
-  // Whether the shop teaches and keeps a fleet decides whether Courses and
-  // Gear are rows in the nav (ADR 20261001-logbook); two existence reads,
-  // in the same round trip.
+  // **The blocked-diver count for Today's nav badge (task 83) streams into the badge** rather
+  // than holding the nav (desk-ops-06). It is the chrome's one expensive read, a readiness pass
+  // of about twenty statements, and the bar and the sidebar used to wait for it on every
+  // navigation. The promise starts here and the badge slot resolves it on its own: until it
+  // lands there is no badge at all, so a screen reader never hears "0 blocked" for a count of
+  // divers held back by medical review. The pass is the one Today reads (`sharedInHorizonReadiness`),
+  // so on the shop home the badge and the page share it.
   const now = nowDate();
   // One clock for the badge and the boarding door, so both read the same day.
   const clock = shop ? shopClock(shop, now) : null;
-  const [navBlockersCount, todays, facts] =
+  const staffT = staffTranslator(locale);
+  const navBlocked =
+    showNav && shop && clock
+      ? countBlockedDiversNextBoatDay(db, shop.id, clock).then(({ total }) => ({
+          count: total,
+          label: staffT("shared.shopNavLinks.badgeBlocked", { count: total }),
+        }))
+      : undefined;
+  // Courses and Gear stand in the nav by Features switch (desk-ops-02, #5069); only a shop that
+  // switched the bench off is asked whether it keeps a fleet, from the facts Today shares
+  // (`shopRenderFacts`).
+  const [todays, facts] =
     showNav && shop && clock
       ? await Promise.all([
-          countBlockedDiversNextBoatDay(db, shop.id, clock).then((blocked) => blocked.total),
           // Today's boats: the boarding door below, and ⌘K's "Today" group
           // before anything is typed (fifth loop, item 13), from one read.
           todaysDepartures(db, shop.id, clock),
-          // The shop's facts, one statement shared with Today (`shopRenderFacts`). The gear row
-          // shows for the fleet **or** the bench: a shop that services customers' regulators and
-          // owns no rental kit of its own still has a Gear section (ADR
-          // 20261008-gear-work-orders). A shop that switched gear servicing off counts its
-          // fleet alone.
-          shopRenderFacts(db, shop.id),
+          shop.workOrdersEnabled ? null : shopRenderFacts(db, shop.id),
         ])
-      : [0, [], null];
-  const gearCount = facts
-    ? facts.gearItemCount + (shop?.workOrdersEnabled ? facts.workOrderCount : 0)
-    : 0;
+      : [[], null];
   const boardingTripId = nextOfTodaysDepartures(todays, now);
   // The manifest opens on its "Before departure" checkpoint — the boarding pass.
   const boatBoardingHref = boardingTripId
@@ -231,13 +221,12 @@ const loadShopChrome = cache(async (shopSlug: string) => {
     availableRoles,
     currentRole,
     showNav,
-    navBlockersCount,
+    navBlocked,
     boatBoardingHref,
     todayBoats,
     navGates,
     navOffers: {
-      courses: facts?.hasActiveCourses ?? false,
-      gear: gearCount > 0,
+      gearFleet: (facts?.gearItemCount ?? 0) > 0,
       switches: shop ? shopSwitchesOn(shop) : ALL_SWITCHES_ON,
     },
   };
@@ -254,7 +243,7 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
     availableRoles,
     currentRole,
     showNav,
-    navBlockersCount,
+    navBlocked,
     boatBoardingHref,
     todayBoats,
     navGates,
@@ -334,7 +323,7 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
           readerId={session.user.personId}
           navGates={navGates}
           navOffers={navOffers}
-          navCounts={{ blockers: navBlockersCount }}
+          navBlocked={navBlocked}
           locale={locale}
           setLocale={setLocaleAction}
           createDiverAction={createDiverFromSearchAction}
@@ -350,7 +339,11 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
           20260726-shopwide-offline-manifest-priming. `ownShop` (the tenant
           invariant above) keeps staff of a *different* shop from silently
           saving their own shop's roster while the visible page is this one. */}
-      {ownShop && session?.user && isStaff(session.user.roles) ? <OfflineManifestAutoSave /> : null}
+      {ownShop && session?.user && isStaff(session.user.roles) ? (
+        <OfflineManifestAutoSave
+          copy={{ savingToApp: staffT("shared.offlineManifest.savingToApp") }}
+        />
+      ) : null}
     </>
   );
 }
@@ -363,8 +356,7 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
  */
 export async function ShopSidebarSlot({ params }: { params: Promise<{ shopSlug: string }> }) {
   const { shopSlug } = await params;
-  const { shop, showNav, navGates, navOffers, navBlockersCount, locale } =
-    await loadShopChrome(shopSlug);
+  const { shop, showNav, navGates, navOffers, navBlocked, locale } = await loadShopChrome(shopSlug);
   if (!showNav || !shop) return null;
   return (
     <aside data-staff-sidebar="" className={SIDEBAR_CLASS}>
@@ -372,7 +364,7 @@ export async function ShopSidebarSlot({ params }: { params: Promise<{ shopSlug: 
         shopSlug={shopSlug}
         navGates={navGates}
         navOffers={navOffers}
-        navCounts={{ blockers: navBlockersCount }}
+        navBlocked={navBlocked}
         locale={locale}
       />
     </aside>

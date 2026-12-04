@@ -7,6 +7,7 @@ staff profiles, crawler files and the operating company's facts.
 
 - `home-diver-door.ts`, `shop-pick.ts`, `public-staff-profiles/`, `company-identity.ts`.
 - Crawlers and cards: `robots.ts`, `llms-txt.ts`, `og-rasterizer.ts`.
+- The Morning Report: `morning-report/` (the public conditions page, read from crew-recorded dives).
 - The public route table's checks: `public-route-existence.ts`, `public-route-shape.ts`.
 
 ## Does not own

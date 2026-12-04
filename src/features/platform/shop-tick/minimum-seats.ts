@@ -1,8 +1,9 @@
 import type { AppDb } from "@/db/client";
-import { recordNotificationDelivery, shopSenderFor } from "@/db/notifications";
+import { type DepartureCallChannels, departureCallTexter } from "@/db/departure-call-texts";
+import { recordNotificationDelivery, sendAndRecordNotification } from "@/db/notifications";
 import { refundBookingsForShopCancelledTrip, shopCancellationPaymentStory } from "@/db/refunds";
 import { cancelDeparturesBelowMinimum, listMinimumNotMetRecipients } from "@/db/trips";
-import { notify, publicAppUrl, recipientLocale } from "@/lib/notifications";
+import { type NotificationProvider, publicAppUrl, recipientLocale } from "@/lib/notifications";
 import { publicSchedulePath } from "@/lib/public-routes";
 
 export type MinimumSeatsSweepSummary = {
@@ -27,7 +28,11 @@ export type MinimumSeatsSweepSummary = {
  * (`clearMinimumSeats`), so a trip a human has put back is never taken away
  * again by the next tick: the shop always gets the last word.
  */
-export async function sweepMinimumSeats(db: AppDb, now: Date): Promise<MinimumSeatsSweepSummary> {
+export async function sweepMinimumSeats(
+  db: AppDb,
+  now: Date,
+  options: { provider?: NotificationProvider; texts?: DepartureCallChannels } = {},
+): Promise<MinimumSeatsSweepSummary> {
   const sweep = await cancelDeparturesBelowMinimum(db, { now });
   const origin = publicAppUrl();
   const summary: MinimumSeatsSweepSummary = {
@@ -55,15 +60,9 @@ export async function sweepMinimumSeats(db: AppDb, now: Date): Promise<MinimumSe
       else if (outcome.status !== "unpaid") summary.refundsOwed += 1;
     }
     const recipients = await listMinimumNotMetRecipients(db, departure.shopId, departure.tripId);
-    // The shop's sender is the departure's, not the recipient's: read once,
-    // and only when someone is actually emailed (performance audit 2026-11-11, item 11).
-    let sender: ReturnType<typeof shopSenderFor> | undefined;
-    for (const recipient of recipients) {
-      // No email on file is not a failure to retry: it is a walk-in the shop
-      // seated on a name alone, and the counter already knows. Recorded so a
-      // shop can see who was *not* told, which is the whole reason this
-      // channel is tracked per booking.
-      if (!recipient.email || !origin) {
+    if (!origin) {
+      // No public origin, no link to send: every seat is recorded untold.
+      for (const recipient of recipients) {
         await recordNotificationDelivery(db, {
           shopId: departure.shopId,
           bookingId: recipient.bookingId,
@@ -71,40 +70,79 @@ export async function sweepMinimumSeats(db: AppDb, now: Date): Promise<MinimumSe
           delivery: { status: "not_configured" },
         });
         summary.unreachable += 1;
-        continue;
       }
-      // `notify` directly: the shop tick runs sub-daily and must stay off the
-      // durable retry queue (src/lib/cron-schedule.test.ts), so the shop's
-      // Reply-To and postal line are resolved by hand here rather than by the
-      // queue path that normally adds them.
-      sender ??= shopSenderFor(db, departure.shopId);
-      const delivery = await notify({
-        kind: "trip_minimum_not_met",
-        tripId: departure.tripId,
-        bookingId: recipient.bookingId,
-        shopId: departure.shopId,
-        sender: await sender,
-        to: recipient.email,
-        locale: recipientLocale(recipient.personLocale, departure.shopDefaultLocale),
-        diverName: recipient.fullName,
-        shopName: departure.shopName,
+      continue;
+    }
+    const scheduleUrl = new URL(publicSchedulePath(departure.shopSlug), `${origin}/`).toString();
+    // The "wake me" message (notifications-01): the boat is not sailing, and an
+    // email is not read before the drive to the dock, so a phone is texted too.
+    const text = await departureCallTexter(
+      db,
+      { id: departure.shopId, name: departure.shopName, timezone: departure.shopTimezone },
+      departure.tripId,
+      "minimumNotMet",
+      options.texts,
+    );
+    for (const recipient of recipients) {
+      const locale = recipientLocale(recipient.personLocale, departure.shopDefaultLocale);
+      const texted = await text({
+        phone: recipient.phone,
+        locale,
         tripTitle: departure.title,
         startsAt: departure.startsAt,
-        timezone: departure.shopTimezone,
-        minimumBookings: departure.minimum,
-        bookedCount: departure.booked,
-        paymentStory: shopCancellationPaymentStory(
-          refunds.get(recipient.bookingId) ?? { status: "unpaid" },
-        ),
-        scheduleUrl: new URL(publicSchedulePath(departure.shopSlug), `${origin}/`).toString(),
+        url: scheduleUrl,
       });
-      await recordNotificationDelivery(db, {
-        shopId: departure.shopId,
-        bookingId: recipient.bookingId,
-        kind: "trip_minimum_not_met",
-        delivery,
-      });
-      if (delivery.status === "sent") summary.notified += 1;
+      if (texted && texted.delivery.status !== "not_configured") {
+        await recordNotificationDelivery(db, {
+          shopId: departure.shopId,
+          bookingId: recipient.bookingId,
+          kind: "trip_minimum_not_met",
+          channel: texted.channel,
+          delivery: texted.delivery,
+        });
+      }
+      // No email on file is not a failure to retry: it is a walk-in the shop
+      // seated on a name alone. Recorded so a shop can see who was *not*
+      // emailed, which is the whole reason this channel is tracked per booking.
+      if (!recipient.email) {
+        await recordNotificationDelivery(db, {
+          shopId: departure.shopId,
+          bookingId: recipient.bookingId,
+          kind: "trip_minimum_not_met",
+          delivery: { status: "not_configured" },
+        });
+        if (texted?.delivery.status === "sent") summary.notified += 1;
+        else summary.unreachable += 1;
+        continue;
+      }
+      // Through the one send door (notifications-13): a bounced address and a
+      // rehearsal are held, and a throttled send is queued for the daily
+      // drain, which a cancellation may use: it is exempt from quiet hours,
+      // and no hourly pass would ever re-tell a departure already cancelled.
+      const delivery = await sendAndRecordNotification(
+        db,
+        {
+          kind: "trip_minimum_not_met",
+          tripId: departure.tripId,
+          bookingId: recipient.bookingId,
+          shopId: departure.shopId,
+          to: recipient.email,
+          locale,
+          diverName: recipient.fullName,
+          shopName: departure.shopName,
+          tripTitle: departure.title,
+          startsAt: departure.startsAt,
+          timezone: departure.shopTimezone,
+          minimumBookings: departure.minimum,
+          bookedCount: departure.booked,
+          paymentStory: shopCancellationPaymentStory(
+            refunds.get(recipient.bookingId) ?? { status: "unpaid" },
+          ),
+          scheduleUrl,
+        },
+        { provider: options.provider },
+      );
+      if (delivery.status === "sent" || texted?.delivery.status === "sent") summary.notified += 1;
       else summary.unreachable += 1;
     }
   }

@@ -1,6 +1,6 @@
-import type { StaffTranslator } from "../../../i18n/staff-messages";
-import { DAY_MS } from "../../../lib/clock";
-import { formatDateWithYear, formatShortDate } from "../../../lib/format";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { DAY_MS } from "@/lib/clock";
+import { formatDateWithYear, formatShortDate } from "@/lib/format";
 import type { SiteHistory } from "./rules";
 
 /** Past this, "Mon, Oct 12" leaves a reader guessing the year. */

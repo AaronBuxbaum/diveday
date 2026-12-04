@@ -1,11 +1,7 @@
 import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { describe, expect, it, vi } from "vitest";
-import {
-  type Notification,
-  notificationIdempotencyKey,
-  notificationIsQueueable,
-  notificationSchema,
-} from "./kinds";
+import { notificationIdempotencyKey, notificationIsQueueable } from "./kind-policy";
+import { type Notification, notificationSchema } from "./kinds";
 import { messageFor } from "./render";
 import { sesNotificationProvider } from "./ses";
 

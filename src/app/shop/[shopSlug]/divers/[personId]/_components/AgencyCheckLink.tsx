@@ -1,12 +1,16 @@
 import {
-  type AgencyCheckCopy,
-  agencyCheckCopy,
+  agencyCheckAgencyCopy,
   agencyLinkLabel,
 } from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-copy";
 import { buttonClass } from "@/components/ui/button";
 import type { CertificationAgency } from "@/db/schema";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { AgencyCheckQuery, AgencyListedKind } from "@/lib/agency-check";
+import type {
+  AgencyCheckLast,
+  AgencyCheckMissing,
+  AgencyCheckQuery,
+  AgencyListedKind,
+} from "@/lib/agency-check";
 import type { AgencyCheckResult, AgencyListedAddResult } from "../agency-check-actions";
 import { AgencyCheck } from "./AgencyCheck";
 
@@ -38,6 +42,15 @@ export function AgencyCheckLink({
     query: AgencyCheckQuery | null;
     /** The shop's switch keeps this agency's check off (H-20261014-padi-divechek): say so beside the link. */
     switchedOff?: boolean;
+    /** What the record lacks for the agency's form, said in the button's place (extension-certs-11). */
+    missing?: AgencyCheckMissing | null;
+    /** The card's last check short of a match, until it is checked again. */
+    lastCheck?: AgencyCheckLast | null;
+    /** The diver as the record names them. */
+    diverName: string;
+    /** The shop's language and zone, for the time of the last check. */
+    locale: string;
+    timeZone: string;
     action: (previous: AgencyCheckResult, formData: FormData) => Promise<AgencyCheckResult>;
     /** Files the page's other cards the staffer ticked, after a match (layer 3). */
     addListed?: (
@@ -67,25 +80,28 @@ export function AgencyCheckLink({
       </span>
     );
   }
+  const copy = agencyCheckAgencyCopy(t, agency);
+  if (!copy) return null;
   return (
     <AgencyCheck
-      href={link.href}
-      query={check.query}
-      certificationId={check.certificationId}
-      cardType={check.card?.type}
+      card={{
+        certificationId: check.certificationId,
+        cardType: check.card?.type,
+        kind: check.card?.kind,
+        query: check.query,
+        fullName: check.diverName,
+        lastCheck: check.lastCheck,
+      }}
+      missing={
+        check.missing ? { text: copy.missing[check.missing], href: "#diver-date-of-birth" } : null
+      }
       awaiting={check.awaiting}
       action={check.action}
       addListed={check.addListed}
-      copy={withCardButton(agencyCheckCopy(t, agency, link.label), check.card?.kind)}
+      copy={copy}
       offNote={check.switchedOff ? t("shared.padiChecksOff") : undefined}
+      locale={check.locale}
+      timeZone={check.timeZone}
     />
   );
-}
-
-/** The copy with the button worded for a nitrox or specialty card's kind: "Check Nitrox with SSI". */
-function withCardButton(
-  copy: AgencyCheckCopy,
-  kind: AgencyListedKind | undefined,
-): AgencyCheckCopy {
-  return kind ? { ...copy, check: copy.checkKind[kind] } : copy;
 }

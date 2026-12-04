@@ -338,7 +338,7 @@ async function readHistory(db: DbExecutor, scope: ComputerScope, personName: str
     personName,
     dives: rows.map(({ dive, samples }) => ({
       id: dive.id,
-      record: { ...dive.record, samples: samples ?? [] } as unknown as ParsedComputerDive,
+      record: { ...dive.record, samples: samples ?? [] },
       annotation: dive.annotation,
       deletedAt: dive.deletedAt,
     })),
@@ -403,7 +403,7 @@ export async function exportComputerDiveSummaryCsv(db: AppDb, scope: ComputerSco
     return computerHistorySummaryCsv(
       rows.map((row) => ({
         ...row,
-        record: row.record as unknown as Omit<ParsedComputerDive, "samples">,
+        record: row.record,
       })),
     );
   });
@@ -482,7 +482,7 @@ async function datedComputerDives(
     );
   const found: Array<{ sort: string; dive: RecapComputerDive }> = [];
   for (const { dive, samples } of rows) {
-    const record = dive.record as unknown as Omit<ParsedComputerDive, "samples">;
+    const record = dive.record;
     const date = record.startInstant
       ? calendarDateInTimezone(new Date(record.startInstant), input.timeZone)
       : (record.localDate ?? record.localStart?.slice(0, 10) ?? null);

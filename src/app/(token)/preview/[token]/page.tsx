@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { connection } from "next/server";
-import { enterPreviewAction } from "@/app/actions/demo";
+import { enterDemoAction, enterPreviewAction } from "@/app/actions/demo";
 import { EntryDone, EntryShell } from "@/components/account/EntryShell";
+import { FunnelTag } from "@/components/FunnelTag";
 import { OpenOnArrival } from "@/components/OpenOnArrival";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import { isQuietDemoDevice, QUIET_DEMO_COOKIE } from "@/features/demo/quiet-demo
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { nowDate } from "@/lib/clock";
+import { setUpHref } from "@/lib/funnel";
 
 export const metadata: Metadata = {
   title: "Your preview — DiveDay",
@@ -37,7 +39,9 @@ export const instant = true;
  * scanner requests every link in a message.
  *
  * A week-old link, a shop the reaper has taken, and an id that never existed
- * all read the same: the preview has ended.
+ * all read the same: the preview has ended, and the live demo is one tap away
+ * beside the door to get set up, so a prospect who came back late is never
+ * left waiting on a reply (diver-public-13).
  */
 export default async function PreviewPage({ params }: { params: Promise<{ token: string }> }) {
   // First: everything below is request-time, which the clock read needs.
@@ -61,9 +65,23 @@ export default async function PreviewPage({ params }: { params: Promise<{ token:
           title={t("demoPreview.endedTitle")}
           text={t("demoPreview.ended")}
           action={
-            <Link href="/" className="font-medium text-primary hover:underline">
-              {t("demoPreview.home")}
-            </Link>
+            <div className="flex flex-col items-center gap-3">
+              <form action={enterDemoAction}>
+                <FunnelTag source="preview-ended" />
+                <SubmitButton
+                  pendingLabel={t("marketing.common.gettingReady")}
+                  className={buttonClass()}
+                >
+                  {t("marketing.common.tryDemo")}
+                </SubmitButton>
+              </form>
+              <Link
+                href={setUpHref("preview-ended")}
+                className="font-medium text-primary hover:underline"
+              >
+                {t("marketing.common.getSetUp")}
+              </Link>
+            </div>
           }
         />
       </div>

@@ -1,9 +1,9 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { AppDb } from "../../../db/client";
-import { DEV_STAFF_LOGINS } from "../../../db/dev-credentials";
-import { recordRentalFit } from "../../../db/rental-fit";
+import type { AppDb } from "@/db/client";
+import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
+import { recordRentalFit } from "@/db/rental-fit";
 import {
   bookings,
   cards,
@@ -20,13 +20,13 @@ import {
   userAccounts,
   waiverRecords,
   waiverTemplates,
-} from "../../../db/schema/index";
-import { nowDate } from "../../../lib/clock";
-import { RENTAL_FIT_TEXT_LIMITS } from "../../../lib/rentals";
-import { isCompletedWaiverCurrent } from "../../../lib/waivers";
-import { fileScopedShopContext, type seededShopContext } from "../../../test/db";
-import { prepareContactImport } from "../../../test/import-fixture";
-import { canPersonImportShopData, commitContactImport } from "../../../test/words-wiring";
+} from "@/db/schema/index";
+import { nowDate } from "@/lib/clock";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
+import { isCompletedWaiverCurrent } from "@/lib/waivers";
+import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { prepareContactImport } from "@/test/import-fixture";
+import { canPersonImportShopData, commitContactImport } from "@/test/words-wiring";
 
 async function personByEmail(
   db: Awaited<ReturnType<typeof seededShopContext>>["db"],

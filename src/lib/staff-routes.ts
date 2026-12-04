@@ -55,8 +55,8 @@ export const STAFF_ROUTES = {
   "": {},
   boats: { parent: SETTINGS },
   courses: {},
-  certifications: {},
   "courses/[slug]/edit": {},
+  "courses/follow-up": {},
   "dive-sites": {},
   "dive-sites/new": {},
   "dive-sites/[id]": {},
@@ -84,6 +84,8 @@ export const STAFF_ROUTES = {
   "orders/[id]": {},
   "orders/[id]/print/dispute": {},
   print: {},
+  // The tag sheet is printed from Boats, and goes back there.
+  "print/boat-tags": { parent: "boats" },
   "print/counter-card": { parent: SETTINGS },
   promos: {},
   reports: {},
@@ -97,6 +99,7 @@ export const STAFF_ROUTES = {
   "schedule/board": {},
   "schedule/boats": {},
   "schedule/day/[date]": { parent: BOARD },
+  "schedule/month": { parent: BOARD },
   // A run is opened from one of its dates' Edit trip, and goes back there.
   "schedule/series/[tripId]": { parent: "trips/[tripId]", upHash: "?view=edit" },
   settings: {},
@@ -104,6 +107,8 @@ export const STAFF_ROUTES = {
   "settings/billing": {},
   "settings/backups": {},
   "settings/bookkeeper": {},
+  "settings/diver-messages": {},
+  "settings/dock-board": {},
   "settings/dock-day": {},
   "settings/embed": {},
   "settings/emergency-reference": {},
@@ -120,7 +125,6 @@ export const STAFF_ROUTES = {
   "settings/whatsapp": {},
   staffing: {},
   "staffing/print": {},
-  stats: {},
   "trip-tags": { parent: SETTINGS },
   // `/trips` has no page: a departure is the board's detail view.
   "trips/[id]": { parent: BOARD },

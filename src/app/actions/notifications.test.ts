@@ -2,20 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("../../features/accounts/session", () => ({
+vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(async () => ({
     session: { user: { shopId: "shop-1", roles: ["owner"] } },
   })),
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/db/notifications", () => ({
-  listNotificationDeliveryIssues: vi.fn(),
-  retryBookingConfirmation: vi.fn(),
-}));
+vi.mock("@/db/notifications", () => ({ retryBookingConfirmation: vi.fn() }));
+vi.mock("@/db/notification-deliveries", () => ({ listNotificationDeliveryIssues: vi.fn() }));
 
-const { listNotificationDeliveryIssues, retryBookingConfirmation } = await import(
-  "@/db/notifications"
-);
+const { retryBookingConfirmation } = await import("@/db/notifications");
+const { listNotificationDeliveryIssues } = await import("@/db/notification-deliveries");
 const { resendConfirmationAction } = await import("./notifications");
 
 function issue(bookingId: string, kind = "booking_confirmation") {

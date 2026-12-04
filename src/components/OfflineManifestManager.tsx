@@ -24,8 +24,7 @@ import { type OfflineManifestSyncCopy, useOfflineManifestSync } from "./use-offl
 
 /** Every word `OfflineManifestManager` renders, resolved server-side. */
 export interface OfflineManifestManagerCopy extends OfflineManifestSyncCopy {
-  reconcileNoteDiscarded: string;
-  reconcileNoteUnverified: string;
+  reconcileNoteRemoved: string;
   reconcileNoteEntry: string;
   reconcileNoteDiverReference: string;
   reconcileNoteCrewReference: string;
@@ -123,12 +122,7 @@ export function OfflineManifestManager({
   const pending = saved ? sendableOfflineEventCount(saved) : 0;
   const rejected = saved ? rejectedOfflineEventCount(saved) : 0;
   const noteEvents = saved ? [...saved.events, ...saved.checklistEvents] : [];
-  const cutoffNoteEvents = noteEvents.filter(
-    (event) => event.noteDisposition === "discarded_erasure_cutoff",
-  );
-  const unverifiedNoteEvents = noteEvents.filter(
-    (event) => event.noteDisposition === "discarded_unverified_snapshot",
-  );
+  const removedNoteEvents = noteEvents.filter((event) => event.noteDisposition !== undefined);
   const noteEntry = (event: OfflineRollCallEvent | OfflineChecklistEvent) => {
     const isChecklist = "checklistItemId" in event;
     const subjectId = isChecklist
@@ -235,28 +229,14 @@ export function OfflineManifestManager({
           </div>
         </div>
       ) : null}
-      {cutoffNoteEvents.length || unverifiedNoteEvents.length ? (
-        <div className="mx-auto my-3 max-w-4xl px-4" role="status">
-          {cutoffNoteEvents.length ? (
-            <div className="text-sm text-muted">
-              <p>{copy.reconcileNoteDiscarded}</p>
-              <ul className="mt-1 list-disc ps-5">
-                {cutoffNoteEvents.map((event) => (
-                  <li key={event.clientEventId}>{noteEntry(event)}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          {unverifiedNoteEvents.length ? (
-            <div className="text-sm text-muted">
-              <p>{copy.reconcileNoteUnverified}</p>
-              <ul className="mt-1 list-disc ps-5">
-                {unverifiedNoteEvents.map((event) => (
-                  <li key={event.clientEventId}>{noteEntry(event)}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
+      {removedNoteEvents.length ? (
+        <div className="mx-auto my-3 max-w-4xl px-4 text-sm text-muted" role="status">
+          <p>{copy.reconcileNoteRemoved}</p>
+          <ul className="mt-1 list-disc ps-5">
+            {removedNoteEvents.map((event) => (
+              <li key={event.clientEventId}>{noteEntry(event)}</li>
+            ))}
+          </ul>
         </div>
       ) : null}
       {/* **The whole "On this phone" group, as one line at rest** (ADR

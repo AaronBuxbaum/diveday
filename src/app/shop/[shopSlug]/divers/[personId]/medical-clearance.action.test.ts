@@ -13,10 +13,7 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import {
-  clearAnswers,
-  waiverContextFor,
-} from "../../../../../test/substrate-fixtures/db/waivers-test-fixtures";
+import { clearAnswers, waiverContextFor } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -39,13 +36,13 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", async () =>
+vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { recordMedicalClearanceAction, rejectDiverMedicalFormAction } = await import(
   "./waiver-actions"
 );

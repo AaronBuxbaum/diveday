@@ -65,6 +65,12 @@ export const CAPABILITY_ROUTE_PREFIXES = [
   // expires (`CAPABILITY_POLICY`), so an exposed token works until it is used
   // or its subject goes, which is a longer life than anything else here.
   "unsubscribe",
+  // A boat's tag (`/b/[token]`): it opens nothing without a crew session, but
+  // the token names a boat, so it stays out of telemetry like the rest.
+  "b",
+  // The Dock Board (`/board/[token]`): a standing link to a screen of today's
+  // first names, kept until the shop makes a new one or turns it off.
+  "board",
 ] as const;
 
 /**

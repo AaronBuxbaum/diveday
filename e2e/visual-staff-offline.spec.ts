@@ -99,7 +99,7 @@ for (const scheme of ["light", "dark"] as const) {
         });
         await page.goto(`/offline-manifest?trip=${tripId}`);
         await page.getByRole("button", { name: "Needs attention" }).click();
-        await expect(page.getByText(/acceptance could not be confirmed/i)).toBeVisible();
+        await expect(page.getByText(/didn’t send\. Check them on the live list/i)).toBeVisible();
         await capture(page, "offline-manifest-trip-review", scheme);
       });
 

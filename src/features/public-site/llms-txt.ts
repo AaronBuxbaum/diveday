@@ -1,12 +1,12 @@
 // i18n-exempt-file: llms.txt is a document a language model reads, English by convention like robots.txt, never rendered to a person on a surface
 import { AVAILABILITY_WINDOW_DAYS } from "@/features/bookings/availability";
-import { REQUIRABLE_CERTIFICATION_LEVELS } from "../../lib/certification-levels";
+import { REQUIRABLE_CERTIFICATION_LEVELS } from "@/lib/certification-levels";
 import {
   publicAvailabilityPath,
   publicCoursesPath,
   publicSchedulePath,
   publicTripPath,
-} from "../../lib/public-routes";
+} from "@/lib/public-routes";
 
 /**
  * **What DiveDay tells an agent about itself** (issue #1427, N-50).

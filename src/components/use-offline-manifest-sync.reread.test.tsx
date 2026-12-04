@@ -43,7 +43,17 @@ vi.mock("@/lib/offline-manifest-store", async (importOriginal) => {
 
 vi.mock("@/lib/offline-manifests", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/offline-manifests")>();
-  return { ...actual, fetchOfflineManifestShopSlug: vi.fn().mockResolvedValue("blue-mantis") };
+  const fetchOfflineManifestShopSlug = vi.fn().mockResolvedValue("blue-mantis");
+  return {
+    ...actual,
+    fetchOfflineManifestShopSlug,
+    // The live sync reads the whole identity; it answers whatever shop the
+    // test's slug mock says, so one mock drives both.
+    fetchOfflineManifestIdentity: async () => {
+      const shopSlug = await fetchOfflineManifestShopSlug();
+      return shopSlug ? { shopSlug } : null;
+    },
+  };
 });
 
 const TRIP_ID = "11111111-1111-1111-1111-111111111111";
@@ -54,6 +64,7 @@ const copy: OfflineManifestSyncCopy = {
   reconcilePendingOther: "{count} pending",
   reconcileCaughtUp: "caught up",
   reconcileErrorFallback: "could not reach",
+  reconcileSignIn: "signed out; sign in again",
   reconcilePaused: "sync paused",
   savingMessage: "saving",
   saveErrorFallback: "save failed",
@@ -141,7 +152,7 @@ afterEach(() => {
 });
 
 describe("repeated stale roster reads", () => {
-  const SNAPSHOT_URL = `/api/offline-manifests/${TRIP_ID}/snapshot/v2`;
+  const SNAPSHOT_URL = `/api/offline-manifests/${TRIP_ID}/snapshot`;
   const pagePayload: OfflineManifestPayload = {
     ...payload,
     readAt: { erasureEpoch: 4, snapshotRevision: 9, coherentSchedule: true },

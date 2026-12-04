@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { getTripManifest } from "@/db/manifests";
 import { getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { inHorizonReadiness } from "@/features/boarding/blockers";
+import { turnBookingAway } from "@/features/boarding/turn-away";
+import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { HOUR_MS } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { inHorizonReadiness } from "../../boarding/blockers";
-import { turnBookingAway } from "../../boarding/turn-away";
-import { shopClock } from "../shop-clock";
 import { getTodayWork } from "./index";
 
 // One seeded database for the file and a rolled-back transaction per test.

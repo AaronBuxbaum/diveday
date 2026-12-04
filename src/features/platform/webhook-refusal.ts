@@ -1,5 +1,5 @@
-import { MINUTE_MS, nowMs } from "../../lib/clock";
-import { log } from "../../lib/log";
+import { MINUTE_MS, nowMs } from "@/lib/clock";
+import { log } from "@/lib/log";
 
 /** Every inbound webhook route DiveDay answers. The `webhook` field on the line. */
 export type WebhookName = "stripe" | "billing" | "ses" | "sms" | "whatsapp" | "email_inbound";

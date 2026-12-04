@@ -1,5 +1,5 @@
-import type { DbExecutor } from "../client";
-import { orderLineItems, orders, type people } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { orderLineItems, orders, type people } from "@/db/schema";
 import { at } from "./clock";
 
 /** Ordinary walk-in and named counter purchases, recorded locally, not invoices. */

@@ -230,7 +230,28 @@ export default async function BillingSettingsPage({
         </p>
         {percentFacts.length > 0 ? (
           <div className="mt-4 space-y-3">
-            <p className="text-sm text-muted">{t("billing.plan.collectionBasis")}</p>
+            {percentFacts
+              .filter((fact) => fact.estimated)
+              .map((fact) => (
+                <p key={`summary-${fact.currency}`} className="text-lg font-medium">
+                  {t("billing.plan.thisMonthSummary", {
+                    fee: formatMoneyCents(fact.feeCents, fact.currency, locale),
+                    percent: planCopyParams({ ...terms, basisPoints: fact.basisPoints }, locale)
+                      .percent,
+                    volume: formatMoneyCents(fact.volumeCents, fact.currency, locale),
+                  })}
+                </p>
+              ))}
+            <details className="text-sm">
+              <summary className="cursor-pointer text-muted">
+                {t("billing.plan.whatCounts")}
+              </summary>
+              <ul className="mt-2 list-disc space-y-1 ps-5 text-muted">
+                <li>{t("billing.plan.counts.recorded")}</li>
+                <li>{t("billing.plan.counts.unpaid")}</li>
+                <li>{t("billing.plan.counts.excluded")}</li>
+              </ul>
+            </details>
             {percentFacts.map((fact) => (
               <div key={`${fact.heading}-${fact.currency}`}>
                 <p className="font-medium">

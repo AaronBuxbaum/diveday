@@ -51,6 +51,7 @@ export {
   type GearRegisterRow,
   type GearRowReservation,
   gearRegisterGroups,
+  gearUnitSearchMatch,
   getGearItemDetail,
   listDeletedGearItems,
   listGearItems,

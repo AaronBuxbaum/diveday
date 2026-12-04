@@ -1,5 +1,23 @@
+import { type AboardHold, aboardAtSeaBookingIds } from "@/db/aboard-at-sea";
+import { sameNameHeldSeats as findSameNameHeldSeats } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
 import { courseCodeCounts, courseCodesByBooking } from "@/db/course-codes";
+import { spendableDivesForTrip } from "@/db/dive-packages";
+import { listDateInterestsInReach } from "@/db/interest-dates";
+import {
+  listDepartureInterests,
+  listOpenAnytimeInterests,
+  specialtiesForFit,
+} from "@/db/interests";
+import { listBookingNotes, listDiverNotesForTrip, listTripActivity } from "@/db/operations";
+import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "@/db/readiness";
+import { listTripPrepDivers } from "@/db/rental-fit";
+import type { DiveSpecialty } from "@/db/schema/index";
+import { type CertificationSummary, listCertificationSummaries } from "@/db/self-declared-cards";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
+import { trainingMarksForRoster } from "@/db/training-marks";
 import { getTripWithBooked } from "@/db/trips";
+import { textableSeats } from "@/db/waiver-issue";
 import { listAgencyCheckableCards } from "@/features/certifications/agency-check";
 import { type IssuedCard, issuedCardsForTrip } from "@/features/certifications/agency-processing";
 import {
@@ -25,48 +43,23 @@ import {
 import { courseNextStepsByBooking } from "@/features/training/course-next-step";
 import { courseProgressFor } from "@/features/training/course-progress";
 import type { TripSharedReads } from "@/features/trips/trip-shared-reads";
-import { isFull } from "@/lib/trips";
-import { type AboardHold, aboardAtSeaBookingIds } from "../../../db/aboard-at-sea";
-import { sameNameHeldSeats as findSameNameHeldSeats } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
-import { spendableDivesForTrip } from "../../../db/dive-packages";
-import { listDateInterestsInReach } from "../../../db/interest-dates";
-import {
-  listDepartureInterests,
-  listOpenAnytimeInterests,
-  specialtiesForFit,
-} from "../../../db/interests";
-import { listBookingNotes, listDiverNotesForTrip, listTripActivity } from "../../../db/operations";
-import {
-  getTripRequirements,
-  getTripSiteRequirement,
-  listTripReadiness,
-} from "../../../db/readiness";
-import { listTripPrepDivers } from "../../../db/rental-fit";
-import type { DiveSpecialty } from "../../../db/schema/index";
-import {
-  type CertificationSummary,
-  listCertificationSummaries,
-} from "../../../db/self-declared-cards";
-import { canAcceptPayments, getShopStripeAccount } from "../../../db/stripe-accounts";
-import { trainingMarksForRoster } from "../../../db/training-marks";
-import { textableSeats } from "../../../db/waiver-issue";
-import { agencyCheckOffered } from "../../../lib/agency-check";
-import { calendarDateInTimezone } from "../../../lib/calendar-date";
-import { nowDate } from "../../../lib/clock";
-import { courseCertifiesStudents, readLearningMaterials } from "../../../lib/courses";
-import { departureUnderway } from "../../../lib/day-blowout";
-import { nitroxTanksApproved } from "../../../lib/dive-prep";
-import { type ElearningQuery, elearningCheckQuery } from "../../../lib/elearning-check";
+import { agencyCheckOffered } from "@/lib/agency-check";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import { courseCertifiesStudents, readLearningMaterials } from "@/lib/courses";
+import { departureUnderway } from "@/lib/day-blowout";
+import { nitroxTanksApproved } from "@/lib/dive-prep";
+import { type ElearningQuery, elearningCheckQuery } from "@/lib/elearning-check";
 import {
   type CourseTargetInfo,
   filterEligibleLastMinuteRecipients,
   type LastMinuteDepartureBar,
   lastMinuteEntryMatchesTripDate,
   orderLastMinuteRecipients,
-} from "../../../lib/interests";
-import { unionRequirements } from "../../../lib/requirement";
-import { toDateInputValue, utcToWallTime } from "../../../lib/zoned";
+} from "@/lib/interests";
+import { unionRequirements } from "@/lib/requirement";
+import { isFull } from "@/lib/trips";
+import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
 import { fixListFacts } from "./fix-list-facts";
 
 /**

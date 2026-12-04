@@ -11,14 +11,17 @@ export const cardForm = z.object({
   card: text(),
   cardType: formValue(),
   certificationId: text(),
+  firstName: formValue(),
   identifier: formValue(),
   intent: formValue(),
+  lastName: formValue(),
   pageText: formValue(),
   refresh: formValue(),
   reviewedAt: formValue(),
   sightedAgency: formValue(),
   sightedIdentifier: formValue(),
   sightedLevel: formValue(),
+  version: formValue(),
 });
 
 /**

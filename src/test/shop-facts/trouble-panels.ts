@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { queueMediaDeletion } from "../../db/media-deletions";
+import type { AppDb } from "@/db/client";
+import { queueMediaDeletion } from "@/db/media-deletions";
 import {
   cards,
   gearItems,
@@ -12,11 +12,11 @@ import {
   people,
   processorErasureObligations,
   trips,
-} from "../../db/schema/index";
-import { recordProcessorErasureObligations } from "../../features/records/processor-erasure";
-import { ATTEMPT_RULES } from "../../lib/attempts";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { HOUR_MS } from "../../lib/clock";
+} from "@/db/schema/index";
+import { recordProcessorErasureObligations } from "@/features/records/processor-erasure";
+import { ATTEMPT_RULES } from "@/lib/attempts";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { HOUR_MS } from "@/lib/clock";
 
 /**
  * The back-office trouble panels that only render when something has gone

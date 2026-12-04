@@ -16,8 +16,7 @@ import { LINK_CARD_SIZE } from "@/lib/site-metadata";
  * card's `next/og` import put 3.07 MiB of satori, its bundled font,
  * `resvg.wasm` and `yoga.wasm` into the traced closure of every route in the
  * app — including the ones that render no image at all. A route handler is its
- * own closure and is attached to nothing (issue #1709, and the same reasoning
- * that keeps `src/app/pwa-icon-maskable/route.tsx` a route). Nothing about the
+ * own closure and is attached to nothing (issue #1709). Nothing about the
  * card changed; only who imports it.
  *
  * Because Next no longer generates the URL, the metadata has to name it:

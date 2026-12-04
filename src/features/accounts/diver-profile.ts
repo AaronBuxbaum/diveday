@@ -1,11 +1,14 @@
 import { and, asc, desc, eq, gt, isNull, lte } from "drizzle-orm";
+import { issueBookingCapability } from "@/db/booking-capabilities";
 import { readCertificationEvidence } from "@/db/certification-evidence";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { storedPhone } from "@/db/person-phone";
+import { recapTokenFor } from "@/db/recap-links";
 import { bookings, people, trips } from "@/db/schema";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { recordPersonEmergencyContact } from "@/db/waivers";
 import { readTripCredit } from "@/features/money/trip-credit";
+import { readinessLinkPath } from "@/lib/booking-capabilities";
 import { nowDate } from "@/lib/clock";
 
 /**
@@ -49,6 +52,8 @@ export async function readDiverProfile(
           eq(bookings.shopId, input.shopId),
           eq(bookings.personId, person.id),
           seatNotCancelled,
+          // A held seat was matched on a guess; it is not this diver's until the desk confirms it.
+          isNull(bookings.identityUnconfirmedAt),
           liveTrip(),
           eq(trips.isRehearsal, false),
           when === "upcoming" ? gt(trips.startsAt, now) : lte(trips.startsAt, now),
@@ -104,6 +109,53 @@ export async function readDiverProfile(
 }
 
 export type DiverProfile = NonNullable<Awaited<ReturnType<typeof readDiverProfile>>>;
+
+/**
+ * **Where a My profile trip row goes** (diver-public-02): the seat's own
+ * trip-prep page (`/ready`) while it is ahead, its recap once it has sailed,
+ * or null. Never the trip's sales page: the diver already holds the seat.
+ *
+ * The seat must be this session's person's own, at this shop, not cancelled
+ * and not a held seat matched on a guess (#2082). The session already proved
+ * the address the shop mails these links to (ADR 20261125-diver-sign-in), so
+ * the link is the delivered one, the same URL a send would mail
+ * (ux-over-hardening: do not make them prove it a second time).
+ */
+export async function openOwnTrip(
+  db: AppDb,
+  input: { shopId: string; personId: string; bookingId: string; now?: Date },
+): Promise<string | null> {
+  const now = input.now ?? nowDate();
+  const [own] = await db
+    .select({ startsAt: trips.startsAt })
+    .from(bookings)
+    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
+    .where(
+      and(
+        eq(bookings.id, input.bookingId),
+        eq(bookings.shopId, input.shopId),
+        eq(bookings.personId, input.personId),
+        isNull(bookings.identityUnconfirmedAt),
+        seatNotCancelled,
+        liveTrip(),
+      ),
+    )
+    .limit(1);
+  if (!own) return null;
+  if (own.startsAt <= now) {
+    const recapToken = await recapTokenFor(db, input.bookingId);
+    return recapToken ? `/recap/${recapToken}` : null;
+  }
+  const issued = await issueBookingCapability(db, {
+    shopId: input.shopId,
+    bookingId: input.bookingId,
+    purpose: "readiness",
+    expectedPersonId: input.personId,
+    now,
+    delivered: true,
+  });
+  return issued ? readinessLinkPath(issued.token) : null;
+}
 
 /**
  * The diver corrects the contact details they already gave: their phone and

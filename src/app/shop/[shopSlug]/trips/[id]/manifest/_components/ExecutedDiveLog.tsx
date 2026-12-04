@@ -37,6 +37,8 @@ export type ExecutedDiveLabels = {
   exitedAt: string;
   visibility: string;
   current: string;
+  /** Under visibility and current while the shop publishes its Morning Report. */
+  onMorningReport: string;
   notRecordedDepth: string;
   observedSpecies: string;
   /**
@@ -92,6 +94,7 @@ export function ExecutedDiveLog({
   tripStartTime = "",
   multiDay = false,
   sightingsOn = true,
+  morningReportOn = false,
   headed = true,
   row: inList,
 }: {
@@ -152,6 +155,8 @@ export function ExecutedDiveLog({
    * never erases it.
    */
   sightingsOn?: boolean;
+  /** The shop publishes a Morning Report, so visibility and current are public words. */
+  morningReportOn?: boolean;
   executed: ReadonlyArray<{
     executed: ExecutedDive;
     actualSite: { id: string; name: string } | null;
@@ -227,6 +232,7 @@ export function ExecutedDiveLog({
             catalogSpecies={catalogSpecies}
             speciesBySite={speciesBySite}
             sightingsOn={sightingsOn}
+            morningReportOn={morningReportOn}
             action={action}
             labels={labels}
             timeZone={timeZone}
@@ -265,6 +271,7 @@ function ExecutedDiveForm({
   catalogSpecies,
   speciesBySite,
   sightingsOn,
+  morningReportOn,
   action,
   labels,
   timeZone,
@@ -282,6 +289,7 @@ function ExecutedDiveForm({
   catalogSpecies: ReadonlyArray<{ slug: string; name: string }>;
   speciesBySite: Readonly<Record<string, ReadonlyArray<{ slug: string; name: string }>>>;
   sightingsOn: boolean;
+  morningReportOn: boolean;
   action: (
     previous: ExecutedDiveResult | undefined,
     formData: FormData,
@@ -458,7 +466,11 @@ function ExecutedDiveForm({
           labels={labels}
           timesError={timesError}
         />
-        <Field label={labels.visibility} hint={labels.optional}>
+        <Field
+          label={labels.visibility}
+          hint={labels.optional}
+          description={morningReportOn ? labels.onMorningReport : undefined}
+        >
           <input
             name="visibility"
             value={visibility}
@@ -466,7 +478,11 @@ function ExecutedDiveForm({
             className={controlClass}
           />
         </Field>
-        <Field label={labels.current} hint={labels.optional}>
+        <Field
+          label={labels.current}
+          hint={labels.optional}
+          description={morningReportOn ? labels.onMorningReport : undefined}
+        >
           <input
             name="current"
             value={current}

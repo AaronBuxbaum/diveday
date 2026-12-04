@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import { DecompressionReminder } from "@/components/DecompressionReminder";
 import { MixedTrainingDepthWarning } from "@/components/MixedTrainingDepthWarning";
@@ -6,6 +7,7 @@ import { crewDives, needsDecompressionCardReminder } from "@/lib/decompression-r
 import { isHeldSeat } from "@/lib/held-seat";
 import { physicalPeople } from "@/lib/manifest-person-counts";
 import { rollCallCheckpointOrdinal } from "@/lib/manifests";
+import { offlineStoragePersistence } from "@/lib/offline-storage-persistence";
 import { countParticipants, hasNonDivers, joinPassengerSplit } from "@/lib/participant-types";
 import { mixedTrainingDepthAdvisory } from "@/lib/training-mark";
 import type { OfflineTripControls } from "./controls";
@@ -178,4 +180,27 @@ export function OfflineDeckDelivery({
       ) : null}
     </div>
   );
+}
+
+/**
+ * Said only when the device refused to keep the saved boats; storage it cannot
+ * read says nothing. It sits on the Deck's home screen alone, so a person's
+ * screen and its receipt still fit one small phone.
+ */
+export function OfflineStorageNotice({ t }: { t: OfflineTripControls["t"] }) {
+  const [refused, setRefused] = useState(false);
+  useEffect(() => {
+    let live = true;
+    offlineStoragePersistence()
+      .then((answer) => {
+        if (live) setRefused(answer === "refused");
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  return refused ? (
+    <p className="mt-1 text-base text-muted">{t("manifest.deck.storageMayClear")}</p>
+  ) : null;
 }

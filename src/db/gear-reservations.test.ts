@@ -11,7 +11,7 @@ import {
   SETUP_PICK,
   shopBooking,
   storedReservation,
-} from "../test/substrate-fixtures/db/gear-test-fixtures";
+} from "@/test/substrate-fixtures/db/gear-test-fixtures";
 import { cancelBooking } from "./bookings";
 import type { AppDb } from "./client";
 import { listAvailableGearUnits, listTripGearAssignments } from "./gear-availability";

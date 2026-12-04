@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { fareCheckout } from "../checkout-purpose";
-import type { DbExecutor } from "../client";
-import { recordCheckoutCollection } from "../collection-ledger";
+import { fareCheckout } from "@/db/checkout-purpose";
+import type { DbExecutor } from "@/db/client";
+import { recordCheckoutCollection } from "@/db/collection-ledger";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -9,7 +9,7 @@ import {
   bookingPayments,
   collectionEntries,
   orders,
-} from "../schema";
+} from "@/db/schema";
 
 /** Cash-like marks and the completed promo checkout, without counting a fare twice. */
 export async function seedBookingCollections(

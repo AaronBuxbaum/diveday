@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nowDate } from "@/lib/clock";
 import type { Notification } from "@/lib/notifications";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { fakeCheckout, fakeEmail } from "@/test/fakes";
+import { fakeCheckout, fakeEmail, fakeSms } from "@/test/fakes";
 import {
   callDayBlowout,
   callTripBlowout,
@@ -222,6 +222,39 @@ describe("callTripBlowout — the one-tap cascade", () => {
     expect(wanda?.messageStatus).toBe("no_email");
     // Staff can still see what to offer her over the phone.
     expect(wanda?.offeredTrips.length).toBeGreaterThan(0);
+  });
+});
+
+describe("callTripBlowout — the text (notifications-01)", () => {
+  it("texts every diver with a phone, emailed or not, once, and says so on the record", async () => {
+    const ctx = await context([
+      { fullName: "Walk-In Wanda" },
+      { fullName: "Ben Gale", email: "ben.gale@example.com" },
+    ]);
+    await ctx.db
+      .update(people)
+      .set({ phone: "+13055550101" })
+      .where(and(eq(people.shopId, ctx.shop.id), eq(people.fullName, "Walk-In Wanda")));
+    await ctx.db
+      .update(people)
+      .set({ phone: "+13055550102" })
+      .where(eq(people.email, "ben.gale@example.com"));
+    const sms = fakeSms();
+    const input = {
+      ...callInput(ctx, fakeEmail().provider),
+      texts: { smsProvider: sms.provider, whatsAppProviders: new Map() },
+    };
+    const outcome = await callTripBlowout(ctx.db, input);
+    expect(outcome).toMatchObject({ ok: true, sent: 1, noEmail: 1, texted: 2 });
+    const mine = sms.sent.filter((m) => m.to.startsWith("+1305555010"));
+    expect(mine).toHaveLength(2);
+    expect(mine[0].body).toContain("Storm-Test Two-Tank");
+    expect(mine[0].body).toContain(`${ORIGIN}/`);
+
+    await resumeTripBlowout(ctx.db, input);
+    expect(sms.sent.filter((m) => m.to.startsWith("+1305555010"))).toHaveLength(2);
+    const record = await getTripBlowout(ctx.db, ctx.shop.id, ctx.trip.id);
+    expect(record?.divers.every((diver) => diver.textedAt !== null)).toBe(true);
   });
 });
 

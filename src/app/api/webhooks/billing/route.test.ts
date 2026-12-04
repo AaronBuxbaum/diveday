@@ -3,12 +3,12 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { shops, stripeWebhookEvents } from "@/db/schema";
-import { nowDate, nowMs } from "@/lib/clock";
-import { fileScopedShopContext } from "@/test/db";
 import {
   ensureShopBillingCustomer,
   getShopSubscription,
-} from "../../../../features/money/shop-subscriptions";
+} from "@/features/money/shop-subscriptions";
+import { nowDate, nowMs } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -18,30 +18,28 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../features/money/shop-subscriptions", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../../../features/money/shop-subscriptions")>();
+vi.mock("@/features/money/shop-subscriptions", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/money/shop-subscriptions")>();
   return { ...actual, applyBillingEffect: vi.fn(actual.applyBillingEffect) };
 });
-vi.mock("../../../../features/platform/webhook-events", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../../../features/platform/webhook-events")>();
+vi.mock("@/features/platform/webhook-events", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/platform/webhook-events")>();
   return {
     ...actual,
     releaseStripeWebhookEventClaim: vi.fn(actual.releaseStripeWebhookEventClaim),
   };
 });
 // The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("../../../../features/platform/sentry-dsn", () => ({
+vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const webhookEvents = await import("../../../../features/platform/webhook-events");
-const subscriptions = await import("../../../../features/money/shop-subscriptions");
+const webhookEvents = await import("@/features/platform/webhook-events");
+const subscriptions = await import("@/features/money/shop-subscriptions");
 const actualApply = (
-  await vi.importActual<typeof import("../../../../features/money/shop-subscriptions")>(
+  await vi.importActual<typeof import("@/features/money/shop-subscriptions")>(
     "../../../../features/money/shop-subscriptions",
   )
 ).applyBillingEffect;

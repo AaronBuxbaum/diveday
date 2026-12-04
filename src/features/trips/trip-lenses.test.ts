@@ -1,9 +1,9 @@
 import { and, asc, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { shops, tripLenses, trips } from "../../db/schema/index";
-import { advanceClock } from "../../test/clock";
-import { fileScopedShopContext, seededShopContext } from "../../test/db";
+import type { AppDb } from "@/db/client";
+import { shops, tripLenses, trips } from "@/db/schema/index";
+import { advanceClock } from "@/test/clock";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import {
   countDeparturesByTripLens,
   createTripLens,

@@ -6,7 +6,7 @@ import {
   person,
   rentalShop,
   staffer,
-} from "../test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
+} from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import { softDeleteCard } from "./card-delete";
 import { deleteChecklistItem, reorderChecklistItems } from "./pre-departure-check";
 import { cards, preDepartureChecklistItems, staffShifts } from "./schema";

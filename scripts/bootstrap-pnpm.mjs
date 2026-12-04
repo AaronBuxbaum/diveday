@@ -15,6 +15,7 @@ const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),
 export function bootstrapPnpm({
   version,
   prefix,
+  platform = process.platform,
   run = runBounded,
   log = console.log,
   sleep = sleepSync,
@@ -44,11 +45,33 @@ export function bootstrapPnpm({
     );
     const output = `${result?.stdout ?? ""}${result?.stderr ?? ""}`;
     if (output.trim()) log(output.trimEnd());
-    if (result?.status === 0) return true;
+    if (result?.status === 0)
+      return platform === "darwin" ? linkNativeBinary(prefix, run, log) : true;
     if (result?.error?.code === "ETIMEDOUT") log("pnpm bootstrap: npm timed out");
     if (attempt === 3 || (!transient(output) && result?.error?.code !== "ETIMEDOUT")) return false;
     sleep(attempt * 1000);
   }
+  return false;
+}
+
+/**
+ * pnpm's bins are shebang-less placeholders until its own installer links the
+ * native binary, which `--ignore-scripts` skips. Linux's spawn falls back to a
+ * shell for them; macOS spawns with posix_spawn, which refuses them (ENOEXEC),
+ * so a Mac runner links the binary pnpm shipped for it.
+ */
+function linkNativeBinary(prefix, run, log) {
+  const packageDir = `${prefix}/lib/node_modules/pnpm`;
+  const result = run("node", [`${packageDir}/install.js`], {
+    cwd: packageDir,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    timeoutMs: SUBPROCESS_TIMEOUTS.packageManagerBootstrap,
+  });
+  const output = `${result?.stdout ?? ""}${result?.stderr ?? ""}`;
+  if (output.trim()) log(output.trimEnd());
+  if (result?.status === 0) return true;
+  log("pnpm bootstrap: linking the native binary failed");
   return false;
 }
 

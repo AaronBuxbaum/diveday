@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { rollCallEvents, shopMilestones, shops } from "../../db/schema/index";
-import { countDiveDays } from "../../lib/founder-metrics";
-import { fileScopedShopContext } from "../../test/db";
+import type { AppDb } from "@/db/client";
+import { rollCallEvents, shopMilestones, shops } from "@/db/schema/index";
+import { countDiveDays } from "@/lib/founder-metrics";
+import { fileScopedShopContext } from "@/test/db";
 import {
   claimFounderDigest,
   departureRollCallEvents,

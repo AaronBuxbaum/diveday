@@ -1,3 +1,9 @@
+import type { AppDb, DbExecutor } from "@/db/client";
+import {
+  optOutPersonFromCourtesyEmailByToken,
+  resolveCourtesyEmailUnsubscribeToken,
+} from "@/db/courtesy-email";
+import { resolveInterestUnsubscribeToken, unsubscribeAnytimeInterestByToken } from "@/db/interests";
 import { resolveBookkeeperStopToken, stopBookkeeperByToken } from "@/features/money/bookkeeper";
 import {
   resolveWeeklyDigestUnsubscribeToken,
@@ -7,15 +13,6 @@ import {
   resolveShoreAlertStopToken,
   stopShoreAlertsByToken,
 } from "@/features/safety/shore-alert-tokens";
-import type { AppDb, DbExecutor } from "../../db/client";
-import {
-  optOutPersonFromCourtesyEmailByToken,
-  resolveCourtesyEmailUnsubscribeToken,
-} from "../../db/courtesy-email";
-import {
-  resolveInterestUnsubscribeToken,
-  unsubscribeAnytimeInterestByToken,
-} from "../../db/interests";
 
 /**
  * The one resolver behind `/unsubscribe/[token]` (issue #3659).

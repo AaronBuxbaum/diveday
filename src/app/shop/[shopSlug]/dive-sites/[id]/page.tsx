@@ -271,9 +271,7 @@ export default async function EditDiveSitePage({
               tideStation={tideStationEcho(station, site)}
               values={{
                 ...site,
-                // Both lists are normalised for the editors rather than handed
-                // over raw: a row written before landmarks carried notes holds
-                // plain strings, and the guide lives in its own table.
+                // The guide lives in its own table.
                 landmarks: parseDiveSiteLandmarks(site.landmarks),
                 creatures: creatures.map((creature) => creature.catalogSlug ?? "").filter(Boolean),
               }}

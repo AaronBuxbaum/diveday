@@ -135,6 +135,11 @@ Before deploying, always run a diff to preview how your changes will affect the 
 pnpm infra:diff
 ```
 
+Merged is not deployed. Every Monday `.github/workflows/infra.yml` diffs main against AWS with the
+read-only diff role; while any stack differs, one `needs-triage` issue, "Infra on main is not
+deployed", stays open naming the stacks, and the run that finds an empty diff closes it
+(`scripts/infra-drift.mjs`). Close it by deploying, not by hand.
+
 ### Deploying Stacks
 To deploy the stack to AWS:
 ```bash

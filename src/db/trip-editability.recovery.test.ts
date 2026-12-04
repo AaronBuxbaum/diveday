@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { readDepartureStage } from "@/features/trips/trip-stages";
 import { nowDate } from "@/lib/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { readDepartureStage } from "../features/trips/trip-stages";
 import {
   boardAtDeparture,
   returnedTrip,
-} from "../test/substrate-fixtures/db/roll-call-test-fixtures";
+} from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import {
   getTripManifest,
   listUnaccountedForByTrip,

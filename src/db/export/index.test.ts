@@ -1,22 +1,7 @@
 import { and, eq, getTableColumns, getTableName } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
-import { nowDate } from "@/lib/clock";
-import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { schemaTableNames } from "@/test/schema-tables";
-import { createDiver, deleteDiver } from "../../features/people/divers/store";
-import { ANONYMIZED_PERSON_NAME } from "../../features/records/anonymization";
-import { anonymizeDiver } from "../../features/records/anonymize";
-import {
-  EXCLUDED_COLUMNS,
-  SHOP_SCOPED,
-} from "../../test/substrate-fixtures/db/export-column-exclusions.test-support";
-import { EXCLUDED_TABLES } from "../../test/substrate-fixtures/db/export-table-classification.test-support";
-import {
-  EXPECTED_FILES,
-  EXPORTED_TABLES,
-} from "../../test/substrate-fixtures/db/export-test-fixtures";
-import * as schema from "../schema";
+import * as schema from "@/db/schema";
 import {
   activityEvents,
   bookings,
@@ -30,9 +15,21 @@ import {
   trips,
   userAccounts,
   waiverRecords,
-} from "../schema";
-import { createTrip } from "../trips";
-import { getCurrentWaiverTemplate, issueWaiverRequest } from "../waivers";
+} from "@/db/schema";
+import { createTrip } from "@/db/trips";
+import { getCurrentWaiverTemplate, issueWaiverRequest } from "@/db/waivers";
+import { createDiver, deleteDiver } from "@/features/people/divers/store";
+import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { schemaTableNames } from "@/test/schema-tables";
+import {
+  EXCLUDED_COLUMNS,
+  SHOP_SCOPED,
+} from "@/test/substrate-fixtures/db/export-column-exclusions.test-support";
+import { EXCLUDED_TABLES } from "@/test/substrate-fixtures/db/export-table-classification.test-support";
+import { EXPECTED_FILES, EXPORTED_TABLES } from "@/test/substrate-fixtures/db/export-test-fixtures";
 import { canPersonExportShopData, loadShopExportBundleInput } from ".";
 import { table } from "./bundle-table.test-support";
 

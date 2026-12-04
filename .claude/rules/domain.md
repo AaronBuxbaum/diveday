@@ -8,7 +8,7 @@ paths:
 
 Framework-free domain logic and the feature modules. Each rule names what enforces it; the
 reasoning and the longer form of every row are in
-[docs/agents/repo-checks.md](../../docs/agents/repo-checks.md#the-domain-rules).
+[docs/agents/repo-checks/rules-domain.md](../../docs/agents/repo-checks/rules-domain.md).
 
 ## Where things are
 

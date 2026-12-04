@@ -1,7 +1,7 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
-import type { DbExecutor } from "../../db/client";
-import { queryAll } from "../../db/query-helpers";
-import type { PaymentStatus, WaiverRecord } from "../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/query-helpers";
+import type { PaymentStatus, WaiverRecord } from "@/db/schema/index";
 import {
   bookingPayments,
   bookings,
@@ -10,10 +10,10 @@ import {
   trips,
   waiverRecords,
   waiverTemplates,
-} from "../../db/schema/index";
-import { seatIsHeld } from "../../lib/no-show";
-import { hasSailed } from "../../lib/trips";
-import { isCompletedWaiverCurrent } from "../../lib/waivers";
+} from "@/db/schema/index";
+import { seatIsHeld } from "@/lib/no-show";
+import { hasSailed } from "@/lib/trips";
+import { isCompletedWaiverCurrent } from "@/lib/waivers";
 
 /**
  * **The shop's first booking, while it is still the only one.**

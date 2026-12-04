@@ -3,7 +3,7 @@ import type { WaiverRecord } from "@/db/schema";
 import {
   baseInput,
   completedWaiver,
-} from "../test/substrate-fixtures/lib/incident-export-test-fixtures";
+} from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
 import {
   buildIncidentExport,
   INCIDENT_EXPORT_HASH_VERSION,

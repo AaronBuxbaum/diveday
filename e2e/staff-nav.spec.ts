@@ -229,7 +229,7 @@ test.describe("owner", () => {
       "Inbox",
       "Money",
       "Safety",
-      "Certifications",
+      "Courses",
       "Dive sites",
       "Gear",
       "Settings",
@@ -575,8 +575,8 @@ test.describe("owner", () => {
     for (const [suffix, title, tab, tabs] of [
       ["/inbox", "Inbox", "Messages", ["Messages", "Date requests", "Reviews"]],
       ["/requests", "Inbox", "Date requests", ["Messages", "Date requests", "Reviews"]],
-      ["/orders", "Money", "Orders", ["Orders", "Discounts", "Reports", "Stats"]],
-      ["/reports", "Money", "Reports", ["Orders", "Discounts", "Reports", "Stats"]],
+      ["/orders", "Money", "Orders", ["Orders", "Discounts", "Reports"]],
+      ["/reports", "Money", "Reports", ["Orders", "Discounts", "Reports"]],
     ] as const) {
       await page.goto(`/shop/blue-mantis${suffix}`);
       await expect(page.getByRole("heading", { level: 1, name: title }), suffix).toBeVisible();
@@ -681,10 +681,12 @@ test.describe("the phone", () => {
       "Inbox",
       "Money",
       "Safety",
-      "Certifications",
+      "Courses",
       "Dive sites",
       "Gear",
       "Settings",
+      // The boats saved on this phone, outside any one shop's routes.
+      "Saved boats",
     ]);
     await tabs.getByRole("link", { name: "Money" }).click();
     await expect(page).toHaveURL(/\/orders$/);

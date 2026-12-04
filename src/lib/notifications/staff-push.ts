@@ -46,3 +46,34 @@ export function missingDiverPush(locale: string, input: { title: string }): Staf
     body: t("manifest.missingDiverAlert.pushBody", { title: input.title }),
   };
 }
+
+const HELP_KIND_KEYS = {
+  carry_gear: "today.helpRequest.kind.carryGear",
+  first_timer: "today.helpRequest.kind.firstTimer",
+  find_group: "today.helpRequest.kind.findGroup",
+} as const;
+
+/** A diver on a followed departure said they are running late, or asked the crew for a hand. */
+export function diverPingPush(
+  locale: string,
+  input: { name: string; title: string } & (
+    | { about: "late" }
+    | { about: "help"; help: keyof typeof HELP_KIND_KEYS }
+  ),
+): StaffPushWords {
+  const t = staffTranslator(locale);
+  if (input.about === "late") {
+    return {
+      title: t("manifest.diverPing.lateTitle"),
+      body: t("manifest.diverPing.lateBody", { name: input.name, title: input.title }),
+    };
+  }
+  return {
+    title: t("manifest.diverPing.helpTitle"),
+    body: t("manifest.diverPing.helpBody", {
+      name: input.name,
+      title: input.title,
+      help: t(HELP_KIND_KEYS[input.help]),
+    }),
+  };
+}

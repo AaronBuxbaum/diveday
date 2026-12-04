@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { DbExecutor } from "../../db/client";
-import { type CardKind, cards, people } from "../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { type CardKind, cards, people } from "@/db/schema/index";
 
 /**
  * **What an Undo may put back** (issue #2764). An undo offer arrives as URL

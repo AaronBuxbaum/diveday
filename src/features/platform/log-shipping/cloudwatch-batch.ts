@@ -9,6 +9,8 @@
  * that must be right are testable without an SDK anywhere near them.
  */
 
+import { utf8ByteLength } from "@/lib/text";
+
 /** One line, already serialized by `log()`. */
 export type LogRecord = {
   /** Epoch milliseconds. CloudWatch orders and retains by this, not by arrival. */
@@ -43,10 +45,6 @@ export const MAX_BATCH_RECORDS = 1_000;
  */
 export const TRUNCATION_EVENT = "cloudwatch_shipper.line_truncated";
 
-function byteLength(value: string): number {
-  return new TextEncoder().encode(value).length;
-}
-
 /** Cuts a string to a UTF-8 byte budget without splitting a character in half. */
 function cutToBytes(value: string, budget: number): string {
   const encoded = new TextEncoder().encode(value);
@@ -79,7 +77,7 @@ function cutToBytes(value: string, budget: number): string {
  */
 export function truncateMessage(message: string): string {
   const limit = MAX_EVENT_BYTES - EVENT_OVERHEAD_BYTES;
-  const originalBytes = byteLength(message);
+  const originalBytes = utf8ByteLength(message);
   if (originalBytes <= limit) return message;
 
   // Leaves generous room for the wrapper's own keys and any escaping growth.
@@ -91,7 +89,7 @@ export function truncateMessage(message: string): string {
       originalBytes,
       head: cutToBytes(message, headBudget),
     });
-    if (byteLength(line) <= limit || headBudget === 0) return line;
+    if (utf8ByteLength(line) <= limit || headBudget === 0) return line;
     headBudget = Math.floor(headBudget / 2);
   }
 }
@@ -111,7 +109,7 @@ export function batchRecords(records: readonly LogRecord[]): LogRecord[][] {
 
   for (const record of records) {
     const message = truncateMessage(record.message);
-    const size = byteLength(message) + EVENT_OVERHEAD_BYTES;
+    const size = utf8ByteLength(message) + EVENT_OVERHEAD_BYTES;
     if (
       current.length >= MAX_BATCH_RECORDS ||
       (current.length > 0 && currentBytes + size > MAX_BATCH_BYTES)

@@ -84,12 +84,14 @@ test("a brand-new shop is bookable within the four-screen budget, and is shown t
   // hand over the link worth sharing — not a bare "it's on the board".
   await page.waitForURL(new RegExp(`/shop/${unique}\\?created=`));
   arrive("today (bookable + share link)");
-  await expect(page.getByRole("heading", { name: "Your shop is bookable" })).toBeVisible();
+  const bookable = page.getByRole("region", { name: "Your shop is bookable" });
+  await expect(bookable).toBeVisible();
   await expect(page.getByText(/^“Two-Tank Morning Reef” is on the board\. /)).toBeVisible();
-  await expect(page.getByText(`/s/${unique}`)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
-  // The checklist went with the first departure, but its release step did not
-  // (fourth UX review, item 21): divers still sign DiveDay's sample.
+  // The card hands over the whole address; the checklist below keeps its short door to it.
+  await expect(bookable.getByText(`/s/${unique}`)).toBeVisible();
+  await expect(bookable.getByRole("button", { name: "Copy link" })).toBeVisible();
+  // The checklist stays past the first departure (desk-ops-01), its release
+  // step with it: divers still sign DiveDay's sample.
   await expect(page.getByRole("link", { name: "Read the release" })).toBeVisible();
 
   // The budget: every screen the owner had to touch, counted honestly.
@@ -205,19 +207,12 @@ test("a shop with a departure today is not treated as a shop with no departures"
 
   await page.goto(`/shop/${unique}`);
   await expect(page.getByText("Afternoon Two-Tank").first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "First morning" })).toHaveCount(0);
-
-  // **And the work the setup ledger was suppressing is back, carrying the one
-  // question it did not get answered before it left.**
-  //
-  // This shop is the exact case issue #835 is about: it put a trip on the
-  // board without opening the Units row, so the ledger that was asking is gone
-  // and the derived currency has never been confirmed. The row picks the
-  // question up rather than letting it vanish — which is why this asserts real
-  // work rather than "Nothing is waiting on you", the empty state it used to
-  // reach here. It hangs off no boat, and it ranks in the one "Needs you" list, in the
-  // open (ADR 20260827-clearwater-surface-language, decision 4).
-  await expect(page.getByRole("heading", { level: 2, name: "Needs you" })).toBeVisible();
-  await expect(page.getByText(/picked for where you are/)).toBeVisible();
-  await expect(page.getByRole("link", { name: /Open units/ })).toBeVisible();
+  // **The day is a day, and setup is still setup** (desk-ops-01): the checklist
+  // stands beside the departure until its steps are done, and the line under
+  // the date summarizes the day rather than calling the shop new.
+  await expect(page.getByRole("heading", { name: "First morning" })).toBeVisible();
+  await expect(page.getByText("Your shop is live.")).toHaveCount(0);
+  await expect(page.getByText("Check your currency and depth unit")).toBeVisible();
+  // The checklist asks for the units, so the queue does not ask a second time.
+  await expect(page.getByText(/picked for where you are/)).toHaveCount(0);
 });

@@ -78,11 +78,6 @@ function OfflineCrewAttention({
           )}
         </p>
       ) : null}
-      {view.crewWithoutId > 0 ? (
-        <p className="font-semibold">
-          {t("shared.offlineManifest.single.crewOlderCopy", { count: view.crewWithoutId })}
-        </p>
-      ) : null}
     </>
   );
 }
@@ -176,7 +171,6 @@ export function OfflineTripScreen({
                 view.notBackAboard > 0 ||
                 view.crewMissing ||
                 view.rejected > 0 ||
-                view.crewWithoutId > 0 ||
                 view.completeness.crewReason === "crew_none_assigned" ||
                 view.completeness.crewReason === "crew_none_aboard" ? (
                   <>
@@ -218,11 +212,6 @@ export function OfflineTripScreen({
                       aria-live="polite"
                     >
                       <StatusMessage message={noteLossMessage} />
-                    </p>
-                  ) : null}
-                  {!view.envelope.snapshot.juniorAdvisoriesChecked ? (
-                    <p className="mt-3 text-base text-warning-strong">
-                      {t("shared.offlineManifest.juniorChecksUnavailable")}
                     </p>
                   ) : null}
                   <a

@@ -1,9 +1,9 @@
 import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import type { DbExecutor } from "@/db/client";
+import { bookingReferrals, bookings, people, shops, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { bookingIdFromBuddyReferral } from "@/features/bookings/buddy-tokens";
-import type { DbExecutor } from "../../db/client";
-import { bookingReferrals, bookings, people, shops, trips } from "../../db/schema/index";
 
 /**
  * **Which diver's link brought this seat** (ADR 20260908-one-hand, decision 6,

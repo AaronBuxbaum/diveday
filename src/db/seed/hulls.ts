@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { boats, trips } from "../schema";
-import { liveTrip } from "../trips-live";
+import type { DbExecutor } from "@/db/client";
+import { boats, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
 
 /**
  * **Every demo boat day sails on a hull** (market sheet 2026-10-22, item 2).

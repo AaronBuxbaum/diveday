@@ -188,12 +188,16 @@ discount that does not exist.
     still sends, because the switch never silences a safety message a booked diver needs. A queued
     retry of a hello (`open` 0, no medical review) is refused while off. The night-before reminder
     always sends.
-  - **Public conditions** off: **only the automated outlook goes**, and none is fetched. The crew's
+  - **Marine forecast** (`publicConditions`) off: **only the automated outlook goes**, and none is fetched. The crew's
     own read, their conditions updates in the change ledger and a booked diver's "conditions
     changed since you booked" notice stay for every reader: `/ready` sends a booked diver to that
     page and a held departure's notice says "see the conditions update above", and the page cannot
     tell a booked diver from a browser outside the embed. Link previews and structured data never
     carried a forecast. The conditions hold and every staff surface stay.
+  - **Morning Report** (`morningReport`) starts **off**, like the seat-sold email: it publishes
+    the crew's own words under the shop's name. Off, `/s/<shop>/conditions` is not found, its link
+    leaves the sitemap and the Dock Board settings, and the dive record drops its "Shown on your
+    public Morning Report" hint. The crew's records stay.
   - **Field guide** off: `listSiteFieldGuides` reads none, so public site and trip pages, the recap
     and the manifest's species shortlist show none (a site's own prose speaks instead). The site
     editor draws no field-guide section, and neither the form's save nor a catalog template pull

@@ -276,7 +276,7 @@ export function finalHomeSaid(input: Parameters<typeof tripPhaseOf>[0]): boolean
  * **A departure is not finished while the roll call still lacks a diver**
  * (issue #2404). `unaccountedFor` is the page's answer to "is any seat recorded
  * not back aboard at an after-dive checkpoint and not counted since"
- * (`listUnaccountedForByTrip`, src/db/manifests.ts). The clock and a stale tap
+ * (`listUnaccountedForByTrip`, src/db/manifests/). The clock and a stale tap
  * would call a night boat out past its hour Back while someone may still be in
  * the water, and the desk would give way to a record that files them under
  * "Sailed". So the clock and a stale tap no longer finish it. **The crew's own
@@ -301,7 +301,7 @@ export function departureStage<R extends { stage: TripStage; recordedAt: Date }>
 }
 
 /** The crew's words that mean the boat is off the dock and not yet tied up. */
-const AT_SEA_STAGES: ReadonlySet<TripStage> = new Set(["underway", "surface", "heading_in"]);
+export const AT_SEA_STAGES: ReadonlySet<TripStage> = new Set(["underway", "surface", "heading_in"]);
 
 /**
  * **Has this departure left the dock?** (fourth review, item 16). Once it has,

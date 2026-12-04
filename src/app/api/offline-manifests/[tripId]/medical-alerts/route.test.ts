@@ -15,7 +15,7 @@ import {
 import type { DiveDaySession } from "@/lib/auth";
 import type { Role } from "@/lib/authz";
 import type { OfflineMedicalAlertsResponse } from "@/lib/offline-manifests";
-import { ROLL_CALL_CAUSAL_HEADERS } from "@/lib/roll-call-protocol";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -93,7 +93,7 @@ const call = (tripId: string, headers: Record<string, string> = {}) =>
   POST(
     new Request(`https://diveday.test/api/offline-manifests/${tripId}/medical-alerts`, {
       method: "POST",
-      headers: { ...ROLL_CALL_CAUSAL_HEADERS, ...headers },
+      headers: { ...ROLL_CALL_PROTOCOL_HEADERS, ...headers },
     }),
     { params: Promise.resolve({ tripId }) },
   );
@@ -204,7 +204,7 @@ describe("POST /api/offline-manifests/[tripId]/medical-alerts (H-20261023-medica
       new Request(`http://internal:3000/api/offline-manifests/${tripId}/medical-alerts`, {
         method: "POST",
         headers: {
-          ...ROLL_CALL_CAUSAL_HEADERS,
+          ...ROLL_CALL_PROTOCOL_HEADERS,
           Origin: "https://shop.example.test",
           "X-Forwarded-Host": "shop.example.test",
         },

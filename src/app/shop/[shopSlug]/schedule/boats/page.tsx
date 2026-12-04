@@ -19,7 +19,7 @@ import {
 } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
 import { formatTime } from "@/lib/format";
-import { ScheduleViews } from "../_components/ScheduleViews";
+import { ScheduleViews, scheduleViewsCopy } from "../_components/ScheduleViews";
 
 // The staff family's contract (ADR 20260804-instant-navigation): this segment's `loading.tsx`
 // paints first, and nothing above it reads the request.
@@ -105,13 +105,7 @@ export default async function BoatsDayPage({
         shopSlug={shopSlug}
         crewSchedule={shop.crewScheduleEnabled}
         current="boats"
-        copy={{
-          label: t("schedule.views.label"),
-          week: t("schedule.views.week"),
-          boats: t("schedule.views.boats"),
-          crew: t("schedule.views.crew"),
-          plan: t("schedule.views.plan"),
-        }}
+        copy={scheduleViewsCopy(t)}
       />
       {day.departures.length === 0 ? (
         <EmptyState title={t("schedule.boats.empty")} className="mt-8" />

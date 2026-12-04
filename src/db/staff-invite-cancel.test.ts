@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { fileScopedShopContext } from "@/test/db";
 import {
   cancelStaffInvite,
   inviteStaffMember,
   listShopStaff,
   restoreStaffMember,
-} from "../features/accounts/staff-accounts";
+} from "@/features/accounts/staff-accounts";
+import { fileScopedShopContext } from "@/test/db";
 import { consumeAccountToken, issueAccountToken } from "./account-tokens";
 import { userAccounts } from "./schema";
 

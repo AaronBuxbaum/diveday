@@ -10,9 +10,10 @@ import {
   wipeOfflineMedicalAlerts,
 } from "@/lib/offline-manifest-store";
 import {
-  fetchOfflineManifestShopSlug,
+  fetchOfflineManifestIdentity,
   OFFLINE_FALLBACK_PARAM,
   OFFLINE_MANIFEST_SHELL_VERSION,
+  OFFLINE_MANIFEST_SIGN_IN_PATH,
   type OfflineFallbackReason,
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestPayloads,
@@ -20,14 +21,13 @@ import {
   offlineManifestViewerPersonId,
   offlineNetworkWorkCount,
 } from "@/lib/offline-manifests";
-import { ROLL_CALL_CAUSAL_HEADERS } from "@/lib/roll-call-protocol";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
 import { cacheOfflineShell as cacheShell } from "./offline-shell-cache";
 import {
   beginReadyPageRequest,
   forgetReadyPage,
   isReadyScope,
   observeReadyPageClock,
-  purgeLegacyReadyCopies,
   type ReadyPageRequest,
   readyPageFallback,
   readyPagePath,
@@ -81,10 +81,9 @@ function immutableAsset(response: Response): boolean {
     .map((directive) => directive.trim());
   return directives.includes("immutable") && !directives.includes("no-store");
 }
-// Matches the live, authenticated roll-call page this shell backs up —
-// never any other /shop route — so a captain who reloads mid-departure with
-// no signal lands on their saved device copy instead of the browser's own
-// offline error, without this worker reaching beyond the manifest.
+// Matches the live, authenticated roll-call page this shell backs up, so a
+// captain who reloads mid-departure with no signal (or on a link that never
+// answers) lands on their saved copy of that departure, checkpoint and all.
 const LIVE_MANIFEST_PATTERN = /^\/shop\/[^/]+\/trips\/([^/]+)\/manifest(?:\/.*)?$/;
 // The counter, and only the counter — the second authenticated page this shell
 // backs up (ADR 20260907-the-counter-survives-offline). The counter is a
@@ -121,16 +120,14 @@ const PUSH_REFRESH_TIMEOUT_MS = 4_000;
  * `NAVIGATION_TIMEOUT_MS` passes without an answer. `saved` is told which of
  * the two it was, so the copy can say why it is on screen.
  *
- * By default, with nothing saved to show, it keeps waiting for the network
- * rather than trading a slow page for an error page. The readiness route opts
- * into a browser error at the deadline because it has no safe substitute.
- * `live` receives the abort signal, so a request given up on is stopped, and
- * work chained inside `live` never runs for a response nobody shows.
+ * With nothing saved to show, it keeps waiting for the network rather than
+ * trading a slow page for an error page. `live` receives the abort signal, so
+ * a request given up on is stopped, and work chained inside `live` never runs
+ * for a response nobody shows.
  */
 async function networkFirst(
   live: (signal: AbortSignal) => Promise<Response>,
   saved: (why: OfflineFallbackReason) => Promise<Response | null | undefined>,
-  options: { noSavedCopyOnSlow: "wait" | "error" } = { noSavedCopyOnSlow: "wait" },
 ): Promise<Response> {
   const controller = new AbortController();
   const network = live(controller.signal);
@@ -149,22 +146,24 @@ async function networkFirst(
     clearTimeout(timer);
   }
   const copy = await saved("slow");
-  if (!copy) {
-    if (options.noSavedCopyOnSlow === "error") {
-      // The readiness page has no safe substitute when its saved copy is
-      // absent. Give the network the same four-second grace period, then
-      // finish this navigation instead of leaving it pending indefinitely.
-      controller.abort();
-      network.catch(() => undefined);
-      return Response.error();
-    }
-    // Staff pages may still be loading over a slow connection; preserve that
-    // behavior when the device has no offline shell to show.
-    return network.catch(() => Response.error());
-  }
+  if (!copy) return network.catch(() => Response.error());
   controller.abort();
   network.catch(() => undefined);
   return copy;
+}
+
+/**
+ * Network only, with the saved boats when the request fails outright: a desk
+ * page under `/shop` may take its time, and a slow one is still worth waiting
+ * for, but a phone with no signal at all gets the boats it saved instead of
+ * the browser's offline error.
+ */
+async function networkOrSavedBoats(request: Request): Promise<Response> {
+  try {
+    return await fetch(request);
+  } catch {
+    return (await offlineShellRedirect("failed")) ?? Response.error();
+  }
 }
 
 /**
@@ -236,7 +235,6 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     Promise.allSettled([
       self.clients.claim(),
-      purgeLegacyReadyCopies(caches),
       caches
         .keys()
         .then((keys) =>
@@ -377,7 +375,7 @@ async function refreshSavedManifests(): Promise<void> {
       // is worthless without the staff session, and a silent 401 here would
       // look identical to "nothing to save".
       credentials: "same-origin",
-      headers: { ...ROLL_CALL_CAUSAL_HEADERS, accept: "application/json" },
+      headers: { ...ROLL_CALL_PROTOCOL_HEADERS, accept: "application/json" },
     });
     if (!response.ok) return;
     // `payloads`, not `manifests`. The route answers `{ shop, payloads }`;
@@ -589,7 +587,24 @@ async function flushPendingRollCall(): Promise<void> {
   // its authenticated session and refuses a changed tenant as one failed batch,
   // leaving every event pending for the original shop to retry.
   const tenantRound = await beginOfflineTenantVerificationRound();
-  const shopSlug = await fetchOfflineManifestShopSlug();
+  const identity = await fetchOfflineManifestIdentity();
+  if (identity && "signedOut" in identity) {
+    // The staff session ended: no retry sends these until someone signs in,
+    // so say that (mobile-dock-04). One tag, never renotified, so a retry
+    // replaces it quietly. The words come from the server in the reader's
+    // language; with none, the browser keeps the tag and the page says it.
+    if (identity.words) {
+      await self.registration
+        .showNotification(identity.words.title, {
+          body: identity.words.body,
+          tag: "offline-sign-in",
+          data: { url: OFFLINE_MANIFEST_SIGN_IN_PATH },
+        })
+        .catch(() => undefined);
+    }
+    throw new Error("manifest sync needs a sign-in");
+  }
+  const shopSlug = identity && "shopSlug" in identity ? identity.shopSlug : null;
   if (!shopSlug) {
     // Offline, signed out, a 404, a body of the wrong shape: reconcile
     // *nothing* rather than guess. Thrown rather than returned so the browser
@@ -699,7 +714,6 @@ self.addEventListener("fetch", (event) => {
           );
         },
         () => clockObserved.then(() => readyPageFallback(caches, path, nowMs())),
-        { noSavedCopyOnSlow: "error" },
       ),
     );
     return;
@@ -733,9 +747,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (event.request.mode === "navigate" && url.pathname === "/") {
-    // The root path only — never a wildcard fallback for every failed
-    // navigation (see ADR 20260726-shopwide-offline-manifest-priming). A
-    // captain typing "dive.day" with no signal lands on whatever this
+    // A captain typing "dive.day" with no signal lands on whatever this
     // device already has saved instead of the browser's own offline error;
     // online, "/" is untouched and still the marketing home page.
     event.respondWith(
@@ -784,6 +796,17 @@ self.addEventListener("fetch", (event) => {
       );
       return;
     }
+  }
+
+  if (
+    event.request.mode === "navigate" &&
+    (url.pathname === "/shop" || url.pathname.startsWith("/shop/"))
+  ) {
+    // The installed app's start address (`src/app/manifest.ts`) and every
+    // other staff page: opened at sea with no signal, the phone shows the
+    // boats it saved rather than the browser's offline error.
+    event.respondWith(networkOrSavedBoats(event.request));
+    return;
   }
 
   if (url.pathname.startsWith("/_next/static/")) {

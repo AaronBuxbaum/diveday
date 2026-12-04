@@ -205,11 +205,13 @@ describe("diverStateEmail: home (the recap)", () => {
     unsubscribeUrl: "https://diveday.test/unsubscribe/xyz",
   };
 
-  it("is the state in the subject, one sentence, the link and the shop's line", () => {
+  it("is the state in the subject, the greeting and thanks, the link and the shop's line", () => {
     const email = diverStateEmail(recapBase);
     expect(email.subject).toBe("Your dive with Blue Mantis: Two-Tank Reef");
     expect(flat(email.text)).toBe(
       [
+        "Hi there,",
+        "",
         "Thanks for diving Two-Tank Reef with us on Sat, Aug 1.",
         "",
         "See the recap of your day:",
@@ -232,9 +234,11 @@ describe("diverStateEmail: home (the recap)", () => {
     expect(diverStateEmail(recapBase).text).not.toContain("before flying");
   });
 
-  it("is the fly-safe sentence alone when there is one, so the recap is still one sentence", () => {
+  it("greets the diver, thanks them, gives the crew's highlight, then the fly-safe wait", () => {
     const email = diverStateEmail({
       ...recapBase,
+      diverName: "Ana Ruiz",
+      highlight: "Two dives at Molasses Reef, and a hawksbill turtle on the second.",
       flySafe: {
         from: new Date("2026-08-02T14:10:00.000Z"),
         hours: 24,
@@ -242,8 +246,19 @@ describe("diverStateEmail: home (the recap)", () => {
         reason: "one_dive",
       },
     });
-    expect(email.text).not.toContain("Thanks for diving");
+    const text = flat(email.text);
+    const order = [
+      "Hi Ana,",
+      "Thanks for diving",
+      "hawksbill turtle",
+      "before flying",
+      "See the recap",
+    ];
+    const at = order.map((part) => text.indexOf(part));
+    expect(at.every((index) => index >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(email.text.match(/before flying/g)).toHaveLength(1);
+    expect(email.html).toContain("<p>Hi Ana,</p>");
   });
 
   // The sentence is the shop asking, not the product announcing. An

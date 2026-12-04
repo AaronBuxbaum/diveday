@@ -197,7 +197,7 @@ describe("findOrCreatePerson (CR-008)", () => {
       email: "nora@example.com",
     });
     // Callers are expected to normalize before calling (every current call
-    // site does — src/db/bookings.ts, waitlist.ts, divers.ts, import.ts all
+    // site does — src/db/bookings/, waitlist.ts, divers.ts, import.ts all
     // .trim().toLowerCase() first), so this exercises the same lowercase
     // value a normalized caller would pass, proving reuse still converges.
     const second = await findOrCreatePerson(db, {

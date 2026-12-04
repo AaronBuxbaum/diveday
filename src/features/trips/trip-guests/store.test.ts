@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  cards,
-  interests,
-  people,
-  tripHelpRequests,
-  tripRequirements,
-} from "../../../db/schema/index";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../../test/db";
+import { cards, interests, people, tripHelpRequests, tripRequirements } from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { fileScopedShopContext } from "@/test/db";
 import { getTripGuests } from "./store";
 
 // One seeded database for the file and a rolled-back transaction per test

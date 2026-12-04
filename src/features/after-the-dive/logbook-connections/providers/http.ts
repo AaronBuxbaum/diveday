@@ -2,7 +2,7 @@ import {
   LogbookProviderError,
   type LogbookProviderErrorCode,
   type LogbookTokens,
-} from "../provider";
+} from "@/features/after-the-dive/logbook-connections/provider";
 
 const MAX_RESPONSE_BYTES = 65_536;
 const REQUEST_TIMEOUT_MS = 10_000;

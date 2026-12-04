@@ -21,7 +21,7 @@ import type { ReadinessBlocker, ReadinessBlockerCode } from "./readiness";
 import type { RollCallEventStatus, RollCallRecord } from "./roll-call";
 import type { RollCallCausalContext } from "./roll-call-causality";
 import { causalOfflineResult } from "./roll-call-offline-causality";
-import { ROLL_CALL_CAUSAL_HEADERS } from "./roll-call-protocol";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "./roll-call-protocol";
 import { hasSailed } from "./trips";
 import { medicalWarningDays } from "./waivers";
 
@@ -158,8 +158,6 @@ export type OfflineManifestPayload = {
    * carries it, so a saved copy never does.
    */
   readAt?: OfflineManifestSnapshotRequest;
-  /** Absent on older snapshots, which cannot claim junior checks were captured. */
-  juniorAdvisoriesChecked?: true;
   /** Absent on copies made before site-only training readiness; queued events remain intact. */
   readinessPolicyVersion?: 1;
   /**
@@ -280,8 +278,8 @@ export type OfflineManifestPayload = {
        */
       crew: Array<
         Pick<TripManifest["crew"][number], "fullName" | "roles"> & {
-          /** See above: optional, because a snapshot older than H-20260814-where-diveday-sit-between has none. */
-          id?: string;
+          /** The subject a crew roll-call write is about. */
+          id: string;
           /**
            * Everyone on the teams this crew member is on, by name only — the
            * same rule and the same reason as a diver's `buddyTeamNames` below.
@@ -1146,6 +1144,35 @@ export type OfflineManifestIdentityResponse = {
 };
 
 /**
+ * Its 401 answer: nobody is signed in on this browser, with the words the
+ * service worker shows when roll call is waiting on a sign-in (the worker
+ * cannot reach the message bundles, so the server sends them in the reader's
+ * language).
+ */
+export type OfflineManifestSignedOutResponse = {
+  error: "authentication_required";
+  signIn: { title: string; body: string };
+};
+
+/** Where a signed-out phone goes to sign in and come back to its saved boats. */
+export const OFFLINE_MANIFEST_SIGN_IN_PATH = `/sign-in?callbackUrl=${encodeURIComponent("/offline-manifest")}`;
+
+/** Whether a sign-in's `callbackUrl` is the saved boats list. */
+export function isOfflineManifestReturn(value: string | null | undefined): boolean {
+  return value === "/offline-manifest";
+}
+
+/**
+ * The server's answer to "who is this browser signed in as": a shop, nobody
+ * (`signedOut`, a 401, with the worker's words for it), or `null` when no
+ * answer could be had (offline, a timeout, a body of the wrong shape).
+ */
+export type OfflineManifestIdentity =
+  | { shopSlug: string }
+  | { signedOut: true; words: { title: string; body: string } | null }
+  | null;
+
+/**
  * The tenant slug out of a response body that has **not** been validated —
  * `/identity`'s whole answer, and the `shop` that rides along on `/upcoming`.
  *
@@ -1261,7 +1288,7 @@ function safetyAdvisory(
  * would make this return null in every component test and silently disable the
  * reconcile it guards.
  */
-export async function fetchOfflineManifestShopSlug(): Promise<string | null> {
+export async function fetchOfflineManifestIdentity(): Promise<OfflineManifestIdentity> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TENANT_LOOKUP_TIMEOUT_MS);
@@ -1270,13 +1297,33 @@ export async function fetchOfflineManifestShopSlug(): Promise<string | null> {
       credentials: "same-origin",
       signal: controller.signal,
     });
+    if (response.status === 401) {
+      const body = (await response
+        .json()
+        .catch(() => null)) as Partial<OfflineManifestSignedOutResponse> | null;
+      const words = body?.signIn;
+      return {
+        signedOut: true,
+        words:
+          typeof words?.title === "string" && typeof words.body === "string"
+            ? { title: words.title, body: words.body }
+            : null,
+      };
+    }
     if (!response.ok) return null;
-    return offlineManifestShopSlug(await response.json());
+    const shopSlug = offlineManifestShopSlug(await response.json());
+    return shopSlug ? { shopSlug } : null;
   } catch {
     return null;
   } finally {
     clearTimeout(timeout);
   }
+}
+
+/** {@link fetchOfflineManifestIdentity}'s shop, or null for every other answer. */
+export async function fetchOfflineManifestShopSlug(): Promise<string | null> {
+  const identity = await fetchOfflineManifestIdentity();
+  return identity && "shopSlug" in identity ? identity.shopSlug : null;
 }
 
 /**
@@ -1344,16 +1391,13 @@ export async function claimOfflineManifestSnapshot(
         meetingWindows: payload.rollCallMeetingDays ?? [],
       },
     };
-    const response = await fetch(
-      `/api/offline-manifests/${encodeURIComponent(tripId)}/snapshot/v2`,
-      {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { ...ROLL_CALL_CAUSAL_HEADERS, "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      },
-    );
+    const response = await fetch(`/api/offline-manifests/${encodeURIComponent(tripId)}/snapshot`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
     if (response.status === 409) {
       options?.onStale?.();
       return OFFLINE_MANIFEST_STALE_READ;
@@ -1410,7 +1454,6 @@ export function serializeManifests(
       manifests[0]?.crew[0]?.rollCallContext?.meetingDay ??
       0,
     shop: savedShop,
-    ...(resolveJuniorAdvisory ? { juniorAdvisoriesChecked: true as const } : {}),
     ...(boatSafety ? { boatSafety } : {}),
     ...(snags && snags.items.length > 0 ? { snags } : {}),
     checklist: {
@@ -1641,7 +1684,7 @@ export function isOfflineManifestExpired(
 
 /**
  * The real fail-closed authority for offline roll call, independent of the
- * UI. Mirrors `recordRollCall`'s server-side gate exactly (src/db/manifests.ts:
+ * UI. Mirrors `recordRollCall`'s server-side gate exactly (src/db/manifests/:
  * `if (input.status === "boarded" && checkpoint === "departure")`): readiness
  * blocks boarding only at the "departure" checkpoint. After any numbered dive,
  * boarding is a pure head count — a diver already aboard is recorded present

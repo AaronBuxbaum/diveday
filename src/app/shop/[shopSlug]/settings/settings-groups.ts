@@ -235,6 +235,12 @@ const RAIL_ROWS = [
     target: { kind: "route", path: "/settings/dock-day" },
   },
   {
+    id: "dockBoard",
+    labelKey: "dock.boardHeading",
+    group: "bookings",
+    target: { kind: "route", path: "/settings/dock-board" },
+  },
+  {
     id: "rentals",
     labelKey: "settings.main.rentals.heading",
     group: "bookings",
@@ -293,6 +299,13 @@ const RAIL_ROWS = [
     labelKey: "settings.main.whatsapp.heading",
     group: "messages",
     target: { kind: "route", path: "/settings/whatsapp" },
+    gate: "messaging",
+  },
+  {
+    id: "diverMessages",
+    labelKey: "settings.main.diverMessages.heading",
+    group: "messages",
+    target: { kind: "route", path: "/settings/diver-messages" },
     gate: "messaging",
   },
   {

@@ -1,0 +1,20 @@
+{
+  "name": "diveday-deck",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "description": "DiveDay Deck: the crew iOS shell. Its own package, so Capacitor never becomes a dependency of the web app.",
+  "scripts": {
+    "ios:project": "node scripts/ios-project.mjs",
+    "ios:simulator": "node scripts/ios-project.mjs && node scripts/build-simulator.mjs",
+    "capture": "node scripts/capture-simulator.mjs",
+    "testflight": "node scripts/testflight.mjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}

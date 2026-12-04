@@ -1,8 +1,4 @@
-import {
-  type CalendarDate,
-  calendarDateInTimezone,
-  shiftCalendarDate,
-} from "../../../lib/calendar-date";
+import { type CalendarDate, calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
 
 /**
  * **The first day a new shop opens onto** — the one boat and one departure the

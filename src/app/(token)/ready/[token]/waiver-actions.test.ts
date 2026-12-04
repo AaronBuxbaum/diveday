@@ -13,7 +13,7 @@ import {
   questionnaireForJurisdiction,
 } from "@/lib/medical";
 import { fileScopedShopContext } from "@/test/db";
-import { draftsOf } from "../../../../test/substrate-fixtures/db/waivers-test-fixtures";
+import { draftsOf } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 
 const ctx = fileScopedShopContext();
 

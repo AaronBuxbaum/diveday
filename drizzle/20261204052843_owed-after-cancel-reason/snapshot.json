@@ -1,0 +1,177 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "12a6abc7-824c-48b7-ad9a-553687e68bf4",
+  "prevIds": [
+    "dcf900ea-ce51-4951-8ba5-9a4d16540989",
+    "a73e7c0c-5bb6-4c90-87e6-13d67d364ae2"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "cancelled_by"
+      ],
+      "writes": [
+        "s|enum|public.cancelled_by",
+        "n|enum|public.cancelled_by",
+        "e|enum|public.cancelled_by",
+        "n|type|public.cancelled_by"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "owed_after_cancel_reason"
+      ],
+      "writes": [
+        "s|enum|public.owed_after_cancel_reason",
+        "n|enum|public.owed_after_cancel_reason",
+        "e|enum|public.owed_after_cancel_reason",
+        "n|type|public.owed_after_cancel_reason"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bookings",
+        "cancellation_refund_owed_reason"
+      ],
+      "writes": [
+        "s|col|public.bookings.cancellation_refund_owed_reason",
+        "n|col|public.bookings.cancellation_refund_owed_reason",
+        "e|col|public.bookings.cancellation_refund_owed_reason"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|enum|public.owed_after_cancel_reason"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bookings",
+        "cancellation_refund_owed_by"
+      ],
+      "writes": [
+        "s|col|public.bookings.cancellation_refund_owed_by",
+        "n|col|public.bookings.cancellation_refund_owed_by",
+        "e|col|public.bookings.cancellation_refund_owed_by"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|enum|public.cancelled_by"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bookings"
+      ],
+      "writes": [
+        "s|ck|public.bookings.bookings_owed_after_cancel_is_whole",
+        "n|ck|public.bookings.bookings_owed_after_cancel_is_whole",
+        "e|ck|public.bookings.bookings_owed_after_cancel_is_whole",
+        "n|con|public.bookings.bookings_owed_after_cancel_is_whole"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.cancellation_refund_owed_at",
+        "n|col|public.bookings.cancellation_refund_owed_reason",
+        "n|col|public.bookings.cancellation_refund_owed_by"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "cancelled_by",
+        "values": [
+          "diver",
+          "shop"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "owed_after_cancel_reason",
+        "values": [
+          "counter_payment",
+          "card_not_sent",
+          "refund_failed",
+          "no_policy",
+          "turned_away",
+          "crew_removed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "cancellation_refund_owed_reason",
+        "type": "owed_after_cancel_reason",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "cancellation_refund_owed_by",
+        "type": "cancelled_by",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_owed_after_cancel_is_whole",
+        "value": "(\"cancellation_refund_owed_at\" is null) = (\"cancellation_refund_owed_reason\" is null) and (\"cancellation_refund_owed_at\" is null) = (\"cancellation_refund_owed_by\" is null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

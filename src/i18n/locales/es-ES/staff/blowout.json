@@ -33,6 +33,7 @@
     "messagePending": "En espera",
     "messageFailed": "No enviado",
     "messageNoEmail": "Sin correo",
+    "messageTexted": "Texto enviado",
     "callThem": "Llamar al {phone}",
     "noOffers": "Sin fechas que cumplan, así que se envió el calendario",
     "rebookedBadge": "Reservó de nuevo",

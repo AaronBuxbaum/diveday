@@ -15,6 +15,7 @@
     DRY_RUN_REQUEST_TYPE,
     PADI_SESSION_REQUEST_TYPE,
     RESULT_TYPE,
+    SSI_RETURNED_TYPE,
   } = globalThis.DiveDayCertCheck;
   const REQUESTS = [
     REQUEST_TYPE,
@@ -39,9 +40,56 @@
         { source: EXTENSION_SOURCE, type: RESULT_TYPE, requestId: data.requestId, ...result },
         window.location.origin,
       );
-    chrome.runtime
-      .sendMessage({ type: data.type, query: data.query })
+    let sent;
+    try {
+      sent = chrome.runtime.sendMessage({
+        type: data.type,
+        query: data.query,
+        requestId: data.requestId,
+      });
+    } catch {
+      sent = Promise.reject(new Error("no runtime"));
+    }
+    sent
       .then((result) => reply(result && typeof result === "object" ? result : { ok: false }))
-      .catch(() => reply({ ok: false, reason: "tab_failed" }));
+      .catch(() =>
+        reply(
+          orphaned()
+            ? { ok: false, reason: "extension_reloaded" }
+            : { ok: false, reason: "tab_failed" },
+        ),
+      );
   });
+
+  // The SSI tab this page's manual check opened was closed: tell the page,
+  // which brings that card's Mark certified into view.
+  try {
+    chrome.runtime.onMessage.addListener((message, sender) => {
+      if (sender.id !== chrome.runtime.id || message?.type !== SSI_RETURNED_TYPE) return;
+      if (typeof message.requestId !== "string" || message.requestId.length > 100) return;
+      window.postMessage(
+        { source: EXTENSION_SOURCE, type: SSI_RETURNED_TYPE, requestId: message.requestId },
+        window.location.origin,
+      );
+    });
+  } catch {
+    // An orphaned script: nothing will ever be sent to it.
+  }
+
+  /**
+   * Whether this content script outlived its extension: Chrome updated,
+   * reloaded or removed it while the page stayed open, and the copy it now
+   * runs never reaches this page's script. The page is told at once, and the
+   * marker comes off so no further check is offered until a reload.
+   */
+  function orphaned() {
+    let alive = false;
+    try {
+      alive = Boolean(chrome.runtime?.id);
+    } catch {
+      alive = false;
+    }
+    if (!alive) document.documentElement.removeAttribute(MARKER_ATTRIBUTE);
+    return !alive;
+  }
 })();

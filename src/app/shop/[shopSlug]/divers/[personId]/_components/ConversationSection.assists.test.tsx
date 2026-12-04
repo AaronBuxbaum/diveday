@@ -149,3 +149,29 @@ describe("the conversation with the assists dark", () => {
     expect(screen.queryByRole("button", { name: "Draft with AI" })).toBeNull();
   });
 });
+
+describe("the conversation once the month's AI allowance is spent", () => {
+  it("keeps Draft where it was, disabled, with the day it comes back", () => {
+    render(
+      <ConversationSection
+        entries={[ENTRY]}
+        diverName="Lena Vogel"
+        shopSlug="blue-mantis"
+        personId="af000000-1111-4222-8333-444444444444"
+        locale="en-US"
+        timezone="America/Cancun"
+        now={NOW}
+        removed={false}
+        t={t}
+        assistPausedUntil="AI drafts are back on Aug 1, 2026."
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Draft with AI" })).toBeDisabled();
+    expect(screen.getByText("AI drafts are back on Aug 1, 2026.")).toBeInTheDocument();
+  });
+
+  it("draws no Draft at all when the assists are off for any other reason", () => {
+    renderSection();
+    expect(screen.queryByRole("button", { name: "Draft with AI" })).toBeNull();
+  });
+});

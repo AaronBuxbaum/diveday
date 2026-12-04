@@ -14,13 +14,14 @@ import {
   formatMoneyScanned,
   formatShortDate,
   formatTimeRangeTz,
+  formatTimeTz,
 } from "@/lib/format";
 import type { ShopMilestone } from "@/lib/founder-metrics";
 import { escapeHtml } from "@/lib/html";
+import { cachedListFormat } from "@/lib/intl-cache";
 import { openMapsUrl } from "@/lib/maps";
 import { getMigrationGuide } from "@/lib/migration-guides";
 import type { SetupCurrentSystem } from "@/lib/setup-requests";
-import { cachedListFormat } from "../intl-cache";
 import { notificationGreeting } from "./greeting";
 
 // i18n-exempt-file: the terminal renderer for outbound email — no downstream
@@ -123,7 +124,7 @@ type ReadinessLinkEmailInput = {
   readinessUrl: string;
   expiresAt: Date;
   timezone: string;
-  purpose?: "course_forms" | "other_day" | "log_entry";
+  purpose?: "course_forms" | "other_day" | "log_entry" | "cancel_by_text";
   courseSession?: boolean;
 };
 
@@ -402,6 +403,28 @@ export function tripConditionsHoldEmail(input: TripConditionsHoldEmailInput): No
     subject: t("notifications.tripConditionsHold.subject", { tripTitle: input.tripTitle }),
     text: `${greeting.text}\n\n${body}${detailText}\n\n${seeUpdate}:\n${input.tripUrl}\n`,
     html: `<p>${greeting.html}</p><p>${bodyHtml}</p>${detailHtml}${emailButton(input.tripUrl, seeUpdate)}`,
+  };
+}
+
+export function tripGoingEmail(input: TripConditionsHoldEmailInput): NotificationEmail {
+  const t = diverTranslator(input.locale);
+  const greeting = notificationGreeting(t, input.diverName);
+  const facts = {
+    tripTitle: input.tripTitle,
+    date: formatShortDate(input.startsAt, input.locale, input.timezone),
+    time: formatTimeTz(input.startsAt, input.locale, input.timezone),
+  };
+  const body = t("notifications.tripGoing.body", facts);
+  const bodyHtml = t("notifications.tripGoing.body", {
+    tripTitle: `<strong>${escapeHtml(input.tripTitle)}</strong>`,
+    date: escapeHtml(facts.date),
+    time: escapeHtml(facts.time),
+  });
+  const seeTrip = t("notifications.tripGoing.seeTrip");
+  return {
+    subject: t("notifications.tripGoing.subject", { tripTitle: input.tripTitle }),
+    text: `${greeting.text}\n\n${body}\n\n${seeTrip}:\n${input.tripUrl}\n`,
+    html: `<p>${greeting.html}</p><p>${bodyHtml}</p>${emailButton(input.tripUrl, seeTrip)}`,
   };
 }
 
@@ -1927,6 +1950,12 @@ const READINESS_LINK_WORDS = {
     subject: "notifications.logEntryLink.subject",
     body: "notifications.logEntryLink.body",
     openLink: "notifications.logEntryLink.openLink",
+  },
+  // A diver texted CANCEL, which stopped texts and not the seat (notifications-09).
+  cancel_by_text: {
+    subject: "notifications.cancelByTextLink.subject",
+    body: "notifications.cancelByTextLink.body",
+    openLink: "notifications.cancelByTextLink.openLink",
   },
 } as const;
 

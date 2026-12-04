@@ -11,25 +11,25 @@ import {
   type SQLWrapper,
   sql,
 } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { sendNotification } from "../../db/notifications";
-import { inboundMessages, people, personRoles, shops, userAccounts } from "../../db/schema/index";
-import { isStaff, type Role } from "../../lib/authz";
-import { nowDate } from "../../lib/clock";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { sendNotification } from "@/db/notifications";
+import { inboundMessages, people, personRoles, shops, userAccounts } from "@/db/schema/index";
+import { isStaff, type Role } from "@/lib/authz";
+import { nowDate } from "@/lib/clock";
 import {
   AFTER_HOURS_PING_INTERVAL_MS,
   afterHoursPingWanted,
   type DeskHours,
   deskClosedSince,
   isAfterHours,
-} from "../../lib/desk-hours";
-import { log } from "../../lib/log";
+} from "@/lib/desk-hours";
+import { log } from "@/lib/log";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "../../lib/notifications/index";
-import { shopPath } from "../../lib/staff-notices";
+} from "@/lib/notifications/index";
+import { shopPath } from "@/lib/staff-notices";
 
 /**
  * **The after-hours desk ping's reads, writes and one send path** (D4, Aaron

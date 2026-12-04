@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENCY_VERIFICATION_PAGES } from "../features/certifications/agency-verification";
+import { AGENCY_VERIFICATION_PAGES } from "@/features/certifications/agency-verification";
 import {
   AGENCY_CHECKS,
   type AgencyListedKind,
@@ -9,6 +9,7 @@ import {
   foldText,
   isAgencyCheckableLevel,
   isCheckableAgency,
+  isJudgedAgency,
   judgeAgencyPage,
   LISTED_CARD_WORDING,
 } from "./agency-check";
@@ -50,13 +51,6 @@ describe("agencyCheckQuery", () => {
       birthDate: "1990-04-12",
       cardNumber: null,
     });
-    expect(agencyCheckQuery({ ...base, agency: "ssi" })).toEqual({
-      agency: "ssi",
-      firstName: "Lena",
-      lastName: "Ortiz",
-      birthDate: "1990-04-12",
-      cardNumber: "N-12345",
-    });
   });
 
   /**
@@ -77,8 +71,8 @@ describe("agencyCheckQuery", () => {
     });
   });
 
-  it("checks nothing for TDI, whose recreational cards are SDI's, or for an agency with no lookup", () => {
-    for (const agency of ["tdi", "raid", "bsac", "iantd", "nss_cds", "nacd", "other"] as const) {
+  it("checks nothing for an agency with no lookup", () => {
+    for (const agency of ["raid", "bsac", "iantd", "nss_cds", "nacd", "other"] as const) {
       expect(agencyCheckQuery({ ...base, agency })).toBeNull();
     }
   });
@@ -222,9 +216,9 @@ describe("judgeAgencyPage", () => {
   });
 
   it("needs the card number where the agency searches by it", () => {
-    const ssi = { agency: "ssi", cardNumber: "776 5432 1" } as const;
-    expect(judge("Lena Ortiz\nCard 77654321\nOpen Water Diver", ssi).verdict).toBe("match");
-    expect(judge("Lena Ortiz\nCard 99999999\nOpen Water Diver", ssi).verdict).toBe("namesake");
+    const gue = { agency: "gue", cardNumber: "776 5432 1" } as const;
+    expect(judge("Lena Ortiz\nCard 77654321\nRecreational Diver 1", gue).verdict).toBe("match");
+    expect(judge("Lena Ortiz\nCard 99999999\nRecreational Diver 1", gue).verdict).toBe("namesake");
   });
 
   it("takes either for CMAS", () => {
@@ -311,7 +305,7 @@ describe("judgeAgencyPage", () => {
     "never matches %s, whose title is also the trainer's",
     (level) => {
       expect(
-        judge("Lena Ortiz\nCard N-12345\nDivemaster", { agency: "ssi", level }).verdict,
+        judge("Lena Ortiz\nCard N-12345\nDivemaster", { agency: "naui", level }).verdict,
       ).not.toBe("match");
     },
   );
@@ -332,9 +326,6 @@ describe("judgeAgencyPage", () => {
 
   it("uses each agency's own wording", () => {
     expect(
-      judge("Lena Ortiz\nN-12345\nStress & Rescue", { agency: "ssi", level: "rescue" }).verdict,
-    ).toBe("match");
-    expect(
       judge("Lena Ortiz\n1990-04-12\nAdvanced Adventure Diver", {
         agency: "sdi",
         level: "advanced_open_water",
@@ -344,10 +335,6 @@ describe("judgeAgencyPage", () => {
       judge("Lena Ortiz\nGUE-1\nRecreational Diver 1", { agency: "gue", cardNumber: "GUE-1" })
         .verdict,
     ).toBe("match");
-    // NAUI's "Scuba Diver" is not SSI's open water wording.
-    expect(judge("Lena Ortiz\nN-12345\nScuba Diver", { agency: "ssi" }).verdict).toBe(
-      "level_unconfirmed",
-    );
   });
 
   it("never matches a level the agency's row leaves out", () => {
@@ -609,45 +596,48 @@ describe("agencyListedCards", () => {
     overrides: Partial<Parameters<typeof agencyListedCards>[0]> = {},
   ) =>
     agencyListedCards({
-      agency: "ssi",
+      agency: "naui",
       level: "open_water",
       ...lena,
-      birthDate: null,
+      birthDate: "1990-04-12",
       today: "2026-10-14",
       pageText,
       held: new Set<AgencyListedKind>(),
       ...overrides,
     });
   const kinds = (cards: ReturnType<typeof agencyListedCards>) => cards.map((card) => card.kind);
-  const SSI = [
-    "Online Diver Check",
-    "Lena Ortiz",
+  const NAUI = [
+    "Verify Certification",
+    "Lena Ortiz 04/12/1990",
     "Card N-12345",
     "Open Water Diver",
-    "Enriched Air Nitrox 32 · 12.05.2021",
-    "Deep Diving",
+    "Enriched Air Nitrox Diver 32 · 05/12/2021",
+    "Deep Diver",
   ].join("\n");
-  const SSI_EVIDENCE =
-    "Lena Ortiz · Card N-12345 · Open Water Diver · Enriched Air Nitrox 32 · 12.05.2021 · Deep Diving";
+  const NAUI_EVIDENCE =
+    "Lena Ortiz 04/12/1990 · Card N-12345 · Open Water Diver · Enriched Air Nitrox Diver 32 · 05/12/2021 · Deep Diver";
 
   it("offers the nitrox and specialty cards listed in the diver's own record, in the agency's words", () => {
-    expect(listed(SSI)).toEqual([
-      { kind: "nitrox", words: "Enriched Air Nitrox", evidence: SSI_EVIDENCE, cardNumber: null },
-      { kind: "deep", words: "Deep Diving", evidence: SSI_EVIDENCE, cardNumber: null },
+    expect(listed(NAUI)).toEqual([
+      {
+        kind: "nitrox",
+        words: "Enriched Air Nitrox Diver",
+        evidence: NAUI_EVIDENCE,
+        cardNumber: null,
+      },
+      { kind: "deep", words: "Deep Diver", evidence: NAUI_EVIDENCE, cardNumber: null },
     ]);
   });
 
   it("keeps the name line to the diver's name in a listed card's words", () => {
-    const page = SSI.replace("Lena Ortiz", "Lena Ortiz (referred by Mark Lee)");
+    const page = NAUI.replace("Lena Ortiz", "Lena Ortiz (referred by Mark Lee)");
     const cards = listed(page);
     expect(kinds(cards)).toEqual(["nitrox", "deep"]);
-    expect(cards[0]?.evidence).toBe(SSI_EVIDENCE);
+    expect(cards[0]?.evidence).toBe(NAUI_EVIDENCE);
   });
 
   /** Each agency's wording, held to the words its page prints (D4 of the layer 3 review). */
   it.each([
-    ["ssi", "Night & Limited Visibility Diving", "night"],
-    ["ssi", "Night and Limited Visibility Diving", "night"],
     ["naui", "Wreck Diver (External Survey)", "wreck"],
     ["naui", "Wreck Diver", "wreck"],
   ] as const)("reads %s's %s as %s", (agency, line, kind) => {
@@ -656,8 +646,7 @@ describe("agencyListedCards", () => {
   });
 
   it.each([
-    ["ssi", "Enriched Air Nitrox Instructor"],
-    ["ssi", "Night Diving & Limited Visibility"],
+    ["naui", "Enriched Air Nitrox Instructor"],
     ["naui", "Wreck Penetration Diver"],
   ] as const)("does not read %s's %s", (agency, line) => {
     const record = ["Lena Ortiz 04/12/1990", "Card N-12345", "Open Water Diver", line].join("\n");
@@ -714,7 +703,12 @@ describe("agencyListedCards", () => {
     });
 
     it("never takes a number where the agency numbers the diver", () => {
-      const record = ["Lena Ortiz", "Card N-12345", "Open Water Diver", "Deep Diving 778899"];
+      const record = [
+        "Lena Ortiz 04/12/1990",
+        "Card N-12345",
+        "Open Water Diver",
+        "Deep Diver 778899",
+      ];
       expect(listed(record.join("\n")).map((card) => card.cardNumber)).toEqual([null]);
     });
   });
@@ -724,51 +718,50 @@ describe("agencyListedCards", () => {
    * record (D3), so the cards under it are still read. Anything else still ends it.
    */
   it.each([
-    ["ssi", "Perfect Buoyancy"],
-    ["ssi", "Navigation 03.04.2020"],
-    ["ssi", "Scuba Diver"],
+    ["naui", "Underwater Navigation"],
+    ["naui", "Boat Diver 04/03/2020"],
     ["naui", "Skin Diver"],
   ] as const)("passes over %s's %s and reads on", (agency, line) => {
-    const deep = { ssi: "Deep Diving", naui: "Deep Diver" }[agency];
+    const deep = "Deep Diver";
     const record = ["Lena Ortiz 04/12/1990", "Card N-12345", "Open Water Diver", line, deep];
     expect(kinds(listed(record.join("\n"), { agency, birthDate: "1990-04-12" }))).toEqual(["deep"]);
   });
 
   it("still ends the record at a technical or professional rating after a pass-over", () => {
     const record = [
-      "Lena Ortiz",
+      "Lena Ortiz 04/12/1990",
       "Card N-12345",
       "Open Water Diver",
-      "Perfect Buoyancy",
+      "Underwater Navigation",
       "Tec Navigation",
-      "Deep Diving",
+      "Deep Diver",
     ];
     expect(listed(record.join("\n"))).toEqual([]);
   });
 
   it("offers nothing without a match", () => {
-    expect(listed(SSI.replace("Open Water Diver", "Scuba Skills Update"))).toEqual([]);
-    expect(listed(SSI, { cardNumber: "N-99999" })).toEqual([]);
+    expect(listed(NAUI.replace("Open Water Diver", "Scuba Skills Update"))).toEqual([]);
+    expect(listed(NAUI, { cardNumber: "N-99999" })).toEqual([]);
     expect(listed("No results found")).toEqual([]);
   });
 
   it("never offers a neighbour's cards", () => {
     // A neighbour's bare name ends the record: nothing after it is read.
     const neighbour = [
-      "Lena Ortiz",
+      "Lena Ortiz 04/12/1990",
       "Card N-12345",
       "Open Water Diver",
       "Mark Lee",
-      "Enriched Air Nitrox",
+      "Enriched Air Nitrox Diver",
     ].join("\n");
     expect(listed(neighbour)).toEqual([]);
     // Nor a neighbour's name and card on one line, or anything under it.
     const oneLine = [
-      "Lena Ortiz",
+      "Lena Ortiz 04/12/1990",
       "Card N-12345",
       "Open Water Diver",
-      "Mark Lee Deep Diving",
-      "Wreck Diving",
+      "Mark Lee Deep Diver",
+      "Wreck Diver",
     ].join("\n");
     expect(listed(oneLine)).toEqual([]);
     expect(JSON.stringify(listed(oneLine))).not.toContain("Mark Lee");
@@ -784,10 +777,10 @@ describe("agencyListedCards", () => {
 
   it("reads only the records that carry this diver's birth date, never a namesake's", () => {
     const page = [
-      "Lena Ortiz",
+      "Lena Ortiz 04/12/1990",
       "09/03/1987",
       "Deep Diver",
-      "Lena Ortiz",
+      "Lena Ortiz 04/12/1990",
       "04/12/1990",
       "Scuba Diver",
       "Night Diver",
@@ -796,8 +789,8 @@ describe("agencyListedCards", () => {
   });
 
   it("never offers a card the diver already holds", () => {
-    expect(kinds(listed(SSI, { held: new Set<AgencyListedKind>(["nitrox"]) }))).toEqual(["deep"]);
-    expect(listed(SSI, { held: new Set<AgencyListedKind>(["nitrox", "deep"]) })).toEqual([]);
+    expect(kinds(listed(NAUI, { held: new Set<AgencyListedKind>(["nitrox"]) }))).toEqual(["deep"]);
+    expect(listed(NAUI, { held: new Set<AgencyListedKind>(["nitrox", "deep"]) })).toEqual([]);
   });
 
   it("ignores wording that is not in the agency's table, rather than guessing", () => {
@@ -808,9 +801,9 @@ describe("agencyListedCards", () => {
       "Enriched Air Diver",
       "Advanced Nitrox",
       "Enriched Air Nitrox Instructor",
-      "Deep Diving Instructor",
-      "Tec Deep Diving",
-      "Sidemount Diving",
+      "Deep Diver Instructor",
+      "Tec Deep Diver",
+      "Sidemount Diver",
       "Nitrox",
     ]) {
       expect(unknown(line), line).toEqual([]);
@@ -819,11 +812,11 @@ describe("agencyListedCards", () => {
 
   it("reads no further than the first line it cannot explain", () => {
     const page = [
-      "Lena Ortiz",
+      "Lena Ortiz 04/12/1990",
       "Card N-12345",
       "Open Water Diver",
       "Freediver Level 2",
-      "Deep Diving",
+      "Deep Diver",
     ].join("\n");
     expect(listed(page)).toEqual([]);
   });
@@ -835,7 +828,7 @@ describe("agencyListedCards", () => {
       "Lena Ortiz 12 Apr 1990 Enriched Air Diver Revoked",
     ].join("\n");
     expect(listed(rows, { agency: "padi", cardNumber: null, birthDate: "1990-04-12" })).toEqual([]);
-    expect(listed(SSI.replace("Deep Diving", "Deep Diving (in progress)"))).toEqual([]);
+    expect(listed(NAUI.replace("Deep Diver", "Deep Diver (in progress)"))).toEqual([]);
   });
 
   describe("on PADI DiveChek", () => {
@@ -920,7 +913,9 @@ describe("agencyListedCards", () => {
   });
 
   it("holds a closed table for every agency the extension checks, never a level's own words", () => {
-    expect(Object.keys(LISTED_CARD_WORDING).sort()).toEqual(Object.keys(AGENCY_CHECKS).sort());
+    expect(Object.keys(LISTED_CARD_WORDING).sort()).toEqual(
+      Object.keys(AGENCY_CHECKS).filter(isJudgedAgency).sort(),
+    );
     for (const words of Object.values(LISTED_CARD_WORDING)) {
       for (const phrase of Object.values(words).flat()) {
         expect(foldText(phrase)).not.toMatch(/instructor|junior|tec /);

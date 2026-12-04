@@ -1,60 +1,47 @@
 /**
- * **The diver's trip-prep copy, kept on their own phone** — what the last
+ * **The diver's trip-prep copies, kept on their own phone**: what each
  * `/ready/<token>` this browser opened could say, served only when the network
- * fails.
+ * fails or stops answering.
  *
  * At a marina with no signal the diver had the printed pass or nothing. This
- * keeps exactly one copy of a purpose-built snapshot (issue #3225), under
- * rules chosen so the copy can never be a way in that the link itself was not:
+ * keeps one copy per readiness link (a parent with two children, a diver with
+ * two bookings), at most {@link READY_COPY_LIMIT}, of a purpose-built snapshot
+ * (issue #3225), under rules chosen so a copy can never be a way in that the
+ * link itself was not:
  *
  * - **A snapshot, not the page.** The worker never stores the page it was
  *   handed. It asks the server for `/ready/<token>/offline` (the route
  *   `src/app/(token)/ready/[token]/offline/route.ts`), which reads a short list of
  *   fields off the verified booking and answers three finished documents.
  *   They hold no token, no link and no form, so there is nothing to redact
- *   here: no HTML is parsed or rewritten, and the worker only chooses which
- *   document to serve. The served document carries a Content-Security-Policy
- *   that allows no script and no network.
+ *   here. The served document carries a Content-Security-Policy that allows
+ *   no script and no network.
  * - **Only from a registration scoped to `/ready/`** (the caller checks): the
- *   staff worker at `/` never stores one, so a shared shop tablet that opens a
- *   diver's link through the staff app keeps nothing.
+ *   staff worker at `/` never stores one.
  * - **Only the page itself, same origin, by its exact path**: the token in the
  *   path *is* the capability, so the cache answers only someone who already
  *   holds it. No query string, nothing under it (`/forms`), no redirect.
- * - **One copy, the last one saved, under a key that names no token**
- *   (security review of layer 8, D1): Cache Storage is origin-wide and any
- *   same-origin script can list its keys, so the copy lives at
- *   {@link READY_COPY_KEY} and carries only a SHA-256 of its path. A request
- *   is answered only when its own path hashes to the same value, so a phone
- *   that opened two bookings holds only the newer.
- * - **The diver can remove it**: "Remove saved copy" on the page, and every
+ * - **Keys that name no token** (security review of layer 8, D1): Cache
+ *   Storage is origin-wide and any same-origin script can list its keys, so
+ *   each copy lives at `readyCopyKey(<SHA-256 of its path>)`.
+ * - **The diver can remove them**: "Remove saved copy" on the page, and every
  *   staff sign-out, run `forgetReadyPageCopy` (`src/lib/ready-offline.ts`).
- * - **Read-only, network-first**: a cached copy is served only when `fetch`
- *   fails. It has no control that posts anything; nothing is queued.
  * - **Expiry follows a trusted server time**: the snapshot carries the server's
- *   clock when it was built. That instant calibrates the device clock offset
- *   used to estimate expiry. A fixed offset works offline; an unobserved
- *   forward clock jump after saving is indistinguishable from elapsed time and
- *   can expire a copy early. A backward jump, or no clock history to compare
- *   with, serves a warning document instead. A copy remains a saved snapshot,
- *   never live readiness.
+ *   clock when it was built, which calibrates the device clock offset used to
+ *   estimate expiry. A backward jump, or no clock history to compare with,
+ *   serves a warning document instead.
  * - **Bounded by the trip, not only by the clock** (D2): the snapshot names the
- *   instant its copy expires (a day after the boat is due back), capped at
- *   {@link READY_COPY_MAX_AGE_MS}. A server that refuses one (a cancelled
- *   booking, a departure called off, a dead link) clears the copy instead of
- *   replacing it, and a cancelled landing forgets it outright: by navigation,
- *   or by the cancelled card asking the worker when the cancel's redirect was
- *   not one (#2979). A save whose request began before that forget stores
- *   nothing.
+ *   instant its copy expires, capped at {@link READY_COPY_MAX_AGE_MS}. A server
+ *   that refuses one (a cancelled booking, a departure called off, a dead
+ *   link) clears that path's copy, and a cancelled landing forgets it
+ *   outright (#2979). A save whose request began before that forget stores
+ *   nothing: each path has a request marker in
+ *   {@link READY_FORGOTTEN_CACHE_NAME} naming its newest request and its
+ *   forget epoch.
  *
  * **A residual we accept** (issue #2478, decided 2026-10-16): a staff cancel
- * or a blow-out (`src/db/blowouts.ts`) reaches the copy only when the diver
- * next opens the link online. A phone that never does keeps showing the copy
- * until its date. A push could drop the copy, but divers have no push
- * subscription (web push serves staff manifests, ADR 20260804-manifest-web-push)
- * and a diver offline at the marina is the one phone a push cannot reach, so
- * the date above is the bound. The e2e spec `e2e/ready-offline.spec.ts` pins
- * the two ends: the copy shows offline, and a `?cancelled=` landing clears it.
+ * or a blow-out reaches a copy only when the diver next opens the link online;
+ * the copy's own date is the bound.
  */
 
 import { looksLikeBookingLinkToken } from "@/lib/booking-link-shape";
@@ -63,6 +50,8 @@ import {
   READY_CACHE_NAME,
   READY_FORGOTTEN_CACHE_NAME,
   type ReadySnapshot,
+  readyCopyKey,
+  readyPathHash,
   readySnapshotPath,
 } from "@/lib/ready-offline";
 
@@ -76,19 +65,14 @@ function isReadyPagePath(pathname: string): boolean {
 /** Two weeks: the ceiling on any copy, whatever day the page names. */
 export const READY_COPY_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
-/** The one key the copy is filed under: a fixed path that is never a readiness link. */
-export const READY_COPY_KEY = "/ready/kept-copy";
+/** How many links one phone keeps; the oldest saved goes first. */
+export const READY_COPY_LIMIT = 6;
 
 const PATH_HASH_HEADER = "x-diveday-path-sha256";
 const COPY_FORGOTTEN_VERSION_HEADER = "x-diveday-copy-forgotten-version";
 const COPY_REQUEST_ID_HEADER = "x-diveday-copy-request-id";
 const REQUEST_ID_HEADER = "x-diveday-ready-request-id";
-const REQUEST_PATH_HASH_HEADER = "x-diveday-ready-request-path-hash";
 const REQUEST_FORGOTTEN_VERSION_HEADER = "x-diveday-ready-request-forgotten-version";
-const REQUEST_CANCELLED_PATH_HASH_HEADER = "x-diveday-ready-cancelled-path-hash";
-const REQUEST_CANCELLED_VERSION_HEADER = "x-diveday-ready-cancelled-version";
-/** One durable slot orders requests and forgets; this cache keeps only one page. */
-const LATEST_REQUEST_KEY = "/ready/latest-request";
 const KEEP_UNTIL_HEADER = "x-diveday-keep-until";
 const DEVICE_SAVED_AT_HEADER = "x-diveday-device-saved-at";
 /** Set on a kept copy when the diver has since seen the page online and the copy could not be refreshed. */
@@ -97,6 +81,11 @@ const CLOCK_WATERMARK_HEADER = "x-diveday-clock-watermark";
 const READY_CLOCK_CACHE_NAME = "diveday-ready-clock-v1";
 const READY_CLOCK_KEY = "/ready/clock-observation";
 const READY_CLOCK_STATE_HEADER = "x-diveday-ready-copy-time-state";
+
+/** The request marker for one path, inside {@link READY_FORGOTTEN_CACHE_NAME}. */
+function requestKey(pathHash: string): string {
+  return `/ready/request/${pathHash}`;
+}
 
 function numericHeader(response: Response, name: string): number | null {
   const value = Number(response.headers.get(name));
@@ -165,18 +154,7 @@ function documentHeaders(state: "known" | "unverified" | "rollback"): Headers {
   });
 }
 
-async function pathHash(path: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(path));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-/** Every entry in the copy's cache, the one copy included unless it is `keep`. */
-async function clearCopies(cache: Cache, keep?: string): Promise<void> {
-  for (const request of await cache.keys()) {
-    if (keep && new URL(request.url).pathname === keep) continue;
-    await cache.delete(request);
-  }
-}
+const pathHash = readyPathHash;
 
 /** The cache key for a request this module may handle, or null for every other. */
 export function readyPagePath(url: URL, origin: string): string | null {
@@ -209,10 +187,11 @@ export type ReadyPageRequest = {
   durable: boolean;
 };
 
-// One request ID is enough because the durable marker has one latest-request
-// slot. This closes same-worker races when a forget marker write fails.
-let locallyInvalidatedRequestId: string | null = null;
-let localLatestRequest: { path: string; pathHash: string; requestId: string } | null = null;
+// Requests this worker has seen forgotten, even when the durable marker write
+// failed; and the newest request per path, so a forget can name it before
+// any await.
+const locallyInvalidated = new Set<string>();
+const localLatestRequest = new Map<string, string>();
 
 // Order request starts and forget markers separately from cache publication,
 // so a new fetch can start while an older response is being written.
@@ -235,24 +214,9 @@ function serializeReadyPublication<T>(operation: () => Promise<T>): Promise<T> {
   return next;
 }
 
-async function forgottenVersion(storage: CacheStorage): Promise<string> {
+async function readMarker(storage: CacheStorage, hash: string): Promise<Response | undefined> {
   const markers = await storage.open(READY_FORGOTTEN_CACHE_NAME);
-  const latest = await markers.match(LATEST_REQUEST_KEY);
-  return latest?.headers.get(REQUEST_FORGOTTEN_VERSION_HEADER) ?? "";
-}
-
-async function isCopyInvalidated(
-  storage: CacheStorage,
-  hash: string,
-  cached: Response,
-): Promise<boolean> {
-  const markers = await storage.open(READY_FORGOTTEN_CACHE_NAME);
-  const latest = await markers.match(LATEST_REQUEST_KEY);
-  if (latest?.headers.get(REQUEST_CANCELLED_PATH_HASH_HEADER) !== hash) return false;
-  return (
-    cached.headers.get(COPY_FORGOTTEN_VERSION_HEADER) !==
-    latest.headers.get(REQUEST_CANCELLED_VERSION_HEADER)
-  );
+  return markers.match(requestKey(hash));
 }
 
 export function beginReadyPageRequest(
@@ -269,27 +233,18 @@ export function beginReadyPageRequest(
     };
     try {
       const markers = await storage.open(READY_FORGOTTEN_CACHE_NAME);
-      const marker = await markers.match(LATEST_REQUEST_KEY);
-      const cancelledPathHash = marker?.headers.get(REQUEST_CANCELLED_PATH_HASH_HEADER) ?? "";
-      const cancelledVersion = marker?.headers.get(REQUEST_CANCELLED_VERSION_HEADER) ?? "";
-      request.forgottenVersion =
-        cancelledPathHash === hash
-          ? cancelledVersion
-          : (marker?.headers.get(REQUEST_FORGOTTEN_VERSION_HEADER) ?? "");
+      const marker = await markers.match(requestKey(hash));
+      request.forgottenVersion = marker?.headers.get(REQUEST_FORGOTTEN_VERSION_HEADER) ?? "";
       await markers.put(
-        LATEST_REQUEST_KEY,
+        requestKey(hash),
         new Response(null, {
           headers: {
             [REQUEST_ID_HEADER]: request.requestId,
-            [REQUEST_PATH_HASH_HEADER]: request.pathHash,
             [REQUEST_FORGOTTEN_VERSION_HEADER]: request.forgottenVersion,
-            [REQUEST_CANCELLED_PATH_HASH_HEADER]: cancelledPathHash,
-            [REQUEST_CANCELLED_VERSION_HEADER]: cancelledVersion,
           },
         }),
       );
-      locallyInvalidatedRequestId = null;
-      localLatestRequest = { path, pathHash: hash, requestId: request.requestId };
+      localLatestRequest.set(path, request.requestId);
       request.durable = true;
     } catch {
       // Storage failure must not block the live page. The response carries an
@@ -300,31 +255,29 @@ export function beginReadyPageRequest(
   });
 }
 
+/** Whether no forget has landed on this path since `request` began. */
 async function forgottenVersionIsCurrent(
   storage: CacheStorage,
   hash: string,
   request: ReadyPageRequest,
 ): Promise<boolean> {
-  if (request.pathHash !== hash) return false;
-  return (
-    request.requestId !== locallyInvalidatedRequestId &&
-    (await forgottenVersion(storage)) === request.forgottenVersion
-  );
+  if (request.pathHash !== hash || locallyInvalidated.has(request.requestId)) return false;
+  const marker = await readMarker(storage, hash);
+  return (marker?.headers.get(REQUEST_FORGOTTEN_VERSION_HEADER) ?? "") === request.forgottenVersion;
 }
 
+/** Whether `request` is still this path's newest and nothing forgot it since. */
 async function requestIsCurrent(
   storage: CacheStorage,
   hash: string,
   request: ReadyPageRequest,
 ): Promise<boolean> {
-  if (!(await forgottenVersionIsCurrent(storage, hash, request))) return false;
-  const markers = await storage.open(READY_FORGOTTEN_CACHE_NAME);
-  const latest = await markers.match(LATEST_REQUEST_KEY);
-  if (!latest) return false;
+  if (request.pathHash !== hash || locallyInvalidated.has(request.requestId)) return false;
+  const marker = await readMarker(storage, hash);
+  if (!marker) return false;
   return (
-    latest.headers.get(REQUEST_ID_HEADER) === request.requestId &&
-    latest.headers.get(REQUEST_PATH_HASH_HEADER) === request.pathHash &&
-    latest.headers.get(REQUEST_FORGOTTEN_VERSION_HEADER) === request.forgottenVersion
+    marker.headers.get(REQUEST_ID_HEADER) === request.requestId &&
+    marker.headers.get(REQUEST_FORGOTTEN_VERSION_HEADER) === request.forgottenVersion
   );
 }
 
@@ -359,11 +312,45 @@ async function fetchSnapshot(path: string): Promise<ReadySnapshot | "gone" | nul
 }
 
 /**
- * Keep the server's snapshot for `path` as the one copy, replacing whatever
- * was kept. `response` is the live page this save was triggered by: it only
+ * Keep at most {@link READY_COPY_LIMIT} copies, the most recently saved, and
+ * nothing in the cache that is not one. Request markers for paths with no copy
+ * go too once there are more than twice that many: a missing marker only
+ * stops an in-flight save from publishing, which is the safe side.
+ */
+async function pruneCopies(storage: CacheStorage, cache: Cache): Promise<void> {
+  const copies: Array<{ request: Request; savedAt: number }> = [];
+  for (const request of await cache.keys()) {
+    const path = new URL(request.url).pathname;
+    const kept = path.startsWith(readyCopyKey("")) ? await cache.match(request) : undefined;
+    const savedAt = kept ? numericHeader(kept, DEVICE_SAVED_AT_HEADER) : null;
+    if (savedAt === null) {
+      await cache.delete(request);
+      continue;
+    }
+    copies.push({ request, savedAt });
+  }
+  copies.sort((a, b) => b.savedAt - a.savedAt);
+  for (const { request } of copies.slice(READY_COPY_LIMIT)) await cache.delete(request);
+  const keptHashes = new Set(
+    copies
+      .slice(0, READY_COPY_LIMIT)
+      .map(({ request }) => new URL(request.url).pathname.slice(readyCopyKey("").length)),
+  );
+  const markers = await storage.open(READY_FORGOTTEN_CACHE_NAME);
+  const markerKeys = await markers.keys();
+  if (markerKeys.length <= READY_COPY_LIMIT * 2) return;
+  for (const request of markerKeys) {
+    const hash = new URL(request.url).pathname.slice(requestKey("").length);
+    if (!keptHashes.has(hash)) await markers.delete(request);
+  }
+}
+
+/**
+ * Keep the server's snapshot for `path` as that link's copy, replacing the
+ * one it had. `response` is the live page this save was triggered by: it only
  * has to be a real page of ours (`storable`); none of it is stored. Returns
  * whether a copy was kept; a server that refuses a snapshot, or one already
- * past its date, clears the copy.
+ * past its date, clears that path's copy.
  *
  * `request` records whether ordering was durably captured before the fetch.
  * A nondurable request may still process terminal truth, but cannot publish a
@@ -389,15 +376,13 @@ export async function saveReadyPage(
     if (order.durable) await markCopyStale(storage, hash, order);
     return false;
   }
-  // Process terminal truth even without a durable request marker. Order the
-  // path check and epoch write together with request starts, preventing a
-  // different token from slipping between the check and global marker.
   if (snapshot === "gone" || snapshot.keepUntil <= snapshot.generatedAt) {
-    await forgetTerminalReadyPath(storage, path, hash);
+    await forgetReadyPage(storage, path, now);
     return false;
   }
   if (!order.durable || !Number.isSafeInteger(now)) return false;
   const cache = await storage.open(READY_CACHE_NAME);
+  const key = readyCopyKey(hash);
   const headers = new Headers({
     "content-type": "application/json",
     [KEEP_UNTIL_HEADER]: String(
@@ -414,20 +399,15 @@ export async function saveReadyPage(
   return serializeReadyPublication(async () => {
     if (!(await requestIsCurrent(storage, hash, order))) return false;
     if (!mayPublish()) return false;
-    await cache.put(READY_COPY_KEY, copy);
-    // A forget or newer request can land between the pre-write check and
-    // Cache.put. Recheck after the write and remove only this request's copy.
+    await cache.put(key, copy);
+    // A forget can land between the pre-write check and Cache.put. Recheck
+    // after the write and remove only this request's copy.
     if (!(await forgottenVersionIsCurrent(storage, hash, order))) {
-      const kept = await cache.match(READY_COPY_KEY);
-      if (
-        kept?.headers.get(PATH_HASH_HEADER) === hash &&
-        kept.headers.get(COPY_REQUEST_ID_HEADER) === order.requestId
-      ) {
-        await cache.delete(READY_COPY_KEY);
-      }
+      const kept = await cache.match(key);
+      if (kept?.headers.get(COPY_REQUEST_ID_HEADER) === order.requestId) await cache.delete(key);
       return false;
     }
-    await clearCopies(cache, READY_COPY_KEY);
+    await pruneCopies(storage, cache);
     return mayPublish();
   });
 }
@@ -440,13 +420,14 @@ async function markCopyStale(
 ): Promise<void> {
   try {
     const cache = await storage.open(READY_CACHE_NAME);
+    const key = readyCopyKey(hash);
     await serializeReadyPublication(async () => {
       if (!(await requestIsCurrent(storage, hash, order))) return;
-      const kept = await cache.match(READY_COPY_KEY);
-      if (kept?.headers.get(PATH_HASH_HEADER) !== hash || kept.headers.has(STALE_HEADER)) return;
+      const kept = await cache.match(key);
+      if (!kept || kept.headers.has(STALE_HEADER)) return;
       const headers = new Headers(kept.headers);
       headers.set(STALE_HEADER, "1");
-      await cache.put(READY_COPY_KEY, new Response(await kept.text(), { headers }));
+      await cache.put(key, new Response(await kept.text(), { headers }));
     });
   } catch {
     // Could not label it: the copy keeps its own dated banner.
@@ -470,16 +451,21 @@ export async function readyPageFallback(
   now: number,
 ): Promise<Response | undefined> {
   const cache = await storage.open(READY_CACHE_NAME);
-  const cached = await cache.match(READY_COPY_KEY);
-  if (!cached) return undefined;
   const hash = await pathHash(path);
-  if (cached.headers.get(PATH_HASH_HEADER) !== hash) return undefined;
+  const key = readyCopyKey(hash);
+  const cached = await cache.match(key);
+  if (!cached) return undefined;
   // Whether this copy is still the diver's to see. A cancelled path's copy is
   // deleted; one whose cancellation state cannot be read is only withheld.
   const stillValid = async (): Promise<boolean> => {
     try {
-      if (!(await isCopyInvalidated(storage, hash, cached))) return true;
-      await cache.delete(READY_COPY_KEY).catch(() => false);
+      const marker = await readMarker(storage, hash);
+      const forgotten =
+        marker !== undefined &&
+        marker.headers.get(REQUEST_FORGOTTEN_VERSION_HEADER) !==
+          cached.headers.get(COPY_FORGOTTEN_VERSION_HEADER);
+      if (!forgotten) return true;
+      await cache.delete(key).catch(() => false);
     } catch {
       // Do not serve a possibly cancelled copy offline.
     }
@@ -490,8 +476,13 @@ export async function readyPageFallback(
   const keepUntil = Number(cached.headers.get(KEEP_UNTIL_HEADER));
   const deviceSavedAt = numericHeader(cached, DEVICE_SAVED_AT_HEADER);
   // A copy this worker did not write, or one that lost a field, is not served.
-  if (!snapshot || deviceSavedAt === null || !Number.isFinite(keepUntil)) {
-    await cache.delete(READY_COPY_KEY);
+  if (
+    !snapshot ||
+    deviceSavedAt === null ||
+    !Number.isFinite(keepUntil) ||
+    cached.headers.get(PATH_HASH_HEADER) !== hash
+  ) {
+    await cache.delete(key);
     return undefined;
   }
   const watermark = await readClockWatermark(storage);
@@ -506,7 +497,7 @@ export async function readyPageFallback(
   if (watermark.kind === "valid") await observeReadyPageClock(storage, now);
   // Rebase wall-clock elapsed time onto the trusted server generation instant.
   if (snapshot.generatedAt + (now - deviceSavedAt) > keepUntil) {
-    await cache.delete(READY_COPY_KEY);
+    await cache.delete(key);
     return undefined;
   }
   // Recheck after asynchronous body parsing: cancellation may persist its
@@ -520,184 +511,54 @@ export async function readyPageFallback(
 }
 
 /**
- * Drop the kept copy if it is `path`'s: the seat it was for has just been
- * cancelled. Writes a durable epoch first, so saves begun before it store
- * nothing (#2979), and a forget that cannot finish deletes every copy on the
- * phone rather than leave this one: never throws.
+ * Drop `path`'s copy: its seat was cancelled, or the server said there is
+ * nothing to keep. Writes a new forget epoch on the path's marker first, so a
+ * save begun before it stores nothing (#2979); other links' copies stay. A
+ * delete that cannot finish deletes every copy on the phone rather than leave
+ * this one. Answers whether the forget was durable; never throws.
  */
-async function writeForgetMarker(
-  storage: CacheStorage,
-  cancellationEpoch: string,
-  cancelledPathHash: string,
-  latest: Response | undefined,
-): Promise<boolean> {
-  try {
-    const markers = await storage.open(READY_FORGOTTEN_CACHE_NAME);
-    const readyCache = await storage.open(READY_CACHE_NAME);
-    const cached = await readyCache.match(READY_COPY_KEY);
-    const previousCancelledPathHash = latest?.headers.get(REQUEST_CANCELLED_PATH_HASH_HEADER) ?? "";
-    const previousCancelledVersion = latest?.headers.get(REQUEST_CANCELLED_VERSION_HEADER) ?? "";
-    const cachedHash = cached?.headers.get(PATH_HASH_HEADER) ?? "";
-    // Keep the previous cancellation while the one kept copy is still its path's.
-    const preserveCachedCancellation =
-      previousCancelledPathHash !== "" &&
-      cachedHash === previousCancelledPathHash &&
-      cachedHash !== cancelledPathHash;
-    const effectiveCancelledPathHash = preserveCachedCancellation
-      ? previousCancelledPathHash
-      : cancelledPathHash;
-    const effectiveCancelledVersion = preserveCachedCancellation
-      ? previousCancelledVersion
-      : cancellationEpoch;
-    const preserveRequest =
-      latest &&
-      latest.headers.get(REQUEST_PATH_HASH_HEADER) !== "" &&
-      latest.headers.get(REQUEST_PATH_HASH_HEADER) !== cancelledPathHash;
-    const requestId = preserveRequest ? latest.headers.get(REQUEST_ID_HEADER) : crypto.randomUUID();
-    const requestPathHash = preserveRequest ? latest.headers.get(REQUEST_PATH_HASH_HEADER) : "";
-    const requestForgottenVersion = preserveRequest
-      ? latest.headers.get(REQUEST_FORGOTTEN_VERSION_HEADER)
-      : cancellationEpoch;
-    // Replace the request record atomically: this rejects every older response
-    // when the forgotten path owned it, while retaining an unrelated current
-    // token. Cancellation state remains path-scoped in this same bounded slot.
-    await markers.put(
-      LATEST_REQUEST_KEY,
-      new Response(null, {
-        headers: {
-          [REQUEST_ID_HEADER]: requestId ?? crypto.randomUUID(),
-          [REQUEST_PATH_HASH_HEADER]: requestPathHash ?? "",
-          [REQUEST_FORGOTTEN_VERSION_HEADER]: requestForgottenVersion ?? cancellationEpoch,
-          [REQUEST_CANCELLED_PATH_HASH_HEADER]: effectiveCancelledPathHash,
-          [REQUEST_CANCELLED_VERSION_HEADER]: effectiveCancelledVersion,
-        },
-      }),
-    );
-    if (!preserveRequest) localLatestRequest = null;
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function deleteForgottenCopy(storage: CacheStorage, path: string): Promise<void> {
-  const hash = await pathHash(path);
-  const cache = await storage.open(READY_CACHE_NAME);
-  const cached = await cache.match(READY_COPY_KEY);
-  if (cached?.headers.get(PATH_HASH_HEADER) === hash) await cache.delete(READY_COPY_KEY);
-}
-
-/** Clear a terminal path in this worker even when request-order storage failed. */
-async function forgetTerminalReadyPath(
-  storage: CacheStorage,
-  path: string,
-  hash: string,
-): Promise<boolean> {
-  if (localLatestRequest?.pathHash === hash) {
-    locallyInvalidatedRequestId = localLatestRequest.requestId;
-  }
-  const invalidated = serializeReadyOrder(async () => {
-    try {
-      const markers = await storage.open(READY_FORGOTTEN_CACHE_NAME);
-      const latest = await markers.match(LATEST_REQUEST_KEY);
-      // Preserve a different token's request fields while recording this
-      // terminal path for fallback's crash-window check.
-      const durable = await writeForgetMarker(storage, crypto.randomUUID(), hash, latest);
-      // If persistence failed, block the current same-path request ID in this
-      // worker. The marker write is serialized with starts, so the next request
-      // can replace this single local invalidation record.
-      if (!durable && latest) {
-        locallyInvalidatedRequestId = latest.headers.get(REQUEST_ID_HEADER);
-      }
-      return durable;
-    } catch {
-      // A marker read failure cannot establish which token owns the slot. Do
-      // not advance the global epoch; path-scoped deletion below is still safe.
-      return false;
-    }
-  });
-  return serializeReadyPublication(async () => {
-    const durable = await invalidated;
-    try {
-      await deleteForgottenCopy(storage, path);
-    } catch {
-      await storage.delete(READY_CACHE_NAME).catch(() => false);
-      return false;
-    }
-    return durable;
-  });
-}
-
-/** Drop the saved page and durably invalidate saves that began before it. */
 export function forgetReadyPage(
   storage: CacheStorage,
   path: string,
   _now: number,
 ): Promise<boolean> {
-  // Close the same-worker validation/write window immediately, scoped to the
-  // request that currently owns this path. A different token is untouched.
-  if (localLatestRequest?.path === path) {
-    locallyInvalidatedRequestId = localLatestRequest.requestId;
-  }
-  const invalidated = pathHash(path).then((hash) =>
+  // Close the same-worker validation/write window at once, before any await.
+  const latest = localLatestRequest.get(path);
+  if (latest) locallyInvalidated.add(latest);
+  const hashed = pathHash(path);
+  const invalidated = hashed.then((hash) =>
     serializeReadyOrder(async () => {
       try {
         const markers = await storage.open(READY_FORGOTTEN_CACHE_NAME);
-        const latest = await markers.match(LATEST_REQUEST_KEY);
-        // A different token owns the one-copy slot. Its request stays current;
-        // an older response for this path is already rejected by request ID.
-        if (!latest) return writeForgetMarker(storage, crypto.randomUUID(), hash, latest);
-        if (latest.headers.get(REQUEST_PATH_HASH_HEADER) === hash) {
-          locallyInvalidatedRequestId = latest.headers.get(REQUEST_ID_HEADER);
-        }
-        return writeForgetMarker(storage, crypto.randomUUID(), hash, latest);
+        // The newest request for this path may come from before a restart.
+        const current = (await markers.match(requestKey(hash)))?.headers.get(REQUEST_ID_HEADER);
+        if (current) locallyInvalidated.add(current);
+        await markers.put(
+          requestKey(hash),
+          new Response(null, {
+            headers: {
+              [REQUEST_ID_HEADER]: crypto.randomUUID(),
+              [REQUEST_FORGOTTEN_VERSION_HEADER]: crypto.randomUUID(),
+            },
+          }),
+        );
+        localLatestRequest.delete(path);
+        return true;
       } catch {
         return false;
       }
     }),
   );
   return serializeReadyPublication(async () => {
-    if (!(await invalidated)) {
-      // The marker write failed, so report the limit and delete only this
-      // path's copy. A different token may already own the shared slot.
-      try {
-        await deleteForgottenCopy(storage, path);
-      } catch {
-        await storage.delete(READY_CACHE_NAME).catch(() => false);
-      }
-      return false;
-    }
+    const durable = await invalidated.catch(() => false);
     try {
-      await deleteForgottenCopy(storage, path);
-      return true;
+      const cache = await storage.open(READY_CACHE_NAME);
+      await cache.delete(readyCopyKey(await hashed));
+      await pruneCopies(storage, cache).catch(() => undefined);
+      return durable;
     } catch {
       await storage.delete(READY_CACHE_NAME).catch(() => false);
       return false;
     }
   });
-}
-
-/**
- * **On a worker upgrade, drop every kept copy that is not a snapshot** (security
- * review 2026-10-31, L1). Before issue #3225 the worker kept a redacted copy of
- * the rendered page under this same cache name; a shared device that opened a
- * link before the upgrade still holds it, and nothing reads it again unless
- * that same link is opened with no signal. Only the one valid snapshot entry
- * stays. Never creates the cache; never throws.
- */
-export async function purgeLegacyReadyCopies(storage: CacheStorage): Promise<void> {
-  try {
-    if (!(await storage.keys()).includes(READY_CACHE_NAME)) return;
-    const cache = await storage.open(READY_CACHE_NAME);
-    for (const request of await cache.keys()) {
-      const isCopy = new URL(request.url).pathname === READY_COPY_KEY;
-      if (isCopy) {
-        const body = await (await cache.match(request))?.json().catch(() => null);
-        if (parseReadySnapshot(body)) continue;
-      }
-      await cache.delete(request);
-    }
-  } catch {
-    // A cache that cannot be read is not served either (`readyPageFallback`).
-  }
 }

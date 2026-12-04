@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OfflineManifestView } from "@/components/OfflineManifestView";
 import { staffTranslator } from "@/i18n/staff-messages";
 import {
   appendOfflineRollCall,
@@ -9,7 +10,6 @@ import {
 } from "@/lib/offline-manifest-store";
 import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
-import { OfflineManifestView } from "../OfflineManifestView";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
 
 function renderedTapFields(

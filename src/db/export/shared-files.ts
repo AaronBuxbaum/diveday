@@ -1,7 +1,7 @@
+import type { reviewModerationEvents } from "@/db/schema";
 import { verifyCourseFormIntegrity } from "@/lib/course-form-integrity";
 import type { CsvValue } from "@/lib/export";
 import { EXPORT_FILE_NOTES } from "@/lib/export";
-import type { reviewModerationEvents } from "../schema";
 import type { DiverExportContext, ShopExportContext } from ".";
 import type { ExportFileSpec } from "./tables";
 
@@ -176,6 +176,15 @@ export const CARDS_CSV = sharedFile<ShopRow<"cardRows">>({
     { header: "issued_by_shop_at", in: "shop", value: (row) => row.issuedByShopAt },
     { header: "issued_from_trip_id", in: "shop", value: (row) => row.issuedFromTripId },
     { header: "issued_by_person_id", in: "shop", value: (row) => row.issuedByPersonId },
+    // What the card's last agency check came to short of a match, a code,
+    // and who ran it when (extension-certs-12): the shop's own working note.
+    { header: "agency_check_verdict", in: "shop", value: (row) => row.agencyCheckVerdict },
+    { header: "agency_check_verdict_at", in: "shop", value: (row) => row.agencyCheckVerdictAt },
+    {
+      header: "agency_check_verdict_by_person_id",
+      in: "shop",
+      value: (row) => row.agencyCheckVerdictByPersonId,
+    },
     // The shop's own record that it told the agency (item 46).
     {
       header: "processed_with_agency_at",
@@ -324,24 +333,31 @@ export const BOOKINGS_CSV = sharedFile<ShopRow<"bookingRows">>({
     // What the same diver chose to add to the hello (issue #2425): a code,
     // present only while the consent above is.
     { header: "welcome_hello", in: "shop", value: (row) => row.welcomeHello },
-    // The diver answering "nothing has changed" about the sizes, gas
-    // and emergency contact the shop already holds (ADR
-    // 20260904-reef-all-the-way-down, D15). Same class as the two
-    // columns above: a statement they made about themselves on this
-    // seat, and a shop that moved its data would otherwise ask the
-    // whole board the question over again.
+    // The diver answering "nothing has changed" about what the shop holds
+    // (ADR 20260904-reef-all-the-way-down): a statement about themselves on this seat.
     {
       header: "carried_facts_confirmed_at",
       in: "shop",
       value: (row) => row.carriedFactsConfirmedAt,
     },
-    // The diver saying they were running late (J3): a statement they
-    // made on this seat, in the same class as the two above.
-    // "Running late" (J3): a statement the diver made, so it is theirs.
+    // "Running late": a statement the diver made, so it is theirs.
     { header: "running_late_at", in: "both", value: (row) => row.runningLateAt },
-    // The booker's "Under 18" on this seat (decision 2026-10-13): what
-    // asked for a guardian's co-signature on the release, so it travels
-    // with the release it explains.
+    {
+      header: "cancellation_refund_owed_at",
+      in: "shop",
+      value: (row) => row.cancellationRefundOwedAt,
+    },
+    {
+      header: "cancellation_refund_owed_reason",
+      in: "shop",
+      value: (row) => row.cancellationRefundOwedReason,
+    },
+    {
+      header: "cancellation_refund_owed_by",
+      in: "shop",
+      value: (row) => row.cancellationRefundOwedBy,
+    },
+    // The booker's "Under 18": it asked for the guardian's co-signature, so it travels with it.
     { header: "minor_declared_at", in: "both", value: (row) => row.minorDeclaredAt },
     { header: "declared_age", in: "both", value: (row) => row.declaredAge },
     // The instructor's own words to this student, and who wrote them

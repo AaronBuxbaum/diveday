@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
+import { OnThisPhoneChip } from "@/components/offline-manifest/OnThisPhoneChip";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
@@ -142,6 +143,20 @@ export function DayStation({
             </Badge>
             <span className="text-sm text-muted tabular-nums">{stageSince}</span>
           </>
+        ) : null}
+        {/* Before leaving the dock: is this boat on the phone? (mobile-dock-06) */}
+        {!home ? (
+          <OnThisPhoneChip
+            tripId={station.tripId}
+            locale={locale}
+            timeZone={timeZone}
+            words={{
+              saved: t.raw("shared.offlineManifest.onThisPhone.saved"),
+              stale: t.raw("shared.offlineManifest.onThisPhone.stale"),
+              expired: t.raw("shared.offlineManifest.onThisPhone.expired"),
+              notSaved: t("shared.offlineManifest.onThisPhone.notSaved"),
+            }}
+          />
         ) : null}
       </p>
       <h3 className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 ${ITEM_TITLE_CLASS}`}>

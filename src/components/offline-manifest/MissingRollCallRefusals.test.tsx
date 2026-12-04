@@ -6,7 +6,7 @@ import { controls, view } from "./section-fixtures";
 
 afterEach(cleanup);
 
-it("identifies an unsent observation requiring manual review", () => {
+it("says which mark didn't send and keeps the references behind Details", () => {
   const trip = view();
   trip.envelope.events = [
     {
@@ -25,16 +25,15 @@ it("identifies an unsent observation requiring manual review", () => {
     },
   ];
   render(<MissingRollCallRefusals view={trip} controls={controls()} />);
-  expect(screen.getByRole("status")).toHaveTextContent("remains on this device");
-  expect(screen.getByRole("status")).toHaveTextContent("manual roll call");
-  expect(screen.getByRole("status").parentElement).toHaveTextContent(
-    "The saved copy does not contain the original subject name. Reference: removed-booking",
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "A diver at After dive 1 didn’t send. Check them on the live list.",
   );
-  expect(screen.getByRole("status").parentElement).toHaveTextContent("Recorded: Not back aboard");
-  expect(screen.getByRole("status").parentElement).toHaveTextContent("Original meeting day: 2");
-  expect(screen.getByRole("status").parentElement).toHaveTextContent(
-    "Original trip title unavailable. Trip reference: trip-1",
-  );
+  expect(screen.getByRole("status")).not.toHaveTextContent("removed-booking");
+  const details = screen.getByText("Details").closest("details");
+  expect(details).toHaveTextContent("Reference removed-booking");
+  expect(details).toHaveTextContent("Marked Not back aboard");
+  expect(details).toHaveTextContent("Day 2");
+  expect(details).toHaveTextContent("Trip reference trip-1");
 });
 
 it("shows a refused mark for a person no longer on the roster", () => {
@@ -54,7 +53,7 @@ it("shows a refused mark for a person no longer on the roster", () => {
     },
   ];
   render(<MissingRollCallRefusals view={trip} controls={controls()} />);
-  expect(screen.getByRole("status")).toHaveTextContent("-booking at After dive 1 was not accepted");
+  expect(screen.getByRole("status")).toHaveTextContent("A diver at After dive 1 wasn’t accepted");
 });
 
 it("identifies a refused mark for a subject still on the roster", () => {
@@ -75,7 +74,7 @@ it("identifies a refused mark for a subject still on the roster", () => {
   ];
   render(<MissingRollCallRefusals view={trip} controls={controls()} />);
   expect(screen.getByRole("status")).toHaveTextContent(
-    "b-priya at Before departure was not accepted",
+    "Priya Shah at Before departure wasn’t accepted. Check them on the live list.",
   );
 });
 
@@ -96,19 +95,13 @@ it("names the original subject only when the saved copy is the capture snapshot"
     },
   ];
   const { rerender } = render(<MissingRollCallRefusals view={trip} controls={controls()} />);
-  expect(screen.getByRole("status").parentElement).toHaveTextContent(
-    "Original subject: Priya Shah",
-  );
+  expect(screen.getByRole("status")).toHaveTextContent("Priya Shah at Before departure");
+  expect(screen.getByText("Details").closest("details")).toHaveTextContent("Trip: Two-Tank Reef");
   trip.envelope.snapshot.snapshotId = "different-snapshot";
   rerender(<MissingRollCallRefusals view={trip} controls={controls()} />);
-  expect(screen.getByRole("status").parentElement).toHaveTextContent(
-    "The saved copy does not contain the original subject name",
-  );
-  expect(screen.getByRole("status").parentElement).not.toHaveTextContent("Priya Shah");
-  expect(screen.getByRole("status").parentElement).toHaveTextContent(
-    "Original trip title unavailable. Trip reference: trip-1",
-  );
-  expect(screen.getByRole("status").parentElement).not.toHaveTextContent(
-    "Saved trip: Two-Tank Reef",
-  );
+  expect(screen.getByRole("status")).toHaveTextContent("A diver at Before departure");
+  const item = screen.getByRole("status").parentElement;
+  expect(item).not.toHaveTextContent("Priya Shah");
+  expect(item).toHaveTextContent("Trip reference trip-1");
+  expect(item).not.toHaveTextContent("Two-Tank Reef");
 });

@@ -5,7 +5,7 @@ import {
   manifestCrew,
   manifestsFor,
   TRIP,
-} from "../test/substrate-fixtures/lib/incident-export-test-fixtures";
+} from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
 import { checkpointGap } from "./checkpoint-gaps";
 import { buildIncidentExport, incidentExportContentHash } from "./incident-export";
 import { buildTripManifest, rollCallCheckpoints } from "./manifests";

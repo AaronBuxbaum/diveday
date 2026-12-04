@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 vi.mock("@/db/authz", () => ({ canPersonConfigureTrips: vi.fn() }));
-vi.mock("../../../../features/crew-and-boats/boats/store", () => ({
+vi.mock("@/features/crew-and-boats/boats/store", () => ({
   listBoats: vi.fn(async () => []),
 }));
 vi.mock("@/db/interest-dates", () => ({
@@ -29,13 +29,13 @@ vi.mock("@/db/interest-dates", () => ({
 }));
 vi.mock("./actions", () => ({ setRequestOutcomeAction: vi.fn(), replyToRequestAction: vi.fn() }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 
 const { canPersonConfigureTrips } = await import("@/db/authz");
 const { countWaitingDateInterests, listOpenDateInterests, listClosedDateInterests } = await import(
   "@/db/interest-dates"
 );
-const { requireShopSurface } = await import("../../../../features/accounts/session");
+const { requireShopSurface } = await import("@/features/accounts/session");
 const { default: RequestsPage } = await import("../(inbox-section)/requests/page");
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";

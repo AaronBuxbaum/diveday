@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courses, trips } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+import { courses, trips } from "@/db/schema/index";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { readFirstBoatAfterwards } from "./first-boat-afterwards";
 
 const ctx = fileScopedShopContext();

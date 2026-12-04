@@ -11,7 +11,7 @@ import { shopClock } from "@/features/day/shop-clock";
 import { listFreshFormDrafts } from "@/features/platform/form-drafts";
 import { canPersonViewShopReports } from "@/features/reports/reporting";
 import { seasonScale } from "@/features/reports/season-scale";
-import { loadFirstRunFacts } from "@/features/shop-setup/first-run";
+import { firstRunFrom, readFirstRun } from "@/features/shop-setup/first-run";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { Role } from "@/lib/authz";
 import { seasonStartInstant } from "@/lib/season";
@@ -68,6 +68,7 @@ async function readTodayFirstWave({
     firstBookingRead,
     scale,
     orientationDismissed,
+    firstRunReads,
   ] = await Promise.all([
     // The reader's own unfinished forms (ADR 20260906-before-you-ask, decision 3).
     listFreshFormDrafts(db, shop.id, personId, now),
@@ -103,6 +104,10 @@ async function readTodayFirstWave({
     shop.isDemo ? null : shopFirstBooking(db, shop.id, now),
     seasonScale(db, shop.id, shop.timezone, seasonStartInstant(now, shop.timezone, season), now),
     orientationRole === null ? true : isOrientationDismissed(db, personId),
+    // The setup checklist's own reads, beside the rest rather than in a wave of their own: it
+    // stands until every step is done or the owner hides it (desk-ops-01), so most new shops
+    // ask it on every visit for a while. A demo shop and a shop that hid it never do.
+    shop.isDemo || shop.setupHiddenAt ? null : readFirstRun(db, shop.id),
   ]);
   const shopTripCount = renderFacts?.tripCount ?? null;
   const everTakenAnOrder = renderFacts?.everTakenAnOrder ?? true;
@@ -120,6 +125,7 @@ async function readTodayFirstWave({
     firstBookingRead,
     scale,
     orientationDismissed,
+    firstRunReads,
   };
 }
 
@@ -220,13 +226,13 @@ export async function getHomeShop(shopId: string) {
 /**
  * **The shop home's whole question in one call** (issue #2757): the first wave
  * (needs only the shop, the reader and the clock), the second wave (needs its
- * answers), and the reads only a first-run shop makes, as a third wave. What
+ * answers), with the setup checklist's reads riding the first. What
  * the page draws in between — the role lens, the evening close and the shop's
  * calendar day — comes back with them, since each wave reads it too.
  *
- * `firstRun` is `null` unless the shop has never had a departure and none sails
- * today (`nextDeparture` is the cheap prefilter; the count decides). A demo
- * shop is never asked: its count is `null`.
+ * `firstRun` is `null` once every setup step is done or the owner hid the
+ * checklist (desk-ops-01: the steps decide, never the trip count). A demo shop
+ * is never asked.
  */
 export async function getShopHome(
   db: AppDb,
@@ -275,9 +281,16 @@ export async function getShopHome(
     eveningClose,
     dayBounds,
   });
-  const firstRun =
-    !second.work.nextDeparture && first.shopTripCount === 0
-      ? await loadFirstRunFacts(db, shop, first.stripeAccount)
-      : null;
-  return { ...first, ...second, season, lens, eveningClose, dayBounds, firstRun };
+  const firstRun = first.firstRunReads
+    ? firstRunFrom(first.firstRunReads, shop, first.stripeAccount)
+    : null;
+  // The checklist asks for the units as a step of its own; the queue's row asking the same would
+  // put the question on the screen twice.
+  const work = firstRun
+    ? {
+        ...second.work,
+        actions: second.work.actions.filter((action) => action.kind !== "units_unconfirmed"),
+      }
+    : second.work;
+  return { ...first, ...second, work, season, lens, eveningClose, dayBounds, firstRun };
 }

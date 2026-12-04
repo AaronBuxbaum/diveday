@@ -1,15 +1,14 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "../../db/bookings";
-import { listShopFlySafeFollowUps, sendFlySafeCorrections } from "../../db/fly-safe-correction";
-import { openFlySafeExposures } from "../../db/fly-safe-exposures";
-import { drainNotificationRetries, sendNotification } from "../../db/notifications";
-import { bookings, notificationSendQueue, people, trips } from "../../db/schema/index";
-import { createTrip } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import type { Notification, NotificationProvider } from "../../lib/notifications/index";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeEmail } from "../../test/fakes";
+import { createBookingParty } from "@/db/bookings";
+import { listShopFlySafeFollowUps, sendFlySafeCorrections } from "@/db/fly-safe-correction";
+import { openFlySafeExposures } from "@/db/fly-safe-exposures";
+import { bookings, people, trips } from "@/db/schema/index";
+import { createTrip } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail } from "@/test/fakes";
 import { sendDueReminders } from "./reminders";
 
 /**
@@ -59,175 +58,6 @@ const emailsFor = (email: ReturnType<typeof fakeEmail>, bookingId: string) =>
   email.sent.filter((n) => "bookingId" in n && n.bookingId === bookingId);
 
 describe("sendDueReminders and the fly-safe hours", () => {
-  it("replaces an unproven queued reminder figure with crew guidance", async () => {
-    const { db, shop, reef, bookingId } = await reminderContext();
-    const notification: Notification = {
-      kind: "trip_reminder_24h",
-      bookingId,
-      shopId: shop.id,
-      to: "reminders-pat@example.com",
-      locale: "en-US",
-      shopName: shop.name,
-      tripTitle: reef.title,
-      startsAt: reef.startsAt,
-      timezone: shop.timezone,
-      open: 0,
-      flySafeHours: 24,
-    };
-    const rejected = fakeEmail({ status: "failed", retryable: true, errorCode: "temporary" });
-    await sendNotification(db, notification, rejected.provider);
-    await db
-      .update(notificationSendQueue)
-      .set({ nextAttemptAt: new Date(0) })
-      .where(eq(notificationSendQueue.shopId, shop.id));
-    const retried = fakeEmail();
-    await drainNotificationRetries(db, { provider: retried.provider });
-    expect(retried.sent).toHaveLength(1);
-    expect(retried.sent[0]).toMatchObject({ kind: "trip_reminder_24h", flySafeAskCrew: true });
-    expect(retried.sent[0]).not.toHaveProperty("flySafeHours");
-  });
-
-  it("reconstructs a verified queued recommendation and corrects a change during retry", async () => {
-    const { db, shop, reef, bookingId, personId } = await reminderContext();
-    const notification: Notification = {
-      kind: "trip_reminder_24h",
-      bookingId,
-      shopId: shop.id,
-      tripId: reef.id,
-      personId,
-      to: "reminders-pat@example.com",
-      locale: "en-US",
-      shopName: shop.name,
-      tripTitle: reef.title,
-      startsAt: reef.startsAt,
-      timezone: shop.timezone,
-      open: 0,
-      flySafeHours: 24,
-    };
-    const rejected = fakeEmail({ status: "failed", retryable: true, errorCode: "temporary" });
-    await sendNotification(db, notification, rejected.provider);
-    await db.update(trips).set({ plannedDives: 1 }).where(eq(trips.id, reef.id));
-    await db
-      .update(notificationSendQueue)
-      .set({ nextAttemptAt: new Date(0) })
-      .where(eq(notificationSendQueue.shopId, shop.id));
-    const seen: Notification[] = [];
-    const provider: NotificationProvider = {
-      async send(value) {
-        seen.push(value);
-        if (value.kind === "trip_reminder_24h") {
-          await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, reef.id));
-        }
-        return { status: "sent", providerMessageId: "accepted" };
-      },
-    };
-    await drainNotificationRetries(db, {
-      provider,
-      now: new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000),
-    });
-    expect(seen[0]).toMatchObject({ kind: "trip_reminder_24h", flySafeHours: 18 });
-    expect(seen[1]).toMatchObject({ kind: "fly_safe_correction", seatId: bookingId });
-    const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
-    expect(seat?.flySafeHoursTold).toBe(18);
-  });
-
-  it("recomputes the multi-day wait on a verified retry", async () => {
-    const { db, shop, reef, bookingId, personId } = await reminderContext();
-    await db.update(trips).set({ plannedDives: 1 }).where(eq(trips.id, reef.id));
-    const notification: Notification = {
-      kind: "trip_reminder_24h",
-      bookingId,
-      shopId: shop.id,
-      tripId: reef.id,
-      personId,
-      to: "reminders-pat@example.com",
-      locale: "en-US",
-      shopName: shop.name,
-      tripTitle: reef.title,
-      startsAt: reef.startsAt,
-      timezone: shop.timezone,
-      open: 0,
-      flySafeHours: 18,
-    };
-    await sendNotification(
-      db,
-      notification,
-      fakeEmail({ status: "failed", retryable: true }).provider,
-    );
-    const earlierStart = new Date(reef.startsAt.getTime() + 24 * 60 * 60 * 1000);
-    const earlier = await createTrip(db, {
-      shopId: shop.id,
-      title: "Earlier dive",
-      startsAt: earlierStart,
-      endsAt: new Date(earlierStart.getTime() + 4 * 60 * 60 * 1000),
-      capacity: 6,
-      plannedDives: 1,
-    });
-    if (!earlier) throw new Error("earlier departure missing");
-    const seat = await createBookingParty(db, [
-      {
-        actor: "staff",
-        shopId: shop.id,
-        tripId: earlier.id,
-        fullName: "Pat Party",
-        email: "reminders-pat@example.com",
-      },
-    ]);
-    if (!seat.ok) throw new Error(`earlier seat missing: ${seat.reason}`);
-    await db
-      .update(trips)
-      .set({
-        startsAt: new Date(reef.startsAt.getTime() - 24 * 60 * 60 * 1000),
-        endsAt: new Date(reef.startsAt.getTime() - 20 * 60 * 60 * 1000),
-      })
-      .where(eq(trips.id, earlier.id));
-    await db
-      .update(notificationSendQueue)
-      .set({ nextAttemptAt: new Date(0) })
-      .where(eq(notificationSendQueue.shopId, shop.id));
-    const retried = fakeEmail();
-    await drainNotificationRetries(db, { provider: retried.provider });
-    expect(retried.sent[0]).toMatchObject({ flySafeHours: 24 });
-  });
-
-  it("does not reuse a departure's figure after its booking moves", async () => {
-    const { db, shop, reef, bookingId, personId } = await reminderContext();
-    const notification: Notification = {
-      kind: "trip_reminder_24h",
-      bookingId,
-      shopId: shop.id,
-      tripId: reef.id,
-      personId,
-      to: "reminders-pat@example.com",
-      locale: "en-US",
-      shopName: shop.name,
-      tripTitle: reef.title,
-      startsAt: reef.startsAt,
-      timezone: shop.timezone,
-      open: 0,
-      flySafeHours: 24,
-    };
-    await sendNotification(
-      db,
-      notification,
-      fakeEmail({ status: "failed", retryable: true }).provider,
-    );
-    const destination = (await upcomingTripsWithCounts(db, shop.id, new Date(0))).find(
-      (t) => t.id !== reef.id && t.status === "scheduled",
-    );
-    if (!destination) throw new Error("destination missing");
-    await db.update(bookings).set({ tripId: destination.id }).where(eq(bookings.id, bookingId));
-    await db
-      .update(notificationSendQueue)
-      .set({ nextAttemptAt: new Date(0) })
-      .where(eq(notificationSendQueue.shopId, shop.id));
-    const retried = fakeEmail();
-    await drainNotificationRetries(db, { provider: retried.provider });
-    // The sealed payload also contains the old itinerary title/date. The
-    // booking-bound retry is parked rather than sending stale trip content.
-    expect(retried.sent).toHaveLength(0);
-  });
-
   it("records the potential numeric exposure before the provider can accept it", async () => {
     const { db, shop, reef, bookingId } = await reminderContext();
     let recordedBeforeSend = false;

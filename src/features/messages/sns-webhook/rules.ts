@@ -1,6 +1,6 @@
 import { createVerify } from "node:crypto";
 import { z } from "zod";
-import { HOUR_MS, MINUTE_MS, nowMs } from "../../../lib/clock";
+import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/clock";
 
 /**
  * Verification for inbound Amazon SNS HTTP(S) notifications (ADR

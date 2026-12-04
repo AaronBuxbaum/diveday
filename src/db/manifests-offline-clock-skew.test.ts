@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { nowMs } from "@/lib/clock";
 import { advanceClock } from "@/test/clock";
-import { manifestContext } from "../test/substrate-fixtures/db/manifests-test-fixtures";
+import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, recordRollCall } from "./manifests";
 
 vi.mock("@/lib/log", () => ({ log: vi.fn() }));

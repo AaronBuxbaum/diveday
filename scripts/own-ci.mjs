@@ -1,7 +1,7 @@
-// What CI last said about this branch itself, for `pnpm verify:push` (scripts/verify-push.mjs).
+// What CI last said about this branch itself, for `pnpm verify --push` (scripts/verify-push.mjs).
 //
 // `base-ci.mjs` replays the layer below's red tests; nothing replayed the branch's own. A push
-// meant to fix a red run went out with only `verify:push --quick` behind it, which runs no
+// meant to fix a red run went out with only `verify --push --quick` behind it, which runs no
 // browser at all, so whether the fix worked was learned from the next CI run, about 22 minutes
 // later (2026-10-22 review of 2026-10-16 to 10-22: 37 pushes followed a red run on the same PR;
 // 18 were red again, and 14 of those were still red on a test the run before had already named).

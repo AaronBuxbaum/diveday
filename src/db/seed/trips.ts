@@ -1,7 +1,5 @@
 import { and, eq, ne, or } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
-import { depthToMeters } from "@/lib/depth-units";
-import type { DbExecutor } from "../client";
+import type { DbExecutor } from "@/db/client";
 import {
   type courses,
   type DiveSpecialty,
@@ -15,7 +13,9 @@ import {
   tripRequirements,
   tripScheduleDays,
   trips,
-} from "../schema";
+} from "@/db/schema";
+import { nowDate } from "@/lib/clock";
+import { depthToMeters } from "@/lib/depth-units";
 import { CAPTAIN_NAME } from "./cast";
 import { at, DEMO_TODAY_DEPARTURE_MS, demoTodayDepartureStart } from "./clock";
 import { DEMO_TODAY_TRIP_ID } from "./identifiers";

@@ -13,12 +13,28 @@ function inbound(messageBody: string, originationNumber = "+13055550134"): strin
 }
 
 describe("parseSmsReply", () => {
-  it.each(["STOP", "stop", " Stop. ", "unsubscribe", "CANCEL", "end", "quit", "STOPALL", "optout"])(
+  it.each(["STOP", "stop", " Stop. ", "unsubscribe", "end", "quit", "STOPALL", "optout"])(
     "reads %j as an opt-out",
     (body) => {
       expect(parseSmsReply(inbound(body))).toEqual({ kind: "stop", phone: "+13055550134" });
     },
   );
+
+  it("reads CANCEL as an opt-out that names the word, so the seat is not forgotten (notifications-09)", () => {
+    expect(parseSmsReply(inbound("Cancel"))).toEqual({
+      kind: "stop",
+      phone: "+13055550134",
+      cancelWord: "CANCEL",
+    });
+  });
+
+  it("reads CANCELAR as asking about a seat, never as an opt-out", () => {
+    expect(parseSmsReply(inbound("cancelar"))).toEqual({
+      kind: "cancel_asked",
+      phone: "+13055550134",
+      cancelWord: "CANCELAR",
+    });
+  });
 
   it.each(["START", "unstop", "Start!"])("reads %j as an opt-in", (body) => {
     expect(parseSmsReply(inbound(body))).toEqual({ kind: "start", phone: "+13055550134" });

@@ -1,6 +1,6 @@
 // i18n-exempt-file: Spanish starter course content, the twin of course-templates.ts, not app UI copy.
 
-import type { CourseTemplate } from "../course-templates";
+import type { CourseTemplate } from "@/content/course-templates";
 
 /**
  * **The Spanish twin of one course template's words** (issue #4915). It is shaped like the template's

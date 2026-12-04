@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { incidentMissingDiverEmail } from "./incident-emails";
-import { type Notification, notificationIdempotencyKey, notificationIsQueueable } from "./kinds";
+import { notificationIdempotencyKey, notificationIsQueueable } from "./kind-policy";
+import type { Notification } from "./kinds";
 import { shopVoiceOf } from "./shop-voice";
 
 const input = {

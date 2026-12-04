@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
-import { complete, fixture } from "../test/substrate-fixtures/db/incident-reports-test-fixtures";
+import { complete, fixture } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
 import {
   discardIncidentDraft,
   getIncidentReport,

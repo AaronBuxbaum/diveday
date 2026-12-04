@@ -1,4 +1,4 @@
-import { LLMS_TXT_PATH } from "../../lib/public-routes";
+import { LLMS_TXT_PATH } from "@/lib/public-routes";
 
 /**
  * Site-level crawl policy, rendered by `src/app/robots.txt/route.ts`.
@@ -42,6 +42,8 @@ export const ROBOTS_DISALLOW = [
   "/calendar/",
   "/unsubscribe/",
   "/preview/",
+  "/b/",
+  "/board/",
 ] as const;
 
 /** The policy as data, for anything that wants to reason about it rather than serve it. */

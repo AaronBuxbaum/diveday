@@ -476,7 +476,7 @@ export type ReadinessInput = {
    * **One door raises it**: the counter's name-match prompt handed over a
    * person id on a tap, where either the typed name disagrees with the one on
    * file or a second diver in the shop answers to that exact name (issue
-   * #1556; `nameMatchLeavesIdentityInDoubt`, `src/db/bookings.ts`). A
+   * #1556; `nameMatchLeavesIdentityInDoubt`, `src/db/bookings/`). A
    * different name on an address another diver holds no longer raises it:
    * that is another diver on a shared inbox, who gets a record of their own
    * (Aaron 2026-11-06).
@@ -1183,7 +1183,7 @@ export function calculateReadiness(input: ReadinessInput): ReadinessResult {
   // Also ahead of the trip's requirements, and for the same reason: an
   // under-age student is under-age whether or not anyone has configured the
   // trip's cert gates yet. Measured on the day the course runs, matching the
-  // booking gate (src/db/bookings.ts).
+  // booking gate (src/db/bookings/).
   // A course's student is its diver: a snorkeler or a rider beside them is
   // asked neither the course's age nor its forms (issue #2226).
   const student = isDiver(input.participantType);

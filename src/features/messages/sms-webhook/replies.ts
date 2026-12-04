@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseReplyKeyword } from "@/features/messages/reply-keywords";
-import { smsRecipient } from "../../../lib/notifications/index";
+import { smsRecipient } from "@/lib/notifications/index";
 
 /**
  * Replies to DiveDay's texting number (ADR 20261007-sms-stop-and-help).
@@ -15,10 +15,10 @@ import { smsRecipient } from "../../../lib/notifications/index";
  * HELP needs nothing from the app: the answer is AWS's to send, and it is the
  * same for every diver.
  *
- * One more word is read, and it is not a carrier's: `LATE` (J3), which the
+ * One more word is read, and it is not a carrier's: `LATE`, which the
  * day-before text teaches. It tells the arrivals list a diver is on the way
- * and behind, gates nothing and is answered by nobody, so it is the one thing
- * a reply here may say to a shop (`markPhoneRunningLate`). The token list is
+ * and behind and gates nothing, so it is the one thing a reply here may say to
+ * a shop (`markPhoneRunningLate`); the diver hears back (`answerLateByText`). The token list is
  * the reply keywords' own, so WhatsApp and SMS accept the same words.
  */
 
@@ -48,7 +48,9 @@ const inboundSchema = z.object({
 });
 
 export type SmsReply =
-  | { kind: "stop"; phone: string }
+  /** `cancelWord`: the diver wrote CANCEL (or CANCELAR), most likely about a seat (notifications-09). */
+  | { kind: "stop"; phone: string; cancelWord?: string }
+  | { kind: "cancel_asked"; phone: string; cancelWord: string }
   | { kind: "start"; phone: string }
   | { kind: "late"; phone: string; destinationNumber: string | null }
   | { kind: "ignored" };
@@ -74,7 +76,11 @@ export function parseSmsReply(raw: string): SmsReply {
     .trim()
     .replace(/[\s.!]+$/u, "")
     .toUpperCase();
+  if (word === "CANCEL") return { kind: "stop", phone, cancelWord: word };
   if (STOP_WORDS.has(word)) return { kind: "stop", phone };
+  // Spanish for cancel: not a carrier opt-out word, so texts go on, and the
+  // seat is still the shop's to hear about.
+  if (word === "CANCELAR") return { kind: "cancel_asked", phone, cancelWord: word };
   if (START_WORDS.has(word)) return { kind: "start", phone };
   const keyword = parseReplyKeyword(inbound.data.messageBody);
   if (keyword.kind === "intent" && keyword.intent === "late")

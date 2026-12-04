@@ -6,7 +6,7 @@ import {
   clearAnswers,
   medicalReferralAnswers,
   recordMedicalEvaluationForShop,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { bookings, people, personRoles, shops, trips, userAccounts, waiverRecords } from "./schema";
 import { completeWaiver } from "./waivers-completion";
 import { issueWaiverRequest } from "./waivers-requests";

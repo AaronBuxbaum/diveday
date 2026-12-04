@@ -2,12 +2,13 @@ import { after } from "next/server";
 import type { ComponentProps } from "react";
 import { languageName } from "@/components/assists/language-name";
 import { getDb } from "@/db/client";
-import { assistsAvailable } from "@/features/ai/assists";
+import { assistGate } from "@/features/ai/assists";
 import {
   awaitsTriage,
   diverReplyLanguage,
   triageInboundMessagesSafely,
 } from "@/features/ai/inbox-assists";
+import { formatCalendarDate } from "@/lib/calendar-date";
 import { assistConversationAction, translateReplyAction } from "../assist-actions";
 import { ConversationSection } from "./ConversationSection";
 
@@ -16,7 +17,8 @@ import { ConversationSection } from "./ConversationSection";
  * 20261018-claude-assists: `inbox-draft`, `translate`, `request`). Reads
  * whether the assists are on and which language the diver writes in, then
  * renders `ConversationSection` with or without them; a dark shop gets the
- * section exactly as it was. Messages nobody has read for intent and language
+ * section exactly as it was, save a disabled Draft and its day back when the
+ * month's AI allowance is spent. Messages nobody has read for intent and language
  * are read after the response, so the record never waits on Claude.
  */
 export async function ConversationWithAssists(props: ComponentProps<typeof ConversationSection>) {
@@ -26,11 +28,17 @@ export async function ConversationWithAssists(props: ComponentProps<typeof Conve
   // The shop the page read the thread in: every entry is scoped to it.
   const shopId = first.direction === "inbound" ? first.message.shopId : first.reply.shopId;
   const db = await getDb();
-  const [assists, replyLanguage] = await Promise.all([
-    assistsAvailable(db, shopId),
+  const [gate, replyLanguage] = await Promise.all([
+    assistGate(db, shopId),
     diverReplyLanguage(db, shopId, personId),
   ]);
-  if (!assists) return <ConversationSection {...props} />;
+  if (!gate.lit) {
+    // Spent this month's allowance: Draft stays, disabled, with its day back.
+    const pausedUntil = gate.backOn
+      ? props.t("assistsFront.pausedUntil", { date: formatCalendarDate(gate.backOn, locale) })
+      : undefined;
+    return <ConversationSection {...props} assistPausedUntil={pausedUntil} />;
+  }
   // Newest first: the thread reads oldest first, and the latest message is the
   // one a reply answers and the one that tells Translate the diver's language.
   // Only what triage would read, so a message it skips holds no slot.

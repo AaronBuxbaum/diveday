@@ -215,7 +215,7 @@ export function checks(facts) {
         ? "no origin/main ref"
         : `origin/main tip ${facts.mainTip}, ${facts.fetchAgeMs === null ? "never fetched in this checkout" : `fetched ${minutes(facts.fetchAgeMs)} ago`}`,
     fix: stale
-      ? "git fetch origin main — `verify:push` (off a stack), `check:closing-keywords` and the migration guard measure from it."
+      ? "git fetch origin main — `verify --push` (off a stack), `check:closing-keywords` and the migration guard measure from it."
       : "",
   });
   const hooks = facts.hooksCheckout;
@@ -277,7 +277,7 @@ export function checks(facts) {
           : `${names.length} remote branches with no open PR${shown ? ` (${shown}${names.length > 5 ? ", …" : ""})` : ""}`,
       fix:
         names.length > 0
-          ? 'Every session start fetches them. A merged one is safe to delete on GitHub; one of yours with unpushed intent wants its pull request opened. Turning on "Automatically delete head branches" in the repository settings stops the merged ones piling up (a human\'s switch).'
+          ? "Every session start fetches them. The weekly Branch GC workflow deletes an agent branch with no open pull request and no commit in 14 days (`node scripts/branch-gc.mjs` lists them); one of yours with unpushed intent wants its pull request opened."
           : "",
     });
   }

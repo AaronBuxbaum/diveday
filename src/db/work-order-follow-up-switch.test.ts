@@ -1,20 +1,20 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { nowDate } from "@/lib/clock";
-import type { Notification } from "@/lib/notifications";
-import { fileScopedShopContext } from "@/test/db";
-import { fakeEmail, fakeSms } from "@/test/fakes";
 import {
   sendDueServiceReminders,
   sendWorkOrderReadyNotice,
-} from "../features/gear/work-order-follow-up/store";
+} from "@/features/gear/work-order-follow-up/store";
 import {
   addCustomerGearItem,
   createWorkOrder,
   recordWorkOrder,
   setWorkOrderStatus,
-} from "../features/gear/work-orders";
-import { createDiver } from "../features/people/divers/store";
+} from "@/features/gear/work-orders";
+import { createDiver } from "@/features/people/divers/store";
+import { nowDate } from "@/lib/clock";
+import type { Notification } from "@/lib/notifications";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail, fakeSms } from "@/test/fakes";
 import { shops } from "./schema";
 
 /**

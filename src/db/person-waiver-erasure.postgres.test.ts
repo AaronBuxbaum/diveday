@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { pruneExpiredRecords } from "@/features/records/retention/store";
 import { DAY_MS, nowDate } from "@/lib/clock";
 import type { NotificationProvider } from "@/lib/notifications";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { anonymizeDiver } from "../features/records/anonymize";
-import { pruneExpiredRecords } from "../features/records/retention/store";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { drainNotificationRetries } from "./notifications";
 import {

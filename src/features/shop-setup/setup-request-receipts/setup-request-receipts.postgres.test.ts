@@ -1,8 +1,8 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { setupRequests } from "@/db/schema";
+import { recordSetupRequest } from "@/features/reports/funnel";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { recordSetupRequest } from "../../reports/funnel";
 import { claimSetupRequestReceipt } from "./store";
 
 vi.mock("@/db/client", async (importOriginal) => ({

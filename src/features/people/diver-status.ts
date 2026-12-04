@@ -5,16 +5,16 @@ import {
   firstOpenOrderId,
   unpaidBookingCount,
 } from "@/features/people/diver-profile";
-import type { StaffMessageKey } from "../../i18n/staff-messages";
-import { nowDate } from "../../lib/clock";
-import { identityReasonMessage } from "../../lib/identity-match";
+import type { StaffMessageKey } from "@/i18n/staff-messages";
+import { nowDate } from "@/lib/clock";
+import { identityReasonMessage } from "@/lib/identity-match";
 import {
   BLOCKER_CATEGORY,
   type ReadinessBlocker,
   type ReadinessBlockerCode,
   type ReadinessResult,
-} from "../../lib/readiness";
-import { hasSailed } from "../../lib/trips";
+} from "@/lib/readiness";
+import { hasSailed } from "@/lib/trips";
 
 /**
  * **What is still open about this diver, and the one fix for each** — the

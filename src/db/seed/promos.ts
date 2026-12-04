@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { DbExecutor } from "../client";
+import type { DbExecutor } from "@/db/client";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -7,7 +7,7 @@ import {
   bookings,
   deals,
   people,
-} from "../schema";
+} from "@/db/schema";
 import { at } from "./clock";
 
 /**

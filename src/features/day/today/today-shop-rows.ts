@@ -1,3 +1,4 @@
+import { owedCancellationRefundDetailText } from "@/i18n/owed-cancellation-labels";
 import {
   failedPhotoDeletionDetailText,
   incidentDraftStartedWhen,
@@ -64,8 +65,8 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
   // the panel that owns the work: payments on Orders, deletions in Settings.
   const opsStart = actions.length;
   if (opsAlerts) {
-    const [stuckOperations, pendingDeletions, owedRefunds, openDisputes, restrictedSince] =
-      opsAlerts;
+    const [stuckOperations, pendingDeletions, owedSeats, openDisputes, restrictedSince] = opsAlerts;
+    const { shopCancellation: owedRefunds, owedAfterCancel } = owedSeats;
 
     // Stripe card payments are off for this shop. One row while they stay
     // off: bookings already fall back to paying at the shop, so this is
@@ -190,6 +191,31 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
       t,
     )) {
       actions.push(owed);
+    }
+
+    // Money held on a cancelled seat that needs a person: owed back, or a refund-or-keep decision.
+    // The Orders card is where staff return it or keep it.
+    for (const owed of owedAfterCancel) {
+      actions.push({
+        id: `owed-cancellation-refund:${owed.bookingId}`,
+        kind: "owed_refund",
+        urgency: "now",
+        subject: owed.diverName,
+        context: owed.tripTitle,
+        detail: owedCancellationRefundDetailText(t, {
+          amount:
+            owed.amountCents === null
+              ? null
+              : formatMoneyCents(owed.amountCents, owed.currency, locale),
+          tripTitle: owed.tripTitle,
+          when: formatShortDate(owed.tripStartsAt, locale, timeZone),
+          by: owed.cancelledBy,
+          reason: owed.reason,
+        }),
+        actionLabel: openOrdersActionText(t),
+        href: `/shop/${shopSlug}/orders`,
+        dueAt: null,
+      });
     }
   }
 

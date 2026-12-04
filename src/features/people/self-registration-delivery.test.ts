@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inMemoryRateLimitStore, RATE_LIMITS } from "../../lib/rate-limit";
+import { inMemoryRateLimitStore, RATE_LIMITS } from "@/lib/rate-limit";
 import {
   anonymousTextRecipient,
   selfRegistrationReleaseDelivery,

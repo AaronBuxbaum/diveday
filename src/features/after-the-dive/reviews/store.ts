@@ -1,6 +1,6 @@
-import type { PublicReview } from "../../../lib/public-review";
+import type { PublicReview } from "@/lib/public-review";
 
-export type { PublicReview } from "../../../lib/public-review";
+export type { PublicReview } from "@/lib/public-review";
 
 import {
   and,
@@ -19,11 +19,9 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { liveTrip } from "@/db/trips";
-import { crewThanksChoice, isCrewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { offsetPage, PAGE_SIZE } from "../../../db/paging";
-import { queryAll } from "../../../db/query-helpers";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { offsetPage, PAGE_SIZE } from "@/db/paging";
+import { queryAll } from "@/db/query-helpers";
 import {
   bookings,
   people,
@@ -35,8 +33,10 @@ import {
   tripDives,
   tripReviews,
   trips,
-} from "../../../db/schema/index";
-import { nowDate } from "../../../lib/clock";
+} from "@/db/schema/index";
+import { liveTrip } from "@/db/trips";
+import { crewThanksChoice, isCrewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
+import { nowDate } from "@/lib/clock";
 import {
   type CrewThanksRuling,
   EMPTY_REVIEW_AGGREGATE,
@@ -46,8 +46,8 @@ import {
   type ReviewAggregate,
   reviewAggregate,
   reviewerDisplayName,
-} from "../../../lib/reviews";
-import { isUuid } from "../../../lib/uuid";
+} from "@/lib/reviews";
+import { isUuid } from "@/lib/uuid";
 
 /**
  * Reviews from divers who provably dived. The write path is a booking's own

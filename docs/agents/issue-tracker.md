@@ -344,7 +344,7 @@ comment saying what would un-park it, so the next reader does not re-triage it f
   layer below, and what reaches the default branch — where a keyword fires at all — is the commit.
   `pnpm check:closing-keywords` refuses the list form on your branch while the message can still be
   amended; it cannot see a pull request body, which is the other way to lose a closure. This cost
-  eight issues on 2026-09-12 ([repo-checks.md](repo-checks.md#closing-keywords)).
+  eight issues on 2026-09-12 ([repo-checks.md](repo-checks/closing-keywords.md)).
 - **An issue blocked on somebody outside this repo carries `waiting-on-external`**, with a
   `**Waiting on:**` line naming the event and how to check it. Not "blocked on Aaron" — that is
   what a plain `needs-triage` issue already is.

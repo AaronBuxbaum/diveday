@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
-import { createBoat } from "../features/crew-and-boats/boats/store";
 import { callTripBlowout } from "./blowouts";
 import { createBookingParty } from "./bookings";
 import { people, personRoles } from "./schema";

@@ -6,7 +6,7 @@ import { listTripIdsInOfflineManifestWindow } from "@/db/trips";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
 import { nowDate } from "@/lib/clock";
 import { withE2EApiTiming } from "@/lib/observability/query-timing";
-import { supportsCausalRollCall } from "@/lib/roll-call-protocol";
+import { speaksRollCallProtocol } from "@/lib/roll-call-protocol";
 
 // See ADR 20260726-shopwide-offline-manifest-priming: 48 hours covers "today
 // and tomorrow" in any shop timezone without depending on a staffer having
@@ -43,7 +43,7 @@ const AUTO_SAVE_WINDOW_MS = 48 * 60 * 60 * 1000;
 async function getUpcomingManifests(request: Request) {
   const access = await authorizeOfflineManifestStaff();
   if (access.ok === false) return access.response;
-  if (!supportsCausalRollCall(request))
+  if (!speaksRollCallProtocol(request))
     return Response.json(
       { error: "offline_update_required" },
       { status: 426, headers: OFFLINE_MANIFEST_NO_STORE },

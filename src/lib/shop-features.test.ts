@@ -31,6 +31,7 @@ const allOn = {
   partnerLinksEnabled: true,
   weekOutReminderEnabled: true,
   publicConditionsEnabled: true,
+  morningReportEnabled: true,
   fieldGuideEnabled: true,
   seatSoldAlertsEnabled: true,
   privateChartersEnabled: true,

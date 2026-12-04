@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isUuid } from "../../lib/uuid";
+import { isUuid } from "@/lib/uuid";
 
 /**
  * **Take-it-back is a property the action declares** (issue #2764).

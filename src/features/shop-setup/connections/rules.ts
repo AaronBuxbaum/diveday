@@ -3,7 +3,7 @@ import type {
   ShopIntegration,
   ShopStripeAccount,
   ShopWhatsappAccount,
-} from "../../../db/schema/index";
+} from "@/db/schema/index";
 
 /**
  * **A Connection** is a thing outside the shop that DiveDay talks to on the

@@ -17,13 +17,17 @@ import {
 import { createStaffCredential } from "@/db/staff-credentials";
 import { getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createBoat } from "@/features/crew-and-boats/boats/store";
+import { shopClock } from "@/features/day/shop-clock";
+import {
+  addCustomerGearItem,
+  createWorkOrder,
+  setWorkOrderStatus,
+} from "@/features/gear/work-orders";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { calendarDateInTimezone, formatCalendarDate, shiftCalendarDate } from "@/lib/calendar-date";
 import { nowDate, nowMs } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { createBoat } from "../../crew-and-boats/boats/store";
-import { addCustomerGearItem, createWorkOrder, setWorkOrderStatus } from "../../gear/work-orders";
-import { shopClock } from "../shop-clock";
 import { ACTION_KIND_META, type TodayAction } from "./today";
 import { pushEquipmentRows } from "./today-equipment-rows";
 import { getTodayWork } from "./today-reader";

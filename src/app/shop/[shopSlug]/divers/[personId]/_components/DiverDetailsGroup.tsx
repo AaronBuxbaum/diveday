@@ -34,8 +34,8 @@ import type { DiverProfile } from "./shared";
  * **It is the one place a missing contact is named.** The status ledger used
  * to say "No emergency contact on file" above this row and link down to it;
  * now that gap is this row's own (`splitDiverStatus`), worded by its summary
- * and inked by `gap`. `#edit-details` is kept for the deep links that still
- * name it, and the disclosure opens itself for that hash.
+ * and inked by `gap`. The status ledger links to `#edit-details`, and the
+ * disclosure opens itself for that hash.
  */
 export function DiverDetailsGroup({
   diver,

@@ -25,6 +25,8 @@ export const APP = "src/app";
 
 /** The capability page routes this guard expects; a new one is added here on purpose. */
 export const KNOWN_ROUTES = [
+  "(token)/b/[token]",
+  "(token)/board/[token]",
   "(token)/claim/[token]",
   "(token)/confirm-contact/[token]",
   "(token)/diver-sign-in/[token]",

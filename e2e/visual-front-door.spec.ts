@@ -1116,6 +1116,10 @@ for (const scheme of ["light", "dark"] as const) {
         await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
 
         await page.goto(`/shop/${unique}`);
+        // The setup checklist now stands past the first departure (desk-ops-01) and holds the
+        // orientation back while it does; the owner hides it, as one who is set up would.
+        await page.getByRole("button", { name: "Hide setup", exact: true }).click();
+        await expect(page.getByRole("button", { name: "Hide setup", exact: true })).toHaveCount(0);
         // The line's own tour link, which is what the line exists to keep.
         await page
           .getByRole("link", { name: "Open Schedule to see this week’s departures." })

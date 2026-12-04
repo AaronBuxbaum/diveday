@@ -1,18 +1,16 @@
 import { and, asc, eq, gt, inArray, isNull, lte, ne, not, or, sql } from "drizzle-orm";
-import { liveTrip, seatHeld } from "@/db/trips";
-import { shopClock } from "@/features/day/shop-clock";
-import { fareCheckout } from "../../../db/checkout-purpose";
+import { fareCheckout } from "@/db/checkout-purpose";
 import {
   markCheckoutExpiredBySessionId,
   markCheckoutPaidBySessionId,
   recordCheckoutStripeCustomer,
-} from "../../../db/checkouts";
-import type { AppDb } from "../../../db/client";
+} from "@/db/checkouts";
+import type { AppDb } from "@/db/client";
 import {
   findCourtesyEmailRecipientByAddress,
   issuePersonCourtesyEmailUnsubscribeToken,
-} from "../../../db/courtesy-email";
-import { notificationProviderForDb, sendNotification } from "../../../db/notifications";
+} from "@/db/courtesy-email";
+import { notificationProviderForDb, sendNotification } from "@/db/notifications";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -20,18 +18,20 @@ import {
   bookings,
   shops,
   trips,
-} from "../../../db/schema/index";
-import { checkoutProviderFromEnvironment } from "../../../db/stripe-providers";
+} from "@/db/schema/index";
+import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
+import { liveTrip, seatHeld } from "@/db/trips";
+import { shopClock } from "@/features/day/shop-clock";
 
-import { toDiverLocale } from "../../../i18n/settings";
-import { HOUR_MS, nowDate } from "../../../lib/clock";
+import { HOUR_MS, nowDate } from "@/lib/clock";
 import {
   type NotificationDelivery,
   type NotificationProvider,
   publicAppUrl,
-} from "../../../lib/notifications/index";
-import { type CheckoutProvider, sessionIsSettled } from "../../../lib/payments/checkout";
-import { DEFAULT_SEND_WINDOW } from "../../../lib/send-window";
+  recipientLocale,
+} from "@/lib/notifications/index";
+import { type CheckoutProvider, sessionIsSettled } from "@/lib/payments/checkout";
+import { DEFAULT_SEND_WINDOW } from "@/lib/send-window";
 import { dueCheckoutRecovery, RECOVERY_DELAY_HOURS } from "./rules";
 
 /** One cron tick's worth of work — keeps a growing backlog from starving the other jobs on the same daily run. */
@@ -462,7 +462,9 @@ export async function sendDueCheckoutRecoveries(
           checkoutId: checkout.id,
           shopId: shop.id,
           to: checkout.customerEmail,
-          locale: toDiverLocale(shop.defaultLocale),
+          // The language the diver booked in, recorded on them as the checkout
+          // started, then the shop's.
+          locale: recipientLocale(recipient.locale, shop.defaultLocale),
           shopName: shop.name,
           tripTitle: trip.title,
           startsAt: trip.startsAt,

@@ -2,6 +2,11 @@
 import { nowDate } from "./clock";
 import { log } from "./log";
 import {
+  OfflineStorageBlocked,
+  offlineBlobStore,
+  type SealedManifestRecord,
+} from "./offline-blob-store";
+import {
   canRecordOfflineArrival,
   canRecordOfflineChecklistCheck,
   canRecordOfflineCrewStatus,
@@ -32,14 +37,11 @@ import {
   sendableOfflineRollCallEvents,
   withMedicalAlertWords,
 } from "./offline-manifests";
-import { ROLL_CALL_WITNESS_HEADERS } from "./roll-call-protocol";
+import { askToKeepOfflineCopiesOnce } from "./offline-storage-persistence";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "./roll-call-protocol";
 
-const DB_NAME = "diveday-offline-manifests";
-const DB_VERSION = 2;
-const KEY_STORE = "keys";
-const MANIFEST_STORE = "manifests";
-const KEY_ID = "manifest-aes-gcm-v1";
-const TENANT_ROUND_KEY = "tenant-verification-round-v1";
+const blobs = () => offlineBlobStore();
+
 const MANIFEST_CHANGE_EVENT = "diveday-offline-manifest-change";
 const MANIFEST_CHANGE_CHANNEL = "diveday-offline-manifest-changes-v1";
 const MANIFEST_SOURCE_ID =
@@ -112,14 +114,14 @@ function announceManifestChange(tripId: string, reason: OfflineManifestChangeRea
   }
   // Service workers have no `window`, but they share this origin's
   // BroadcastChannel namespace with open pages. The trip key and source/reason
-  // metadata are non-sensitive; receivers reload the encrypted record from IDB.
+  // metadata are non-sensitive; receivers reload the encrypted record from storage.
   if (typeof BroadcastChannel !== "undefined") {
     let channel: BroadcastChannel | null = null;
     try {
       channel = new BroadcastChannel(MANIFEST_CHANGE_CHANNEL);
       channel.postMessage(change);
     } catch {
-      // IndexedDB remains authoritative; the next focus/visibility reload
+      // Storage remains authoritative; the next focus/visibility reload
       // picks up the mutation when cross-context messaging is unavailable.
     } finally {
       channel?.close();
@@ -129,7 +131,7 @@ function announceManifestChange(tripId: string, reason: OfflineManifestChangeRea
 
 /**
  * Subscribe to committed changes in another tab or in this document. Readers
- * reload the encrypted record from IndexedDB rather than trusting the
+ * reload the encrypted record from storage rather than trusting the
  * cross-context trip key and source/reason metadata.
  */
 export function subscribeOfflineManifestChanges(listener: OfflineManifestChangeListener) {
@@ -237,28 +239,8 @@ export type DiscardedOfflineRecord = {
   discardedAt: string;
 };
 
-/**
- * Stored beside the encryption key rather than in an object store of its own.
- * Version 2 deliberately fences cached version-1 shells from rewriting the
- * review marker; the upgrade keeps both stores and their records. An older
- * shell cannot open this database after upgrade and needs the updated shell.
- * `KEY_STORE` is an out-of-line-keyed store, so an entry under a different key is
- * invisible to every version of this module that only ever reads `KEY_ID`.
- */
-const DISCARD_NOTICE_KEY = "discarded-pending-roll-call-v1";
-
 /** Newest kept; a device that somehow discards more than this has bigger news. */
 const DISCARD_NOTICE_LIMIT = 50;
-
-type StoredRecord = {
-  tripId: string;
-  expiresAt: string;
-  /** Non-name metadata used to recheck tenant/pending state in the delete transaction. */
-  shopSlug?: string;
-  pendingEvents?: number;
-  iv: ArrayBuffer;
-  ciphertext: ArrayBuffer;
-};
 
 export type OfflineSyncResult = {
   clientEventId: string;
@@ -292,6 +274,7 @@ export type OfflineManifestErrorCode =
   | "not_allowed"
   | "shop_changed"
   | "sync_paused"
+  | "sign_in_required"
   | "sync_unreachable";
 
 export class OfflineManifestError extends Error {
@@ -303,64 +286,13 @@ export class OfflineManifestError extends Error {
   }
 }
 
-function requestResult<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB request failed"));
-  });
-}
-
-function transactionDone(transaction: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () =>
-      reject(transaction.error ?? new Error("IndexedDB transaction failed"));
-    transaction.onabort = () =>
-      reject(transaction.error ?? new Error("IndexedDB transaction aborted"));
-  });
-}
-
-class OfflineStorageUpgradeBlocked extends Error {
-  constructor() {
-    super("Offline storage upgrade is blocked by an older tab");
-  }
-}
-
-async function openDatabase(): Promise<IDBDatabase> {
-  const request = indexedDB.open(DB_NAME, DB_VERSION);
-  let blocked = false;
-  request.onupgradeneeded = () => {
-    if (blocked) {
-      request.transaction?.abort();
-      return;
-    }
-    const db = request.result;
-    if (!db.objectStoreNames.contains(KEY_STORE)) db.createObjectStore(KEY_STORE);
-    if (!db.objectStoreNames.contains(MANIFEST_STORE))
-      db.createObjectStore(MANIFEST_STORE, { keyPath: "tripId" });
-  };
-  return new Promise((resolve, reject) => {
-    request.onblocked = () => {
-      blocked = true;
-      reject(new OfflineStorageUpgradeBlocked());
-    };
-    request.onsuccess = () => {
-      if (blocked) request.result.close();
-      else resolve(request.result);
-    };
-    request.onerror = () => {
-      if (!blocked) reject(request.error ?? new Error("IndexedDB request failed"));
-    };
-  });
-}
-
 /**
  * What a refreshed snapshot says about the notes this device holds.
  * `unverified`: the old copy's token never proved its epoch, so none of its
  * text can be trusted to have crossed no erasure. `erasure`: a newer epoch,
  * so somebody in the shop was erased since, and only that person's own notes
  * go (issue #3569); every other note stays for the server, which judges each
- * one against its own signed token (`src/db/manifests.ts`).
+ * one against its own signed token (`src/db/manifests/`).
  */
 function refreshForSnapshot(
   previousToken: string | undefined,
@@ -411,46 +343,12 @@ function erasedSubjectNote(payload: OfflineManifestPayload, tripId: string) {
   };
 }
 
-/**
- * Guards the whole read-or-generate-and-write sequence below against two
- * concurrent first-ever callers (e.g. OfflineManifestAutoSave saving several
- * trips at once on a device with no key yet, see
- * ADR 20260726-shopwide-offline-manifest-priming). Without this, both could
- * read "no key yet," each generate and encrypt with its *own* key, and only
- * the last write survives in the key store — leaving every earlier record
- * permanently undecryptable under the one key that remains. A separate lock
- * name from withManifestLock's per-trip locks, so this never nests inside
- * one of those (no deadlock risk) and simply serializes key creation itself.
- */
-function withKeyLock<T>(fn: () => Promise<T>): Promise<T> {
-  if (typeof navigator === "undefined" || !navigator.locks) return fn();
-  return navigator.locks.request("diveday-offline-manifest-key", fn);
-}
-
-async function encryptionKey(db: IDBDatabase): Promise<CryptoKey> {
-  return withKeyLock(async () => {
-    const read = db.transaction(KEY_STORE, "readonly");
-    const existing = await requestResult(read.objectStore(KEY_STORE).get(KEY_ID));
-    await transactionDone(read);
-    if (existing instanceof CryptoKey) return existing;
-
-    const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, [
-      "encrypt",
-      "decrypt",
-    ]);
-    const write = db.transaction(KEY_STORE, "readwrite");
-    write.objectStore(KEY_STORE).put(key, KEY_ID);
-    await transactionDone(write);
-    return key;
-  });
-}
-
 function additionalData(tripId: string): ArrayBuffer {
   return new TextEncoder().encode(`${OFFLINE_MANIFEST_RECORD_VERSION}:${tripId}`)
     .buffer as ArrayBuffer;
 }
 
-function nextTenantRound(previous: unknown): number | null {
+function nextTenantRound(previous: unknown): number | undefined {
   if (previous === undefined) return 1;
   if (
     typeof previous !== "number" ||
@@ -458,49 +356,36 @@ function nextTenantRound(previous: unknown): number | null {
     previous < 0 ||
     previous >= Number.MAX_SAFE_INTEGER
   ) {
-    return null;
+    return undefined;
   }
   return previous + 1;
 }
 
 async function persistEnvelope(
-  db: IDBDatabase,
   envelope: OfflineManifestEnvelope,
   tenantRound?: number,
   changeReason: OfflineManifestChangeReason = "unknown",
 ): Promise<boolean> {
   const tripId = envelope.snapshot.manifests[0]?.trip.id;
   if (!tripId) throw new Error("Manifest snapshot has no trip");
-  const key = await encryptionKey(db);
+  const key = await blobs().encryptionKey();
   const iv = crypto.getRandomValues(new Uint8Array(12)).buffer as ArrayBuffer;
   const ciphertext = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv, additionalData: additionalData(tripId) },
     key,
     new TextEncoder().encode(JSON.stringify(envelope)).buffer as ArrayBuffer,
   );
-  const transaction = db.transaction([KEY_STORE, MANIFEST_STORE], "readwrite");
-  const done = transactionDone(transaction);
-  let persisted = false;
-  const manifestStore = transaction.objectStore(MANIFEST_STORE);
-  const write = () => {
-    manifestStore.put({
+  const persisted = await blobs().writeRecord(
+    {
       tripId,
       expiresAt: envelope.snapshot.expiresAt,
       shopSlug: envelope.snapshot.shop.slug,
       pendingEvents: pendingOfflineEventCount(envelope),
       iv,
       ciphertext,
-    } satisfies StoredRecord);
-    persisted = true;
-  };
-  if (tenantRound === undefined) {
-    write();
-  } else {
-    transaction.objectStore(KEY_STORE).get(TENANT_ROUND_KEY).onsuccess = (event) => {
-      if ((event.target as IDBRequest<unknown>).result === tenantRound) write();
-    };
-  }
-  await done;
+    },
+    { whenTenantRound: tenantRound },
+  );
   if (persisted) announceManifestChange(tripId, changeReason);
   return persisted;
 }
@@ -512,47 +397,16 @@ async function persistEnvelope(
  * the service worker) from acting after a newer request has begun.
  */
 export async function beginOfflineTenantVerificationRound(): Promise<number> {
-  const db = await openDatabase();
-  try {
-    const transaction = db.transaction(KEY_STORE, "readwrite");
-    const done = transactionDone(transaction);
-    const store = transaction.objectStore(KEY_STORE);
-    let allocatedRound: number | null = null;
-    store.get(TENANT_ROUND_KEY).onsuccess = (event) => {
-      const previous = (event.target as IDBRequest<unknown>).result;
-      const nextRound = nextTenantRound(previous);
-      if (nextRound === null) {
-        transaction.abort();
-        return;
-      }
-      allocatedRound = nextRound;
-      store.put(nextRound, TENANT_ROUND_KEY);
-    };
-    await done;
-    if (allocatedRound === null) throw new Error("IndexedDB tenant round was not allocated");
-    return allocatedRound;
-  } finally {
-    db.close();
-  }
-}
-
-async function readStoredRecord(
-  db: IDBDatabase,
-  tripId: string,
-): Promise<StoredRecord | undefined> {
-  const transaction = db.transaction(MANIFEST_STORE, "readonly");
-  const record = (await requestResult(transaction.objectStore(MANIFEST_STORE).get(tripId))) as
-    | StoredRecord
-    | undefined;
-  await transactionDone(transaction);
-  return record;
+  const allocated = await blobs().updateMeta("tenant-verification-round", nextTenantRound);
+  if (typeof allocated !== "number") throw new Error("Offline tenant round was not allocated");
+  return allocated;
 }
 
 /**
  * Serializes a read-modify-write cycle against this trip's record across
  * tabs/windows (the live manifest's automatic save, the offline viewer's
  * roll-call append, and sync reconciliation can all be open at once). A plain
- * IndexedDB transaction doesn't cover this: each of those operations reads
+ * storage transaction doesn't cover this: each of those operations reads
  * the current record, decides what to write, and writes it back in *separate*
  * transactions, so one can read stale data, do its work, and overwrite what
  * another wrote in between — silently discarding a roll-call event the other
@@ -575,10 +429,8 @@ function withNoticeLock<T>(fn: () => Promise<T>): Promise<T> {
   return navigator.locks.request("diveday-offline-manifest-discards", fn);
 }
 
-async function readNotices(db: IDBDatabase): Promise<DiscardedOfflineRecord[]> {
-  const transaction = db.transaction(KEY_STORE, "readonly");
-  const stored = await requestResult(transaction.objectStore(KEY_STORE).get(DISCARD_NOTICE_KEY));
-  await transactionDone(transaction);
+async function readNotices(): Promise<DiscardedOfflineRecord[]> {
+  const stored = await blobs().readMeta("discarded-pending-roll-call");
   return Array.isArray(stored) ? (stored as DiscardedOfflineRecord[]) : [];
 }
 
@@ -592,14 +444,13 @@ async function readNotices(db: IDBDatabase): Promise<DiscardedOfflineRecord[]> {
  * roster because the notice could not be written is the finding.
  */
 async function noteDiscardedRecord(
-  db: IDBDatabase,
   envelope: OfflineManifestEnvelope,
   pendingEvents: number,
 ): Promise<void> {
   const trip = envelope.snapshot.manifests[0]?.trip;
   try {
     await withNoticeLock(async () => {
-      const existing = await readNotices(db);
+      const existing = await readNotices();
       const next = [
         ...existing,
         {
@@ -612,9 +463,7 @@ async function noteDiscardedRecord(
           discardedAt: nowDate().toISOString(),
         } satisfies DiscardedOfflineRecord,
       ].slice(-DISCARD_NOTICE_LIMIT);
-      const transaction = db.transaction(KEY_STORE, "readwrite");
-      transaction.objectStore(KEY_STORE).put(next, DISCARD_NOTICE_KEY);
-      await transactionDone(transaction);
+      await blobs().writeMeta("discarded-pending-roll-call", next);
     });
   } catch (error) {
     // Deliberately not rethrown — see the docblock above: the deletion must
@@ -642,35 +491,24 @@ async function noteDiscardedRecord(
  * holding it costs nothing, and a notice that cleared itself on display would be
  * missed by the tablet nobody opened that day.
  */
-export async function readDiscardedOfflineRecords(): Promise<DiscardedOfflineRecord[]> {
-  const db = await openDatabase();
-  try {
-    return await readNotices(db);
-  } finally {
-    db.close();
-  }
+export function readDiscardedOfflineRecords(): Promise<DiscardedOfflineRecord[]> {
+  return readNotices();
 }
 
 /** Clears the notice above, once a human has actually seen it. */
 export async function acknowledgeDiscardedOfflineRecords(
   acknowledged: Array<Pick<DiscardedOfflineRecord, "noticeId">>,
 ): Promise<void> {
-  const db = await openDatabase();
-  try {
-    await withNoticeLock(async () => {
-      const acknowledgedIds = new Set(acknowledged.map(({ noticeId }) => noticeId));
-      const remaining = (await readNotices(db)).filter(
-        (notice) => !acknowledgedIds.has(notice.noticeId),
-      );
-      const transaction = db.transaction(KEY_STORE, "readwrite");
-      const notices = transaction.objectStore(KEY_STORE);
-      if (remaining.length === 0) notices.delete(DISCARD_NOTICE_KEY);
-      else notices.put(remaining, DISCARD_NOTICE_KEY);
-      await transactionDone(transaction);
-    });
-  } finally {
-    db.close();
-  }
+  await withNoticeLock(async () => {
+    const acknowledgedIds = new Set(acknowledged.map(({ noticeId }) => noticeId));
+    const remaining = (await readNotices()).filter(
+      (notice) => !acknowledgedIds.has(notice.noticeId),
+    );
+    await blobs().writeMeta(
+      "discarded-pending-roll-call",
+      remaining.length === 0 ? undefined : remaining,
+    );
+  });
 }
 
 /**
@@ -682,87 +520,82 @@ export async function acknowledgeDiscardedOfflineRecords(
  * computed from different copies of the same date.
  */
 function isPastPendingGrace(
-  record: Pick<StoredRecord, "expiresAt">,
+  record: Pick<SealedManifestRecord, "expiresAt">,
   now: Date = nowDate(),
 ): boolean {
   return new Date(record.expiresAt).getTime() + OFFLINE_MANIFEST_PENDING_GRACE_MS <= now.getTime();
 }
 
 export async function loadOfflineManifest(tripId: string): Promise<OfflineManifestEnvelope | null> {
-  const db = await openDatabase();
+  const record = await blobs().readRecord(tripId);
+  if (!record) return null;
+  const key = await blobs().encryptionKey();
+  let envelope: OfflineManifestEnvelope;
   try {
-    const record = await readStoredRecord(db, tripId);
-    if (!record) return null;
-    const key = await encryptionKey(db);
-    let envelope: OfflineManifestEnvelope;
-    try {
-      const plaintext = await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: record.iv, additionalData: additionalData(tripId) },
-        key,
-        record.ciphertext,
-      );
-      const parsed: unknown = JSON.parse(new TextDecoder().decode(plaintext));
-      // Decrypting proves the bytes are ours, not that their shape is current:
-      // a record written by an older build can drift. Reject it into the same
-      // cleanup path as an unreadable one instead of returning a lying cast.
-      if (
-        typeof parsed !== "object" ||
-        parsed === null ||
-        !Array.isArray((parsed as { snapshot?: { manifests?: unknown } }).snapshot?.manifests)
-      ) {
-        throw new Error("Stored offline-manifest envelope has an unrecognized shape");
-      }
-      envelope = parsed as OfflineManifestEnvelope;
-      // A record written before a queue existed has no array for it, and the
-      // pending counts below (and every reader downstream) would throw reading
-      // `.filter` off `undefined` — on the one surface a crew has with no
-      // signal, about the copy that holds their unsynced roll call. There is
-      // no deploy that reaches a phone in a dry bag on a boat, so the shape a
-      // device already wrote is the shape this has to accept.
-      envelope.events ??= [];
-      envelope.checklistEvents ??= [];
-      envelope.arrivalEvents ??= [];
-    } catch (error) {
-      // Nothing recoverable from ciphertext this key can't open — if it's
-      // also past its retention window, clean it up now rather than leaving
-      // unreadable bytes behind forever with no delete button to clear them.
-      if (isOfflineManifestExpired(record)) await deleteOfflineManifest(tripId, db);
-      throw error;
+    const plaintext = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: record.iv, additionalData: additionalData(tripId) },
+      key,
+      record.ciphertext,
+    );
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(plaintext));
+    // Decrypting proves the bytes are ours, not that their shape is current:
+    // a record written by an older build can drift. Reject it into the same
+    // cleanup path as an unreadable one instead of returning a lying cast.
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      !Array.isArray((parsed as { snapshot?: { manifests?: unknown } }).snapshot?.manifests)
+    ) {
+      throw new Error("Stored offline-manifest envelope has an unrecognized shape");
     }
-    if (isOfflineManifestExpired(record)) {
-      // A record still holding a roll-call event that never reached the
-      // server is the only copy of that evidence — keep serving it (as
-      // stale) rather than silently discarding it, until every event is
-      // resolved and it can expire for real on the next read.
-      //
-      // **Until the ceiling.** That exception used to have no end (security
-      // review, 2026-08-06, F3): an event can only reconcile under the shop
-      // that recorded it, so a record whose shop never signs into this device
-      // again was kept — decryptable, listed, and openable with no session on
-      // a shell that has no auth gate — forever. Past
-      // OFFLINE_MANIFEST_PENDING_GRACE_MS the record goes regardless of what
-      // is queued on it, and the loss is written down (readDiscardedOfflineRecords)
-      // rather than dropped in silence, because unsynced evidence of who came
-      // back from a dive is not something to delete quietly.
-      //
-      // The rule lives here, in the one function that decrypts a record and
-      // decides whether it still exists, so `listOfflineManifests` and
-      // `purgeOfflineManifestsExceptShop` inherit it instead of re-deriving
-      // it — the same chokepoint discipline the purge's own slug guard
-      // follows. It is enforced lazily, on read: IndexedDB has no background
-      // expiry, so the guarantee is "no read after the ceiling ever returns
-      // it", exactly as the ordinary retention window has always worked.
-      const pendingEvents = pendingOfflineEventCount(envelope);
-      if (pendingEvents === 0 || isPastPendingGrace(record)) {
-        if (pendingEvents > 0) await noteDiscardedRecord(db, envelope, pendingEvents);
-        await deleteOfflineManifest(tripId, db);
-        return null;
-      }
-    }
-    return envelope;
-  } finally {
-    db.close();
+    envelope = parsed as OfflineManifestEnvelope;
+    // A record written before a queue existed has no array for it, and the
+    // pending counts below (and every reader downstream) would throw reading
+    // `.filter` off `undefined` — on the one surface a crew has with no
+    // signal, about the copy that holds their unsynced roll call. There is
+    // no deploy that reaches a phone in a dry bag on a boat, so the shape a
+    // device already wrote is the shape this has to accept.
+    envelope.events ??= [];
+    envelope.checklistEvents ??= [];
+    envelope.arrivalEvents ??= [];
+  } catch (error) {
+    // Nothing recoverable from ciphertext this key can't open — if it's
+    // also past its retention window, clean it up now rather than leaving
+    // unreadable bytes behind forever with no delete button to clear them.
+    if (isOfflineManifestExpired(record)) await deleteOfflineManifest(tripId);
+    throw error;
   }
+  if (isOfflineManifestExpired(record)) {
+    // A record still holding a roll-call event that never reached the
+    // server is the only copy of that evidence — keep serving it (as
+    // stale) rather than silently discarding it, until every event is
+    // resolved and it can expire for real on the next read.
+    //
+    // **Until the ceiling.** That exception used to have no end (security
+    // review, 2026-08-06, F3): an event can only reconcile under the shop
+    // that recorded it, so a record whose shop never signs into this device
+    // again was kept — decryptable, listed, and openable with no session on
+    // a shell that has no auth gate — forever. Past
+    // OFFLINE_MANIFEST_PENDING_GRACE_MS the record goes regardless of what
+    // is queued on it, and the loss is written down (readDiscardedOfflineRecords)
+    // rather than dropped in silence, because unsynced evidence of who came
+    // back from a dive is not something to delete quietly.
+    //
+    // The rule lives here, in the one function that decrypts a record and
+    // decides whether it still exists, so `listOfflineManifests` and
+    // `purgeOfflineManifestsExceptShop` inherit it instead of re-deriving
+    // it — the same chokepoint discipline the purge's own slug guard
+    // follows. It is enforced lazily, on read: storage has no background
+    // expiry, so the guarantee is "no read after the ceiling ever returns
+    // it", exactly as the ordinary retention window has always worked.
+    const pendingEvents = pendingOfflineEventCount(envelope);
+    if (pendingEvents === 0 || isPastPendingGrace(record)) {
+      if (pendingEvents > 0) await noteDiscardedRecord(envelope, pendingEvents);
+      await deleteOfflineManifest(tripId);
+      return null;
+    }
+  }
+  return envelope;
 }
 
 /**
@@ -784,17 +617,7 @@ export async function loadOfflineManifest(tripId: string): Promise<OfflineManife
  * what this list is for.
  */
 export async function listOfflineManifests(): Promise<OfflineManifestEnvelope[]> {
-  const db = await openDatabase();
-  let tripIds: string[];
-  try {
-    const transaction = db.transaction(MANIFEST_STORE, "readonly");
-    tripIds = (await requestResult(
-      transaction.objectStore(MANIFEST_STORE).getAllKeys(),
-    )) as string[];
-    await transactionDone(transaction);
-  } finally {
-    db.close();
-  }
+  const tripIds = await blobs().recordIds();
   const envelopes = await Promise.all(
     tripIds.map((tripId) => loadOfflineManifest(tripId).catch(() => null)),
   );
@@ -818,7 +641,7 @@ export async function listOfflineManifests(): Promise<OfflineManifestEnvelope[]>
 
 /**
  * Deletes every device record belonging to a shop other than the one the
- * caller is currently signed into. This IndexedDB store has never been
+ * caller is currently signed into. This store has never been
  * shop-scoped — it's keyed purely by tripId, per browser origin, not per
  * shop — so a device shared across shops (a freelance captain, a resold or
  * reassigned boat tablet) could otherwise accumulate another shop's roster
@@ -912,7 +735,7 @@ export async function purgeOfflineManifestsExceptShop(
         // Re-evaluate ownership from the locked record, not the pre-lock list.
         if (current.snapshot.shop.slug === currentShopSlug) return null;
         if (pendingOfflineEventCount(current) > 0) return null;
-        // loadOfflineManifest can yield to IndexedDB; the verification round
+        // loadOfflineManifest can yield to storage; the verification round
         // may have changed while it was reading. Keep the final guard adjacent
         // to deletion, inside the same per-trip lock.
         if (isCurrent && !isCurrent()) return null;
@@ -930,9 +753,9 @@ export async function purgeOfflineManifestsExceptShop(
 /**
  * Atomically compare the shared verification round and plaintext safety
  * metadata with the delete. A different context can start a newer tenant
- * request between any preceding await and this transaction; IDB serializes
- * this read/write transaction against that round allocation. Missing metadata
- * is treated as unknown and retained, never guessed to be safe to delete.
+ * request between any preceding await and this step; the blob store checks and
+ * deletes as one step. Missing metadata is treated as unknown and retained,
+ * never guessed to be safe to delete.
  */
 async function deletePurgeCandidate(
   tripId: string,
@@ -941,49 +764,17 @@ async function deletePurgeCandidate(
   isCurrent?: () => boolean,
 ): Promise<boolean> {
   if (isCurrent && !isCurrent()) return false;
-  const db = await openDatabase();
-  try {
-    if (isCurrent && !isCurrent()) return false;
-    const transaction = db.transaction([KEY_STORE, MANIFEST_STORE], "readwrite");
-    const done = transactionDone(transaction);
-    const keyStore = transaction.objectStore(KEY_STORE);
-    const manifestStore = transaction.objectStore(MANIFEST_STORE);
-    let roundReady = false;
-    let recordReady = false;
-    let latestRound: unknown;
-    let record: StoredRecord | undefined;
-    let deleted = false;
-    const maybeDelete = () => {
-      if (!roundReady || !recordReady || (isCurrent && !isCurrent())) return;
-      if (latestRound !== tenantRound || !record) return;
-      if (typeof record.shopSlug !== "string" || record.shopSlug.length === 0) return;
-      if (record.shopSlug === currentShopSlug) return;
-      if (
-        typeof record.pendingEvents !== "number" ||
-        !Number.isSafeInteger(record.pendingEvents) ||
-        record.pendingEvents < 0 ||
-        record.pendingEvents > 0
-      )
-        return;
-      manifestStore.delete(tripId);
-      deleted = true;
-    };
-    keyStore.get(TENANT_ROUND_KEY).onsuccess = (event) => {
-      latestRound = (event.target as IDBRequest<unknown>).result;
-      roundReady = true;
-      maybeDelete();
-    };
-    manifestStore.get(tripId).onsuccess = (event) => {
-      record = (event.target as IDBRequest<StoredRecord | undefined>).result;
-      recordReady = true;
-      maybeDelete();
-    };
-    await done;
-    if (deleted) announceManifestChange(tripId, "delete");
-    return deleted;
-  } finally {
-    db.close();
-  }
+  const deleted = await blobs().deleteRecord(tripId, {
+    when: (record, latestRound) =>
+      (!isCurrent || isCurrent()) &&
+      latestRound === tenantRound &&
+      typeof record?.shopSlug === "string" &&
+      record.shopSlug.length > 0 &&
+      record.shopSlug !== currentShopSlug &&
+      record.pendingEvents === 0,
+  });
+  if (deleted) announceManifestChange(tripId, "delete");
+  return deleted;
 }
 
 export async function saveOfflineManifest(
@@ -991,9 +782,7 @@ export async function saveOfflineManifest(
   options: {
     /**
      * False when the server says this viewer may no longer hold the words
-     * (`offlineManifestMayHoldMedicalAlertWords`, security review 2, L3): the
-     * refresh drops any saved words along with who saved them. The manifest
-     * page's own save, whose viewer the page just checked, leaves it true.
+     * (`offlineManifestMayHoldMedicalAlertWords`): the refresh drops them and who saved them.
      */
     keepMedicalAlertWords?: boolean;
     /** Shared tenant-verification round allocated before the payload request. */
@@ -1009,7 +798,7 @@ export async function saveOfflineManifest(
     // button anymore, so failing here would brick this device's offline copy
     // for good instead of just losing that record's own queued events.
     const existing = await loadOfflineManifest(trip.id).catch((error: unknown) => {
-      if (error instanceof OfflineStorageUpgradeBlocked) throw error;
+      if (error instanceof OfflineStorageBlocked) throw error;
       return null;
     });
     const savedAt = nowDate();
@@ -1040,14 +829,9 @@ export async function saveOfflineManifest(
           manifests: withMedicalAlertWords(existing.snapshot.manifests, {}),
         },
       };
-      const db = await openDatabase();
-      try {
-        const persisted = await persistEnvelope(db, revoked, options.tenantRound, "snapshot");
-        if (!persisted && options.tenantRound !== undefined)
-          throw new OfflineManifestError("shop_changed");
-      } finally {
-        db.close();
-      }
+      const persisted = await persistEnvelope(revoked, options.tenantRound, "snapshot");
+      if (!persisted && options.tenantRound !== undefined)
+        throw new OfflineManifestError("shop_changed");
       return revoked;
     }
     const refresh = existing
@@ -1100,14 +884,10 @@ export async function saveOfflineManifest(
         ? { medicalAlertsSavedBy: existing.medicalAlertsSavedBy }
         : {}),
     };
-    const db = await openDatabase();
-    try {
-      const persisted = await persistEnvelope(db, envelope, options.tenantRound, "snapshot");
-      if (!persisted && options.tenantRound !== undefined)
-        throw new OfflineManifestError("shop_changed");
-    } finally {
-      db.close();
-    }
+    const persisted = await persistEnvelope(envelope, options.tenantRound, "snapshot");
+    if (!persisted && options.tenantRound !== undefined)
+      throw new OfflineManifestError("shop_changed");
+    void askToKeepOfflineCopiesOnce(); // a prompt never holds up the save
     return envelope;
   });
 }
@@ -1136,13 +916,8 @@ export async function saveOfflineMedicalAlerts(
       snapshot: { ...existing.snapshot, manifests },
       ...(carriesWords ? { medicalAlertsSavedBy: savedBy } : {}),
     };
-    const db = await openDatabase();
-    try {
-      const persisted = await persistEnvelope(db, envelope, tenantRound, "medical-alerts");
-      if (!persisted && tenantRound !== undefined) throw new OfflineManifestError("shop_changed");
-    } finally {
-      db.close();
-    }
+    const persisted = await persistEnvelope(envelope, tenantRound, "medical-alerts");
+    if (!persisted && tenantRound !== undefined) throw new OfflineManifestError("shop_changed");
     return envelope;
   });
 }
@@ -1175,48 +950,25 @@ export async function wipeOfflineMedicalAlerts(
           if (!current?.medicalAlertsSavedBy) return;
           if (keepSavedBy && current.medicalAlertsSavedBy.personId === keepSavedBy) return;
           const { medicalAlertsSavedBy: _wiped, ...rest } = current;
-          const db = await openDatabase();
-          try {
-            await persistEnvelope(
-              db,
-              {
-                ...rest,
-                snapshot: {
-                  ...current.snapshot,
-                  manifests: withMedicalAlertWords(current.snapshot.manifests, {}),
-                },
+          await persistEnvelope(
+            {
+              ...rest,
+              snapshot: {
+                ...current.snapshot,
+                manifests: withMedicalAlertWords(current.snapshot.manifests, {}),
               },
-              tenantRound,
-              "medical-alerts",
-            );
-          } finally {
-            db.close();
-          }
+            },
+            tenantRound,
+            "medical-alerts",
+          );
         });
       }),
   );
 }
 
-async function deleteOfflineManifest(
-  tripId: string,
-  existingDb?: IDBDatabase,
-  isCurrent?: () => boolean,
-): Promise<boolean> {
-  const ownsDb = existingDb === undefined;
-  const db = existingDb ?? (await openDatabase());
-  try {
-    // The purge may have waited for openDatabase after its locked record
-    // reread. Recheck at the last synchronous point before queuing the delete
-    // request so a newer tenant round cannot be crossed by that await.
-    if (isCurrent && !isCurrent()) return false;
-    const transaction = db.transaction(MANIFEST_STORE, "readwrite");
-    transaction.objectStore(MANIFEST_STORE).delete(tripId);
-    await transactionDone(transaction);
-    announceManifestChange(tripId, "delete");
-    return true;
-  } finally {
-    if (ownsDb) db.close();
-  }
+async function deleteOfflineManifest(tripId: string): Promise<void> {
+  await blobs().deleteRecord(tripId);
+  announceManifestChange(tripId, "delete");
 }
 
 /**
@@ -1253,7 +1005,7 @@ export async function appendOfflineRollCall(
     Partial<
       Pick<
         OfflineRollCallEvent,
-        "snapshotId" | "snapshotSavedAt" | "erasureEpochToken" | "occurredAt"
+        "snapshotId" | "snapshotSavedAt" | "erasureEpochToken" | "occurredAt" | "clientEventId"
       >
     >,
 ): Promise<OfflineManifestEnvelope> {
@@ -1269,7 +1021,7 @@ export async function appendOfflineRollCall(
   ) {
     throw new OfflineManifestError("not_allowed");
   }
-  const eventIdentity = crypto.randomUUID();
+  const eventIdentity = input.clientEventId ?? crypto.randomUUID(); // mutation-ok: a replayed tap keeps its id, and the button never sends an empty one
   return withManifestLock(tripId, async () => {
     const envelope = await loadOfflineManifest(tripId);
     if (!envelope) throw new OfflineManifestError("unavailable");
@@ -1338,12 +1090,7 @@ export async function appendOfflineRollCall(
       occurredAt,
       syncStatus: "pending",
     });
-    const db = await openDatabase();
-    try {
-      await persistEnvelope(db, envelope, undefined, "record");
-    } finally {
-      db.close();
-    }
+    await persistEnvelope(envelope, undefined, "record");
     return envelope;
   });
 }
@@ -1380,12 +1127,7 @@ export async function appendOfflineChecklistCheck(
       occurredAt: nowDate().toISOString(),
       syncStatus: "pending",
     });
-    const db = await openDatabase();
-    try {
-      await persistEnvelope(db, envelope, undefined, "record");
-    } finally {
-      db.close();
-    }
+    await persistEnvelope(envelope, undefined, "record");
     return envelope;
   });
 }
@@ -1427,12 +1169,7 @@ export async function appendOfflineArrival(
       occurredAt: nowDate().toISOString(),
       syncStatus: "pending",
     });
-    const db = await openDatabase();
-    try {
-      await persistEnvelope(db, envelope, undefined, "record");
-    } finally {
-      db.close();
-    }
+    await persistEnvelope(envelope, undefined, "record");
     return envelope;
   });
 }
@@ -1451,7 +1188,8 @@ export const SYNC_TIMEOUT_MS = 10_000;
  * as its headers. Every way it can fail — no answer, an error status, a body
  * that stops halfway, a body that is not JSON — is the same
  * `sync_unreachable`, except an explicit maintenance refusal returns
- * `sync_paused`. Both leave events pending with their original IDs.
+ * `sync_paused` and a signed-out session `sign_in_required`. All leave events
+ * pending with their original IDs.
  *
  * Giving up does not mean the server never got it. A request abandoned here
  * may still have landed, or still be running, which is safe only because the
@@ -1481,11 +1219,14 @@ async function postPendingEvents(batch: {
   const roundTrip = (async () => {
     const response = await fetch("/api/offline-manifests/sync", {
       method: "POST",
-      headers: { ...ROLL_CALL_WITNESS_HEADERS, "content-type": "application/json" },
+      headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "content-type": "application/json" },
       body: JSON.stringify({ ...batch, includeStoredInstants: true, includeCausalSnapshots: true }),
       signal: controller.signal,
     });
     if (!response.ok) {
+      // The staff session ended (12 idle hours): no retry sends these until
+      // someone signs in again, so say that rather than "no connection".
+      if (response.status === 401) throw new OfflineManifestError("sign_in_required");
       if (response.status === 409 || response.status === 503) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
         if (response.status === 409 && body?.error === "shop_changed")
@@ -1504,7 +1245,9 @@ async function postPendingEvents(batch: {
   } catch (error) {
     if (
       error instanceof OfflineManifestError &&
-      (error.code === "shop_changed" || error.code === "sync_paused")
+      (error.code === "shop_changed" ||
+        error.code === "sync_paused" ||
+        error.code === "sign_in_required")
     )
       throw error;
     throw new OfflineManifestError("sync_unreachable");
@@ -1542,13 +1285,8 @@ async function discardSyncReceiptNotes(
     };
     current.events = current.events.map(clear);
     current.checklistEvents = current.checklistEvents.map(clear);
-    const db = await openDatabase();
-    try {
-      if (!(await persistEnvelope(db, current, tenantRound, "sync")))
-        throw new OfflineManifestError("shop_changed");
-    } finally {
-      db.close();
-    }
+    if (!(await persistEnvelope(current, tenantRound, "sync")))
+      throw new OfflineManifestError("shop_changed");
   });
 }
 
@@ -1718,13 +1456,8 @@ export async function syncOfflineManifest(
       applyResult(event, false, true),
     );
     current.arrivalEvents = offlineArrivalEvents(current).map((event) => applyResult(event));
-    const db = await openDatabase();
-    try {
-      const persisted = await persistEnvelope(db, current, tenantRound, "sync");
-      if (!persisted) throw new OfflineManifestError("shop_changed");
-    } finally {
-      db.close();
-    }
+    const persisted = await persistEnvelope(current, tenantRound, "sync");
+    if (!persisted) throw new OfflineManifestError("shop_changed");
     return current;
   });
 }
@@ -1831,13 +1564,8 @@ export async function prepareOfflineRollCallConfirmation(
     )
       throw new OfflineManifestError("not_allowed");
     event.reviewConfirmation ??= { clientEventId: crypto.randomUUID(), status, context };
-    const db = await openDatabase();
-    try {
-      if (!(await persistEnvelope(db, envelope, tenantRound, "record")))
-        throw new OfflineManifestError("shop_changed");
-    } finally {
-      db.close();
-    }
+    if (!(await persistEnvelope(envelope, tenantRound, "record")))
+      throw new OfflineManifestError("shop_changed");
     return {
       confirmationId: event.reviewConfirmation.clientEventId,
       context: event.reviewConfirmation.context,
@@ -1863,13 +1591,8 @@ export async function completeOfflineRollCallConfirmation(
     if (!event.reviewRequired || event.reviewConfirmation?.clientEventId !== confirmationId)
       throw new OfflineManifestError("not_allowed");
     event.reviewResolution = "confirmed";
-    const db = await openDatabase();
-    try {
-      if (!(await persistEnvelope(db, envelope, tenantRound, "record")))
-        throw new OfflineManifestError("shop_changed");
-    } finally {
-      db.close();
-    }
+    if (!(await persistEnvelope(envelope, tenantRound, "record")))
+      throw new OfflineManifestError("shop_changed");
     return envelope;
   });
 }
@@ -1894,13 +1617,8 @@ export async function releaseOfflineRollCallConfirmation(
     )
       throw new OfflineManifestError("not_allowed");
     delete event.reviewConfirmation;
-    const db = await openDatabase();
-    try {
-      if (!(await persistEnvelope(db, envelope, tenantRound, "record")))
-        throw new OfflineManifestError("shop_changed");
-    } finally {
-      db.close();
-    }
+    if (!(await persistEnvelope(envelope, tenantRound, "record")))
+      throw new OfflineManifestError("shop_changed");
     return envelope;
   });
 }
@@ -1932,13 +1650,8 @@ export async function discardOfflineRollCallReview(
             }
           : item,
       );
-    const db = await openDatabase();
-    try {
-      if (!(await persistEnvelope(db, envelope, tenantRound, "record")))
-        throw new OfflineManifestError("shop_changed");
-    } finally {
-      db.close();
-    }
+    if (!(await persistEnvelope(envelope, tenantRound, "record")))
+      throw new OfflineManifestError("shop_changed");
     return envelope;
   });
 }
@@ -1955,12 +1668,7 @@ export async function selectOfflineRollCallDay(
     if (!Number.isInteger(day) || day < 0 || day >= total)
       throw new OfflineManifestError("not_allowed");
     envelope.selectedRollCallMeetingDay = day;
-    const db = await openDatabase();
-    try {
-      await persistEnvelope(db, envelope, undefined, "record");
-    } finally {
-      db.close();
-    }
+    await persistEnvelope(envelope, undefined, "record");
     return envelope;
   });
 }

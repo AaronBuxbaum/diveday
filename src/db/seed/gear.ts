@@ -1,5 +1,14 @@
 // i18n-exempt-file: seeded demo-fleet tags and bench notes — the shop's own
 // data (what a staffer wrote on a strip of tape), never app UI copy.
+
+import type { DbExecutor } from "@/db/client";
+import {
+  type bookings,
+  gearItems,
+  gearReservations,
+  gearServiceEvents,
+  type trips,
+} from "@/db/schema";
 import {
   calendarDateInTimezone,
   shiftCalendarDate,
@@ -8,14 +17,6 @@ import {
 import { nowDate } from "@/lib/clock";
 import type { GearItemKind } from "@/lib/gear";
 import { tripReservationWindow } from "@/lib/gear";
-import type { DbExecutor } from "../client";
-import {
-  type bookings,
-  gearItems,
-  gearReservations,
-  gearServiceEvents,
-  type trips,
-} from "../schema";
 
 /**
  * The rental fleet on the wall: a demo-sized slice of the tagged units a Key

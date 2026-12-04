@@ -2,11 +2,11 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courses, people, trips as tripRows } from "../../db/schema/index";
-import { getTripRoster } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeEmail, fakeSms } from "../../test/fakes";
+import { courses, people, trips as tripRows } from "@/db/schema/index";
+import { getTripRoster } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail, fakeSms } from "@/test/fakes";
 import { tellCourseCertified } from "./course-certified";
 
 /**

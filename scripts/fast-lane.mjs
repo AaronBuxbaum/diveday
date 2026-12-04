@@ -9,7 +9,7 @@
 // named. So right after the build, one runner runs two short lists:
 //
 //   own    — the spec files and the capture titles the branch's latest finished red CI run
-//            named (`scripts/own-ci.mjs`, the same reading `verify:push` replays), up to
+//            named (`scripts/own-ci.mjs`, the same reading `verify --push` replays), up to
 //            {@link OWN_BUDGET_MS} of recorded CI time.
 //   strong — the `strong` tier of `scripts/e2e-affected.mjs` against the pull request's base: a
 //            spec the diff edits, one quoting text it removed, one visiting a route it edits,

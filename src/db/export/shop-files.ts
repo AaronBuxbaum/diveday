@@ -1,9 +1,9 @@
+import { certificationLevel } from "@/db/schema";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { type AwayNoteReader, awayNoteFor } from "@/lib/crew-requests";
 import { EXPORT_FILE_NOTES } from "@/lib/export";
 import { privatePersonPhotoId } from "@/lib/person-photo";
 import { WEEKDAY_EXPORT_CODES, weekdaysIn } from "@/lib/recurrence";
-import { certificationLevel } from "../schema";
 import type { ShopExportContext } from ".";
 import { CREW_ROLL_CALL_CSV } from "./crew-roll-call";
 import {
@@ -127,9 +127,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "slug",
       "timezone",
       "default_locale",
-      // Without this the whole export is ambiguous: every other file's
-      // `*_cents` column is a count of *this* currency's minor unit, and
-      // a bare 13000 is $130.00 or ¥13,000 depending on it.
+      // Every other file's `*_cents` counts this currency's minor unit.
       "currency",
       "tax_enabled",
       "pass_through_fee",
@@ -189,6 +187,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "partner_links_enabled",
       "week_out_reminder_enabled",
       "public_conditions_enabled",
+      "morning_report_enabled",
       "field_guide_enabled",
       "seat_sold_alerts_enabled",
       "private_charters_enabled",
@@ -340,6 +339,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
         shop.partnerLinksEnabled,
         shop.weekOutReminderEnabled,
         shop.publicConditionsEnabled,
+        shop.morningReportEnabled,
         shop.fieldGuideEnabled,
         shop.seatSoldAlertsEnabled,
         shop.privateChartersEnabled,

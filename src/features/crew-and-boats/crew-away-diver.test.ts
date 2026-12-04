@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { acknowledgeCrewAway } from "../../db/crew-away-acknowledgements";
-import { crewAvailabilityBlocks, people, personRoles } from "../../db/schema/index";
-import { tripPublicCrew } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { fileScopedShopContext } from "../../test/db";
+import { acknowledgeCrewAway } from "@/db/crew-away-acknowledgements";
+import { crewAvailabilityBlocks, people, personRoles } from "@/db/schema/index";
+import { tripPublicCrew } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { fileScopedShopContext } from "@/test/db";
 import { diverCrewWithAway } from "./crew-away-diver";
 
 /**

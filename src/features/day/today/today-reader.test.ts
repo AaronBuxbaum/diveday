@@ -9,13 +9,13 @@ import { markShopUnitsConfirmed } from "@/db/shops";
 import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { shopClock } from "@/features/day/shop-clock";
+import { recordTripStage } from "@/features/trips/trip-stages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate, nowMs } from "@/lib/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { shopDayBounds } from "@/lib/zoned";
 import { fileScopedShopContext } from "@/test/db";
-import { recordTripStage } from "../../trips/trip-stages";
-import { shopClock } from "../shop-clock";
 import { getTodayWork } from "./today-reader";
 
 const EN = staffTranslator("en-US");

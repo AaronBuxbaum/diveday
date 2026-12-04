@@ -1,4 +1,4 @@
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 
 /**
  * **Which shop a text was sent to** (issue #2320), by the number it was sent

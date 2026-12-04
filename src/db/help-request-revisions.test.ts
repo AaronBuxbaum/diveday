@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { fileScopedShopContext } from "@/test/db";
 import {
   assignHelpRequestHelper,
   completeHelpRequest,
   getHelpRequestForBooking,
   recordHelpRequest,
   undoHelpRequestCompletion,
-} from "../features/messages/help-requests/store";
+} from "@/features/messages/help-requests/store";
+import { fileScopedShopContext } from "@/test/db";
 import { getTripCrewAssignments, getTripRoster } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

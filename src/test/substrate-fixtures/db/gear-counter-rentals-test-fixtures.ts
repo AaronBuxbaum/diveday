@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import type { AppDb } from "../../../db/client";
-import { createGearItem } from "../../../db/gear";
+import type { AppDb } from "@/db/client";
+import { createGearItem } from "@/db/gear";
 import {
   cards,
   type GearItemKindValue,
@@ -9,9 +9,9 @@ import {
   personRoles,
   shops,
   userAccounts,
-} from "../../../db/schema/index";
-import { createCounterRental } from "../../../features/gear/gear-counter-rentals";
-import { unseededTestDb } from "../../db";
+} from "@/db/schema/index";
+import { createCounterRental } from "@/features/gear/gear-counter-rentals";
+import { unseededTestDb } from "@/test/db";
 
 /** Shared by `gear-counter-rentals.test.ts` and `gear-counter-rentals.screens.test.ts`. */
 

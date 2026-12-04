@@ -1,11 +1,6 @@
 import { eq } from "drizzle-orm";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { SAMPLE_PROFILE } from "@/lib/dive-profile-sample";
-import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
-import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
-import { paymentEntries } from "../payments";
+import type { DbExecutor } from "@/db/client";
+import { paymentEntries } from "@/db/payments";
 import {
   bookingPaymentEvents,
   bookings,
@@ -16,8 +11,13 @@ import {
   recapPhotos,
   trips,
   waiverRecords,
-} from "../schema";
-import { getCurrentWaiverTemplate } from "../waivers";
+} from "@/db/schema";
+import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import { SAMPLE_PROFILE } from "@/lib/dive-profile-sample";
+import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
+import { demoEmail } from "@/lib/simulator-email";
 import type { Cast } from "./cast";
 import { DEMO_SHOP_TIMEZONE, nextCreatedAt } from "./clock";
 import { DEMO_RECAP_BOOKING_ID } from "./identifiers";

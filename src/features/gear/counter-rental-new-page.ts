@@ -1,3 +1,7 @@
+import { canPersonManageOrders } from "@/db/authz";
+import type { AppDb } from "@/db/client";
+import { countGearItems, listAvailableGearUnits } from "@/db/gear";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import {
   counterRentalCards,
   counterRentalHasNitroxFillCard,
@@ -6,11 +10,7 @@ import {
   counterRentalWaiverStandings,
 } from "@/features/gear/gear-counter-rentals";
 import { listDiverSummaries } from "@/features/people/divers";
-import { canPersonManageOrders } from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { countGearItems, listAvailableGearUnits } from "../../db/gear";
-import { canAcceptPayments, getShopStripeAccount } from "../../db/stripe-accounts";
-import type { CalendarDate } from "../../lib/calendar-date";
+import type { CalendarDate } from "@/lib/calendar-date";
 
 /**
  * The counter rental page's question in one call. Who: the chosen person (or

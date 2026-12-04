@@ -820,3 +820,39 @@ export async function recordStaffReply(db: DbExecutor, input: RecordStaffReplyIn
   }
   return reply;
 }
+
+/**
+ * **A diver texted CANCEL about a seat** (notifications-09). The word opted
+ * them out of texts, as carriers require, and did nothing to the seat, so the
+ * desk hears it in the Inbox, against the seat it was probably about. One row
+ * per seat per inbound text; a redelivery files nothing.
+ */
+export async function recordCancelByText(
+  db: DbExecutor,
+  input: {
+    shopId: string;
+    personId: string;
+    bookingId: string;
+    phone: string;
+    word: string;
+    receivedAt: Date;
+    providerMessageId: string;
+  },
+): Promise<boolean> {
+  const [filed] = await db
+    .insert(inboundMessages)
+    .values({
+      shopId: input.shopId,
+      personId: input.personId,
+      channel: "sms",
+      fromAddress: input.phone,
+      body: sanitizeBody(input.word),
+      receivedAt: input.receivedAt,
+      providerMessageId: `${input.providerMessageId}:${input.bookingId}`,
+      keywordIntent: "cancel",
+      bookingId: input.bookingId,
+    })
+    .onConflictDoNothing({ target: [inboundMessages.channel, inboundMessages.providerMessageId] })
+    .returning({ id: inboundMessages.id });
+  return filed !== undefined;
+}

@@ -83,3 +83,35 @@ it("checks canonical non-Claude skill links and ignores fenced examples", () => 
     run({ ".agents/skills/demo/SKILL.md": "```markdown\n[example](absent.md)\n```\n" }).status,
   ).toBe(0);
 });
+
+describe("backticked code paths", () => {
+  it("refuses a living doc naming a src, scripts or e2e path that is not in the tree", () => {
+    const { status, stderr } = run({ "docs/a.md": "Computed in `src/lib/sky.ts`.\n" });
+    expect(status).toBe(1);
+    expect(stderr).toContain("docs/a.md: `src/lib/sky.ts` is not in the tree");
+  });
+
+  it("accepts a path that exists, by module name, with a line, or in a route group", () => {
+    expect(
+      run({
+        "docs/a.md":
+          "See `src/lib/a.ts:12`, `src/lib/a`, `scripts/x.mjs#main` and `src/app/(token)`.\n",
+        "src/lib/a.ts": "",
+        "scripts/x.mjs": "",
+        "src/app/(token)/page.tsx": "",
+      }).status,
+    ).toBe(0);
+  });
+
+  it("leaves alone records of a moment, patterns, fenced examples and gitignored output", () => {
+    expect(
+      run({
+        "docs/architecture/decisions/20260101-x.md": "`src/gone.ts`\n",
+        "docs/product/archive/old.md": "`src/gone.ts`\n",
+        "docs/a.md":
+          "`e2e/<flow>.spec.ts`, `src/**/*.ts`, `e2e/screenshots/x.png`\n\n```\n`src/gone.ts`\n```\n",
+        ".gitignore": "/e2e/screenshots/\n",
+      }).status,
+    ).toBe(0);
+  });
+});

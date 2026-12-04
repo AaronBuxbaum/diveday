@@ -1,12 +1,12 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
-import type { DbExecutor } from "../../db/client";
+import type { DbExecutor } from "@/db/client";
 import {
   shopBackupDestinations,
   shopIntegrations,
   shops,
   shopWhatsappAccounts,
-} from "../../db/schema/index";
-import type { SealedSecretSample } from "../../lib/secret-box";
+} from "@/db/schema/index";
+import type { SealedSecretSample } from "@/lib/secret-box";
 
 /**
  * One stored value of each sealed-secret kind the deploy's key check samples

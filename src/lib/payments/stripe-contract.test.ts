@@ -6,15 +6,15 @@ import {
   invoicingProviderFromEnvironment,
   promotionProviderFromEnvironment,
 } from "@/db/stripe-providers";
-import { verifyStripeWebhook } from "../../features/money/payments/webhook";
+import { verifyStripeWebhook } from "@/features/money/payments/webhook";
+import { nowMs } from "@/lib/clock";
 import {
   STRIPE_EVENT_FIXTURES,
   stripeEventFixture,
   stripeEventFixtureRaw,
   stripeObjectFixture,
-} from "../../test/substrate-fixtures/lib/payments/__fixtures__/stripe/index";
-import { stripeResponse } from "../../test/substrate-fixtures/lib/payments/__fixtures__/stripe-response";
-import { nowMs } from "../clock";
+} from "@/test/substrate-fixtures/lib/payments/__fixtures__/stripe/index";
+import { stripeResponse } from "@/test/substrate-fixtures/lib/payments/__fixtures__/stripe-response";
 import { connectProviderFromEnvironment } from "./connect";
 import { allocateSettledTotal, netOfPercentDiscount } from "./settlement";
 

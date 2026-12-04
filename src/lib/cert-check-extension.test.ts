@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENCY_VERIFICATION_PAGES } from "../features/certifications/agency-verification";
+import { AGENCY_VERIFICATION_PAGES } from "@/features/certifications/agency-verification";
 import { AGENCY_CHECKS, PAGE_TEXT_MAX_LENGTH } from "./agency-check";
 import {
   CHECK_REQUEST_TYPE,
@@ -21,6 +21,8 @@ import {
   parseExtensionDryRun,
   parseExtensionHello,
   parsePadiSession,
+  SSI_MANUAL_REQUEST_TYPE,
+  SSI_RETURNED_TYPE,
   versionAtLeast,
 } from "./cert-check-extension";
 import { ELEARNING_AGENCIES } from "./elearning-check";
@@ -53,6 +55,8 @@ describe("the extension's copy of the protocol", () => {
       DRY_RUN_REQUEST_TYPE,
       PADI_SESSION_REQUEST_TYPE,
       RESULT_TYPE: CHECK_RESULT_TYPE,
+      SSI_MANUAL_REQUEST_TYPE,
+      SSI_RETURNED_TYPE,
       PAGE_TEXT_MAX_LENGTH,
     });
   });
@@ -101,6 +105,7 @@ describe("the extension's copy of the protocol", () => {
     const worker: Record<string, unknown> = {
       chrome: {
         runtime: { id: "test", onMessage: { addListener: (fn: unknown) => listeners.push(fn) } },
+        tabs: { onRemoved: { addListener: () => {} } },
       },
       importScripts: (...files: string[]) => {
         for (const file of files) vm.runInContext(source(file), worker, { filename: file });
@@ -123,7 +128,7 @@ describe("the extension's copy of the protocol", () => {
     const worker: Record<string, unknown> = {
       chrome: {
         runtime: { id: "test", onMessage: { addListener: () => {} } },
-        tabs: { get: async () => ({ url: at }) },
+        tabs: { get: async () => ({ url: at }), onRemoved: { addListener: () => {} } },
       },
       URL,
       importScripts: (...files: string[]) => {
@@ -173,8 +178,14 @@ describe("the extension's copy of the protocol", () => {
     shape?: (filled: boolean) => object | null;
     /** The page's text once searched. */
     textAfter?: string;
+    /** Chrome opens windows for the extension; without it, the lookup falls back to a tab. */
+    windows?: boolean;
+    /** The DiveDay tab and request that asked, for an SSI manual check. */
+    from?: { tabId: number; windowId: number; requestId: string };
     /** The tab never reports "complete", though its document is drawn (#4992). */
     stuckLoading?: boolean;
+    /** Whether Chrome's site access lets the extension on the agency's site; yes by default. */
+    allowed?: boolean;
   }) {
     const { readFileSync } = await import("node:fs");
     const vm = await import("node:vm");
@@ -189,13 +200,57 @@ describe("the extension's copy of the protocol", () => {
     const waiting: { cleared: boolean; due: number; fn: () => void }[] = [];
     let removed = false;
     let active: boolean | undefined;
+    let createdIn: number | undefined;
+    const windowsOpened: object[] = [];
+    const session = new Map<string, unknown>();
+    const chromeCalls: unknown[][] = [];
+    let onTabRemoved: ((tabId: number) => void) | undefined;
     const worker: Record<string, unknown> = {
       chrome: {
         runtime: { id: "test", onMessage: { addListener: () => {} } },
+        permissions: { contains: async () => options.allowed ?? true },
+        storage: {
+          session: {
+            set: async (items: Record<string, unknown>) => {
+              for (const [key, value] of Object.entries(items)) session.set(key, value);
+            },
+            get: async (key: string) => (session.has(key) ? { [key]: session.get(key) } : {}),
+            remove: async (key: string) => {
+              session.delete(key);
+            },
+          },
+        },
+        ...(options.windows
+          ? {
+              windows: {
+                create: async (input: object) => {
+                  windowsOpened.push(input);
+                  return { id: 90 };
+                },
+                get: async () => ({ id: 90 }),
+                update: async (...args: unknown[]) => {
+                  chromeCalls.push(["windows.update", ...args]);
+                },
+                remove: async () => {},
+              },
+            }
+          : {}),
         tabs: {
-          create: async (input: { active: boolean }) => {
+          create: async (input: { active: boolean; windowId?: number }) => {
             active = input.active;
+            createdIn = input.windowId;
             return { id: 1, status: "loading" };
+          },
+          update: async (...args: unknown[]) => {
+            chromeCalls.push(["tabs.update", ...args]);
+          },
+          sendMessage: async (...args: unknown[]) => {
+            chromeCalls.push(["tabs.sendMessage", ...args]);
+          },
+          onRemoved: {
+            addListener: (listener: (tabId: number) => void) => {
+              onTabRemoved = listener;
+            },
           },
           get: async () => ({
             url: filled ? options.after : options.before,
@@ -280,10 +335,22 @@ describe("the extension's copy of the protocol", () => {
     };
     const openSsiManual = worker.openSsiManual as (
       query: unknown,
+      from: unknown,
     ) => Promise<{ ok: boolean; reason?: string }>;
-    const reply = options.manual ? await openSsiManual(query) : await check(query, pages);
+    const reply = options.manual
+      ? await openSsiManual(query, options.from ?? null)
+      : await check(query, pages);
     return {
       reply,
+      createdIn: () => createdIn,
+      windowsOpened,
+      chromeCalls,
+      session,
+      closeTab: async (tabId: number) => {
+        onTabRemoved?.(tabId);
+        await new Promise((resolve) => setImmediate(resolve));
+        await new Promise((resolve) => setImmediate(resolve));
+      },
       ran,
       removed: () => removed,
       active: () => active,
@@ -307,12 +374,90 @@ describe("the extension's copy of the protocol", () => {
     expect(result.ran).toEqual(["fillSsiManualForm"]);
   });
 
-  /** #4992: a tab held "loading" by a straggler is read once its document is drawn. */
-  it("reads a tab that never reports complete once its document is drawn", async () => {
-    const { reply, phases } = await workerCheck({
+  /** Closing SSI's tab brings back the DiveDay tab that asked, reading nothing on SSI. */
+  it("brings the DiveDay tab that asked back to the front when the staffer closes SSI", async () => {
+    const from = { tabId: 41, windowId: 5, requestId: "check-1-abc" };
+    const result = await workerCheck({
+      agency: "ssi",
+      manual: true,
+      before: "https://my.divessi.com/online_diver_check",
+      after: "https://my.divessi.com/online_diver_check",
+      from,
+      windows: true,
+    });
+    expect(result.reply).toEqual({ ok: false, reason: "manual_opened" });
+    expect([...result.session.values()]).toEqual([from]);
+    await result.closeTab(999);
+    expect(result.chromeCalls).toEqual([]);
+    await result.closeTab(1);
+    expect(result.chromeCalls).toEqual([
+      ["tabs.update", 41, { active: true }],
+      ["windows.update", 5, { focused: true }],
+      ["tabs.sendMessage", 41, { type: "ssi-returned", requestId: "check-1-abc" }, { frameId: 0 }],
+    ]);
+    expect(result.session.size).toBe(0);
+    expect(result.ran).toEqual(["fillSsiManualForm"]);
+  });
+
+  /** Lookups never flash a tab in the staffer's own window. */
+  it("runs a lookup in a minimized window of its own, and closes only its tab", async () => {
+    const result = await workerCheck({
+      agency: "naui",
+      before: "https://www.naui.org/services/verify-diver-certification/",
+      after: "https://www.naui.org/services/verify-diver-certification/?q=1",
+      windows: true,
+    });
+    expect(result.reply.ok).toBe(true);
+    expect(result.windowsOpened).toEqual([
+      { url: "about:blank", focused: false, state: "minimized" },
+    ]);
+    expect(result.createdIn()).toBe(90);
+    expect(result.active()).toBe(false);
+    expect(result.removed()).toBe(true);
+  });
+
+  /** extension-certs-14: SSI is only ever filled for the staffer, never searched and read. */
+  it("never searches or reads SSI as an automatic check", async () => {
+    const result = await workerCheck({
       agency: "ssi",
       before: "https://my.divessi.com/online_diver_check",
       after: "https://my.divessi.com/online_diver_check?diver_name=Lena",
+    });
+    expect(result.reply).toEqual({ ok: false, reason: "unsupported" });
+    expect(result.ran).toEqual([]);
+  });
+
+  /** extension-certs-07: a site Chrome keeps the extension off is said as that, not as the agency's page. */
+  it("says Chrome keeps it off the agency's site before opening anything", async () => {
+    const result = await workerCheck({
+      agency: "naui",
+      before: "https://www.naui.org/services/verify-diver-certification/",
+      after: "https://www.naui.org/services/verify-diver-certification/",
+      allowed: false,
+    });
+    expect(result.reply).toEqual({ ok: false, reason: "no_access" });
+    expect(result.active()).toBeUndefined();
+    expect(result.ran).toEqual([]);
+  });
+
+  it("says the same for SSI's manual page", async () => {
+    const result = await workerCheck({
+      agency: "ssi",
+      manual: true,
+      before: "https://my.divessi.com/online_diver_check",
+      after: "https://my.divessi.com/online_diver_check",
+      allowed: false,
+    });
+    expect(result.reply).toEqual({ ok: false, reason: "no_access" });
+    expect(result.active()).toBeUndefined();
+  });
+
+  /** #4992: a tab held "loading" by a straggler is read once its document is drawn. */
+  it("reads a tab that never reports complete once its document is drawn", async () => {
+    const { reply, phases } = await workerCheck({
+      agency: "naui",
+      before: "https://www.naui.org/services/verify-diver-certification/",
+      after: "https://www.naui.org/services/verify-diver-certification/?diver_name=Lena",
       stuckLoading: true,
     });
     expect(reply.ok).toBe(true);
@@ -322,9 +467,10 @@ describe("the extension's copy of the protocol", () => {
   /** #2878: where a stalled lookup stopped, by fixed phase names and times, and nothing of the diver. */
   it("records each lookup's phases by name and time only, and keeps a bounded number", async () => {
     const { phases, record } = await workerCheck({
-      agency: "ssi",
-      before: "https://my.divessi.com/online_diver_check",
-      after: "https://my.divessi.com/online_diver_check?diver_name=Lena",
+      agency: "naui",
+      before: "https://www.naui.org/services/verify-diver-certification/",
+      after: "https://www.naui.org/services/verify-diver-certification/?diver_name=Lena",
+      windows: true,
     });
     const names = phases().map(([, name]) => name);
     expect(names.slice(0, 8)).toEqual([
@@ -341,7 +487,7 @@ describe("the extension's copy of the protocol", () => {
     for (const [at, name] of phases()) {
       expect(typeof at).toBe("number");
       expect(name).toMatch(/^[a-z]+:[a-zA-Z:_-]+$/);
-      expect(name).not.toMatch(/Lena|Ortiz|123|1990|divessi/);
+      expect(name).not.toMatch(/Lena|Ortiz|123|1990|naui/);
     }
     // A worker that lives through many lookups keeps only the latest phases.
     for (let index = 0; index < 500; index += 1) record(`run:readAgencyPage`);
@@ -351,7 +497,7 @@ describe("the extension's copy of the protocol", () => {
   /** Security review R4-2: a public lookup sent to PADI's signed-in site is never read. */
   it("never fills or reads a public lookup's tab once it is on another site", async () => {
     const { reply, ran } = await workerCheck({
-      agency: "ssi",
+      agency: "naui",
       before: "https://pro.padi.com/me/dashboard",
       after: "https://pro.padi.com/me/dashboard",
     });
@@ -363,8 +509,8 @@ describe("the extension's copy of the protocol", () => {
 
   it("hands back nothing from a public lookup sent to another site by its search", async () => {
     const { reply } = await workerCheck({
-      agency: "ssi",
-      before: "https://my.divessi.com/online_diver_check",
+      agency: "naui",
+      before: "https://www.naui.org/services/verify-diver-certification/",
       after: "https://pro.padi.com/me/dashboard",
     });
     expect(reply).toEqual({ ok: false, reason: "fill_failed" });
@@ -372,9 +518,9 @@ describe("the extension's copy of the protocol", () => {
 
   it("hands back a public lookup's page when it stays on the agency's site", async () => {
     const { reply } = await workerCheck({
-      agency: "ssi",
-      before: "https://my.divessi.com/online_diver_check",
-      after: "https://my.divessi.com/online_diver_check?diver_name=Lena",
+      agency: "naui",
+      before: "https://www.naui.org/services/verify-diver-certification/",
+      after: "https://www.naui.org/services/verify-diver-certification/?diver_name=Lena",
     });
     expect(reply).toMatchObject({ ok: true, pageText: "Lena Ortiz\nOpen Water Diver" });
   });
@@ -424,9 +570,9 @@ describe("the extension's copy of the protocol", () => {
   it("types nothing on a lookup whose form asks whether the staffer is human, and says so with its shape", async () => {
     const shape = { ...FORM_SHAPE, captcha: true };
     const { reply, fills } = await workerCheck({
-      agency: "ssi",
-      before: "https://my.divessi.com/online_diver_check",
-      after: "https://my.divessi.com/online_diver_check",
+      agency: "naui",
+      before: "https://www.naui.org/services/verify-diver-certification/",
+      after: "https://www.naui.org/services/verify-diver-certification/",
       fill: { ok: false, missing: ["captcha"] },
       shape: () => shape,
     });
@@ -436,9 +582,9 @@ describe("the extension's copy of the protocol", () => {
 
   it("fills a lookup though a captcha is elsewhere on its page", async () => {
     const { reply, ran } = await workerCheck({
-      agency: "ssi",
-      before: "https://my.divessi.com/online_diver_check",
-      after: "https://my.divessi.com/online_diver_check?diver_name=Lena",
+      agency: "naui",
+      before: "https://www.naui.org/services/verify-diver-certification/",
+      after: "https://www.naui.org/services/verify-diver-certification/?diver_name=Lena",
       shape: () => ({ ...FORM_SHAPE, captcha: true }),
     });
     expect(ran).toContain("fillAgencyForm");
@@ -447,9 +593,9 @@ describe("the extension's copy of the protocol", () => {
 
   it("reads a lookup page with no box where the lookup expects one as a changed page, with its shape", async () => {
     const { reply, ran } = await workerCheck({
-      agency: "ssi",
-      before: "https://my.divessi.com/online_diver_check",
-      after: "https://my.divessi.com/online_diver_check",
+      agency: "naui",
+      before: "https://www.naui.org/services/verify-diver-certification/",
+      after: "https://www.naui.org/services/verify-diver-certification/",
       fill: { ok: false, missing: ["name"] },
       shape: () => FORM_SHAPE,
     });
@@ -460,9 +606,9 @@ describe("the extension's copy of the protocol", () => {
   /** Domain review R7 (adversarial) 7: a page that has not drawn its form yet has not changed. */
   it("waits for a page with no box yet, and fills it once its form shows", async () => {
     const { reply, fills } = await workerCheck({
-      agency: "ssi",
-      before: "https://my.divessi.com/online_diver_check",
-      after: "https://my.divessi.com/online_diver_check?diver_name=Lena",
+      agency: "naui",
+      before: "https://www.naui.org/services/verify-diver-certification/",
+      after: "https://www.naui.org/services/verify-diver-certification/?diver_name=Lena",
       fill: (attempt) => (attempt < 12 ? { ok: false, missing: ["form"] } : { ok: true }),
       shape: () => ({ ...FORM_SHAPE, boxes: [] }),
     });
@@ -473,9 +619,9 @@ describe("the extension's copy of the protocol", () => {
   it("never reads a page that shows no box before the deadline as changed", async () => {
     const empty = { ...FORM_SHAPE, boxes: [], buttons: [], forms: 0 };
     const { reply, elapsed } = await workerCheck({
-      agency: "ssi",
-      before: "https://my.divessi.com/online_diver_check",
-      after: "https://my.divessi.com/online_diver_check",
+      agency: "naui",
+      before: "https://www.naui.org/services/verify-diver-certification/",
+      after: "https://www.naui.org/services/verify-diver-certification/",
       fill: { ok: false, missing: ["form"] },
       shape: () => empty,
     });
@@ -483,9 +629,9 @@ describe("the extension's copy of the protocol", () => {
     expect(elapsed()).toBeGreaterThanOrEqual(35_000);
     const challenge = { ...empty, captcha: true };
     const blocked = await workerCheck({
-      agency: "ssi",
-      before: "https://my.divessi.com/online_diver_check",
-      after: "https://my.divessi.com/online_diver_check",
+      agency: "naui",
+      before: "https://www.naui.org/services/verify-diver-certification/",
+      after: "https://www.naui.org/services/verify-diver-certification/",
       fill: { ok: false, missing: ["form"] },
       shape: () => challenge,
     });
@@ -495,9 +641,9 @@ describe("the extension's copy of the protocol", () => {
   it("hands back no text from an answer asking whether the staffer is human", async () => {
     const answered = { ...FORM_SHAPE, captcha: true };
     const { reply } = await workerCheck({
-      agency: "ssi",
-      before: "https://my.divessi.com/online_diver_check",
-      after: "https://my.divessi.com/online_diver_check?diver_name=Lena",
+      agency: "naui",
+      before: "https://www.naui.org/services/verify-diver-certification/",
+      after: "https://www.naui.org/services/verify-diver-certification/?diver_name=Lena",
       shape: (filled) => (filled ? answered : FORM_SHAPE),
       textAfter: "Online Diver Check\nPlease verify you are human",
     });
@@ -508,172 +654,14 @@ describe("the extension's copy of the protocol", () => {
   it("hands back an answer that names the diver or finds nobody, captcha or not", async () => {
     for (const textAfter of ["Lena Ortiz\nOpen Water Diver", "No results found"]) {
       const { reply } = await workerCheck({
-        agency: "ssi",
-        before: "https://my.divessi.com/online_diver_check",
-        after: "https://my.divessi.com/online_diver_check?diver_name=Lena",
+        agency: "naui",
+        before: "https://www.naui.org/services/verify-diver-certification/",
+        after: "https://www.naui.org/services/verify-diver-certification/?diver_name=Lena",
         shape: (filled) => (filled ? { ...FORM_SHAPE, captcha: true } : FORM_SHAPE),
         textAfter,
       });
       expect(reply, textAfter).toMatchObject({ ok: true, pageText: textAfter });
     }
-  });
-
-  it("answers hello with its version and the agencies it checks", async () => {
-    const { readFileSync } = await import("node:fs");
-    const vm = await import("node:vm");
-    const source = (file: string) =>
-      readFileSync(new URL(`../../extension/${file}`, import.meta.url), "utf8");
-    let listener:
-      | ((message: unknown, sender: unknown, reply: (r: unknown) => void) => unknown)
-      | null = null;
-    const worker: Record<string, unknown> = {
-      chrome: {
-        runtime: {
-          id: "test",
-          onMessage: { addListener: (fn: typeof listener) => (listener = fn) },
-          getURL: (path: string) => `chrome-extension://test/${path}`,
-        },
-      },
-      URL,
-      importScripts: (...files: string[]) => {
-        for (const file of files) vm.runInContext(source(file), worker, { filename: file });
-      },
-    };
-    vm.createContext(worker);
-    vm.runInContext(source("background.js"), worker, { filename: "background.js" });
-    const answers: unknown[] = [];
-    const ask = (url: string) =>
-      listener?.(
-        { type: HELLO_REQUEST_TYPE },
-        { id: "test", tab: { id: 1 }, frameId: 0, url },
-        (answer) => answers.push(answer),
-      );
-    ask("https://www.dive.day/shop/blue-mantis/settings");
-    // Not from a page outside DiveDay's staff pages.
-    ask("https://example.com/shop/x");
-    // Nor from the apex, a lookalike host, or a public path on the real one.
-    ask("https://dive.day/shop/x");
-    ask("https://www.dive.day.evil.example/shop/x");
-    ask("https://www.dive.day/s/blue-mantis");
-    expect(answers).toEqual([
-      {
-        ok: true,
-        version: manifest.version,
-        agencies: Object.keys(AGENCY_CHECKS),
-        elearning: [...ELEARNING_AGENCIES],
-      },
-    ]);
-  });
-
-  it("says whether a PADI Pros' Site tab is signed in, opening nothing and typing nothing", async () => {
-    const { readFileSync } = await import("node:fs");
-    const vm = await import("node:vm");
-    const source = (file: string) =>
-      readFileSync(new URL(`../../extension/${file}`, import.meta.url), "utf8");
-    let tabs: { id: number; url?: string }[] = [];
-    let asks = true;
-    let allowed = true;
-    const ran: string[] = [];
-    const worker: Record<string, unknown> = {
-      chrome: {
-        runtime: { id: "test", onMessage: { addListener: () => {} } },
-        permissions: {
-          contains: async ({ origins }: { origins: string[] }) => {
-            expect(origins).toEqual(["https://pro.padi.com/*", "https://pros.padi.com/*"]);
-            return allowed;
-          },
-        },
-        tabs: {
-          query: async ({ url }: { url: string[] }) => {
-            expect(url).toEqual(["https://pro.padi.com/*", "https://pros.padi.com/*"]);
-            return tabs;
-          },
-          create: async () => {
-            throw new Error("opened a tab");
-          },
-        },
-        scripting: {
-          executeScript: async ({ func }: { func: { name: string } }) => {
-            ran.push(func.name);
-            return [{ result: asks }];
-          },
-        },
-      },
-      URL,
-      importScripts: (...files: string[]) => {
-        for (const file of files) vm.runInContext(source(file), worker, { filename: file });
-      },
-    };
-    vm.createContext(worker);
-    vm.runInContext(source("background.js"), worker, { filename: "background.js" });
-    const padiSession = worker.padiSession as () => Promise<unknown>;
-    expect(await padiSession()).toEqual({ ok: true, padi: "no_tab" });
-    tabs = [{ id: 1, url: "https://pros.padi.com/sign-in?return=%2F" }];
-    expect(await padiSession()).toEqual({ ok: true, padi: "signed_out" });
-    expect(ran).toEqual([]);
-    tabs = [{ id: 2, url: "https://pro.padi.com/me/dashboard" }];
-    expect(await padiSession()).toEqual({ ok: true, padi: "signed_out" });
-    asks = false;
-    expect(await padiSession()).toEqual({ ok: true, padi: "signed_in" });
-    expect(new Set(ran)).toEqual(new Set(["pageAsksToSignIn"]));
-    // Domain review R7 (adversarial) 5: a browser that withheld PADI's hosts says so.
-    allowed = false;
-    expect(await padiSession()).toEqual({ ok: true, padi: "no_access" });
-  });
-
-  /** Domain review R7 (adversarial) 5: a dry run fails where the agency's own site is withheld. */
-  it("says with each dry run whether this browser lets the extension on that agency's site", async () => {
-    const { readFileSync } = await import("node:fs");
-    const vm = await import("node:vm");
-    const source = (file: string) =>
-      readFileSync(new URL(`../../extension/${file}`, import.meta.url), "utf8");
-    const withheld = new Set(["https://www.naui.org/*"]);
-    const asked: string[][] = [];
-    const worker: Record<string, unknown> = {
-      chrome: {
-        runtime: {
-          id: "test",
-          onMessage: { addListener: () => {} },
-          getURL: (path: string) => `chrome-extension://test/${path}`,
-        },
-        permissions: {
-          contains: async ({ origins }: { origins: string[] }) => {
-            asked.push(origins);
-            return origins.every((origin) => !withheld.has(origin));
-          },
-        },
-        tabs: {
-          create: async () => {
-            // The sample page answers at once, as a filled form would.
-            (worker.answerDryRun as (tabId: number, result: unknown) => void)(
-              7,
-              (worker.dryRunResult as (result: unknown) => unknown)({
-                filled: true,
-                typed: true,
-                submitted: true,
-                missing: [],
-              }),
-            );
-            return { id: 7 };
-          },
-          remove: async () => {},
-        },
-      },
-      URL,
-      setTimeout: () => 0,
-      clearTimeout: () => {},
-      importScripts: (...files: string[]) => {
-        for (const file of files) vm.runInContext(source(file), worker, { filename: file });
-      },
-    };
-    vm.createContext(worker);
-    vm.runInContext(source("background.js"), worker, { filename: "background.js" });
-    const dryRun = worker.dryRun as (agency: string) => Promise<Record<string, unknown>>;
-    expect(await dryRun("ssi")).toMatchObject({ ok: true, filled: true, hostAccess: true });
-    expect(await dryRun("naui")).toMatchObject({ ok: true, filled: true, hostAccess: false });
-    expect(asked).toEqual([["https://my.divessi.com/*"], ["https://www.naui.org/*"]]);
-    expect(dryRunPassed(parseExtensionDryRun(await dryRun("naui")))).toBe(false);
-    expect(dryRunPassed(parseExtensionDryRun(await dryRun("ssi")))).toBe(true);
   });
 
   it("reads anything else the extension says as a form it could not fill", () => {
@@ -778,13 +766,13 @@ describe("the extension's agencies", () => {
 
 describe("the extension's version", () => {
   it("compares versions part by part, never as text", () => {
-    expect(versionAtLeast("1.5.0", "1.5.0")).toBe(true);
-    expect(versionAtLeast("1.10.0", "1.5.0")).toBe(true);
-    expect(versionAtLeast("2.0.0", "1.5.0")).toBe(true);
-    expect(versionAtLeast("1.4.9", "1.5.0")).toBe(false);
-    expect(versionAtLeast("1.5", "1.5.0")).toBe(false);
-    expect(versionAtLeast("1.5.0-beta", "1.5.0")).toBe(false);
-    expect(versionAtLeast(null, "1.5.0")).toBe(false);
+    expect(versionAtLeast("1.7.0", "1.7.0")).toBe(true);
+    expect(versionAtLeast("1.10.0", "1.7.0")).toBe(true);
+    expect(versionAtLeast("2.0.0", "1.7.0")).toBe(true);
+    expect(versionAtLeast("1.4.9", "1.7.0")).toBe(false);
+    expect(versionAtLeast("1.5", "1.7.0")).toBe(false);
+    expect(versionAtLeast("1.5.0-beta", "1.7.0")).toBe(false);
+    expect(versionAtLeast(null, "1.7.0")).toBe(false);
   });
 
   it("is a copy the app talks to only at or above the minimum, which this copy meets", () => {
@@ -799,7 +787,7 @@ describe("the extension's version", () => {
   });
 
   it("rejects a hello that lists an unsafe agency or a bad version", () => {
-    expect(parseExtensionHello({ ok: true, version: "1.5.0", agencies: ["<script>"] })).toBeNull();
+    expect(parseExtensionHello({ ok: true, version: "1.7.0", agencies: ["<script>"] })).toBeNull();
     expect(parseExtensionHello({ ok: true, version: "x", agencies: [], elearning: [] })).toBeNull();
   });
 });

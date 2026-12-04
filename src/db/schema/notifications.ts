@@ -17,7 +17,6 @@ import { ONCE_ONLY_LIVE_PREDICATE } from "@/lib/once-only-delivery-kinds";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
-import { trips } from "./trips";
 
 /**
  * Outbound and inbound messaging: deliveries, the send queue, rate limits,
@@ -101,6 +100,13 @@ export const notificationKind = pgEnum("notification_kind", [
   "seat_text",
 ]);
 
+/**
+ * Which channel carried a delivery row's message (notifications-14). A courtesy
+ * text rides beside its email as a row of its own, so an SMS receipt has a
+ * message id to land on and the diver file shows both.
+ */
+export const notificationChannel = pgEnum("notification_channel", ["email", "sms", "whatsapp"]);
+
 export const notificationDeliveryStatus = pgEnum("notification_delivery_status", [
   "sent",
   "failed",
@@ -151,6 +157,7 @@ export const notificationDeliveries = pgTable(
       .notNull()
       .references(() => bookings.id),
     kind: notificationKind("kind").notNull(),
+    channel: notificationChannel("channel").notNull().default("email"),
     status: notificationDeliveryStatus("status").notNull(),
     providerMessageId: text("provider_message_id"),
     /** Provider-reported outcome; null on a fresh send until the provider reports. */
@@ -174,7 +181,7 @@ export const notificationDeliveries = pgTable(
   },
   (table) => [
     uniqueIndex("notification_deliveries_once_only_unique")
-      .on(table.bookingId, table.kind)
+      .on(table.bookingId, table.kind, table.channel)
       .where(sql.raw(ONCE_ONLY_LIVE_PREDICATE)),
     // Every "latest row for this booking and kind" read walks this.
     index("notification_deliveries_booking_kind_attempted_idx").on(
@@ -750,15 +757,11 @@ export const smsOptOuts = pgTable("sms_opt_outs", {
 });
 
 /**
- * One row per device that opted in to Web Push for one trip's roll call — the
- * third refresh trigger, for a phone that is asleep and can therefore serve
- * neither the SSE stream nor the interval (ADR 20260804-manifest-web-push).
- *
- * Per-trip by design, not per-shop: the subscription expires with the trip it
- * names, which is why there is no separate expiry job for the common case.
- * The departure window is deliberately *not* denormalized here — it is read
- * from the live trip row at send time (`pushIsLive`, src/lib/departure-clock.ts), because a copy
- * taken at subscribe time could not follow a trip that moved.
+ * **One row per device per shop that turned on staff alerts** (ADR
+ * 20260804-manifest-web-push, amended by 20261204-staff-alerts-follow-the-person).
+ * The device follows every departure its person crews (`trip_assignments`), and
+ * an owner's follows every departure; that set is derived at send time, never
+ * stored, so a roster change moves the alerts with it.
  *
  * `endpoint`, `p256dh` and `auth` together are a device credential: anyone
  * holding them can push to that device. They are never returned to a client
@@ -771,14 +774,11 @@ export const pushSubscriptions = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => trips.id, { onDelete: "cascade" }),
-    /** The staff member who opted this device in, so a leaver's devices can be dropped. */
+    /** The staff member this device belongs to: whose departures it follows. */
     personId: uuid("person_id")
       .notNull()
       .references(() => people.id, { onDelete: "cascade" }),
-    /** The push service's URL for this device. Unique: re-subscribing updates in place. */
+    /** The push service's URL for this device. Re-subscribing updates in place. */
     endpoint: text("endpoint").notNull(),
     p256dh: text("p256dh").notNull(),
     auth: text("auth").notNull(),
@@ -787,18 +787,19 @@ export const pushSubscriptions = pgTable(
      * would not survive a serverless invocation. Null until the first push.
      */
     lastPushedAt: timestamp("last_pushed_at", { withTimezone: true }),
+    /**
+     * When the device last said it still wants alerts (the switch, on every
+     * page that shows it). Retention counts from here, so a phone in use keeps
+     * its alerts and one put in a drawer stops being pushed.
+     */
+    confirmedAt: appNowTimestamp("confirmed_at").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
-    // A device has at most one subscription per trip, and re-subscribing (the
-    // browser can rotate an endpoint at any time) upserts rather than piling up
-    // rows that would each push the same phone.
-    uniqueIndex("push_subscriptions_endpoint_trip_unique").on(table.endpoint, table.tripId),
-    // The send path's only read: this trip's subscribers, filtered on the
-    // coalescing window.
-    index("push_subscriptions_trip_pushed_idx").on(table.tripId, table.lastPushedAt),
-    // Retention prunes by age, across shops.
-    index("push_subscriptions_created_at_idx").on(table.createdAt),
+    uniqueIndex("push_subscriptions_shop_endpoint_unique").on(table.shopId, table.endpoint),
+    // The send path reads a shop's devices by person (crew and owners).
+    index("push_subscriptions_shop_person_idx").on(table.shopId, table.personId),
+    index("push_subscriptions_confirmed_at_idx").on(table.confirmedAt),
   ],
 );
 

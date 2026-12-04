@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OfflineManifestView } from "@/components/OfflineManifestView";
 import { staffTranslator } from "@/i18n/staff-messages";
 import {
   appendOfflineRollCall,
   loadOfflineManifest,
   syncOfflineManifest,
 } from "@/lib/offline-manifest-store";
-import { OfflineManifestView } from "../OfflineManifestView";
 import { OfflineCrewRollCall } from "./CrewRollCall";
 import { controls as sectionControls, view as sectionView } from "./section-fixtures";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
@@ -287,43 +287,6 @@ describe("OfflineManifestView — the crew panel tells apart 'still to call' fro
     expect(panel).toBe(screen.getByRole("region", { name: "Crew aboard" }));
     expect(panel?.className).not.toContain("warning");
     expect(panel?.className).not.toContain("danger");
-    // The limitation line belongs to an older copy only, and this is not one.
-    expect(screen.queryByText(/saved before crew roll call worked offline/)).toBeNull();
-  });
-
-  /**
-   * Invariant I2, on screen. A copy saved before H-20260814-where-diveday-sit-between has crew with no person
-   * id, so there is no subject a tap could be about. It says so — with a
-   * count, so a captain can tell one late addition from the whole crew — the
-   * checkpoint stays open, and no aboard control is offered for somebody the
-   * device cannot name to the server.
-   */
-  it("says so, calmly and with a count, when the saved copy predates crew ids", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
-    const saved = richEnvelope("trip-1", {
-      withCarriedNotBoarded: true,
-      crewCalled: true,
-      crewMemberUncounted: true,
-      crewWithoutIds: true,
-    });
-    vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
-    vi.mocked(syncOfflineManifest).mockResolvedValue(null);
-
-    render(<OfflineManifestView />);
-    await openCrew("Sal Ortiz");
-    fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.home") }));
-    expect(screen.queryByText(t("manifest.deck.complete"))).not.toBeInTheDocument();
-    await openCrew("Sal Ortiz");
-    const note = screen.getByText(/2 crew members on this saved copy can’t be called here/);
-    expect(note).toBeInTheDocument();
-    const panel = note.closest("section");
-    expect(panel).toBe(screen.getByRole("region", { name: "Crew aboard" }));
-    expect(panel?.className).not.toContain("warning");
-    expect(panel?.className).not.toContain("danger");
-    // No control for a person this copy cannot name to the server.
-    expect(screen.queryByRole("button", { name: "Mark aboard" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Record Sal Ortiz aboard" })).toBeDisabled();
-    expect(appendOfflineRollCall).not.toHaveBeenCalled();
   });
 
   it("does alarm, in danger tone, when a named crew member is not back aboard", async () => {

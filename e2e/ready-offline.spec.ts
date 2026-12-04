@@ -114,7 +114,9 @@ test("the saved /ready copy shows with no signal, and a cancel landing forgets i
   // ahead. It names no token anywhere.
   const stored = await page.evaluate(async (name) => {
     const cache = await caches.open(name);
-    const entry = await cache.match(new URL("/ready/kept-copy", location.origin).toString());
+    // One link opened, so one copy, filed under a hash of its path.
+    const [key] = await cache.keys();
+    const entry = key ? await cache.match(key) : undefined;
     return { text: (await entry?.text()) ?? "", headers: [...(entry?.headers.values() ?? [])] };
   }, COPY_CACHE);
   expect(JSON.parse(stored.text).generatedAt).toBe(new Date(E2E_FROZEN_CLOCK).getTime());
@@ -172,9 +174,9 @@ test("a detected clock rollback replaces the offline copy with a warning", async
   });
   expect(initialWatermark).toBe(new Date(E2E_FROZEN_CLOCK).getTime() + 40 * 60_000);
   const keepUntil = await page.evaluate(async (name) => {
-    const entry = await (await caches.open(name)).match(
-      new URL("/ready/kept-copy", location.origin).toString(),
-    );
+    const cache = await caches.open(name);
+    const [key] = await cache.keys();
+    const entry = key ? await cache.match(key) : undefined;
     return Number(entry?.headers.get("x-diveday-keep-until"));
   }, COPY_CACHE);
   // A prior online clock reading is setup state for this rollback journey.

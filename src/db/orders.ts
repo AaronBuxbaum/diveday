@@ -48,7 +48,7 @@ import {
 } from "./payment-operations";
 import { getBookingPayment, setBookingPayment, setBookingPaymentIfNotFinal } from "./payments";
 import { createPerson, findOrCreatePerson } from "./people";
-import { personSearchMatch } from "./person-search";
+import { personNameMatch, personSearchMatch } from "./person-search";
 import { queryAll } from "./query-helpers";
 import type {
   Order,
@@ -1593,13 +1593,12 @@ export function shopOrderWhere(shopId: string, filter: ShopOrderFilter) {
   const conditions = [eq(orders.shopId, shopId)];
   if (filter.status) conditions.push(eq(orders.status, filter.status));
   if (filter.personId) conditions.push(eq(orders.personId, filter.personId));
-  if (filter.personQuery)
-    conditions.push(ilike(people.fullName, containsPattern(filter.personQuery)));
+  if (filter.personQuery) conditions.push(personNameMatch(filter.personQuery));
   if (filter.q) {
     // `or(...)` is only `undefined` for an empty argument list, which this is
     // not — the non-null assertion is the shape drizzle's own types force here.
     const matches = or(
-      ilike(people.fullName, containsPattern(filter.q)),
+      personNameMatch(filter.q),
       ilike(trips.title, containsPattern(filter.q)),
       ilike(orders.description, containsPattern(filter.q)),
     );
@@ -2094,24 +2093,6 @@ export async function countShopOrders(
     .leftJoin(trips, eq(trips.id, bookings.tripId))
     .where(shopOrderWhere(shopId, filter));
   return counted?.total ?? 0;
-}
-
-/**
- * Has this shop ever taken an order at all?
- *
- * A presence question, so a presence query: one row, `limit 1`, no count and no
- * window. The day spine's desk group asks it to decide whether to carry the
- * quiet "payments aren't connected" row — a shop that has taken money some
- * other way does not need telling (ADR 20260827-first-light, decision 6) — and
- * that row is on the shop home, which is the most-visited page in the app.
- */
-export async function shopHasEverTakenAnOrder(db: DbExecutor, shopId: string): Promise<boolean> {
-  const rows = await db
-    .select({ id: orders.id })
-    .from(orders)
-    .where(eq(orders.shopId, shopId))
-    .limit(1);
-  return rows.length > 0;
 }
 
 /**
@@ -2791,7 +2772,7 @@ function isRefundableAmount(amountCents: number, remainingCents: number): boolea
  * correct, but a network round trip's worth of trust in a refusal we can make
  * here.
  *
- * The shape is the house pattern from `createBookingRecord` (src/db/bookings.ts)
+ * The shape is the house pattern from `createBookingRecord` (src/db/bookings/)
  * and `applyOrderUpdate` above: `SELECT … FOR UPDATE` on the always-existing
  * order row, then read-check-write entirely inside that lock. Two callers
  * serialize on the row, so the loser re-reads *after* the winner's intent has

@@ -29,9 +29,7 @@ import { nowDate } from "@/lib/clock";
 import {
   type DiverDuplicateReason,
   diverDuplicateReasons,
-  emailMatchKey,
   matchRestsOnNameAlone,
-  phoneMatchKey,
 } from "@/lib/diver-duplicates";
 import { normalizePersonName, personNamesMatch } from "@/lib/person-name";
 import { hasReturned } from "@/lib/trips";
@@ -256,7 +254,7 @@ const duplicateSignals = {
 };
 
 /** Active, unmerged, unerased diver records in one shop: the only ones a merge may touch. */
-function activeDiverWhere(shopId: string) {
+export function activeDiverWhere(shopId: string) {
   return and(
     eq(people.shopId, shopId),
     eq(personRoles.role, "diver"),
@@ -321,47 +319,6 @@ const REASON_WEIGHT: Record<DiverDuplicateReason, number> = {
 
 function candidateStrength(reasons: readonly DiverDuplicateReason[]): number {
   return reasons.reduce((total, reason) => total + REASON_WEIGHT[reason], 0);
-}
-
-/**
- * Mark the active roster rows that have a likely duplicate. The roster only
- * needs the ids: the record page does the candidate query with the reasons and
- * contact details. Rows are bucketed by each exact key first, so the pairwise
- * check (which is what lets two different birth dates veto a name match) only
- * runs inside a bucket, never across the whole roster.
- */
-export async function listDiverMergeDuplicateIds(db: AppDb, shopId: string): Promise<string[]> {
-  const rows = await db
-    .select(duplicateSignals)
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(activeDiverWhere(shopId))
-    .orderBy(asc(people.fullName), asc(people.id));
-
-  const buckets = new Map<string, (typeof rows)[number][]>();
-  const file = (key: string | null, person: (typeof rows)[number]) => {
-    if (!key) return;
-    buckets.set(key, [...(buckets.get(key) ?? []), person]);
-  };
-  for (const person of rows) {
-    file(phoneMatchKey(person.phone) && `phone:${phoneMatchKey(person.phone)}`, person);
-    file(emailMatchKey(person.email) && `email:${emailMatchKey(person.email)}`, person);
-    const name = normalizePersonName(person.fullName);
-    file(name && `name:${name}`, person);
-  }
-
-  const duplicateIds = new Set<string>();
-  for (const group of buckets.values()) {
-    for (const [index, left] of group.entries()) {
-      for (const right of group.slice(index + 1)) {
-        if (diverDuplicateReasons(left, right).length > 0) {
-          duplicateIds.add(left.id);
-          duplicateIds.add(right.id);
-        }
-      }
-    }
-  }
-  return [...duplicateIds].sort();
 }
 
 type NoCertificationStamp = {

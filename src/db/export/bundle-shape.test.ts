@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
-import { GLOBAL_SEQ_TABLES } from "../../test/substrate-fixtures/db/export-table-classification.test-support";
+import { GLOBAL_SEQ_TABLES } from "@/test/substrate-fixtures/db/export-table-classification.test-support";
 import { loadShopExportBundleInput } from ".";
 
 // The bundle's shape guards: split from index.test.ts, which holds the column decisions.

@@ -1,12 +1,12 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import { readActiveStaffRoles } from "@/db/authz";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { shops, tripConservation, trips } from "@/db/schema/index";
 import { tripDetailsAreEditable } from "@/db/trip-editability";
 import { liveTrip, notRehearsal } from "@/db/trips";
-import { readActiveStaffRoles } from "../../db/authz";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { shops, tripConservation, trips } from "../../db/schema/index";
-import { isStaff } from "../../lib/authz";
-import { nowDate } from "../../lib/clock";
-import { type ConservationFact, conservationFactSchema } from "../../lib/conservation";
+import { isStaff } from "@/lib/authz";
+import { nowDate } from "@/lib/clock";
+import { type ConservationFact, conservationFactSchema } from "@/lib/conservation";
 
 async function conservationDeparture(db: DbExecutor, shopId: string, tripId: string) {
   const [row] = await db

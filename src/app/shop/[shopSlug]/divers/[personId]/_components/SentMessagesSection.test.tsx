@@ -7,8 +7,13 @@ import { SentMessagesSection } from "./SentMessagesSection";
 afterEach(cleanup);
 
 const at = new Date("2026-11-02T15:30:00Z");
-const row = (id: string, kind: string, status: string, providerStatus: string | null = null) =>
-  ({ id, kind, status, providerStatus, attemptedAt: at }) as never;
+const row = (
+  id: string,
+  kind: string,
+  status: string,
+  providerStatus: string | null = null,
+  channel = "email",
+) => ({ id, kind, channel, status, providerStatus, attemptedAt: at }) as never;
 
 describe("SentMessagesSection", () => {
   it("draws nothing for a diver the shop sent nothing", () => {
@@ -30,6 +35,7 @@ describe("SentMessagesSection", () => {
           row("1", "booking_confirmation", "sent", "delivered"),
           row("2", "trip_reminder_24h", "sent", "bounced"),
           row("3", "trip_recap", "failed"),
+          row("4", "booking_cancelled", "sent", null, "sms"),
         ]}
         locale="en-US"
         timezone="America/Cancun"
@@ -37,9 +43,10 @@ describe("SentMessagesSection", () => {
       />,
     );
     expect(screen.getByText("What the shop sent")).toBeInTheDocument();
-    expect(screen.getByText(/Booking confirmation · Delivered · /)).toBeInTheDocument();
-    expect(screen.getByText(/24-hour reminder · Bounced · /)).toBeInTheDocument();
-    expect(screen.getByText(/Trip recap · Did not send · /)).toBeInTheDocument();
+    expect(screen.getByText(/Booking confirmation · Email · Delivered · /)).toBeInTheDocument();
+    expect(screen.getByText(/24-hour reminder · Email · Bounced · /)).toBeInTheDocument();
+    expect(screen.getByText(/Trip recap · Email · Did not send · /)).toBeInTheDocument();
+    expect(screen.getByText(/Booking canceled · Text · Sent · /)).toBeInTheDocument();
   });
 
   it("speaks Spanish for a Spanish shop", () => {
@@ -51,6 +58,6 @@ describe("SentMessagesSection", () => {
         t={staffTranslator("es-ES")}
       />,
     );
-    expect(screen.getByText(/Recordatorio de 7 días · Enviado · /)).toBeInTheDocument();
+    expect(screen.getByText(/Recordatorio de 7 días · Correo · Enviado · /)).toBeInTheDocument();
   });
 });

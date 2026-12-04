@@ -29,7 +29,6 @@ export function OfflineCrewRollCall({
     crewCounts,
     crewWithKeys,
     crewMissing,
-    crewWithoutId,
   } = view;
   const { t, locale, busyBooking, record } = controls;
   return (
@@ -67,17 +66,6 @@ export function OfflineCrewRollCall({
                       assigned: crewAssigned,
                     })}
         </p>
-        {/* The one remaining limitation, and it belongs to the *copy*, not
-        to the feature: a snapshot older than H-20260814-where-diveday-sit-between has crew with no id,
-        so there is nobody for a tap to be about. Named with a count, so
-        a captain can tell whether it is the whole crew or one late
-        addition, and pointed at the two things that fix it. Absent
-        entirely on a current copy. */}
-        {crewWithoutId > 0 ? (
-          <p className="mt-1 text-sm font-semibold text-muted">
-            {t("shared.offlineManifest.single.crewOlderCopy", { count: crewWithoutId })}
-          </p>
-        ) : null}
       </div>
       {/* Who, not just how many — and now with the controls to answer for
         each one: a circle and a panel, as the diver rows carry. */}

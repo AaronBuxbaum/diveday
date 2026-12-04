@@ -40,6 +40,19 @@ const COPY: FirstRunChecklistCopy = {
   tripTitle: "Schedule your first trip",
   tripBody: "Put a departure on the board — divers can’t book until one exists.",
   tripAction: "Add a departure",
+  tripDone: "A departure is on your public schedule.",
+  tripPrivateTitle: "Put Sea Turtle on sale",
+  tripPrivateBody: "It’s off your public schedule until you set a price.",
+  tripPrivateAction: "Open the departure",
+  diversTitle: "Bring your divers over",
+  diversBody: "Import your customers from EVE in one file.",
+  diversAction: "Import divers",
+  diversDone: "Your divers are on file.",
+  teamTitle: "Invite your team",
+  teamBody: "Each instructor gets their own sign-in.",
+  teamAction: "Invite your team",
+  teamDone: "Your team is invited.",
+  hide: "Hide setup",
   scheduleTitle: "Share your public schedule",
   scheduleBody: "The page divers actually book from.",
   scheduleCopy: "Copy link",
@@ -116,8 +129,7 @@ describe("FirstRunChecklist", () => {
     expect(screen.queryByRole("link", { name: "Add contact details" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Set up profile" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Connect Stripe" })).not.toBeInTheDocument();
-    // The trip step is never done at render time — the whole checklist only
-    // renders while the shop has no upcoming departure.
+    // The trip step reads done only from a public departure, never from a flag.
     expect(screen.getByRole("link", { name: "Add a departure" })).toBeInTheDocument();
   });
 });
@@ -207,9 +219,58 @@ describe("the step count", () => {
       />,
     );
 
-    // Six rows contribute persisted progress; trip and schedule are guided
-    // actions and remain visible without pretending they can be checked off.
-    expect(screen.getAllByRole("listitem")).toHaveLength(FIRST_RUN_STEP_COUNT + 2);
+    // Every row is a persisted step except the schedule link, a guided action.
+    expect(screen.getAllByRole("listitem")).toHaveLength(FIRST_RUN_STEP_COUNT + 1);
+  });
+});
+
+/** desk-ops-01 and -03 (#5068, #5070): the steps a shop with a boat on day one still has. */
+describe("the departure, divers and team steps", () => {
+  const renderWith = (more: Partial<Parameters<typeof FirstRunChecklist>[0]> = {}) =>
+    render(
+      <FirstRunChecklist
+        shopSlug="blue-mantis"
+        scheduleUrl="https://app.diveday.example/s/blue-mantis"
+        contactDone
+        profileDone
+        diveSiteCount={1}
+        unitsDone
+        releaseDone
+        emergencyDone
+        stripeDone={false}
+        copy={COPY}
+        {...more}
+      />,
+    );
+
+  it("opens the private departure sign-up made, to price it and put it on sale", () => {
+    renderWith({ privateTrip: { id: "trip-1", title: "Sea Turtle" } });
+    expect(screen.getByText("Put Sea Turtle on sale")).toBeInTheDocument();
+    const primary = document.querySelector('[data-first-run-primary="true"]');
+    expect(primary).toHaveTextContent("Open the departure");
+    expect(primary).toHaveAttribute("href", "/shop/blue-mantis/trips/trip-1?view=edit");
+  });
+
+  it("opens the import on the system the set-up request named, then the team", () => {
+    renderWith({ tripDone: true, switchingFrom: "eve" });
+    const primary = document.querySelector('[data-first-run-primary="true"]');
+    expect(primary).toHaveTextContent("Import divers");
+    expect(primary).toHaveAttribute("href", "/shop/blue-mantis/settings/import?from=eve");
+    cleanup();
+    renderWith({ tripDone: true, diversDone: true });
+    expect(screen.getByText("Your divers are on file.")).toBeInTheDocument();
+    expect(document.querySelector('[data-first-run-primary="true"]')).toHaveAttribute(
+      "href",
+      "/shop/blue-mantis/settings/team",
+    );
+  });
+
+  it("offers Hide setup only to a reader who may hide it", () => {
+    renderWith();
+    expect(screen.queryByRole("button", { name: "Hide setup" })).not.toBeInTheDocument();
+    cleanup();
+    renderWith({ hideAction: async () => {} });
+    expect(screen.getByRole("button", { name: "Hide setup" })).toBeInTheDocument();
   });
 });
 

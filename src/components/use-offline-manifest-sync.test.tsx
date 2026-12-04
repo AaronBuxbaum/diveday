@@ -44,7 +44,11 @@ vi.mock("@/lib/offline-manifest-store", async (importOriginal) => {
 
 vi.mock("@/lib/offline-manifests", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/offline-manifests")>();
-  return { ...actual, fetchOfflineManifestShopSlug: vi.fn().mockResolvedValue("blue-mantis") };
+  const fetchOfflineManifestShopSlug = vi.fn().mockResolvedValue("blue-mantis");
+  const fetchOfflineManifestIdentity = async () => ({
+    shopSlug: await fetchOfflineManifestShopSlug(),
+  });
+  return { ...actual, fetchOfflineManifestShopSlug, fetchOfflineManifestIdentity };
 });
 
 const TRIP_ID = "11111111-1111-1111-1111-111111111111";
@@ -55,6 +59,7 @@ const copy: OfflineManifestSyncCopy = {
   reconcilePendingOther: "{count} pending",
   reconcileCaughtUp: "caught up",
   reconcileErrorFallback: "could not reach",
+  reconcileSignIn: "signed out; sign in again",
   reconcilePaused: "sync paused; use manual roll call",
   savingMessage: "saving",
   saveErrorFallback: "save failed",
@@ -685,22 +690,20 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalledTimes(4));
   });
 
-  it("says it could not reach the server when a sync gives up", async () => {
-    vi.mocked(syncOfflineManifest).mockRejectedValue(new OfflineManifestError("sync_unreachable"));
+  it.each([
+    ["sync_unreachable", "could not reach"],
+    ["sync_paused", "sync paused; use manual roll call"],
+    ["sign_in_required", "signed out; sign in again"],
+  ] as const)("words a %s sync failure (mobile-dock-04)", async (code, words) => {
+    vi.mocked(syncOfflineManifest).mockRejectedValue(new OfflineManifestError(code));
     const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
-    await waitFor(() => expect(result.current.message).toBe("could not reach"));
-  });
-
-  it("tells staff to use manual roll call when offline sync is paused", async () => {
-    vi.mocked(syncOfflineManifest).mockRejectedValue(new OfflineManifestError("sync_paused"));
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
-    await waitFor(() => expect(result.current.message).toBe("sync paused; use manual roll call"));
+    await waitFor(() => expect(result.current.message).toBe(words));
   });
 });
 
 describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)", () => {
   const SNAPSHOT_ID = "55555555-5555-4555-8555-555555555555";
-  const SNAPSHOT_URL = `/api/offline-manifests/${TRIP_ID}/snapshot/v2`;
+  const SNAPSHOT_URL = `/api/offline-manifests/${TRIP_ID}/snapshot`;
   const pagePayload: OfflineManifestPayload = {
     ...payload,
     readAt: { erasureEpoch: 4, snapshotRevision: 9, coherentSchedule: true },

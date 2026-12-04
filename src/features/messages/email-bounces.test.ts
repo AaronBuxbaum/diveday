@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { emailBounces, people } from "@/db/schema/index";
 import type { SesBounceReport } from "@/features/messages/email-events";
-import { emailBounces, people } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
+import { fileScopedShopContext } from "@/test/db";
 import { listEmailBounces, recordEmailBounces } from "./email-bounces";
 
 // One seeded database for the file and a rolled-back transaction per test.

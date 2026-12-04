@@ -1,8 +1,7 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   bookings,
   diveSites,
@@ -13,10 +12,11 @@ import {
   tripStageEvents,
   trips,
   userAccounts,
-} from "../../db/schema/index";
-import { createTrip } from "../../db/trips";
-import { diveSiteSlugFrom } from "../../lib/dive-site-slug";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { createTrip } from "@/db/trips";
+import { diveSiteSlugFrom } from "@/lib/dive-site-slug";
+import { fileScopedShopContext } from "@/test/db";
 import { latestTripStage, latestTripStagesByTrip, recordTripStage } from "./trip-stages";
 
 const ctx = fileScopedShopContext();

@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
-import type { DiverLocale } from "@/i18n/settings";
+import { type DiverLocale, isDiverLocale } from "@/i18n/settings";
 import { thrownErrorToken } from "@/lib/error-token";
 import { log } from "@/lib/log";
 import { safeJson } from "@/lib/safe-json";
@@ -62,14 +62,10 @@ export type WhatsAppProviderOptions = {
  * settings form prefill a shop's template language from the locale it already
  * chose, and offer the rest as options.
  *
- * Note what this does *not* do: pick a language per recipient. A WhatsApp
- * template exists only in the languages the **shop** got approved, and DiveDay
- * cannot know which those are — sending a diver's own locale to a shop that
- * only approved English fails the send outright. So the shop's one stored
- * `templateLanguage` is used for every recipient, and the per-person locale
- * that governs email (ADR 20260731-per-person-notification-locale) governs the
- * message *body* here, not the template wrapper around it. A shop serving two
- * languages is better served by SMS until Meta's approval story gets cheaper.
+ * Connect submits the template in every language DiveDay writes, so a send
+ * picks the diver's own (ADR 20260731-per-person-notification-locale). Meta
+ * may still have refused or not yet approved that language: a send it refuses
+ * as an unknown template (132001) goes again in the shop's `templateLanguage`.
  */
 const META_LANGUAGE_BY_LOCALE: Record<DiverLocale, string> = {
   "en-US": "en_US",
@@ -79,6 +75,9 @@ const META_LANGUAGE_BY_LOCALE: Record<DiverLocale, string> = {
 export function metaLanguageCode(locale: DiverLocale): string {
   return META_LANGUAGE_BY_LOCALE[locale];
 }
+
+/** Meta's "no template by this name in this language". */
+const TEMPLATE_NOT_FOUND = "132001";
 
 /**
  * The default template name DiveDay documents for shops to create in their own
@@ -300,7 +299,7 @@ export function whatsAppTextSender(
  *
  * The message body is passed as the template's second variable, with the shop
  * name as the first — so a single approved template
- * (`Hi! An update from {{1}}: {{2}}`) carries every courtesy message DiveDay
+ * (`Hi! An update from {{1}}: {{2}} Reply here with any questions.`) carries every courtesy message DiveDay
  * sends. One template per shop to get approved rather than one per notification
  * kind is the difference between a shop switching this on in an afternoon and
  * abandoning it midway through Meta's review queue.
@@ -322,14 +321,17 @@ export function whatsAppProvider(
       if (!to) {
         return { status: "failed", retryable: false, errorCode: "invalid_recipient" };
       }
-      const body = {
+      const own = isDiverLocale(message.locale)
+        ? metaLanguageCode(message.locale)
+        : credentials.templateLanguage;
+      const bodyIn = (language: string) => ({
         messaging_product: "whatsapp",
         recipient_type: "individual",
         to,
         type: "template",
         template: {
           name: credentials.templateName,
-          language: { code: credentials.templateLanguage },
+          language: { code: language },
           components: [
             {
               type: "body",
@@ -340,15 +342,22 @@ export function whatsAppProvider(
             },
           ],
         },
-      };
-      return postWhatsAppMessage(
-        endpoint,
-        credentials.accessToken,
-        body,
-        fetchImpl,
-        options,
-        providerOptions?.signal,
-      );
+      });
+      const post = (language: string) =>
+        postWhatsAppMessage(
+          endpoint,
+          credentials.accessToken,
+          bodyIn(language),
+          fetchImpl,
+          options,
+          providerOptions?.signal,
+        );
+      const sent = await post(own);
+      return sent.status === "failed" &&
+        sent.errorCode?.split("/")[0] === TEMPLATE_NOT_FOUND &&
+        own !== credentials.templateLanguage
+        ? post(credentials.templateLanguage)
+        : sent;
     },
   };
 }

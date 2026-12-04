@@ -30,7 +30,7 @@ import {
   listDepartureCrewRollCallByTrip,
   listDepartureRollCallByTrip,
 } from "@/db/manifests";
-import { listNotificationDeliveryIssues } from "@/db/notifications";
+import { listNotificationDeliveryIssues } from "@/db/notification-deliveries";
 import { openOrdersForBookings } from "@/db/orders";
 import { listTripsReadiness } from "@/db/readiness";
 import { effectiveCausalRowsForDb } from "@/db/roll-call-causal-store";
@@ -67,7 +67,7 @@ import {
   liveTrip,
   seatNotCancelled,
 } from "@/db/trips";
-import { listUnfinished } from "@/db/unfinished";
+import { listOwedSeatRefunds, listUnfinished } from "@/db/unfinished";
 import { sharedWelcomeSeatsByTrip } from "@/db/welcome-cues";
 import { readReviewsAwaitingModeration } from "@/features/after-the-dive/reviews";
 import {
@@ -1279,7 +1279,7 @@ async function readTodayWave(
     // Each booking's latest departure result, not just a head count. The card
     // needs to tell "already aboard" from "still ashore" from "never left the
     // dock", and one number cannot (issue #698). Read through the one reader
-    // that owns the question (`src/db/manifests.ts`) — a second hand-written
+    // that owns the question (`src/db/manifests/`) — a second hand-written
     // copy of this query used to live here, and only one of the two carried the
     // cancelled-booking guard.
     listDepartureRollCallByTrip(
@@ -1355,8 +1355,7 @@ async function readTodayWave(
     // Blocked divers aboard a boat that has left the horizon but is not back
     // (issue #2064).
     blockedAboardOnBoatsOut(db, shopId, timeZone, now, new Set(inWindow.map((trip) => trip.id))),
-    // Owner/manager chores (task 157), read only for a caller that passes
-    // `includeOpsAlerts`; the rows are built further down.
+    // Owner/manager chores, read only for a caller that passes `includeOpsAlerts`.
     includeOpsAlerts
       ? Promise.all([
           // Each kind's Today cutoff from Today's own `now` (`ATTEMPT_RULES`).
@@ -1366,9 +1365,8 @@ async function readTodayWave(
           listUnfinished(db, shopId, "media_deletion", {
             olderThan: raisedOnTodayBefore("media_deletion", now),
           }),
-          listUnfinished(db, shopId, "shop_cancellation_refund", {
-            olderThan: raisedOnTodayBefore("shop_cancellation_refund", now),
-          }),
+          // The shop's cancellations and a diver's own, owed back: one statement.
+          listOwedSeatRefunds(db, shopId, now),
           listOpenPaymentDisputes(db, shopId),
           stripeAccount().then(paymentsRestrictedSince),
         ])
@@ -1727,10 +1725,10 @@ export async function getTodayWork(
   // empty state is deliberately suppressed while the checklist is up (issue
   // #711), so a row here would drag it back onto a shop with no board.
   //
-  // `countShopTrips` is the same signal the checklist itself is gated on, so
-  // the two can never disagree about which is showing. It only runs for a shop
-  // that has not answered — a confirmed shop pays nothing, which is every shop
-  // after the first time.
+  // A shop with no departure is in its first morning, where the checklist asks;
+  // a shop with departures whose checklist still stands has this row dropped by
+  // `getShopHome`, so the question is never on screen twice. It only runs for a
+  // shop that has not answered — a confirmed shop pays nothing.
   //
   // Self-gating like the gear rows below: answering the question empties the
   // row permanently, and a shop that answered it during onboarding never sees

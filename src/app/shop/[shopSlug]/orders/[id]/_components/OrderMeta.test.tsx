@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { OpenPaymentDispute } from "@/features/money/payment-disputes";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { OpenPaymentDispute } from "../../../../../../features/money/payment-disputes";
 import { OrderDisputeBanner, OrderLostDisputes, OrderMeta } from "./OrderMeta";
 
 const t = staffTranslator("en-US");

@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  NOTIFICATION_TRIP_TITLE_MAX,
-  notificationIdempotencyKey,
-  notificationIsQueueable,
-  notificationSchema,
-  notificationTripTitle,
-} from "./kinds";
+import { notificationIdempotencyKey, notificationIsQueueable } from "./kind-policy";
+import { NOTIFICATION_TRIP_TITLE_MAX, notificationSchema, notificationTripTitle } from "./kinds";
 import { messageFor } from "./render";
 import {
   rollCallStaleEmail,

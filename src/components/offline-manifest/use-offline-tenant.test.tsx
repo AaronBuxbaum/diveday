@@ -5,7 +5,19 @@ import { beginOfflineTenantVerificationRound } from "@/lib/offline-manifest-stor
 import { fetchOfflineManifestShopSlug } from "@/lib/offline-manifests";
 import { useOfflineTenant } from "./use-offline-tenant";
 
-vi.mock("@/lib/offline-manifests", () => ({ fetchOfflineManifestShopSlug: vi.fn() }));
+// The slug mock stands for the identity answer; `signedOut` turns it into a 401.
+const answer = { signedOut: false };
+vi.mock("@/lib/offline-manifests", () => {
+  const fetchOfflineManifestShopSlug = vi.fn();
+  return {
+    fetchOfflineManifestShopSlug,
+    fetchOfflineManifestIdentity: async () => {
+      const shopSlug = await fetchOfflineManifestShopSlug();
+      if (answer.signedOut) return { signedOut: true, words: null };
+      return shopSlug ? { shopSlug } : null;
+    },
+  };
+});
 vi.mock("@/lib/offline-manifest-store", () => ({
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
 }));
@@ -14,11 +26,22 @@ const lookup = vi.mocked(fetchOfflineManifestShopSlug);
 const beginRound = vi.mocked(beginOfflineTenantVerificationRound);
 
 beforeEach(() => {
+  answer.signedOut = false;
   lookup.mockReset();
   beginRound.mockReset().mockResolvedValue(1);
 });
 
 describe("useOfflineTenant", () => {
+  it("knows a 401 means signed out, not no signal (mobile-dock-04)", async () => {
+    answer.signedOut = true;
+    lookup.mockResolvedValue(null);
+    const { result, rerender } = renderHook(() => useOfflineTenant());
+    expect(await result.current.resolveTenant()).toBeNull();
+    rerender();
+    expect(result.current.signedOut).toBe(true);
+    expect(result.current.signedOutRef.current).toBe(true);
+  });
+
   it("shares one lookup between two callers in the same round, and caches the answer", async () => {
     lookup.mockResolvedValue("blue-mantis");
     const { result } = renderHook(() => useOfflineTenant());

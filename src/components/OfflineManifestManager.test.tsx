@@ -20,10 +20,8 @@ const copy: OfflineManifestManagerCopy = {
   reconcilePendingOne: "1 change waiting to send.",
   reconcilePendingOther: "{count} changes waiting to send.",
   reconcileCaughtUp: "Everything’s sent.",
-  reconcileNoteDiscarded:
-    "Older offline note text was removed after a data erasure. Check each entry in the live manifest when you have signal.",
-  reconcileNoteUnverified:
-    "Unverified offline note text was removed. Check each entry in the live manifest when you have signal.",
+  reconcileNoteRemoved:
+    "Notes typed offline were taken off these marks. The marks stay. Check them on the live list.",
   reconcileNoteEntry: "{subject} · {checkpoint} · {result}",
   reconcileNoteDiverReference: "Diver record {reference}",
   reconcileNoteCrewReference: "Crew record {reference}",
@@ -34,9 +32,10 @@ const copy: OfflineManifestManagerCopy = {
   reconcileCheckpointAfterDive: "After dive {n}",
   reconcileChecklistLocation: "Pre-departure checklist",
   reconcileErrorFallback:
-    "Couldn’t reach DiveDay just now. Your offline changes are still saved here and will try to send again on reconnect.",
+    "Couldn’t reach DiveDay. Your changes are saved on this phone. Open DiveDay when you have signal to send them.",
+  reconcileSignIn: "You’re signed out. Sign in again to send the roll call saved on this phone.",
   reconcilePaused:
-    "This sync is paused. Keep this phone and use manual roll call until staff confirm recovery.",
+    "Sending is paused. Keep this phone, and call the roll on paper until the shop says it’s fixed.",
   savingMessage: "Saving the latest manifest to this device…",
   saveErrorFallback:
     "This device couldn’t save the manifest. It’ll try again once you have signal.",
@@ -412,7 +411,7 @@ describe("OfflineManifestManager", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("ERASED NOTE TEXT MUST NOT APPEAR")).not.toBeInTheDocument();
     expect(screen.queryByText("ERASED CHECKLIST NOTE MUST NOT APPEAR")).not.toBeInTheDocument();
-    expect(screen.getByText(copy.reconcileNoteDiscarded).closest("details")).toBeNull();
+    expect(screen.getByText(copy.reconcileNoteRemoved).closest("details")).toBeNull();
   });
 
   it("keeps a checklist-only note loss notice visible outside the collapsed disclosure", async () => {
@@ -441,7 +440,7 @@ describe("OfflineManifestManager", () => {
 
     render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
 
-    const notice = await screen.findByText(copy.reconcileNoteDiscarded);
+    const notice = await screen.findByText(copy.reconcileNoteRemoved);
     expect(notice).toBeVisible();
     expect(notice.closest("details")).toBeNull();
     expect(

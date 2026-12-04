@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { interests, people } from "@/db/schema";
 import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
-import { interests, people } from "../schema";
 import { at, dateAt } from "./clock";
 
 /**

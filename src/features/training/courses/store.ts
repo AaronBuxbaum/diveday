@@ -13,22 +13,19 @@ import {
   not,
   sql,
 } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
-import { type CoursePersonalGear, toCoursePersonalGear } from "@/lib/course-personal-gear";
 import {
   courseTemplateSnapshot,
   getCourseTemplate,
   standardFormAgeBounds,
-} from "../../../content/course-templates";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import {
-  attachStandardCourseForms,
-  courseFormsAwaitingTextByCourse,
-} from "../../../db/course-forms";
-import { offsetPage, PAGE_SIZE } from "../../../db/paging";
-import type { Course } from "../../../db/schema/index";
-import { courses, shops, trips } from "../../../db/schema/index";
-import { HOUR_MS, nowDate } from "../../../lib/clock";
+} from "@/content/course-templates";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { attachStandardCourseForms, courseFormsAwaitingTextByCourse } from "@/db/course-forms";
+import { offsetPage, PAGE_SIZE } from "@/db/paging";
+import type { Course } from "@/db/schema/index";
+import { courses, shops, trips } from "@/db/schema/index";
+import { liveTrip } from "@/db/trips";
+import { HOUR_MS, nowDate } from "@/lib/clock";
+import { type CoursePersonalGear, toCoursePersonalGear } from "@/lib/course-personal-gear";
 import {
   type CourseTemplateDiff,
   type CourseTemplateSnapshot,
@@ -38,12 +35,12 @@ import {
   courseTemplateSnapshotFromCourse,
   mergedCourseTemplateSnapshot,
   parseCourseTemplateSnapshot,
-} from "../../../lib/course-template-sync";
-import { type CourseContent, canonicalAgency } from "../../../lib/courses";
-import { containsPattern } from "../../../lib/like-pattern";
-import { REFRESHER_TEMPLATE_SLUGS } from "../../../lib/re-entry";
-import type { CertificationLevel } from "../../../lib/readiness";
-import { type RentableItemKind, toIncludedRentalKinds } from "../../../lib/rentals";
+} from "@/lib/course-template-sync";
+import { type CourseContent, canonicalAgency } from "@/lib/courses";
+import { containsPattern } from "@/lib/like-pattern";
+import { REFRESHER_TEMPLATE_SLUGS } from "@/lib/re-entry";
+import type { CertificationLevel } from "@/lib/readiness";
+import { type RentableItemKind, toIncludedRentalKinds } from "@/lib/rentals";
 
 export type NewCourse = {
   shopId: string;

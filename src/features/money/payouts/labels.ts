@@ -1,6 +1,6 @@
-import type { StaffTranslator } from "../../../i18n/staff-messages";
-import { formatMoneyCents, formatMonthDay } from "../../../lib/format";
-import { utcToWallTime } from "../../../lib/zoned";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { formatMoneyCents, formatMonthDay } from "@/lib/format";
+import { utcToWallTime } from "@/lib/zoned";
 
 /** What a payout line needs off the stored row (`ShopPayout`, `src/features/money/payouts/store.ts`). */
 export type PayoutLineInput = {

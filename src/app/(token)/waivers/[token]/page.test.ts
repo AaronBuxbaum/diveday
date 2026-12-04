@@ -19,7 +19,7 @@ import {
   now,
   openOnDevice,
   waiverContextFor,
-} from "../../../../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 
 const ctx = fileScopedShopContext();
 const context = waiverContextFor(ctx);
@@ -32,7 +32,7 @@ vi.mock("next/headers", () => ({
     },
   })),
 }));
-vi.mock("../../../../features/platform/render-connection", () => ({
+vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));
 vi.mock("@/db/client", async (original) => ({

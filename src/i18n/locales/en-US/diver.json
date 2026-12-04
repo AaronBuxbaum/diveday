@@ -962,6 +962,8 @@
     "scopeFunDives": "Courses not included",
     "useBy": "Use by {date}",
     "noExpiry": "No expiry date",
+    "buyDirect": "{shopName} sells these directly for now. Get in touch to buy one:",
+    "buyAtShop": "{shopName} sells these at the shop for now. Ask about one when you book.",
     "buy": "Buy for {amount}",
     "buying": "Opening payment…",
     "invoiceLine": "{packageName}, {count, plural, one {# dive} other {# dives}}",
@@ -4427,6 +4429,11 @@
       "crewNoteLabel": "Crew note:",
       "seeUpdate": "See the live trip update"
     },
+    "tripGoing": {
+      "subject": "We’re going: {tripTitle}",
+      "body": "The conditions hold is off, and {tripTitle} goes ahead on {date} at {time}. See you there.",
+      "seeTrip": "See the trip"
+    },
     "tripMinimumNotMet": {
       "subject": "Trip canceled: {tripTitle}",
       "body": "We run {tripTitle} on {date} with at least {minimum, plural, one {# diver} other {# divers}}, and it had {booked, plural, one {# booking} other {# bookings}} by the time we said we’d decide, so it’s off. Your seat is released, and there’s nothing you need to do.",
@@ -4713,6 +4720,11 @@
       "expiry": "This private link expires {expiresAt}.",
       "courseBody": "Here is a fresh link to what’s left before your first day of {tripTitle}. The one you had has expired."
     },
+    "cancelByTextLink": {
+      "subject": "Your seat on {tripTitle} is still booked",
+      "body": "You texted CANCEL, so we stopped texting you. Your seat on {tripTitle} is still booked. To cancel it, open your booking.",
+      "openLink": "Open your booking"
+    },
     "bookingHandoff": {
       "subject": "Book {tripTitle} with your details already in",
       "body": "You started booking {tripTitle} with us. Open the page from this link and what we already have on file for you comes with you: your card, your waiver, your sizes.",
@@ -4737,10 +4749,14 @@
       "seated": "{shopName}: your seat on {date} is booked. Get ready here: {url}",
       "meetingPointMoved": "{shopName}: we moved where we meet for {tripTitle}, {date}, {time}.",
       "rescheduled": "{shopName}: we moved {tripTitle} to {date}, {time}.",
-      "rescheduledSeat": "{shopName}: we moved your seat to {tripTitle}, {date}, {time}."
+      "rescheduledSeat": "{shopName}: we moved your seat to {tripTitle}, {date}, {time}.",
+      "blowout": "{shopName}: we canceled {tripTitle} on {date}.{money, select, refunded { Your refund is on its way.} returned { Your credit is back.} owed { We’ll sort out your refund.} other {}} Other days: {url}",
+      "minimumNotMet": "{shopName}: {tripTitle} on {date} didn’t reach its minimum, so it’s canceled. Other days: {url}",
+      "conditionsHold": "{shopName}: {tripTitle} on {date}, {time} is on a conditions hold. Your seat is held while the crew makes the call: {url}",
+      "going": "{shopName}: the hold is off. {tripTitle} goes ahead {date}, {time}: {url}"
     },
     "whatsappTemplate": {
-      "body": "Hi! An update from '{{1}}': '{{2}}'",
+      "body": "Hi! An update from '{{1}}': '{{2}}' Reply here with any questions.",
       "exampleShopName": "Blue Mantis Divers",
       "exampleMessage": "Reef Runner departs Saturday at 8:00 AM. Dock call 30 minutes early.",
       "testMessage": "This is a test message from DiveDay. Your WhatsApp connection is working."
@@ -4839,7 +4855,7 @@
       "line": "{title}, {when}: {seats, plural, one {# seat} other {# seats}}",
       "more": "And {seats, plural, one {# seat} other {# seats}} on other departures.",
       "open": "Open the board",
-      "turnOff": "Turn these off on the Features page"
+      "turnOff": "Turn these off in your email settings"
     },
     "moveAskSoon": {
       "subject": "{shopName}: a diver asked to move off {tripTitle}",
@@ -5175,8 +5191,7 @@
     "description": "Your shop’s name and colors, with sample divers and boats. Preview built by DiveDay.",
     "submit": "Open the preview",
     "endedTitle": "This preview has ended",
-    "ended": "Previews stay open for a week. Reply to the email it came in, and we’ll open it again.",
-    "home": "See DiveDay"
+    "ended": "Previews stay open for a week. Reply to the email it came in, and we’ll open it again."
   },
   "diverSignIn": {
     "metaTitle": "Sign in",
@@ -5204,7 +5219,7 @@
     "seeSchedule": "See the schedule",
     "pastHeading": "Dived with us",
     "cardsHeading": "Certifications",
-    "cardsNone": "No cards on file yet. Add yours when you book.",
+    "cardsNone": "No cards on file yet. Open a trip you’ve booked to add yours.",
     "cardVerified": "Verified",
     "cardPending": "Being checked",
     "nitroxCard": "Nitrox",
@@ -5217,5 +5232,37 @@
     "saved": "Saved.",
     "emergencyPair": "Add both a name and a phone for your emergency contact, or leave both empty.",
     "signOut": "Sign out"
+  },
+  "dockBoard": {
+    "title": "Today’s boats",
+    "noneToday": "No boats today",
+    "departs": "Leaves {time}",
+    "back": "Back {time}",
+    "captain": "Captain {name}",
+    "meet": "Meet at {place}",
+    "stageScheduled": "Scheduled",
+    "stageBoarding": "Boarding",
+    "stageOut": "Out on the water",
+    "stageCancelled": "Canceled",
+    "stageHeld": "Weather hold",
+    "stale": "Not updated since {time}",
+    "ready": "Ready",
+    "seeDesk": "See the desk",
+    "nobody": "No one booked yet"
+  },
+  "morningReport": {
+    "title": "Morning Report",
+    "eyebrow": "From the water",
+    "description": "What the crew at {shop} wrote down after each dive this week.",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "visibility": "Visibility",
+    "current": "Current",
+    "seen": "Seen",
+    "unnamedSite": "Site not named",
+    "empty": "No reports this week",
+    "nextTitle": "Next boat with space",
+    "nextSeats": "{count, plural, one {# seat left} other {# seats left}}",
+    "nextCta": "Book a seat"
   }
 }

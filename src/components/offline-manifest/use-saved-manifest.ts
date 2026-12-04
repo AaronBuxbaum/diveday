@@ -39,13 +39,13 @@ import {
   useSavedManifestList,
   useTripPendingManifestInventory,
 } from "./use-saved-manifest-list";
-
 import {
   createSelectedTripStorageState,
   type SelectedTripStorageState,
   useSelectedTripPurgeState,
   useSelectedTripStorage,
 } from "./use-selected-trip-storage";
+import { useSerializedReconcile } from "./use-serialized-reconcile";
 
 const EMPTY_SAVED_COPY = {
   envelope: null,
@@ -113,19 +113,15 @@ function discardedNoteMessage(
   t: OfflineManifestTranslator,
   includeTripReference = false,
 ) {
-  const cutoff = events.filter((event) => event.noteDisposition === "discarded_erasure_cutoff");
-  const unverified = events.filter(
-    (event) => event.noteDisposition === "discarded_unverified_snapshot",
-  );
-  const describe = (event: OfflineRollCallEvent | OfflineChecklistEvent) =>
-    describeDiscardedNoteEvent(event, t, includeTripReference);
+  const removed = events.filter((event) => event.noteDisposition !== undefined);
+  if (!removed.length) return "";
   return [
-    ...(cutoff.length
-      ? [t("shared.offlineManifest.reconcile.noteDiscarded"), ...cutoff.map(describe)]
-      : []),
-    ...(unverified.length
-      ? [t("shared.offlineManifest.reconcile.noteUnverified"), ...unverified.map(describe)]
-      : []),
+    t(
+      includeTripReference
+        ? "shared.offlineManifest.reconcile.noteRemovedList"
+        : "shared.offlineManifest.reconcile.noteRemoved",
+    ),
+    ...removed.map((event) => describeDiscardedNoteEvent(event, t, includeTripReference)),
   ].join("\n");
 }
 
@@ -151,21 +147,7 @@ function listNoteLossMessage(
     ? envelopes.filter((saved) => saved.snapshot.shop.slug === currentShopSlug)
     : envelopes;
   const events = scopedEnvelopes.flatMap((saved) => [...saved.events, ...saved.checklistEvents]);
-  if (events.length === 0) return "";
-  const cutoff = events.filter((event) => event.noteDisposition === "discarded_erasure_cutoff");
-  const unverified = events.filter(
-    (event) => event.noteDisposition === "discarded_unverified_snapshot",
-  );
-  const describe = (event: OfflineRollCallEvent | OfflineChecklistEvent) =>
-    describeDiscardedNoteEvent(event, t, true);
-  return [
-    ...(cutoff.length
-      ? [t("shared.offlineManifest.reconcile.noteDiscardedList"), ...cutoff.map(describe)]
-      : []),
-    ...(unverified.length
-      ? [t("shared.offlineManifest.reconcile.noteUnverifiedList"), ...unverified.map(describe)]
-      : []),
-  ].join("\n");
+  return discardedNoteMessage(events, t, true);
 }
 
 function isShopChangedError(error: unknown): boolean {
@@ -174,11 +156,12 @@ function isShopChangedError(error: unknown): boolean {
   );
 }
 
+function errorCode(error: unknown): unknown {
+  return typeof error === "object" && error !== null && "code" in error ? error.code : null;
+}
+
 function offlineSyncErrorMessage(error: unknown, t: OfflineManifestTranslator): string {
-  return typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "sync_paused"
+  return errorCode(error) === "sync_paused"
     ? t("shared.offlineManifest.reconcile.syncPaused")
     : t("shared.offlineManifest.reconcile.reachError");
 }
@@ -391,6 +374,7 @@ function selectedTripInventoryIsReady(inventoryReadyRef: { current: boolean }) {
 function beginTripSyncAttempt(
   ref: MutableRefObject<TripSyncResult | null>,
   resolveTenant: () => Promise<string | null>,
+  signedOutRef: { current: boolean },
   setMessage: Dispatch<SetStateAction<string>>,
   t: OfflineManifestTranslator,
 ) {
@@ -398,7 +382,10 @@ function beginTripSyncAttempt(
   const caughtUp = t("shared.offlineManifest.reconcile.allCaughtUp");
   setMessage((message) => (message === caughtUp ? "" : message));
   return resolveTenant().then((slug) => {
-    if (!slug) setMessage(t("shared.offlineManifest.reconcile.reachError"));
+    // Signed out, the sign-in notice says what to do; "couldn't reach" would
+    // promise a retry that never comes (mobile-dock-04).
+    if (!slug)
+      setMessage(signedOutRef.current ? "" : t("shared.offlineManifest.reconcile.reachError"));
     return slug;
   });
 }
@@ -545,8 +532,15 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
   const { fallback, servedWithoutAnswer, copyCaveat } = useCopyCaveat(searchParams);
   useFreshnessTick();
 
-  const { tenantSlugRef, getTenantRound, resolveTenant, invalidateTenantLookup } =
-    useOfflineTenant();
+  const {
+    tenantSlugRef,
+    getTenantRound,
+    resolveTenant,
+    invalidateTenantLookup,
+    signedOut,
+    signedOutRef,
+    noteSignedOut,
+  } = useOfflineTenant();
   const tripInventoryReadyRef = useSelectedTripInventoryStatus({
     tripId,
     tenantSlugRef,
@@ -611,7 +605,13 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
     if (!tripId || !navigator.onLine) return;
     // A foreign pending copy stays on-device; never submit it under the
     // currently verified shop's session.
-    const slug = await beginTripSyncAttempt(lastTripSyncRef, resolveTenant, setMessage, t);
+    const slug = await beginTripSyncAttempt(
+      lastTripSyncRef,
+      resolveTenant,
+      signedOutRef,
+      setMessage,
+      t,
+    );
     if (!slug) return;
     const held = await loadOfflineManifest(tripId).catch(() => null);
     if (!held) return;
@@ -661,12 +661,19 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
         return;
       }
       if (tenantSlugRef.current !== slug) return;
+      if (errorCode(error) === "sign_in_required") {
+        noteSignedOut(true);
+        setMessage("");
+        return;
+      }
       setMessage(offlineSyncErrorMessage(error, t));
     }
   }, [
     tripId,
     t,
     resolveTenant,
+    signedOutRef,
+    noteSignedOut,
     tenantSlugRef,
     handleTenantChanged,
     tripInventoryReadyRef,
@@ -676,31 +683,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
   // **One sync at a time, at most one waiting** (captain review S2): repeated
   // taps during the `SYNC_TIMEOUT_MS` pass could otherwise POST identical
   // pending events. Queue one follow-up pass; the live page uses this pattern too.
-  const reconcileInFlight = useRef<Promise<void> | null>(null);
-  const reconcileQueued = useRef(false);
-  const reconcile = useCallback(async () => {
-    if (reconcileInFlight.current) {
-      reconcileQueued.current = true;
-      return reconcileInFlight.current;
-    }
-    // The pass lets go in the same step that finds nothing queued, with no
-    // await between them: an ask can only find a pass still running, which
-    // takes it, or none, and starts one (re-review N10). Letting go after
-    // `await run` left a microtask or two where an ask joined a pass that had
-    // already finished, and sat pending until the next tap.
-    const run = (async () => {
-      try {
-        do {
-          reconcileQueued.current = false;
-          await reconcileOnce();
-        } while (reconcileQueued.current);
-      } finally {
-        reconcileInFlight.current = null;
-      }
-    })();
-    reconcileInFlight.current = run;
-    await run;
-  }, [reconcileOnce]);
+  const reconcile = useSerializedReconcile(reconcileOnce);
 
   const reconcileList = useSavedManifestList({
     tenantSlugRef,
@@ -862,6 +845,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
     fallback,
     servedWithoutAnswer,
     copyCaveat,
+    signedOut,
     ...offlineReviewControls(
       resolveTenant,
       getTenantRound,

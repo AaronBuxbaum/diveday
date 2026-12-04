@@ -1,8 +1,6 @@
 import { and, asc, eq, gte, inArray, lt, ne } from "drizzle-orm";
-import { HOUR_MS, nowDate } from "@/lib/clock";
-import { utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
-import { tipCheckout } from "../checkout-purpose";
-import type { DbExecutor } from "../client";
+import { tipCheckout } from "@/db/checkout-purpose";
+import type { DbExecutor } from "@/db/client";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -11,9 +9,11 @@ import {
   shops,
   tripReviews,
   trips,
-} from "../schema";
-import { recordSeedTips, type SeedTip } from "../tips";
-import { seatHeld } from "../trips-queries";
+} from "@/db/schema";
+import { recordSeedTips, type SeedTip } from "@/db/tips";
+import { seatHeld } from "@/db/trips-queries";
+import { HOUR_MS, nowDate } from "@/lib/clock";
+import { utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
 
 /**
  * The recaps the month you are *reading about* should carry.

@@ -1,13 +1,13 @@
 import { and, asc, desc, eq } from "drizzle-orm";
-import type { DbExecutor } from "../../db/client";
-import { bookings, notificationDeliveries } from "../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { bookings, notificationDeliveries } from "@/db/schema/index";
 
 /** How many sends the diver's record lists; the newest, since the rest is history. */
 export const SENT_MESSAGES_LIMIT = 50;
 
 export type SentMessage = Pick<
   typeof notificationDeliveries.$inferSelect,
-  "id" | "kind" | "status" | "providerStatus" | "attemptedAt"
+  "id" | "kind" | "channel" | "status" | "providerStatus" | "sendErrorCode" | "attemptedAt"
 >;
 
 /**
@@ -31,8 +31,10 @@ export async function personSentMessages(
     .select({
       id: notificationDeliveries.id,
       kind: notificationDeliveries.kind,
+      channel: notificationDeliveries.channel,
       status: notificationDeliveries.status,
       providerStatus: notificationDeliveries.providerStatus,
+      sendErrorCode: notificationDeliveries.sendErrorCode,
       attemptedAt: notificationDeliveries.attemptedAt,
     })
     .from(notificationDeliveries)

@@ -1,14 +1,14 @@
 import { and, asc, eq, gt, inArray, isNotNull } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
-import type { AppDb, DbExecutor } from "../client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import {
   listCourseForms,
   recordPaperCourseForm,
   requiredCourseFormsForTrips,
-} from "../course-forms";
-import { bookings, courseFormVersions, people, trips } from "../schema";
-import { liveTrip } from "../trips-live";
-import { seatNotCancelled } from "../trips-queries";
+} from "@/db/course-forms";
+import { bookings, courseFormVersions, people, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
+import { nowDate } from "@/lib/clock";
 import { withinDeskHours } from "./clock";
 import { signedAtFor } from "./waiver-evidence";
 

@@ -7,7 +7,7 @@ import type { DiveDaySession } from "@/lib/auth";
 import type { Role } from "@/lib/authz";
 import { verifyOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
 import type { OfflineManifestSnapshotResponse } from "@/lib/offline-manifests";
-import { ROLL_CALL_CAUSAL_HEADERS } from "@/lib/roll-call-protocol";
+import { ROLL_CALL_PROTOCOL_HEADER, ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -24,8 +24,7 @@ const authModule = (await import("@/lib/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
-const { POST } = await import("./v2/route");
-const { POST: legacyPost } = await import("./route");
+const { POST } = await import("./route");
 
 const TITLE = "Two-Tank Reef — Molasses & French";
 
@@ -42,9 +41,9 @@ const session = (shopId: string, personId: string, roles: Role[]): DiveDaySessio
 
 function request(tripId: string, body: unknown, headers: Record<string, string> = {}) {
   return POST(
-    new Request(`http://localhost/api/offline-manifests/${tripId}/snapshot/v2`, {
+    new Request(`http://localhost/api/offline-manifests/${tripId}/snapshot`, {
       method: "POST",
-      headers: { ...ROLL_CALL_CAUSAL_HEADERS, "Content-Type": "application/json", ...headers },
+      headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "Content-Type": "application/json", ...headers },
       body: JSON.stringify(body),
     }),
     { params: Promise.resolve({ tripId }) },
@@ -116,6 +115,32 @@ describe("POST /api/offline-manifests/[tripId]/snapshot (issue #4391)", () => {
     expect(body.erasureEpochToken.split(".")[1]).toBe(String(readAt.snapshotRevision + 1));
     expect(await revisions(tripId)).toEqual([{ revision: readAt.snapshotRevision + 1 }]);
   });
+
+  for (const [label, protocol] of [
+    ["an old protocol", "1"],
+    ["no protocol", null],
+  ] as const) {
+    it(`tells a cached page speaking ${label} to update, writing no revision`, async () => {
+      const { tripId, readAt } = await departure();
+      const before = await revisions(tripId);
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (protocol !== null) headers[ROLL_CALL_PROTOCOL_HEADER] = protocol;
+
+      const response = await POST(
+        new Request(`http://localhost/api/offline-manifests/${tripId}/snapshot`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(readAt),
+        }),
+        { params: Promise.resolve({ tripId }) },
+      );
+
+      expect(response.status).toBe(426);
+      expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(await response.json()).toEqual({ error: "offline_update_required" });
+      expect(await revisions(tripId)).toEqual(before);
+    });
+  }
 
   it("refuses rows read before an erasure, writing no revision", async () => {
     const { db, shop, tripId, epoch, readAt } = await departure();
@@ -196,22 +221,6 @@ describe("POST /api/offline-manifests/[tripId]/snapshot (issue #4391)", () => {
     const foreign = "00000000-0000-4000-8000-000000000000";
     expect((await request(foreign, readAt)).status).toBe(404);
     expect(await revisions(foreign)).toEqual([]);
-  });
-
-  it("refuses an old client on the legacy endpoint without issuing a revision", async () => {
-    const { tripId, readAt } = await departure();
-    const before = await revisions(tripId);
-    const response = await legacyPost(
-      new Request(`http://localhost/api/offline-manifests/${tripId}/snapshot`, {
-        method: "POST",
-        headers: { ...ROLL_CALL_CAUSAL_HEADERS, "Content-Type": "application/json" },
-        body: JSON.stringify(readAt),
-      }),
-      { params: Promise.resolve({ tripId }) },
-    );
-    expect(response.status).toBe(426);
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(await revisions(tripId)).toEqual(before);
   });
 
   it("refuses a body without a usable epoch and revision", async () => {

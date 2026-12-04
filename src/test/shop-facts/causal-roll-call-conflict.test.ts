@@ -6,7 +6,7 @@ import { nowDate } from "@/lib/clock";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/emergency-reference";
 import { OFFLINE_MANIFEST_RECORD_VERSION, serializeManifests } from "@/lib/offline-manifests";
 import { offlineCausalContext } from "@/lib/roll-call-offline-causality";
-import { fileScopedShopContext } from "../db";
+import { fileScopedShopContext } from "@/test/db";
 import { seedCausalRollCallConflict } from "./causal-roll-call-conflict";
 import { resolveFacts } from "./index";
 

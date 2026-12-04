@@ -1,4 +1,11 @@
-import { type AgencyListedKind, agencyCheckOffered, agencyCheckQuery } from "@/lib/agency-check";
+import {
+  type AgencyCheckKeptVerdict,
+  type AgencyListedKind,
+  agencyCheckLast,
+  agencyCheckLookup,
+  agencyCheckOffered,
+  agencyCheckQuery,
+} from "@/lib/agency-check";
 import { needsImportConfirm } from "@/lib/certification-cards";
 import { needsCardSighting } from "@/lib/readiness";
 import { addAgencyListedCardsAction, agencyCheckAction } from "../agency-check-actions";
@@ -41,14 +48,38 @@ export type CheckedCard = {
 };
 
 export function levelCardCheck(
-  card: CheckedCard,
+  card: CheckedCard & {
+    agencyCheckVerdict?: AgencyCheckKeptVerdict | null;
+    agencyCheckVerdictAt?: Date | null;
+    agencyCheckVerdictByName?: string | null;
+  },
   person: { fullName: string; dateOfBirth: string | null },
-  shop: Shop,
+  shop: Shop & { locale: string },
   selfDeclared: boolean,
 ) {
+  const offered = !selfDeclared && agencyCheckOffered(card.agency, shop);
+  // What the record lacks for the agency's form, said in the button's place
+  // (extension-certs-11).
+  const lookup = offered
+    ? agencyCheckLookup({
+        agency: card.agency,
+        fullName: person.fullName,
+        dateOfBirth: person.dateOfBirth,
+        identifier: card.identifier,
+      })
+    : { query: null, missing: null };
   return {
-    query: selfDeclared ? null : offeredCheckQuery(card, person, shop),
+    query: lookup.query,
+    missing: lookup.missing,
     switchedOff: !selfDeclared && !agencyCheckOffered(card.agency, shop),
+    lastCheck: agencyCheckLast({
+      agencyCheckVerdict: card.agencyCheckVerdict ?? null,
+      agencyCheckVerdictAt: card.agencyCheckVerdictAt ?? null,
+      agencyCheckVerdictByName: card.agencyCheckVerdictByName ?? null,
+    }),
+    diverName: person.fullName,
+    locale: shop.locale,
+    timeZone: shop.timezone,
   };
 }
 
@@ -69,7 +100,7 @@ function listedCardCheck(
     reviewedAt: Date | null;
   },
   person: { fullName: string; dateOfBirth: string | null },
-  shop: Shop,
+  shop: Shop & { locale: string },
   kind: { id: string; type: "nitrox" | "specialty"; kind: AgencyListedKind },
   actions: ReturnType<typeof agencyCheckActions>,
 ) {
@@ -80,6 +111,9 @@ function listedCardCheck(
     awaiting: card.status === "pending" || needsImportConfirm(card),
     query: sightedFirst ? null : offeredCheckQuery(card, person, shop),
     switchedOff: !sightedFirst && !agencyCheckOffered(card.agency, shop),
+    diverName: person.fullName,
+    locale: shop.locale,
+    timeZone: shop.timezone,
     ...actions,
   };
 }
@@ -87,7 +121,7 @@ function listedCardCheck(
 /** The listed-card check, bound to this diver and shop once, so a row names only its card and kind. */
 export function listedChecks(
   person: { fullName: string; dateOfBirth: string | null },
-  shop: Shop,
+  shop: Shop & { locale: string },
   actions: ReturnType<typeof agencyCheckActions>,
 ) {
   return (

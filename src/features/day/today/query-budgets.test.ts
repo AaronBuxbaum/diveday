@@ -44,6 +44,8 @@ import { getShopHome } from "./index";
  * statement shared with the chrome, and a demo shop's Today asks for none of them.
  * 111 → 112 (loop 5, row 6): the crew's thanks beside the tips line (`crew-thanks.ts`), one
  * statement in the day's money (`day-money.ts`), for the crew member's own Today.
+ * Money a diver's own cancel left owed (`owed_cancellation_refund`) rides the shop-cancellation
+ * refunds' statement (`listOwedSeatRefunds`), so it costs nothing here.
  */
 const TODAY_QUERY_CEILING = 110;
 

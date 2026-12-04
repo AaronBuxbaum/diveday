@@ -19,7 +19,10 @@ import { describe, expect, it } from "vitest";
 const ROOT = path.resolve(import.meta.dirname, "../..");
 
 const BOOKING_PATH = [
-  "src/db/bookings.ts",
+  ...fs
+    .readdirSync(path.join(ROOT, "src/db/bookings"))
+    .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
+    .map((name) => `src/db/bookings/${name}`),
   "src/features/bookings/seat-diver.ts",
   "src/db/seat-locks.ts",
   "src/db/trips-queries.ts",

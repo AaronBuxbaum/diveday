@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
-import type { AppDb } from "../../../db/client";
-import { boats } from "../../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { boats } from "@/db/schema/index";
 import type { Boat, BoatPapersInput } from "./store";
 
 /**

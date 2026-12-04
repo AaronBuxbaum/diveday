@@ -42,8 +42,6 @@ export const TODAY_REFUSAL_NOTICES = [
   "settings-not-authorized",
   "team-not-authorized",
   "import-not-authorized",
-  "gear-import-not-authorized",
-  "dive-site-import-not-authorized",
   "backup-not-authorized",
   "whatsapp-not-authorized",
   "promos-not-authorized",

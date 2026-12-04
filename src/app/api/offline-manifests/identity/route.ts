@@ -2,7 +2,30 @@ import {
   authorizeOfflineManifestStaff,
   OFFLINE_MANIFEST_NO_STORE,
 } from "@/app/api/offline-manifests/staff-context";
-import type { OfflineManifestIdentityResponse } from "@/lib/offline-manifests";
+import { LOCALE_COOKIE } from "@/i18n/locale-cookie";
+import { negotiateLocale } from "@/i18n/negotiate";
+import { isDiverLocale } from "@/i18n/settings";
+import { staffTranslator } from "@/i18n/staff-messages";
+import type {
+  OfflineManifestIdentityResponse,
+  OfflineManifestSignedOutResponse,
+} from "@/lib/offline-manifests";
+
+/**
+ * The reader's language off the request itself: their chosen cookie, else
+ * `Accept-Language`. The service worker asks with no page open, so this is
+ * the only place its sign-in notification can get its words.
+ */
+function readerLocale(request: Request | undefined) {
+  const chosen = request?.headers
+    .get("cookie")
+    ?.split(";")
+    .map((part) => part.trim().split("="))
+    .find(([name]) => name === LOCALE_COOKIE)?.[1];
+  return isDiverLocale(chosen)
+    ? chosen
+    : negotiateLocale(request?.headers.get("accept-language"), null);
+}
 
 /**
  * Never cached, and the reason is the whole point of this route.
@@ -46,9 +69,22 @@ import type { OfflineManifestIdentityResponse } from "@/lib/offline-manifests";
  * disagreed, the purge would read the device's own records as a foreign shop's
  * and delete them.
  */
-export async function GET() {
+export async function GET(request?: Request) {
   const access = await authorizeOfflineManifestStaff();
-  if (access.ok === false) return access.response;
+  if (access.ok === false) {
+    if (access.response.status !== 401) return access.response;
+    // Nobody signed in: say so with the words the worker shows when roll
+    // call is waiting on a sign-in (mobile-dock-04). No shop, nothing else.
+    const t = staffTranslator(readerLocale(request));
+    const body: OfflineManifestSignedOutResponse = {
+      error: "authentication_required",
+      signIn: {
+        title: t("shared.offlineManifest.signIn.notificationTitle"),
+        body: t("shared.offlineManifest.signIn.notificationBody"),
+      },
+    };
+    return Response.json(body, { status: 401, headers: OFFLINE_MANIFEST_NO_STORE });
+  }
 
   // Only the slug is serialized. The row carries the whole shop record and the
   // purge needs one field of it, so everything else stops here rather than

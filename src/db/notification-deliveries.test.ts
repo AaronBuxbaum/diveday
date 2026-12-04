@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/clock";
 import {
   isOnceOnlyDeliveryKind,
@@ -8,11 +9,11 @@ import {
 } from "@/lib/once-only-delivery-kinds";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { anonymizeDiver } from "../features/records/anonymize";
 import { createBooking } from "./bookings";
 import type { AppDb } from "./client";
 import { latestDeliveryOnly } from "./latest-delivery";
-import { listNotificationDeliveryIssues, recordNotificationDelivery } from "./notifications";
+import { listNotificationDeliveryIssues } from "./notification-deliveries";
+import { recordNotificationDelivery } from "./notifications";
 import { notificationDeliveries, notificationKind, people, personRoles } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
@@ -72,7 +73,7 @@ describe("the once-only kinds", () => {
     const [index] = result.rows;
     if (!index) throw new Error("the once-only index is missing from the migrated schema");
     expect(index.indexdef).toContain("UNIQUE");
-    expect(index.indexdef).toContain("(booking_id, kind)");
+    expect(index.indexdef).toContain("(booking_id, kind, channel)");
     const covered = [...index.indexdef.matchAll(/'([a-z0-9_]+)'::notification_kind/g)].map(
       (match) => match[1],
     );
@@ -428,6 +429,59 @@ describe("Today's failed-delivery row", () => {
       (issue) => issue.booking.id === bookingId,
     );
     expect(issues.map((issue) => issue.delivery.sendError)).toEqual(["did not"]);
+  });
+});
+
+describe("a reminder to a dead address (notifications-03)", () => {
+  const mine = async (db: AppDb, shopId: string, bookingId: string) =>
+    (await listNotificationDeliveryIssues(db, shopId)).filter(
+      (issue) => issue.booking.id === bookingId,
+    );
+  const suppressed = {
+    status: "failed",
+    retryable: false,
+    errorCode: "recipient_suppressed",
+  } as const;
+
+  it("is an issue on Today, not a send held on purpose", async () => {
+    const { db, shop, bookingId } = await seededBooking();
+    await recordNotificationDelivery(db, {
+      shopId: shop.id,
+      bookingId,
+      kind: "trip_reminder_24h",
+      delivery: suppressed,
+    });
+    expect(await mine(db, shop.id, bookingId)).toHaveLength(1);
+  });
+
+  it("clears once the text stood in for it", async () => {
+    const { db, shop, bookingId } = await seededBooking();
+    await recordNotificationDelivery(db, {
+      shopId: shop.id,
+      bookingId,
+      kind: "trip_reminder_24h",
+      delivery: suppressed,
+    });
+    await recordNotificationDelivery(db, {
+      shopId: shop.id,
+      bookingId,
+      kind: "trip_reminder_24h",
+      channel: "sms",
+      delivery: { status: "sent", providerMessageId: "SM_in" },
+    });
+    expect(await mine(db, shop.id, bookingId)).toEqual([]);
+    expect(await rowsFor(db, bookingId, "trip_reminder_24h")).toHaveLength(2);
+  });
+
+  it("still hides a held confirmation", async () => {
+    const { db, shop, bookingId } = await seededBooking();
+    await recordNotificationDelivery(db, {
+      shopId: shop.id,
+      bookingId,
+      kind: "booking_confirmation",
+      delivery: suppressed,
+    });
+    expect(await mine(db, shop.id, bookingId)).toEqual([]);
   });
 });
 

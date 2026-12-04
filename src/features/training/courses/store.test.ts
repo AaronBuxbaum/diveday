@@ -6,9 +6,9 @@ import {
   COURSE_TEMPLATES,
   courseTemplateSnapshot,
   getCourseTemplate,
-} from "../../../content/course-templates";
-import { createBooking } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
+} from "@/content/course-templates";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
 import {
   cards,
   courses,
@@ -16,9 +16,9 @@ import {
   shops,
   tripAssignments,
   tripRequirements,
-} from "../../../db/schema/index";
-import { courseTemplateDisplayTitle } from "../../../db/seed/catalog";
-import { listShopsForSitemap } from "../../../db/shops";
+} from "@/db/schema/index";
+import { courseTemplateDisplayTitle } from "@/db/seed/catalog";
+import { listShopsForSitemap } from "@/db/shops";
 import {
   createTrip,
   getTripWithBooked,
@@ -26,11 +26,11 @@ import {
   listUpcomingSessionsForCourse,
   nextSessionStartByCourse,
   setTripCrew,
-} from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { nowDate, nowMs } from "../../../lib/clock";
-import { canonicalAgency } from "../../../lib/courses";
-import { fileScopedShopContext, unseededTestDb } from "../../../test/db";
+} from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { nowDate, nowMs } from "@/lib/clock";
+import { canonicalAgency } from "@/lib/courses";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import {
   courseIdsEverOnBoard,
   editCourse,
@@ -1517,10 +1517,10 @@ describe("sitemap queries (in-memory PGlite)", () => {
     });
 
     const shopRows = await listShopsForSitemap(db);
-    // The name rides along for `/llms.txt`, which lists the shops an agent may
-    // read and needs something to call them (issue #1427). The sitemap itself
-    // still reads only the slug.
-    expect(shopRows).toContainEqual({ slug: "live-shop-sitemap", name: "Live Shop" });
+    // `/llms.txt` reads the name; no package, review or Morning Report lists no such page.
+    const off = { packages: false, reviews: false, morningReport: false };
+    const live = { slug: "live-shop-sitemap", name: "Live Shop", ...off };
+    expect(shopRows).toContainEqual(live);
     expect(shopRows.map((row) => row.slug)).not.toContain("demo-shop-sitemap");
 
     const courseRows = await listActiveCoursesForSitemap(db);

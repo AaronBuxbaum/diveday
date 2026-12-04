@@ -33,6 +33,8 @@
     "ownUnit": "Your own unit",
     "with": "With {name}",
     "unassigned": "Not assigned",
+    "collectedFilter": "Picked up ({count})",
+    "collectedTitle": "Picked up",
     "deletedFilter": "Deleted ({count})",
     "deletedTitle": "Deleted",
     "deletedOn": "Deleted {date}",

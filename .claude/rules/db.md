@@ -7,7 +7,7 @@ paths:
 # Rules for `src/db/` and `drizzle/`
 
 Each rule names what enforces it; the reasoning, incidents and the longer form of every row are in
-[docs/agents/repo-checks.md](../../docs/agents/repo-checks.md#the-db-rules).
+[docs/agents/repo-checks/rules-db.md](../../docs/agents/repo-checks/rules-db.md).
 
 ## Where things are
 

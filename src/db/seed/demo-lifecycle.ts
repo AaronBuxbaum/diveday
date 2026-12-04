@@ -1,15 +1,16 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
-import { DAY_MS, nowMs } from "@/lib/clock";
-import { log } from "@/lib/log";
-import type { AppDb, DbExecutor } from "../client";
-import { DEMO_SHOP_SLUG } from "../demo-shop";
-import { DemoSightingCleanupBlocked, refuseEncounteredDockSightings } from "../demo-sighting-guard";
-import { deleteHeldSendsAndDeskRows } from "../departure-notes";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import {
+  DemoSightingCleanupBlocked,
+  refuseEncounteredDockSightings,
+} from "@/db/demo-sighting-guard";
+import { deleteHeldSendsAndDeskRows } from "@/db/departure-notes";
 import {
   clearCompletedDemoPhotoObligations,
   DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED,
-} from "../private-photo-demo-guard";
-import { isTransactionExecutor } from "../query-helpers";
+} from "@/db/private-photo-demo-guard";
+import { isTransactionExecutor } from "@/db/query-helpers";
 import {
   accountSecurity,
   accountSessions,
@@ -144,7 +145,9 @@ import {
   workOrderItems,
   workOrderLines,
   workOrders,
-} from "../schema";
+} from "@/db/schema";
+import { DAY_MS, nowMs } from "@/lib/clock";
+import { log } from "@/lib/log";
 
 /**
  * The life and death of a minted demo shop.

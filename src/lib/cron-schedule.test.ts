@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { BOOKKEEPER_CRON_CRONTAB } from "../features/money/bookkeeper/rules";
-import { DIETARY_RETENTION_CRONTAB } from "../features/records/retention/rules";
+import { BOOKKEEPER_CRON_CRONTAB } from "@/features/money/bookkeeper/rules";
+import { DIETARY_RETENTION_CRONTAB } from "@/features/records/retention/rules";
 import { PRICING_CLOSE_CRONTAB } from "./billing/pricing-plans";
 import {
   DAILY_TICK_CRONTAB,
@@ -11,6 +11,8 @@ import {
   nextDailyTickAtOrAfter,
   SHOP_TICK_CRONTAB,
 } from "./cron-schedule";
+import { notificationIsQueueable } from "./notifications/kind-policy";
+import type { Notification } from "./notifications/kinds";
 import { WAIVER_SEAL_CHECK_CRONTAB } from "./waiver-integrity";
 import { WEEKLY_DIGEST_CRON_CRONTAB } from "./weekly-digest";
 
@@ -169,7 +171,7 @@ describe("the daily tick", () => {
       // own daytime (issue #697); a recap never before four hours and normally
       // within an hour after; crew hearing about tomorrow's boat today (ADR
       // 20261009-crew-hear-about-their-boats); the desk's trailing catch-up
-      // (#2311). Each scan calls a fresh-send function, never the queue.
+      // (#2311). No scan drains the queue.
       "/api/cron/shop-tick",
       "/api/cron/integrations",
       // weekly-digest: a Monday-morning email in the shop's own zone
@@ -188,20 +190,15 @@ describe("the daily tick", () => {
   });
 
   /**
-   * The allowlist relies on its routes not reaching the durable queue
-   * (`sendNotification`/`sendNotificationBatch`, src/db/notifications.ts).
-   * This source check covers only the files listed, not indirect call paths.
+   * The shop tick never drains the queue, and the kinds it retries itself
+   * (every hourly pass re-sends a reminder or recap with no `sent` row) never
+   * write one: a queue row on top was sent again by the daily drain, after
+   * the boat left and outside the shop's hours (notifications-02). The
+   * behavior is driven end to end in `src/features/messages/reminders.test.ts`.
    */
-  it("keeps the sub-daily routes off the generic notification queue", () => {
-    for (const routePath of [
-      "src/app/api/cron/shop-tick/route.ts",
-      "src/features/platform/shop-tick/shop-tick.ts",
-      "src/features/platform/shop-tick/minimum-seats.ts",
-      "src/app/api/cron/wallet-passes/route.ts",
-      "src/features/boarding/wallet-pass/store.ts",
-    ]) {
-      const route = readFileSync(path.join(process.cwd(), routePath), "utf8");
-      expect(route).not.toMatch(/sendNotification\b|sendNotificationBatch\b/);
+  it("keeps the kinds the shop tick retries itself off the daily queue", () => {
+    for (const kind of ["trip_reminder_7d", "trip_reminder_24h", "trip_recap"] as const) {
+      expect(notificationIsQueueable({ kind } as Notification)).toBe(false);
     }
   });
 });

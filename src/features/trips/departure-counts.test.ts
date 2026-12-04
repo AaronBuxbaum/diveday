@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { listDepartureBoardedByTrip, listUnaccountedForByTrip } from "@/db/manifests";
+import { listTripsReadiness } from "@/db/readiness";
+import { bookings as bookingsTable, trips as tripsTable } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listDepartureBoardedByTrip, listUnaccountedForByTrip } from "../../db/manifests";
-import { listTripsReadiness } from "../../db/readiness";
-import { bookings as bookingsTable, trips as tripsTable } from "../../db/schema/index";
-import { nowMs } from "../../lib/clock";
-import type { ReadinessResult } from "../../lib/readiness";
-import { fileScopedShopContext } from "../../test/db";
-import { HOUR, returnedTrip } from "../../test/substrate-fixtures/db/roll-call-test-fixtures";
+import { nowMs } from "@/lib/clock";
+import type { ReadinessResult } from "@/lib/readiness";
+import { fileScopedShopContext } from "@/test/db";
+import { HOUR, returnedTrip } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import { departureCounts } from "./departure-counts";
 
 // One seeded database for the file and a rolled-back transaction per test.

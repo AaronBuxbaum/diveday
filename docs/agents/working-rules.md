@@ -31,15 +31,15 @@ in [route-map.md](route-map.md).
 | Command | What |
 | --- | --- |
 | `pnpm dev` | dev server at localhost:3000, supervised by `scripts/dev-server.mjs`. Wait for its **`dev: serving … — warmed in Ns`**; Next's `✓ Ready` lands ~26s earlier and means only "listening". The supervisor restarts an OOM-bound `next dev` before the kernel does and says so. One dev server per *checkout*: the lock is `.next/dev/lock`, so `--port` does not buy a second (ADR 20260903-the-dev-server-is-supervised; the **run** skill) |
-| `pnpm lint`, `pnpm typecheck`, `pnpm test <file>`, `pnpm e2e:affected`, `pnpm verify:push`, `pnpm e2e <spec>`, `pnpm check` | the pre-commit and pre-push checklist, and which of them CI runs instead, is the **verify** skill; the reasoning is [verifying.md](verifying.md) |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test <file>`, `pnpm verify --plan`, `pnpm verify --push`, `pnpm e2e <spec>`, `pnpm check` | the pre-commit and pre-push checklist, and which of them CI runs instead, is the **verify** skill; the reasoning is [verifying.md](verifying.md) |
 | `pnpm lint:fix` | Biome autofix |
 | `pnpm agent:doctor` | Node against `.nvmrc`, `gh`, `origin/main`'s age, `node_modules`, stray processes, remote branches with no open PR and the stack, each with its fix; a row only a human can change (the Node, the branches) is `info` and stays out of the two-line summary the session-start block carries |
 | `node scripts/stack-map.mjs` | the stack HEAD is in — layers bottom to top, the top, other tips, merged sub-branches, each layer's paths — derived from remote refs (`--json` for a machine); the per-prompt line carries the position |
 | `node scripts/agent-evals.mjs` | the agent setup's golden tasks (`evals/agents/tasks.json`, ten): each runs headless twice in plan mode and the report names the tasks that flipped; `--validate` is offline and free; the first baseline is `evals/agents/baseline-2026-11-02.txt` (9 of 20 runs passed). Costs real tokens, so it is run by hand after changing `AGENTS.md`, a rule, a skill description or a reviewer agent, never in CI |
 | `pnpm check:env` / `pnpm env:manual` | the two structural facts about configuration, and the one file a human edits — see `.claude/rules/infra.md` |
-| `pnpm check:repo` | the static guards over the repository, spawned concurrently so one run reports every failure rather than the first. Each guard names itself and prints the offending line; the ones whose *why* is not obvious from that message are written up in [docs/agents/repo-checks.md](repo-checks.md). `node scripts/check-repo.mjs --list` prints the rules index |
+| `pnpm check:repo` | the static guards over the repository, spawned concurrently so one run reports every failure rather than the first. Each guard names itself and prints the offending line; the ones whose *why* is not obvious from that message are written up one per file under [docs/agents/repo-checks/](repo-checks.md), and a failing guard prints its file's path. `node scripts/check-repo.mjs --list` prints the rules index |
 | `pnpm check:follow-ups` | every open `needs-triage` issue is still actionable cold. The one guard that calls `gh`, so it is not in `check:repo`: it runs daily in `.github/workflows/follow-ups.yml`, and locally reports **SKIPPED** when `gh` cannot answer ([docs/agents/issue-tracker.md](issue-tracker.md)'s "Filing a follow-up") |
-| `pnpm check:context-budget` | the words every session loads before it reads any code — this file, `CLAUDE.md`, any unscoped `.claude/rules/*.md`, and every skill's and reviewer agent's `description:` line — ratcheted (`--write` banks a fall, `--absorb "<why>"` records a deliberate rise), plus a 240-word cap on any single line. The fix for red is never to compress the prose: move the long half into `docs/` or a path-scoped rule and leave a pointer |
+| `pnpm check:context-budget` | the words every session loads before it reads any code — this file, `CLAUDE.md`, any unscoped `.claude/rules/*.md`, and every skill's and reviewer agent's `description:` line — ratcheted (`--write` banks a fall, `--absorb "<why>"` records a deliberate rise), plus a 240-word cap on any single line and a 300-line cap on any `docs/agents/` page (the ones already over are banked and may only shrink). The fix for red is never to compress the prose: move the long half into `docs/` or a path-scoped rule and leave a pointer |
 | `pnpm check:copy` / `check:domain-strings` / `check:tokens` / `check:architecture` / `check:type-ramp` / `check:voice` / `check:locale` / `check:e2e-hygiene` / `check:route-coverage` / `check:critical-text` / `check:closing-keywords` / `check:rental-fit-caps` | the individual guards, each also inside `check:repo`; the ratcheted ones share `--report <path>` / `--write` / `--absorb`. What each refuses is in the path-scoped rule for the files it reads and in [docs/agents/repo-checks.md](repo-checks.md) |
 | session hooks (`.claude/settings.json`) | `scripts/session-context.mjs` (checkout state at start, one line per prompt, the reminders a compaction drops), `scripts/guard-bash.mjs` and `scripts/guard-read.mjs` (`PreToolUse` refusals that name the correct form), `scripts/format-touched.mjs` (Biome over the file just edited), `scripts/explain-failure.mjs` (a written answer attached to a known failure), and three `Stop` hooks — `scripts/stray-processes.mjs`, `scripts/unfinished-promises.mjs`, `scripts/unpushed-work.mjs`. All fail open. Each one's reasoning and escape hatch: [docs/agents/session-hooks.md](session-hooks.md) |
 | `pnpm gates` | report (never a gate): ages of human decisions, every `in-progress` claim checked against `git` (**live** / **stale** / **unverifiable**), and every open `needs-triage` issue oldest first. Nothing it reports is an agent's to close ([docs/agents/issue-tracker.md](issue-tracker.md)) |
@@ -154,6 +154,13 @@ runs. Pass args directly. The shell guard refuses the bare form.
   ten lines. A hand-back is read twice in the parent's transcript, and a long one crowds out the
   work; the next step reads the file.
 
+## Comments
+
+A comment says a why that still holds today and links an ADR or H- decision when one exists;
+never a date, an issue or PR number, or a review item, and never what the code used to do. Delete
+what the code or the commit already says. The full rule is `.claude/rules/comments.md`; the count
+of history markers in each `src` file's comments may only fall (`pnpm check:comment-history`).
+
 ## Hard rules
 
 - **A background job you start is yours to end, and `TaskList` is not how you check.** On
@@ -167,7 +174,7 @@ runs. Pass args directly. The shell guard refuses the bare form.
   ([docs/agents/verifying.md](verifying.md)).
 - **Verify before commit, and let CI run anything whole.** The checklist is the **verify** skill,
   and nowhere else; the line between what you run and what CI runs, and why, is
-  [docs/agents/verifying.md](verifying.md). Nothing gates a push: a plain `git push` works, CI is the gate, and a red run is fixed forward (Aaron, 2026-10-25: "remove the push guard and the verify:push requirement"). `pnpm verify:push --quick` is an optional local run when you want an answer before CI's. Push once per round: each
+  [docs/agents/verifying.md](verifying.md). Nothing gates a push: a plain `git push` works, CI is the gate, and a red run is fixed forward (Aaron, 2026-10-25: "remove the push guard and the verify:push requirement"). `pnpm verify --push --quick` is an optional local run when you want an answer before CI's. Push once per round: each
   push cancels the CI run of the one before. Open the PR before it is green when that is the
   fastest way to learn what is broken, say in the body what you ran and what you did not, and work
   what comes back — a red PR you are driving is fine, a red PR you have stopped driving is not.
@@ -222,7 +229,7 @@ runs. Pass args directly. The shell guard refuses the bare form.
   flags and the waiver state they are read from, nitrox fill authorization and the prep list's
   air/nitrox split, erasure) get boring code, failure-path tests, and a `dive-domain-expert` review,
   named in the PR body's "Reviews launched" section, which CI reads
-  ([repo-checks.md](repo-checks.md#pr-body)). On every one of these surfaces that review is **one run framed as a dock operator**: the boat is leaving, the count is called, the diver is at the rail, what does this code let happen? It cites the rule, ADR or glossary line it violates and a failing input or a test, labelled confirmed or possible; a finding is acted on once its test runs and fails. The PR body's "Reviews launched" section has a `dive-domain-expert` (dock operator) line answered "launched" with what it found. CI reads the rendered text, ignores code fences, and rejects an answer that says not, never, skipped, didn't or no time. A "not needed because <reason>" line is accepted only as the sole `dive-domain-expert` line; CI cannot tell whether the change only moves layout, so that judgement is the author's and a reviewer's. Waiver tests and fixtures need the review as much as waiver code; only message bundles and `*-copy.ts(x)` files are exempt. Experience comes before speculative hardening (`.claude/rules/ux-over-hardening.md`): no adversarial second run, and a defense-in-depth finding is closed with a one-line reason, not built or filed.
+  ([repo-checks.md](repo-checks/pr-body.md)). On every one of these surfaces that review is **one run framed as a dock operator**: the boat is leaving, the count is called, the diver is at the rail, what does this code let happen? It cites the rule, ADR or glossary line it violates and a failing input or a test, labelled confirmed or possible; a finding is acted on once its test runs and fails. The PR body's "Reviews launched" section has a `dive-domain-expert` (dock operator) line answered "launched" with what it found. CI reads the rendered text, ignores code fences, and rejects an answer that says not, never, skipped, didn't or no time. A "not needed because <reason>" line is accepted only as the sole `dive-domain-expert` line; CI cannot tell whether the change only moves layout, so that judgement is the author's and a reviewer's. Waiver tests and fixtures need the review as much as waiver code; only message bundles and `*-copy.ts(x)` files are exempt. Experience comes before speculative hardening (`.claude/rules/ux-over-hardening.md`): no adversarial second run, and a defense-in-depth finding is closed with a one-line reason, not built or filed.
 - **Security-sensitive changes** (auth/authz, token flows, rows holding personal or medical data,
   export/import) get a `security-reviewer` review before merge, named in the same "Reviews
   launched" section (`scripts/check-pr-body.mjs`); it reports only what another shop or the
@@ -232,7 +239,7 @@ runs. Pass args directly. The shell guard refuses the bare form.
   setting or the agent rules needs a `## Rules changed` section (plain words: what got looser, why
   that is safe) and a `referee-reviewer` line under "Reviews launched"; a guard that no longer fits is
   changed or deleted, never worked around, and never kept to satisfy itself. CI reads both
-  ([repo-checks.md](repo-checks.md#referee-edits)) and the risk card shows Aaron each one.
+  ([repo-checks.md](repo-checks/referee-edits.md)) and the risk card shows Aaron each one.
 - **Layout**: domain logic in `src/lib/` or a feature module; routes in `src/app/` stay thin; e2e
   specs live in `e2e/`. The dependency direction is one way — `app → features → lib/db` — and
   `pnpm check:architecture` enforces it.

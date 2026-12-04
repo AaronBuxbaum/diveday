@@ -1,13 +1,13 @@
 import { and, asc, eq, gt, inArray, ne } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { departureOpenToDiver } from "@/db/interest-offers";
+import { bookings, people, trips } from "@/db/schema/index";
+import { tripPrimarySiteId } from "@/db/trip-primary-site";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips";
 import { seatSailed } from "@/features/bookings/seat-sailed";
-import type { AppDb } from "../../db/client";
-import { departureOpenToDiver } from "../../db/interest-offers";
-import { bookings, people, trips } from "../../db/schema/index";
-import { tripPrimarySiteId } from "../../db/trip-primary-site";
 
-import { DAY_MS, HOUR_MS } from "../../lib/clock";
-import { similarDepartures } from "../../lib/similar-departures";
+import { DAY_MS, HOUR_MS } from "@/lib/clock";
+import { similarDepartures } from "@/lib/similar-departures";
 
 /**
  * How long after the boat is home the Trip page keeps saying what each diver

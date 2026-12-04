@@ -1,8 +1,8 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { standingArrivalStatus } from "../../../db/arrival-provenance";
-import { listDepartureBoardedBookingIds, recordRollCall } from "../../../db/manifests";
-import { listTripsReadiness } from "../../../db/readiness";
+import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { listDepartureBoardedBookingIds, recordRollCall } from "@/db/manifests";
+import { listTripsReadiness } from "@/db/readiness";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -13,16 +13,16 @@ import {
   rollCallEvents,
   trips,
   userAccounts,
-} from "../../../db/schema/index";
-import { getTripRoster, listStaff } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "../../../db/waivers";
-import { STAFF_ROLES } from "../../../lib/authz";
-import { nowDate } from "../../../lib/clock";
-import { displayStoredPhone } from "../../../lib/forgiving-fields";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../../lib/medical";
-import { markArrived } from "../../../test/arrivals";
-import { fileScopedShopContext, seededShopContext } from "../../../test/db";
+} from "@/db/schema/index";
+import { getTripRoster, listStaff } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { STAFF_ROLES } from "@/lib/authz";
+import { nowDate } from "@/lib/clock";
+import { displayStoredPhone } from "@/lib/forgiving-fields";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { markArrived } from "@/test/arrivals";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { checkInBooking, listCheckInQueue, undoCheckInBooking } from "./store";
 
 const clearAnswers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);
@@ -524,7 +524,7 @@ describe("searching the counter by phone", () => {
 
 /**
  * Security review of the live-roles work, following 40d0a09's fix to the three
- * roll-call writers in `src/db/manifests.ts`. This writer authorized its
+ * roll-call writers in `src/db/manifests/`. This writer authorized its
  * recorder with the same hand-rolled `person_roles` join — `people.id` /
  * `people.shopId` / `person_roles.role`, here against a local copy of
  * `STAFF_ROLES` — and checked neither `people.deleted_at` nor

@@ -2,13 +2,13 @@
 
 import { eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { verifyBookingCapability } from "../../db/booking-capabilities";
-import { createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { openRecapLink } from "../../db/recap-links";
-import { bookings, people, priorVisits } from "../../db/schema/index";
-import { createTrip } from "../../db/trips";
-import { fileScopedShopContext } from "../../test/db";
+import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { openRecapLink } from "@/db/recap-links";
+import { bookings, people, priorVisits } from "@/db/schema/index";
+import { createTrip } from "@/db/trips";
+import { fileScopedShopContext } from "@/test/db";
 import { latestDiveDayBooking, listYourDays, openYourDay } from "./your-days";
 
 /**
@@ -18,10 +18,10 @@ import { latestDiveDayBooking, listYourDays, openYourDay } from "./your-days";
  */
 
 const APP_ORIGIN = "https://diveday.test";
-vi.mock("../../lib/notifications/app-url", () => ({ publicAppUrl: () => APP_ORIGIN }));
+vi.mock("@/lib/notifications/app-url", () => ({ publicAppUrl: () => APP_ORIGIN }));
 
 const sent = vi.fn();
-vi.mock("../../db/notifications", () => ({
+vi.mock("@/db/notifications", () => ({
   sendAndRecordNotification: (_db: unknown, notification: unknown) => {
     sent(notification);
     return Promise.resolve({ status: "sent", providerMessageId: "test" });
