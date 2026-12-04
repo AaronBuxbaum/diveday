@@ -1,6 +1,5 @@
 import { and, asc, eq, gt, isNotNull, ne, notInArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { createCourseForm, listCourseForms, setCourseFormRequirements } from "@/db/course-forms";
 import { getBookingReadiness } from "@/db/readiness";
 import {
   bookings,
@@ -11,7 +10,12 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { markTrainingDive } from "@/db/training-marks";
+import {
+  createCourseForm,
+  listCourseForms,
+  setCourseFormRequirements,
+} from "@/db/training/course-forms";
+import { markTrainingDive } from "@/db/training/training-marks";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { SEEDED_CAPTAIN_EMAIL, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "./staff-session";

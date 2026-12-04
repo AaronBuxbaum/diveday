@@ -1,8 +1,8 @@
 import { and, eq, gt, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courseFormsAwaitingTextByCourse, listCourseForms } from "@/db/course-forms";
 import { listTripReadiness } from "@/db/readiness";
 import { bookings, courseFormRecords, courses, trips } from "@/db/schema";
+import { courseFormsAwaitingTextByCourse, listCourseForms } from "@/db/training/course-forms";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
 import { courseFormAwaitingText } from "@/lib/training/course-forms";

@@ -6,7 +6,7 @@ import { trainingMarkProblem } from "@/lib/training/training-mark";
 import { hasReturned } from "@/lib/trips/trips";
 import type { DbExecutor } from "./client";
 import { bookings, trips } from "./schema";
-import { readTrainingEnrollments } from "./training-mark-resolve";
+import { readTrainingEnrollments } from "./training/training-mark-resolve";
 
 /** Candidate facts carried with a roster; the domain rules below still decide standing. */
 export type MinorDeclaredSeat = {

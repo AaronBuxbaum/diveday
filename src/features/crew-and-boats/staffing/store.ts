@@ -1,6 +1,5 @@
 import { and, asc, count, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { courseCrewCountsByTrip, NO_SUPERVISION } from "@/db/course-crew-counts";
 import {
   listCrewAssignmentRequests,
   listPendingTimeOff,
@@ -17,6 +16,7 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema/index";
+import { courseCrewCountsByTrip, NO_SUPERVISION } from "@/db/training/course-crew-counts";
 import {
   bookedDiversCount,
   listStaff,
@@ -57,7 +57,7 @@ import { courseSession } from "@/lib/training/course-ratios";
  * names, one computation, and only Today's could actually assign anyone —
  * the roster's rows dead-ended on a link. What survived that is this summary,
  * composed from the same readers Today's detection runs on
- * (`courseCrewCountsByTrip`, src/db/course-crew-counts.ts + `courseCrewGap`,
+ * (`courseCrewCountsByTrip`, src/db/training/course-crew-counts.ts + `courseCrewGap`,
  * src/lib/training/course-ratios.ts + `divemasterRatioGap`,
  * src/lib/crew-and-boats/divemaster-ratio.ts). There is still no second detector, and still no
  * second set of words: {@link StaffingGapTrip} hands back the very departures

@@ -1,9 +1,9 @@
 import { and, asc, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { bookings, courseElearningCodes, courses, trips } from "@/db/schema/index";
+import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { nowDate } from "@/lib/time/clock";
 import { parseElearningCodes } from "@/lib/training/course-codes";
-import type { DbExecutor } from "./client";
-import { bookings, courseElearningCodes, courses, trips } from "./schema/index";
-import { liveTrip, seatNotCancelled } from "./trips";
 
 export type AddCodesOutcome =
   | { ok: true; added: number; skipped: number }

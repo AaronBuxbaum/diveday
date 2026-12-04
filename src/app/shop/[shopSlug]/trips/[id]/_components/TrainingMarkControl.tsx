@@ -2,7 +2,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 import { StatusMarkColumn } from "@/components/ui/StatusMark";
-import type { TrainingMarkRosterSeat } from "@/db/training-marks";
+import type { TrainingMarkRosterSeat } from "@/db/training/training-marks";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatShortDate } from "@/lib/time/format";
 

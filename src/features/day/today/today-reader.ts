@@ -2,7 +2,6 @@ import { and, eq, gte, inArray, lte, or } from "drizzle-orm";
 import { listStaffCredentials } from "@/db/accounts/staff-credentials";
 import { todayBoatSafety } from "@/db/boat-safety";
 import type { AppDb } from "@/db/client";
-import { courseCrewCountsByTrip } from "@/db/course-crew-counts";
 import { sharedWelcomeSeatsByTrip } from "@/db/day/welcome-cues";
 import {
   listFitAdjustedReturns,
@@ -28,6 +27,7 @@ import {
   paymentsRestrictedSince,
   shopStripeAccountForRender,
 } from "@/db/stripe-accounts";
+import { courseCrewCountsByTrip } from "@/db/training/course-crew-counts";
 import { countShopTrips, listStaff, liveTrip } from "@/db/trips";
 import { readReviewsAwaitingModeration } from "@/features/after-the-dive/reviews";
 import { type HorizonReadinessEvidence, inHorizonReadiness } from "@/features/boarding/blockers";

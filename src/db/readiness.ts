@@ -66,9 +66,7 @@ import {
 } from "@/lib/waivers/waivers";
 import { loadActiveStaffRoles } from "./accounts/authz";
 import { softDeleteCard } from "./certifications/card-delete";
-import { listCourseSeatsInTraining } from "./certifications-in-training";
 import type { AppDb, DbExecutor } from "./client";
-import { courseFormSignaturesForBookings, requiredCourseFormsForTrips } from "./course-forms";
 import { publishManifestEventsForPerson } from "./manifest-events";
 import { peopleMinorDeclared } from "./minor-declared";
 import { paymentsByBooking } from "./payments";
@@ -92,7 +90,12 @@ import {
   tripRequirements,
   trips,
 } from "./schema";
-import { type MarkedSeat, resolveTrainingMarks } from "./training-mark-resolve";
+import { listCourseSeatsInTraining } from "./training/certifications-in-training";
+import {
+  courseFormSignaturesForBookings,
+  requiredCourseFormsForTrips,
+} from "./training/course-forms";
+import { type MarkedSeat, resolveTrainingMarks } from "./training/training-mark-resolve";
 import { tripDetailsAreEditable } from "./trip-editability";
 import { liveTrip } from "./trips-live";
 import { seatNotCancelled } from "./trips-queries";

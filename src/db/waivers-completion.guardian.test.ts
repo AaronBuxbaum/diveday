@@ -15,7 +15,7 @@ import { charterContext, markSeat } from "@/test/training-mark-context";
 import { getTripManifest } from "./manifests";
 import { getBookingReadiness } from "./readiness";
 import { bookings, people, trips, waiverRecords } from "./schema";
-import { clearTrainingDive } from "./training-marks";
+import { clearTrainingDive } from "./training/training-marks";
 import { listStaff } from "./trips";
 import { getWaiverSignerOnFile } from "./waiver-signing";
 import { completeWaiver, getWaiverForToken } from "./waivers-completion";

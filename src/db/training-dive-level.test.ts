@@ -28,8 +28,8 @@ import {
   trainingDiveReachOn,
   trainingDiveRoom,
   trustedCrewOfTrips,
-} from "./training-mark-resolve";
-import { trainingMarksForRoster } from "./training-marks";
+} from "./training/training-mark-resolve";
+import { trainingMarksForRoster } from "./training/training-marks";
 
 /**
  * **A marked training dive takes the course's own minimum level when the

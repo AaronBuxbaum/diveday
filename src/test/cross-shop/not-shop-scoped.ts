@@ -70,7 +70,7 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "accounts/capabilities.ts:spendCapability",
       "accounts/capabilities.ts:claimCapability",
       "accounts/capabilities.ts:capabilityClaim",
-      "course-forms.ts:verifyCourseFormsLink",
+      "training/course-forms.ts:verifyCourseFormsLink",
       "courtesy-email.ts:resolveCourtesyEmailUnsubscribeToken",
       "courtesy-email.ts:optOutPersonFromCourtesyEmailByToken",
       "inbound-messages.ts:shopIdForInboundEmailToken",

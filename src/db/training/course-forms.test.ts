@@ -1,6 +1,22 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courseTemplateSnapshot, getCourseTemplate } from "@/content/course-templates";
+import type { AppDb } from "@/db/client";
+import { getDiverMergePreview, mergeDiverRecords } from "@/db/diver-merge";
+import { loadDiverExportBundleInput, loadShopExportBundleInput } from "@/db/export";
+import { getBookingReadiness } from "@/db/readiness";
+import {
+  bookings,
+  courseFormRecords,
+  courseFormRequirements,
+  courseFormVersions,
+  courses,
+  people,
+  personRoles,
+  shops,
+  trips,
+} from "@/db/schema";
+import { listStaff } from "@/db/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import {
   coursesAwaitingFormText,
@@ -16,7 +32,6 @@ import {
 import { nowDate } from "@/lib/time/clock";
 import { verifyCourseFormIntegrity } from "@/lib/training/course-form-integrity";
 import { fileScopedShopContext } from "@/test/db";
-import type { AppDb } from "./client";
 import {
   attachStandardCourseForms,
   courseFormResignImpact,
@@ -32,21 +47,6 @@ import {
   setCourseFormRequirements,
 } from "./course-forms";
 import { signCourseForm } from "./course-forms.test-support";
-import { getDiverMergePreview, mergeDiverRecords } from "./diver-merge";
-import { loadDiverExportBundleInput, loadShopExportBundleInput } from "./export";
-import { getBookingReadiness } from "./readiness";
-import {
-  bookings,
-  courseFormRecords,
-  courseFormRequirements,
-  courseFormVersions,
-  courses,
-  people,
-  personRoles,
-  shops,
-  trips,
-} from "./schema";
-import { listStaff } from "./trips";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

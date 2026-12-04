@@ -9,7 +9,7 @@ import {
   type SignCourseFormOutcome,
   signCourseFormForLink,
   verifyCourseFormsLink,
-} from "@/db/course-forms";
+} from "@/db/training/course-forms";
 import { recordBookingEmergencyContact } from "@/db/waivers";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { emergencyContactSchema, readEmergencyContact } from "@/lib/messages/contact";

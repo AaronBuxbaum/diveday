@@ -23,7 +23,7 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema";
-import { forgetTrainingPlanPeople } from "@/db/training-plan-privacy";
+import { forgetTrainingPlanPeople } from "@/db/training/training-plan-privacy";
 import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
 import {
   type DiverDuplicateReason,
@@ -41,9 +41,9 @@ import {
   rewriteBoardingSnapshotReviewer,
 } from "./boarding-certification-snapshot";
 import { contactReplaced, revokeLinksSentToOldContact } from "./contact-change";
-import { refileCourseFormRecords } from "./course-forms";
 import { nextOfflineGeneration } from "./offline-generation";
 import { reconcileRecoveryActivityIdentity } from "./recovery-activities-merge";
+import { refileCourseFormRecords } from "./training/course-forms";
 import { liveTrip } from "./trips-live";
 import { seatNotCancelled } from "./trips-queries";
 import { refileWaiverRecords, setAsideImportedOverHold } from "./waiver-refile";

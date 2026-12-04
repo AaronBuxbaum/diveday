@@ -5,7 +5,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { canPersonManageWaiverTemplates } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { createCourseForm, deleteCourseForm, recordCourseFormVersion } from "@/db/course-forms";
+import {
+  createCourseForm,
+  deleteCourseForm,
+  recordCourseFormVersion,
+} from "@/db/training/course-forms";
 import { recordWaiverTemplate, standingWaiverExposure } from "@/db/waivers";
 import { requireStaffSession } from "@/features/accounts/session";
 import {

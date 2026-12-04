@@ -1,9 +1,9 @@
 import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
-import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
 import type { AppDb } from "@/db/client";
 import { tripRequirementSummaries } from "@/db/readiness";
 import { bookings, trips as tripTable } from "@/db/schema/index";
+import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatNotCancelled } from "@/db/trips";
 import { getTripLens } from "@/features/trips/trip-lenses";
 import { decideTripAdmission } from "@/lib/bookings/trip-admission";

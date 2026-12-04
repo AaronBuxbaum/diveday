@@ -1,5 +1,5 @@
 import { MixedTrainingDepthWarning } from "@/components/MixedTrainingDepthWarning";
-import type { TrainingMarkRosterSeat } from "@/db/training-marks";
+import type { TrainingMarkRosterSeat } from "@/db/training/training-marks";
 import type { TripGuests } from "@/features/trips/trip-guests";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { mixedTrainingDepthAdvisory } from "@/lib/training/training-mark";

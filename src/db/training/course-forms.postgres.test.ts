@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { courseFormVersions, courses } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop, shopCounterLock } from "@/test/postgres-shop";
-import type { AppDb } from "./client";
 import { attachStandardCourseForms } from "./course-forms";
-import { courseFormVersions, courses } from "./schema";
 
 /**
  * Two courses synced at once in one shop (fourth review, rows 16 and 33).

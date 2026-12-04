@@ -2,7 +2,7 @@ import type { CertificationInTraining } from "@/lib/boarding/readiness";
 
 /**
  * One course session a diver holds a seat on, and the level that course
- * certifies (read by `listCourseSeatsInTraining`, src/db/certifications-in-training.ts).
+ * certifies (read by `listCourseSeatsInTraining`, src/db/training/certifications-in-training.ts).
  */
 export type CourseSeatInTraining = CertificationInTraining & {
   personId: string;

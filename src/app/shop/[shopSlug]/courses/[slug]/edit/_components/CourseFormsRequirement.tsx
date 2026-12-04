@@ -12,7 +12,7 @@ import {
   listCourseFormAgeBounds,
   listCourseFormRequirements,
   listCourseForms,
-} from "@/db/course-forms";
+} from "@/db/training/course-forms";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { courseFormAwaitingText } from "@/lib/training/course-forms";
 import { CourseSection } from "./CourseSection";

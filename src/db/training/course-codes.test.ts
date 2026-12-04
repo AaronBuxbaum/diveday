@@ -1,5 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { bookings, courseElearningCodes, trips } from "@/db/schema/index";
+import { getTripRoster, listStaff } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import {
   cancelUnusedCourseCodes,
@@ -9,9 +12,6 @@ import {
   recordCourseCodes,
   releaseCourseCode,
 } from "./course-codes";
-import { bookings, courseElearningCodes, trips } from "./schema/index";
-import { getTripRoster, listStaff } from "./trips";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 /**
  * **A shop's stock of eLearning codes and who holds which** (ADR 20261120-course-elearning-codes).

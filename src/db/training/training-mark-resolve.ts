@@ -1,5 +1,23 @@
 import { and, asc, countDistinct, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/platform/query-helpers";
+import { recountApplies, rollCallProjectionForDb } from "@/db/roll-call-causal-store";
+import { oldestMarkFirst } from "@/db/roll-call-order";
+import { crewMarks } from "@/db/roll-call-subject";
+import {
+  bookings,
+  courses,
+  diveSites,
+  personRoles,
+  rollCallEvents,
+  tripAssignments,
+  tripDives,
+  trips,
+} from "@/db/schema";
+import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trip-meeting-windows";
+import { liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { groupCrewAssignments } from "@/lib/crew-and-boats/crew-roles";
 import { trainingCourseRatioRule } from "@/lib/training/course-ratios";
@@ -14,24 +32,6 @@ import {
   trainingMarkProblem,
   trainingRoom,
 } from "@/lib/training/training-mark";
-import type { DbExecutor } from "./client";
-import { queryAll } from "./platform/query-helpers";
-import { recountApplies, rollCallProjectionForDb } from "./roll-call-causal-store";
-import { oldestMarkFirst } from "./roll-call-order";
-import { crewMarks } from "./roll-call-subject";
-import {
-  bookings,
-  courses,
-  diveSites,
-  personRoles,
-  rollCallEvents,
-  tripAssignments,
-  tripDives,
-  trips,
-} from "./schema";
-import { rollCallCurrentDayIndex, rollCallDayIndex } from "./trip-meeting-windows";
-import { liveTrip } from "./trips-live";
-import { seatNotCancelled } from "./trips-queries";
 
 /**
  * **The one resolver from a marked seat to its enrollment** (issue #2275,

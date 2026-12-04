@@ -6,14 +6,14 @@ import {
   revokeBookingCapabilities,
   verifyBookingCapability,
 } from "@/db/booking-capabilities";
+import { bookings, courseFormRecords, people, shops, tripAssignments, trips } from "@/db/schema";
 import {
   createCourseForm,
   getCourseFormsForBooking,
   listCourseForms,
   recordCourseFormVersion,
   setCourseFormRequirements,
-} from "@/db/course-forms";
-import { bookings, courseFormRecords, people, shops, tripAssignments, trips } from "@/db/schema";
+} from "@/db/training/course-forms";
 import { listStaff } from "@/db/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

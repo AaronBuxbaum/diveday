@@ -1,7 +1,8 @@
 import { and, eq } from "drizzle-orm";
+import { issueBookingCapability } from "@/db/booking-capabilities";
+import type { AppDb } from "@/db/client";
+import { courseFormVersions } from "@/db/schema";
 import { fillCourseFormText } from "@/lib/training/course-forms";
-import { issueBookingCapability } from "./booking-capabilities";
-import type { AppDb } from "./client";
 import {
   type CourseFormGuardianInput,
   courseFormDisplayDigest,
@@ -9,7 +10,6 @@ import {
   type SignCourseFormOutcome,
   signCourseFormForLink,
 } from "./course-forms";
-import { courseFormVersions } from "./schema";
 
 /**
  * Sign a course form as the student's own link does: a fresh `course_forms`

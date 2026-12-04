@@ -21,7 +21,7 @@ import {
  *
  * **`person_id` is inside both**, with the booking. A diver merge moves a
  * record to the kept diver through `refileCourseFormRecords`
- * (`src/db/course-forms.ts`), which re-seals it only when it verified the
+ * (`src/db/training/course-forms.ts`), which re-seals it only when it verified the
  * moment before, as a guardian's completion does. Re-matching a held seat to
  * a new diver (`splitBookingIdentity`, `src/db/bookings/`) changes
  * `bookings.person_id` and leaves form records where they are, still sealed

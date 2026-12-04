@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { type PaperCourseFormOutcome, recordPaperCourseForm } from "@/db/course-forms";
 import {
   courseCertifiesOnTrip,
   holdsVerifiedLevel,
@@ -14,6 +13,7 @@ import {
   studentOnSeat,
 } from "@/db/readiness";
 import { diveSpecialty } from "@/db/schema";
+import { type PaperCourseFormOutcome, recordPaperCourseForm } from "@/db/training/course-forms";
 import { requireShopSurface } from "@/features/accounts/session";
 import { isCardKind, setCardProcessed } from "@/features/certifications/agency-processing";
 import { formValue, readForm, text } from "@/features/platform/form-parse";

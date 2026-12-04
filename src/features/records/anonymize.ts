@@ -146,7 +146,7 @@ import {
   workOrders,
 } from "@/db/schema/index";
 import { customerProviderFromEnvironment } from "@/db/stripe-providers";
-import { forgetTrainingPlanPeople } from "@/db/training-plan-privacy";
+import { forgetTrainingPlanPeople } from "@/db/training/training-plan-privacy";
 import { clearWaiverDrafts } from "@/db/waiver-drafts";
 import { forgetClaudeCallContent } from "@/features/ai/claude-call-content";
 import { voidWalletPassesForPerson } from "@/features/boarding/wallet-pass";

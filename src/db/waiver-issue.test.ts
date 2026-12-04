@@ -9,12 +9,6 @@ import { fileScopedShopContext } from "@/test/db";
 import { shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { revokeBookingCapabilities, verifyBookingCapability } from "./booking-capabilities";
 import { createBooking } from "./bookings";
-import {
-  createCourseForm,
-  getCourseFormsForBooking,
-  setCourseFormRequirements,
-} from "./course-forms";
-import { signCourseForm } from "./course-forms.test-support";
 import { applyProviderEmailEvent, bookingConfirmationMailState } from "./notification-deliveries";
 import { recordNotificationDelivery } from "./notifications";
 import { getBookingReadiness } from "./readiness";
@@ -26,6 +20,12 @@ import {
   trips,
   waiverRecords,
 } from "./schema";
+import {
+  createCourseForm,
+  getCourseFormsForBooking,
+  setCourseFormRequirements,
+} from "./training/course-forms";
+import { signCourseForm } from "./training/course-forms.test-support";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 import {

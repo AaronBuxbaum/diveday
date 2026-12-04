@@ -1,18 +1,18 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { nowMs } from "@/lib/time/clock";
-import { fileScopedShopContext } from "@/test/db";
-import { createBooking } from "./bookings";
-import { listCourseSeatsInTraining } from "./certifications-in-training";
-import type { AppDb } from "./client";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
 import {
   getBookingReadiness,
   getBookingsReadiness,
   listTripReadiness,
   upsertTripRequirements,
-} from "./readiness";
-import { cards, type certificationLevel, courses, tripAssignments, trips } from "./schema";
-import { createTrip, listStaff } from "./trips";
+} from "@/db/readiness";
+import { cards, type certificationLevel, courses, tripAssignments, trips } from "@/db/schema";
+import { createTrip, listStaff } from "@/db/trips";
+import { nowMs } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { listCourseSeatsInTraining } from "./certifications-in-training";
 
 /**
  * **A diver booked on the course that gets them there** (Aaron, 2026-10-04):

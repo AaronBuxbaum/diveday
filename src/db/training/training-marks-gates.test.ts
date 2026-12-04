@@ -1,17 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { fileScopedShopContext } from "@/test/db";
-import {
-  charterContext as charterContextFor,
-  markSeat,
-  seatBlockerCodes,
-} from "@/test/training-mark-context";
-import { issueBookingCapability, revokeBookingCapabilities } from "./booking-capabilities";
-import { cancelBooking, setBookingParticipantType } from "./bookings";
-import { getCourseFormsForBooking, recordPaperCourseForm } from "./course-forms";
-import { signCourseForm } from "./course-forms.test-support";
-import { subscribeManifestEvents } from "./manifest-events";
-import { getTripManifest } from "./manifests";
+import { issueBookingCapability, revokeBookingCapabilities } from "@/db/booking-capabilities";
+import { cancelBooking, setBookingParticipantType } from "@/db/bookings";
+import { subscribeManifestEvents } from "@/db/manifest-events";
+import { getTripManifest } from "@/db/manifests";
 import {
   activityEvents,
   bookings,
@@ -21,10 +13,18 @@ import {
   shops,
   tripAssignments,
   trips,
-} from "./schema";
+} from "@/db/schema";
+import { changeTripCrew } from "@/db/trips-crew";
+import { moveTrip } from "@/db/trips-schedule";
+import { fileScopedShopContext } from "@/test/db";
+import {
+  charterContext as charterContextFor,
+  markSeat,
+  seatBlockerCodes,
+} from "@/test/training-mark-context";
+import { getCourseFormsForBooking, recordPaperCourseForm } from "./course-forms";
+import { signCourseForm } from "./course-forms.test-support";
 import { clearTrainingDive } from "./training-marks";
-import { changeTripCrew } from "./trips-crew";
-import { moveTrip } from "./trips-schedule";
 
 // The review round on #2275's build: each gate a reviewer found open.
 const fileCtx = fileScopedShopContext();

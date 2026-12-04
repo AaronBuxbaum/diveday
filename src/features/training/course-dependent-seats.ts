@@ -1,10 +1,10 @@
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
-import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import { tripRequirementSummaries } from "@/db/readiness";
 import { bookings, trips } from "@/db/schema/index";
+import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { liveTrip, seatHeld } from "@/db/trips";
 import { decideTripAdmission } from "@/lib/bookings/trip-admission";
 import { inTrainingBefore } from "@/lib/training/in-training";

@@ -24,7 +24,7 @@ import {
 } from "@/db/roll-call-causal-store";
 import { crewMarks } from "@/db/roll-call-subject";
 import { bookings, people, personRoles, rollCallEvents, tripAssignments, trips } from "@/db/schema";
-import { invalidateTrainingPlansForCrewChange } from "@/db/training-plan-crew";
+import { invalidateTrainingPlansForCrewChange } from "@/db/training/training-plan-crew";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { STAFF_ROLES } from "@/lib/accounts/authz";

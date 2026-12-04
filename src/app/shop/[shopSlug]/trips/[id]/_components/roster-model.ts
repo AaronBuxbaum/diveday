@@ -7,7 +7,7 @@ import { forgivingCopy } from "@/components/ui/forgiving-copy";
 import type { AboardHold } from "@/db/aboard-at-sea";
 import type { SameNameHeldSeat } from "@/db/bookings";
 import type { listBookingNotes } from "@/db/platform/operations";
-import type { TrainingMarkRosterSeat } from "@/db/training-marks";
+import type { TrainingMarkRosterSeat } from "@/db/training/training-marks";
 import { rosterRowIsBlocked } from "@/features/boarding/roster-filters";
 import type { IssuedCard } from "@/features/certifications/agency-processing";
 import type { TodayHelpRequest } from "@/features/messages/help-requests";

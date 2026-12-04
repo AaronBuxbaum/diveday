@@ -18,7 +18,7 @@ import {
   tripRequirements,
   trips,
 } from "./schema";
-import { markableTrainingDives, trainingDiveReachOn } from "./training-mark-resolve";
+import { markableTrainingDives, trainingDiveReachOn } from "./training/training-mark-resolve";
 import { createTrip } from "./trips-create";
 import { duplicateTrip } from "./trips-schedule";
 import { createTripSeries, rollSeriesForward } from "./trips-series";

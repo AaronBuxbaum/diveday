@@ -3,9 +3,9 @@ import { bookingRecipient } from "@/db/booking-address";
 import { issueBookingCapability } from "@/db/booking-capabilities";
 import { settledPartyPayment } from "@/db/checkouts";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { codeForConfirmation } from "@/db/course-codes";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import { bookingPayments, bookings, courses, people, shops, trips } from "@/db/schema";
+import { codeForConfirmation } from "@/db/training/course-codes";
 import { seatNotCancelled } from "@/db/trips-queries";
 import {
   readinessLinkPath,

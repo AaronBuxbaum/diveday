@@ -32,10 +32,10 @@ vi.mock("./actions", () => ({
   setCourseVisibilityAction: vi.fn(),
 }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("@/db/course-codes", () => ({
+vi.mock("@/db/training/course-codes", () => ({
   courseCodeCounts: vi.fn(async () => ({ left: 0, handedOut: 0 })),
 }));
-vi.mock("@/db/course-forms", () => ({
+vi.mock("@/db/training/course-forms", () => ({
   listCourseForms: vi.fn(async () => []),
   listCourseFormRequirements: vi.fn(async () => []),
   listCourseFormAgeBounds: vi.fn(async () => new Map()),

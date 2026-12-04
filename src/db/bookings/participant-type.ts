@@ -19,7 +19,7 @@ import {
   rollCallEvents,
   trips,
 } from "@/db/schema";
-import { dropTrainingMarkWithin } from "@/db/training-marks";
+import { dropTrainingMarkWithin } from "@/db/training/training-marks";
 import { currentTripCreditCoverage } from "@/db/trip-credit-ledger";
 import { rollCallDayIndex } from "@/db/trip-meeting-windows";
 import { liveTrip } from "@/db/trips-live";

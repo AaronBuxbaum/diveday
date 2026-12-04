@@ -2,7 +2,6 @@ import { and, asc, eq, gte, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { courseCrewCountsByTrip } from "@/db/course-crew-counts";
 import {
   bookings,
   courses,
@@ -13,6 +12,7 @@ import {
   shops,
   trips,
 } from "@/db/schema";
+import { courseCrewCountsByTrip } from "@/db/training/course-crew-counts";
 import { liveTrip } from "@/db/trips-live";
 import { bookedDiversCount, seatNotCancelled } from "@/db/trips-queries";
 import { canManageStaffAccounts, canReadCrewAwayNote, STAFF_ROLES } from "@/lib/accounts/authz";

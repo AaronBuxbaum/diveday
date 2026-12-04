@@ -15,7 +15,7 @@ import {
 } from "@/db/roll-call-causal-store";
 import { people } from "@/db/schema";
 import { getShopById } from "@/db/shops";
-import { resolveTrainingMarks } from "@/db/training-mark-resolve";
+import { resolveTrainingMarks } from "@/db/training/training-mark-resolve";
 import { crewClashes } from "@/db/trips-crew";
 import { getTripRoster } from "@/db/trips-manifest";
 import { getTripWithBooked } from "@/db/trips-record";

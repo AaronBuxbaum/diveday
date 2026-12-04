@@ -14,7 +14,6 @@ import {
   sql,
 } from "drizzle-orm";
 import { readCertificationEvidenceFor } from "@/db/certifications/certification-evidence";
-import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { departureOpenToDiver } from "@/db/interest-offers";
 import { ensureDepartureInterest } from "@/db/interests";
@@ -30,6 +29,7 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema/index";
+import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { tripPrimarySiteId, tripVisitsSite } from "@/db/trip-primary-site";
 import { livePerson, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
 

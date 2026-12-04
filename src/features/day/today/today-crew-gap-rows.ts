@@ -1,4 +1,4 @@
-import { NO_SUPERVISION } from "@/db/course-crew-counts";
+import { NO_SUPERVISION } from "@/db/training/course-crew-counts";
 import { crewGapFor } from "@/features/crew-and-boats/staffing-week";
 import { urgencyFor } from "@/features/day/today-urgency";
 import {

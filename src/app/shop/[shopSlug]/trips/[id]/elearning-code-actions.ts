@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { issueCourseCode, releaseCourseCode } from "@/db/course-codes";
+import { issueCourseCode, releaseCourseCode } from "@/db/training/course-codes";
 import { requireShopSurface } from "@/features/accounts/session";
 import { formValue, readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

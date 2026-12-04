@@ -1,11 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
-import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import { cards, courses, people, personRoles, shops, tripAssignments, trips } from "@/db/schema";
-import { markableTrainingDives, trainingDiveReachOn } from "@/db/training-mark-resolve";
+import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
+import { markableTrainingDives, trainingDiveReachOn } from "@/db/training/training-mark-resolve";
 import { liveTrip } from "@/db/trips-live";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import type { BookingActor } from "@/lib/bookings/booking-gates";
@@ -45,7 +45,7 @@ import { requirementDemandsNothing, unionRequirements } from "@/lib/waivers/requ
  *
  * **The roster's claim, deliberately — not the supervision claim.** The
  * staffing week and the trip page read each professional's
- * recorded ratings (`courseCrewCountsByTrip`, src/db/course-crew-counts.ts), so a lapsed
+ * recorded ratings (`courseCrewCountsByTrip`, src/db/training/course-crew-counts.ts), so a lapsed
  * instructor stops counting there. This passes no `lapsedRungs`, so the sale
  * gate, the seat cap and the no-show hand-back go on counting them: H-20260825-staff-credentials-renewal-clock
  * (docs/product/human-decisions/README.md) closed new-sale refusal on a locally
@@ -242,7 +242,7 @@ export async function tripAdmissionFor(
 
 /**
  * The levels this diver's booked courses certify them at by the time this
- * trip sails (`src/db/certifications-in-training.ts`). Admission sells the
+ * trip sails (`src/db/training/certifications-in-training.ts`). Admission sells the
  * seat on them; readiness still waits for the card.
  */
 async function levelsInTrainingBefore(

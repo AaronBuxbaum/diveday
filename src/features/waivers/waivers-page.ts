@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { courseFormResignImpact, listCourseForms } from "@/db/course-forms";
+import { courseFormResignImpact, listCourseForms } from "@/db/training/course-forms";
 import {
   getCurrentWaiverTemplate,
   getSignedWaiverRecordForShop,

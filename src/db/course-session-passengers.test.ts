@@ -7,7 +7,6 @@ import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createBooking, moveBooking, setBookingParticipantType } from "./bookings";
-import { listCourseSeatsInTraining } from "./certifications-in-training";
 import type { AppDb } from "./client";
 import { tripRatioGapNeedsInstructor } from "./crew-and-boats/crew-requests";
 import { departureOpenToDiver, invitableSeats } from "./interest-offers";
@@ -18,6 +17,7 @@ import {
   studentOnSeat,
 } from "./readiness";
 import { bookings, courses, people, shops, trips } from "./schema";
+import { listCourseSeatsInTraining } from "./training/certifications-in-training";
 import { createTrip, listStaff, setTripCrew, setTripParticipantTerms } from "./trips";
 
 // One seeded database for the file and a rolled-back transaction per test.

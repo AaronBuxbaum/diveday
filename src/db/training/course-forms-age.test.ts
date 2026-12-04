@@ -1,6 +1,17 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courseTemplateSnapshot, getCourseTemplate } from "@/content/course-templates";
+import { getBookingReadiness } from "@/db/readiness";
+import {
+  bookings,
+  courseFormRecords,
+  courseFormRequirements,
+  courseForms,
+  courses,
+  people,
+  trips,
+} from "@/db/schema";
+import { listStaff } from "@/db/trips";
 import {
   getCourseBySlug,
   getCourseTemplateUpdate,
@@ -18,17 +29,6 @@ import {
   setCourseFormRequirements,
 } from "./course-forms";
 import { signCourseForm } from "./course-forms.test-support";
-import { getBookingReadiness } from "./readiness";
-import {
-  bookings,
-  courseFormRecords,
-  courseFormRequirements,
-  courseForms,
-  courses,
-  people,
-  trips,
-} from "./schema";
-import { listStaff } from "./trips";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

@@ -2,7 +2,6 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking, tripCourseCrewCounts } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { courseCrewCountsByTrip } from "@/db/course-crew-counts";
 import {
   bookings,
   courses,
@@ -11,6 +10,7 @@ import {
   staffCredentials,
   tripAssignments,
 } from "@/db/schema";
+import { courseCrewCountsByTrip } from "@/db/training/course-crew-counts";
 import { createTrip } from "@/db/trips";
 import { getStaffingView } from "@/features/crew-and-boats/staffing/store";
 import { shopClock } from "@/features/day/shop-clock";

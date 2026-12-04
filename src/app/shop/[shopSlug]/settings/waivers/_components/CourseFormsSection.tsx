@@ -15,7 +15,7 @@ import {
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { StatusInView } from "@/components/ui/StatusInView";
 import type { NoticeTone } from "@/components/ui/tone";
-import type { CourseFormImpact, CourseFormSummary } from "@/db/course-forms";
+import type { CourseFormImpact, CourseFormSummary } from "@/db/training/course-forms";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatShortDate } from "@/lib/time/format";
 import {

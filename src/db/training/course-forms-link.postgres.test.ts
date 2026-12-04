@@ -1,15 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
-import { nowDate } from "@/lib/time/clock";
-import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { raceShop } from "@/test/postgres-shop";
-import { issueBookingCapability, revokeBookingCapabilities } from "./booking-capabilities";
-import { moveBooking } from "./bookings";
-import {
-  courseFormDisplayDigest,
-  getCourseFormsForBooking,
-  signCourseFormForLink,
-} from "./course-forms";
+import { issueBookingCapability, revokeBookingCapabilities } from "@/db/booking-capabilities";
+import { moveBooking } from "@/db/bookings";
 import {
   bookingCapabilities,
   bookings,
@@ -21,7 +13,15 @@ import {
   people,
   tripAssignments,
   trips,
-} from "./schema";
+} from "@/db/schema";
+import { nowDate } from "@/lib/time/clock";
+import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { raceShop } from "@/test/postgres-shop";
+import {
+  courseFormDisplayDigest,
+  getCourseFormsForBooking,
+  signCourseFormForLink,
+} from "./course-forms";
 
 /** The same form on a course seat and a marked charter seat, on a real server. */
 async function fixture() {

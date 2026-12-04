@@ -448,7 +448,7 @@ export type ReadinessInput = {
   certifications: readonly Certification[];
   /**
    * Courses this diver is booked on that certify a level and finish before
-   * this trip starts (`src/db/certifications-in-training.ts` does the
+   * this trip starts (`src/db/training/certifications-in-training.ts` does the
    * filtering by trip). Never evidence: they turn a "not certified" blocker
    * into the softer `certification_in_training`, and nothing here clears.
    */

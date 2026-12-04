@@ -622,7 +622,7 @@ export const bookings = pgTable(
      * signing them once on the enrollment covers both.
      *
      * Only ever a staff act on the departure's Trip page, never inferred from
-     * a diver's open enrollment or card level (`src/db/training-marks.ts`).
+     * a diver's open enrollment or card level (`src/db/training/training-marks.ts`).
      * One enrollment per seat: a second mark is refused until this one is
      * cleared. Checked again at every read (`trainingMarkValidity`): a mark
      * whose enrollment is canceled, held, moved off a course or ends before

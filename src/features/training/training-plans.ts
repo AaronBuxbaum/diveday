@@ -9,7 +9,7 @@ import {
   readTrainingEnrollments,
   teachesSessionAsRostered,
   trustedCrewOfTrips,
-} from "@/db/training-mark-resolve";
+} from "@/db/training/training-mark-resolve";
 import { livePerson, liveTrip } from "@/db/trips";
 import { canConfigureTrips } from "@/lib/accounts/authz";
 import type { ParticipantType } from "@/lib/bookings/participant-types";

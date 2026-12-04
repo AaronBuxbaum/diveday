@@ -5,9 +5,9 @@ import { seatDiver } from "@/features/bookings/seat-diver";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { createBooking } from "./bookings";
-import { recordCourseCodes } from "./course-codes";
 import { retryBookingConfirmation, sendCourseSeatConfirmation } from "./notifications";
 import { courseElearningCodes, courses, notificationDeliveries } from "./schema";
+import { recordCourseCodes } from "./training/course-codes";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

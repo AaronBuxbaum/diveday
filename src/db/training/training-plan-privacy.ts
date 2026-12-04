@@ -1,6 +1,6 @@
 import { and, eq, inArray, or } from "drizzle-orm";
-import type { DbExecutor } from "./client";
-import { bookings, tripAssignments, trips } from "./schema";
+import type { DbExecutor } from "@/db/client";
+import { bookings, tripAssignments, trips } from "@/db/schema";
 
 /** Remove plans involving these identities; retain no stale staff attribution. */
 export async function forgetTrainingPlanPeople(tx: DbExecutor, shopId: string, ids: string[]) {

@@ -1,9 +1,9 @@
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { bookings, courses, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { seatHeld } from "@/db/trips-queries";
 import type { CourseSeatInTraining } from "@/lib/training/in-training";
-import type { DbExecutor } from "./client";
-import { bookings, courses, trips } from "./schema";
-import { liveTrip } from "./trips-live";
-import { seatHeld } from "./trips-queries";
 
 /**
  * **Which levels each diver is booked to be certified at, and when.**

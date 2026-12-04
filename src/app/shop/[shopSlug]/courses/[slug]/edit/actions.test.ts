@@ -42,11 +42,11 @@ vi.mock("@/db/shop-text-translations", () => ({
   readTranslations: vi.fn(async () => new Map()),
   recordTranslation: vi.fn(async () => "saved"),
 }));
-vi.mock("@/db/course-codes", () => ({
+vi.mock("@/db/training/course-codes", () => ({
   recordCourseCodes: vi.fn(async () => ({ ok: true })),
   cancelUnusedCourseCodes: vi.fn(async () => ({ removed: 0 })),
 }));
-vi.mock("@/db/course-forms", () => ({
+vi.mock("@/db/training/course-forms", () => ({
   courseFormListRefusal: vi.fn(async () => null),
   listCourseFormRequirements: vi.fn(async () => []),
   listCourseFormAgeBounds: vi.fn(async () => new Map()),
@@ -66,8 +66,10 @@ const { requireStaffSession } = await import("@/features/accounts/session");
 const { canPersonEditCourseTemplates } = await import("@/db/accounts/authz");
 const { queueAndAttemptMediaDeletion } = await import("@/db/platform/media-deletions");
 const { storeCourseImage } = await import("@/lib/platform/storage");
-const { courseFormListRefusal, setCourseFormRequirements } = await import("@/db/course-forms");
-const { recordCourseCodes, cancelUnusedCourseCodes } = await import("@/db/course-codes");
+const { courseFormListRefusal, setCourseFormRequirements } = await import(
+  "@/db/training/course-forms"
+);
+const { recordCourseCodes, cancelUnusedCourseCodes } = await import("@/db/training/course-codes");
 const { pullCourseTemplateUpdatesAction, saveCourseContentAction, setCourseVisibilityAction } =
   await import("./actions");
 

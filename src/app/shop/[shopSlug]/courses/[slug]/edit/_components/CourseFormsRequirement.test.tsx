@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { CourseFormSummary } from "@/db/course-forms";
+import type { CourseFormSummary } from "@/db/training/course-forms";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { CourseFormsRequirement } from "./CourseFormsRequirement";
 

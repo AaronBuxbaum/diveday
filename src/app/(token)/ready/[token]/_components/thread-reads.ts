@@ -1,8 +1,8 @@
 import type { AppDb } from "@/db/client";
-import { getCourseFormsForBooking } from "@/db/course-forms";
 import { packageDivesForBooking } from "@/db/dive-packages";
 import { readPlannedFlySafe } from "@/db/fly-safe-plan";
 import { getShopBySlug } from "@/db/shops";
+import { getCourseFormsForBooking } from "@/db/training/course-forms";
 import { listTripChangeEvents } from "@/db/trip-change-events";
 import { getTripWithBookedOnce, listTripDives } from "@/db/trips";
 import type { getReadyPageData } from "@/features/boarding/ready";

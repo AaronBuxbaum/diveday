@@ -1272,7 +1272,7 @@
     "src/db/certifications/card-columns.ts": 1,
     "src/db/certifications/card-delete.ts": 3,
     "src/db/certifications/certification-evidence.ts": 1,
-    "src/db/certifications-in-training.ts": 2,
+    "src/db/training/certifications-in-training.ts": 2,
     "src/db/checkout-purpose.ts": 2,
     "src/db/checkouts/reads.ts": 4,
     "src/db/checkouts/reprice.ts": 1,
@@ -1281,8 +1281,8 @@
     "src/db/client.ts": 1,
     "src/db/contact-change.ts": 6,
     "src/db/counter-payment-hold.ts": 3,
-    "src/db/course-crew-counts.ts": 4,
-    "src/db/course-forms.ts": 18,
+    "src/db/training/course-crew-counts.ts": 4,
+    "src/db/training/course-forms.ts": 18,
     "src/db/courtesy-email.ts": 1,
     "src/db/crew-and-boats/crew-away-acknowledgements.ts": 2,
     "src/db/crew-and-boats/crew-notices.ts": 3,
@@ -1456,8 +1456,8 @@
     "src/db/stripe-providers.ts": 1,
     "src/db/tip-reversals.ts": 2,
     "src/db/tips.ts": 2,
-    "src/db/training-mark-resolve.ts": 11,
-    "src/db/training-marks.ts": 4,
+    "src/db/training/training-mark-resolve.ts": 11,
+    "src/db/training/training-marks.ts": 4,
     "src/db/trip-change-events.ts": 3,
     "src/db/trip-meeting-windows.ts": 2,
     "src/db/trip-read-marks.ts": 6,
@@ -2608,7 +2608,7 @@
       {
         "why": "course-forms.test.ts: one erasure test split in two, each on its own seat",
         "files": {
-          "src/db/course-forms.test.ts": "1234 -> 1236"
+          "src/db/training/course-forms.test.ts": "1234 -> 1236"
         }
       },
       {
@@ -2680,8 +2680,8 @@
     "src/db/buddy-teams.test.ts": 968,
     "src/db/buddy-teams.ts": 1281,
     "src/db/checkouts.test.ts": 2927,
-    "src/db/course-forms.test.ts": 1236,
-    "src/db/course-forms.ts": 1983,
+    "src/db/training/course-forms.test.ts": 1236,
+    "src/db/training/course-forms.ts": 1983,
     "src/db/sites/dive-sites.test.ts": 1156,
     "src/db/sites/dive-sites.ts": 1886,
     "src/db/diver-merge.test.ts": 1154,

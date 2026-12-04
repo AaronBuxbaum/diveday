@@ -1,6 +1,6 @@
 import { canPersonEditCourseTemplates } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { courseCodeCounts } from "@/db/course-codes";
+import { courseCodeCounts } from "@/db/training/course-codes";
 import { assistsAvailable } from "@/features/ai/assists";
 import { getCourseBySlug, getCourseTemplateUpdate } from "@/features/training/courses";
 

@@ -4,7 +4,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { charterContext, markSeat } from "@/test/training-mark-context";
 import { getTripManifest } from "./manifests";
 import { people } from "./schema";
-import { clearTrainingDive } from "./training-marks";
+import { clearTrainingDive } from "./training/training-marks";
 
 const fileCtx = fileScopedShopContext();
 

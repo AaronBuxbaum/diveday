@@ -2,7 +2,6 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { heldAtTheDoor } from "@/db/aboard-at-sea";
 import { seatCheckedIn } from "@/db/arrival-provenance";
 import type { AppDb } from "@/db/client";
-import { courseCodesByBooking } from "@/db/course-codes";
 import { diveDayCountForSeat, welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
 import { nitroxCardOnFilePersonIds, verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import {
@@ -26,6 +25,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
+import { courseCodesByBooking } from "@/db/training/course-codes";
 import { getTripWithBookedOnce, listTripDives } from "@/db/trips";
 import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "@/db/waivers";
 import {

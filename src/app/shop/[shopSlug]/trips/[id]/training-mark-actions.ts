@@ -8,7 +8,7 @@ import {
   clearTrainingDive,
   type MarkTrainingDiveOutcome,
   markTrainingDive,
-} from "@/db/training-marks";
+} from "@/db/training/training-marks";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";

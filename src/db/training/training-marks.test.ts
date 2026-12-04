@@ -1,6 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getTripManifest } from "@/db/manifests";
+import { getBookingReadiness } from "@/db/readiness";
+import {
+  activityEvents,
+  bookings,
+  courseFormRecords,
+  courses,
+  people,
+  tripAssignments,
+  trips,
+} from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   charterContext as charterContextFor,
@@ -10,17 +21,6 @@ import {
 } from "@/test/training-mark-context";
 import { getCourseFormsForBooking, recordPaperCourseForm } from "./course-forms";
 import { signCourseForm } from "./course-forms.test-support";
-import { getTripManifest } from "./manifests";
-import { getBookingReadiness } from "./readiness";
-import {
-  activityEvents,
-  bookings,
-  courseFormRecords,
-  courses,
-  people,
-  tripAssignments,
-  trips,
-} from "./schema";
 import { clearTrainingDive, markTrainingDive, trainingMarksForRoster } from "./training-marks";
 
 // One seeded database for the file and a rolled-back transaction per test.

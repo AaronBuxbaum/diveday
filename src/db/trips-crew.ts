@@ -29,7 +29,7 @@ import {
   tripScheduleDays,
   trips,
 } from "./schema";
-import { invalidateTrainingPlansForCrewChange } from "./training-plan-crew";
+import { invalidateTrainingPlansForCrewChange } from "./training/training-plan-crew";
 import {
   type DepartureWindow,
   legWindow,

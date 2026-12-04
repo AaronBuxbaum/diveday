@@ -1,8 +1,8 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { verifyBookingCapability } from "@/db/booking-capabilities";
-import { createCourseForm, setCourseFormRequirements } from "@/db/course-forms";
 import { bookings, people, trips } from "@/db/schema/index";
+import { createCourseForm, setCourseFormRequirements } from "@/db/training/course-forms";
 import { listStaff } from "@/db/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

@@ -1,5 +1,28 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, ne } from "drizzle-orm";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { lockBookingCapabilityForToken, verifyBookingCapability } from "@/db/booking-capabilities";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { publishManifestEventsForPerson } from "@/db/manifest-events";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
+import {
+  activityEvents,
+  bookingCapabilities,
+  bookings,
+  courseFormRecords,
+  courseFormRequirements,
+  courseForms,
+  courseFormVersions,
+  courses,
+  people,
+  personRoles,
+  shops,
+  tripAssignments,
+  trips,
+} from "@/db/schema";
+import { livePerson, liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
 import { authSecret } from "@/lib/accounts/auth-secret";
 import { canManageWaiverTemplates, isStaff } from "@/lib/accounts/authz";
 import {
@@ -40,30 +63,7 @@ import {
   localTypedConsentProvider,
   namesakeAttestationProvider,
 } from "@/lib/waivers/signatures";
-import { loadActiveStaffRoles } from "./accounts/authz";
-import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
-import { lockBookingCapabilityForToken, verifyBookingCapability } from "./booking-capabilities";
-import type { AppDb, DbExecutor } from "./client";
-import { publishManifestEventsForPerson } from "./manifest-events";
-import { boundLockWaits } from "./platform/lock-bounds";
-import {
-  activityEvents,
-  bookingCapabilities,
-  bookings,
-  courseFormRecords,
-  courseFormRequirements,
-  courseForms,
-  courseFormVersions,
-  courses,
-  people,
-  personRoles,
-  shops,
-  tripAssignments,
-  trips,
-} from "./schema";
 import { resolveTrainingMarks, teachesSessionAsRostered } from "./training-mark-resolve";
-import { livePerson, liveTrip } from "./trips-live";
-import { seatNotCancelled } from "./trips-queries";
 
 /**
  * **Course forms**, the stateful half (ADR 20261008-course-forms). The rule

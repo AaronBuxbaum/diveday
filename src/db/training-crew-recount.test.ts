@@ -5,7 +5,7 @@ import { charterContext } from "@/test/training-mark-context";
 import { crewSubject } from "./roll-call-subject";
 import { tripAssignments, tripScheduleDays } from "./schema";
 import { seedRollCallEvidence } from "./seed/roll-call-evidence";
-import { trustedCrewOfTrips } from "./training-mark-resolve";
+import { trustedCrewOfTrips } from "./training/training-mark-resolve";
 
 const fileCtx = fileScopedShopContext();
 

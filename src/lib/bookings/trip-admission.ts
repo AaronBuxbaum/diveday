@@ -106,7 +106,7 @@ export type TripAdmissionEvidence = {
   /**
    * Levels this diver is booked to be certified at before the trip starts:
    * a course that certifies the level, finishing before the trip
-   * (`src/db/certifications-in-training.ts`). A fun dive the morning after an
+   * (`src/db/training/certifications-in-training.ts`). A fun dive the morning after an
    * Open Water course is the plan, so the seat sells; readiness still waits
    * for the card the instructor issues.
    */

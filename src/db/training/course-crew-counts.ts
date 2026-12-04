@@ -1,4 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
+import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
+import type { AppDb } from "@/db/client";
+import { people, personRoles, shops, tripAssignments, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
 import {
   countBothClaims,
   groupCrewAssignments,
@@ -11,10 +15,6 @@ import {
   unverifiedRungs,
 } from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
-import { ratingCredentialsByPerson } from "./accounts/staff-credentials";
-import type { AppDb } from "./client";
-import { people, personRoles, shops, tripAssignments, trips } from "./schema";
-import { liveTrip } from "./trips-live";
 
 /**
  * How many instructors and certified assistants (divemasters) each course

@@ -9,7 +9,6 @@ import { textBlowoutSeat } from "@/db/blowout-texts";
 import { bookingRecipient } from "@/db/booking-address";
 import { releasePackageCoverageForBooking } from "@/db/bookings";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
-import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
 import type { AppDb } from "@/db/client";
 import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { type DepartureCallChannels, departureCallTexter } from "@/db/departure-call-texts";
@@ -23,6 +22,7 @@ import {
 } from "@/db/refunds";
 import type { BlowoutCause, BlowoutMessageStatus } from "@/db/schema";
 import { bookings, people, shops, tripBlowoutDivers, tripBlowouts, trips } from "@/db/schema";
+import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { lockTripRevisionNotificationFence } from "@/db/trip-revision-notification-fence";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";

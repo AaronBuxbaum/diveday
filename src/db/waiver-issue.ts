@@ -23,7 +23,6 @@ import { mintCapability } from "./accounts/capabilities";
 import { bookingAddress, bookingRecipient } from "./booking-address";
 import { issueBookingCapability } from "./booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";
-import { getCourseFormsForBooking } from "./course-forms";
 import {
   withErasureCoordinatedBookingSend,
   withErasureCoordinatedPersonSend,
@@ -47,6 +46,7 @@ import {
   waiverRecords,
 } from "./schema";
 import { optedOutPhones, stopListedSmsProvider } from "./sms-opt-outs";
+import { getCourseFormsForBooking } from "./training/course-forms";
 import { seatNotCancelled } from "./trips-queries";
 import { personContactLeadTyped, seatMinorDeclared } from "./waiver-signing";
 import {

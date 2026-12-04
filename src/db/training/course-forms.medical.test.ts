@@ -1,5 +1,7 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { activityEvents, bookings, courseFormVersions, people, shops, trips } from "@/db/schema";
+import { listStaff } from "@/db/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -9,8 +11,6 @@ import {
   requiredCourseFormsForTrips,
   setCourseFormRequirements,
 } from "./course-forms";
-import { activityEvents, bookings, courseFormVersions, people, shops, trips } from "./schema";
-import { listStaff } from "./trips";
 
 const fileCtx = fileScopedShopContext();
 

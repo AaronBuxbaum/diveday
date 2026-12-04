@@ -9,7 +9,7 @@ import type { CalendarDate } from "@/lib/time/calendar-date";
  * an agency's liability release for that course, a safe-diving-practices
  * statement. This module decides, from rows the caller has already read,
  * which of a booking's required forms are still unsigned. It reads nothing and
- * writes nothing; `src/db/course-forms.ts` does both, and the readiness engine
+ * writes nothing; `src/db/training/course-forms.ts` does both, and the readiness engine
  * (`src/lib/boarding/readiness.ts`) turns the answer into blockers.
  */
 

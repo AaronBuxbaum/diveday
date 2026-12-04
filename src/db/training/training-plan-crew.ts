@@ -1,7 +1,7 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { DbExecutor } from "./client";
-import { bookings, tripAssignments } from "./schema";
+import type { DbExecutor } from "@/db/client";
+import { bookings, tripAssignments } from "@/db/schema";
 
 /** Called under the crew schedule lock (`lockCrewSchedule`) and the changed trip's row lock. */
 export async function invalidateTrainingPlansForCrewChange(

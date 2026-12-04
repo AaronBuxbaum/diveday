@@ -1,16 +1,18 @@
 import { and, eq, gte, inArray, isNotNull, isNull, ne } from "drizzle-orm";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { publishManifestEvent } from "@/db/manifest-events";
+import { queryAll } from "@/db/platform/query-helpers";
+import { activityEvents, bookings, courses, people, shops, tripDives, trips } from "@/db/schema";
+import { livePerson, liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
 import { canConfigureTrips, canManageWaiverTemplates } from "@/lib/accounts/authz";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { nowDate } from "@/lib/time/clock";
 import { outstandingCourseForms } from "@/lib/training/course-forms";
 import { type TrainingMarkProblem, trainingMarkProblem } from "@/lib/training/training-mark";
 import { hasReturned } from "@/lib/trips/trips";
-import { loadActiveStaffRoles } from "./accounts/authz";
-import type { AppDb, DbExecutor } from "./client";
 import { courseFormSignaturesForBookings, requiredCourseFormsForTrips } from "./course-forms";
-import { publishManifestEvent } from "./manifest-events";
-import { queryAll } from "./platform/query-helpers";
-import { activityEvents, bookings, courses, people, shops, tripDives, trips } from "./schema";
 import {
   aboardKey,
   readTrainingEnrollments,
@@ -20,8 +22,6 @@ import {
   teachesSessionAsRostered,
   trainingDiveRoom,
 } from "./training-mark-resolve";
-import { livePerson, liveTrip } from "./trips-live";
-import { seatNotCancelled } from "./trips-queries";
 
 /**
  * **Training marks** (issue #2275, ADR

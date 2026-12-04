@@ -11,12 +11,12 @@ import { StatusInView } from "@/components/ui/StatusInView";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { staleBookingCapabilityForToken } from "@/db/booking-capabilities";
 import { getDb } from "@/db/client";
+import { getShopById } from "@/db/shops";
 import {
   courseFormDisplayDigest,
   getCourseFormsForBooking,
   verifyCourseFormsLink,
-} from "@/db/course-forms";
-import { getShopById } from "@/db/shops";
+} from "@/db/training/course-forms";
 import { diverGuardianRelationshipOptions } from "@/i18n/guardian-labels";
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { courseCodesByBooking, recordCourseCodes } from "@/db/course-codes";
 import { courseElearningCodes, trips } from "@/db/schema";
+import { courseCodesByBooking, recordCourseCodes } from "@/db/training/course-codes";
 import { getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
