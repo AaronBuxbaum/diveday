@@ -645,7 +645,7 @@ substrate:
   the app and only shows up in someone else's chat window, which is precisely where these pages do
   their work.
   The card itself is `src/app/link-card/route.tsx`, named by `sharedLinkCardImage` in
-  `src/lib/site-metadata.ts`. It was `src/app/opengraph-image.tsx` until issue #1709, and while it
+  `src/lib/site-metadata.ts`. It was a root `opengraph-image.tsx` until issue #1709, and while it
   was, file-based image metadata being collected per route segment meant Next re-attached it to the
   root segment's own page for free — so `/` was the one marketing page that did not spread
   `sharedLinkCard`. A convention file is also attached to every page entry in its subtree, which put

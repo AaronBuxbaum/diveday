@@ -51,8 +51,8 @@ class name, a marker order or a JSX count pinned in a unit test is a change dete
 refactor and passes on a broken render. **A geometry fix is proven by a capture**, not a class
 assertion: the screenshot shows the overlap gone.
 
-**No automated accessibility scans in the suite.** The axe scans (`e2e/a11y.spec.ts`,
-`e2e/a11y-map.spec.ts`, `e2e/a11y-scan.ts`) were removed 2026-10-24: the scans were the week's top
+**No automated accessibility scans in the suite.** The axe scans were removed
+2026-10-24: the scans were the week's top
 failure site and the product does not prioritize automated a11y (Aaron, 2026-10-24). Markup fixes
 that are free still land: a name on a control, a label on an input, a real heading. The weekly
 persona walk's axe probe went the same day, and `@axe-core/playwright` with it.
@@ -909,7 +909,7 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
 
 Unit: create `thing.test.ts` next to `thing.ts` — Vitest picks it up. Component: same, `.tsx`,
 setup already imports jest-dom matchers. Fetch boundary: same, using `msw/node`'s `setupServer` —
-see `src/lib/offline-manifest-store.test.ts`. E2E: add `e2e/flow.spec.ts`, importing `test`/`expect`
+see `src/lib/offline-manifest-store.test.ts`. E2E: add `e2e/<flow>.spec.ts`, importing `test`/`expect`
 from `./fixtures` (not `@playwright/test`) so it gets the per-worker server and per-test reset; the
 config builds and boots the server fleet itself. Request-level: a test in the spec that owns the route, taking
 the `request` fixture instead of `page` (`e2e/seo.spec.ts`), with `maxRedirects: 0` to read a

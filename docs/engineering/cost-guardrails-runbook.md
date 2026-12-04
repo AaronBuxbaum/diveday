@@ -224,5 +224,5 @@ log line, the response, and the tests all derive from it. `src/lib/cost-guardrai
 the invariants a new row must satisfy (positive ceiling, `warnAt` strictly inside it, machine-key
 ids and metrics).
 
-Adding a *provider* means a probe in `src/lib/usage/`, one line in `collectUsageSamples`, and — if
+Adding a *provider* means a probe in `src/features/platform/usage/`, one line in `collectUsageSamples`, and — if
 it cannot be polled — an honest `console_only` row rather than no row at all.
