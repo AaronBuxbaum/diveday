@@ -339,6 +339,12 @@ export const BOOKINGS_CSV = sharedFile<ShopRow<"bookingRows">>({
     // made on this seat, in the same class as the two above.
     // "Running late" (J3): a statement the diver made, so it is theirs.
     { header: "running_late_at", in: "both", value: (row) => row.runningLateAt },
+    // Money the shop still owes back on this canceled seat: the shop's to-do, moved with its books.
+    {
+      header: "cancellation_refund_owed_at",
+      in: "shop",
+      value: (row) => row.cancellationRefundOwedAt,
+    },
     // The booker's "Under 18" on this seat (decision 2026-10-13): what
     // asked for a guardian's co-signature on the release, so it travels
     // with the release it explains.

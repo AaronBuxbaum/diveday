@@ -1,3 +1,4 @@
+import { refundCancelledSeat } from "@/db/owed-cancellation-refunds";
 import {
   type CancellationRefundSeen,
   sendBookingCancelledNotice,
@@ -5,7 +6,6 @@ import {
 import type { PartyCancelOutcome } from "../../db/bookings";
 import type { AppDb } from "../../db/client";
 import { recordDiverSelfCancel } from "../../db/operations";
-import { refundBookingOnCancellation } from "../../db/refunds";
 import { trackEvent } from "../../lib/analytics";
 import { log } from "../../lib/log";
 import type { NotificationProvider } from "../../lib/notifications/index";
@@ -35,8 +35,8 @@ export function partyCounts(
  * diver's link is already revoked, so a refund failure (a transient DB error,
  * say) must never turn an already-successful cancellation into an error
  * response — the diver would see a generic failure with no way to tell the
- * destructive action actually went through. Staff can still see and fix a
- * missed refund from the booking's payment record; the diver just needs the
+ * destructive action actually went through. A refund that needs a person is
+ * listed on Orders and Today (`refundCancelledSeat`); the diver just needs the
  * confirmation either way.
  */
 export async function settleSelfCancelledSeat(
@@ -54,7 +54,7 @@ export async function settleSelfCancelledSeat(
   const { shopId, bookingId } = input;
   let refund: CancellationRefundSeen = { status: "not_attempted" };
   try {
-    refund = await refundBookingOnCancellation(db, { shopId, bookingId });
+    refund = await refundCancelledSeat(db, { shopId, bookingId });
     if (
       refund.status !== "no_policy" &&
       refund.status !== "unpaid" &&

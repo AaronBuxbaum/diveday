@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, gte, isNotNull, isNull, lte, ne, not, or } from "drizzle-orm";
+import { refundCancelledSeat } from "@/db/owed-cancellation-refunds";
 import { liveTrip } from "@/db/trips";
 import { markPersonRunningLate } from "@/features/boarding/running-late";
 import {
@@ -12,7 +13,6 @@ import { seatCheckedIn } from "../../../db/arrival-provenance";
 import { previewPartyCancel, selfCancelBooking } from "../../../db/bookings";
 import type { AppDb } from "../../../db/client";
 import { getInboundMessage } from "../../../db/inbound-messages";
-import { refundBookingOnCancellation } from "../../../db/refunds";
 import {
   bookings,
   inboundMessages,
@@ -452,7 +452,7 @@ export async function handleInboundReplyKeyword(
   // either way; a refund a transient failure lost is a thing staff can see and fix.
   let refund: CancellationRefundSeen = { status: "not_attempted" };
   try {
-    refund = await refundBookingOnCancellation(db, {
+    refund = await refundCancelledSeat(db, {
       shopId: input.shopId,
       bookingId: matched.bookingId,
     });

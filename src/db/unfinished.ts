@@ -5,7 +5,8 @@
  * A kind is a filter, not a module: `payment_operation` is the intents still in
  * flight past the payment window, `media_deletion` the deletes that failed or
  * died mid-call, `processor_erasure` the erasure halves still owed,
- * `shop_cancellation_refund` the captured seats on cancelled departures, and
+ * `shop_cancellation_refund` the captured seats on cancelled departures,
+ * `owed_cancellation_refund` the cancelled seats whose money could not go back by itself, and
  * `failed_refund` the refunds Stripe reversed and nobody has made again. The
  * rule for when each is stuck lives in `ATTEMPT_RULES`, once.
  *
@@ -75,6 +76,21 @@ export type OwedShopCancellationRefund = {
   since: Date;
 };
 
+/** One cancelled seat whose captured money could not go back by itself. */
+export type OwedCancellationRefund = {
+  bookingId: string;
+  tripId: string;
+  tripTitle: string;
+  tripStartsAt: Date;
+  diverName: string;
+  /** Null for a counter mark that recorded no amount. */
+  amountCents: number | null;
+  currency: string;
+  /** Paid by card through Stripe, so "Refund by card" can send it back. */
+  byCard: boolean;
+  since: Date;
+};
+
 export type FailedRefund = {
   id: string;
   orderId: string | null;
@@ -85,6 +101,8 @@ export type FailedRefund = {
   /** Still owed: the failed amount, less whatever has been refunded again since. */
   amountCents: number;
   currency: string;
+  /** Stripe's code for why, narrowed by `refundFailureReasonOf`; null when Stripe gave none. */
+  failureReason: string | null;
   failedAt: Date;
 };
 
@@ -94,6 +112,7 @@ export type UnfinishedRows = {
   media_deletion: MediaDeletionAttempt;
   processor_erasure: ProcessorErasureObligation;
   shop_cancellation_refund: OwedShopCancellationRefund;
+  owed_cancellation_refund: OwedCancellationRefund;
   failed_refund: FailedRefund;
 };
 
@@ -413,6 +432,51 @@ const shopCancellationRefunds: KindReader<"shop_cancellation_refund"> = async (
 const QUEUE_LIMIT = 50;
 
 /**
+ * Cancelled seats marked as owing money back (`src/db/owed-cancellation-refunds.ts`) that still
+ * hold captured money. A seat refunded by any path reads `refunded` and drops out, mark or not.
+ */
+const owedCancellationRefunds: KindReader<"owed_cancellation_refund"> = async (
+  db,
+  shopId,
+  _olderThan,
+  options,
+) => {
+  const rows = await db
+    .select({
+      bookingId: bookings.id,
+      tripId: trips.id,
+      tripTitle: trips.title,
+      tripStartsAt: trips.startsAt,
+      diverName: people.fullName,
+      amountCents: bookingPayments.amountCents,
+      currency: bookingPayments.currency,
+      provider: bookingPayments.provider,
+      providerRef: bookingPayments.providerRef,
+      since: bookings.cancellationRefundOwedAt,
+    })
+    .from(bookings)
+    .innerJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
+    // diveday:allow-deleted-trips: money owed on a deleted departure is still owed
+    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(people, eq(people.id, bookings.personId))
+    .where(
+      and(
+        eq(bookings.shopId, shopId),
+        eq(bookings.status, "cancelled"),
+        not(isNull(bookings.cancellationRefundOwedAt)),
+        inArray(bookingPayments.status, [...capturedPaymentStatuses]),
+      ),
+    )
+    .orderBy(desc(bookings.cancellationRefundOwedAt), asc(people.fullName), asc(bookings.id))
+    .limit(options.limit ?? QUEUE_LIMIT);
+  return rows.map(({ provider, providerRef, since, ...row }) => ({
+    ...row,
+    byCard: provider === "stripe" && providerRef !== null,
+    since: since ?? row.tripStartsAt,
+  }));
+};
+
+/**
  * The Orders index queue: refunds that failed and have not been made again.
  * Money captured after its checkout closed is left to its own queue
  * (`listPaidAfterCloseCheckouts`), which already owes it.
@@ -432,6 +496,7 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
       owedUntil: stripeRefundFailures.owedUntilRefundedCents,
       refundedNow: targetRefunded,
       currency: stripeRefundFailures.currency,
+      failureReason: stripeRefundFailures.failureReason,
       failedAt: stripeRefundFailures.failedAt,
     })
     .from(stripeRefundFailures)
@@ -537,6 +602,7 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
       diverNames,
       amountCents: Math.min(row.amountCents, row.owedUntil - Number(row.refundedNow)),
       currency: row.currency,
+      failureReason: row.failureReason,
       failedAt: row.failedAt,
     };
   });
@@ -551,6 +617,7 @@ const READERS: { [K in UnfinishedKind]: KindReader<K> } = {
   media_deletion: mediaDeletions,
   processor_erasure: processorErasures,
   shop_cancellation_refund: shopCancellationRefunds,
+  owed_cancellation_refund: owedCancellationRefunds,
   failed_refund: failedRefunds,
 };
 

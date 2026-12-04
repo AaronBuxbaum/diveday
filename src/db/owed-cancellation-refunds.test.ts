@@ -1,0 +1,181 @@
+import { describe, expect, it } from "vitest";
+import { nowMs } from "@/lib/clock";
+import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/payments/checkout";
+import { fileScopedShopContext } from "@/test/db";
+import { cancelBooking, createBookingParty } from "./bookings";
+import { markCheckoutPaidBySessionId, startBookingCheckout } from "./checkouts";
+import {
+  clearCancellationRefundOwed,
+  markOwedCancellationReturned,
+  refundCancelledSeat,
+  refundOwedCancellationByCard,
+} from "./owed-cancellation-refunds";
+import { getBookingPayment, setBookingPayment } from "./payments";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
+import { editTrip } from "./trips";
+import { listStaff } from "./trips-crew";
+import { upcomingTripsWithCounts } from "./trips-queries.test-support";
+import { listUnfinished } from "./unfinished";
+
+const ctx = fileScopedShopContext();
+const PRICE = 15_000;
+
+function checkout(refund: RefundCheckoutResult): CheckoutProvider {
+  return {
+    async createCheckoutSession() {
+      return {
+        status: "created",
+        stripeSessionId: "cs_owed",
+        stripeStatus: "open",
+        paymentStatus: "unpaid",
+        checkoutUrl: "https://checkout.stripe.com/c/pay/cs_owed",
+        amountTotalCents: PRICE,
+        taxAmountCents: null,
+        stripeCustomerId: null,
+        expiresAt: new Date(nowMs() + 24 * 60 * 60 * 1000),
+      };
+    },
+    async retrieveCheckoutSession() {
+      return { status: "failed" };
+    },
+    async refundCheckoutSession() {
+      return refund;
+    },
+  };
+}
+
+/** One diver on a reef trip with a 48-hour window, paid by card or at the counter, then canceled. */
+async function cancelledSeat(paidBy: "card" | "counter") {
+  const { db, shop } = ctx;
+  const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
+  const reef = trips.find((t) => t.title.startsWith("Two-Tank Reef — Molasses"));
+  if (!reef) throw new Error("demo reef trip missing");
+  await editTrip(db, shop.id, reef.id, {
+    title: reef.title,
+    startsAt: reef.startsAt,
+    endsAt: reef.endsAt,
+    capacity: reef.capacity,
+    plannedDives: reef.plannedDives,
+    priceCents: PRICE,
+    cancellationWindowHours: 48,
+  });
+  const party = await createBookingParty(db, [
+    {
+      actor: "staff",
+      shopId: shop.id,
+      tripId: reef.id,
+      fullName: "Ana Owed",
+      email: "ana@example.com",
+    },
+  ]);
+  if (!party.ok) throw new Error("booking failed");
+  const bookingId = party.bookings[0].bookingId;
+  if (paidBy === "card") {
+    await upsertShopStripeAccount(db, shop.id, "acct_owed");
+    await setShopStripeAccountStatus(db, "acct_owed", {
+      chargesEnabled: true,
+      payoutsEnabled: true,
+      detailsSubmitted: true,
+    });
+    const start = await startBookingCheckout(
+      db,
+      {
+        shopId: shop.id,
+        tripId: reef.id,
+        bookingIds: [bookingId],
+        customerEmail: "ana@example.com",
+        successUrl: "https://diveday.example/return",
+        cancelUrl: "https://diveday.example/cancel",
+        describeLine: ({ tripTitle }) => tripTitle,
+      },
+      checkout({ status: "refunded", refundId: "re_seed" }),
+    );
+    if (!start.ok) throw new Error("checkout start failed");
+    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId, undefined, null);
+  } else {
+    await setBookingPayment(db, {
+      shopId: shop.id,
+      bookingId,
+      status: "paid",
+      currency: "usd",
+      amountCents: PRICE,
+      note: "cash at counter",
+    });
+  }
+  await cancelBooking(db, shop.id, bookingId);
+  return {
+    db,
+    shopId: shop.id,
+    bookingId,
+    insideWindow: new Date(reef.startsAt.getTime() - 72 * 60 * 60 * 1000),
+    pastDeadline: new Date(reef.startsAt.getTime() - 60 * 60 * 1000),
+  };
+}
+
+async function owed(shopId: string) {
+  return listUnfinished(ctx.db, shopId, "owed_cancellation_refund");
+}
+
+describe("money a diver's own cancel left owed", () => {
+  it("lists a counter payment inside the window, and marking it given back clears it", async () => {
+    const { db, shopId, bookingId, insideWindow } = await cancelledSeat("counter");
+    const outcome = await refundCancelledSeat(db, { shopId, bookingId, now: insideWindow });
+    expect(outcome).toEqual({ status: "manual", reason: "not_stripe" });
+    expect(await owed(shopId)).toMatchObject([
+      { bookingId, diverName: "Ana Owed", amountCents: PRICE, byCard: false },
+    ]);
+
+    const [staff] = await listStaff(db, shopId);
+    if (!staff) throw new Error("demo staff missing");
+    const personId = staff.person.id;
+    expect(await markOwedCancellationReturned(db, { shopId, bookingId, personId })).toBe(
+      "returned",
+    );
+    expect((await getBookingPayment(db, shopId, bookingId))?.status).toBe("refunded");
+    expect(await owed(shopId)).toEqual([]);
+  });
+
+  it("does not list a seat forfeited past the window", async () => {
+    const { db, shopId, bookingId, pastDeadline } = await cancelledSeat("counter");
+    expect(await refundCancelledSeat(db, { shopId, bookingId, now: pastDeadline })).toEqual({
+      status: "forfeit",
+    });
+    expect(await owed(shopId)).toEqual([]);
+  });
+
+  it("lists a card refund Stripe refused, and a later card refund clears it", async () => {
+    const { db, shopId, bookingId, insideWindow } = await cancelledSeat("card");
+    const outcome = await refundCancelledSeat(
+      db,
+      { shopId, bookingId, now: insideWindow },
+      checkout({ status: "failed" }),
+    );
+    expect(outcome).toEqual({ status: "failed" });
+    expect(await owed(shopId)).toMatchObject([{ bookingId, byCard: true }]);
+
+    const retry = await refundOwedCancellationByCard(
+      db,
+      { shopId, bookingId },
+      checkout({ status: "refunded", refundId: "re_retry" }),
+    );
+    expect(retry.status).toBe("refunded");
+    expect((await getBookingPayment(db, shopId, bookingId))?.status).toBe("refunded");
+    expect(await owed(shopId)).toEqual([]);
+  });
+
+  it("drops the seat from the list when the shop keeps the money, payment untouched", async () => {
+    const { db, shopId, bookingId, insideWindow } = await cancelledSeat("counter");
+    await refundCancelledSeat(db, { shopId, bookingId, now: insideWindow });
+    await clearCancellationRefundOwed(db, { shopId, bookingId });
+    expect(await owed(shopId)).toEqual([]);
+    expect((await getBookingPayment(db, shopId, bookingId))?.status).toBe("paid");
+  });
+
+  it("touches nothing for another shop", async () => {
+    const { db, shopId, bookingId, insideWindow } = await cancelledSeat("counter");
+    await refundCancelledSeat(db, { shopId, bookingId, now: insideWindow });
+    const otherShopId = crypto.randomUUID();
+    expect(await clearCancellationRefundOwed(db, { shopId: otherShopId, bookingId })).toBe(false);
+    expect(await owed(shopId)).toHaveLength(1);
+  });
+});

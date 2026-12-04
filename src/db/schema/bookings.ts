@@ -332,6 +332,13 @@ export const bookings = pgTable(
      */
     runningLateAt: timestamp("running_late_at", { withTimezone: true }),
     /**
+     * **Money the shop still owes back after a cancellation**: the seat was cancelled with money
+     * captured, and the refund could not go back by itself (a counter payment, a card Stripe
+     * refused, no stated window). Orders and Today list it until the money is returned or staff
+     * say the shop keeps it, which clears it (`src/db/owed-cancellation-refunds.ts`).
+     */
+    cancellationRefundOwedAt: timestamp("cancellation_refund_owed_at", { withTimezone: true }),
+    /**
      * Set for the duration of one in-flight checkout attempt covering this
      * booking (`payment_operation_intents.id`), cleared once that attempt
      * resolves either way. A second concurrent `startBookingCheckout` call

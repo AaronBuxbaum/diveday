@@ -166,7 +166,12 @@
       "paidAfterCloseFailed": "Stripe didn’t take that refund. Try again, or refund it in Stripe.",
       "stripeRefundMatched": "Refund matched to the seat",
       "stripeRefundPartlyMatched": "Matched. The rest of that refund is still waiting for a seat.",
-      "stripeRefundNotMatched": "That seat can’t take this refund. It may already be matched, or the seat wasn’t paid through that checkout."
+      "stripeRefundNotMatched": "That seat can’t take this refund. It may already be matched, or the seat wasn’t paid through that checkout.",
+      "owedRefundSent": "Refund sent",
+      "owedRefundNotByCard": "That payment didn’t come by card. Give it back by hand, then tap I gave it back.",
+      "owedRefundMarked": "Marked refunded",
+      "owedRefundKept": "The shop keeps that money",
+      "owedMoneyGone": "That one is already settled."
     },
     "filters": {
       "searchLabel": "Search orders",
@@ -251,7 +256,6 @@
     "owedRefunds": {
       "sectionLabel": "Refunds you still owe",
       "heading": "{count, plural, one {# diver is} other {# divers are}} still owed money for a departure you canceled.",
-      "detail": "Their money couldn’t go back by card. Each of them has been told you’ll be in touch. Return it, then mark the seat refunded on the trip.",
       "depositOnly": "deposit only",
       "unrecordedAmount": "amount not recorded",
       "openTrip": "Open trip"
@@ -267,7 +271,18 @@
       "sectionLabel": "Refunds that failed",
       "heading": "{count, plural, one {# refund} other {# refunds}} didn’t reach the diver. The money is back in your Stripe balance. Refund them again.",
       "openOrder": "Open order",
-      "openTrip": "Open trip"
+      "openTrip": "Open trip",
+      "refundAgain": "Refund again",
+      "refundingAgain": "Refunding…",
+      "reason": {
+        "declined": "the bank declined it",
+        "expired_or_canceled_card": "the card expired or was canceled",
+        "lost_or_stolen_card": "the card was reported lost or stolen",
+        "insufficient_funds": "your Stripe balance was too low",
+        "charge_for_pending_refund_disputed": "the diver disputed the charge",
+        "merchant_request": "it was canceled in Stripe",
+        "unknown": "Stripe gave no reason"
+      }
     },
     "owed": {
       "label": "Owed:",
@@ -280,6 +295,19 @@
       "seat": "{diver} · {held} paid",
       "matching": "Matching…",
       "openTrip": "Open trip"
+    },
+    "moneyNeedsYou": {
+      "heading": "Money that needs you"
+    },
+    "owedCancellationRefunds": {
+      "sectionLabel": "Money owed after a diver canceled",
+      "heading": "{count, plural, one {# diver canceled and is} other {# divers canceled and are}} owed money back. Each was told you’ll follow up.",
+      "whyCard": "the card refund didn’t go through",
+      "whyCounter": "paid at the counter",
+      "refundByCard": "Refund to card",
+      "refunding": "Refunding…",
+      "markRefunded": "I gave it back",
+      "keep": "Keep it"
     }
   },
   "purchase": {

@@ -419,13 +419,8 @@ export async function refundBookingOnCancellation(
     .limit(1);
   if (!row) return { status: "failed" };
 
-  // Every read the money decision is made of happens inside the booking's own
-  // lock, and the intent — this refund's Idempotency-Key — is minted there too,
-  // so a second concurrent cancellation of this seat is refused locally instead
-  // of presenting Stripe a second key against the same charge (issue #950).
-  // Each *distinct* refund still gets its own key, deliberately: a second party
-  // member cancelling for the same amount off the same payment intent is a
-  // second, genuine refund rather than a replay of the first (PAY-C1).
+  // The decision and the intent (its Idempotency-Key) are made inside the booking's lock, so a
+  // second concurrent cancel is refused locally; a distinct refund still gets a key of its own.
   const claim = await claimBookingRefund<CancellationRefundOutcome>(
     db,
     { shopId: input.shopId, bookingId: input.bookingId, staleBefore: input.staleBefore },
@@ -603,13 +598,16 @@ export type ShopCancellationRefundOutcome =
  */
 export async function refundBookingOnShopCancellation(
   db: AppDb,
-  input: { shopId: string; bookingId: string; staleBefore?: Date },
+  input: {
+    shopId: string;
+    bookingId: string;
+    staleBefore?: Date;
+    /** Staff returning money a diver's own cancel left owed, not the shop calling it off. */
+    owedAfterCancel?: boolean;
+  },
   checkout: CheckoutProvider = checkoutProviderFromEnvironment(),
 ): Promise<ShopCancellationRefundOutcome> {
-  // The booking must be this shop's — the lock `claimBookingRefund` takes is
-  // scoped to the shop, so a foreign caller finds no row and moves no money,
-  // and answers `failed` rather than the misleading `unpaid`. Everything the
-  // money decision is made of is read inside that lock; see #950.
+  // The shop-scoped lock finds no foreign booking, so a foreign caller moves no money.
   const claim = await claimBookingRefund<ShopCancellationRefundOutcome>(
     db,
     input,
@@ -695,10 +693,11 @@ export async function refundBookingOnShopCancellation(
         currency: plan.currency,
         provider: "stripe",
         providerRef: result.refundId ?? plan.providerRef,
-        note: "Auto-refunded: the shop canceled this departure",
-        operation: "shop_cancellation_refund",
+        note: input.owedAfterCancel
+          ? "Refunded by staff: owed after the diver canceled"
+          : "Auto-refunded: the shop canceled this departure",
+        operation: input.owedAfterCancel ? "cancellation_refund" : "shop_cancellation_refund",
       });
-      // After the seat, never before it: the seat-then-checkout order (#2335).
       await countCheckoutRefund(tx, plan);
     });
     await resolvePaymentOperation(db, intent.id, { status: "succeeded" });

@@ -292,6 +292,8 @@
     "mediaDeletionDetail": "Removed from the app, but the file is still stored.",
     "owedRefundDetail": "{amount} for {tripTitle} on {when}. Return it, then mark the seat refunded.",
     "owedRefundDetailNoAmount": "Owed for {tripTitle} on {when}. Return what they paid, then mark the seat refunded.",
+    "owedCancellationRefundDetail": "Canceled {tripTitle} on {when}. Owed {amount} back.",
+    "owedCancellationRefundDetailNoAmount": "Canceled {tripTitle} on {when}. Owed what they paid.",
     "owedRefundGroupSubject": "{count, plural, one {# refund owed} other {# refunds owed}}",
     "owedRefundGroupDetail": "{amount} for {tripTitle} on {when}: {names}. Return it, then mark each seat refunded.",
     "owedRefundGroupDetailNoAmount": "{tripTitle} on {when}: {names}. Return it, then mark each seat refunded.",

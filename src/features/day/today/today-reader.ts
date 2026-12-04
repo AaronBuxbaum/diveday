@@ -1371,6 +1371,7 @@ async function readTodayWave(
           }),
           listOpenPaymentDisputes(db, shopId),
           stripeAccount().then(paymentsRestrictedSince),
+          listUnfinished(db, shopId, "owed_cancellation_refund"),
         ])
       : null,
     readReviewsAwaitingModeration(db, shopId),

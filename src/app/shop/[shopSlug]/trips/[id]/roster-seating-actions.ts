@@ -19,9 +19,9 @@ import {
   type DepartureAskOutcome,
   ensureDepartureInterest,
 } from "@/db/interests";
+import { markCancellationRefundOwed, refundCancelledSeat } from "@/db/owed-cancellation-refunds";
 import { getBookingPayment } from "@/db/payments";
 import { seatClashesAfterMove } from "@/db/person-clashes";
-import { refundBookingOnCancellation } from "@/db/refunds";
 import { recordShopActivity } from "@/db/shop-activity";
 import { shopHasFeatureOn } from "@/db/shops";
 import { requireShopSurface } from "@/features/accounts/session";
@@ -253,7 +253,7 @@ async function inviteOneDiver(
  * who lacks refund permission (H-20260724-staff-role-reach) can be told a refund may be owed rather
  * than a bare "spot is open". Deliberately coarse — it doesn't apply the
  * cancellation window; the owner/manager who picks it up runs the real
- * `refundBookingOnCancellation` path and its window/forfeit logic.
+ * refund from the Orders list of money owed back.
  */
 async function bookingRefundMayBeOwed(
   db: Awaited<ReturnType<typeof getDb>>,
@@ -284,6 +284,7 @@ export async function removeBookingAction(shopSlug: string, tripId: string, form
   // that isn't allowed to.
   if (!(await canPersonRefund(dbi, s.user.shopId, s.user.personId))) {
     const owed = await bookingRefundMayBeOwed(dbi, s.user.shopId, bookingId);
+    if (owed) await markCancellationRefundOwed(dbi, { shopId: s.user.shopId, bookingId });
     await sendBookingCancelledNotice(dbi, {
       shopId: s.user.shopId,
       bookingId,
@@ -298,7 +299,7 @@ export async function removeBookingAction(shopSlug: string, tripId: string, form
   // everything else (no window, counter payment, Stripe off) degrades to the
   // staff-run refund the notice calls out. The seat is already freed above, so
   // a refund failure never blocks the cancellation (docs H-20260724-payment-deposit-cancellation-refund).
-  const refund = await refundBookingOnCancellation(dbi, {
+  const refund = await refundCancelledSeat(dbi, {
     shopId: s.user.shopId,
     bookingId,
   });

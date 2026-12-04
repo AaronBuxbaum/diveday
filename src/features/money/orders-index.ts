@@ -42,6 +42,7 @@ export async function readBackOffice(
     return {
       stuckPaymentOperations: [],
       owedRefunds: [],
+      owedCancellationRefunds: [],
       paidAfterClose: [],
       failedRefunds: [],
       unattributedRefunds: [],
@@ -55,6 +56,7 @@ export async function readBackOffice(
     readUnfinished(db, shopId, {
       payment_operation: { withoutUnattributedRefunds: true },
       shop_cancellation_refund: {},
+      owed_cancellation_refund: {},
       failed_refund: {},
     }),
     listPaidAfterCloseCheckouts(db, shopId),
@@ -65,12 +67,14 @@ export async function readBackOffice(
   const {
     payment_operation: stuckPaymentOperations,
     shop_cancellation_refund: owedRefunds,
+    owed_cancellation_refund: owedCancellationRefunds,
     failed_refund: failedRefunds,
   } = unfinished;
   const payouts = { ...latest, roomCharges: { month: month.month, totals } };
   return {
     stuckPaymentOperations,
     owedRefunds,
+    owedCancellationRefunds,
     paidAfterClose,
     failedRefunds,
     unattributedRefunds,

@@ -166,7 +166,12 @@
       "paidAfterCloseFailed": "Stripe no aceptó ese reembolso. Inténtalo de nuevo o reembólsalo en Stripe.",
       "stripeRefundMatched": "Reembolso asignado a la plaza",
       "stripeRefundPartlyMatched": "Asignado. El resto de ese reembolso sigue esperando una plaza.",
-      "stripeRefundNotMatched": "Esa plaza no puede llevar este reembolso. Puede que ya esté asignado, o que la plaza no se pagara con ese pago."
+      "stripeRefundNotMatched": "Esa plaza no puede llevar este reembolso. Puede que ya esté asignado, o que la plaza no se pagara con ese pago.",
+      "owedRefundSent": "Reembolso enviado",
+      "owedRefundNotByCard": "Ese pago no fue con tarjeta. Devuélvelo en mano y luego toca Ya se lo devolví.",
+      "owedRefundMarked": "Marcado como reembolsado",
+      "owedRefundKept": "La tienda se queda con ese dinero",
+      "owedMoneyGone": "Eso ya está resuelto."
     },
     "filters": {
       "searchLabel": "Buscar pedidos",
@@ -251,7 +256,6 @@
     "owedRefunds": {
       "sectionLabel": "Reembolsos que aún debes",
       "heading": "{count, plural, one {# buceador sigue esperando} other {# buceadores siguen esperando}} el dinero de una salida que cancelaste.",
-      "detail": "Su dinero no pudo volver por tarjeta. A cada uno se le dijo que te pondrías en contacto. Devuélvelo y luego marca la plaza como reembolsada en la salida.",
       "depositOnly": "solo el depósito",
       "unrecordedAmount": "importe no registrado",
       "openTrip": "Abrir salida"
@@ -267,7 +271,18 @@
       "sectionLabel": "Reembolsos que fallaron",
       "heading": "{count, plural, one {# reembolso no llegó} other {# reembolsos no llegaron}} al buceador. El dinero volvió a tu saldo de Stripe. Vuelve a reembolsarlos.",
       "openOrder": "Abrir pedido",
-      "openTrip": "Abrir salida"
+      "openTrip": "Abrir salida",
+      "refundAgain": "Reembolsar de nuevo",
+      "refundingAgain": "Reembolsando…",
+      "reason": {
+        "declined": "el banco lo rechazó",
+        "expired_or_canceled_card": "la tarjeta venció o fue cancelada",
+        "lost_or_stolen_card": "la tarjeta se reportó perdida o robada",
+        "insufficient_funds": "tu saldo de Stripe no alcanzaba",
+        "charge_for_pending_refund_disputed": "el buceador disputó el cargo",
+        "merchant_request": "se canceló en Stripe",
+        "unknown": "Stripe no dio el motivo"
+      }
     },
     "owed": {
       "label": "Por cobrar:",
@@ -280,6 +295,19 @@
       "seat": "{diver} · {held} pagado",
       "matching": "Asignando…",
       "openTrip": "Abrir salida"
+    },
+    "moneyNeedsYou": {
+      "heading": "Dinero que necesita tu atención"
+    },
+    "owedCancellationRefunds": {
+      "sectionLabel": "Dinero que debes tras una cancelación",
+      "heading": "{count, plural, one {# buceador canceló y espera} other {# buceadores cancelaron y esperan}} que le devuelvas dinero. A cada uno se le dijo que te pondrías en contacto.",
+      "whyCard": "el reembolso a la tarjeta no se completó",
+      "whyCounter": "pagó en el mostrador",
+      "refundByCard": "Reembolsar a la tarjeta",
+      "refunding": "Reembolsando…",
+      "markRefunded": "Ya se lo devolví",
+      "keep": "Quedárnoslo"
     }
   },
   "purchase": {
