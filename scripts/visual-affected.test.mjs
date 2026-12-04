@@ -741,7 +741,7 @@ describe("edits to the visual spec and its helpers", () => {
     expect(lightOnly(lines, ["src/lib/gear/gear.ts"]).lines).toEqual([lines[0], lines[3]]);
     for (const theme of [
       "src/app/globals.css",
-      "src/lib/brand.ts",
+      "src/lib/shop-setup/brand.ts",
       "src/components/BrandStyle.tsx",
       "src/app/_brand/colors.ts",
       "postcss.config.mjs",

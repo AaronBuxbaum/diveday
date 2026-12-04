@@ -21,7 +21,6 @@ import {
   canManageStaffAccounts,
   canManageWaiverTemplates,
 } from "@/lib/accounts/authz";
-import { isAddressLookupConfigured } from "@/lib/address-lookup";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { toShopCurrency } from "@/lib/money/money";
 import { CONNECT_CLIENT_ID } from "@/lib/money/payments/connect";
@@ -29,6 +28,7 @@ import { configuredValue } from "@/lib/platform/configured";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { type NoticeMessages, noticeFromParam } from "@/lib/platform/staff-notices";
 import { MAX_IMAGE_MB, MAX_SHOPFRONT_PHOTOS } from "@/lib/platform/storage/limits";
+import { isAddressLookupConfigured } from "@/lib/shop-setup/address-lookup";
 import { BookingsGroup } from "./_components/groups/BookingsGroup";
 import { DataGroup } from "./_components/groups/DataGroup";
 import { FeaturesGroup } from "./_components/groups/FeaturesGroup";

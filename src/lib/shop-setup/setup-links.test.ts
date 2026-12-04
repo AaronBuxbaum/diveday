@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { createBearerToken } from "./accounts/bearer-tokens";
-import { redactCapabilityUrl } from "./platform/capability-urls";
+import { createBearerToken } from "@/lib/accounts/bearer-tokens";
+import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
+import { DAY_MS } from "@/lib/time/clock";
 import {
   isSetupLinkTokenShape,
   SETUP_LINK_PARAM,
   SETUP_LINK_TTL_MS,
   setupLinkPath,
 } from "./setup-links";
-import { DAY_MS } from "./time/clock";
 
 describe("a setup link's token (ADR 20261009-single-use-setup-links)", () => {
   it("has the shape every minted token has, and nothing else does", () => {

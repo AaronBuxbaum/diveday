@@ -1,5 +1,5 @@
 import { DEMO_SHOP_BRAND_COLOR } from "@/db/seed/identifiers";
-import { deriveBrandTheme } from "@/lib/brand";
+import { deriveBrandTheme } from "@/lib/shop-setup/brand";
 import { cancelEmbeddedDeparture } from "./embed-departure-helpers";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 

@@ -1,4 +1,4 @@
-import type { BrandBadgeCode } from "@/lib/brand";
+import type { BrandBadgeCode } from "@/lib/shop-setup/brand";
 
 /**
  * The official logo shown beside a badge's words (owner decision 2026-11-23,

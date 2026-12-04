@@ -12,7 +12,7 @@ import { canPersonManageShopSettings, getFeaturesPage } from "@/features/shop-se
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { type NoticeMessages, noticeFromParam } from "@/lib/platform/staff-notices";
-import { shopOffers } from "@/lib/shop-features";
+import { shopOffers } from "@/lib/shop-setup/shop-features";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatMoneyCents } from "@/lib/time/format";
 import { settingsPaneClass } from "../_components/settings-pane";

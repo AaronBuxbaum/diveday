@@ -1,11 +1,11 @@
 import type { Shop } from "@/db/schema/index";
 import type { DiveRecordComparison } from "@/features/after-the-dive/dive-record";
-import type { BrandDisplayFontCode } from "@/lib/brand";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import type { ConservationFact } from "@/lib/conservation";
 import type { DepthUnit } from "@/lib/depth-units";
 import type { ShopCurrency } from "@/lib/money/money";
 import type { FlySafeResult } from "@/lib/safety/fly-safe";
+import type { BrandDisplayFontCode } from "@/lib/shop-setup/brand";
 import type { TemperatureUnit } from "@/lib/temperature-units";
 
 /**

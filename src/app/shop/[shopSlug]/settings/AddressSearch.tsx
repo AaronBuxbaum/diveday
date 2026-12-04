@@ -8,7 +8,7 @@ import {
   MAX_ADDRESS_QUERY_LENGTH,
   type PlaceSuggestion,
   type ShopAddressFields,
-} from "@/lib/address-lookup";
+} from "@/lib/shop-setup/address-lookup";
 import { saveAddressAction, suggestAddressAction } from "./shop-actions";
 
 /**

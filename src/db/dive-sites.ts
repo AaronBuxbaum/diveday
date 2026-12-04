@@ -214,7 +214,7 @@ export async function listSiteBottomTimeOverrides(db: AppDb, shopId: string) {
  *
  * Returns null when the shop has no site with both coordinates — a brand-new
  * shop, or one that has only named its sites. The caller falls back to an
- * unbiased search (`WORLD_BOUNDING_BOX` in `src/lib/address-lookup.ts`) rather
+ * unbiased search (`WORLD_BOUNDING_BOX` in `src/lib/shop-setup/address-lookup.ts`) rather
  * than inventing a centre.
  *
  * Ordered by name, so the same shop gets the same anchor on every keystroke:

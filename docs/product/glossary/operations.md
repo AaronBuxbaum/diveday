@@ -318,11 +318,11 @@
   marine-life sightings, recap photos, counter sign-up (QR self-registration), the wait list,
   past-diver invites, help requests, partner links, the week-out reminder, public conditions and
   the field guide
-  (`src/lib/shop-features.ts`, one `shops` column each, every one on for a new shop). Off hides the feature on every surface that offers it, redirects
+  (`src/lib/shop-setup/shop-features.ts`, one `shops` column each, every one on for a new shop). Off hides the feature on every surface that offers it, redirects
   its staff pages and deletes nothing (ADR 20261005-optional-shop-features).
 - **Feature coverage** — the one answer, per staff destination and per boolean on `shops`, to "is
   this something a shop could run without?": its Features switch, or `core` with the reason it
-  is not (`src/lib/feature-coverage.ts`). A new destination or column cannot ship unclassified,
+  is not (`src/lib/shop-setup/feature-coverage.ts`). A new destination or column cannot ship unclassified,
   and a destination tied to a switch that is off leaves the nav, the section tabs and ⌘K.
 - **Hotel pickup** — whether the shop collects divers from where they are staying
   (`shops.offers_hotel_pickup`, Settings › Features, on for a new shop and every seeded one

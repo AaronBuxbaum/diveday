@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseBrandColor } from "@/lib/brand";
+import { parseBrandColor } from "@/lib/shop-setup/brand";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DAY_MS } from "@/lib/time/clock";
 

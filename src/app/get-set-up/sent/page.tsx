@@ -6,7 +6,7 @@ import { buttonClass, proseLinkClass } from "@/components/ui/button";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
-import { setupSentAdvice } from "@/lib/setup-requests";
+import { setupSentAdvice } from "@/lib/shop-setup/setup-requests";
 import { SetUpDemoDoor } from "../_components/SetUpDemoDoor";
 
 // See `../page.tsx`: the locale streams in behind this segment's `loading.tsx`.

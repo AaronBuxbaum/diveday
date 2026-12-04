@@ -12,7 +12,7 @@ import { issuePreview } from "@/features/demo/demo-preview/store";
 import { issueSetupLink } from "@/features/shop-setup/setup-links";
 import { issueShopContactEmailConfirmation } from "@/features/shop-setup/shop-contact-email";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-import { setupLinkPath } from "@/lib/setup-links";
+import { setupLinkPath } from "@/lib/shop-setup/setup-links";
 import { holdOnboardFixture } from "@/test/onboard-fixture";
 import { FactRefused } from "./refusal";
 

@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { SHOP_FEATURE_COLUMNS, type ShopFeature } from "@/lib/shop-features";
+import { SHOP_FEATURE_COLUMNS, type ShopFeature } from "@/lib/shop-setup/shop-features";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "./client";
 import { shops } from "./schema";
@@ -85,7 +85,7 @@ export async function setShopCrewScheduleEnabled(
 }
 
 /**
- * Turns one optional feature on or off (`src/lib/shop-features.ts`). Nothing
+ * Turns one optional feature on or off (`src/lib/shop-setup/shop-features.ts`). Nothing
  * the feature wrote is touched, so turning it back on finds everything where
  * it was.
  */

@@ -5,7 +5,10 @@ import {
   recipientLocale,
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
-import { type SetupReceiptOutcome, setupReceiptOutcome } from "@/lib/setup-request-receipts";
+import {
+  type SetupReceiptOutcome,
+  setupReceiptOutcome,
+} from "@/lib/shop-setup/setup-request-receipts";
 import {
   claimSetupRequestReceipt,
   finishSetupRequestReceipt,

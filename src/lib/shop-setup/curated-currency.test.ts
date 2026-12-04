@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { isShopCurrency, SHOP_CURRENCIES } from "@/lib/money/money";
+import { CURATED_TIMEZONE_GROUPS, type CuratedTimeZone } from "@/lib/time/timezones";
 import {
   NO_LOCAL_CURRENCY,
   shopDefaults,
@@ -6,8 +8,6 @@ import {
   ZONE_COUNTRY,
   ZONE_CURRENCY,
 } from "./curated-defaults";
-import { isShopCurrency, SHOP_CURRENCIES } from "./money/money";
-import { CURATED_TIMEZONE_GROUPS, type CuratedTimeZone } from "./time/timezones";
 
 /**
  * **Two curated lists describe the same imagined shop, and they must agree

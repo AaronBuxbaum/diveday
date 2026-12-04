@@ -1,4 +1,4 @@
-import { SETUP_LINK_TTL_MS } from "@/lib/setup-links";
+import { SETUP_LINK_TTL_MS } from "@/lib/shop-setup/setup-links";
 import { DAY_MS, MINUTE_MS } from "@/lib/time/clock";
 import {
   DEMO_SIGN_IN_TTL_MS,

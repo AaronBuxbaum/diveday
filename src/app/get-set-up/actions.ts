@@ -24,7 +24,7 @@ import {
   type SetupRequestFormState,
   setupSentPath,
   trippedHoneypot,
-} from "@/lib/setup-requests";
+} from "@/lib/shop-setup/setup-requests";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 // A plain module, deliberately not a second server action — see its comment.
 import { announceSetupRequest } from "./announce";

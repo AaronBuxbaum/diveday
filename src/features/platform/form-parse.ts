@@ -17,7 +17,7 @@ export type FormParse<T> =
       fields: string[];
       /**
        * The schema's own messages, in issue order. Only meaningful for a schema
-       * whose messages are codes it chose (`onboardSchema`, src/lib/onboarding.ts);
+       * whose messages are codes it chose (`onboardSchema`, src/lib/shop-setup/onboarding.ts);
        * zod's defaults are English sentences and never reach a reader.
        */
       messages: string[];

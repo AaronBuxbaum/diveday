@@ -1,7 +1,7 @@
 "use client";
 
 import { ChoiceFieldset } from "@/components/ui/form";
-import { BRAND_DISPLAY_FONTS, BRAND_LOOKS, brandDisplayFontFamily } from "@/lib/brand";
+import { BRAND_DISPLAY_FONTS, BRAND_LOOKS, brandDisplayFontFamily } from "@/lib/shop-setup/brand";
 
 /**
  * Ready-made looks for the storefront (#4824): one tap fills the brand colour

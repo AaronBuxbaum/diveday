@@ -6,7 +6,7 @@ import { PAGE_TITLE_CLASS } from "@/components/ui/typography";
 import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { ReviewAggregate } from "@/lib/after-the-dive/reviews";
-import { parseBrandBadges } from "@/lib/brand";
+import { parseBrandBadges } from "@/lib/shop-setup/brand";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { BadgeWall } from "./BadgeWall";
 

@@ -3,7 +3,7 @@ import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { BADGE_LOGOS, type BadgeLogo } from "@/features/public-site/badge-logos";
 import { brandBadgeLabel } from "@/i18n/brand-labels";
 import type { DiverTranslator } from "@/i18n/messages";
-import type { BrandBadgeCode } from "@/lib/brand";
+import type { BrandBadgeCode } from "@/lib/shop-setup/brand";
 
 /**
  * The badge wall (Harbor — ADR 20260901-diveday-reimagined, decision 2): the

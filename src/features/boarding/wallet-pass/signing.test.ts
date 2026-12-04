@@ -1,4 +1,4 @@
-import { DIVEDAY_BRAND_COLOR } from "@/lib/brand";
+import { DIVEDAY_BRAND_COLOR } from "@/lib/shop-setup/brand";
 // @vitest-environment node
 
 import { execFileSync } from "node:child_process";

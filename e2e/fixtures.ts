@@ -975,7 +975,7 @@ export const test = base.extend<
       await context.route(probe, (route) => route.abort());
     }
     // The storefront's brand display face is a Google Fonts stylesheet (see
-    // src/lib/brand.ts). Answering it with an empty sheet keeps every capture
+    // src/lib/shop-setup/brand.ts). Answering it with an empty sheet keeps every capture
     // on the same fallback face wherever the fleet runs — a font that arrives
     // some milliseconds after paint is a visual flake, and on a runner with no
     // route to Google the request never resolves and `load` never fires.

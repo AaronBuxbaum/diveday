@@ -2,7 +2,7 @@ import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { z } from "zod";
 import { log } from "@/lib/platform/log";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
-import { setupReceiptOutcome } from "@/lib/setup-request-receipts";
+import { setupReceiptOutcome } from "@/lib/shop-setup/setup-request-receipts";
 import { awsProviderErrorInfo } from "./aws-error-info";
 import type { Notification } from "./kinds";
 import type { NotificationProvider } from "./provider";

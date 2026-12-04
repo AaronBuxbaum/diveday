@@ -41,7 +41,7 @@ import {
   type ReviewModerationLineCode,
   SHOP_ACTIVITY_KINDS,
   type TripChangeLineCode,
-} from "@/lib/shop-activity";
+} from "@/lib/shop-setup/shop-activity";
 import type { TemperatureUnit } from "@/lib/temperature-units";
 import { stripComments } from "@/test/source";
 import { labelModuleSources, messageKeyMaps } from "../../scripts/label-map-source.mjs";

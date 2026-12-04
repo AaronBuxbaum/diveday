@@ -42,7 +42,7 @@ export const depthUnit = pgEnum("depth_unit", ["meters", "feet"]);
  * (ADR 20260901-diveday-reimagined, decision 2 — Harbor). A closed list rather
  * than free text because the storefront has to be able to *load* the face, and
  * because a face is a claim about the shop's brand that has to arrive intact in
- * every language. The words for each live in `src/lib/brand.ts`, which owns the
+ * every language. The words for each live in `src/lib/shop-setup/brand.ts`, which owns the
  * Google family and fallback stack per code; null means the shop wears Geist.
  */
 export const brandDisplayFont = pgEnum("brand_display_font", [
@@ -190,7 +190,7 @@ export const shops = pgTable(
      * 20261005-optional-shop-features). Each defaults on, so a new shop sees
      * what every shop saw before the switch existed; off hides the feature on
      * every surface and deletes nothing. The rule for what each hides lives in
-     * `src/lib/shop-features.ts`.
+     * `src/lib/shop-setup/shop-features.ts`.
      *
      * - `reviews_enabled`: DiveDay's own star ratings — the recap's rating
      *   form, the public reviews page and every published star. The shop's
@@ -628,7 +628,7 @@ export const shops = pgTable(
     /**
      * **A shop name that could pass for a brand or an institution** (issue
      * #2450, decided 2026-10-16): set when the name matched the denylist in
-     * `src/lib/shop-name-review.ts` at sign-up (or a rename). While it is set
+     * `src/lib/shop-setup/shop-name-review.ts` at sign-up (or a rename). While it is set
      * and `name_cleared_at` is not newer, the shop's mail leaves under the plain
      * "DiveDay" display name instead of "{Shop} via DiveDay"
      * (`shopNameUnderReview`). A human clearing it stamps `name_cleared_at`; a
@@ -739,7 +739,7 @@ export const shops = pgTable(
     /**
      * When the shop last saved its units — the signal behind the setup
      * checklist's "check your currency and depth unit" step. Onboarding now
-     * *derives* both from the timezone (`src/lib/curated-defaults.ts`), and a
+     * *derives* both from the timezone (`src/lib/shop-setup/curated-defaults.ts`), and a
      * derived default nobody looked at is the same failure with extra steps:
      * `price_cents` counts the current currency's minor unit, and a depth typed
      * under the wrong unit was converted on the way in (issue #712).
@@ -797,7 +797,7 @@ export const shops = pgTable(
      * brand, worn by every diver-facing surface and every embed. Each is
      * optional, and a shop that has set none sees the storefront in DiveDay's
      * own tokens — the brand is an overlay with a default, never a requirement.
-     * `brand_color` is one `#rrggbb`; `src/lib/brand.ts` derives hover, tint
+     * `brand_color` is one `#rrggbb`; `src/lib/shop-setup/brand.ts` derives hover, tint
      * and ink-on-brand from it and checks contrast, so nothing else is stored.
      */
     brandColor: text("brand_color"),
@@ -816,7 +816,7 @@ export const shops = pgTable(
     establishedYear: integer("established_year"),
     /**
      * The badge wall: coded affiliations the shop chooses to show, in the
-     * order it chose them — `BRAND_BADGE_CODES` in `src/lib/brand.ts`. Codes,
+     * order it chose them — `BRAND_BADGE_CODES` in `src/lib/shop-setup/brand.ts`. Codes,
      * never words or logo files: a code arrives in every language. DiveDay
      * writes the words, and shows the organization's own official logo beside
      * them where `BADGE_LOGOS` (`src/features/public-site/badge-logos.ts`) has a file taken
@@ -920,7 +920,7 @@ export const shops = pgTable(
       "shops_established_year_plausible",
       sql`${table.establishedYear} IS NULL OR (${table.establishedYear} >= 1900 AND ${table.establishedYear} <= 2100)`,
     ),
-    // `#rrggbb`, lowercase, or nothing — the one shape `src/lib/brand.ts` parses.
+    // `#rrggbb`, lowercase, or nothing — the one shape `src/lib/shop-setup/brand.ts` parses.
     check(
       "shops_brand_color_hex",
       sql`${table.brandColor} IS NULL OR ${table.brandColor} ~ '^#[0-9a-f]{6}$'`,

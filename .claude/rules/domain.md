@@ -31,8 +31,8 @@ Today, notifications, offline manifests, auth). What they do not say:
 - **Course depth** is a marker (`{depth18}`) resolved by the shop's unit; a broken marker is
   refused at save (ADR 20260814-course-depth-markers).
 - **`src/proxy.ts` is convenience, not the auth boundary.**
-- **Optional features**: `src/lib/shop-features.ts` (the switches) and
-  `src/lib/feature-coverage.ts` (every destination and `shops` boolean, a switch or a written
+- **Optional features**: `src/lib/shop-setup/shop-features.ts` (the switches) and
+  `src/lib/shop-setup/feature-coverage.ts` (every destination and `shops` boolean, a switch or a written
   `core` reason). A new feature a shop could run without gets a switch, default on.
 - **Staff destinations** are one registry, `src/lib/platform/staff-destinations.ts` (ADR 20261001-logbook).
 - **Staff notices**: `noticeUrl`, `noticeFromParam`, `shopPath` in `src/lib/platform/staff-notices.ts`;

@@ -1,8 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { STAFF_DESTINATION_COVERAGE } from "@/lib/feature-coverage";
-import { ALL_SWITCHES_ON, type ShopSwitch, type ShopSwitchesOn } from "@/lib/shop-features";
+import { STAFF_DESTINATION_COVERAGE } from "@/lib/shop-setup/feature-coverage";
+import {
+  ALL_SWITCHES_ON,
+  type ShopSwitch,
+  type ShopSwitchesOn,
+} from "@/lib/shop-setup/shop-features";
 import {
   currentStaffDestination,
   currentStaffSection,

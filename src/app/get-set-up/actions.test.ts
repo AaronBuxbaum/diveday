@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { setupRequests } from "@/db/schema";
 import { recordSetupRequest } from "@/features/reports/funnel";
 import { ONBOARDING_EMAIL } from "@/lib/platform/platform-mail";
-import { SETUP_REQUESTS_PER_HOUR } from "@/lib/setup-requests";
+import { SETUP_REQUESTS_PER_HOUR } from "@/lib/shop-setup/setup-requests";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";

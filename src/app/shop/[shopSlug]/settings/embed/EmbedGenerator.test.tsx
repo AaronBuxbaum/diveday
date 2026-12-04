@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEGMENT_CORNER, segmentedTrackClass } from "@/components/ui/segmented";
-import { DIVEDAY_BRAND_COLOR } from "@/lib/brand";
 import { EMBED_KINDS, PLATFORMS } from "@/lib/public-site/embed-snippets";
+import { DIVEDAY_BRAND_COLOR } from "@/lib/shop-setup/brand";
 import { rendersFlush } from "@/test/button-flush";
 import { EmbedGenerator, type EmbedGeneratorCopy } from "./EmbedGenerator";
 

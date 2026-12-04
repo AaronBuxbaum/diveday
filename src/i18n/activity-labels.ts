@@ -5,7 +5,7 @@ import type {
   ShopActivityKind,
   ShopActivitySource,
   TripChangeLineCode,
-} from "@/lib/shop-activity";
+} from "@/lib/shop-setup/shop-activity";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 

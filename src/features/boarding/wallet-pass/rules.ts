@@ -3,7 +3,7 @@ import { authSecret } from "@/lib/accounts/auth-secret";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { dockCallAt } from "@/lib/boarding/dock-call";
 import type { PassContent, PassField } from "@/lib/boarding/wallet-passes";
-import { DIVEDAY_BRAND_COLOR, deriveBrandTheme } from "@/lib/brand";
+import { DIVEDAY_BRAND_COLOR, deriveBrandTheme } from "@/lib/shop-setup/brand";
 import { DAY_MS } from "@/lib/time/clock";
 import { formatDateWithYear, formatTimeTz } from "@/lib/time/format";
 

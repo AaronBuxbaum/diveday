@@ -27,16 +27,16 @@ import { actionContext, arrive, defineAction, land } from "@/features/platform/s
 import { issueShopContactEmailConfirmation } from "@/features/shop-setup/shop-contact-email";
 import { reopensOnTooFar } from "@/features/trips/off-season";
 import { toDiverLocale } from "@/i18n/settings";
-import {
-  type AddressLookupResult,
-  addressLookupConfigFromEnvironment,
-  isLookupWorthy,
-} from "@/lib/address-lookup";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { isShopCurrency, type ShopCurrency } from "@/lib/money/money";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { parseSeasonStart } from "@/lib/reports/season";
+import {
+  type AddressLookupResult,
+  addressLookupConfigFromEnvironment,
+  isLookupWorthy,
+} from "@/lib/shop-setup/address-lookup";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { isValidTimeZone } from "@/lib/time/format";
@@ -421,7 +421,7 @@ export const saveReopensOnAction = defineAction({
  * `value` attributes — escaped by default, and never `dangerouslySetInnerHTML`.
  * The query itself is a partial business address and is never logged.
  *
- * A failure carries a `reason` (`src/lib/address-lookup.ts`). It changes
+ * A failure carries a `reason` (`src/lib/shop-setup/address-lookup.ts`). It changes
  * nothing a staffer reads — the sentence is the same one either way, and a dive
  * shop cannot act on `AccessDeniedException` — but it is what turns the
  * response body in a developer's network panel from "it says failed" into the

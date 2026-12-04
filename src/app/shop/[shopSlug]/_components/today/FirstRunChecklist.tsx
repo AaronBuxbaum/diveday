@@ -301,7 +301,7 @@ export function FirstRunChecklist({
           primary={nextStep === "profile"}
         />
         {/* **The two settings the shop never chose.** Onboarding derives both
-            from the timezone it picked (`src/lib/curated-defaults.ts`), and
+            from the timezone it picked (`src/lib/shop-setup/curated-defaults.ts`), and
             both are expensive to get wrong: `price_cents` counts the *current*
             currency's minor unit, and a depth typed under the wrong unit was
             converted on the way in. So the shop is asked to look, once, before

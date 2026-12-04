@@ -30,7 +30,7 @@ import { minorToMajor } from "@/lib/money/money";
 import type { PromotionProvider } from "@/lib/money/payments/promotions";
 import { type PromoDiscount, promoDiscountColumns } from "@/lib/money/promo-codes";
 import { publicTripPath } from "@/lib/public-site/public-routes";
-import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-features";
+import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-setup/shop-features";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed, spotsRemaining } from "@/lib/trips";
 import { courseStudentSeatCap, tripAdmissionFor, tripCourseCrewCounts } from "./bookings";

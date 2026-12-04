@@ -135,7 +135,7 @@ const CAPABILITY_QUERY_PARAMS = [
    * `/onboard?setup=<token>` is the only way a shop gets created. The token is
    * single-use and expires, but until it is spent a copy in a telemetry
    * pipeline is a working sign-up door for anyone who can read that pipeline.
-   * `src/lib/setup-links.test.ts` imports `SETUP_LINK_PARAM` and asserts this
+   * `src/lib/shop-setup/setup-links.test.ts` imports `SETUP_LINK_PARAM` and asserts this
    * list blanks it, so the two cannot drift.
    */
   "setup",

@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import type { ShopYearSummary } from "@/features/reports/shop-year";
 import { yearCardPalette } from "@/features/reports/year-card";
-import { contrastRatio } from "@/lib/brand";
+import { contrastRatio } from "@/lib/shop-setup/brand";
 import { YEAR_CARD_SIZE, YearCard } from "./year-card";
 
 const year = {

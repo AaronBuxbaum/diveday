@@ -25,7 +25,7 @@ import {
   shopSeasonLabel,
   shopSeasonOf,
 } from "@/lib/reports/season";
-import type { ShopSwitchFlags } from "@/lib/shop-features";
+import type { ShopSwitchFlags } from "@/lib/shop-setup/shop-features";
 import { joinFacts } from "@/lib/time/format";
 import { sameMomentYearBefore, shopDaysBounds } from "@/lib/time/zoned";
 import { StaffSectionTabs } from "../../_components/StaffSectionTabs";

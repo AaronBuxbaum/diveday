@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { FIRST_RUN_STEP_COUNT } from "@/lib/onboarding";
+import { FIRST_RUN_STEP_COUNT } from "@/lib/shop-setup/onboarding";
 import { FirstRunChecklist, type FirstRunChecklistCopy, schedulePathOf } from "./FirstRunChecklist";
 
 afterEach(() => {

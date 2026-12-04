@@ -8,7 +8,7 @@ import {
   activityCodesOfKind,
   type ShopActivityKind,
   type ShopActivitySource,
-} from "@/lib/shop-activity";
+} from "@/lib/shop-setup/shop-activity";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { offsetPage, PAGE_SIZE } from "./paging";

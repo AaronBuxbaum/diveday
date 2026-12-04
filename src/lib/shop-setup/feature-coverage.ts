@@ -1,4 +1,4 @@
-import type { StaffDestinationId } from "./platform/staff-destinations";
+import type { StaffDestinationId } from "@/lib/platform/staff-destinations";
 import type { ShopSwitch } from "./shop-features";
 
 /**

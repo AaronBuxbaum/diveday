@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AddressLookupResult, ShopAddressFields } from "@/lib/address-lookup";
+import type { AddressLookupResult, ShopAddressFields } from "@/lib/shop-setup/address-lookup";
 import { rendersFlush } from "@/test/button-flush";
 import { AddressSearch } from "./AddressSearch";
 

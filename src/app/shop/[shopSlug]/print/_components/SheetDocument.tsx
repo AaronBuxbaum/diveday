@@ -4,8 +4,8 @@ import { BrandStyle } from "@/components/BrandStyle";
 import { PrintButton } from "@/components/PrintButton";
 import { AutoPrint } from "@/components/paper/AutoPrint";
 import { buttonClass } from "@/components/ui/button";
-import type { BrandDisplayFontCode } from "@/lib/brand";
 import { PRINT_SHEET_BOX_MM, type PrintSheetPaper, printSheetPageRule } from "@/lib/print-sheets";
+import type { BrandDisplayFontCode } from "@/lib/shop-setup/brand";
 
 /**
  * **The page a sheet is printed from** — ADR 20260908-one-hand, decision 6,

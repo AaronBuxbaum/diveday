@@ -21,7 +21,7 @@ import {
   SHOP_ACTIVITY_KINDS,
   type ShopActivityKind,
   shopActivityDay,
-} from "@/lib/shop-activity";
+} from "@/lib/shop-setup/shop-activity";
 import { formatDateTimeTz, formatDateWithYear, formatTimeZoneName } from "@/lib/time/format";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { settingsPaneClass } from "../_components/settings-pane";

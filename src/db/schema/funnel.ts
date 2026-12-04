@@ -14,7 +14,10 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import { SHOP_MILESTONES } from "@/lib/reports/founder-metrics";
-import type { SetupReceiptError, SetupReceiptStatus } from "@/lib/setup-request-receipts";
+import type {
+  SetupReceiptError,
+  SetupReceiptStatus,
+} from "@/lib/shop-setup/setup-request-receipts";
 import { pricingPlan } from "./billing";
 import { appNowTimestamp } from "./columns";
 import { shops } from "./core";
@@ -60,7 +63,7 @@ export const setupRequests = pgTable(
     runsBoat: boolean("runs_boat").notNull(),
     runsShore: boolean("runs_shore").notNull().default(false),
     runsPool: boolean("runs_pool").notNull().default(false),
-    /** A `SetupCurrentSystem` code (`src/lib/setup-requests.ts`). */
+    /** A `SetupCurrentSystem` code (`src/lib/shop-setup/setup-requests.ts`). */
     currentSystem: text("current_system").notNull(),
     /**
      * Which booking system or shop software, as a switching guide's slug

@@ -10,7 +10,7 @@ import {
   SETUP_CURRENT_SYSTEM_KEYS,
   SETUP_CURRENT_SYSTEMS,
   setupPreselection,
-} from "@/lib/setup-requests";
+} from "@/lib/shop-setup/setup-requests";
 import { SetupRequestForm, type SetupRequestFormWords } from "./_components/SetupRequestForm";
 
 // `instant = true`: the frame paints from the static shell while the locale

@@ -14,7 +14,7 @@ import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-l
 import { clientIp } from "@/lib/platform/request-ip";
 import { uuidParam } from "@/lib/platform/uuid";
 import { publicTripPath } from "@/lib/public-site/public-routes";
-import { type ShopAddressParts, shopAddressLines } from "@/lib/shop-address";
+import { type ShopAddressParts, shopAddressLines } from "@/lib/shop-setup/shop-address";
 import { formatShortDate, formatTime, formatTimeRangeTz } from "@/lib/time/format";
 
 /**

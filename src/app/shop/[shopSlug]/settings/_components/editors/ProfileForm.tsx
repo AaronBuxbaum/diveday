@@ -13,6 +13,7 @@ import {
   textareaClassFor,
 } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { MAX_IMAGE_MB } from "@/lib/platform/storage/limits";
 import {
   BRAND_BADGE_CODES,
   BRAND_DISPLAY_FONT_CODES,
@@ -21,8 +22,7 @@ import {
   deriveBrandTheme,
   deriveDarkBrandTheme,
   WELCOME_TEXT_MAX,
-} from "@/lib/brand";
-import { MAX_IMAGE_MB } from "@/lib/platform/storage/limits";
+} from "@/lib/shop-setup/brand";
 import { saveProfileAction } from "../../website-actions";
 import { BrandColorField } from "../BrandColorField";
 import { BrandLooks } from "../BrandLooks";

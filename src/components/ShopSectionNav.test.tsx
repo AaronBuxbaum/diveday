@@ -10,7 +10,7 @@ import {
   staffNavSections,
   staffShopRoot,
 } from "@/lib/platform/staff-destinations";
-import { ALL_SWITCHES_ON } from "@/lib/shop-features";
+import { ALL_SWITCHES_ON } from "@/lib/shop-setup/shop-features";
 import { LIVE_REFRESH_INTERVAL_MS, LiveRefresh } from "./LiveRefresh";
 import { type ShopSectionNavCopy, ShopSidebar, ShopTabBar } from "./ShopSectionNav";
 

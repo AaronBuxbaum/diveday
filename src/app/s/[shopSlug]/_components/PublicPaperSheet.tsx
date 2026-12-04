@@ -7,7 +7,7 @@ import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import type { DiverTranslator } from "@/i18n/messages";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { capabilityPagePrintRule, PACKET_PAPER, paperAddress } from "@/lib/print-sheets";
-import { shopAddressLines } from "@/lib/shop-address";
+import { shopAddressLines } from "@/lib/shop-setup/shop-address";
 
 /** What a diver page's sheet reads off the shop. */
 export type PaperShop = {

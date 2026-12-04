@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { controlClass } from "@/components/ui/form";
-import { DIVEDAY_BRAND_COLOR, parseBrandColor } from "@/lib/brand";
+import { DIVEDAY_BRAND_COLOR, parseBrandColor } from "@/lib/shop-setup/brand";
 
 /**
  * The brand colour, as a picker and a hex field that agree (Harbor, ADR

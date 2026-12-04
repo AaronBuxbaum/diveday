@@ -17,7 +17,6 @@ import { verifyAccountLinkPath } from "@/lib/accounts/account-tokens";
 import { getAuth } from "@/lib/accounts/auth";
 import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { onboardSchema } from "@/lib/onboarding";
 import { log } from "@/lib/platform/log";
 import { alertRecipient } from "@/lib/platform/platform-mail";
 import {
@@ -28,12 +27,13 @@ import {
 } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { onboardSchema } from "@/lib/shop-setup/onboarding";
 import {
   isSetupLinkTokenShape,
   SETUP_LINK_COOKIE,
   SETUP_LINK_COOKIE_MAX_AGE_S,
   SETUP_LINK_PARAM,
-} from "@/lib/setup-links";
+} from "@/lib/shop-setup/setup-links";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -129,7 +129,7 @@ export async function onboardAction(formData: FormData) {
 
   if (!parsed.ok) {
     // `onboardSchema`'s `.min()`/`.regex()`/`.refine()` messages are codes,
-    // not sentences (src/lib/onboarding.ts) — Zod wants a message at
+    // not sentences (src/lib/shop-setup/onboarding.ts) — Zod wants a message at
     // schema-definition time, before any request-scoped locale is known.
     const firstError = parsed.messages[0] || "invalid_input";
     return await backToForm(firstError);

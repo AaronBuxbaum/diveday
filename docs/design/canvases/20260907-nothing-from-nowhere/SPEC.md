@@ -61,7 +61,7 @@ around. The counter keeps checking people in by name.
 ### What the pass carries
 
 One pass per booking per platform, in the shop's brand where set (`deriveBrandTheme(shop.brandColor)`,
-`src/lib/brand.ts`) and DiveDay's own tokens for a shop that set none (`DIVEDAY_BRAND_COLOR`,
+`src/lib/shop-setup/brand.ts`) and DiveDay's own tokens for a shop that set none (`DIVEDAY_BRAND_COLOR`,
 `BRAND_INK`). Every string is rendered server-side through the message bundle in the **locale
 stored on the pass at issue** (the reader's `requestLocale()` at tap time), with times in
 `shop.timezone` through `src/lib/time/format.ts`; the cron has no request to negotiate a locale from,

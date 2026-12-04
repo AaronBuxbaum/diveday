@@ -30,7 +30,7 @@ import {
   publicSchedulePath,
   shopSlugFromPublicPath,
 } from "@/lib/public-site/public-routes";
-import { shopSwitchesOn } from "@/lib/shop-features";
+import { shopSwitchesOn } from "@/lib/shop-setup/shop-features";
 import { LazyStaffActivity } from "./LazyStaffActivity";
 
 /**

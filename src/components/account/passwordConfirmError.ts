@@ -3,10 +3,10 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   type PasswordConfirmErrorCode,
-} from "@/lib/onboarding";
+} from "@/lib/shop-setup/onboarding";
 
 /**
- * Every code `passwordConfirmSchema` (src/lib/onboarding.ts) can hand back,
+ * Every code `passwordConfirmSchema` (src/lib/shop-setup/onboarding.ts) can hand back,
  * resolved here — never earlier, since Zod has no request-scoped locale at
  * schema-definition time. Shared by `/invite/[token]` and
  * `/reset-password/[token]`, the two pages that render this schema's `?error=`
@@ -41,7 +41,7 @@ export function passwordConfirmErrorText(t: DiverTranslator, error: string): str
  * confirmation, and anything else — including an unknown code — falls back to
  * the form's action row. Keyed by the same `PasswordConfirmErrorCode` union
  * the schema's messages are checked against (`satisfies` in
- * src/lib/onboarding.ts), so a new code can't be added without this map
+ * src/lib/shop-setup/onboarding.ts), so a new code can't be added without this map
  * failing to compile. Shared by `/invite/[token]` and
  * `/reset-password/[token]`.
  */

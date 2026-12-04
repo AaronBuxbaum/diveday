@@ -11,7 +11,7 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { openMapsUrl } from "@/lib/maps";
 import { mailtoHref, telHref } from "@/lib/messages/contact-links";
 import { FIND_YOUR_BOOKING_PATH, publicSchedulePath } from "@/lib/public-site/public-routes";
-import { shopAddressLines, shopMapQuery } from "@/lib/shop-address";
+import { shopAddressLines, shopMapQuery } from "@/lib/shop-setup/shop-address";
 
 /**
  * The public shop's own identity and the map of its public pages, shown on

@@ -7,14 +7,14 @@ import {
 } from "@/db/capabilities";
 import type { DbExecutor } from "@/db/client";
 import { setupRequests } from "@/db/schema/index";
-import { isSetupLinkTokenShape } from "@/lib/setup-links";
+import { isSetupLinkTokenShape } from "@/lib/shop-setup/setup-links";
 import { nowDate } from "@/lib/time/clock";
 
 /**
  * Single-use setup links (ADR 20261009-single-use-setup-links): `shop_setup`
  * capabilities naming their set-up request and no shop (ADR
  * 20261105-capabilities-shop-id-nullable). The rules are in
- * `src/lib/setup-links.ts` and the purpose's record in `CAPABILITY_POLICY`;
+ * `src/lib/shop-setup/setup-links.ts` and the purpose's record in `CAPABILITY_POLICY`;
  * this is what a setup link means on top of them.
  */
 

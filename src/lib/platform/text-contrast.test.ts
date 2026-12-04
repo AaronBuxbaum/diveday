@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { AA_TEXT_CONTRAST, contrastRatio, mixHex } from "@/lib/brand";
+import { AA_TEXT_CONTRAST, contrastRatio, mixHex } from "@/lib/shop-setup/brand";
 
 /** The current day/night inks and empty-field ink keep 4.5:1 on their real fills. */
 const css = readFileSync("src/app/globals.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

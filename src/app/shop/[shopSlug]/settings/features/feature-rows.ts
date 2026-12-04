@@ -1,6 +1,6 @@
 import type { AssistDarkReason } from "@/features/ai/claude";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import { SHOP_FEATURES, type ShopFeature, type ShopSwitch } from "@/lib/shop-features";
+import { SHOP_FEATURES, type ShopFeature, type ShopSwitch } from "@/lib/shop-setup/shop-features";
 
 /**
  * **The Features page's one list** (issue #2814, Aaron 2026-10-17): every

@@ -7,8 +7,8 @@ import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 import { ONBOARDING_EMAIL } from "@/lib/platform/platform-mail";
 import { eventSource } from "@/lib/reports/funnel";
-import { setupLinkPath } from "@/lib/setup-links";
-import { SETUP_CURRENT_SYSTEMS, type SetupCurrentSystem } from "@/lib/setup-requests";
+import { setupLinkPath } from "@/lib/shop-setup/setup-links";
+import { SETUP_CURRENT_SYSTEMS, type SetupCurrentSystem } from "@/lib/shop-setup/setup-requests";
 
 /**
  * What happens after a set-up request is stored: the `setup_requested` event,

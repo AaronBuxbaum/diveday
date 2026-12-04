@@ -7,9 +7,9 @@ import { getDb } from "@/db/client";
 import { claimStaffInvite, getAccountContact } from "@/db/user-accounts";
 import { getAuth } from "@/lib/accounts/auth";
 import { hashPassword } from "@/lib/accounts/password-hashing";
-import { type PasswordConfirmErrorCode, passwordConfirmSchema } from "@/lib/onboarding";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
+import { type PasswordConfirmErrorCode, passwordConfirmSchema } from "@/lib/shop-setup/onboarding";
 
 /**
  * Consumes the invite token and activates the account atomically — a

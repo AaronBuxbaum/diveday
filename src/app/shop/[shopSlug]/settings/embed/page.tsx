@@ -10,7 +10,6 @@ import { localeEndonym } from "@/i18n/language-labels";
 import { requestLocale } from "@/i18n/request";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { brandDisplayFontFamily, DIVEDAY_BRAND_COLOR, isBrandDisplayFontCode } from "@/lib/brand";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import {
@@ -21,6 +20,11 @@ import {
 } from "@/lib/public-site/embed-snippets";
 import { WEBSITE_LEDGER_ID } from "@/lib/public-site/migration-guides";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
+import {
+  brandDisplayFontFamily,
+  DIVEDAY_BRAND_COLOR,
+  isBrandDisplayFontCode,
+} from "@/lib/shop-setup/brand";
 import { nowDate } from "@/lib/time/clock";
 import { formatDayParts, formatTime } from "@/lib/time/format";
 import { settingsPaneClass } from "../_components/settings-pane";

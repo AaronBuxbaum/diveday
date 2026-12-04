@@ -13,7 +13,7 @@ import {
   staffSectionTabs,
   staffShopRoot,
 } from "@/lib/platform/staff-destinations";
-import { shopSwitchesOn } from "@/lib/shop-features";
+import { shopSwitchesOn } from "@/lib/shop-setup/shop-features";
 import { InboxTabs } from "./InboxTabs";
 
 async function Shell({

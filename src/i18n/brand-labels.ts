@@ -1,5 +1,5 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import type { BrandBadgeCode } from "@/lib/brand";
+import type { BrandBadgeCode } from "@/lib/shop-setup/brand";
 
 /**
  * The words on a shop's badge wall, in the reader's language. A badge is a

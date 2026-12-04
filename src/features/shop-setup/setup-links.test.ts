@@ -4,7 +4,7 @@ import { issueCapability, verifyCapability } from "@/db/capabilities";
 import { capabilities, people, shops, userAccounts } from "@/db/schema/index";
 import { deleteSetupRequestsByEmail, recordSetupRequest } from "@/features/reports/funnel";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
-import { SETUP_LINK_TTL_MS, setupLinkPath } from "@/lib/setup-links";
+import { SETUP_LINK_TTL_MS, setupLinkPath } from "@/lib/shop-setup/setup-links";
 import { unseededTestDb } from "@/test/db";
 import { issueSetupLink, openSetupLink, recordSetupLinkShop, spendSetupLink } from "./setup-links";
 

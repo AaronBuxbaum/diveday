@@ -8,7 +8,7 @@ import {
   SETUP_CURRENT_SYSTEMS,
   SETUP_PHONE_MAX,
   SETUP_TEXT_MAX,
-} from "@/lib/setup-requests";
+} from "@/lib/shop-setup/setup-requests";
 import { calendarDateSchema, emailAddressSchema, localeSchema } from "./kind-fields";
 
 // Account-lifecycle mail (20260725-account-lifecycle-emails): no bookingId,

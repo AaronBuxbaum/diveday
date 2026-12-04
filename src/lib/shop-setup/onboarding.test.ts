@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { publicSchedulePath, shopSlugFromPublicPath } from "@/lib/public-site/public-routes";
 import {
   MAX_PASSWORD_LENGTH,
   MAX_SHOP_SLUG_LENGTH,
@@ -6,7 +7,6 @@ import {
   onboardSchema,
   suggestShopSlug,
 } from "./onboarding";
-import { publicSchedulePath, shopSlugFromPublicPath } from "./public-site/public-routes";
 
 const validInput = {
   shopName: "Green Lagoon Divers",

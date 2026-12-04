@@ -13,7 +13,7 @@ const { issueSetupLink, spendSetupLink } = await import("@/features/shop-setup/s
 const { unseededTestDb } = await import("@/test/db");
 const { setupLinkDoor } = await import("./setup-link-door");
 const { cookies } = await import("next/headers");
-const { SETUP_LINK_COOKIE } = await import("@/lib/setup-links");
+const { SETUP_LINK_COOKIE } = await import("@/lib/shop-setup/setup-links");
 
 afterEach(async () => {
   vi.mocked(getDb).mockReset();

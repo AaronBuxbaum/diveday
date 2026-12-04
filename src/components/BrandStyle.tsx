@@ -5,7 +5,7 @@ import {
   brandThemeProperties,
   deriveBrandTheme,
   deriveDarkBrandTheme,
-} from "@/lib/brand";
+} from "@/lib/shop-setup/brand";
 
 /**
  * **The shop's brand, emitted as tokens** (Harbor — ADR

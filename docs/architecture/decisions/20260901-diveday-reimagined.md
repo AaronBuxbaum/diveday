@@ -94,7 +94,7 @@ overlay with a default, never a requirement.
   form is nine checkboxes and its copy no longer promises an order it cannot take. `logo_url` and
   `tagline` already exist, and `boats.description` joined them the same day: the storefront's boats
   block is a name, a capacity and the shop's own sentence, or the first two alone.
-- **The derivation rule** (`src/lib/brand.ts`, pure): the brand colour is checked for 4.5:1 against
+- **The derivation rule** (`src/lib/shop-setup/brand.ts`, pure): the brand colour is checked for 4.5:1 against
   the shop's ground and against white; if it fails as a button fill it is darkened until it passes
   and the storefront says nothing about it; hover is the colour darkened 12%; the tint is an 8% mix
   over the surface (10% until 2026-09-02, when the text-on-tint check joined the rule); ink-on-brand is white or ink by contrast. The result is emitted as the public
@@ -205,7 +205,7 @@ table is the record of which have landed.
 | Slice | What | Depends on |
 | --- | --- | --- |
 | 13a | Reef's tokens for the staff app: ground, lagoon, washes, radii, the warm bed, `shallows`; `SectionCard` at 28px on the bed; brand.md updated | — |
-| 13b | The shop's brand: schema (`shops` columns + `shop_badges`), `src/lib/brand.ts` (derivation, curated faces, badge codes), the Settings *Brand* group, the demo shop seeded with a brand | — |
+| 13b | The shop's brand: schema (`shops` columns + `shop_badges`), `src/lib/shop-setup/brand.ts` (derivation, curated faces, badge codes), the Settings *Brand* group, the demo shop seeded with a brand | — |
 | 13c | Harbor's storefront: the public layout emits the brand tokens; hero photo, badge wall, review quotes, boats, established year, the credit line; embed mode inherits | 13b |
 | 13d | The embed catalogue: `/embed.js`, the widget views (`calendar`, `grid`, `departure`, `courses`) under `/s/<slug>/embed/*`, host-inherit look, the lightbox, the QR code, the partner link; Settings → Website embed as the generator; the embed ADR amended | 13c |
 | 13e | The offer: `/pricing`, `/product` and the FareHarbor guide say Harbor, the embeds and the built-to-order website; the switching page's mapping ledger | 13d |

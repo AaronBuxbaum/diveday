@@ -1,12 +1,12 @@
 import { getTableColumns } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { shops } from "@/db/schema";
+import { STAFF_DESTINATIONS } from "@/lib/platform/staff-destinations";
 import {
   SHOP_BOOLEAN_COVERAGE,
   STAFF_DESTINATION_COVERAGE,
   STAFF_SHELL_COVERAGE,
 } from "./feature-coverage";
-import { STAFF_DESTINATIONS } from "./platform/staff-destinations";
 import { ALL_SWITCHES_ON, SHOP_FEATURE_COLUMNS, SHOP_FEATURES } from "./shop-features";
 
 /**
@@ -24,7 +24,7 @@ describe("every feature is considered for the Features page", () => {
     const unclassified = booleans.filter((name) => !(name in SHOP_BOOLEAN_COVERAGE));
     expect(
       unclassified,
-      "add each to SHOP_BOOLEAN_COVERAGE in src/lib/feature-coverage.ts: a switch, or { core: why }",
+      "add each to SHOP_BOOLEAN_COVERAGE in src/lib/shop-setup/feature-coverage.ts: a switch, or { core: why }",
     ).toEqual([]);
     // And nothing classified that is not there any more.
     expect(Object.keys(SHOP_BOOLEAN_COVERAGE).filter((name) => !booleans.includes(name))).toEqual(

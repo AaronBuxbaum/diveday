@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { parseBrandColor } from "@/lib/brand";
 import { isManagedStorageUrl } from "@/lib/platform/storage/blob-host";
-import { shopAddressLines } from "@/lib/shop-address";
-import { shopNameUnderReview } from "@/lib/shop-name-review";
+import { parseBrandColor } from "@/lib/shop-setup/brand";
+import { shopAddressLines } from "@/lib/shop-setup/shop-address";
+import { shopNameUnderReview } from "@/lib/shop-setup/shop-name-review";
 import { publicAppUrl } from "./app-url";
 import { shopInboundReplyAddress } from "./inbound-address";
 import { type NotificationSender, notificationSenderSchema } from "./kinds";

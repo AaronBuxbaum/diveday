@@ -2,7 +2,7 @@ import { localeEndonym } from "@/i18n/language-labels";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { StaffDestinationGates } from "@/lib/platform/staff-destinations";
-import type { ShopSwitchesOn } from "@/lib/shop-features";
+import type { ShopSwitchesOn } from "@/lib/shop-setup/shop-features";
 import { commandPaletteCopy, signOutAction } from "./command-palette-props";
 import { LazyCommandPalette } from "./search/LazyCommandPalette";
 

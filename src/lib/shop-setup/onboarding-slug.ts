@@ -2,7 +2,7 @@
  * The one piece of sign-up the browser runs, kept away from the parser.
  *
  * `SuggestShopLink` is `"use client"` and calls `suggestShopSlug` on every
- * keystroke. While this lived in `src/lib/onboarding.ts` beside `onboardSchema`,
+ * keystroke. While this lived in `src/lib/shop-setup/onboarding.ts` beside `onboardSchema`,
  * importing it pulled `zod` into `/onboard`'s browser bundle — 375,158 bytes
  * raw, 83.5 KB gzipped — so a shop owner downloaded a schema library to watch a
  * URL appear as they typed their shop's name.

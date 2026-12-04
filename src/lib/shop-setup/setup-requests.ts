@@ -1,8 +1,8 @@
 import { z } from "zod";
 import type { DiverMessageKey } from "@/i18n/messages";
-import { DIVER_EMAIL_MAX } from "./people/person-fields";
-import { getMigrationGuide } from "./public-site/migration-guides";
-import { guideHref, guideOfSource, switchingHref } from "./reports/funnel";
+import { DIVER_EMAIL_MAX } from "@/lib/people/person-fields";
+import { getMigrationGuide } from "@/lib/public-site/migration-guides";
+import { guideHref, guideOfSource, switchingHref } from "@/lib/reports/funnel";
 
 /**
  * **A shop asking to be set up** — the public form at `/get-set-up` that

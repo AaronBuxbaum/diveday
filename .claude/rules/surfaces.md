@@ -78,7 +78,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 - **A trouble state is photographed through a fact on `/api/test/shop`**, never seeded into
   the demo shop.
 - **A new feature a shop could run without gets a Features switch (default on), or a `core`
-  entry saying why not**, in `src/lib/feature-coverage.ts`; off, its page redirects with no
+  entry saying why not**, in `src/lib/shop-setup/feature-coverage.ts`; off, its page redirects with no
   error and every door to it is gone: `feature-coverage.test.ts`, typecheck
   ([working-rules.md](../../docs/agents/working-rules.md#hard-rules)).
 - **Look at what you changed**: `node scripts/screenshot.mjs`, the **design-review** skill, an

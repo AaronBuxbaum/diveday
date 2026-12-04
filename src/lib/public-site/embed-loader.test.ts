@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { contrastRatio } from "@/lib/brand";
+import { contrastRatio } from "@/lib/shop-setup/brand";
 
 /**
  * `public/embed.js` against a host page — the other half of the embed

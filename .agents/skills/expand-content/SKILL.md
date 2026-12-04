@@ -20,7 +20,7 @@ Add it to `src/content/dive-areas.ts`:
   Bonaire (`BQ`) beside Saba and Statia.
 - `timeZones`: only the zones that are mostly this area.
 
-Then add a test case to `catalogAreasForShop` in `src/lib/curated-defaults.test.ts`.
+Then add a test case to `catalogAreasForShop` in `src/lib/shop-setup/curated-defaults.test.ts`.
 
 ## 2. Count the denominator before writing any template
 

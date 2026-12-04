@@ -11,7 +11,7 @@ import {
   staffShopRoot,
   type TabbedStaffSection,
 } from "@/lib/platform/staff-destinations";
-import { type ShopSwitchFlags, shopSwitchesOn } from "@/lib/shop-features";
+import { type ShopSwitchFlags, shopSwitchesOn } from "@/lib/shop-setup/shop-features";
 
 /**
  * Inbox's and Money's tabs, read from the destination registry with the

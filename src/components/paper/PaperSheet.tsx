@@ -83,7 +83,7 @@ function sheetClass(paper: PrintSheetPaper, long: boolean): string {
 /**
  * The shop's mark in the band: its initials, outlined in ink.
  *
- * Initials rather than a logo, for the reason `src/lib/brand.ts` states about
+ * Initials rather than a logo, for the reason `src/lib/shop-setup/brand.ts` states about
  * badges — DiveDay never draws a mark it has no right to show, and a shop that
  * has uploaded nothing still gets a sheet that looks like itself.
  */

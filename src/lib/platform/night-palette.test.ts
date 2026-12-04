@@ -5,7 +5,7 @@ import {
   BRAND_DARK_GROUND,
   BRAND_DARK_SURFACE,
   contrastRatio,
-} from "@/lib/brand";
+} from "@/lib/shop-setup/brand";
 
 /**
  * **The night palette, drawn** — ADR 20260901-diveday-reimagined, slice 13j.

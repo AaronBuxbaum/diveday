@@ -17,7 +17,7 @@ import {
   type SetupField,
   type SetupFieldError,
   type SetupRuns,
-} from "@/lib/setup-requests";
+} from "@/lib/shop-setup/setup-requests";
 import { submitSetupRequestAction } from "../actions";
 
 /** Every word the form shows, resolved on the server in the reader's language. */

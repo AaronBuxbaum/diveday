@@ -343,7 +343,7 @@ export function ShopGroup({
             }}
             // No geocoder credentials is the ordinary local and self-hosted
             // case: the card says so in a sentence rather than offering a box
-            // that answers nothing (src/lib/address-lookup.ts).
+            // that answers nothing (src/lib/shop-setup/address-lookup.ts).
             enabled={addressLookupEnabled}
             copy={{
               searchLabel: t("settings.main.address.searchLabel"),

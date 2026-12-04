@@ -1,7 +1,7 @@
-import type { DepthUnit } from "./depth-units";
-import { DEFAULT_SHOP_CURRENCY, isShopCurrency, type ShopCurrency } from "./money/money";
-import type { TemperatureUnit } from "./temperature-units";
-import type { CuratedTimeZone } from "./time/timezones";
+import type { DepthUnit } from "@/lib/depth-units";
+import { DEFAULT_SHOP_CURRENCY, isShopCurrency, type ShopCurrency } from "@/lib/money/money";
+import type { TemperatureUnit } from "@/lib/temperature-units";
+import type { CuratedTimeZone } from "@/lib/time/timezones";
 
 /**
  * **What a shop's timezone already told us.**

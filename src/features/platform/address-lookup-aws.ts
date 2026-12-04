@@ -1,4 +1,5 @@
 import { GeoPlacesClient, SuggestCommand } from "@aws-sdk/client-geo-places";
+import { log } from "@/lib/platform/log";
 import {
   ADDRESS_SUGGESTION_LIMIT,
   type AddressLookupConfig,
@@ -11,8 +12,7 @@ import {
   type PlaceSuggestion,
   toShopAddressFields,
   WORLD_BOUNDING_BOX,
-} from "@/lib/address-lookup";
-import { log } from "@/lib/platform/log";
+} from "@/lib/shop-setup/address-lookup";
 
 /**
  * Address suggestions from Amazon Location Service (ADR

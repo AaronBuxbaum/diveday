@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BADGE_LOGOS } from "@/features/public-site/badge-logos";
-import { BRAND_BADGE_CODES } from "@/lib/brand";
+import { BRAND_BADGE_CODES } from "@/lib/shop-setup/brand";
 
 const badges = join(process.cwd(), "public/badges");
 const sources = readFileSync(join(badges, "SOURCES.md"), "utf8");

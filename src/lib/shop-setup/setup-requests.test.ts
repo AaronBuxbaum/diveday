@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MIGRATION_GUIDE_SLUGS } from "./public-site/migration-guides";
-import { guideSource } from "./reports/funnel";
+import { MIGRATION_GUIDE_SLUGS } from "@/lib/public-site/migration-guides";
+import { guideSource } from "@/lib/reports/funnel";
 import {
   asksWhichSystem,
   parseSetupRequest,

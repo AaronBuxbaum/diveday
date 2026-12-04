@@ -215,9 +215,9 @@ of history markers in each `src` file's comments may only fall (`pnpm check:comm
   automatically right: these tools do not know this repository's rules.
 - **A new feature a shop could run without gets a Features switch (default on), or a `core`
   entry saying why not** (Aaron, 2026-10-23). The switch is a `shops` boolean in
-  `SHOP_FEATURES` (`src/lib/shop-features.ts`) with a row on Settings → Features
+  `SHOP_FEATURES` (`src/lib/shop-setup/shop-features.ts`) with a row on Settings → Features
   (`settings/features/feature-rows.ts`); off hides every door to it and deletes nothing. The
-  answer is recorded once in `src/lib/feature-coverage.ts`: every staff destination (a
+  answer is recorded once in `src/lib/shop-setup/feature-coverage.ts`: every staff destination (a
   `Record`, so an unclassified one fails typecheck) and every boolean on `shops`
   (`feature-coverage.test.ts` names any it does not know). A destination mapped to a switch
   (or to several, `{ anyOf }`, when one page holds more than one feature) leaves the nav, the

@@ -11,7 +11,7 @@ import {
   deriveBrandTheme,
   deriveDarkBrandTheme,
   isBrandDisplayFontCode,
-} from "@/lib/brand";
+} from "@/lib/shop-setup/brand";
 
 /**
  * **What the shop's brand reads as, before it opens the storefront.**

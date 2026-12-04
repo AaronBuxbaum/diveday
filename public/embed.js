@@ -44,7 +44,7 @@
     family = family.replace(/[^A-Za-z0-9 ,'"-]/g, "").slice(0, 120);
     return family || null;
   }
-  // The light half of src/lib/brand.ts's derivation, for the one widget that
+  // The light half of src/lib/shop-setup/brand.ts's derivation, for the one widget that
   // is not framed: a button is painted here, on the host page, so the rule
   // that darkens a pale colour until white reads on it (4.5:1) has to run here
   // too — Settings promises it ("the button darkens itself"), and a framed
