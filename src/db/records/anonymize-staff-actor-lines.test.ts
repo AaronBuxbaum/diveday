@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { activityEvents, bookings, people, personRoles } from "@/db/schema";
 import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { ACTIVITY_REDACTED } from "@/lib/records/activity";
 import { fileScopedShopContext } from "@/test/db";
-import { activityEvents, bookings, people, personRoles } from "./schema";
 
 /**
  * Issue #3807: erasing a former staffer keeps the shop's trail of the safety

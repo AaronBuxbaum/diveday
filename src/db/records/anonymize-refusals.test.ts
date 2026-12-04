@@ -1,9 +1,9 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { bookings, people, personRoles } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { bookings, people, personRoles } from "./schema";
 
 /**
  * **What an erasure refuses before it scrubs anything** (issue #3832): an

@@ -16,7 +16,7 @@ const {
   setBookkeeper,
   tellOwnersAboutBookkeeper,
 } = await import("@/features/money/bookkeeper/store");
-const { capabilities, people, personRoles, shops } = await import("./schema");
+const { capabilities, people, personRoles, shops } = await import("@/db/schema");
 
 beforeEach(() => {
   vi.mocked(tellOwnersAboutBookkeeper).mockClear();

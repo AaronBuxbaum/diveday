@@ -1,8 +1,8 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { bookings, people, personRoles } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { seededShopContext } from "@/test/db";
-import { bookings, people, personRoles } from "./schema";
 
 /**
  * Erasure reaches the dietary note (fifth-loop ideas, item 56). A diver's

@@ -1,10 +1,10 @@
 import { inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import * as schema from "@/db/schema";
+import { userAccounts } from "@/db/schema";
 import { ACCOUNT_TOKEN_RETENTION_DAYS, RETENTION_DAYS } from "@/features/records/retention/rules";
 import { pruneExpiredRecords } from "@/features/records/retention/store";
 import { fileScopedShopContext } from "@/test/db";
-import * as schema from "./schema";
-import { userAccounts } from "./schema";
 
 /**
  * The account tokens' window inside the `capabilities` arm (ADR

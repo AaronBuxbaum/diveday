@@ -1,7 +1,5 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { anonymizeDiver } from "@/features/records/anonymize";
-import { fileScopedShopContext } from "@/test/db";
 import {
   bookings,
   emailBounces,
@@ -12,7 +10,9 @@ import {
   shops,
   waiverRecords,
   waiverTemplates,
-} from "./schema";
+} from "@/db/schema";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
 

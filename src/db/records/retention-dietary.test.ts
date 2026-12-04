@@ -1,6 +1,7 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
+import { bookings, people, trips } from "@/db/schema";
 import { DIETARY_NOTE_RETENTION_DAYS } from "@/features/records/retention/rules";
 import {
   clearExpiredDietaryNotes,
@@ -9,7 +10,6 @@ import {
 } from "@/features/records/retention/store";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { bookings, people, trips } from "./schema";
 
 const ctx = fileScopedShopContext();
 const NOW = nowDate();

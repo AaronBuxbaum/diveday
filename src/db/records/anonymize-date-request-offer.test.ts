@@ -1,8 +1,5 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/time/clock";
-import { fileScopedShopContext } from "@/test/db";
 import {
   bookings,
   dateRequestOfferBookings,
@@ -10,7 +7,10 @@ import {
   people,
   personRoles,
   trips,
-} from "./schema";
+} from "@/db/schema";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext({ history: true });
 

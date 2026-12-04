@@ -1,9 +1,9 @@
 import { eq, inArray } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { people, userAccounts } from "@/db/schema";
 import { PRUNE_ARMS, pruneExpiredRecords } from "@/features/records/retention/store";
 import { fileScopedShopContext } from "@/test/db";
 import { pendingSignInForRetention } from "@/test/retention-pending-sign-in";
-import { people, userAccounts } from "./schema";
 
 const ctx = fileScopedShopContext();
 

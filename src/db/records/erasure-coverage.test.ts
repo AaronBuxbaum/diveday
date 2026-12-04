@@ -2,6 +2,18 @@ import { readFileSync } from "node:fs";
 import { and, eq, getTableName, isNull } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { EXPORT_TABLES, type ExportTableRead } from "@/db/export/tables";
+import { erasedPersonRowDeletes } from "@/db/person-columns";
+import * as schema from "@/db/schema";
+import {
+  bookings,
+  people,
+  personRoles,
+  processorErasureTarget,
+  walletPasses,
+  walletPassRegistrations,
+} from "@/db/schema";
 import { passContentHash } from "@/features/boarding/wallet-pass";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
@@ -17,18 +29,6 @@ import {
   stripCommentsAndStrings,
 } from "@/test/substrate-fixtures/db/erasure-source.test-support";
 import { walletContentFixture } from "@/test/wallet-credentials";
-import type { AppDb } from "./client";
-import { EXPORT_TABLES, type ExportTableRead } from "./export/tables";
-import { erasedPersonRowDeletes } from "./person-columns";
-import * as schema from "./schema";
-import {
-  bookings,
-  people,
-  personRoles,
-  processorErasureTarget,
-  walletPasses,
-  walletPassRegistrations,
-} from "./schema";
 
 const ctx = fileScopedShopContext({ history: true });
 

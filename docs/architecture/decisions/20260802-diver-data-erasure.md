@@ -272,7 +272,7 @@ way and only by a `security-reviewer` pass on unrelated work (`auth_provider_acc
 The asymmetry was the wrong way round: an incomplete demo reap strands a shop behind a foreign-key
 violation, while an incomplete erasure reports success.
 
-`src/db/erasure-coverage.test.ts` closes the class. Every table a foreign key connects to `people`,
+`src/db/records/erasure-coverage.test.ts` closes the class. Every table a foreign key connects to `people`,
 run to a fixed point — 92 of the schema's 116 — must be **either** written by `anonymizeDiver`
 **or** carry a written reason in that file's keep-list. Adding a table without deciding fails, and
 the failure names the table.

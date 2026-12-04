@@ -132,7 +132,7 @@ object that stands for a person. `tips.stripe_session_id` and `booking_checkouts
 are the other two, and `shop_stripe_accounts` is the only remaining Stripe handle in the schema that
 names the shop rather than a diver. So a diver who only ever tipped, or who paid through a checkout
 that never became an order, was erased locally and left nothing in this ledger at all — the exact
-silence the ledger exists to break. `src/db/erasure-coverage.test.ts` now asserts over every
+silence the ledger exists to break. `src/db/records/erasure-coverage.test.ts` now asserts over every
 processor handle in `schema.ts`, so a fourth table cannot be added without a decision being recorded
 about it.
 
@@ -202,7 +202,7 @@ skips a Stripe entry with a blank account rather than writing a row nobody can a
 **`integration_sync_records.external_id` stays out of the ledger.** It is the map from a DiveDay
 row to the QuickBooks or Xero object, ids on both sides and no copied details, kept so a second
 Customer is not minted for a diver already synced (issue #1015, the table's closure reason in
-`src/db/erasure-coverage.test.ts`). The row copies nothing, but the Customer it names holds the
+`src/db/records/erasure-coverage.test.ts`). The row copies nothing, but the Customer it names holds the
 diver's name and contact details at QuickBooks or Xero. The books are the shop's, a Customer may
 not be deletable while its invoices reference it, and H-20260916-far-deletion-promise-reach named messaging handles only. The census
 tags it `elsewhere` with that reason.

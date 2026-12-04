@@ -1,9 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { REDACTED_TEXT } from "@/features/records/anonymization";
-import { anonymizeDiver } from "@/features/records/anonymize";
-import { fileScopedShopContext } from "@/test/db";
-import type { AppDb } from "./client";
+import type { AppDb } from "@/db/client";
 import {
   bookings,
   people,
@@ -12,7 +9,10 @@ import {
   tripChangeEvents,
   tripReviews,
   trips,
-} from "./schema";
+} from "@/db/schema";
+import { REDACTED_TEXT } from "@/features/records/anonymization";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext({ history: true });
 

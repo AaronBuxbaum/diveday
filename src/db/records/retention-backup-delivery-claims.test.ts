@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { shopBackupDeliveryClaims } from "@/db/schema";
 import { RETENTION_DAYS } from "@/features/records/retention/rules";
 import { pruneExpiredRecords } from "@/features/records/retention/store";
 import { fileScopedShopContext } from "@/test/db";
-import { shopBackupDeliveryClaims } from "./schema";
 
 const context = fileScopedShopContext();
 const NOW = new Date("2026-08-03T00:00:00.000Z");
