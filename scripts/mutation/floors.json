@@ -4,7 +4,7 @@
   "src/features/safety/nitrox-mod.ts": 93,
   "src/lib/bookings/booking-gates.ts": 92,
   "src/lib/money.ts": 79,
-  "src/lib/nitrox-fill.ts": 100,
+  "src/lib/gear/nitrox-fill.ts": 100,
   "src/lib/pass-through-fee.ts": 100,
   "src/lib/payment-transition.ts": 100,
   "src/lib/promo-codes.ts": 100,

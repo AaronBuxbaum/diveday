@@ -2,7 +2,7 @@
  * Trip prep: what the shop lays out before a boat leaves, derived purely from
  * each diver's rental fit and the trip's planned dives. This is a checklist
  * to pack against, never an allocation — nothing *here* reserves a particular
- * item. Reserving is the gear register's separate, opt-in act (`src/lib/gear.ts`,
+ * item. Reserving is the gear register's separate, opt-in act (`src/lib/gear/gear.ts`,
  * `gear_reservations`; ADR 20260815-minimal-gear-register), layered beside
  * this checklist without changing a line of its math.
  *
@@ -27,13 +27,13 @@ import {
 } from "@/lib/bookings/participant-types";
 import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
 import { DAY_MS } from "@/lib/time/clock";
-import type { GearItemKind } from "./gear";
+import type { GearItemKind } from "./gear/gear";
 import {
   rentalFitCompleteness,
   SIZED_RENTAL_KINDS,
   type SizedRentalKind,
   toRentableKinds,
-} from "./rentals";
+} from "./gear/rentals";
 import { nowDate } from "./time/clock";
 
 export type RentalItemKind =
@@ -394,7 +394,7 @@ export type DivePrepChecklist = {
    * a shoe size had a row, so the prep list called them done and the packer
    * found out at the rack. A fit is a *size record* (glossary — **Complete
    * rental fit**), so the question is per item, and `rentalFitCompleteness`
-   * (src/lib/rentals.ts) is the one place that answers it.
+   * (src/lib/gear/rentals.ts) is the one place that answers it.
    *
    * `state` keeps the two apart, because the fix differs: nobody has asked
    * this diver anything, versus somebody asked and some of it is still blank.
@@ -486,7 +486,7 @@ const _everyKindHasAPackingPosition: Record<KindWithNoPackingPosition, never> = 
  *
  * **Derived, not listed** (issue #1805). This was a hand-kept list of three,
  * and it had drifted: a torch and an SMB have no `rental_fit_profiles` size
- * column either — `src/lib/rentals.ts` says so at `RENTABLE_ITEMS` and
+ * column either — `src/lib/gear/rentals.ts` says so at `RENTABLE_ITEMS` and
  * enforces it in `SIZED_RENTAL_KINDS` — so a diver renting one read "Not
  * recorded" on the packing line, naming a gap that cannot be filled by
  * anybody. The complement of the sized kinds is the answer, and taking it from
@@ -547,7 +547,7 @@ function catalogScope(offeredKinds: readonly string[] | undefined): CatalogScope
  *
  * **Boots take the wetsuit's answer.** They are not a catalog entry of their
  * own — nothing ticks them, they ride along with the suit (`RENTABLE_ITEMS` in
- * `src/lib/rentals.ts`) — so asking the catalog about `boots` directly would
+ * `src/lib/gear/rentals.ts`) — so asking the catalog about `boots` directly would
  * read every shop on earth as having dropped them.
  */
 function offersKind(

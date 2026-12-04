@@ -15,7 +15,7 @@ import { getGearRegisterPage } from "@/features/gear/gear-register-page";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { GEAR_KIND_ORDER, type GearItemKind } from "@/lib/gear";
+import { GEAR_KIND_ORDER, type GearItemKind } from "@/lib/gear/gear";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

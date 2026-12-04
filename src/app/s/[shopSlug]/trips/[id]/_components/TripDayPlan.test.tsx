@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TripLookFor, TripRoutes, TripSiteNotes } from "@/components/SiteBriefing";
 import { diverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-import type { RentableItemKind } from "@/lib/rentals";
+import type { RentableItemKind } from "@/lib/gear/rentals";
 import { courseDayPlan, TripDayPlan } from "./TripDayPlan";
 import type { DiveBriefing } from "./types";
 

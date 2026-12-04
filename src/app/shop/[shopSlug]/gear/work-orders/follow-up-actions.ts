@@ -18,11 +18,11 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { billLinesForWorkOrder } from "@/lib/gear/work-order-follow-up";
+import { workOrderQuantityInput } from "@/lib/gear/work-orders";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { billLinesForWorkOrder } from "@/lib/work-order-follow-up";
-import { workOrderQuantityInput } from "@/lib/work-orders";
 
 /**
  * The bench's follow-up acts (ADR 20261008-work-order-follow-up): resend the

@@ -25,7 +25,7 @@ import {
   type O2CleanStanding,
   o2CleanStanding,
   serviceConcernStillOpen,
-} from "@/lib/gear";
+} from "@/lib/gear/gear";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import type { AppDb, DbExecutor } from "./client";
 import { latestServiceClocks } from "./gear-service";

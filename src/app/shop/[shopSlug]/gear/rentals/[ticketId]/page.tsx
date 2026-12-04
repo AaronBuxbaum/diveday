@@ -18,7 +18,7 @@ import {
 } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { reservationPhase } from "@/lib/gear";
+import { reservationPhase } from "@/lib/gear/gear";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
 import { noticeCountParam, noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";

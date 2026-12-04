@@ -13,10 +13,10 @@ import { selfRegistrationReleaseDelivery } from "@/features/people/self-registra
 import { blankAsAbsent, parseForm } from "@/features/platform/form-parse";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
-import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
 import {
   hasContactPath,
   SELF_DECLARED_AGENCIES,

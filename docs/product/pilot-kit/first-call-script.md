@@ -128,7 +128,7 @@ already holds — but only as well as the shop keeps them.
 - Does anyone write down which unit went out with which diver? Every trip, or when they remember?
 - Has a unit ever gone out overdue? How did you find out?
 
-*(Feeds the dual-clock service intervals in `src/lib/gear.ts`. If nobody logs which unit went out, a
+*(Feeds the dual-clock service intervals in `src/lib/gear/gear.ts`. If nobody logs which unit went out, a
 derived dive count is decoration — that is the finding, and it is worth more than the feature.)*
 
 ### C2. If they run the boat themselves: the sea-state bands

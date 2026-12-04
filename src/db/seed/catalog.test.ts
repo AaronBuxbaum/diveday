@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { COURSE_TEMPLATES } from "@/content/course-templates";
 import { courseForms, courseFormVersions, courses } from "@/db/schema";
 import { courseSlug } from "@/lib/courses";
-import { CORE_RENTAL_KINDS } from "@/lib/rentals";
+import { CORE_RENTAL_KINDS } from "@/lib/gear/rentals";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { courseTemplateDisplayTitle } from "./catalog";

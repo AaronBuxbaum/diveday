@@ -62,7 +62,7 @@ have was the thing standing between them and the boat.
     and conspicuously never by `recordRentalFitNote`. **Three** readers had to learn it, because each
     reaches the `rents_*` columns by its own path: `rentalFitLine` and the prep checklist
     (`src/lib/dive-prep.ts`) read a null there exactly as they already read a missing row;
-    `rentalFitCompleteness` (`src/lib/rentals.ts`) returns `not_recorded` rather than nagging staff
+    `rentalFitCompleteness` (`src/lib/gear/rentals.ts`) returns `not_recorded` rather than nagging staff
     about five sizes nobody asked for; and `packingConfidence` (`src/lib/diver-planning.ts`) rents
     nothing, so the diver is not told a full kit is waiting. `/ready`'s gear row asks the column
     rather than asking whether the row exists. An **absent** `fitStatedAt` reads as stated

@@ -11,7 +11,7 @@ import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form
 import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { DIVER_CERT_LEVEL_KEYS } from "@/i18n/next-dive-labels";
 import { DIVER_CERTIFICATION_AGENCY_KEYS } from "@/i18n/readiness-labels";
-import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import {
   SELF_DECLARED_AGENCIES,
   SELF_DECLARED_LEVELS,

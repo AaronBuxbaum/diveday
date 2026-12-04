@@ -1,4 +1,4 @@
-import { type GearReservationPhase, reservationPhase } from "@/lib/gear";
+import { type GearReservationPhase, reservationPhase } from "@/lib/gear/gear";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**

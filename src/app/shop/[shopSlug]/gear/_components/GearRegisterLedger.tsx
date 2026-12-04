@@ -7,8 +7,8 @@ import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import type { GearRegisterGroups, GearRegisterRow, GearRowReservation } from "@/db/gear";
 import { gearServiceStateText, gearStatusLabel } from "@/i18n/gear-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { type GearRegisterGroupName, gearRegisterGroup, gearServiceIsDue } from "@/lib/gear";
-import { sizedRentalKindOfGearKind } from "@/lib/rentals";
+import { type GearRegisterGroupName, gearRegisterGroup, gearServiceIsDue } from "@/lib/gear/gear";
+import { sizedRentalKindOfGearKind } from "@/lib/gear/rentals";
 import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatTime } from "@/lib/time/format";
 
@@ -28,7 +28,7 @@ import { formatTime } from "@/lib/time/format";
  * Four rules hold here, and `GearRegisterLedger.test.tsx` pins each one:
  *
  * - **A unit renders in exactly one group.** The phase → group table is
- *   `gearRegisterGroup` (`src/lib/gear.ts`), and the two lapsed phases share
+ *   `gearRegisterGroup` (`src/lib/gear/gear.ts`), and the two lapsed phases share
  *   the Overdue heading while keeping different words and different acts: a
  *   unit that left the counter comes home with a *return*, one that never left
  *   is *released*. Fabricating a return on a unit still hanging on the wall is

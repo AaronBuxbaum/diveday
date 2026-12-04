@@ -1,4 +1,4 @@
-import type { SuitChoice } from "@/lib/rentals";
+import type { SuitChoice } from "@/lib/gear/rentals";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**

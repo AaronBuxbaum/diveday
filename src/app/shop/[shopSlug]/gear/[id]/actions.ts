@@ -17,8 +17,8 @@ import {
   type GearItemKind,
   type GearServiceKind,
   parseWetsuitThicknessMm,
-} from "@/lib/gear";
-import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
+} from "@/lib/gear/gear";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 

@@ -781,7 +781,7 @@ export const trips = pgTable(
       "trips_snorkeler_price_nonnegative",
       sql`${table.snorkelerPriceCents} is null or ${table.snorkelerPriceCents} >= 0`,
     ),
-    // `WETSUIT_THICKNESS_MM` in src/lib/gear.ts, which the details form reads.
+    // `WETSUIT_THICKNESS_MM` in src/lib/gear/gear.ts, which the details form reads.
     check(
       "trips_wetsuit_thickness_mm_range",
       sql`${table.wetsuitThicknessMm} is null or ${table.wetsuitThicknessMm} between 1 and 10`,

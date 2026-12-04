@@ -21,13 +21,13 @@ import {
   listSignedWaiversByPerson,
 } from "@/db/waivers";
 import type { DiverLocale } from "@/i18n/settings";
+import { type LastGear, type RentableItemKind, toRentableKinds } from "@/lib/gear/rentals";
 import {
   type NotificationProvider,
   notificationProviderSignal,
   recipientLocale,
 } from "@/lib/notifications";
 import { publicTripPath } from "@/lib/public-routes";
-import { type LastGear, type RentableItemKind, toRentableKinds } from "@/lib/rentals";
 import { nowDate } from "@/lib/time/clock";
 import {
   foldKnownDiverFacts,

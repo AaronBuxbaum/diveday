@@ -1,15 +1,19 @@
 import type { RentalFitLine, RentalItemKind, StatedSizeKind } from "@/lib/dive-prep";
 import type { DrysuitCardCheck } from "@/lib/drysuit-card";
-import { type RentableItemKind, type ShopCatalogKind, SIZED_RENTAL_KINDS } from "@/lib/rentals";
+import {
+  type RentableItemKind,
+  type ShopCatalogKind,
+  SIZED_RENTAL_KINDS,
+} from "@/lib/gear/rentals";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**
- * `src/lib/dive-prep.ts` and `src/lib/rentals.ts` return item *codes*, never
+ * `src/lib/dive-prep.ts` and `src/lib/gear/rentals.ts` return item *codes*, never
  * rendered words (see the domain-strings-common notes on a domain function
  * rendered on both a staff and a diver page). This is the staff-side lookup
  * for every one of those codes; `RentalFitForm.tsx` (the one diver-facing
- * caller of `src/lib/rentals.ts`'s catalog) keeps its own map against
+ * caller of `src/lib/gear/rentals.ts`'s catalog) keeps its own map against
  * diver.json instead of importing this one, so the two bundles never tangle.
  *
  * Keyed by `RentalItemKind` (dive-prep.ts's packing-list alphabet, which

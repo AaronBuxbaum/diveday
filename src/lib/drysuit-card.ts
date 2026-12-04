@@ -37,7 +37,7 @@ export type DrysuitCardCheck =
  * the divers it is most about: most drysuit divers own the suit. The catalog
  * scoping went with it. It existed because a shop dropping drysuits left a
  * surviving rental flag with no checkbox to clear it; the suit is now one
- * choice on every fit form (`SuitChoice`, `src/lib/rentals.ts`), so the diver
+ * choice on every fit form (`SuitChoice`, `src/lib/gear/rentals.ts`), so the diver
  * or a staffer can always answer it, and a catalog edit says nothing about what
  * a diver wears.
  */

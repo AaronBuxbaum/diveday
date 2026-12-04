@@ -5,7 +5,7 @@ import {
   boatSafetyNoticeTone,
   type MustCarryKitKind,
 } from "@/lib/boat-safety";
-import type { GearServiceKind } from "@/lib/gear";
+import type { GearServiceKind } from "@/lib/gear/gear";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 

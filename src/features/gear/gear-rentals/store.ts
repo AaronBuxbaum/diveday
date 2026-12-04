@@ -18,8 +18,8 @@ import { counterRentalWaiverStandings } from "@/features/gear/gear-counter-renta
 import {
   type CounterRentalWaiverStanding,
   counterRentalWaiverStanding,
-} from "@/lib/counter-rentals";
-import type { GearItemKind } from "@/lib/gear";
+} from "@/lib/gear/counter-rentals";
+import type { GearItemKind } from "@/lib/gear/gear";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { type GearRentalHolder, groupGearRentals } from "./rules";
 

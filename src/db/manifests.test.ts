@@ -10,7 +10,7 @@ import { isWaiverCode } from "@/lib/boarding/blockers";
 import { type RollCallCheckpoint, rollCallCompleteness } from "@/lib/boarding/manifests";
 import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
-import { tripReservationWindow } from "@/lib/gear";
+import { tripReservationWindow } from "@/lib/gear/gear";
 import { log } from "@/lib/platform/log";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate, nowMs } from "@/lib/time/clock";

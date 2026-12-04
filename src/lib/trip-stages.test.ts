@@ -84,7 +84,7 @@ describe("the five stages", () => {
  * had two passing mentions and no definition (`dive-domain-expert`, the RFH-07
  * layer).
  *
- * A text scan, in the spirit of `src/lib/gear.test.ts`'s register-group entry:
+ * A text scan, in the spirit of `src/lib/gear/gear.test.ts`'s register-group entry:
  * it cannot judge prose and does not try. It fails when the entry is gone or
  * has been rewritten past the rules it exists to carry.
  */

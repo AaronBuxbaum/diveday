@@ -93,9 +93,9 @@ const helpers = new Map([
 
 /** The import graph `e2e-affected.mjs` builds, by hand: two pages and what they import. */
 const graph = new Map([
-  ["src/app/shop/[shopSlug]/gear/page.tsx", new Set(["src/lib/gear.ts"])],
+  ["src/app/shop/[shopSlug]/gear/page.tsx", new Set(["src/lib/gear/gear.ts"])],
   ["src/app/s/[shopSlug]/courses/[slug]/page.tsx", new Set(["src/lib/courses.ts"])],
-  ["src/lib/gear.ts", new Set()],
+  ["src/lib/gear/gear.ts", new Set()],
   ["src/lib/courses.ts", new Set()],
   ["src/lib/orphan.ts", new Set()],
 ]);
@@ -169,7 +169,7 @@ describe("what a pull request captures", () => {
         "docs/x.md",
         ".claude/skills/verify/SKILL.md",
         "infra/lib/infra-stack.ts",
-        "src/lib/gear.test.ts",
+        "src/lib/gear/gear.test.ts",
         "e2e/booking.spec.ts",
         "scripts/verify-push.mjs",
         ".github/workflows/durations-refresh.yml",
@@ -197,7 +197,7 @@ const tree = new Map([
   [
     "src/app/shop/[shopSlug]/gear/page.tsx",
     [
-      'import { gearTitle } from "@/lib/gear";',
+      'import { gearTitle } from "@/lib/gear/gear";',
       'import { t } from "@/i18n";',
       "export default function Page() {",
       '  return <h1>{gearTitle()} {t("gear.register.heading")}</h1>;',
@@ -207,7 +207,7 @@ const tree = new Map([
   [
     "src/app/shop/[shopSlug]/layout.tsx",
     [
-      'import { chromeLabel } from "@/lib/gear";',
+      'import { chromeLabel } from "@/lib/gear/gear";',
       "export default function Layout() {",
       "  return chromeLabel();",
       "}",
@@ -223,7 +223,7 @@ const tree = new Map([
     ].join("\n"),
   ],
   [
-    "src/lib/gear.ts",
+    "src/lib/gear/gear.ts",
     [
       'import { slugify } from "./text";', // 1
       "", // 2
@@ -313,20 +313,20 @@ describe("production module-index wiring", () => {
       writeFileSync(
         path.join(root, "src/app/shop/[shopSlug]/gear/page.tsx"),
         [
-          'import { gearTitle } from "@/lib/gear";',
+          'import { gearTitle } from "@/lib/gear/gear";',
           "export default function Page() { return gearTitle(); }",
         ].join("\n"),
       );
-      writeFileSync(path.join(root, "src/lib/gear.ts"), changedSource);
+      writeFileSync(path.join(root, "src/lib/gear/gear.ts"), changedSource);
       writeFileSync(path.join(root, "next.config.ts"), "export default {};\n");
 
       const git = (args) => {
-        if (args[0] === "diff" && args[1] === "--name-only") return "src/lib/gear.ts\n";
+        if (args[0] === "diff" && args[1] === "--name-only") return "src/lib/gear/gear.ts\n";
         if (args[0] === "diff" && args.at(-1) === "src") {
           return [
-            "diff --git a/src/lib/gear.ts b/src/lib/gear.ts",
-            "--- a/src/lib/gear.ts",
-            "+++ b/src/lib/gear.ts",
+            "diff --git a/src/lib/gear/gear.ts b/src/lib/gear/gear.ts",
+            "--- a/src/lib/gear/gear.ts",
+            "+++ b/src/lib/gear/gear.ts",
             "@@ -1 +1 @@",
             '-export function gearTitle() { return "old gear"; }',
             '+export function gearTitle() { return "new gear"; }',
@@ -345,7 +345,7 @@ describe("production module-index wiring", () => {
         source,
         helpers,
       });
-      expect(diff.changed).toEqual(["src/lib/gear.ts"]);
+      expect(diff.changed).toEqual(["src/lib/gear/gear.ts"]);
       expect(result.mode).toBe("affected");
       expect([...result.lines]).toContain(
         "visual.spec.ts › light mode › the gear register renders true to the design (light)",
@@ -380,19 +380,19 @@ describe("following an edit name by name", () => {
   });
 
   it("reaches only the pages that read the function whose lines changed", () => {
-    const lines = new Map([["src/lib/gear.ts", new Set([8])]]);
-    expect(bySymbol(["src/lib/gear.ts"], { lines }).routes).toEqual([
+    const lines = new Map([["src/lib/gear/gear.ts", new Set([8])]]);
+    expect(bySymbol(["src/lib/gear/gear.ts"], { lines }).routes).toEqual([
       { route: "/shop/[shopSlug]", broad: true },
     ]);
-    const other = new Map([["src/lib/gear.ts", new Set([4])]]);
-    expect(bySymbol(["src/lib/gear.ts"], { lines: other }).routes).toEqual([
+    const other = new Map([["src/lib/gear/gear.ts", new Set([4])]]);
+    expect(bySymbol(["src/lib/gear/gear.ts"], { lines: other }).routes).toEqual([
       { route: "/shop/[shopSlug]/gear", broad: false },
     ]);
   });
 
   it("moves nothing for a comment, or for a module no page reads", () => {
-    const lines = new Map([["src/lib/gear.ts", new Set([2])]]);
-    expect(bySymbol(["src/lib/gear.ts"], { lines }).routes).toEqual([]);
+    const lines = new Map([["src/lib/gear/gear.ts", new Set([2])]]);
+    expect(bySymbol(["src/lib/gear/gear.ts"], { lines }).routes).toEqual([]);
     expect(bySymbol(["src/lib/orphan.ts"]).routes).toEqual([]);
   });
 
@@ -738,7 +738,7 @@ describe("edits to the visual spec and its helpers", () => {
       "visual-shop-states.spec.ts › dark mode — the unanswered emergency reference › a note (dark)",
       "visual-audit-x.ts › light mode — sign-in outcomes › email verification renders",
     ];
-    expect(lightOnly(lines, ["src/lib/gear.ts"]).lines).toEqual([lines[0], lines[3]]);
+    expect(lightOnly(lines, ["src/lib/gear/gear.ts"]).lines).toEqual([lines[0], lines[3]]);
     for (const theme of [
       "src/app/globals.css",
       "src/lib/brand.ts",
@@ -747,7 +747,7 @@ describe("edits to the visual spec and its helpers", () => {
       "postcss.config.mjs",
     ]) {
       expect(THEME.test(theme), theme).toBe(true);
-      expect(lightOnly(lines, ["src/lib/gear.ts", theme]).dark).toMatch(theme);
+      expect(lightOnly(lines, ["src/lib/gear/gear.ts", theme]).dark).toMatch(theme);
     }
     expect(lightOnly(lines, null).dark).toMatch(/could not be read/);
   });

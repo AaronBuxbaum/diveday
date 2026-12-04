@@ -1,4 +1,4 @@
-import type { GearItemKind, GearServiceKind } from "@/lib/gear";
+import type { GearItemKind, GearServiceKind } from "@/lib/gear/gear";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 
 /**

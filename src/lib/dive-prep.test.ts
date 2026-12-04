@@ -8,7 +8,7 @@ import {
   rentalFitLine,
   staffFitPieces,
 } from "./dive-prep";
-import type { GearItemKind } from "./gear";
+import type { GearItemKind } from "./gear/gear";
 
 const names = (line?: { divers: { fullName: string }[] }) => line?.divers.map((d) => d.fullName);
 

@@ -30,12 +30,12 @@ import {
   sanitizeScheduleDays,
   splitCourseImageUrls,
 } from "@/lib/courses";
+import { toIncludedRentalKinds } from "@/lib/gear/rentals";
 import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { storeCourseImage } from "@/lib/platform/storage";
 import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/platform/storage/limits";
 import { publicCoursePath } from "@/lib/public-routes";
-import { toIncludedRentalKinds } from "@/lib/rentals";
 import { planSpanishBoxes, writeSpanishBoxes } from "../../../dive-sites/spanish-boxes";
 import {
   planCourseFormRequirements,

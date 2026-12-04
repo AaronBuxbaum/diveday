@@ -37,9 +37,9 @@ import {
   parseCourseTemplateSnapshot,
 } from "@/lib/course-template-sync";
 import { type CourseContent, canonicalAgency } from "@/lib/courses";
+import { type RentableItemKind, toIncludedRentalKinds } from "@/lib/gear/rentals";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import { REFRESHER_TEMPLATE_SLUGS } from "@/lib/re-entry";
-import { type RentableItemKind, toIncludedRentalKinds } from "@/lib/rentals";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 
 export type NewCourse = {

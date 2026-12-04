@@ -57,11 +57,11 @@ import {
 import { seatListPriceCents, withinCancellationWindow } from "@/lib/deposits";
 import type { DeskPayment } from "@/lib/desk-payment";
 import type { DiveIntent } from "@/lib/dive-intent";
+import type { RentableItemKind, RentalPricing } from "@/lib/gear/rentals";
 import { publicAppUrl } from "@/lib/notifications/index";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { publicCoursePath } from "@/lib/public-routes";
 import { type ReEntryAsk, reEntryWindowOpen } from "@/lib/re-entry";
-import type { RentableItemKind, RentalPricing } from "@/lib/rentals";
 import { type TicketSighting, ticketSighting } from "@/lib/sightings";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
@@ -288,7 +288,7 @@ export type ReadyPageData = {
     /**
      * Only what the gear step needs, never the whole catalog row: whether a
      * session of this course may run on enriched air (`nitroxAvailableOn`,
-     * src/lib/rentals.ts), and which rental kinds its fee includes, which
+     * src/lib/gear/rentals.ts), and which rental kinds its fee includes, which
      * the sizes form asks about with no price (issue #2796). Null on an ordinary
      * charter, which the gate reads as "the shop's answer is the whole answer".
      */

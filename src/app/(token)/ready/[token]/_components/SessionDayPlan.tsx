@@ -4,7 +4,7 @@ import type { DiverTranslator } from "@/i18n/messages";
 import type { CoursePersonalGear } from "@/lib/course-personal-gear";
 import { type CourseScheduleDay, formatScheduleDayTime } from "@/lib/courses";
 import type { DepthUnit } from "@/lib/depth-units";
-import type { RentableItemKind } from "@/lib/rentals";
+import type { RentableItemKind } from "@/lib/gear/rentals";
 
 /** The course-authored outline for the whole run, without guessing a partial session's day. */
 export function SessionDayPlan({

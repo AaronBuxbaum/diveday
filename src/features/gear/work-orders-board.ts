@@ -3,15 +3,15 @@ import { alias } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
 import { type OffsetPage, offsetPage } from "@/db/paging";
 import { gearItems, people, workOrderItems, workOrderLines, workOrders } from "@/db/schema/index";
-import type { CalendarDate } from "@/lib/time/calendar-date";
-import { nowDate } from "@/lib/time/clock";
 import {
   type WorkOrderOutcome,
   type WorkOrderStatus,
   workOrderIsLate,
   workOrderLineTotalCents,
   workOrderStatusRank,
-} from "@/lib/work-orders";
+} from "@/lib/gear/work-orders";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { liveLine, liveWorkOrder } from "./work-orders";
 
 /**

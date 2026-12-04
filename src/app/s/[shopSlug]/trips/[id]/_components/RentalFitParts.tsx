@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { includedGearList, includesScubaUnitOnly } from "@/i18n/packing-labels";
 import type { CoursePersonalGear } from "@/lib/course-personal-gear";
-import type { RentableItemKind } from "@/lib/rentals";
+import type { RentableItemKind } from "@/lib/gear/rentals";
 
 /**
  * A course whose fee includes gear asks its sizes with no price (fifth-loop

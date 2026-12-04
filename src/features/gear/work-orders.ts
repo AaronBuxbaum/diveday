@@ -23,10 +23,7 @@ import {
   workOrders,
 } from "@/db/schema/index";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
-import type { GearItemKind, GearItemStatus, GearServiceKind } from "@/lib/gear";
-import { trimmedOrNull } from "@/lib/platform/text";
-import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
-import { nowDate } from "@/lib/time/clock";
+import type { GearItemKind, GearItemStatus, GearServiceKind } from "@/lib/gear/gear";
 import {
   canMoveWorkOrder,
   customerDueField,
@@ -40,7 +37,10 @@ import {
   workOrderOutcomeNeedsNote,
   workOrderReturnsUnitToService,
   workOrderTotalCents,
-} from "@/lib/work-orders";
+} from "@/lib/gear/work-orders";
+import { trimmedOrNull } from "@/lib/platform/text";
+import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Reads and writes for service work orders (ADR 20261008-gear-work-orders).

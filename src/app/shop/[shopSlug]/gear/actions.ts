@@ -15,8 +15,8 @@ import {
   land,
   reasonNotice,
 } from "@/features/platform/server-action";
-import { GEAR_KIND_ORDER, type GearItemKind } from "@/lib/gear";
-import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
+import { GEAR_KIND_ORDER, type GearItemKind } from "@/lib/gear/gear";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 
 // Copied, because `GEAR_KIND_ORDER` is `as const` so a gear kind with no
 // fleet position is a compile error; zod's `enum` wants a mutable non-empty tuple.

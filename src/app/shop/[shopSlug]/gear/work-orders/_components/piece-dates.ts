@@ -1,7 +1,7 @@
 import type { CustomerGearItem } from "@/db/schema";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import { type CustomerDueField, customerDueFields } from "@/lib/gear/work-orders";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
-import { type CustomerDueField, customerDueFields } from "@/lib/work-orders";
 
 const DUE_KEYS: Record<CustomerDueField, StaffMessageKey> = {
   serviceDueOn: "workOrders.detail.serviceDue",

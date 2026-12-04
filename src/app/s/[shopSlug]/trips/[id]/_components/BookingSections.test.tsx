@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { EMPTY_RENTAL_PRICING, type RentalPricing } from "@/lib/rentals";
+import { EMPTY_RENTAL_PRICING, type RentalPricing } from "@/lib/gear/rentals";
 import { renderDiver } from "@/test/intl";
 import { BookSpotSection } from "./BookSpotSection";
 import { TripFullSection } from "./TripFullSection";

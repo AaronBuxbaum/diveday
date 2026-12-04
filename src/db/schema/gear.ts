@@ -26,7 +26,7 @@ import { boats } from "./trips";
 
 /**
  * The pieces of a **fit** that have a size to remember — the values of
- * `SIZED_RENTAL_KINDS` (`src/lib/rentals.ts`), mirrored so a stored
+ * `SIZED_RENTAL_KINDS` (`src/lib/gear/rentals.ts`), mirrored so a stored
  * confirmation can only ever name one of them.
  *
  * Deliberately not `gear_item_kind` below: that one is the *register's*
@@ -84,7 +84,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
        * five defaulted to `true` until issue #1793 — the core kit a shop stocks
        * for everyone — which put the assumption in the one place it does no work
        * and real harm. A form seeds its checkboxes from `defaultRented`
-       * (`src/lib/rentals.ts`), which is where that product fact belongs and
+       * (`src/lib/gear/rentals.ts`), which is where that product fact belongs and
        * where it stays; a row that exists *without* a form having run is
        * precisely the row that must claim nothing, and it was the one the
        * defaults spoke for.
@@ -163,7 +163,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
        * A standing answer, not a per-trip one: the diver who dives dry in winter
        * and wet in summer will sometimes be wrong for one trip, which is the cost
        * H-20260916-rental-fit-describe-shop accepted. Every fit form asks it as one choice with the wetsuit
-       * columns (`SuitChoice`, `src/lib/rentals.ts`), so a stated fit always
+       * columns (`SuitChoice`, `src/lib/gear/rentals.ts`), so a stated fit always
        * carries an answer; `false` on a row nobody has stated is the same
        * "claims nothing" every `rents_*` column defaults to.
        *
@@ -190,7 +190,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
        * otherwise have appeared on the boat's packing list renting a BCD, a
        * regulator, a wetsuit, a mask, fins and weights — no sizes, nobody having
        * asked for any of them. Issue #1755 put a second defence under that, every
-       * creating writer laying `NOTHING_RENTED` (src/lib/rentals.ts) beneath its
+       * creating writer laying `NOTHING_RENTED` (src/lib/gear/rentals.ts) beneath its
        * insert; issue #1793 removed the hazard instead, and the five columns
        * default to `false` like the other six.
        *
@@ -275,7 +275,7 @@ export const rentalFitProfiles = makeRentalFitProfiles({});
  * (torch, SMB, camera tray) a shop still wants on the register. `o2_kit`,
  * `aed`, `first_aid_kit` and `flares` are the boat's **safety kit**: units
  * with expiry clocks that may live aboard one hull (`gear_items.aboard_boat_id`,
- * roadmap N-08). Keep aligned with `GearItemKind` in `src/lib/gear.ts`.
+ * roadmap N-08). Keep aligned with `GearItemKind` in `src/lib/gear/gear.ts`.
  */
 export const gearItemKind = pgEnum("gear_item_kind", [
   "bcd",
@@ -343,7 +343,7 @@ export const gearReturnOutcome = pgEnum("gear_return_outcome", [
 /**
  * What a counter tank line records when its EANx went in without a current
  * O2-clean record (issue #3005): the cleaning had `lapsed`, or there was
- * `never` one on record. Mirrors `FillO2CleanGap` in `src/lib/counter-rentals.ts`.
+ * `never` one on record. Mirrors `FillO2CleanGap` in `src/lib/gear/counter-rentals.ts`.
  */
 export const tankFillO2CleanGap = pgEnum("tank_fill_o2_clean_gap", ["lapsed", "never"]);
 
@@ -490,7 +490,7 @@ export const gearItems = pgTable(
       .on(table.aboardBoatId)
       .where(sql`${table.aboardBoatId} is not null and ${table.deletedAt} is null`),
     index("gear_items_label_trgm_idx").using("gin", sql`${table.label} gin_trgm_ops`),
-    // `WETSUIT_THICKNESS_MM` in src/lib/gear.ts, which the forms read.
+    // `WETSUIT_THICKNESS_MM` in src/lib/gear/gear.ts, which the forms read.
     check(
       "gear_items_thickness_mm_range",
       sql`${table.thicknessMm} is null or ${table.thicknessMm} between 1 and 10`,

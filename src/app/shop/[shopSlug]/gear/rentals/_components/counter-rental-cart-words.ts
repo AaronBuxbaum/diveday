@@ -1,6 +1,6 @@
 import { tankFillOptions } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { O2CleanStanding } from "@/lib/gear";
+import type { O2CleanStanding } from "@/lib/gear/gear";
 import type { CartWords } from "./CounterRentalCart";
 export function counterRentalCartWords(t: StaffTranslator, days: number): CartWords {
   return {

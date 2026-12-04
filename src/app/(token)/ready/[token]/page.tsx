@@ -20,8 +20,8 @@ import {
   theBoatIsHome,
 } from "@/lib/boarding/thread-steps";
 import { seatRentalItems } from "@/lib/bookings/participant-types";
+import { nitroxAvailableOn } from "@/lib/gear/rentals";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
-import { nitroxAvailableOn } from "@/lib/rentals";
 import { formatMoneyCents } from "@/lib/time/format";
 import { releasedSeat } from "./_components/AfterDiveDoors";
 import { afterTheDive } from "./_components/AfterTheDive";

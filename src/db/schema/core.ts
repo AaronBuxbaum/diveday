@@ -19,8 +19,8 @@ import {
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 import { DESK_PAYMENTS } from "@/lib/desk-payment";
 import type { EmergencyReference } from "@/lib/emergency-reference";
-import { NITROX_FILL_METHODS } from "@/lib/nitrox-fill";
-import { DEFAULT_SHOP_RENTAL_ITEMS, type RentalPricing } from "@/lib/rentals";
+import { NITROX_FILL_METHODS } from "@/lib/gear/nitrox-fill";
+import { DEFAULT_SHOP_RENTAL_ITEMS, type RentalPricing } from "@/lib/gear/rentals";
 import type { SpokenLanguageTag } from "@/lib/spoken-languages";
 import type { TripDefaults } from "@/lib/trip-defaults";
 import { appNowTimestamp } from "./columns";
@@ -63,7 +63,7 @@ export const temperatureUnit = pgEnum("temperature_unit", ["celsius", "fahrenhei
 /** How a shop takes money at the desk (src/lib/desk-payment.ts). */
 export const deskPayment = pgEnum("desk_payment", DESK_PAYMENTS);
 
-/** How a shop fills nitrox, for the counter's O2-clean warning (src/lib/nitrox-fill.ts). */
+/** How a shop fills nitrox, for the counter's O2-clean warning (src/lib/gear/nitrox-fill.ts). */
 export const nitroxFillMethod = pgEnum("nitrox_fill_method", NITROX_FILL_METHODS);
 
 export const shops = pgTable(
@@ -475,7 +475,7 @@ export const shops = pgTable(
     packingLogbook: boolean("packing_logbook").notNull().default(true),
     /**
      * The gear and services this shop offers (ShopCatalogKind values,
-     * src/lib/rentals.ts). Gates which items a diver can pick in the rental-fit
+     * src/lib/gear/rentals.ts). Gates which items a diver can pick in the rental-fit
      * forms — a shop that doesn't rent GoPros never offers one — and, for
      * "nitrox", whether a diver can request enriched air at all
      * (shopOffersNitrox). Defaults to the core kit (which now includes the dive
@@ -488,7 +488,7 @@ export const shops = pgTable(
       .notNull()
       .default([...DEFAULT_SHOP_RENTAL_ITEMS]),
     /**
-     * What the shop charges for rental gear (minor units), src/lib/rentals.ts. A
+     * What the shop charges for rental gear (minor units), src/lib/gear/rentals.ts. A
      * set price for the full core kit, per-piece prices, and a per-dive nitrox
      * surcharge — all optional. Never inventory or an allocation, only what a diver
      * is quoted. Defaults to unpriced, which keeps the "ask the shop" behaviour.
@@ -519,7 +519,7 @@ export const shops = pgTable(
      * **How often the shop services a customer's regulator**, in months: 12 or
      * 24 (issue #2272). Read only by the work-order bench's suggested next-due
      * date for a customer's own regulator, which drives that customer's service
-     * reminder (`suggestCareDueOn`, `src/lib/work-orders.ts`). The shop's own
+     * reminder (`suggestCareDueOn`, `src/lib/gear/work-orders.ts`). The shop's own
      * fleet never reads it — each unit carries its own clock. Defaults to 12,
      * which errs early.
      */
@@ -529,7 +529,7 @@ export const shops = pgTable(
     /**
      * **How the shop fills nitrox** (issue 3004): `blending` (partial-pressure
      * blending) or `membrane_premix`. Read only by Rent out's O2-clean warning
-     * (`o2CleanWarnsForFill`, `src/lib/counter-rentals.ts`), which starts above
+     * (`o2CleanWarnsForFill`, `src/lib/gear/counter-rentals.ts`), which starts above
      * air for blending and above 40% for membrane or premix. Advisory: it never
      * gates a fill. Defaults to blending, so a shop that never sets it keeps the
      * warning on every EANx fill.

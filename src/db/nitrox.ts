@@ -7,7 +7,7 @@ import {
 } from "@/lib/boarding/readiness";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { asNitroxCard } from "@/lib/certifications/card-ledger";
-import { shopOffersNitrox } from "@/lib/rentals";
+import { shopOffersNitrox } from "@/lib/gear/rentals";
 import { nowDate } from "@/lib/time/clock";
 import { softDeleteCard } from "./card-delete";
 import type { AppDb, DbExecutor } from "./client";

@@ -1,7 +1,7 @@
 import { seatSailed } from "@/features/bookings/seat-sailed";
 import { catalogItemLabel } from "@/i18n/rental-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { toRentableKinds } from "@/lib/rentals";
+import { toRentableKinds } from "@/lib/gear/rentals";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**

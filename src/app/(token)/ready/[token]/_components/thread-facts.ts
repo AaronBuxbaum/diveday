@@ -7,8 +7,8 @@ import type { DiverLocale } from "@/i18n/settings";
 import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
 import type { ThreadStep } from "@/lib/boarding/thread-steps";
 import { isDiver } from "@/lib/bookings/participant-types";
+import { nitroxCardWanted } from "@/lib/gear/rentals";
 import { toShopCurrency } from "@/lib/money";
-import { nitroxCardWanted } from "@/lib/rentals";
 import { unionRequirements } from "@/lib/requirement";
 import { nowDate } from "@/lib/time/clock";
 import { formatMoneyCents, formatTime } from "@/lib/time/format";
@@ -133,7 +133,7 @@ export function readyThreadFacts(data: ReadyPageData, tripOnRecord: boolean, loc
   // a complete answer, "I haven't dived yet" included.
   const hasLastDived = data.lastDivedBand != null;
   // Whether to ask for a nitrox card nothing has asked for yet — the rule
-  // itself lives in `src/lib/rentals.ts` beside `nitroxAvailableOn`, because
+  // itself lives in `src/lib/gear/rentals.ts` beside `nitroxAvailableOn`, because
   // the card disclosure and the rental form's request lock are two surfaces
   // that must answer it identically.
   const offerNitroxCard = nitroxCardWanted(shop.rentalItems, data.trip.course, {

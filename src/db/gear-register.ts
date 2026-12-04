@@ -25,7 +25,7 @@ import {
   gearRegisterGroup,
   gearServiceState,
   pickDisplayReservation,
-} from "@/lib/gear";
+} from "@/lib/gear/gear";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { AppDb } from "./client";

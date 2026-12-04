@@ -25,19 +25,19 @@ import {
   GEAR_SERVICE_KINDS,
   type GearItemKind,
   type GearServiceKind,
-} from "@/lib/gear";
-import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money";
-import { ADD_ONE, addPanelHref } from "@/lib/platform/add-panel";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
-import { calendarDateInTimezone } from "@/lib/time/calendar-date";
-import { nowDate } from "@/lib/time/clock";
+} from "@/lib/gear/gear";
 import {
   isWorkOrderOutcome,
   isWorkOrderStatus,
   parseWorkOrderQuantity,
   WORK_ORDER_TEXT_LIMITS,
   type WorkOrderStatus,
-} from "@/lib/work-orders";
+} from "@/lib/gear/work-orders";
+import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money";
+import { ADD_ONE, addPanelHref } from "@/lib/platform/add-panel";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { announceReady } from "./_lib/announce-ready";
 
 /**

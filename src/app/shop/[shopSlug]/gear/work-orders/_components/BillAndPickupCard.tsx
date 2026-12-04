@@ -17,9 +17,9 @@ import {
 } from "@/i18n/order-labels";
 import { ownerOrManagerWords, type StaffWords, sayWords } from "@/i18n/shared-sentences";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import { workOrderBillAllowsAnother } from "@/lib/gear/work-order-follow-up";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
-import { workOrderBillAllowsAnother } from "@/lib/work-order-follow-up";
 import {
   recordBenchPaymentAction,
   resendReadyNoticeAction,

@@ -6,8 +6,8 @@ import { controlClass, DateField, Field, FieldActions, FieldGrid } from "@/compo
 import type { GearItemDetail } from "@/db/gear";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { GEAR_KIND_ORDER } from "@/lib/gear";
-import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
+import { GEAR_KIND_ORDER } from "@/lib/gear/gear";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatShortDate } from "@/lib/time/format";
 import { restoreGearItemAction } from "../../actions";

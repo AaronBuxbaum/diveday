@@ -5,16 +5,16 @@ import { getShopById, recordShopRentals } from "@/db/shops";
 import { parseRentalTerms } from "@/features/gear/rental-terms";
 import { formValue } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";
-import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money";
-import { parseNitroxFillMethod } from "@/lib/nitrox-fill";
+import { parseNitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import {
   RENTABLE_ITEMS,
   type RentalPricing,
   SHOP_CATALOG_ITEMS,
   shopOffersNitrox,
   toRentableKinds,
-} from "@/lib/rentals";
-import { isCustomerRegulatorServiceMonths } from "@/lib/work-orders";
+} from "@/lib/gear/rentals";
+import { isCustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
+import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money";
 import { SETTINGS_AND_PAYMENT_GATES } from "./action-gates";
 
 /**

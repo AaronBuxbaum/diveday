@@ -9,7 +9,7 @@ import { setTripStatus } from "@/db/trips";
 import { createTrip } from "@/db/trips-create";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { getTripPrep } from "@/features/trips/trip-prep/store";
-import { gearKindIsLifeSupport, tripReservationWindow } from "@/lib/gear";
+import { gearKindIsLifeSupport, tripReservationWindow } from "@/lib/gear/gear";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { staffSession } from "@/test/staff-session";

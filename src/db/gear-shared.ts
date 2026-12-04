@@ -9,7 +9,7 @@ import {
   GEAR_SERVICE_KINDS,
   type GearItemKind,
   type GearServiceKind,
-} from "@/lib/gear";
+} from "@/lib/gear/gear";
 import { bookings, gearItemKind, gearItems, gearReservations, gearServiceKind } from "./schema";
 
 // The lib unions and the pg enums must never drift: both directions are

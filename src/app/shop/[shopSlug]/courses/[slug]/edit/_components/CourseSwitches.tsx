@@ -8,7 +8,7 @@ import {
   SCUBA_UNIT_PRESET,
   toIncludedRentalKinds,
   toRentableKinds,
-} from "@/lib/rentals";
+} from "@/lib/gear/rentals";
 
 /** One checkbox named by its label and described by its hint, as a `Field`'s control is. */
 function CourseSwitch({
@@ -58,7 +58,7 @@ function includableKinds(
 
 /**
  * **How the course runs, in the shop's own answers**: whether it may run on
- * enriched air (`nitroxAvailableOn`, src/lib/rentals.ts), and which rental
+ * enriched air (`nitroxAvailableOn`, src/lib/gear/rentals.ts), and which rental
  * gear is part of the course fee (fifth-loop ideas item 16, issue #2796),
  * which takes those prices off a student's `/ready` and those pieces off
  * their "Bring" list.

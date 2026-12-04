@@ -21,8 +21,8 @@ import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/
 import { listStaff, liveTrip, seatNotCancelled } from "@/db/trips";
 import { recordTripStage } from "@/features/trips/trip-stages";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
-import { tripReservationWindow } from "@/lib/gear";
-import { SIZED_RENTAL_FIT_COLUMN, sizedRentalKindOfGearKind } from "@/lib/rentals";
+import { tripReservationWindow } from "@/lib/gear/gear";
+import { SIZED_RENTAL_FIT_COLUMN, sizedRentalKindOfGearKind } from "@/lib/gear/rentals";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { FactRefused } from "./refusal";

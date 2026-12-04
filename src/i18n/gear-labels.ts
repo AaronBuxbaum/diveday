@@ -1,5 +1,5 @@
-import { TANK_FILL_O2_PERCENT } from "@/lib/counter-rentals";
 import type { RentalItemKind } from "@/lib/dive-prep";
+import { TANK_FILL_O2_PERCENT } from "@/lib/gear/counter-rentals";
 import {
   GEAR_ITEM_STATUSES,
   type GearItemKind,
@@ -8,7 +8,7 @@ import {
   type GearReturnOutcome,
   type GearServiceKind,
   type GearServiceState,
-} from "@/lib/gear";
+} from "@/lib/gear/gear";
 import { rentalItemLabel } from "./rental-labels";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 

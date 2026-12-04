@@ -40,7 +40,7 @@ import {
   type GearItemStatus,
   type GearServiceClock,
   type GearServiceKind,
-} from "./gear";
+} from "./gear/gear";
 import {
   type CalendarDate,
   calendarDateInTimezone,

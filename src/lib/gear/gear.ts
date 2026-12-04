@@ -13,13 +13,13 @@
  * never here — these rules only *word* and *rank* what the rows already say.
  */
 
-import type { RentalItemKind } from "./dive-prep";
+import type { RentalItemKind } from "@/lib/dive-prep";
 import {
   type CalendarDate,
   calendarDateInTimezone,
   calendarDaysBetween,
   shiftCalendarDateMonths,
-} from "./time/calendar-date";
+} from "@/lib/time/calendar-date";
 
 /**
  * What a tracked unit is. The prep list's eight rental kinds plus the physical

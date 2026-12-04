@@ -7,7 +7,7 @@ import { setBookingNitrox } from "@/db/nitrox";
 import { recordRentalFit } from "@/db/rental-fit";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { seatRentalAnswer } from "@/lib/bookings/participant-types";
-import { nitroxAvailableOn, RENTAL_FIT_TEXT_LIMITS, suitFlagsFromPost } from "@/lib/rentals";
+import { nitroxAvailableOn, RENTAL_FIT_TEXT_LIMITS, suitFlagsFromPost } from "@/lib/gear/rentals";
 import { base, bounceTarget, contextFor, refuseWhileHeld } from "./action-helpers";
 
 const fitSchema = z.object({

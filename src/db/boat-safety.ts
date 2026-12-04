@@ -16,7 +16,7 @@ import {
   type SafetyKitUnit,
   safetyKitNotices,
 } from "@/lib/boat-safety";
-import type { GearItemKind } from "@/lib/gear";
+import type { GearItemKind } from "@/lib/gear/gear";
 import { log } from "@/lib/platform/log";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

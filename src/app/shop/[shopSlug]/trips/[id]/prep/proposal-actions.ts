@@ -8,7 +8,7 @@ import { getShopById } from "@/db/shops";
 import { getTripWithBooked } from "@/db/trips";
 import { requireStaffSession } from "@/features/accounts/session";
 import { screenGearPicks } from "@/features/trips/trip-prep";
-import { tripReservationWindow } from "@/lib/gear";
+import { tripReservationWindow } from "@/lib/gear/gear";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**

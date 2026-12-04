@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gearServiceState, tripReservationWindow } from "@/lib/gear";
+import { gearServiceState, tripReservationWindow } from "@/lib/gear/gear";
 import { fileScopedShopContext } from "@/test/db";
 import {
   gearShopContext,

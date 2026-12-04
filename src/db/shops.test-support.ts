@@ -30,7 +30,7 @@ export async function clearShopNameReview(db: AppDb, shopId: string, now: Date =
 
 /**
  * Replaces the shop's rental catalog — which gear it rents. The route narrows
- * the incoming values to known kinds (src/lib/rentals.ts) before calling this,
+ * the incoming values to known kinds (src/lib/gear/rentals.ts) before calling this,
  * so an unknown string can never be stored.
  */
 export async function setShopRentalItems(db: AppDb, shopId: string, rentalItems: string[]) {

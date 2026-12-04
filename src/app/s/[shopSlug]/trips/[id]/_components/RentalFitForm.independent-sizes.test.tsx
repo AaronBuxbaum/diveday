@@ -2,7 +2,7 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { DiverRentalFit } from "@/db/rental-fit";
-import { EMPTY_RENTAL_PRICING, NOTHING_RENTED } from "@/lib/rentals";
+import { EMPTY_RENTAL_PRICING, NOTHING_RENTED } from "@/lib/gear/rentals";
 import { renderDiver } from "@/test/intl";
 import { RentalFitForm } from "./RentalFitForm";
 

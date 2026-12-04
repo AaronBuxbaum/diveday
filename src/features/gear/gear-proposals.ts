@@ -1,5 +1,5 @@
-import { gearServiceKeepsUnitBack, groupUnitsForSize } from "@/lib/gear";
-import { sizedRentalKindOfGearKind } from "@/lib/rentals";
+import { gearServiceKeepsUnitBack, groupUnitsForSize } from "@/lib/gear/gear";
+import { sizedRentalKindOfGearKind } from "@/lib/gear/rentals";
 
 /**
  * One piece a diver wants this departure, as the proposal reads it.

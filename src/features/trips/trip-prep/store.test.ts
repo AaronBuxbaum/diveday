@@ -18,7 +18,7 @@ import {
 import { listStaff, setTripCrew } from "@/db/trips-crew";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { proposalKey } from "@/features/gear/gear-proposals";
-import { tripReservationWindow } from "@/lib/gear";
+import { tripReservationWindow } from "@/lib/gear/gear";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

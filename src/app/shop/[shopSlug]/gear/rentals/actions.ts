@@ -33,8 +33,8 @@ import {
   counterRentalDays,
   isOneCoreSet,
   parseTankFill,
-} from "@/lib/counter-rentals";
-import { GEAR_RETURN_OUTCOMES } from "@/lib/gear";
+} from "@/lib/gear/counter-rentals";
+import { GEAR_RETURN_OUTCOMES } from "@/lib/gear/gear";
 import { majorToMinor } from "@/lib/money";
 import {
   blankableDiverEmailSchema,

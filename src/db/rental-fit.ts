@@ -1,7 +1,6 @@
 import { and, asc, count, eq, isNull, or } from "drizzle-orm";
 import { seatName } from "@/lib/bookings/held-seat";
 import type { PrepDiver } from "@/lib/dive-prep";
-import { trimmedOrNull } from "@/lib/platform/text";
 import {
   NOTHING_RENTED,
   offeredRentalFitFields,
@@ -11,7 +10,8 @@ import {
   SIZED_RENTAL_FIT_COLUMN,
   type SizedRentalKind,
   toRentableKinds,
-} from "@/lib/rentals";
+} from "@/lib/gear/rentals";
+import { trimmedOrNull } from "@/lib/platform/text";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { verifiedNitroxPersonIds } from "./nitrox";
@@ -114,7 +114,7 @@ function flagUpdates(
  *   answered the suit question, which is the opposite of the silence
  *   {@link flagUpdates} protects.
  * - **A post asking for both keeps the drysuit.** No form can send it now
- *   (each asks one choice, `SuitChoice` in `src/lib/rentals.ts`), but a hand
+ *   (each asks one choice, `SuitChoice` in `src/lib/gear/rentals.ts`), but a hand
  *   post or a half-hydrated form can. The drysuit is the more demanding suit:
  *   its weight check says "settle the lead in the water", which is never a
  *   wrong instruction, where the wetsuit's number is short for a dry diver,

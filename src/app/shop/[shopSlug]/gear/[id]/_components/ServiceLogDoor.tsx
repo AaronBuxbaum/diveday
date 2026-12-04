@@ -14,7 +14,7 @@ import {
 import type { GearItemDetail } from "@/db/gear";
 import { gearServiceKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { GEAR_SERVICE_KINDS_FOR } from "@/lib/gear";
+import { GEAR_SERVICE_KINDS_FOR } from "@/lib/gear/gear";
 import { recordGearServiceAction } from "../actions";
 
 /**

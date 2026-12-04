@@ -1,6 +1,6 @@
 import { ChoiceRow, controlClass, Field } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type GearItemKind, WETSUIT_THICKNESS_MM } from "@/lib/gear";
+import { type GearItemKind, WETSUIT_THICKNESS_MM } from "@/lib/gear/gear";
 import { AboardBoatField, type GearUnitHull } from "./AboardBoatField";
 
 // The page reads the hull helpers through this module, beside the fields they feed.

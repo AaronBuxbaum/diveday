@@ -34,7 +34,7 @@ import {
   gearKindIsOnePerDiver,
   gearServiceState,
   tripReservationWindow,
-} from "@/lib/gear";
+} from "@/lib/gear/gear";
 import { type LunchSummary, lunchSummary } from "@/lib/lunch-aboard";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -163,7 +163,7 @@ export async function getTripPrep(
     plannedDives: trip.plannedDives,
     divingCrew,
     // The shop's own catalog, so "this diver is missing a size" is only ever
-    // said about gear this shop still hands over (src/lib/rentals.ts).
+    // said about gear this shop still hands over (src/lib/gear/rentals.ts).
     offeredKinds: shop.rentalItems,
   });
 

@@ -161,7 +161,7 @@ describe("priorVisitStanding", () => {
  * fly-safe reader's roll-call escape is the one way the readers still differ,
  * and the entry has to say that too, or a session "fixes" it by accident.
  *
- * A text scan, like `src/lib/gear.test.ts`'s register-group entry: it fails
+ * A text scan, like `src/lib/gear/gear.test.ts`'s register-group entry: it fails
  * when the entry is gone or has lost the distinction, not when the prose moves.
  */
 describe("the glossary's dive-day entry", () => {

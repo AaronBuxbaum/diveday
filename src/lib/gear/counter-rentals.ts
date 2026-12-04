@@ -3,8 +3,14 @@ import {
   certificationRank,
   holdsSpecialtyCard,
   validVerifiedCertification,
-} from "./boarding/readiness";
-import type { CertificationLevel } from "./certifications/certification-levels";
+} from "@/lib/boarding/readiness";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import {
+  type CalendarDate,
+  calendarDaysBetween,
+  isValidCalendarDate,
+} from "@/lib/time/calendar-date";
+import { medicalWarningDays, type ShopWaiverStanding } from "@/lib/waivers";
 import type { GearItemKind, O2CleanStanding } from "./gear";
 import type { NitroxFillMethod } from "./nitrox-fill";
 import {
@@ -13,8 +19,6 @@ import {
   type RentableItemKind,
   type RentalPricing,
 } from "./rentals";
-import { type CalendarDate, calendarDaysBetween, isValidCalendarDate } from "./time/calendar-date";
-import { medicalWarningDays, type ShopWaiverStanding } from "./waivers";
 
 /**
  * **A counter rental** — units from the register lent to a person who is not

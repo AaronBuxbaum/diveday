@@ -9,7 +9,7 @@ import {
   people,
   trips,
 } from "@/db/schema/index";
-import { tripReservationWindow } from "@/lib/gear";
+import { tripReservationWindow } from "@/lib/gear/gear";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
 import { REEF_TRIP_TITLE } from "./reef-trip-title";

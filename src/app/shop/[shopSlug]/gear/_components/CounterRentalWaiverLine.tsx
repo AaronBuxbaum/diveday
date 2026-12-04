@@ -4,7 +4,7 @@ import { waiverSendCopy } from "@/app/actions/waiver-send-types";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { waiverRowStateText, waiverRowStateTone } from "@/i18n/waiver-labels";
-import { counterRentalWaiverFlag } from "@/lib/counter-rentals";
+import { counterRentalWaiverFlag } from "@/lib/gear/counter-rentals";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { medicalWarningDays, type ShopWaiverStanding } from "@/lib/waivers";

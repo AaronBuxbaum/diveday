@@ -1,5 +1,5 @@
 import type { DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
-import { CORE_RENTAL_KINDS, type RentableItemKind, SCUBA_UNIT_KINDS } from "@/lib/rentals";
+import { CORE_RENTAL_KINDS, type RentableItemKind, SCUBA_UNIT_KINDS } from "@/lib/gear/rentals";
 import type { CoursePersonalGear } from "./course-personal-gear";
 
 /**

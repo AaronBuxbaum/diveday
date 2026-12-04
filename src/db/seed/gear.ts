@@ -9,8 +9,8 @@ import {
   gearServiceEvents,
   type trips,
 } from "@/db/schema";
-import type { GearItemKind } from "@/lib/gear";
-import { tripReservationWindow } from "@/lib/gear";
+import type { GearItemKind } from "@/lib/gear/gear";
+import { tripReservationWindow } from "@/lib/gear/gear";
 import {
   calendarDateInTimezone,
   shiftCalendarDate,

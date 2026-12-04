@@ -36,9 +36,9 @@ import { getDiverProfile } from "@/features/people/divers";
 import { lastKnownDive } from "@/features/people/last-dive";
 import { listGuardianEmails } from "@/features/records/guardian-erasure";
 import { BLOCKER_CATEGORY, type ReadinessResult } from "@/lib/boarding/readiness";
+import { customerGearDueDates } from "@/lib/gear/work-order-follow-up";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { customerGearDueDates } from "@/lib/work-order-follow-up";
 
 /**
  * **Which of the record's controls this staffer is shown.** Hiding is a

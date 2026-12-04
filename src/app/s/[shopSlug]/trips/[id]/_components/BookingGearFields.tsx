@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { ChoicePill, ChoiceRow } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
 import { isDiver, type ParticipantType, rentsKind } from "@/lib/bookings/participant-types";
-import type { ShopCurrency } from "@/lib/money";
 import {
   checkoutRentableItems,
   hasAnyRentalPricing,
@@ -14,7 +13,8 @@ import {
   quoteRentalFit,
   type RentableItemKind,
   type RentalPricing,
-} from "@/lib/rentals";
+} from "@/lib/gear/rentals";
+import type { ShopCurrency } from "@/lib/money";
 import { formatMoneyCents } from "@/lib/time/format";
 import {
   ItemPrice,

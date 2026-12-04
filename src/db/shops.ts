@@ -5,10 +5,11 @@ import type { DepthUnit } from "@/lib/depth-units";
 import type { DeskPayment } from "@/lib/desk-payment";
 import type { DockDayRhythm } from "@/lib/diver-planning";
 import type { EmergencyReference } from "@/lib/emergency-reference";
+import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
+import type { RentalPricing } from "@/lib/gear/rentals";
+import type { CustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
 import type { ShopCurrency } from "@/lib/money";
-import type { NitroxFillMethod } from "@/lib/nitrox-fill";
 import { containsPattern } from "@/lib/platform/like-pattern";
-import type { RentalPricing } from "@/lib/rentals";
 import type { SeasonStart } from "@/lib/season";
 import {
   SHOP_FEATURE_COLUMNS,
@@ -19,7 +20,6 @@ import type { ShoreAlertContact } from "@/lib/shore-alert-contact";
 import type { TemperatureUnit } from "@/lib/temperature-units";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import type { CustomerRegulatorServiceMonths } from "@/lib/work-orders";
 import { withdrawUnspentCapabilities } from "./capabilities";
 import type { AppDb, DbExecutor } from "./client";
 import { courses, divePackages, orders, people, shops, tripReviews, trips } from "./schema";

@@ -10,7 +10,7 @@ import { attachStandardCourseForms } from "@/db/course-forms";
 import { courseForms, courseFormVersions, courses } from "@/db/schema";
 import { COURSE_PERSONAL_GEAR } from "@/lib/course-personal-gear";
 import { courseSlug } from "@/lib/courses";
-import { CORE_RENTAL_KINDS } from "@/lib/rentals";
+import { CORE_RENTAL_KINDS } from "@/lib/gear/rentals";
 import { nowDate } from "@/lib/time/clock";
 
 /**

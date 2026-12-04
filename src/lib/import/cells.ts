@@ -1,4 +1,4 @@
-import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 
 /** Free-text personal fields we copy verbatim, capped to the column's form bound. */
 const MAX_FREE_TEXT_LENGTH = 120;

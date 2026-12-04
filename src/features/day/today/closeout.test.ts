@@ -679,7 +679,7 @@ describe("assembleEveningClose", () => {
  * (`dive-domain-expert`, the RFH-07 layer). A reader who takes the old sentence
  * at its word cannot tell why a departure the clock calls still-out reads home.
  *
- * A text scan, like `src/lib/gear.test.ts`'s register-group entry.
+ * A text scan, like `src/lib/gear/gear.test.ts`'s register-group entry.
  */
 describe("the glossary's close-out entry", () => {
   const entry = async () => {

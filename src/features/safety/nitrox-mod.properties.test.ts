@@ -1,13 +1,13 @@
 /**
  * Properties of `nitroxModFor` (src/features/safety/nitrox-mod.ts) and
- * `parseTankFill` (src/lib/counter-rentals.ts): only 22 to 40 percent O2 is a
+ * `parseTankFill` (src/lib/gear/counter-rentals.ts): only 22 to 40 percent O2 is a
  * nitrox mix, and MOD derives from the mix and the ppO2 ceiling. The function
  * takes no MOD from its caller (its one parameter is the mix), so "a
  * caller-supplied MOD is never trusted" is pinned by its signature, not here.
  */
 import fc from "fast-check";
 import { describe, expect } from "vitest";
-import { parseTankFill } from "@/lib/counter-rentals";
+import { parseTankFill } from "@/lib/gear/counter-rentals";
 import { property } from "@/test/property";
 import { NITROX_PLANNING_PPO2_TENTHS, nitroxModFor } from "./nitrox-mod";
 

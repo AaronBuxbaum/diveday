@@ -11,7 +11,7 @@ import {
   gearKindIsOnePerDiver,
   gearServiceState,
   type ReservationWindow,
-} from "@/lib/gear";
+} from "@/lib/gear/gear";
 import { trimmedOrNull } from "@/lib/platform/text";
 import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

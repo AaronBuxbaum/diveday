@@ -36,6 +36,15 @@ import { invoicingProviderFromEnvironment } from "@/db/stripe-providers";
 import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import { shopClock } from "@/features/day/shop-clock";
 import {
+  customerGearDueDates,
+  serviceReminderIsDue,
+  type WorkOrderBillStatus,
+  workOrderBillAllowsAnother,
+  workOrderIsPastPromise,
+  workOrderIsUncollected,
+} from "@/lib/gear/work-order-follow-up";
+import type { WorkOrderStatus } from "@/lib/gear/work-orders";
+import {
   type CourtesyProvider,
   type CustomerGearPiece,
   gearServiceDueText,
@@ -56,15 +65,6 @@ import {
   shiftCalendarDate,
 } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import {
-  customerGearDueDates,
-  serviceReminderIsDue,
-  type WorkOrderBillStatus,
-  workOrderBillAllowsAnother,
-  workOrderIsPastPromise,
-  workOrderIsUncollected,
-} from "@/lib/work-order-follow-up";
-import type { WorkOrderStatus } from "@/lib/work-orders";
 
 /**
  * What the bench tells a customer and the money it raises (ADR

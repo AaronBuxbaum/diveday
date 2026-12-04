@@ -1,13 +1,13 @@
 import type { AppDb } from "@/db/client";
 import { setBookingNitrox } from "@/db/nitrox";
 import { recordPaidRentalKinds, recordRentalFit } from "@/db/rental-fit";
-import { log } from "@/lib/platform/log";
 import {
   quoteRentalFit,
   type RentableItemKind,
   type RentalPricing,
   rentalFlagsFromKinds,
-} from "@/lib/rentals";
+} from "@/lib/gear/rentals";
+import { log } from "@/lib/platform/log";
 
 /**
  * Persist each diver's chosen gear (and nitrox request) the moment their

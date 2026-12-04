@@ -13,8 +13,8 @@ import {
 } from "@/components/ui/form";
 import type { WorkOrder } from "@/db/schema";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { WORK_ORDER_TEXT_LIMITS } from "@/lib/gear/work-orders";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
-import { WORK_ORDER_TEXT_LIMITS } from "@/lib/work-orders";
 import { saveWorkOrderAction } from "../actions";
 
 /**

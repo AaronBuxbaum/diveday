@@ -34,7 +34,7 @@ import { checkbox, formValue, readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { getTripLens } from "@/features/trips/trip-lenses";
 import { perDiverBookingPriceCents } from "@/lib/courses";
-import { parseWetsuitThicknessMm } from "@/lib/gear";
+import { parseWetsuitThicknessMm } from "@/lib/gear/gear";
 import { meetingPointMoved, meetingPointOfRows } from "@/lib/meeting-point";
 import { MAX_DECISION_HOURS, MAX_MINIMUM_BOOKINGS, MIN_DECISION_HOURS } from "@/lib/minimum-seats";
 import { minorToMajor } from "@/lib/money";

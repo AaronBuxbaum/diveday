@@ -155,7 +155,7 @@ async function main() {
     console.error("check:rental-fit-caps: size field(s) accepted from outside with no cap:");
     for (const problem of problems) console.error(`  - ${problem}`);
     console.error(
-      `Bound it with ${LIMITS} (src/lib/rentals.ts), the one number all these doors share. If this ` +
+      `Bound it with ${LIMITS} (src/lib/gear/rentals.ts), the one number all these doors share. If this ` +
         "field genuinely cannot be bounded, say so in a `diveday:allow-unbounded-size: <why>` line " +
         "on it or directly above it.",
     );

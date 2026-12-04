@@ -1,7 +1,7 @@
 import { and, asc, count, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { seatsWithinCertificate } from "@/lib/boat-safety";
 import { shiftWeek } from "@/lib/crew-and-boats/week-board";
-import { tripReservationWindow } from "@/lib/gear";
+import { tripReservationWindow } from "@/lib/gear/gear";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {

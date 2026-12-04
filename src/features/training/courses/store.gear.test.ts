@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CORE_RENTAL_KINDS } from "@/lib/rentals";
+import { CORE_RENTAL_KINDS } from "@/lib/gear/rentals";
 import { fileScopedShopContext } from "@/test/db";
 import { editCourse, getCourseBySlug } from "./store";
 

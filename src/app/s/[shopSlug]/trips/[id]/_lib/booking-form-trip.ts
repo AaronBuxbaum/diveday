@@ -1,4 +1,4 @@
-import type { RentableItemKind } from "@/lib/rentals";
+import type { RentableItemKind } from "@/lib/gear/rentals";
 import type { Trip } from "../_components/types";
 
 /**

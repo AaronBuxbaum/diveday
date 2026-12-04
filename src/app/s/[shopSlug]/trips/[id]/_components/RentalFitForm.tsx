@@ -8,7 +8,6 @@ import { ChoiceFieldset, ChoicePill } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
 import type { DiverMessageKey } from "@/i18n/messages";
 import type { CoursePersonalGear } from "@/lib/course-personal-gear";
-import type { ShopCurrency } from "@/lib/money";
 import {
   chargedRentalKinds,
   defaultSuitChoice,
@@ -22,7 +21,8 @@ import {
   SUIT_KINDS,
   type SuitChoice,
   suitFlags,
-} from "@/lib/rentals";
+} from "@/lib/gear/rentals";
+import type { ShopCurrency } from "@/lib/money";
 import { formatMoneyCents } from "@/lib/time/format";
 import { GearSourceChoice, useGearSource } from "./GearSourceChoice";
 import { CourseGearLine, GearStatus } from "./RentalFitParts";
@@ -124,7 +124,7 @@ export function RentalFitForm({
    * than leaving a diver who wants enriched air nowhere to say so.
    *
    * **A decision, not a rule to re-derive.** The rule behind it is
-   * `nitroxCardWanted` (src/lib/rentals.ts), evaluated once by the page; this
+   * `nitroxCardWanted` (src/lib/gear/rentals.ts), evaluated once by the page; this
    * component deliberately keeps no copy of it, so what is hidden here and what
    * is offered there cannot drift into disagreeing about whether a card is
    * wanted.

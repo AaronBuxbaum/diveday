@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RentalPricing } from "@/lib/rentals";
+import type { RentalPricing } from "@/lib/gear/rentals";
 import { renderDiver } from "@/test/intl";
 import { BookingGearFields } from "./BookingGearFields";
 

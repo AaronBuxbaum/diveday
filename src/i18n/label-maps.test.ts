@@ -30,19 +30,19 @@ import {
   type GearItemKind,
   type GearReservationPhase,
   type GearServiceKind,
-} from "@/lib/gear";
+} from "@/lib/gear/gear";
+import { type RentableItemKind, SUIT_CHOICES } from "@/lib/gear/rentals";
+import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
 import { GUARDIAN_RELATIONSHIPS } from "@/lib/guardian";
 import { INCIDENT_KINDS, INCIDENT_SEVERITIES } from "@/lib/incident-reports";
 import { CARDINAL_DIRECTIONS, SEA_STATES, WIND_STATES } from "@/lib/marine-forecast";
 import { PLAN_CHANGE_REASONS } from "@/lib/plan-change";
-import { type RentableItemKind, SUIT_CHOICES } from "@/lib/rentals";
 import {
   type ReviewModerationLineCode,
   SHOP_ACTIVITY_KINDS,
   type TripChangeLineCode,
 } from "@/lib/shop-activity";
 import type { TemperatureUnit } from "@/lib/temperature-units";
-import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/work-orders";
 import { stripComments } from "@/test/source";
 import { labelModuleSources, messageKeyMaps } from "../../scripts/label-map-source.mjs";
 import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "./activity-labels";

@@ -22,10 +22,10 @@ import {
   StickyFormActions,
 } from "@/components/ui/form";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
-import { isEnrichedFill, isOneCoreSet, o2CleanWarnsForFill } from "@/lib/counter-rentals";
-import type { GearItemKind } from "@/lib/gear";
+import { isEnrichedFill, isOneCoreSet, o2CleanWarnsForFill } from "@/lib/gear/counter-rentals";
+import type { GearItemKind } from "@/lib/gear/gear";
+import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import { currencySymbol, majorToMinor } from "@/lib/money";
-import type { NitroxFillMethod } from "@/lib/nitrox-fill";
 import { formatMoneyCents } from "@/lib/time/format";
 import {
   CART_CONFIRMED_FIELD,

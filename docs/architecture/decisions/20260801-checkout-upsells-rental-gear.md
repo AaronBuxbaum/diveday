@@ -8,7 +8,7 @@
 [future-features.md, now merged into roadmap.md](../../product/archive/roadmap-20261110.md#not-scheduled--candidate-subsystems)
 flagged this as the highest-leverage of the three deferred revenue-layer candidates, gated on a
 shape decision between two payment models, and required an ADR before scheduling. The pricing math
-already ships (`RentalPricing` / `quoteRentalFit`, `src/lib/rentals.ts`) and is shop-configured; what
+already ships (`RentalPricing` / `quoteRentalFit`, `src/lib/gear/rentals.ts`) and is shop-configured; what
 is missing is *ordering*. Today `bookSpot` sends the diver to Stripe Checkout
 ([20260721-checkout-at-booking](20260721-checkout-at-booking.md)) before `RentalFitForm` ever
 renders — gear selection only exists post-booking, on `BookingConfirmation.tsx` and

@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripPrep } from "@/features/trips/trip-prep/store";
-import type { GearServiceState } from "@/lib/gear";
+import type { GearServiceState } from "@/lib/gear/gear";
 import { prepFor, t, viewOf } from "./prep-test-fixtures";
 import { WantedPiece } from "./WantedPiece";
 

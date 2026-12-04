@@ -21,7 +21,7 @@ import {
   seatsWithinCertificate,
   sellableSeats,
 } from "./boat-safety";
-import type { GearItemKind } from "./gear";
+import type { GearItemKind } from "./gear/gear";
 
 const TODAY = "2026-10-09";
 

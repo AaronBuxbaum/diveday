@@ -5,7 +5,6 @@ import { seatRentalItems } from "@/lib/bookings/participant-types";
 import { partyMoneyTerms } from "@/lib/deposits";
 import type { DeskPayment } from "@/lib/desk-payment";
 import type { PackageDiveGroup } from "@/lib/dive-packages";
-import { toShopCurrency } from "@/lib/money";
 import {
   chargedRentalKinds,
   nitroxAvailableOn,
@@ -14,7 +13,8 @@ import {
   type RentableItemKind,
   type RentalFitField,
   type RentalPricing,
-} from "@/lib/rentals";
+} from "@/lib/gear/rentals";
+import { toShopCurrency } from "@/lib/money";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatMoneyCents, joinFacts } from "@/lib/time/format";
 

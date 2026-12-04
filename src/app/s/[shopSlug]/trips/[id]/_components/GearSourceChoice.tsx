@@ -9,7 +9,7 @@ import {
   type RentableItemKind,
   type SuitChoice,
   suitFlags,
-} from "@/lib/rentals";
+} from "@/lib/gear/rentals";
 
 /**
  * **The first question of the gear step: is the diver bringing their own gear?** (Aaron,

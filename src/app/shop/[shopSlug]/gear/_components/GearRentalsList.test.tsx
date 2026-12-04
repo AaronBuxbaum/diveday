@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { groupGearRentals } from "@/features/gear/gear-rentals/rules";
 import type { GearRentalsPage, GearRentalUnit } from "@/features/gear/gear-rentals/store";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { CounterRentalWaiverStanding } from "@/lib/counter-rentals";
+import type { CounterRentalWaiverStanding } from "@/lib/gear/counter-rentals";
 import { GearRentalsList } from "./GearRentalsList";
 
 afterEach(cleanup);

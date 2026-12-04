@@ -13,7 +13,7 @@
  * {@link NITROX_CATALOG_ITEM} and {@link shopOffersNitrox}.
  */
 
-import { type ParticipantType, rentsGear, rentsKind } from "./bookings/participant-types";
+import { type ParticipantType, rentsGear, rentsKind } from "@/lib/bookings/participant-types";
 
 export type RentableItemKind =
   | "bcd"
@@ -817,7 +817,7 @@ export type CoreRentalKind = (typeof CORE_RENTAL_KINDS)[number];
 /**
  * A shop's rental price list, all in minor units (cents). Nothing here is an
  * inventory or an allocation — it is only what a diver is quoted for the gear
- * they choose (the fleet itself lives on the gear register, `src/lib/gear.ts`,
+ * they choose (the fleet itself lives on the gear register, `src/lib/gear/gear.ts`,
  * and never feeds a quote). Every field is optional: a shop that prices
  * nothing online keeps the "ask the shop" behaviour, and an item with no
  * price simply isn't quoted.

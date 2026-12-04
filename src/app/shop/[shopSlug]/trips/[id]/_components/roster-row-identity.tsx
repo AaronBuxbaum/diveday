@@ -9,7 +9,7 @@ import { heldContactCarry } from "@/lib/bookings/held-seat";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { mailtoHref, telHref } from "@/lib/contact-links";
 import { displayStoredPhoneWhole } from "@/lib/forgiving-fields";
-import { type RentableItemKind, toRentableKinds } from "@/lib/rentals";
+import { type RentableItemKind, toRentableKinds } from "@/lib/gear/rentals";
 import { formatShortDate, formatTimeTz } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { RosterSeat } from "./roster-seat";

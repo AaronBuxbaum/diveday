@@ -18,8 +18,8 @@ import {
   counterRentalDays,
   counterRentalLineCents,
   isLifeSupportKind,
-} from "@/lib/counter-rentals";
-import { GEAR_KIND_ORDER, type GearItemKind, gearServiceKeepsUnitBack } from "@/lib/gear";
+} from "@/lib/gear/counter-rentals";
+import { GEAR_KIND_ORDER, type GearItemKind, gearServiceKeepsUnitBack } from "@/lib/gear/gear";
 import { currencyFractionDigits, minorToMajor, toShopCurrency } from "@/lib/money";
 import { addPanelCloseHref, addPanelOpen } from "@/lib/platform/add-panel";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";

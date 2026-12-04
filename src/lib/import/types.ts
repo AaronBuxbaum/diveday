@@ -1,5 +1,5 @@
 import type { DiveSpecialty } from "@/db/schema";
-import type { SizedRentalKind } from "@/lib/rentals";
+import type { SizedRentalKind } from "@/lib/gear/rentals";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { ImportAgency, ImportField, ImportLevel } from "./fields";
 

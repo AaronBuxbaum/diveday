@@ -10,7 +10,7 @@ import {
   gearServiceIsDue,
   gearServiceState,
   pickDisplayReservation,
-} from "@/lib/gear";
+} from "@/lib/gear/gear";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { AppDb } from "./client";
 import { dueKey, type GearRegisterRow, listOpenReservations } from "./gear-register";

@@ -42,7 +42,7 @@ import {
   fillO2CleanGap,
   isEnrichedFill,
   isLifeSupportKind,
-} from "@/lib/counter-rentals";
+} from "@/lib/gear/counter-rentals";
 import {
   type GearItemKind,
   type GearReturnOutcome,
@@ -50,8 +50,8 @@ import {
   gearServiceState,
   type O2CleanStanding,
   o2CleanStanding,
-} from "@/lib/gear";
-import type { NitroxFillMethod } from "@/lib/nitrox-fill";
+} from "@/lib/gear/gear";
+import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { type ShopWaiverStanding, shopWaiverStanding } from "@/lib/waivers";

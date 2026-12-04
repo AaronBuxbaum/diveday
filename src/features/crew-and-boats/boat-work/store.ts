@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import { authorizesNitroxFill } from "@/db/nitrox";
 import { countOpenOrdersBySeat } from "@/db/orders";
 import { bookings, cards, people, rentalFitProfiles, shops } from "@/db/schema/index";
-import { rentalFitCompleteness } from "@/lib/rentals";
+import { rentalFitCompleteness } from "@/lib/gear/rentals";
 import { seatUngatedNitrox } from "./rules";
 
 /**
@@ -93,7 +93,7 @@ type SeatWork = {
  * `staff-render-cost.test.ts` count statements.
  *
  * - **Sizes.** "Gap" means what `rentalFitCompleteness` means
- *   (src/lib/rentals.ts): any piece the diver takes from the shop with no size
+ *   (src/lib/gear/rentals.ts): any piece the diver takes from the shop with no size
  *   recorded against it. A diver who ticked BCD, wetsuit and weights and gave
  *   one shoe size has a fit row and still a gap; the packer finds out at the
  *   rack otherwise. Scoped to the shop's own catalog (joined, not re-read), so

@@ -14,10 +14,10 @@ import { TBody, Td, THead, Th, Tr } from "@/components/ui/table";
 import { RENTAL_TERMS_MAX_LENGTH } from "@/features/gear/rental-terms";
 import { catalogItemLabel } from "@/i18n/rental-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { NITROX_FILL_METHODS } from "@/lib/gear/nitrox-fill";
+import { SHOP_CATALOG_ITEMS, toRentableKinds } from "@/lib/gear/rentals";
+import { CUSTOMER_REGULATOR_SERVICE_MONTHS } from "@/lib/gear/work-orders";
 import { currencySymbol, minorToMajor, toShopCurrency } from "@/lib/money";
-import { NITROX_FILL_METHODS } from "@/lib/nitrox-fill";
-import { SHOP_CATALOG_ITEMS, toRentableKinds } from "@/lib/rentals";
-import { CUSTOMER_REGULATOR_SERVICE_MONTHS } from "@/lib/work-orders";
 import { saveRentalsAction } from "../../rental-actions";
 import type { SettingsShop } from "../groups/kit";
 

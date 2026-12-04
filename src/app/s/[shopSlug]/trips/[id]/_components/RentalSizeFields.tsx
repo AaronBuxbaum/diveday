@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
-import { RENTAL_FIT_TEXT_LIMITS, type RentableItemKind, type SuitChoice } from "@/lib/rentals";
+import { RENTAL_FIT_TEXT_LIMITS, type RentableItemKind, type SuitChoice } from "@/lib/gear/rentals";
 import type { RentalFit } from "./types";
 
 /** The rented items that take a size, any one of which opens the sizes block. */

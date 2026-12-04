@@ -1,4 +1,4 @@
-import { GEAR_KIND_ORDER, type GearItemKind, type GearServiceKind } from "@/lib/gear";
+import { GEAR_KIND_ORDER, type GearItemKind, type GearServiceKind } from "@/lib/gear/gear";
 import {
   MAX_IMPORT_BYTES,
   MAX_IMPORT_CELL_LENGTH,

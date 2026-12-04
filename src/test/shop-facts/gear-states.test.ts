@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { gearItems, gearReservations } from "@/db/schema/index";
-import { gearRegisterGroup } from "@/lib/gear";
+import { gearRegisterGroup } from "@/lib/gear/gear";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";

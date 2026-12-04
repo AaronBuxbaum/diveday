@@ -4,6 +4,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { INTERNAL_VOCABULARY } from "@/test/copy";
 import { prepareContactImport } from "@/test/import-fixture";
+import { RENTAL_FIT_TEXT_LIMITS } from "./gear/rentals";
 import {
   IMPORT_AGENCIES,
   IMPORT_FIELDS,
@@ -22,7 +23,6 @@ import {
   priorVisitDedupeKey,
 } from "./import";
 import { IMPORT_SCOPE_ROW_KEYS } from "./migration-guides";
-import { RENTAL_FIT_TEXT_LIMITS } from "./rentals";
 
 describe("enum arrays stay in step with the schema", () => {
   it("agencies and levels mirror the pg enums", () => {

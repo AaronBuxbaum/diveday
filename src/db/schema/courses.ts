@@ -19,7 +19,7 @@ import type {
   CourseLearningMaterial,
   CourseScheduleDay,
 } from "@/lib/courses";
-import type { RentableItemKind } from "@/lib/rentals";
+import type { RentableItemKind } from "@/lib/gear/rentals";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { certificationLevel, people, shops } from "./core";
@@ -192,7 +192,7 @@ export const courses = pgTable(
      * Two gates, both of which must pass before the nitrox box appears on a
      * booking: the shop has to fill nitrox at all (`shopOffersNitrox`, from
      * `shops.rental_items`) and the course has to permit it — see
-     * `nitroxAvailableOn` in src/lib/rentals.ts, which is the one place the
+     * `nitroxAvailableOn` in src/lib/gear/rentals.ts, which is the one place the
      * two are composed. A trip with no course is unaffected.
      *
      * Defaults true, so every ordinary continuing-education course keeps
@@ -209,7 +209,7 @@ export const courses = pgTable(
      * **The rental kinds the course fee includes** (fifth-loop ideas, item 16;
      * issue #2796), in catalog order; empty means none, which is every course
      * until its shop says otherwise. Ticking "gear included" in the editor
-     * presets the scuba unit (`SCUBA_UNIT_PRESET`, src/lib/rentals.ts). On a
+     * presets the scuba unit (`SCUBA_UNIT_PRESET`, src/lib/gear/rentals.ts). On a
      * session of a course that includes any, the booking form rents nothing,
      * `/ready` asks sizes for these with no price (the scuba unit and the suit
      * keep the shop's price when the fee leaves them out), and the packing

@@ -134,7 +134,7 @@ export function gearRegisterGroups(db: AppDb, shopId: string,
 // Pager (listGearItems' pageSize 50), per the preamble's grouping rule.
 ```
 
-Every `reservationPhase` value (`src/lib/gear.ts`) maps to exactly one group and one act set —
+Every `reservationPhase` value (`src/lib/gear/gear.ts`) maps to exactly one group and one act set —
 the pin "a unit appears in exactly one group" is this table:
 
 | Phase | Group | Acts and word |

@@ -29,15 +29,15 @@
   computer**, and a **tank/cylinder** (e.g. AL80 aluminum 80 cu ft). The dive computer is default-on
   for every diver **and** part of the priced core set (H-20260724-initial-gear-policy-sizing, reconfirmed 2026-08-02 — HD-9). Six
   add-ons are off by default and priced separately: the **GoPro**, the **drysuit**, a **hood**,
-  **gloves**, a **dive light** and an **SMB** (`RENTABLE_ITEMS`, `src/lib/rentals.ts`). A diver who skips a core
+  **gloves**, a **dive light** and an **SMB** (`RENTABLE_ITEMS`, `src/lib/gear/rentals.ts`). A diver who skips a core
   piece (brings their own dive computer, say) is quoted whichever is cheaper — the set price or the
   sum of the pieces they actually take — so skipping one never costs more than the full set would
-  have (`quoteRentalFit`, `src/lib/rentals.ts`).
+  have (`quoteRentalFit`, `src/lib/gear/rentals.ts`).
 - **Mask and fins rental** — two independent rental choices, each with its own price and physical
   unit. Renting a mask requires no fin size and never requests fins; renting fins never requests a
   mask. A diver may choose both or neither.
 - **Rental catalog** — the shop-level list of gear and services a shop actually offers
-  (`shops.rental_items`, `src/lib/rentals.ts`). It gates the rental-fit forms: a diver is only
+  (`shops.rental_items`, `src/lib/gear/rentals.ts`). It gates the rental-fit forms: a diver is only
   offered — and only sees size fields for — gear the shop stocks, so a shop that doesn't rent
   GoPros never offers one. It also holds one non-gear entry, `"nitrox"` (`shopOffersNitrox`):
   whether the shop fills enriched air at all. Defaults to the six core items plus the dive
@@ -67,7 +67,7 @@
   only **half** the nitrox answer — see **Nitrox-compatible course** below.
 - **Nitrox-compatible course** — whether a shop will run a given course on enriched air
   (`courses.nitrox_compatible`, set on the course editor's *At a glance* box). It is the second of
-  two gates on the enriched-air request: `nitroxAvailableOn` (`src/lib/rentals.ts`) offers the box
+  two gates on the enriched-air request: `nitroxAvailableOn` (`src/lib/gear/rentals.ts`) offers the box
   only when the shop fills nitrox **and** this departure's course permits it, and every surface
   reads that one predicate — the booking page's gear picker, the pre-trip *ready* form, and the
   server actions behind both, so a hand-posted `nitrox=on` cannot slip past a hidden checkbox. A
@@ -80,7 +80,7 @@
 - **Gear-included course** — a course whose fee includes a set of rental kinds
   (`courses.included_rental_kinds`, issue #2796; "Rental gear is part of the course fee" on the
   course editor, with the kinds under it). Ticking the box presets the **scuba unit**: BCD,
-  regulator, tank and weights (`SCUBA_UNIT_PRESET`, `src/lib/rentals.ts`); a shop can add the
+  regulator, tank and weights (`SCUBA_UNIT_PRESET`, `src/lib/gear/rentals.ts`); a shop can add the
   suit, mask, fins or anything else it rents, or take pieces off. It never means *everything*
   unless the shop ticks everything. The booking form rents nothing on a session of such a course;
   `/ready`'s sizes form asks about the included kinds with no price and everything else the shop
@@ -90,7 +90,7 @@
   otherwise tanks (and weights when the fee includes them), then any other included kinds and an
   instructor briefing. Empty means none: an ordinary course.
 - **Rental prices** — the shop's optional price list for rental gear, set beside the catalog on the Rentals page (`shops.rental_pricing`,
-  `src/lib/rentals.ts`): a **set price** for the full core kit of seven pieces (BCD, regulator, wetsuit, mask, fins, weights,
+  `src/lib/gear/rentals.ts`): a **set price** for the full core kit of seven pieces (BCD, regulator, wetsuit, mask, fins, weights,
   dive computer; usually cheaper than the pieces), a **per-piece** price for any item, and a **per-dive nitrox** surcharge —
   all in minor units, all optional. A diver renting core items is quoted the set when it is no dearer than
   the sum of those pieces, and the pieces otherwise (so an own-computer diver keeps the set discount
@@ -121,7 +121,7 @@
   The diver's shoe size still matters for fins over that boot, and the fin-size question
   asks it.
   Every size field holds **40 characters** and the usual-weighting note 120
-  (`RENTAL_FIT_TEXT_LIMITS`, `src/lib/rentals.ts`) — one bound for all four writers, because the
+  (`RENTAL_FIT_TEXT_LIMITS`, `src/lib/gear/rentals.ts`) — one bound for all four writers, because the
   diver's own form re-submits whatever staff stored, so a tighter cap on the diver's side fails
   their save on a box they never typed in (issue #1728). That bound is product behaviour and not
   only form validation: the contact importer **drops** a longer size, with the original cell on
@@ -288,7 +288,7 @@
   which is the row's job and not the heading's: the never-collected unit says **Never picked up**
   in a quieter line and offers a *release*, the one with a diver carries the warning word and
   offers a *return*, and Today still raises the two as separate rows with separate detail. A unit
-  is in exactly one group, by a pure rule (`gearRegisterGroup`, `src/lib/gear.ts`) the register and
+  is in exactly one group, by a pure rule (`gearRegisterGroup`, `src/lib/gear/gear.ts`) the register and
   its row words both read
   ([20260827-the-shops-shelves](../../architecture/decisions/20260827-the-shops-shelves.md), slice 9d).
   **Service due** sits beside the three on the same chip row without being one of them: the
@@ -319,7 +319,7 @@
   the size it needs, not merely when a record exists: a diver who ticks BCD, wetsuit and weights and
   supplies only a fin size has an **incomplete** fit. Boots and fins each retain their own size;
   neither answers for the other. The **sized** pieces are BCD, wetsuit, boots, fins, weights,
-  drysuit, hood and gloves (`SIZED_RENTAL_KINDS`, `src/lib/rentals.ts`); every other piece has no size column, so it
+  drysuit, hood and gloves (`SIZED_RENTAL_KINDS`, `src/lib/gear/rentals.ts`); every other piece has no size column, so it
   has no size to be missing. Named that way round on purpose: the unsized list was kept by hand as
   three, drifted to six without anybody noticing, and a diver renting a dive light read "Not
   recorded" — a gap nobody could fill (#1805). Two facts stay distinct, in the words Today and the

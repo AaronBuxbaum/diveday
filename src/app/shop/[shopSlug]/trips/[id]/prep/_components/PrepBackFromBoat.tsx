@@ -3,7 +3,7 @@ import type { TripUnitToCheckIn } from "@/db/gear";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { scopedId } from "@/lib/element-id";
-import { pullStartsTicked } from "@/lib/gear";
+import { pullStartsTicked } from "@/lib/gear/gear";
 import { returnTripGearUnitAction } from "../actions";
 import { GearReturnPane } from "./GearReturnPane";
 

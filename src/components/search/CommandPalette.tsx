@@ -9,7 +9,7 @@ import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LayerScrim } from "@/components/ui/layer";
 import { useDialogBehaviour } from "@/components/ui/useDialogBehaviour";
-import type { GearItemStatus } from "@/lib/gear";
+import type { GearItemStatus } from "@/lib/gear/gear";
 import { motionMs } from "@/lib/platform/motion";
 import type { SearchResults } from "@/lib/platform/search-results";
 import {

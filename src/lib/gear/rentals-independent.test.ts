@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type RentalFit, rentalFitLine } from "./dive-prep";
+import { type RentalFit, rentalFitLine } from "@/lib/dive-prep";
 import { NOTHING_RENTED, rentalFitCompleteness, rentalFlagsFromKinds } from "./rentals";
 
 const fit: RentalFit = {

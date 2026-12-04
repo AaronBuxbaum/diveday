@@ -1,12 +1,12 @@
 "use client";
 
 import type { DiverMessageKey } from "@/i18n/messages";
+import type { RentableItemKind, RentalPricing } from "@/lib/gear/rentals";
 import type { ShopCurrency } from "@/lib/money";
-import type { RentableItemKind, RentalPricing } from "@/lib/rentals";
 import { formatMoneyCents } from "@/lib/time/format";
 
 /**
- * `src/lib/rentals.ts` returns item codes, never rendered words (see the
+ * `src/lib/gear/rentals.ts` returns item codes, never rendered words (see the
  * domain-strings-common notes on a domain function rendered on both a staff
  * and a diver page) — `SettingsPage.tsx`/`RentalFit.tsx` resolve the same
  * codes against the staff bundle (`src/i18n/rental-labels.ts`). This is the
