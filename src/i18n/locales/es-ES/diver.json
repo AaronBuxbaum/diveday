@@ -962,6 +962,8 @@
     "scopeFunDives": "No incluye cursos",
     "useBy": "Úsalas antes del {date}",
     "noExpiry": "Sin fecha de vencimiento",
+    "buyDirect": "Por ahora {shopName} los vende directamente. Escríbeles para comprar uno:",
+    "buyAtShop": "Por ahora {shopName} los vende en el centro. Pregunta por uno cuando reserves.",
     "buy": "Comprar por {amount}",
     "buying": "Abriendo el pago…",
     "invoiceLine": "{packageName}, {count, plural, one {# inmersión} other {# inmersiones}}",
@@ -5189,8 +5191,7 @@
     "description": "El nombre y los colores de tu centro, con buzos y barcos de muestra. Vista previa hecha por DiveDay.",
     "submit": "Abrir la vista previa",
     "endedTitle": "Esta vista previa terminó",
-    "ended": "Las vistas previas quedan abiertas una semana. Responde al correo en el que llegó y la abrimos de nuevo.",
-    "home": "Conoce DiveDay"
+    "ended": "Las vistas previas quedan abiertas una semana. Responde al correo en el que llegó y la abrimos de nuevo."
   },
   "diverSignIn": {
     "metaTitle": "Iniciar sesión",
@@ -5218,7 +5219,7 @@
     "seeSchedule": "Ver el calendario",
     "pastHeading": "Buceaste con nosotros",
     "cardsHeading": "Certificaciones",
-    "cardsNone": "Aún no hay certificaciones registradas. Agrega la tuya al reservar.",
+    "cardsNone": "Aún no hay certificaciones registradas. Abre un viaje que hayas reservado para agregar la tuya.",
     "cardVerified": "Verificada",
     "cardPending": "En revisión",
     "nitroxCard": "Nitrox",

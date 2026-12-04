@@ -7,6 +7,7 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { buttonClass } from "@/components/ui/button";
 import { getDb } from "@/db/client";
 import { listPackagesOnSale, singleDivePriceOnSale } from "@/db/dive-packages";
+import { canAcceptPayments, shopStripeAccountForRender } from "@/db/stripe-accounts";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { requestTranslator } from "@/i18n/request";
@@ -17,6 +18,7 @@ import { formatMoneyScanned } from "@/lib/format";
 import { toShopCurrency } from "@/lib/money";
 import { publicPackagesPath, publicSchedulePath } from "@/lib/public-routes";
 import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
+import { PackagePriceList } from "./_components/PackagePriceList";
 import { type PackageOffer, PackagePurchaseForm } from "./_components/PackagePurchaseForm";
 
 export const instant = true;
@@ -62,9 +64,10 @@ export default async function PublicPackagesPage({
   // Switched off on the Features page: no price list, like any other page a
   // shop does not offer.
   if (!shop?.divePackagesEnabled) notFound();
-  const [packages, singleDiveCents] = await Promise.all([
+  const [packages, singleDiveCents, stripeAccount] = await Promise.all([
     listPackagesOnSale(db, shop.id),
     singleDivePriceOnSale(db, shop.id),
+    shopStripeAccountForRender(db, shop.id),
   ]);
 
   const { locale, t } = await requestTranslator(shop.defaultLocale);
@@ -141,18 +144,33 @@ export default async function PublicPackagesPage({
           }
         />
       </div>
-      <DiverIntlProvider
-        locale={locale}
-        timeZone={shop.timezone ?? "UTC"}
-        namespaces={["packages", "common"]}
-      >
-        <PackagePurchaseForm
-          shopSlug={shop.slug}
+      {/* A shop that cannot take a card online shows the price list and how to
+          buy one from them, never a form that fails after the typing
+          (diver-public-05). */}
+      {canAcceptPayments(stripeAccount) ? (
+        <DiverIntlProvider
+          locale={locale}
+          timeZone={shop.timezone ?? "UTC"}
+          namespaces={["packages", "common"]}
+        >
+          <PackagePurchaseForm
+            shopSlug={shop.slug}
+            offers={offers}
+            scopeDescriptionId={sharedScope ? "package-introduction" : undefined}
+            today={calendarDateInTimezone(nowDate(), shop.timezone)}
+          />
+        </DiverIntlProvider>
+      ) : (
+        <PackagePriceList
           offers={offers}
-          scopeDescriptionId={sharedScope ? "package-introduction" : undefined}
-          today={calendarDateInTimezone(nowDate(), shop.timezone)}
+          howToBuy={
+            shop.contactEmail || shop.contactPhone
+              ? t("packages.buyDirect", { shopName: shop.name })
+              : t("packages.buyAtShop", { shopName: shop.name })
+          }
+          contact={{ phone: shop.contactPhone, email: shop.contactEmail }}
         />
-      </DiverIntlProvider>
+      )}
     </main>
   );
 }

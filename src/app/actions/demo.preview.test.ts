@@ -76,6 +76,7 @@ const PROSPECT: PreviewInput = {
   site: "https://reefline.example",
   brandColor: BLUE,
   tagline: null,
+  description: null,
   locality: "Islamorada",
   region: "FL",
   position: null,

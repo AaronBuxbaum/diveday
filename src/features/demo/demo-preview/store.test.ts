@@ -24,6 +24,7 @@ function input(overrides: Partial<PreviewInput> = {}): PreviewInput {
     site: "https://reefline.example",
     brandColor: BLUE,
     tagline: null,
+    description: null,
     locality: "Islamorada",
     region: "FL",
     position: null,
@@ -49,6 +50,31 @@ describe("issuePreview", () => {
     });
     expect(preview.expiresAt.getTime()).toBe(NOW.getTime() + PREVIEW_TTL_MS);
     expect(preview).toMatchObject({ fetchCount: 0, openCount: 0, activeCount: 0 });
+  });
+
+  it("keeps no word of Blue Mantis's own: welcome, signer, year, about line, notice and badges", async () => {
+    const db = await unseededTestDb();
+    const preview = await issuePreview(db, input(), NOW);
+    const [shop] = await db.select().from(shops).where(eq(shops.slug, preview.shopSlug));
+    expect(shop).toMatchObject({
+      welcomeText: null,
+      welcomeSigner: null,
+      establishedYear: null,
+      noticeText: null,
+      description: null,
+      brandBadges: [],
+    });
+  });
+
+  it("wears the prospect's own about line when the site gave one", async () => {
+    const db = await unseededTestDb();
+    const preview = await issuePreview(
+      db,
+      input({ description: "Family-run dive boat out of Islamorada since last spring." }),
+      NOW,
+    );
+    const [shop] = await db.select().from(shops).where(eq(shops.slug, preview.shopSlug));
+    expect(shop.description).toBe("Family-run dive boat out of Islamorada since last spring.");
   });
 
   it("keeps the demo's own colour and town when none is given", async () => {

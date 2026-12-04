@@ -1,6 +1,6 @@
 {
   "src/app/s/[shopSlug]/register/RegisterForm.tsx": "87fc309c9b840695",
-  "src/app/s/[shopSlug]/trips/[id]/_components/BookingSections.tsx": "4da5d4501446437c",
+  "src/app/s/[shopSlug]/trips/[id]/_components/BookingSections.tsx": "570b3e941f9d08c1",
   "src/app/s/[shopSlug]/trips/[id]/_components/BookingSubmit.tsx": "d4fd244135820c9f",
   "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": "575294759da405e9",
   "src/app/shop/[shopSlug]/_components/today/DayStation.tsx": "c7c4a0c00d4e1e18",

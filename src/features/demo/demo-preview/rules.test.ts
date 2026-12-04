@@ -33,6 +33,7 @@ describe("parsePreviewInput", () => {
         site: null,
         brandColor: null,
         tagline: null,
+        description: null,
         locality: null,
         region: null,
         position: null,

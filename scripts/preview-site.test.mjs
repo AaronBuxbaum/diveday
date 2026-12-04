@@ -15,6 +15,7 @@ describe("readShopSite", () => {
       name: "Reef Line Divers",
       brandColor: "#0a5c8f",
       tagline: "Two-tank reef and wreck charters out of Islamorada.",
+      description: null,
       locality: "Islamorada",
       region: "FL",
       latitude: 24.92,
@@ -45,6 +46,18 @@ describe("readShopSite", () => {
       <script type="application/ld+json">{"geo":{"latitude":24.9}}</script>`);
     expect(facts.tagline).toBeNull();
     expect(facts.latitude).toBeNull();
+  });
+
+  it("keeps a longer about line as the description, never the tagline twice", () => {
+    const about = `Family-run since 2009. ${"We dive the reef twice a day. ".repeat(5)}`.trim();
+    const facts = readShopSite(`<meta name="description" content="Reef trips daily.">
+      <meta property="og:description" content="${about}">`);
+    expect(facts.tagline).toBe("Reef trips daily.");
+    expect(facts.description).toBe(about);
+    expect(readShopSite(`<meta name="description" content="${about}">`)).toMatchObject({
+      tagline: null,
+      description: about,
+    });
   });
 });
 
