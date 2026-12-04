@@ -16,7 +16,7 @@ import { uuidParam } from "@/lib/uuid";
 import { resolveWeekStart } from "@/lib/week-board";
 import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
 import { resolveRescheduleNoticeSnapshot } from "../../_components/RescheduleNotice";
-import { ScheduleViews } from "../_components/ScheduleViews";
+import { ScheduleViews, scheduleViewsCopy } from "../_components/ScheduleViews";
 import { BoardPageShell } from "./_components/BoardPageShell";
 import type { BoardSearchParams } from "./_components/board-search-params";
 import { boardWeekView } from "./_components/board-week-view";
@@ -247,13 +247,7 @@ export default async function ScheduleBoardPage({
         crewSchedule={shop.crewScheduleEnabled}
         current="week"
         week={weekStartIso}
-        copy={{
-          label: st("schedule.views.label"),
-          week: st("schedule.views.week"),
-          boats: st("schedule.views.boats"),
-          crew: st("schedule.views.crew"),
-          plan: st("schedule.views.plan"),
-        }}
+        copy={scheduleViewsCopy(st)}
       />
 
       {/* The four-tile overview row is gone on purpose: "Departures 46 /

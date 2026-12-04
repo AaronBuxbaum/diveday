@@ -1021,7 +1021,6 @@
     "src/app/shop/[shopSlug]/safety/actions.ts": 1,
     "src/app/shop/[shopSlug]/safety/print/loading.tsx": 1,
     "src/app/shop/[shopSlug]/safety/print/page.tsx": 1,
-    "src/app/shop/[shopSlug]/schedule/_components/ScheduleViews.tsx": 1,
     "src/app/shop/[shopSlug]/schedule/blowout/day/[date]/actions.ts": 1,
     "src/app/shop/[shopSlug]/schedule/blowout/day/[date]/loading.tsx": 1,
     "src/app/shop/[shopSlug]/schedule/board/_components/add-panel-groups.tsx": 1,

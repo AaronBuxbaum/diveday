@@ -14,7 +14,7 @@ import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { formatCalendarDateRange } from "@/lib/format";
 import { noticeFromParam, shopPath } from "@/lib/staff-notices";
 import { shiftWeek, WEEK_PARAM, weekStartOf } from "@/lib/week-board";
-import { ScheduleViews } from "../schedule/_components/ScheduleViews";
+import { ScheduleViews, scheduleViewsCopy } from "../schedule/_components/ScheduleViews";
 import { CrewPageHeader } from "./_components/CrewPageHeader";
 import { staffingGapWords } from "./_components/gap-words";
 import { SchedulePicker } from "./_components/SchedulePicker";
@@ -177,13 +177,7 @@ export default async function StaffingPage({
         crewSchedule
         current={plan ? "plan" : "crew"}
         week={weekStart}
-        copy={{
-          label: t("schedule.views.label"),
-          week: t("schedule.views.week"),
-          boats: t("schedule.views.boats"),
-          crew: t("schedule.views.crew"),
-          plan: t("schedule.views.plan"),
-        }}
+        copy={scheduleViewsCopy(t)}
       />
 
       {pageNotice ? (
