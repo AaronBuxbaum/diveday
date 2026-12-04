@@ -101,7 +101,7 @@ jobs:
         run: |
           echo "::error::AWS_CDK_DIFF_ROLE_ARN repository variable is not set. Complete manual action \"github-actions-cdk-oidc\" in docs/engineering/manual-actions.md, then set it to the GitHubActionsCdkDiffRoleArn stack output."
           exit 1
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         with:
           # The session's default region, not where anything deploys -- every
@@ -339,7 +339,7 @@ jobs:
             echo "::error::Refusing to deploy: the post-deploy wizard would run without required credentials. Nothing has been deployed by this run."
             exit 1
           fi
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           aws-region: us-east-1
           role-to-assume: ${{ vars.AWS_CDK_DEPLOY_ROLE_ARN }}
