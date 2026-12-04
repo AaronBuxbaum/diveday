@@ -502,31 +502,6 @@ export async function listAgencyCheckableCards(
 }
 
 /**
- * Whether this card, on this diver at this shop, was certified by an agency
- * check: the one review the check's own Undo may take back.
- */
-export async function isAgencyCheckedCard(
-  db: AppDb,
-  input: { shopId: string; personId: string; certificationId: string },
-): Promise<boolean> {
-  const [row] = await db
-    .select({ id: cards.id })
-    .from(cards)
-    .where(
-      and(
-        eq(cards.id, input.certificationId),
-        eq(cards.shopId, input.shopId),
-        eq(cards.kind, "level"),
-        eq(cards.personId, input.personId),
-        isNotNull(cards.agencyCheckedAt),
-        isNull(cards.deletedAt),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
-}
-
-/**
  * The nitrox and specialty kinds this diver has on file at this shop, in any
  * state and from any agency: what the agency's page is never asked to offer
  * again. A deleted card is not on file, and nor is an unsighted nitrox

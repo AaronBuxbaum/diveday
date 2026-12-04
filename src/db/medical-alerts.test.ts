@@ -14,7 +14,7 @@ import {
   emergencyReadMedicalAlert,
   medicalAlertForSeat,
   medicalAlertPrefill,
-  medicalAlertTextsForTrip,
+  medicalAlertsForTrip,
   readMedicalAlertsForPrint,
   recordMedicalAlertsPrint,
 } from "./medical-alerts";
@@ -92,9 +92,9 @@ describe("the medical alert on the boat (issue #2960)", () => {
       personId: person.id,
       text: alert,
     });
-    const texts = await medicalAlertTextsForTrip(db, shop.id, trip.id);
-    expect(texts.get(booking.id)).toBe(alert);
-    expect([...texts.values()].every((text) => text.length > 0)).toBe(true);
+    const alerts = await medicalAlertsForTrip(db, shop.id, trip.id);
+    expect(alerts.get(booking.id)?.text).toBe(alert);
+    expect([...alerts.values()].every((entry) => entry.text.length > 0)).toBe(true);
   });
 
   it("answers nothing for a seat on another departure or of another shop", async () => {
@@ -118,7 +118,7 @@ describe("the medical alert on the boat (issue #2960)", () => {
       false,
     );
     expect(await medicalAlertForSeat(db, shop.id, trip.id, booking.id)).toBeNull();
-    expect((await medicalAlertTextsForTrip(db, shop.id, trip.id)).has(booking.id)).toBe(false);
+    expect((await medicalAlertsForTrip(db, shop.id, trip.id)).has(booking.id)).toBe(false);
   });
 
   it("follows the standing release: signing again with nothing clears the flag", async () => {

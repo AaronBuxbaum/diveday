@@ -24,7 +24,6 @@ import {
   UNCLASSIFIED_HELP,
 } from "../../../test/substrate-fixtures/db/retention-table-classification.test-support";
 import { insertShoreAlertStop } from "../../../test/substrate-fixtures/db/shore-alert-test-fixtures";
-import { writeTodayReadMark } from "../../day/today-catch-up-retention-fixture";
 import { demoPreviewRetentionFixture } from "./demo-preview.test-support";
 import {
   activityRetentionDays,
@@ -33,6 +32,7 @@ import {
   UNBOUNDED_BY_DECISION,
 } from "./rules";
 import { PRUNE_ARMS, pruneExpiredRecords, retentionIdentityMatches } from "./store";
+import { writeTodayReadMark } from "./today-read-mark.test-support";
 import { walletRegistrationRetentionFixture } from "./wallet-registration.test-support";
 import { whatsAppUsageRetentionFixture } from "./whatsapp-usage.test-support";
 

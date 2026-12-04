@@ -571,11 +571,6 @@ export function saveReturningDiver(
   }
 }
 
-export function loadReturningDiver(shopSlug: string, now: Date = nowDate()): ReturningDiver | null {
-  const record = loadReturningDiverRecord(shopSlug, now);
-  return record ? { fullName: record.fullName, email: record.email } : null;
-}
-
 /** Check whether this device has any shop-scoped memory that may need expiry cleanup. */
 export function hasAnyStoredReturningDiver(): boolean {
   try {

@@ -1,10 +1,10 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { medicalAlertsForTrip } from "@/db/medical-alerts";
 import { verifyWaiverIntegrity } from "@/lib/waiver-integrity";
 import { seededShopContext } from "@/test/db";
 import { canPersonReadMedicalAlertOnTrip } from "../authz";
 import { getTripManifests } from "../manifests";
-import { medicalAlertTextsForTrip } from "../medical-alerts";
 import { listTripReadiness } from "../readiness";
 import { tripAssignments, trips, waiverRecords } from "../schema";
 import {
@@ -49,8 +49,8 @@ describe("the seeded medical alert", () => {
     // Never a gate: she is as ready as she was.
     expect(seat?.readiness.status).toBe("ready");
 
-    const texts = await medicalAlertTextsForTrip(db, shop.id, trip.id);
-    expect([...texts.values()]).toEqual([DEMO_MEDICAL_ALERT]);
+    const alerts = await medicalAlertsForTrip(db, shop.id, trip.id);
+    expect([...alerts.values()].map((alert) => alert.text)).toEqual([DEMO_MEDICAL_ALERT]);
     const manifests = await getTripManifests(db, shop.id, trip.id);
     const flagged = manifests?.[0]?.divers.filter((diver) => diver.medicalAlert) ?? [];
     expect(flagged.map((diver) => diver.fullName)).toEqual([DEMO_MEDICAL_ALERT_DIVER]);
