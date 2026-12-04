@@ -10,6 +10,7 @@ import {
   addReturningGuest,
   findTripOnBoard,
   openDiverFileGroup,
+  openNewGuestForm,
   openTripTab,
   rosterRow,
 } from "./helpers";
@@ -80,6 +81,11 @@ type AgencyPages = {
   padi: "sign-in-form" | "sign-in-redirect" | "signed-in-on-pros" | "expires-on-search";
   /** The card number DiveChek's result row shows. */
   padiCardNumber: string;
+  /**
+   * The lines NAUI's, SDI's, GUE's and CMAS's stand-in result pages show
+   * after a search, whatever was typed: the record the test expects found.
+   */
+  record: string[];
   /** Every request a fake agency page received, as `METHOD url`. */
   requests: string[];
   /** Anything typed into the PADI sign-in form, by box name. */
@@ -186,6 +192,60 @@ function divechekPage(url: URL, cardNumber: string, listsMore: boolean): string 
   );
 }
 
+/** Where each automatic agency's lookup lives (`extension/agencies.js`), and the boxes its form asks for. */
+const LOOKUPS: Record<string, { path: string; boxes: "name" | "number" | "either" }> = {
+  "www.naui.org": { path: "/services/verify-diver-certification/", boxes: "name" },
+  "www.tdisdi.com": { path: "/cert-search/", boxes: "name" },
+  "www.gue.com": { path: "/verifycard", boxes: "number" },
+  "portal.cmas.org": { path: "/certifications", boxes: "either" },
+};
+
+/**
+ * An automatic agency's lookup: its form, then, once searched, a result page
+ * with the record the test set. CMAS's one page holds two searches, each with
+ * its own button, as its portal does.
+ */
+function lookupPage(url: URL, boxes: "name" | "number" | "either", record: string[]): string {
+  if (url.search !== "") {
+    const lines = record.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
+    return html("Certification search", `<h1>Certification search</h1><p>1 result</p>${lines}`);
+  }
+  const box = (name: string, label: string) => `<label>${label} <input name="${name}"></label>`;
+  const names = `${box("first_name", "First name")}${box("last_name", "Last name")}${box("birth_date", "Date of birth")}`;
+  const fields =
+    boxes === "either"
+      ? `<div>${box("card_number", "CMAS code")}<button type="submit">Search by code</button></div>
+         <div>${names}<button type="submit">Manual Search</button></div>`
+      : `${boxes === "number" ? box("card_number", "Card number") : names}<button type="submit">Search</button>`;
+  return html(
+    "Certification search",
+    `<h1>Certification search</h1><form method="get" action="${url.pathname}">${fields}</form>`,
+  );
+}
+
+/**
+ * The PADI Pros' Site's home, signed in: its student search, then one table
+ * row of the cells the test set. The eLearning check reads it in the
+ * staffer's own browser.
+ */
+function padiStudentsPage(url: URL, record: string[]): string {
+  if (url.search === "") {
+    return html(
+      "PADI Pros",
+      `<h1>Students</h1>
+      <form method="get" action="/">
+        <label>Student email <input name="student_email"></label>
+        <button type="submit">Search</button>
+      </form>`,
+    );
+  }
+  return html(
+    "PADI Pros",
+    `<h1>Students</h1><table><tr><th>Student</th><th>Email</th><th>Course</th><th>Status</th></tr>
+    <tr>${record.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr></table>`,
+  );
+}
+
 /** The published manifest, read once: what the extension may open is what these pages answer for. */
 const publishedManifest = JSON.parse(
   fs.readFileSync(path.resolve(__filename, "..", "..", "extension", "manifest.json"), "utf8"),
@@ -272,6 +332,16 @@ async function serveAgencyPages(pages: AgencyPages, dir: string): Promise<https.
           : send(200, PADI_SIGN_IN);
       }
       if (url.hostname === "login.padi.com") return send(200, PADI_SIGN_IN);
+      if (url.hostname === "pro.padi.com" && url.pathname === "/") {
+        return send(
+          200,
+          pages.padi === "signed-in-on-pros" ? padiStudentsPage(url, pages.record) : PADI_SIGN_IN,
+        );
+      }
+      const lookup = LOOKUPS[url.hostname];
+      if (lookup && url.pathname === lookup.path) {
+        return send(200, lookupPage(url, lookup.boxes, pages.record));
+      }
       return send(404, html("Not found", "<h1>Not found</h1>"));
     },
   );
@@ -281,17 +351,37 @@ async function serveAgencyPages(pages: AgencyPages, dir: string): Promise<https.
 
 /**
  * `extension/` copied with one change, the content script's match for this
- * loopback server, so the published manifest stays as it is.
+ * loopback server, so the published manifest stays as it is; for an
+ * outdated copy, an older version said to DiveDay; and for a site the
+ * staffer turned off in Chrome, its access only optional, not granted.
  */
-function stageExtension(sourceDir: string, targetDir: string): string {
+function stageExtension(
+  sourceDir: string,
+  targetDir: string,
+  version: string | null,
+  withheld: readonly string[],
+): string {
   fs.rmSync(targetDir, { recursive: true, force: true });
   fs.cpSync(sourceDir, targetDir, { recursive: true });
   const manifestPath = path.join(targetDir, "manifest.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
     content_scripts: { matches: string[] }[];
+    host_permissions: string[];
+    optional_host_permissions?: string[];
   };
   for (const script of manifest.content_scripts) script.matches.push("http://127.0.0.1/shop/*");
+  if (withheld.length > 0) {
+    manifest.host_permissions = manifest.host_permissions.filter(
+      (host) => !withheld.includes(host),
+    );
+    manifest.optional_host_permissions = [...withheld];
+  }
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+  if (version) {
+    const protocolPath = path.join(targetDir, "protocol.js");
+    const protocol = fs.readFileSync(protocolPath, "utf8");
+    fs.writeFileSync(protocolPath, protocol.replace(/VERSION: "[^"]+"/, `VERSION: "${version}"`));
+  }
   return targetDir;
 }
 
@@ -322,7 +412,16 @@ function extensionCapableChromium(): string | undefined {
   );
 }
 
-const test = base.extend<{ agencyPages: AgencyPages; extensionId: string }>({
+const test = base.extend<{
+  agencyPages: AgencyPages;
+  extensionId: string;
+  /** The version the staged copy says it is; null for the published one. */
+  stagedVersion: string | null;
+  /** Host permissions the staged copy holds only as optional: site access turned off. */
+  withheldHosts: string[];
+}>({
+  stagedVersion: [null, { option: true }],
+  withheldHosts: [[], { option: true }],
   // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the destructuring pattern.
   agencyPages: async ({}, use) => {
     await use({
@@ -330,6 +429,7 @@ const test = base.extend<{ agencyPages: AgencyPages; extensionId: string }>({
       padiListsMore: false,
       padi: "sign-in-form",
       padiCardNumber: "",
+      record: [],
       requests: [],
       typedIntoSignIn: [],
       ledger: [],
@@ -338,10 +438,16 @@ const test = base.extend<{ agencyPages: AgencyPages; extensionId: string }>({
 
   // A persistent context, the only kind Chromium loads an unpacked extension
   // into, signed in as the seeded owner and on the fleet's frozen clock.
-  context: async ({ workerBaseURL, staffStorageState, agencyPages }, use, testInfo) => {
+  context: async (
+    { workerBaseURL, staffStorageState, agencyPages, stagedVersion, withheldHosts },
+    use,
+    testInfo,
+  ) => {
     const extensionDir = stageExtension(
       path.resolve(testInfo.project.testDir, "..", "extension"),
       testInfo.outputPath("extension"),
+      stagedVersion,
+      withheldHosts,
     );
     // A permitted host these pages do not answer would send the test to the real agency.
     for (const host of AGENCY_HOSTS) expect(ANSWERED_HOSTS, host).toContain(host);
@@ -439,6 +545,13 @@ const test = base.extend<{ agencyPages: AgencyPages; extensionId: string }>({
 
 const extensionVersion = publishedManifest.version;
 
+/** The `chrome.*` call a test makes in the extension's own worker. */
+type ExtensionGlobals = {
+  chrome: {
+    runtime: { reload(): void };
+  };
+};
+
 /** A new diver with a pending SSI card, made on the diver pages; the page is on their record after. */
 async function diverWithPendingSsiCard(page: Page, prefix: string) {
   const stamp = Date.now();
@@ -466,13 +579,11 @@ async function diverWithPendingSsiCard(page: Page, prefix: string) {
 }
 
 /**
- * A new diver born 12 April 1990 with a pending PADI Open Water card, made on
- * the diver pages; the page is on their record after. The seeded demo runs the
- * PADI checks (`shops.padi_checks_enabled`), so the card offers one.
+ * A new diver born 12 April 1990 with a pending Open Water card from this
+ * agency, made on the diver pages; the page is on their record after.
  */
-async function diverWithPendingPadiCard(page: Page) {
-  const stamp = Date.now();
-  const name = `Padi Realext${stamp}`;
+async function diverWithPendingCard(page: Page, agency: string, cardNumber: string) {
+  const name = `${agency.toUpperCase()} Realext${Date.now()}`;
   await page.goto(`/shop/${SHOP}/divers`);
   await page.getByRole("searchbox", { name: "Search divers" }).fill(name);
   await page.getByRole("button", { name: "Add diver", exact: true }).click();
@@ -485,12 +596,21 @@ async function diverWithPendingPadiCard(page: Page) {
   const form = page
     .locator("form", { has: page.getByRole("button", { name: "Capture for review", exact: true }) })
     .filter({ visible: true });
-  await form.locator('select[name="agency"]').selectOption("padi");
+  await form.locator('select[name="agency"]').selectOption(agency);
   await form.locator('select[name="card"]').selectOption("level:open_water");
-  const cardNumber = `1506AB${String(stamp).slice(-4)}`;
   await form.getByLabel("Certification number").fill(cardNumber);
   await form.getByRole("button", { name: "Capture for review", exact: true }).click();
   const cards = await openDiverFileGroup(page, "Certification records");
+  return { name, cards };
+}
+
+/**
+ * A pending PADI Open Water card on a new diver's record. The seeded demo
+ * runs the PADI checks (`shops.padi_checks_enabled`), so the card offers one.
+ */
+async function diverWithPendingPadiCard(page: Page) {
+  const cardNumber = `1506AB${String(Date.now()).slice(-4)}`;
+  const { name, cards } = await diverWithPendingCard(page, "padi", cardNumber);
   await expect(cards.getByRole("button", { name: "Check with PADI" })).toBeVisible();
   return { name, cardNumber, cards };
 }
@@ -760,4 +880,161 @@ test("the Card checks Details run every sample lookup in the extension, read PAD
   await page.getByRole("button", { name: "Run the checks" }).click();
   await expect(page.getByText("Signed in", { exact: true })).toBeVisible({ timeout: 30_000 });
   expect(agencyPages.requests.filter((request) => request.includes("first_name="))).toEqual([]);
+});
+
+/**
+ * NAUI, SDI, GUE and CMAS, each against its own stand-in: the real extension
+ * opens the lookup, fills the boxes that agency's form asks for, presses its
+ * search and reads the record, and DiveDay certifies the card. The record
+ * names the diver as typed, with the card's birth date or number and level.
+ */
+const AUTOMATIC = [
+  {
+    agency: "naui",
+    button: "Check with NAUI",
+    record: (name: string) => [name, "04/12/1990", "Open Water Diver"],
+  },
+  {
+    agency: "sdi",
+    button: "Check with SDI",
+    record: (name: string) => [name, "04/12/1990", "Open Water Scuba Diver"],
+  },
+  {
+    agency: "gue",
+    button: "Check with GUE",
+    record: (name: string, number: string) => [name, `#${number}`, "Recreational Diver 1"],
+  },
+  {
+    agency: "cmas",
+    button: "Search the CMAS portal",
+    record: (name: string, number: string) => [name, number, "1-Star Diver"],
+  },
+] as const;
+
+for (const lookup of AUTOMATIC) {
+  test(`${lookup.agency.toUpperCase()}'s lookup is filled, searched and read, and the card certified`, async ({
+    page,
+    extensionId,
+    agencyPages,
+  }) => {
+    test.setTimeout(90_000);
+    void extensionId;
+    const number = lookup.agency === "cmas" ? `CMAS-${Date.now()}` : String(Date.now());
+    const { name, cards } = await diverWithPendingCard(page, lookup.agency, number);
+    agencyPages.record = lookup.record(name, number);
+
+    await cards.getByRole("button", { name: lookup.button }).click();
+
+    await expect(
+      page.getByRole("status").filter({ hasText: /shows this certification\. Marked certified\./ }),
+    ).toBeVisible({ timeout: EXTENSION_REPLY_MS });
+    // The search went to the agency's own form, with what that form asks for.
+    const searched = agencyPages.requests.filter((request) => request.includes("?"));
+    expect(searched).toHaveLength(1);
+    if (lookup.agency === "gue") expect(searched[0]).not.toContain("first_name");
+    if (lookup.agency === "cmas") expect(searched[0]).toContain(`card_number=${number}`);
+  });
+}
+
+test("PADI's eLearning showing finished ticks the student's materials, read from the staffer's own sign-in", async ({
+  page,
+  extensionId,
+  agencyPages,
+}) => {
+  test.setTimeout(90_000);
+  void extensionId;
+  agencyPages.padi = "signed-in-on-pros";
+  const trip = await findTripOnBoard(page, SHOP, /Open Water Diver — three-day course/);
+  await trip.click();
+  await openTripTab(page, "Trip");
+  const stamp = Date.now();
+  const student = `Lena Realext${stamp}`;
+  const email = `lena-${stamp}@example.com`;
+  await openNewGuestForm(page);
+  await page.getByLabel("Full name").fill(student);
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
+  agencyPages.record = [student, email, "Open Water Diver Online", "Complete"];
+
+  const row = await rosterRow(page, student);
+  await row.getByRole("button", { name: "Check eLearning with PADI" }).click();
+
+  await expect(
+    page.getByRole("status").filter({ hasText: /^PADI shows the eLearning finished\./ }),
+  ).toBeVisible({ timeout: EXTENSION_REPLY_MS });
+  await expect(row.getByRole("button", { name: "Mark not done", exact: true })).toBeVisible();
+  expect(agencyPages.requests).toContain(
+    `GET https://pro.padi.com/?student_email=${encodeURIComponent(email)}`,
+  );
+});
+
+test("an extension reloaded under an open page says to reload, and checks nothing", async ({
+  page,
+  context,
+  extensionId,
+  agencyPages,
+}) => {
+  test.setTimeout(90_000);
+  void extensionId;
+  const { cards } = await diverWithPendingCard(page, "naui", String(Date.now()));
+  const worker = context.serviceWorkers().find((sw) => sw.url().startsWith("chrome-extension://"));
+  // Chrome updating the extension: the page's content script is orphaned.
+  await worker
+    ?.evaluate(() => (globalThis as unknown as ExtensionGlobals).chrome.runtime.reload())
+    .catch(() => {});
+  agencyPages.requests.length = 0;
+
+  await cards.getByRole("button", { name: "Check with NAUI" }).click();
+
+  await expect(cards.getByText(/^The extension was updated\. Reload this page\./)).toBeVisible({
+    timeout: EXTENSION_REPLY_MS,
+  });
+  expect(agencyPages.requests).toEqual([]);
+});
+
+test.describe("an agency site Chrome keeps the extension off", () => {
+  test.use({ withheldHosts: ["https://www.naui.org/*"] });
+
+  test("Settings names it with its fix, and the card says so and searches nothing", async ({
+    page,
+    extensionId,
+    agencyPages,
+  }) => {
+    test.setTimeout(90_000);
+    void extensionId;
+    await page.goto(`/shop/${SHOP}/settings#cert-check`);
+    const row = page
+      .locator("details")
+      .filter({ has: page.getByRole("heading", { name: "Card checks", exact: true }) });
+    await expect(row.getByText(/^Ready for SSI, SDI, TDI, GUE, CMAS · PADI: /)).toBeVisible();
+    await expect(row.getByText(/^Chrome keeps the extension off NAUI’s site\./)).toBeVisible();
+
+    const { cards } = await diverWithPendingCard(page, "naui", String(Date.now()));
+    agencyPages.requests.length = 0;
+    await cards.getByRole("button", { name: "Check with NAUI" }).click();
+    await expect(cards.getByText(/^Chrome keeps the extension off NAUI’s site\./)).toBeVisible({
+      timeout: EXTENSION_REPLY_MS,
+    });
+    expect(agencyPages.requests).toEqual([]);
+  });
+});
+
+test.describe("a copy older than DiveDay needs", () => {
+  test.use({ stagedVersion: "1.0.0" });
+
+  test("Settings says to update it, and a card keeps the agency's link", async ({
+    page,
+    extensionId,
+  }) => {
+    test.setTimeout(60_000);
+    void extensionId;
+    await page.goto(`/shop/${SHOP}/settings#cert-check`);
+    await expect(page.locator("html")).toHaveAttribute("data-diveday-cert-check", "1.0.0");
+    await expect(page.getByText(/^Update the extension: this browser has 1\.0\.0, /)).toBeVisible();
+
+    const { cards } = await diverWithPendingCard(page, "naui", String(Date.now()));
+    await expect(cards.getByRole("link", { name: "Check with NAUI" })).toBeVisible();
+    await expect(cards.getByRole("button", { name: "Check with NAUI" })).toHaveCount(0);
+  });
 });
