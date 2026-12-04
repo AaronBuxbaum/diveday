@@ -8,14 +8,11 @@ vi.mock("../../features/accounts/session", () => ({
   })),
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/db/notifications", () => ({
-  listNotificationDeliveryIssues: vi.fn(),
-  retryBookingConfirmation: vi.fn(),
-}));
+vi.mock("@/db/notifications", () => ({ retryBookingConfirmation: vi.fn() }));
+vi.mock("@/db/notification-deliveries", () => ({ listNotificationDeliveryIssues: vi.fn() }));
 
-const { listNotificationDeliveryIssues, retryBookingConfirmation } = await import(
-  "@/db/notifications"
-);
+const { retryBookingConfirmation } = await import("@/db/notifications");
+const { listNotificationDeliveryIssues } = await import("@/db/notification-deliveries");
 const { resendConfirmationAction } = await import("./notifications");
 
 function issue(bookingId: string, kind = "booking_confirmation") {

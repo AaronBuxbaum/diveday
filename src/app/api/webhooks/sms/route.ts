@@ -1,5 +1,5 @@
 import { getDb } from "@/db/client";
-import { applyProviderEmailEvent } from "@/db/notifications";
+import { applyProviderEmailEvent } from "@/db/notification-deliveries";
 import { recordSmsKeyword } from "@/db/sms-opt-outs";
 import { markPhoneRunningLate } from "@/features/boarding/running-late";
 import { shopForSmsSender } from "@/features/messages/sms-sender";

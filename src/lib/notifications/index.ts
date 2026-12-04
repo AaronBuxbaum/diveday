@@ -94,7 +94,11 @@ export {
   departureCallMoney,
   departureCallText,
 } from "./departure-call-text";
-export { type ProviderEmailStatus, timestampFrom } from "./events";
+export {
+  ACTIONABLE_PROVIDER_STATUSES,
+  type ProviderEmailStatus,
+  timestampFrom,
+} from "./events";
 export {
   notificationIdempotencyKey,
   notificationIsQueueable,

@@ -15,11 +15,8 @@ import {
   setCourseFormRequirements,
   signCourseForm,
 } from "./course-forms";
-import {
-  applyProviderEmailEvent,
-  bookingConfirmationMailState,
-  recordNotificationDelivery,
-} from "./notifications";
+import { applyProviderEmailEvent, bookingConfirmationMailState } from "./notification-deliveries";
+import { recordNotificationDelivery } from "./notifications";
 import { getBookingReadiness } from "./readiness";
 import {
   bookingCapabilities,
