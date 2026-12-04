@@ -21,23 +21,12 @@ import { fakeCheckout, fakeEmail } from "../../../test/fakes";
 import { anonymizeDiver } from "../../records/anonymize";
 import { sendDueCheckoutRecoveries } from "./store";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 const NOW = new Date("2026-08-01T12:00:00Z");
 const HOUR_MS = 60 * 60 * 1000;
 
-/**
- * The shared checkout stub, with the read-back Stripe reports stated per test.
- *
- * Sessions expire relative to this file's own `NOW` rather than the shared
- * fake's clock: the recovery scan only considers checkouts that have not
- * expired yet (`expires_at > now`), and every test here runs the scan at `NOW`,
- * which is well ahead of the frozen instant. A session anchored anywhere else
- * is already dead by the time the scan looks and the candidate set comes back
- * empty.
- */
+/** The shared checkout stub; sessions expire relative to this file's `NOW`, where the scan runs. */
 function fakeCheckoutProvider(
   retrieve: CheckoutProvider["retrieveCheckoutSession"],
 ): CheckoutProvider {
@@ -189,9 +178,7 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(email.sent).toHaveLength(1);
     expect(email.sent[0].kind).toBe("checkout_recovery");
     expect((email.sent[0] as { to: string }).to).toBe("casey-cart@example.com");
-    // This send is classified commercial, so it carries a way out of it — the
-    // same shape the wait-list invite and the last-minute deal already do
-    // (ADR 20260814-checkout-recovery-is-commercial).
+    // Commercial, so it carries a way out (ADR 20260814-checkout-recovery-is-commercial).
     expect((email.sent[0] as { unsubscribeUrl: string }).unsubscribeUrl).toMatch(
       /\/unsubscribe\/[A-Za-z0-9_-]+$/,
     );
@@ -210,6 +197,21 @@ describe("sendDueCheckoutRecoveries", () => {
     });
     expect(again.sent).toBe(0);
     expect(email.sent).toHaveLength(1);
+  });
+
+  it("writes in the language the diver booked in, not the shop's", async () => {
+    const { db } = await pendingCheckoutContext(3);
+    await db
+      .update(people)
+      .set({ locale: "es-ES" })
+      .where(eq(people.email, "casey-cart@example.com"));
+    const email = fakeEmail();
+    await sendDueCheckoutRecoveries(db, {
+      now: NOW,
+      emailProvider: email.provider,
+      checkoutProvider: fakeCheckoutProvider(stillOpen),
+    });
+    expect(email.sent[0]).toMatchObject({ kind: "checkout_recovery", locale: "es-ES" });
   });
 
   it("waits for the shop's waking hours, and sends once they open", async () => {
@@ -498,10 +500,7 @@ describe("sendDueCheckoutRecoveries", () => {
       .from(bookingCheckouts)
       .where(eq(bookingCheckouts.id, checkoutId));
     expect(row?.status).toBe("completed");
-    // The scan is the third and last path that ever reads a session back from
-    // Stripe, so it records the Customer the settlement left behind too —
-    // otherwise a checkout no webhook ever closed is the one place the id is
-    // seen and dropped (issue #1621).
+    // The scan records the Customer too: a checkout no webhook closed is seen only here.
     expect(row?.stripeCustomerId).toBe("cus_recovered");
   });
 

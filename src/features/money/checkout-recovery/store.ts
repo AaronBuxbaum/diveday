@@ -23,12 +23,12 @@ import {
 } from "../../../db/schema/index";
 import { checkoutProviderFromEnvironment } from "../../../db/stripe-providers";
 
-import { toDiverLocale } from "../../../i18n/settings";
 import { HOUR_MS, nowDate } from "../../../lib/clock";
 import {
   type NotificationDelivery,
   type NotificationProvider,
   publicAppUrl,
+  recipientLocale,
 } from "../../../lib/notifications/index";
 import { type CheckoutProvider, sessionIsSettled } from "../../../lib/payments/checkout";
 import { DEFAULT_SEND_WINDOW } from "../../../lib/send-window";
@@ -462,7 +462,9 @@ export async function sendDueCheckoutRecoveries(
           checkoutId: checkout.id,
           shopId: shop.id,
           to: checkout.customerEmail,
-          locale: toDiverLocale(shop.defaultLocale),
+          // The language the diver booked in, recorded on them as the checkout
+          // started, then the shop's.
+          locale: recipientLocale(recipient.locale, shop.defaultLocale),
           shopName: shop.name,
           tripTitle: trip.title,
           startsAt: trip.startsAt,

@@ -2779,8 +2779,7 @@
       {
         "why": "the moved shop setters import from shops.test-support, one extra import line in three test files",
         "files": {
-          "src/db/orders.test.ts": "3175 -> 3176",
-          "src/features/money/checkout-recovery/store.test.ts": "901 -> 902"
+          "src/db/orders.test.ts": "3175 -> 3176"
         }
       },
       {
@@ -2894,7 +2893,7 @@
     "src/features/gear/work-orders.test.ts": 1397,
     "src/features/gear/work-orders.ts": 1640,
     "src/features/messages/reminders.ts": 996,
-    "src/features/money/checkout-recovery/store.test.ts": 902,
+    "src/features/money/checkout-recovery/store.test.ts": 901,
     "src/features/people/divers/store.test.ts": 2759,
     "src/features/people/divers/store.ts": 1307,
     "src/features/records/anonymize.test.ts": 1549,
