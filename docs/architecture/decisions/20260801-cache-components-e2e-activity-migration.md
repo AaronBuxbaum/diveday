@@ -285,7 +285,7 @@ actually found, against the plan above:
   `updateCrewAction`'s server round trip, then rolled back on failure. A caller who trusts
   "Unassign X is visible" as proof the assignment landed (a test, or a staffer switching straight
   to the Guests tab to book a course diver, which re-checks `course_unstaffed` server-side in
-  `src/db/bookings.ts`) could outrun the actual write. Confirmed via a same-worker,
+  `src/db/bookings/`) could outrun the actual write. Confirmed via a same-worker,
   single-test-in-isolation run: 5/5 clean against `main` (no `cacheComponents`), 4/5 failing on
   this branch — Partial Prerendering made the following navigation fast enough to reliably land
   inside a race window that was previously too narrow to hit in practice. Fixed at the source

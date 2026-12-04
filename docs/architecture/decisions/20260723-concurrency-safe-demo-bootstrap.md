@@ -94,7 +94,7 @@ found three related problems in `src/db/client.ts`'s `getDb()`/`init()` and `src
   either the transaction-wrapping or the advisory lock.
 - The true multi-process race (two separate Vercel function instances actually colliding) is not
   exercisable by this repo's PGlite-only test harness — the same acknowledged limitation already
-  documented elsewhere for `FOR UPDATE`-based concurrency (`src/db/bookings.ts`). What's tested here is
+  documented elsewhere for `FOR UPDATE`-based concurrency (`src/db/bookings/`). What's tested here is
   the mechanism's correctness in isolation (transaction rollback restores an empty database; a repeat
   call after a successful seed is a no-op) and reasoned about, not exercised under real concurrent
   connections.

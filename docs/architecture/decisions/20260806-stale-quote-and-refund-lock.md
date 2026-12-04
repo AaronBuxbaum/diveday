@@ -77,7 +77,7 @@ checkout whose local status is no longer `pending` — the same mechanism, and t
 ### A refund is claimed under the order row's lock
 
 `claimOrderRefund` opens a short transaction, takes `SELECT … FOR UPDATE` on the order row — the house
-pattern from `createBookingRecord` (src/db/bookings.ts) and `applyOrderUpdate` — and does the whole
+pattern from `createBookingRecord` (src/db/bookings/) and `applyOrderUpdate` — and does the whole
 read-check-write inside it: status must be `paid`, no live `refund` intent may exist for this order,
 then the intent is minted. Two callers serialize on the row, so the loser re-reads after the winner's
 intent has committed and sees it.

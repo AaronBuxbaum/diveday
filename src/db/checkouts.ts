@@ -396,7 +396,7 @@ export async function startBookingCheckout(
     // failure below must not leave the stale figure payable as a consolation
     // prize; it is retired precisely *because* its figure is wrong, and an
     // outage does not make it right. Local only, like every other retirement on
-    // this path (`rescheduleBooking`, src/db/bookings.ts): the hosted session
+    // this path (`rescheduleBooking`, src/db/bookings/): the hosted session
     // stays genuinely completable at Stripe until its own longer expiry, and
     // what actually closes that loophole is `markCheckoutPaidBySessionId`
     // refusing to settle a checkout whose local status is no longer `pending`.
@@ -1152,7 +1152,7 @@ export async function expirePendingCheckoutsForBooking(
 /**
  * Lock every seat a checkout covers, in id order, before anything touches the
  * checkout row itself. The one lock order for a seat and its checkout (issue
- * #2335): the expiring writers in `src/db/bookings.ts` hold the seat and then
+ * #2335): the expiring writers in `src/db/bookings/` hold the seat and then
  * retire its checkout, so every writer that also reaches the seat takes the
  * seats first too. Id order keeps two such writers over the same party from
  * deadlocking on each other.
@@ -1297,7 +1297,7 @@ export async function markCheckoutPaidBySessionId(
     // this checkout was already terminally disqualified locally — a departed
     // or cancelled trip, a booking that settled elsewhere, or (Codex finding)
     // a destination seat reactivated after this exact session was retired on
-    // reschedule (`rescheduleBooking`, src/db/bookings.ts). Our local
+    // reschedule (`rescheduleBooking`, src/db/bookings/). Our local
     // `expired` write and Stripe's own session lifecycle are two separate
     // clocks: Stripe's hosted session can still genuinely be completed by an
     // old tab well after we've locally moved on, so a completion event

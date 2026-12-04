@@ -10,7 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { ParsedComputerDive } from "@/lib/computer-import/types";
+import type { ParsedComputerDive } from "@/lib/computer-import";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
 

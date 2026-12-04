@@ -18,7 +18,7 @@ import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/recor
 import { diverTranslator } from "@/i18n/messages";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
-import type { ParsedComputerDive } from "@/lib/computer-import/types";
+import type { ParsedComputerDive } from "@/lib/computer-import";
 import { fileScopedShopContext } from "@/test/db";
 import { getRecapPageData, type RecapPageData } from "./recap/store";
 import { buildAfterStateProps, recapBuddyLinkUrl } from "./recap-after-state";

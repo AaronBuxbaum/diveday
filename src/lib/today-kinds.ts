@@ -469,7 +469,7 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // contradicting somebody's note, and both are one call to fix.
   crew_away: 11.6,
   // A course session short of its instructor with somebody else in the water.
-  // It refuses a sale (`course_unstaffed`, src/db/bookings.ts) and no
+  // It refuses a sale (`course_unstaffed`, src/db/bookings/) and no
   // certification can be issued from it, which is why it is not merely
   // advisory — but its divers have a supervisor, so it ranks below the two
   // rows where nobody does.

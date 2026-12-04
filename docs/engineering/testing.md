@@ -479,7 +479,7 @@ safety files plus payments, billing, refunds, checkouts, trip credit, promo code
 deposits and payouts), ci.yml's `mutation-diff` job runs `pnpm mutate --diff <base>`: it breaks
 each changed line a few small ways (flip a comparison, swap and/or, drop a condition, skip a call,
 change a number, negate a check, return nothing) and reruns the tests that import the file for
-each break. A hub that more than 40 test files import (`src/db/bookings.ts`) is run against the
+each break. A hub that more than 40 test files import (`src/db/bookings/`) is run against the
 tests named after it, since hundreds of database files per break cannot finish. A break no test notices is a survivor, printed as `path:line  <what>: <was> -> <became>  | <line>`.
 While `scripts/mutation/policy.json` sets the file's class to `"block"`, a survivor fails the job.
 
@@ -932,8 +932,8 @@ and machine before narrowing the conservative fixture fingerprint.
 Form source-policy sweeps live in `src/components/ui/form-source.test.ts`, selected by the
 existing `guards` project. `form.test.tsx` holds the rendered behavior tests. The existing
 `check-form-controls.mjs` guard still owns placeholder labels and action-submit rules, once in
-`check:repo`. Booking diver-detail queries live in `src/db/bookings-diver-details.ts`; callers
-continue importing the stable public exports from `src/db/bookings.ts`.
+`check:repo`. Booking diver-detail queries live in `src/db/bookings/diver-details.ts`; callers
+continue importing the stable public exports from `src/db/bookings/`.
 
 ### Request-only browser fixtures
 

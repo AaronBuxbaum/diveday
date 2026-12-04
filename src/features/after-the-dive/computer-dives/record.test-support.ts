@@ -1,4 +1,4 @@
-import type { ParsedComputerDive } from "@/lib/computer-import/types";
+import type { ParsedComputerDive } from "@/lib/computer-import";
 
 /** A stored dive record with every fact blank but the ones a test names. */
 export function storedDiveRecord(

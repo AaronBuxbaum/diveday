@@ -39,7 +39,7 @@ Examples:
 
 | File | Lines | Natural responsibilities visible in its symbols |
 | --- | ---: | --- |
-| [bookings.ts](../../../../src/db/bookings.ts) | 4,144 | Creation and parties, admission, movement/restoration, participant changes, cancellation, diver details, identity confirmation/splitting |
+| [bookings.ts](../../../../src/db/bookings/) | 4,144 | Creation and parties, admission, movement/restoration, participant changes, cancellation, diver details, identity confirmation/splitting |
 | [anonymize.ts](../../../../src/features/records/anonymize.ts) | 2,978 | Erasure orchestrator plus many domain-specific scrubbers |
 | [orders.ts](../../../../src/db/orders.ts) | 2,767 | Order creation/issue, counter settlement, ledger queries, provider event application |
 | [manifests.ts](../../../../src/db/manifests.ts) | 2,382 | Checkpoint queries, manifest assembly, diver and crew writes, offline reconciliation |
@@ -76,7 +76,7 @@ A local-history query counted path appearances in reachable non-merge commits si
 | `src/i18n/locales/es-ES/staff/trips.json` | 101 |
 | `src/i18n/locales/en-US/staff/trips.json` | 98 |
 | `src/lib/notifications/kinds.ts` | 67 |
-| `src/db/bookings.ts` | 67 |
+| `src/db/bookings/` | 67 |
 
 Method: `git log --since=2026-10-07 --no-merges --format= --name-only -- src scripts e2e`,
 then count nonempty path rows. Branch and squash commits can both be reachable, so these are

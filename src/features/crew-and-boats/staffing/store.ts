@@ -68,7 +68,7 @@ import { DEFAULT_DIVERS_PER_DIVEMASTER } from "../../../lib/divemaster-ratio";
  * ADR 20260827-the-shops-shelves).
  *
  * Advisory throughout: booking-time ratio enforcement stays in
- * `createBookingRecord` (src/db/bookings.ts). Nothing here refuses anything.
+ * `createBookingRecord` (src/db/bookings/). Nothing here refuses anything.
  */
 export type StaffingCrewGaps = {
   /** Scheduled departures overlapping the window — the summary's denominator. */

@@ -89,7 +89,7 @@
   "src/db/aboard-at-sea.ts": 94.66,
   "src/db/account-security.ts": 94.66,
   "src/db/boarding-certification-snapshot.ts": 83.33,
-  "src/db/bookings.ts": 90.56,
+  "src/db/bookings/create.ts": 90.56,
   "src/db/certification-evidence.ts": 50,
   "src/db/certifications-in-training.ts": 50,
   "src/db/checkouts.ts": 90.62,

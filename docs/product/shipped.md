@@ -2387,7 +2387,7 @@ correctly and never proved, or arithmetic that described a system nobody had bui
 **Production is no longer the first real Postgres a migration meets** (OPS-2/TEST-2). A CI job with a
 `postgres:16` service container applies `drizzle/` from empty *and* from the previous release's
 schema, then races two genuinely concurrent connections for the last seat on a trip. The `FOR UPDATE`
-oversell guard in `src/db/bookings.ts` was dead code under test — PGlite is single-connection and
+oversell guard in `src/db/bookings/` was dead code under test — PGlite is single-connection and
 cannot exhibit the race — and is now provably load-bearing: with the lock removed a one-seat trip
 sells two. Gated on `src/db/**`/`drizzle/**` plus a nightly run, so it is not a per-PR tax.
 [20260806-real-postgres-ci-job](../architecture/decisions/20260806-real-postgres-ci-job.md).
@@ -3406,7 +3406,7 @@ archived.
 - **Staff scheduling + management** — schedule trips (local-time entry, capacity, validation),
   edit/cancel/reinstate, crew assignment, diver roster.
 - **Public party booking** — no account, up to six named divers, transactional capacity enforcement
-  (`src/db/bookings.ts`), confirmation moment, sold-out/past states.
+  (`src/db/bookings/`), confirmation moment, sold-out/past states.
 - **Courses on the trip spine** — staff-owned catalog schedules instructor-led sessions; sessions
   snapshot waiver/C-card baselines; instructor-required sessions reject enrollment until staffed;
   shops start from PADI/SSI catalog copies and set local + eLearning prices and visibility
