@@ -24,7 +24,7 @@ The row holds a business name and a public website and no person. It names its s
 - A hosted route behind a shared secret: rejected, because database access is the operator gate.
 - Counting the open as interest: a scanner that runs scripts posts the form.
 - Keeping an active preview's shop past the reaper: left to the reaper's own rule.
-- Copying the prospect's photographs: deferred. The logo is copied (amended 2026-12-04, #5091).
+- Copying photographs: deferred; the logo is copied (#5091).
 
 ## Consequences
 
