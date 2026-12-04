@@ -33,9 +33,9 @@ import {
   isLookupWorthy,
 } from "@/lib/address-lookup";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { isShopCurrency, type ShopCurrency } from "@/lib/money";
+import { isShopCurrency, type ShopCurrency } from "@/lib/money/money";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { parseSeasonStart } from "@/lib/season";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

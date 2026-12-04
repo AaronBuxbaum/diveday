@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEGMENT_CORNER, segmentedTrackClass } from "@/components/ui/segmented";
 import { DIVEDAY_BRAND_COLOR } from "@/lib/brand";
-import { EMBED_KINDS, PLATFORMS } from "@/lib/embed-snippets";
+import { EMBED_KINDS, PLATFORMS } from "@/lib/public-site/embed-snippets";
 import { rendersFlush } from "@/test/button-flush";
 import { EmbedGenerator, type EmbedGeneratorCopy } from "./EmbedGenerator";
 
@@ -80,7 +80,7 @@ function renderGenerator(
 afterEach(cleanup);
 
 /**
- * The generator composes through `src/lib/embed-snippets.ts`; what these pin
+ * The generator composes through `src/lib/public-site/embed-snippets.ts`; what these pin
  * is that each choice reaches the snippet (ADR 20260901-diveday-reimagined,
  * slice 13d).
  */

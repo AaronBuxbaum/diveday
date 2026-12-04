@@ -4,7 +4,7 @@ import type { ShopSurface } from "@/features/accounts/session";
 import { getPurchaseForm } from "@/features/money/recorded-purchases";
 import { ORDER_COLLECTION_KEYS } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { currencyFractionDigits } from "@/lib/money";
+import { currencyFractionDigits } from "@/lib/money/money";
 import type { OrdersSearch } from "../_lib/orders-search";
 import { purchasePanelHref } from "../_lib/purchase-panel-links";
 import { PurchaseForm } from "./PurchaseForm";

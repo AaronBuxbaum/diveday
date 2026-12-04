@@ -12,7 +12,7 @@ import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { canQuoteCharter } from "@/lib/accounts/authz";
 import { addDepartureHref } from "@/lib/bookings/date-requests";
-import { displayStoredPhone } from "@/lib/forgiving-fields";
+import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { RequestDayGroup, requestAdviceLines } from "../../requests/_components/RequestDayGroup";

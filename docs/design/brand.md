@@ -313,7 +313,7 @@ described under "The about page" below.
 - **The screen is the proof**, and the notes beside it are how a reader checks the heading against
   it. A feature page carries three.
 - **The demo opens on that screen.** A feature page's own "Try the live demo" carries the page's
-  role and landing (`src/lib/feature-pages.ts`), so the visitor arrives on the screen they just
+  role and landing (`src/lib/public-site/feature-pages.ts`), so the visitor arrives on the screen they just
   read about rather than on Today. A page that shows several screens on the way to its argument
   (the homepage's five steps) links each to its feature page instead, whose door opens the demo on
   that screen; the switching hub's annotated screen keeps its link-weight `ScreenDoor`, as below.

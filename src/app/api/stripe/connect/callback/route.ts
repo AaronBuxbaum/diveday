@@ -10,7 +10,7 @@ import {
   connectProviderFromEnvironment,
   STRIPE_CONNECT_STATE_COOKIE,
   stripeConnectCallbackUrl,
-} from "@/lib/payments/connect";
+} from "@/lib/money/payments/connect";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**

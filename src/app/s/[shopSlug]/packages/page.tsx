@@ -11,10 +11,10 @@ import { canAcceptPayments, shopStripeAccountForRender } from "@/db/stripe-accou
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { requestTranslator } from "@/i18n/request";
-import { packageSavingCents } from "@/lib/dive-packages";
-import { toShopCurrency } from "@/lib/money";
-import { publicPackagesPath, publicSchedulePath } from "@/lib/public-routes";
-import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
+import { packageSavingCents } from "@/lib/money/dive-packages";
+import { toShopCurrency } from "@/lib/money/money";
+import { publicPackagesPath, publicSchedulePath } from "@/lib/public-site/public-routes";
+import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
 import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { formatMoneyScanned } from "@/lib/time/format";

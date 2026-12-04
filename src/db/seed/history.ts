@@ -749,7 +749,7 @@ export async function seedHistory(
         // The **collected** total, tax included — a payment row mirrors what
         // the invoice actually took, which is the listed price plus whatever
         // Stripe Tax added on top of it (`tax_behavior: "exclusive"`, see
-        // src/lib/payments/invoicing.ts).
+        // src/lib/money/payments/invoicing.ts).
         amountCents: net + (invoice?.taxCents ?? 0),
         currency: "usd",
         provider: "stripe",

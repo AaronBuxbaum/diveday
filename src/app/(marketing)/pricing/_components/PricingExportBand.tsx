@@ -5,7 +5,7 @@ import { MarketingMockup } from "@/components/MarketingSections";
 import { BANNER_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { fullShopExport } from "@/lib/marketing";
+import { fullShopExport } from "@/lib/public-site/marketing";
 
 /** `/pricing`'s "what happens to my records if I leave?" band. */
 export function PricingExportBand({ locale }: { locale: DiverLocale }) {

@@ -44,7 +44,7 @@ a confirmation email — and every segment costs something there. `/trips/<id>` 
 `/shop/<slug>/trips/<id>` on the same id, which is what makes "the diver's view of this trip" a
 string substitution in both directions.
 
-**Paths live in one place.** `src/lib/public-routes.ts` owns the strings. The framework-free module
+**Paths live in one place.** `src/lib/public-site/public-routes.ts` owns the strings. The framework-free module
 is imported by the edge matcher, `next.config.ts`'s redirect table, the pages, the sitemap,
 structured data, and every notification URL builder, so they agree by construction rather than by
 grep.

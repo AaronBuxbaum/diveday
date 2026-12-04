@@ -6,7 +6,7 @@ import {
   ZONE_COUNTRY,
   ZONE_CURRENCY,
 } from "./curated-defaults";
-import { isShopCurrency, SHOP_CURRENCIES } from "./money";
+import { isShopCurrency, SHOP_CURRENCIES } from "./money/money";
 import { CURATED_TIMEZONE_GROUPS, type CuratedTimeZone } from "./time/timezones";
 
 /**

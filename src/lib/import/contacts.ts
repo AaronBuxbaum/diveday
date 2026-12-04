@@ -1,6 +1,6 @@
-import { isPlausibleDateOfBirth } from "@/lib/age";
 import type { SizedRentalKind } from "@/lib/gear/rentals";
 import { partitionImportRows } from "@/lib/import-identity";
+import { isPlausibleDateOfBirth } from "@/lib/people/age";
 import { unguardFormula } from "@/lib/platform/csv-formula";
 import { trimmedOrNull } from "@/lib/platform/text";
 import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";

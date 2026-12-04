@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
-import type { PromotionProvider } from "@/lib/payments/promotions";
+import type { PromotionProvider } from "@/lib/money/payments/promotions";
 import {
   isPromoRedeemable,
   isValidPromoDiscountAmountCents,
@@ -10,7 +10,7 @@ import {
   type PromoScope,
   promoDiscountColumns,
   promoDiscountOf,
-} from "@/lib/promo-codes";
+} from "@/lib/money/promo-codes";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { offsetPage, PAGE_SIZE } from "./paging";
@@ -249,7 +249,7 @@ function redeemedBy(codes: typeof deals) {
 
 /**
  * The shelf each code sits on, said in SQL — the rank `promoLedgerGroup`
- * returns as a word (`src/lib/promo-codes.ts`), in that function's own
+ * returns as a word (`src/lib/money/promo-codes.ts`), in that function's own
  * precedence: a window that has not opened first, then one that has closed,
  * then a cap that has been spent.
  *

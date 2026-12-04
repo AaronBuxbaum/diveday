@@ -5,7 +5,7 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { ProfileForm } from "../_components/editors/ProfileForm";
 import { SettingsEditorPage } from "../_components/SettingsEditorPage";
 import { profileNoticeMessages } from "../sub-page-notices";

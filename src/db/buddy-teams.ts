@@ -1,6 +1,5 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { ageOnDate } from "@/lib/age";
 import {
   type PartyDeparture,
   type PartyLeftReason,
@@ -10,6 +9,7 @@ import {
 } from "@/lib/boarding/party-teams";
 import { seatName } from "@/lib/bookings/held-seat";
 import { isDiver } from "@/lib/bookings/participant-types";
+import { ageOnDate } from "@/lib/people/age";
 import { isUuid } from "@/lib/platform/uuid";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

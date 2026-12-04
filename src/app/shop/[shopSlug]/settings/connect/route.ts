@@ -8,7 +8,7 @@ import {
   connectProviderFromEnvironment,
   STRIPE_CONNECT_STATE_COOKIE,
   stripeConnectCallbackUrl,
-} from "@/lib/payments/connect";
+} from "@/lib/money/payments/connect";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { shopPath } from "@/lib/platform/staff-notices";
 

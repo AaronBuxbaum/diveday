@@ -11,8 +11,8 @@ import {
   guardianSignatureRequired,
   isGuardianRelationship,
   signingDate,
-} from "@/lib/guardian";
-import { personNamesMatch } from "@/lib/person-name";
+} from "@/lib/people/guardian";
+import { personNamesMatch } from "@/lib/people/person-name";
 import { inPersonAttestationProvider, namesakeAttestationProvider } from "@/lib/signatures";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -136,7 +136,7 @@ type WaiverSigner = {
   bookingId: string | null;
   personId: string;
   fullName: string;
-  /** For the guardian rule (`src/lib/guardian.ts`); null when the shop never asked. */
+  /** For the guardian rule (`src/lib/people/guardian.ts`); null when the shop never asked. */
   dateOfBirth: string | null;
   /**
    * The seat's booker said "Under 18". With no seat, any of the person's

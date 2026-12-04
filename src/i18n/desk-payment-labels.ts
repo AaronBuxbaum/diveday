@@ -1,4 +1,4 @@
-import type { DeskPayment } from "@/lib/desk-payment";
+import type { DeskPayment } from "@/lib/money/desk-payment";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 
 /**

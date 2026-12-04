@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { DbExecutor } from "@/db/client";
 import { orderHasIntegrationEvent } from "@/db/integration-events";
 import type { IntegrationCredentials, IntegrationEvent, ShopIntegration } from "@/db/schema";
-import { minorToMajor } from "@/lib/money";
+import { minorToMajor } from "@/lib/money/money";
 import { nowMs } from "@/lib/time/clock";
 import {
   combineDeliverySignals,

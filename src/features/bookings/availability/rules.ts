@@ -1,7 +1,7 @@
 import type { CertificationLevel, CertRequirementSource } from "@/lib/boarding/readiness";
-import { currencyFractionDigits, minorToMajor } from "@/lib/money";
-import { publicSchedulePath, publicTripPath } from "@/lib/public-routes";
-import { absoluteUrl } from "@/lib/structured-data";
+import { currencyFractionDigits, minorToMajor } from "@/lib/money/money";
+import { publicSchedulePath, publicTripPath } from "@/lib/public-site/public-routes";
+import { absoluteUrl } from "@/lib/public-site/structured-data";
 import { nowDate } from "@/lib/time/clock";
 import { shiftInstantByCalendarDays, zonedIsoString } from "@/lib/time/zoned";
 
@@ -21,7 +21,7 @@ import { shiftInstantByCalendarDays, zonedIsoString } from "@/lib/time/zoned";
  *
  * **Three boundaries, and they are the shape of the type.** Nothing about a
  * person: no diver, no crew, no count of who is aboard beyond the seats that
- * are not — the same line `src/lib/structured-data.ts` holds for JSON-LD.
+ * are not — the same line `src/lib/public-site/structured-data.ts` holds for JSON-LD.
  * Codes, never sentences: the certification gate is the enum value the
  * readiness engine reasons in, so an agent in any language reads the same
  * fact and a message bundle is never consulted. And only what the public

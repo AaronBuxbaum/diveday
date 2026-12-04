@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   type InvoiceCustomerAddress,
   isUsableInvoiceCustomerAddress,
-} from "@/lib/payments/invoicing";
+} from "@/lib/money/payments/invoicing";
 
 /**
  * **The billing address a staff invoice form posts**, read back into the shape

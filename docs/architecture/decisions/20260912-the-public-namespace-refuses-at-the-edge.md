@@ -56,13 +56,13 @@ if (isUnknownEmbedWidgetRoute(req.nextUrl.pathname)) {
 }
 ```
 
-`isUnknownEmbedWidgetRoute` (`src/lib/embed-routes.ts:49`) matches
+`isUnknownEmbedWidgetRoute` (`src/lib/public-site/embed-routes.ts:49`) matches
 `/^\/s\/[a-z0-9-]+\/embed\/([^/]+)\/?$/` and asks whether the captured segment is in `EMBED_WIDGETS`;
 the proxy matcher (`config.matcher`, `src/proxy.ts:615`) covers every non-asset path, so this
 returns a complete response **before Next resolves a route at all**. The page's
 `if (!isEmbedWidget(widget)) notFound()` at `src/app/s/[shopSlug]/embed/[widget]/page.tsx:51` is
 unreachable on that path and contributes nothing to the status, and its `export const metadata` at
-`:29` is irrelevant to it. `src/lib/embed-routes.ts:34-48` and
+`:29` is irrelevant to it. `src/lib/public-site/embed-routes.ts:34-48` and
 `e2e/embed-catalogue.spec.ts:87-93` have both said so in as many words since the widget shipped.
 
 Every line number in this record was re-derived against the tree this decision landed on. They are

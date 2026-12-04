@@ -18,7 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { TURN_AWAY_REASONS } from "@/lib/boarding/turn-away";
 import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
-import { CANCELLED_BY, OWED_AFTER_CANCEL_REASONS } from "@/lib/owed-after-cancel";
+import { CANCELLED_BY, OWED_AFTER_CANCEL_REASONS } from "@/lib/money/owed-after-cancel";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
 import { trips } from "./trips";
@@ -47,10 +47,10 @@ export const bookingStatus = pgEnum("booking_status", ["booked", "cancelled", "n
  */
 export const turnAwayReason = pgEnum("turn_away_reason", TURN_AWAY_REASONS);
 
-/** Why a cancelled seat still holds money a person must settle; `src/lib/owed-after-cancel.ts`. */
+/** Why a cancelled seat still holds money a person must settle; `src/lib/money/owed-after-cancel.ts`. */
 export const owedAfterCancelReason = pgEnum("owed_after_cancel_reason", OWED_AFTER_CANCEL_REASONS);
 
-/** Who cancelled a seat that still holds money; `src/lib/owed-after-cancel.ts`. */
+/** Who cancelled a seat that still holds money; `src/lib/money/owed-after-cancel.ts`. */
 export const cancelledBy = pgEnum("cancelled_by", CANCELLED_BY);
 
 /**
@@ -504,10 +504,10 @@ export const bookings = pgTable(
     contactTypedByLeadAt: timestamp("contact_typed_by_lead_at", { withTimezone: true }),
     /**
      * The partner whose link sent this diver — the slug the embed generator
-     * wrote into `utm_campaign` (`partnerLinkUrl`, src/lib/embed-snippets.ts),
+     * wrote into `utm_campaign` (`partnerLinkUrl`, src/lib/public-site/embed-snippets.ts),
      * carried from the storefront visit to this booking by the short-lived
      * `diveday_ref` cookie and normalised again on the way in
-     * (`partnerReferralSlug`, src/lib/referrals.ts). Null is the ordinary case:
+     * (`partnerReferralSlug`, src/lib/public-site/referrals.ts). Null is the ordinary case:
      * most divers arrive without a partner link, and nothing about a booking
      * depends on this.
      *

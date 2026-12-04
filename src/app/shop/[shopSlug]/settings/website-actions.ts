@@ -22,7 +22,7 @@ import {
   MAX_NEW_SHOPFRONT_PHOTOS_PER_SAVE,
   MAX_SHOPFRONT_PHOTOS,
 } from "@/lib/platform/storage/limits";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { SETTINGS_GATE } from "./action-gates";
 

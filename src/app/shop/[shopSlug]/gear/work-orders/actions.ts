@@ -33,7 +33,7 @@ import {
   WORK_ORDER_TEXT_LIMITS,
   type WorkOrderStatus,
 } from "@/lib/gear/work-orders";
-import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money";
+import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money/money";
 import { ADD_ONE, addPanelHref } from "@/lib/platform/add-panel";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

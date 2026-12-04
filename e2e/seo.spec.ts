@@ -1,6 +1,6 @@
 import type { APIRequestContext } from "@playwright/test";
 import { DEMO_SHOP_SLUG } from "../src/db/demo-shop";
-import { FEATURE_PAGE_SLUGS, featurePagePath } from "../src/lib/feature-pages";
+import { FEATURE_PAGE_SLUGS, featurePagePath } from "../src/lib/public-site/feature-pages";
 import { expect, READ_ONLY, test } from "./fixtures";
 
 /**
@@ -286,7 +286,7 @@ test("the schedule page's canonical stays on the standalone URL in both standalo
  * The card is `src/app/link-card/route.tsx`, not a metadata convention file:
  * Next attaches a convention file to every page entry in its subtree, and the
  * root segment's subtree is the whole app (issue #1709). Nothing generates the
- * URL any more — `sharedLinkCardImage` in `src/lib/site-metadata.ts` names it —
+ * URL any more — `sharedLinkCardImage` in `src/lib/public-site/site-metadata.ts` names it —
  * so the two halves can disagree, and a card nobody in this repo ever looks at
  * is exactly the place a 404 would sit unnoticed. This walks the whole hop: the
  * tag, the URL it names, and the bytes that come back from it.
@@ -329,7 +329,7 @@ test("a page with no unfurl words of its own still inherits the card", {
  * the most care about their unfurl — `/` and the whole `/s/` namespace — were
  * the exact ones unfurling with no site name, while a page with nothing to
  * say about itself inherited one. Every page that exports a block now spreads
- * `openGraphSite` (src/lib/site-metadata.ts).
+ * `openGraphSite` (src/lib/public-site/site-metadata.ts).
  */
 test("every public page names the site in its unfurl, not just the ones with no words of their own", {
   tag: READ_ONLY,

@@ -1,7 +1,7 @@
 import type { welcomeHello } from "@/db/schema";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { type DiveDayMilestone, diveDayMilestone } from "@/lib/people/visit-milestones";
 import { nowDate } from "@/lib/time/clock";
-import { type DiveDayMilestone, diveDayMilestone } from "@/lib/visit-milestones";
 
 /**
  * **The welcome word under a diver's name** (issue #1182, delight report D22;

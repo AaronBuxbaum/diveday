@@ -22,7 +22,7 @@ import {
 } from "@/features/gear/work-orders-board";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
 import { addPanelCloseHref, addPanelHref, addPanelOpen } from "@/lib/platform/add-panel";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

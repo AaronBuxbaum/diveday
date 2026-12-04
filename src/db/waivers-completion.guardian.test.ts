@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { isMinorOnDate } from "@/lib/age";
+import { isMinorOnDate } from "@/lib/people/age";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { verifyWaiverIntegrity } from "@/lib/waiver-integrity";
@@ -36,7 +36,7 @@ afterEach(() => {
  *
  * Safety-critical and adversarial by nature: the whole point of a second signer
  * is that they are somebody else, so the cases that matter are the ones where a
- * twelve-year-old tries to be both. The pure rule lives in `src/lib/guardian.ts`
+ * twelve-year-old tries to be both. The pure rule lives in `src/lib/people/guardian.ts`
  * and is tested there; what is pinned here is what the *writers* do with it —
  * refuse before touching the record, write all six columns inside the seal, and
  * decline to treat a solo minor signature as a release that already stands.

@@ -13,6 +13,6 @@ Whether to publish the sentence, and in what words. **Authorized 2026-10-07 (Aar
 
 ## Unblocks / follow-up
 
-It ships on `/pricing` (the FAQ row "What happens to my shop if DiveDay shuts down?") and on `/about` (the records card), from one shared key (`continuityPromise`, `marketing.export.continuity`), with a Spanish translation; `src/lib/marketing.test.ts` pins it. Any change to the words, or putting it on another page, is a new product-owner decision.
+It ships on `/pricing` (the FAQ row "What happens to my shop if DiveDay shuts down?") and on `/about` (the records card), from one shared key (`continuityPromise`, `marketing.export.continuity`), with a Spanish translation; `src/lib/public-site/marketing.test.ts` pins it. Any change to the words, or putting it on another page, is a new product-owner decision.
 
 Part of the [human decision log](README.md#decision-register).

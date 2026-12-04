@@ -3,8 +3,8 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { type CourseLearningMaterial, isLearningMaterialLink } from "@/lib/courses";
-import type { DeskPayment } from "@/lib/desk-payment";
 import { openMapsUrl } from "@/lib/maps";
+import type { DeskPayment } from "@/lib/money/desk-payment";
 import { escapeHtml } from "@/lib/platform/html";
 import {
   formatDateTimeTz,

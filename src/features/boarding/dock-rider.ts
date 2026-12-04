@@ -9,8 +9,8 @@ import {
   seatDiver,
 } from "@/features/bookings/seat-diver";
 import { latestTripStage } from "@/features/trips/trip-stages";
-import { isPlausibleDateOfBirth } from "@/lib/age";
 import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
+import { isPlausibleDateOfBirth } from "@/lib/people/age";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**

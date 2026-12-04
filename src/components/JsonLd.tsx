@@ -1,4 +1,4 @@
-import { type JsonLdObject, pruneJsonLd } from "@/lib/structured-data";
+import { type JsonLdObject, pruneJsonLd } from "@/lib/public-site/structured-data";
 
 /**
  * One `application/ld+json` block. The single place in the app that writes a

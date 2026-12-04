@@ -8,7 +8,7 @@ import { getShopBySlug } from "@/db/shops";
 import { sendDiverSignInMail } from "@/features/accounts/diver-sign-in";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
-import { publicSignInPath } from "@/lib/public-routes";
+import { publicSignInPath } from "@/lib/public-site/public-routes";
 
 /**
  * Asks for a diver's sign-in link (ADR 20261125-diver-sign-in). Every outcome

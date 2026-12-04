@@ -249,8 +249,8 @@ export const SERVER_ONLY_MODULES = [
   // CSV setup shares header grammar; the complete vendor decoders stay on the server.
   "src/lib/after-the-dive/computer-import/index.ts",
   "src/features/messages/phone-line-type.ts",
-  "src/lib/payments/stripe-keys.ts",
-  "src/lib/payments/stripe-client.ts",
+  "src/lib/money/payments/stripe-keys.ts",
+  "src/lib/money/payments/stripe-client.ts",
   "src/features/money/payments/webhook.ts",
 ];
 const SERVER_ONLY_PACKAGE = /^libphonenumber-js(?:\/|$)/;

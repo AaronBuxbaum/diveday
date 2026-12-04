@@ -19,7 +19,7 @@ payouts, promos, and what DiveDay itself charges a shop.
 
 ## Does not own
 
-The Stripe keys and client (`src/lib/payments/`), the collection ledger (`src/db/collection-ledger.ts`),
+The Stripe keys and client (`src/lib/money/payments/`), the collection ledger (`src/db/collection-ledger.ts`),
 and the seat a payment is for (`bookings`).
 
 ## Invariants

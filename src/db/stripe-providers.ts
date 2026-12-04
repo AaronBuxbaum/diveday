@@ -1,13 +1,16 @@
-import { type CheckoutProvider, checkoutProviderFor } from "@/lib/payments/checkout";
-import { type CustomerProvider, customerProviderFor } from "@/lib/payments/customers";
-import { type InvoicingProvider, invoicingProviderFor } from "@/lib/payments/invoicing";
-import { type PaymentSourceLookup, paymentSourceLookupFor } from "@/lib/payments/payment-sources";
-import { type PromotionProvider, promotionProviderFor } from "@/lib/payments/promotions";
+import { type CheckoutProvider, checkoutProviderFor } from "@/lib/money/payments/checkout";
+import { type CustomerProvider, customerProviderFor } from "@/lib/money/payments/customers";
+import { type InvoicingProvider, invoicingProviderFor } from "@/lib/money/payments/invoicing";
+import {
+  type PaymentSourceLookup,
+  paymentSourceLookupFor,
+} from "@/lib/money/payments/payment-sources";
+import { type PromotionProvider, promotionProviderFor } from "@/lib/money/payments/promotions";
 import {
   demoStripeAccount,
   platformKeyIsTestMode,
   stripeSecretKeyFor,
-} from "@/lib/payments/stripe-keys";
+} from "@/lib/money/payments/stripe-keys";
 import { type DbExecutor, getDb } from "./client";
 import { stripeAccountHolder } from "./stripe-accounts";
 
@@ -58,12 +61,12 @@ export function stripeKeySourceFromEnvironment(
 /*
  * The four connected-account providers as the app builds them: the
  * environment's key source, or `not_configured` without one. Here rather than
- * beside each provider in `src/lib/payments/`, because the key source reads
+ * beside each provider in `src/lib/money/payments/`, because the key source reads
  * the database and `src/lib` takes only types from `src/db`
  * (`check:architecture`); keeping them there is what put
  * `lib/payments/{checkout,promotions,invoicing}.ts` inside the `client.ts`
  * import cycle. Per connected account, the demo's is called only with the
- * test-mode key (src/lib/payments/stripe-keys.ts, ADR
+ * test-mode key (src/lib/money/payments/stripe-keys.ts, ADR
  * 20261009-demo-test-mode-payments).
  */
 

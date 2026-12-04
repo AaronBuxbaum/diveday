@@ -17,7 +17,7 @@ import { summarizeShopYear } from "@/features/reports/shop-year";
 import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { Role } from "@/lib/accounts/authz";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { currentShopSeason, type ShopSeason, shopSeasonLabel, shopSeasonOf } from "@/lib/season";
 import type { ShopSwitchFlags } from "@/lib/shop-features";

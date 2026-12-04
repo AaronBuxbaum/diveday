@@ -557,7 +557,7 @@ complete.
   behavior only (`src/i18n/locales/en-US/diver.json`'s `marketing.guides.shared.cutover.*`); no
   install-base language remains in any locale.
 - **MKT-F10 (High).** `marketing.features.diveDay.item5` (`src/i18n/locales/*/diver.json`, resolved
-  through `src/lib/marketing.ts`'s key registry) still publishes "Save the manifest to a phone and
+  through `src/lib/public-site/marketing.ts`'s key registry) still publishes "Save the manifest to a phone and
   roll call keeps working with no signal" while [rollout.md](../rollout.md) line 102 states "Until
   V-02 passes, no marketing claim about offline roll call". Either the embargo is stale or the claim
   shipped early; the repo currently contradicts itself in public — and the 2026-08-03 crew work

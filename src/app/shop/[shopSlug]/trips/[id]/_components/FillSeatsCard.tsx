@@ -7,7 +7,7 @@ import { sectionCardClass } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { GroupLabel } from "@/components/ui/group-label";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { publicTripPath } from "@/lib/public-routes";
+import { publicTripPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { WHO_WANTS_IN_ID } from "@/lib/trip-clock";
 import {

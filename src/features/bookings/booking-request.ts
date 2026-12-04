@@ -6,7 +6,7 @@ import {
   DIVER_NAME_MAX,
   DIVER_PHONE_MAX,
   diverEmailSchema,
-} from "@/lib/person-fields";
+} from "@/lib/people/person-fields";
 import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**

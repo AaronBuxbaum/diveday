@@ -20,7 +20,7 @@ import type { AppDb } from "@/db/client";
 import { listDivePackages } from "@/db/dive-packages";
 import { packageDivesOwedAt } from "@/features/reports/report-lines";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { MAX_PACKAGE_DIVE_COUNT } from "@/lib/dive-packages";
+import { MAX_PACKAGE_DIVE_COUNT } from "@/lib/money/dive-packages";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { formatMoneyScanned } from "@/lib/time/format";

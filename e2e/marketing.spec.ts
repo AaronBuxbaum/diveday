@@ -4,11 +4,11 @@ import { offerFigure } from "../src/app/(marketing)/pricing/faq";
 import { planCopyParams } from "../src/features/money/billing";
 import { pricingConfig } from "../src/features/money/pricing-flags";
 import { diverTranslator } from "../src/i18n/messages";
-import { configuredPricing, termsFor } from "../src/lib/billing/pricing-plans";
-import { FEATURE_PAGE_SLUGS, featurePagePath } from "../src/lib/feature-pages";
-import { capabilityGroup, productCapabilityIndex } from "../src/lib/marketing";
-import { MIGRATION_GUIDES } from "../src/lib/migration-guides";
+import { configuredPricing, termsFor } from "../src/lib/money/billing/pricing-plans";
 import { SWITCH_EMAIL } from "../src/lib/platform/platform-mail";
+import { FEATURE_PAGE_SLUGS, featurePagePath } from "../src/lib/public-site/feature-pages";
+import { capabilityGroup, productCapabilityIndex } from "../src/lib/public-site/marketing";
+import { MIGRATION_GUIDES } from "../src/lib/public-site/migration-guides";
 import { expect, test } from "./fixtures";
 
 import { mintOnboardFormPath } from "./setup-link";
@@ -1379,7 +1379,7 @@ test("migration guides walk a shop from an incumbent export into the importer", 
 test("an unknown incumbent answers 404, not 200 with the not-found page", async ({ page }) => {
   for (const path of [
     // An incumbent with no guide. `checkfront` appears once in
-    // `src/lib/migration-guides.ts`, inside a Rezdy source URL, and names no
+    // `src/lib/public-site/migration-guides.ts`, inside a Rezdy source URL, and names no
     // guide.
     "/switching/checkfront",
   ]) {
@@ -1401,7 +1401,7 @@ test("an unknown incumbent answers 404, not 200 with the not-found page", async 
 });
 
 test("an unknown feature page answers 404, and every listed one answers 200", async ({ page }) => {
-  // The feature pages are a closed list (`src/lib/feature-pages.ts`), refused
+  // The feature pages are a closed list (`src/lib/public-site/feature-pages.ts`), refused
   // at the edge like the switching guides above: a kiosk page was never built,
   // and a slug in the wrong case is not a page either.
   for (const path of ["/product/kiosk", "/product/Waivers"]) {
@@ -1862,7 +1862,7 @@ test("every public marketing page unfurls as a card, not a bare URL", async ({ p
     );
     // A page's own `openGraph` block replaces the root layout's rather than
     // merging into it, so these two drop off silently the moment a page says
-    // anything about itself — see src/lib/site-metadata.ts.
+    // anything about itself — see src/lib/public-site/site-metadata.ts.
     expect(await content('meta[property="og:site_name"]'), `${path} og:site_name`).toBe("DiveDay");
     expect(await content('meta[property="og:type"]'), `${path} og:type`).toBe("website");
     // Policy (docs/product/marketing.md): `summary_large_image` wherever the

@@ -28,6 +28,8 @@ import {
 import { isStaff, type Role } from "@/lib/accounts/authz";
 import { readSessionCookieCache } from "@/lib/accounts/session-cookie-cache";
 import { arcgisApiKey } from "@/lib/basemap";
+import { log } from "@/lib/platform/log";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 import {
   EMBED_BRAND_HEADER,
   EMBED_FONT_HEADER,
@@ -39,17 +41,15 @@ import {
   parseEmbedFontParam,
   REFUSED_SHOP_SLUG_HEADER,
   REQUEST_PATH_HEADER,
-} from "@/lib/embed-routes";
-import { log } from "@/lib/platform/log";
-import { runtimeMode } from "@/lib/platform/runtime-mode";
-import { shopSlugFromPublicPath } from "@/lib/public-routes";
+} from "@/lib/public-site/embed-routes";
+import { shopSlugFromPublicPath } from "@/lib/public-site/public-routes";
 import {
   encodeReferralCookie,
   partnerFromSearchParams,
   REFERRAL_COOKIE,
   REFERRAL_COOKIE_MAX_AGE,
   REFERRAL_COOKIE_PATH,
-} from "@/lib/referrals";
+} from "@/lib/public-site/referrals";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 
 const STAFF_PREFIX = "/shop";

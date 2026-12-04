@@ -12,9 +12,9 @@ import {
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { diverTranslator } from "@/i18n/messages";
 import { DIVER_CERT_LEVEL_KEYS } from "@/i18n/next-dive-labels";
+import { SELF_DECLARED_AGENCIES, SELF_DECLARED_LEVELS } from "@/lib/people/self-registration";
 import { checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
-import { SELF_DECLARED_AGENCIES, SELF_DECLARED_LEVELS } from "@/lib/self-registration";
 
 /**
  * **The walk-up form's card photo** (`certscan`). The photo answers the three

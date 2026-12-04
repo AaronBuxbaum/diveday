@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { signOutDiver } from "@/features/accounts/diver-sign-in";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /**
  * Sign out of one shop's pages and land on its schedule (ADR

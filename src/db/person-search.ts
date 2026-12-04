@@ -1,5 +1,5 @@
 import { ilike, or, type SQL, sql } from "drizzle-orm";
-import { MIN_PHONE_SEARCH_DIGITS, phoneDigits } from "@/lib/person-fields";
+import { MIN_PHONE_SEARCH_DIGITS, phoneDigits } from "@/lib/people/person-fields";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import { people } from "./schema";
 

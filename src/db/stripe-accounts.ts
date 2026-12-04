@@ -1,18 +1,18 @@
 import { and, eq, isNull, lte, ne, type SQL } from "drizzle-orm";
 import { cache } from "react";
-import { type ShopCurrency, toShopCurrency } from "@/lib/money";
-import type { AccountStatusResult } from "@/lib/payments/connect";
+import { type ShopCurrency, toShopCurrency } from "@/lib/money/money";
+import type { AccountStatusResult } from "@/lib/money/payments/connect";
 import {
   type InvoiceCustomerAddress,
   isUsableInvoiceCustomerAddress,
-} from "@/lib/payments/invoicing";
+} from "@/lib/money/payments/invoicing";
 import {
   type DemoStripeAccount,
   demoStripeAccount,
   isDemoTestModeAccount,
   mayOfferPayment,
   type StripeAccountHolder,
-} from "@/lib/payments/stripe-keys";
+} from "@/lib/money/payments/stripe-keys";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";

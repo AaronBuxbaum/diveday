@@ -6,9 +6,9 @@ import { requireStaffSession } from "@/features/accounts/session";
 import { recordLocalOrderReceipt, voidLocalOrder } from "@/features/money/local-orders";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
+import { purchaseAmount } from "@/lib/money/purchase-lines";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { isUuid } from "@/lib/platform/uuid";
-import { purchaseAmount } from "@/lib/purchase-lines";
 
 export type LocalReceiptState = { error: "invalid" | null };
 const receiptFields = z.object({

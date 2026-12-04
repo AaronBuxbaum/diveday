@@ -26,7 +26,7 @@ import {
   MIN_DECISION_HOURS,
   MINIMUM_SEATS_DECISION_HOURS_DEFAULT,
 } from "@/lib/minimum-seats";
-import { currencyFractionDigits, maxPriceMajor, minorToMajor } from "@/lib/money";
+import { currencyFractionDigits, maxPriceMajor, minorToMajor } from "@/lib/money/money";
 import type { FormNotice } from "@/lib/platform/staff-notices";
 import { MAX_IMAGE_MB } from "@/lib/platform/storage/limits";
 import { formatMoneyCents } from "@/lib/time/format";

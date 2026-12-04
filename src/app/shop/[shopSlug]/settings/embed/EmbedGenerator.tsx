@@ -16,7 +16,7 @@ import {
   PLATFORMS,
   type Platform,
   partnerLinkUrl,
-} from "@/lib/embed-snippets";
+} from "@/lib/public-site/embed-snippets";
 import { EmbedKindChoices } from "./EmbedKindChoices";
 import { SnippetField } from "./SnippetField";
 
@@ -64,7 +64,7 @@ const FRAMED = new Set<EmbedKind>(["calendar", "grid", "departure", "courses", "
  * **The embed generator** (Harbor — ADR 20260901-diveday-reimagined, decision
  * 2): the one place a shop chooses what goes on its own website. Four choices
  * — what to embed, what it shows, how it looks, which language — compose one
- * snippet through `src/lib/embed-snippets.ts`, the same grammar
+ * snippet through `src/lib/public-site/embed-snippets.ts`, the same grammar
  * `public/embed.js` reads, so the preview on the right *is* the widget the
  * shop will get: a real frame of the real page. The QR code is drawn here in
  * the browser from the same target URL, so nothing is stored for it.

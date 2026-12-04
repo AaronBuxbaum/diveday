@@ -33,8 +33,8 @@ import {
   typeChangeRefusal,
 } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
-import { seatListPriceCents } from "@/lib/deposits";
-import { isCapturedPaymentStatus } from "@/lib/payment-source";
+import { seatListPriceCents } from "@/lib/money/deposits";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips";
 import { tripAdmissionFor } from "./course-seats";

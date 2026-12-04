@@ -17,7 +17,7 @@
  * log between here and the shop — which is not where a named minor's
  * guardian's name goes. Nothing here is ever used to *pre-fill* a name the
  * staffer did not type: `personNamesMatch` is deliberately fuzzy
- * (`src/lib/person-name.ts`), so a pre-fill could silently change the spelling
+ * (`src/lib/people/person-name.ts`), so a pre-fill could silently change the spelling
  * on a document somebody is attesting to.
  *
  * The success path is untouched and still surface-specific — the roster and

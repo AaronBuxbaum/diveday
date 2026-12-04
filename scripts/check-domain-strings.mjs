@@ -65,10 +65,10 @@ const copyProperties = ["message", "label", "text", "reason", "summary"];
  * preceding line. Not a ratchet: any unexempted hit fails outright.
  */
 export const proseFreeFiles = [
-  "src/lib/marketing.ts",
-  "src/lib/migration-guides.ts",
+  "src/lib/public-site/marketing.ts",
+  "src/lib/public-site/migration-guides.ts",
   "src/lib/demo/demo-roles.ts",
-  "src/lib/feature-pages.ts",
+  "src/lib/public-site/feature-pages.ts",
 ];
 
 /** Any quoted or template literal containing whitespace between letter runs — prose-shaped. */

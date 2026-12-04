@@ -1,7 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
-import type { CheckoutSessionLookupResult, CheckoutSessionSnapshot } from "@/lib/payments/checkout";
+import type {
+  CheckoutSessionLookupResult,
+  CheckoutSessionSnapshot,
+} from "@/lib/money/payments/checkout";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";

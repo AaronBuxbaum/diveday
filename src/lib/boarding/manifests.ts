@@ -1,4 +1,3 @@
-import type { BirthdayCallout } from "@/lib/age";
 import {
   countParticipants,
   type ParticipantCounts,
@@ -7,6 +6,7 @@ import {
 import type { WelcomeCue } from "@/lib/day/welcome-cue";
 import type { RentalFitLine } from "@/lib/dive-prep";
 import type { BookingAdvisory } from "@/lib/findings";
+import type { BirthdayCallout } from "@/lib/people/age";
 import type { MedicalWaiverMark, RiderMedicalHold } from "@/lib/waivers";
 import { physicalPeople } from "./manifest-person-counts";
 import type { ReadinessResult } from "./readiness";

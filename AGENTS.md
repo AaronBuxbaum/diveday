@@ -44,7 +44,7 @@ Core rows; every other area (auth, DB client, domain logic, glossary, ADRs) is i
 
 | You need | Go to |
 | --- | --- |
-| A shop's diver pages (schedule, booking, courses) | `src/app/s/[shopSlug]/**` — no auth in it; paths from `src/lib/public-routes.ts`. `/shop/**` is staff, always |
+| A shop's diver pages (schedule, booking, courses) | `src/app/s/[shopSlug]/**` — no auth in it; paths from `src/lib/public-site/public-routes.ts`. `/shop/**` is staff, always |
 | Staff surfaces (`/shop/**`, auth) | `src/app/shop/` |
 | DB schema (source of truth; never read `drizzle/`) | `src/db/schema/`, by Grep and range |
 | Queries and seed data | `src/db/shops.ts`; barrels `src/db/trips.ts` and `src/db/seed/` — import the barrel, edit the sibling; demo data is a new `src/db/seed/<scenario>.ts` |

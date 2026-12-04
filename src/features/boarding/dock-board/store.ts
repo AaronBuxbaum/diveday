@@ -13,7 +13,7 @@ import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trip-meeting-windo
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
 import { isTurnedAwaySeat } from "@/lib/boarding/manifests";
-import { firstNameOf } from "@/lib/person-name";
+import { firstNameOf } from "@/lib/people/person-name";
 import { shopDayBounds } from "@/lib/time/zoned";
 import {
   type BoardPerson,

@@ -1,5 +1,5 @@
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
-import { identityReasonMessage } from "@/lib/identity-match";
+import { identityReasonMessage } from "@/lib/people/identity-match";
 import { readinessBlockerText } from "./readiness-labels";
 import type { StaffTranslator } from "./staff-messages";
 

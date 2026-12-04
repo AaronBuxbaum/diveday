@@ -110,7 +110,7 @@ FAQ already does).
 ## Pricing posture
 
 The founding-shop price ([marketing.md](../../marketing.md#claims-policy-hard-rules), set in
-`src/lib/marketing.ts`) came **down** from the original $249 toward the specialist tier (DiveAdmin
+`src/lib/public-site/marketing.ts`) came **down** from the original $249 toward the specialist tier (DiveAdmin
 tops out at $119, Bloowatch at €119, DiveShop360's POS-inclusive Startup is ~$149–199) — the "meet
 the market" posture below, which is the one **H-20260724-public-founding-shop-price closed on 2026-07-24**: **$99 flat per location /
 month**, everything included, no setup fee, no platform fee, cancel anytime with the export button,

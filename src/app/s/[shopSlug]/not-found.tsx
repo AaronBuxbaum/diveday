@@ -4,8 +4,8 @@ import { buttonClass } from "@/components/ui/button";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { REQUEST_PATH_HEADER } from "@/lib/embed-routes";
-import { publicSchedulePath, shopSlugFromPublicPath } from "@/lib/public-routes";
+import { REQUEST_PATH_HEADER } from "@/lib/public-site/embed-routes";
+import { publicSchedulePath, shopSlugFromPublicPath } from "@/lib/public-site/public-routes";
 
 /**
  * **A dead link inside a shop's namespace stays inside that shop.**

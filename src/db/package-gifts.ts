@@ -6,7 +6,7 @@ import {
 } from "@/lib/messages/notifications";
 import { isWithinSendWindow } from "@/lib/messages/send-window";
 import { log } from "@/lib/platform/log";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";

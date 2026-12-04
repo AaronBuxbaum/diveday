@@ -31,7 +31,6 @@ import {
   diveDeclarationSchema,
   toDiveDeclaration,
 } from "@/lib/certifications/dive-declaration";
-import { embedTripPath } from "@/lib/embed-routes";
 import {
   checkoutRentableItems,
   hasAnyRentalPricing,
@@ -40,12 +39,13 @@ import {
   withOneSuit,
 } from "@/lib/gear/rentals";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { diverEmailSchema } from "@/lib/person-fields";
+import { diverEmailSchema } from "@/lib/people/person-fields";
 import { trackEvent } from "@/lib/platform/analytics";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
-import { publicTripPath } from "@/lib/public-routes";
-import { partnerFromReferralCookie, REFERRAL_COOKIE } from "@/lib/referrals";
+import { embedTripPath } from "@/lib/public-site/embed-routes";
+import { publicTripPath } from "@/lib/public-site/public-routes";
+import { partnerFromReferralCookie, REFERRAL_COOKIE } from "@/lib/public-site/referrals";
 import { unionRequirements } from "@/lib/requirement";
 import { nowDate } from "@/lib/time/clock";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";

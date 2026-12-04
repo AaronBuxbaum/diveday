@@ -22,7 +22,7 @@ import {
   singleDivePrice,
   spendableCount,
   spendableCountForTrip,
-} from "@/lib/dive-packages";
+} from "@/lib/money/dive-packages";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { queryAll } from "./query-helpers";
@@ -41,7 +41,7 @@ import { liveTrip } from "./trips-live";
 /**
  * Reading and writing the shop's prepaid packages
  * (ADR 20260822-a-package-is-entitlements-not-money). The rules live in
- * `src/lib/dive-packages.ts`; this is what puts rows behind them.
+ * `src/lib/money/dive-packages.ts`; this is what puts rows behind them.
  */
 
 /** The shop's live price list, oldest first — deleted products stay sold. */

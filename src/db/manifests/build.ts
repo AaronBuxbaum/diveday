@@ -19,7 +19,6 @@ import { crewClashes } from "@/db/trips-crew";
 import { getTripRoster } from "@/db/trips-manifest";
 import { getTripWithBooked } from "@/db/trips-record";
 import { welcomeCueInputsByBooking } from "@/db/welcome-cues";
-import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/age";
 import {
   type BuddyTeammate,
   boardedBefore,
@@ -40,7 +39,8 @@ import { seatName } from "@/lib/bookings/held-seat";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { welcomeCueFor } from "@/lib/day/welcome-cue";
 import { rentalFitLine } from "@/lib/dive-prep";
-import { diverPhotoDisplayPath } from "@/lib/person-photo";
+import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/people/age";
+import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
 import { log } from "@/lib/platform/log";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { medicalWaiverMark } from "@/lib/waivers";

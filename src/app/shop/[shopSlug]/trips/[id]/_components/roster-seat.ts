@@ -2,17 +2,17 @@ import type { PaymentMarkFacts } from "@/features/money/payment-marks";
 import { depthWarningOrNull } from "@/i18n/depth-labels";
 import { identityReasonText } from "@/i18n/identity-check-labels";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
-import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/age";
 import { checkDrysuitCard } from "@/lib/drysuit-card";
 import { depthAdvisoryIn } from "@/lib/findings";
-import { guardianSignatureOf, guardianSignatureRequired } from "@/lib/guardian";
-import { heldSeatBlockers } from "@/lib/identity-match";
 import { flaggedMedicalPrompts } from "@/lib/medical";
 import {
   isCapturedPaymentStatus,
   type PaymentStatusValue,
   paymentSourceLine,
-} from "@/lib/payment-source";
+} from "@/lib/money/payment-source";
+import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/people/age";
+import { guardianSignatureOf, guardianSignatureRequired } from "@/lib/people/guardian";
+import { heldSeatBlockers } from "@/lib/people/identity-match";
 import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { RosterRowContext } from "./RosterRow";

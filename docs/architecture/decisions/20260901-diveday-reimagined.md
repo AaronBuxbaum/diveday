@@ -171,7 +171,7 @@ overlay with a default, never a requirement.
   two surfaces whose rules already differ (a lens is single-select, never a safety signal, and
   rendered verbatim to a diver). This closes a question and touches no code in either direction: the
   set is still unbuilt — there is no `embed_sets` table in `src/db/schema.ts` and no `data-set`
-  attribute in `src/lib/embed-snippets.ts` or `public/embed.js` — and the set stays the chosen shape
+  attribute in `src/lib/public-site/embed-snippets.ts` or `public/embed.js` — and the set stays the chosen shape
   if and when a shop asks.
 
 ### 3. The offer gains a hosted website, built to order

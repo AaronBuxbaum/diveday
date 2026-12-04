@@ -1,15 +1,15 @@
 import type { ParticipantPricing, ParticipantType } from "@/lib/bookings/participant-types";
 import type { CoursePricing } from "@/lib/courses";
+import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
 import {
   type CancellationTrip,
   cancellationDeadline,
   type DepositTrip,
   partyMoneyTerms,
-} from "@/lib/deposits";
-import type { DeskPayment } from "@/lib/desk-payment";
-import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
-import { toShopCurrency } from "@/lib/money";
-import { publicTripCalendarPath } from "@/lib/public-routes";
+} from "@/lib/money/deposits";
+import type { DeskPayment } from "@/lib/money/desk-payment";
+import { toShopCurrency } from "@/lib/money/money";
+import { publicTripCalendarPath } from "@/lib/public-site/public-routes";
 import type { Notification } from "./kinds";
 
 type BookingConfirmation = Extract<Notification, { kind: "booking_confirmation" }>;

@@ -37,10 +37,10 @@
  * decides only which reason is said when several apply, so every age reason
  * comes before the size one: the divemaster who splits a family of four by
  * hand must be told there is a child in it (dive-domain review of layer r5-4,
- * second pass, F2). The bands are PADI's and SSI's, from `src/lib/age.ts`.
+ * second pass, F2). The bands are PADI's and SSI's, from `src/lib/people/age.ts`.
  */
 
-import { ADULT_AGE, JUNIOR_AGE_END, JUNIOR_YOUNGEST_BAND_END } from "@/lib/age";
+import { ADULT_AGE, JUNIOR_AGE_END, JUNIOR_YOUNGEST_BAND_END } from "@/lib/people/age";
 
 /** The largest party one tap makes a team of. */
 const PARTY_TEAM_MAX = 3;

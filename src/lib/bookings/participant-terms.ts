@@ -1,4 +1,4 @@
-import { majorToMinor, maxPriceMinor } from "@/lib/money";
+import { majorToMinor, maxPriceMinor } from "@/lib/money/money";
 
 /**
  * A departure's terms for the people aboard who are not diving (ADR

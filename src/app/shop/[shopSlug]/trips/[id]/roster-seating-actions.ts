@@ -44,8 +44,8 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import { signTripAdmissionGate, tripGateBinding } from "@/lib/bookings/trip-admission-gate";
 import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
-import { isCapturedPaymentStatus } from "@/lib/payment-source";
-import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
 import { trackEvent } from "@/lib/platform/analytics";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
@@ -62,7 +62,7 @@ import { removeSeat, requireRosterBooking, tripPath } from "./roster-booking";
  * so every door owes the same consequences.
  */
 const addDiverSchema = z.object({
-  // Shared diver person-field bounds (src/lib/person-fields.ts).
+  // Shared diver person-field bounds (src/lib/people/person-fields.ts).
   fullName: single(diverNameSchema),
   email: single(diverEmailSchema),
   phone: blankAsAbsent(diverPhoneSchema),

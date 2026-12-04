@@ -13,8 +13,8 @@ import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
 import { releaseTripCreditForBooking } from "@/db/trip-credit-release";
 import { seatNotCancelled } from "@/db/trips-queries";
-import { isCapturedPaymentStatus } from "@/lib/payment-source";
-import type { CheckoutProvider } from "@/lib/payments/checkout";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { claimBookingRefund, countCheckoutRefund } from "./cancellation";
 
 /**

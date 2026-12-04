@@ -10,7 +10,7 @@ never sees — it reaches a page through a variable reference (`{blocker.message
 literal — and `pnpm check:domain-strings` is what catches it instead
 (`node scripts/check-domain-strings.mjs --report src/lib` to see what it sees, same workflow as
 `check-copy.mjs`). A data module whose *job* is feeding words to pages doesn't get codes — it gets
-message-bundle **keys** (`DiverMessageKey`-typed, the `src/lib/marketing.ts` pattern) and a place
+message-bundle **keys** (`DiverMessageKey`-typed, the `src/lib/public-site/marketing.ts` pattern) and a place
 in the script's `proseFreeFiles` list, which fails on any prose literal outright rather than
 ratcheting. This was a real, previously-silent gap — see ADR
 [20260731-domain-layer-copy-leaks](../../../docs/architecture/decisions/20260731-domain-layer-copy-leaks.md)
@@ -62,7 +62,7 @@ convention and needing no marker:
 Not exempt: marketing pages under `src/app`/`src/components`. They go through the diver bundle
 like everything else on those routes, with their words in `content/marketing.json` and
 `content/switching.json`. Also not exempt: **data modules that feed the UI.**
-`src/lib/marketing.ts`, `src/lib/migration-guides.ts`, and `src/lib/demo/demo-roles.ts` are
+`src/lib/public-site/marketing.ts`, `src/lib/public-site/migration-guides.ts`, and `src/lib/demo/demo-roles.ts` are
 key registries — they hold `DiverMessageKey` values and structure (slugs, ordering, URLs,
 the price figure), and the words live in the bundles under `marketing.price/export/capabilities/
 featurePages/guides.*`. These files are listed in `check-domain-strings.mjs`'s `proseFreeFiles`

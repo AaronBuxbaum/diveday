@@ -10,7 +10,7 @@
  */
 
 import { shopPath } from "./platform/staff-notices";
-import { publicSchedulePath } from "./public-routes";
+import { publicSchedulePath } from "./public-site/public-routes";
 
 /**
  * The paper a sheet is drawn to. A sheet is drawn to the paper it is meant

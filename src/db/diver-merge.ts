@@ -29,8 +29,8 @@ import {
   type DiverDuplicateReason,
   diverDuplicateReasons,
   matchRestsOnNameAlone,
-} from "@/lib/diver-duplicates";
-import { normalizePersonName, personNamesMatch } from "@/lib/person-name";
+} from "@/lib/people/diver-duplicates";
+import { normalizePersonName, personNamesMatch } from "@/lib/people/person-name";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips";
 import { isStandingRefusal, isUnresolvedMedicalHold } from "@/lib/waivers";

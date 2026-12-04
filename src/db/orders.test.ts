@@ -11,7 +11,7 @@ import type {
   RefundInvoiceResult,
   ResendInvoiceResult,
   VoidInvoiceResult,
-} from "@/lib/payments/invoicing";
+} from "@/lib/money/payments/invoicing";
 import { nowDate } from "@/lib/time/clock";
 import { dbNow, dbNowPlus, fileScopedShopContext, seededShopContext } from "@/test/db";
 import {

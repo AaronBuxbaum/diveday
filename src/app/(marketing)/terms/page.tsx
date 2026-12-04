@@ -14,9 +14,9 @@ import {
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import { type PlanTerms, termsFor } from "@/lib/billing/pricing-plans";
+import { type PlanTerms, termsFor } from "@/lib/money/billing/pricing-plans";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
-import { openGraphSite } from "@/lib/site-metadata";
+import { openGraphSite } from "@/lib/public-site/site-metadata";
 
 // `instant = true` — see the note on `/privacy`, and ADR
 // 20260804-instant-navigation.
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
  * more than asserting it.
  *
  * The flat price is **not** restated here. H-20260724-public-founding-shop-price requires one source for that
- * number, which is `earlyAccessPrice` (`src/lib/marketing.ts`) rendered on
+ * number, which is `earlyAccessPrice` (`src/lib/public-site/marketing.ts`) rendered on
  * `/pricing`; this page points there instead. A terms page quoting a stale
  * figure is a worse problem than a terms page that does not quote one.
  *

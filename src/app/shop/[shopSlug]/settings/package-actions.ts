@@ -8,8 +8,8 @@ import { shopHasFeatureOn } from "@/db/shops";
 import { getShopCurrency } from "@/db/stripe-accounts";
 import { formValue, text, trimmedText } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";
-import { validateDivePackage } from "@/lib/dive-packages";
-import { majorToMinor, toShopCurrency } from "@/lib/money";
+import { validateDivePackage } from "@/lib/money/dive-packages";
+import { majorToMinor, toShopCurrency } from "@/lib/money/money";
 import { uuidParam } from "@/lib/platform/uuid";
 import { SETTINGS_AND_PAYMENT_GATES } from "./action-gates";
 

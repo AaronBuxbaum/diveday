@@ -21,7 +21,7 @@ import { recordMedicalEvaluation } from "@/db/waivers-medical";
 import * as requestsDb from "@/db/waivers-requests";
 import { seatParty } from "@/features/bookings/seat-diver";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
-import { signingDate } from "@/lib/guardian";
+import { signingDate } from "@/lib/people/guardian";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import * as clockLib from "@/lib/time/clock";
 import { nowDate } from "@/lib/time/clock";

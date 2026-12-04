@@ -1,8 +1,8 @@
 import { planCopyParams, planMoney, planPercent } from "@/features/money/billing";
 import type { DiverTranslator } from "@/i18n/messages";
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
-import { continuityPromise, earlyAccessPrice } from "@/lib/marketing";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import { continuityPromise, earlyAccessPrice } from "@/lib/public-site/marketing";
 
 /**
  * The pricing card's figure and cadence for an offer (ADR

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
-import { heldAfterDepositReceipt } from "@/lib/payment-marks";
+import { heldAfterDepositReceipt } from "@/lib/money/payment-marks";
 import { advanceClock } from "@/test/clock";
 import { unseededTestDb } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";

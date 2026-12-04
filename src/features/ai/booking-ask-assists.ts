@@ -11,7 +11,7 @@ import {
   bookingAskCall,
 } from "@/features/bookings/booking-request";
 import { normalizeEmailAddress, normalizePhoneAddress } from "@/lib/messages/inbox";
-import { toE164 } from "@/lib/phone";
+import { toE164 } from "@/lib/people/phone";
 import {
   type CalendarDate,
   calendarDateInTimezone,

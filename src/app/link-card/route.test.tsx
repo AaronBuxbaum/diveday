@@ -17,7 +17,7 @@ vi.mock("@/features/public-site/og-rasterizer", () => ({
   allowSvgRasterization: mocks.allowSvgRasterization,
 }));
 
-import { LINK_CARD_SIZE, sharedLinkCardImage } from "@/lib/site-metadata";
+import { LINK_CARD_SIZE, sharedLinkCardImage } from "@/lib/public-site/site-metadata";
 import { GET } from "./route";
 
 /**

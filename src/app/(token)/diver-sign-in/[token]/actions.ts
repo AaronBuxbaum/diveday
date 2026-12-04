@@ -7,7 +7,11 @@ import { getDb } from "@/db/client";
 import { startDiverSession } from "@/db/diver-sign-in";
 import { getShopById } from "@/db/shops";
 import { diverSessionCookie } from "@/features/accounts/diver-sign-in";
-import { FIND_YOUR_BOOKING_PATH, publicProfilePath, publicSignInPath } from "@/lib/public-routes";
+import {
+  FIND_YOUR_BOOKING_PATH,
+  publicProfilePath,
+  publicSignInPath,
+} from "@/lib/public-site/public-routes";
 
 /**
  * Spends a diver's sign-in link and leaves the session in a cookie for that

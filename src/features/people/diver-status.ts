@@ -12,7 +12,7 @@ import {
   type ReadinessBlockerCode,
   type ReadinessResult,
 } from "@/lib/boarding/readiness";
-import { identityReasonMessage } from "@/lib/identity-match";
+import { identityReasonMessage } from "@/lib/people/identity-match";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 

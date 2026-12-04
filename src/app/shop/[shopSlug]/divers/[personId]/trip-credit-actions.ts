@@ -10,8 +10,8 @@ import {
   type TripCreditResult,
 } from "@/features/money/trip-credit";
 import { parseForm } from "@/features/platform/form-parse";
-import { currencyFractionDigits, majorToMinor } from "@/lib/money";
-import { STAFF_TRIP_CREDIT_REASONS } from "@/lib/trip-credit";
+import { currencyFractionDigits, majorToMinor } from "@/lib/money/money";
+import { STAFF_TRIP_CREDIT_REASONS } from "@/lib/money/trip-credit";
 
 const fields = z.object({
   kind: z.enum(["grant", "redeem"]),

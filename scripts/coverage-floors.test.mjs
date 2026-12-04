@@ -153,7 +153,7 @@ describe("coverage-floors", () => {
       "src/features/records/guardian-erasure.ts",
       "src/db/schema/erasure.ts",
       "src/features/records/anonymization.ts",
-      "src/lib/payments/erasure-failure.ts",
+      "src/lib/money/payments/erasure-failure.ts",
       "src/lib/waiver-copy.ts",
       "src/lib/format-date.ts",
       "src/db/shops.ts",
@@ -168,7 +168,7 @@ describe("coverage-floors", () => {
       "src/features/records/anonymization.ts",
       "src/features/records/guardian-erasure.ts",
       "src/features/waivers/waiver-guardian-copy.ts",
-      "src/lib/payments/erasure-failure.ts",
+      "src/lib/money/payments/erasure-failure.ts",
     ]);
   });
 

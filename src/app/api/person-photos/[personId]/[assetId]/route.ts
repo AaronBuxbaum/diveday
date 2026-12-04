@@ -6,7 +6,7 @@ import {
   PRIVATE_PERSON_PHOTO_PREFIX,
   privatePersonPhotoNotFound,
   privatePersonPhotoResponse,
-} from "@/lib/person-photo";
+} from "@/lib/people/person-photo";
 import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/platform/storage";
 import { isUuid } from "@/lib/platform/uuid";
 

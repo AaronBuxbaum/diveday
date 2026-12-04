@@ -55,7 +55,7 @@ the same PR.
   never appear. `pnpm check:voice` refuses them; "encrypted" passes only on the privacy keys it names.
 - No engineering-process vocabulary either — "ADR," "requirements," spec, or ticket never appear;
   those are internal artifacts, not something a buyer reads about.
-- Price never restated outside `src/lib/marketing.ts` — prose, JSON-LD, and images included.
+- Price never restated outside `src/lib/public-site/marketing.ts` — prose, JSON-LD, and images included.
 - Safety-adjacent copy (readiness, manifest, medical, certs, nitrox) → launch `dive-domain-expert`
   review before commit.
 

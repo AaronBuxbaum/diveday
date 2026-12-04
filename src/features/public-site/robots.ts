@@ -1,4 +1,4 @@
-import { LLMS_TXT_PATH } from "@/lib/public-routes";
+import { LLMS_TXT_PATH } from "@/lib/public-site/public-routes";
 
 /**
  * Site-level crawl policy, rendered by `src/app/robots.txt/route.ts`.

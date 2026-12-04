@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { maxPriceMinor } from "@/lib/money";
+import { maxPriceMinor } from "@/lib/money/money";
 import { parseParticipantTerms } from "./participant-terms";
 
 const usd = { currency: "usd", capacity: 12 };

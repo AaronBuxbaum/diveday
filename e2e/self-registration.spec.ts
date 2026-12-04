@@ -1,7 +1,7 @@
 import { DEMO_SHOP_SLUG } from "../src/db/demo-shop";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { SELF_DECLARED_AGENCIES, SELF_DECLARED_LEVELS } from "../src/lib/self-registration";
+import { SELF_DECLARED_AGENCIES, SELF_DECLARED_LEVELS } from "../src/lib/people/self-registration";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import { openCopiedWaiverLink, openDiverFileGroup, waiverLinkFromToast } from "./helpers";
 

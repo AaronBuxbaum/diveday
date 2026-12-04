@@ -9,7 +9,7 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { PublicReview } from "@/lib/after-the-dive/public-review";
 import type { ReviewAggregate } from "@/lib/after-the-dive/reviews";
-import { publicReviewsPath } from "@/lib/public-routes";
+import { publicReviewsPath } from "@/lib/public-site/public-routes";
 import { formatShortDate } from "@/lib/time/format";
 
 /** How many quotes the storefront's shelf carries before it hands over to the archive. */

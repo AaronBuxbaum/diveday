@@ -1,4 +1,4 @@
-import { currencyMinorUnits, isShopCurrency } from "@/lib/money";
+import { currencyMinorUnits, isShopCurrency } from "@/lib/money/money";
 import { POSTGRES_INTEGER_MAX } from "./fields";
 import type { PreparedImportedPaymentHistory } from "./types";
 

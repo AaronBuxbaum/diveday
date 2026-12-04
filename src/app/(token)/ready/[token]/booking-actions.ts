@@ -25,7 +25,7 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { diverTranslator } from "@/i18n/messages";
 import { describeCheckoutLine } from "@/i18n/participant-labels";
 import { publicAppUrl, recipientLocale } from "@/lib/messages/notifications";
-import { diverNameSchema } from "@/lib/person-fields";
+import { diverNameSchema } from "@/lib/people/person-fields";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";

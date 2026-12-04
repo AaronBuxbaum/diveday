@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import type { Course } from "@/db/schema";
 import type { DiverTranslator } from "@/i18n/messages";
 import { formatScheduleDayTime } from "@/lib/courses";
-import type { ShopCurrency } from "@/lib/money";
-import { publicCoursePath } from "@/lib/public-routes";
+import type { ShopCurrency } from "@/lib/money/money";
+import { publicCoursePath } from "@/lib/public-site/public-routes";
 import {
   formatDateWithYear,
   formatMoneyScanned,

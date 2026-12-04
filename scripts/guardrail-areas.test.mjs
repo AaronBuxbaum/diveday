@@ -26,15 +26,15 @@ describe("areas", () => {
   });
 
   it("calls a promo code, a deposit and an authorization file what they are", () => {
-    expect(areasOf("src/lib/promo-codes.ts")).toContain("money");
-    expect(areasOf("src/lib/deposits.ts")).toContain("money");
+    expect(areasOf("src/lib/money/promo-codes.ts")).toContain("money");
+    expect(areasOf("src/lib/money/deposits.ts")).toContain("money");
     expect(areasOf("src/lib/accounts/authz.ts")).toContain("safety");
   });
 
   it("leaves a screen, a test and a doc out of money and safety", () => {
     expect(areasOf("docs/engineering/testing.md")).toEqual([]);
-    expect(isTestFile("src/lib/promo-codes.test.ts")).toBe(true);
-    expect(isLogicFile("src/lib/promo-codes.test.ts")).toBe(false);
-    expect(ruleFileKind("src/lib/promo-codes.ts")).toBeNull();
+    expect(isTestFile("src/lib/money/promo-codes.test.ts")).toBe(true);
+    expect(isLogicFile("src/lib/money/promo-codes.test.ts")).toBe(false);
+    expect(ruleFileKind("src/lib/money/promo-codes.ts")).toBeNull();
   });
 });

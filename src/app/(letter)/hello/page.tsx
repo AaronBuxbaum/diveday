@@ -19,8 +19,8 @@ import { FOUNDER_NAME } from "@/features/public-site/company-identity";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
-import { sharedLinkCard } from "@/lib/marketing";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import { sharedLinkCard } from "@/lib/public-site/marketing";
 
 // `instant = true`: this segment's `loading.tsx` paints while the locale and
 // the pricing offer are read (ADR 20260804-instant-navigation).

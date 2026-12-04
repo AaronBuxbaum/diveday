@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ARROW_LINK_CLASS } from "@/components/ui/button";
 import { homeDiverDoorEnabled } from "@/features/public-site/home-diver-door";
 import type { DiverTranslator } from "@/i18n/messages";
-import { FIND_YOUR_BOOKING_PATH } from "@/lib/public-routes";
+import { FIND_YOUR_BOOKING_PATH } from "@/lib/public-site/public-routes";
 
 /**
  * **The one line for a diver** under the home hero (fourth review, item 50).

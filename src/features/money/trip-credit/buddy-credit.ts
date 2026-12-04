@@ -17,7 +17,7 @@ import {
 import { lockTripCreditPerson, tripCreditBalance } from "@/db/trip-credit-ledger";
 import { notRehearsal, seatHeld } from "@/db/trips";
 import { rungOffsetMs } from "@/lib/departure-clock";
-import { buddyCreditEntryId, validTripCreditAmount } from "@/lib/trip-credit";
+import { buddyCreditEntryId, validTripCreditAmount } from "@/lib/money/trip-credit";
 
 /** Referrals one tick may credit; the rest wait an hour. */
 export const BUDDY_CREDIT_SWEEP_LIMIT = 200;

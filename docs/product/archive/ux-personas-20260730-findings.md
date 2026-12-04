@@ -264,7 +264,7 @@ soften it. If the trip is full, the sticky mobile CTA disappears entirely instea
 20. **[S] Fix the promo-code silent failure.** An invalid promo simply doesn't discount
     (`actions.ts` treats it as no-op) and the diver finds out on the Stripe page. Validate on
     submit and return a field-level "That code isn't active" error, reusing the redeemability
-    predicate in `src/lib/promo-codes.ts` / `src/db/shop-promos.ts`.
+    predicate in `src/lib/money/promo-codes.ts` / `src/db/shop-promos.ts`.
     **Done — this PR.**
 
 ---
@@ -709,7 +709,7 @@ covers the fully empty queue).
     **Done — this PR.**
 65. **[M] Let payment rows act in place.** `payment_due` rows send Dana to the roster. Add a
     "copy payment link" / "resend invoice" inline action on the Today row, reusing the
-    invoicing path in `src/lib/payments/`. (Scope check: if invoicing isn't wired for that
+    invoicing path in `src/lib/money/payments/`. (Scope check: if invoicing isn't wired for that
     booking type, fall back to the current navigation — never a dead button.)
     **Done — this PR.** `PaymentActionControl.tsx` (new).
 66. **[S] Give Today a scannable count.** `summarizeDay` is prose; add "{n} items" chips to the
@@ -965,7 +965,7 @@ best asset — is sold as a blind button with no preview of what's inside.
     links. Check the mobile nav variant too.
     **Done — this PR.**
 94. **[S] Fix the stale competitor list in all three places.** Generate the list from
-    `src/lib/migration-guides.ts` (the registry) instead of hand-written copy in
+    `src/lib/public-site/migration-guides.ts` (the registry) instead of hand-written copy in
     `diver.json:switching` link text, `switching/page.tsx` meta description, and the pricing
     FAQ answer — so a new guide can never be omitted again.
     **Done — already resolved before PR #274** (all three spots were already generated from
@@ -1008,7 +1008,7 @@ best asset — is sold as a blind button with no preview of what's inside.
     trial length.
     **Done — PR #274.**
 101. **[M] Answer the migration fears in the guides.** Add a short "Cutover without drama"
-    section to each switching guide (`src/lib/migration-guides.ts` + the shared template):
+    section to each switching guide (`src/lib/public-site/migration-guides.ts` + the shared template):
     run both systems in parallel, switch in the off-season, what to do on a bad import
     (re-import updates in place — verify against `src/features/records/import/store.ts` behavior first and
     document what's actually true), and a rough time estimate per step. Conversion-sensitive:
@@ -1243,7 +1243,7 @@ delete*, *reconciliation*, *coupon* — internal, rename.
 **Caveat overload:** the import contract ("cards land verified and flagged imported, one-tap
 confirm, specialty waits on the confirm, medical answers never reconstructed") is restated in
 **~19 places** across `diver.json`, `staff.json`, `src/lib/import/`, and
-`src/lib/migration-guides.ts` — including the same 82-word paragraph twice in one file, on
+`src/lib/public-site/migration-guides.ts` — including the same 82-word paragraph twice in one file, on
 pages that also render the honesty table saying it a third time. Reassurances that raise the
 fear they answer: "nothing here is private to anyone but you" (×2), "so you're never left
 without one," three separate "nothing is ever quietly…" constructions on marketing pages.
@@ -1310,7 +1310,7 @@ the import wizard shows ~313 words of preamble before a file is chosen; the expo
     email bundle) as the register to match.
     **Done — PR #269.**
 138. **[S] Dedupe the coexist blocks.** FareHarbor's and Rezdy's `coexist.runsInDiveDay`
-    items in `src/lib/migration-guides.ts` differ only by competitor name in 4 of 6 items —
+    items in `src/lib/public-site/migration-guides.ts` differ only by competitor name in 4 of 6 items —
     extract the shared items into the registry's shared template so the two guides can't
     drift.
     **Done — PR #269.**

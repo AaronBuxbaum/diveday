@@ -148,7 +148,7 @@ not an estimate.
 - **Why PR review should have caught it:** checkout-session and invoice creation can perform Stripe
   side effects before a durable local record exists; concurrent starts can create multiple payable
   sessions. Invoice creation/refund do not consistently use deterministic Stripe idempotency keys.
-- **Owned paths:** `src/lib/payments/**`, `src/db/checkouts/`, `src/db/orders/`,
+- **Owned paths:** `src/lib/money/payments/**`, `src/db/checkouts/`, `src/db/orders/`,
   `src/db/schema.ts`, payment actions/tests, migration, and an ADR if the state machine is new.
 - **Acceptance criteria:**
   - create-checkout, create-invoice, and refund operations have deterministic, shop-scoped

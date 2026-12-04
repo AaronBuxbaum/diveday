@@ -27,10 +27,14 @@ import { requestReaderUnits, requestTranslator } from "@/i18n/request";
 import { diveSiteDepthText } from "@/i18n/unit-labels";
 import { parseDiveSiteSlug } from "@/lib/dive-site-slug";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { publicDiveSitePath, publicSchedulePath, publicTripPath } from "@/lib/public-routes";
+import {
+  publicDiveSitePath,
+  publicSchedulePath,
+  publicTripPath,
+} from "@/lib/public-site/public-routes";
+import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
+import { diveSitePageJsonLd } from "@/lib/public-site/structured-data";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
-import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
-import { diveSitePageJsonLd } from "@/lib/structured-data";
 import { nowDate } from "@/lib/time/clock";
 import { formatShortDate, formatTimeRange } from "@/lib/time/format";
 import { capacityLabel } from "@/lib/trips";

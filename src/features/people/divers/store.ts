@@ -1,6 +1,6 @@
-import type { BookableDiver, SimilarDiver } from "@/lib/diver-choice-types";
+import type { BookableDiver, SimilarDiver } from "@/lib/people/diver-choice-types";
 
-export type { BookableDiver, SimilarDiver } from "@/lib/diver-choice-types";
+export type { BookableDiver, SimilarDiver } from "@/lib/people/diver-choice-types";
 
 import {
   and,
@@ -61,12 +61,12 @@ import { releaseHelpRequestsOfPerson } from "@/features/messages/help-requests";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
 import { asLevelCard, asNitroxCard, asSpecialtyCard } from "@/lib/certifications/card-ledger";
-import { minorDeclaredOnLiveUpcomingSeat } from "@/lib/guardian";
+import { minorDeclaredOnLiveUpcomingSeat } from "@/lib/people/guardian";
 import {
   DID_NOT_HAPPEN_PATTERN,
   LAPSED_REGULAR_MIN_DAYS,
   lapsedRegularCutoff,
-} from "@/lib/prior-visits";
+} from "@/lib/people/prior-visits";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { shopWaiverStanding, waiverClockInstant } from "@/lib/waivers";
@@ -1061,7 +1061,7 @@ export async function getDiverProfile(
     getDiverWaiverRequestStatus(db, shopId, personId),
     getDiverWaiverChannelStates(db, shopId, personId),
     // The shop's zone, for the guardian rule: a minor's solo signature reads as
-    // its own standing here rather than as "Signed" (src/lib/guardian.ts).
+    // its own standing here rather than as "Signed" (src/lib/people/guardian.ts).
     db.select({ timezone: shops.timezone }).from(shops).where(eq(shops.id, shopId)).limit(1),
     // Whether this diver also works here: deleting them then takes them off
     // the team and away from sign-in, and the Delete control says so.

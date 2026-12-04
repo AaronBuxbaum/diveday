@@ -54,7 +54,7 @@ of shipped behavior only.
 Two more that bind every page here:
 
 - **Never write the price as a figure.** It renders from `earlyAccessPrice` in
-  `src/lib/marketing.ts`; say the live number out loud from the pricing page, never from paper.
+  `src/lib/public-site/marketing.ts`; say the live number out loud from the pricing page, never from paper.
 - **Never improvise a commitment.** What is authorized today is in
   [rollout.md's offer](../rollout.md#the-offer-write-it-down-say-it-the-same-way-every-time) and
   H-20260724-public-founding-shop-price; anything a shop asks for beyond it gets written down and taken back, not agreed to in the

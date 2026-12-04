@@ -19,8 +19,8 @@ import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale, requestTranslator } from "@/i18n/request";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { publicSchedulePath } from "@/lib/public-routes";
-import { openGraphSite } from "@/lib/site-metadata";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
+import { openGraphSite } from "@/lib/public-site/site-metadata";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import {
   startTipAction,

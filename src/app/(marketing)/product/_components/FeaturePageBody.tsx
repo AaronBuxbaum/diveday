@@ -16,16 +16,16 @@ import {
 import { planCopyParams } from "@/features/money/billing";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
+import { featureSource } from "@/lib/funnel";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
 import {
   type FeaturePageKey,
   type FeaturePageSlug,
   featurePagePath,
   getFeaturePage,
   relatedFeaturePages,
-} from "@/lib/feature-pages";
-import { featureSource } from "@/lib/funnel";
-import { capabilityGroup, marketingFee } from "@/lib/marketing";
+} from "@/lib/public-site/feature-pages";
+import { capabilityGroup, marketingFee } from "@/lib/public-site/marketing";
 import { FeatureScreen } from "./FeatureScreen";
 import { IncludedList } from "./IncludedList";
 

@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import { tripAssignments, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
-import type { PublicStaffProfile } from "@/lib/public-staff-profile";
+import type { PublicStaffProfile } from "@/lib/public-site/public-staff-profile";
 import { listPublicStaffProfiles } from "./profiles";
 
 /** Profiles for assigned staff only; away notes and identifiers stop at this seam. */

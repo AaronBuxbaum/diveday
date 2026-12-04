@@ -4,7 +4,7 @@ import {
   SELF_DECLARED_AGENCIES,
   SELF_DECLARED_LEVELS,
   SELF_REGISTRATION_DONE,
-} from "@/lib/self-registration";
+} from "@/lib/people/self-registration";
 
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));

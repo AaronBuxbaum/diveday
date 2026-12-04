@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { activeDiverWhere } from "@/db/diver-merge";
 import { people, personRoles } from "@/db/schema";
-import { diverDuplicateReasons } from "@/lib/diver-duplicates";
+import { diverDuplicateReasons } from "@/lib/people/diver-duplicates";
 
 /**
  * Of the roster rows on one page, the ones with a likely duplicate anywhere in the shop. The

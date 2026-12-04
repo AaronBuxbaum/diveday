@@ -1,5 +1,5 @@
-import { isPlausibleDateOfBirth } from "@/lib/age";
-import { diverEmailSchema, diverPhoneSchema } from "@/lib/person-fields";
+import { isPlausibleDateOfBirth } from "@/lib/people/age";
+import { diverEmailSchema, diverPhoneSchema } from "@/lib/people/person-fields";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { PARTICIPANT_TYPES, type ParticipantType } from "./participant-types";
 

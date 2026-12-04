@@ -5,7 +5,7 @@ import {
   publicAppUrl,
   recipientLocale,
 } from "@/lib/messages/notifications";
-import { publicTripPath } from "@/lib/public-routes";
+import { publicTripPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import type { AppDb } from "./client";

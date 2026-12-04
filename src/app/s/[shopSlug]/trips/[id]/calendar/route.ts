@@ -7,7 +7,7 @@ import { courseCalendarFile, tripCalendarFile } from "@/features/trips/trip-cale
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
 import { resolveCourseContentDepths } from "@/lib/courses";
-import { publicTripPath } from "@/lib/public-routes";
+import { publicTripPath } from "@/lib/public-site/public-routes";
 import { formatTime } from "@/lib/time/format";
 
 /**

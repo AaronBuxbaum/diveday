@@ -556,7 +556,7 @@ shared lib workers, but not spyOn or useFakeTimers. Executing classifyTestFile w
 returns lib. `vitest.config.ts` sets lib `isolate:false`;
 [src/test/setup.ts:1-47](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/test/setup.ts#L1)
 installs no global afterEach restoration.
-[src/lib/payments/connect.test.ts:67-75](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/lib/payments/connect.test.ts#L67)
+[src/lib/money/payments/connect.test.ts:67-75](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/lib/money/payments/connect.test.ts#L67)
 restores console.warn only after awaited calls and assertions; an assertion failure skips
 restoration. Similar explicit end-of-body restore appears in provider tests.
 
@@ -670,7 +670,7 @@ test. This intentionally expands documented scope and needs prioritization, not 
 Evidence: `src/test/setup.ts` does environment adaptation and timeouts only; `vitest.config.ts`
 blanks DB and Sentry settings and directs PGlite to memory, but does not block outbound HTTP
 globally. Provider tests inject fake fetch/SDK clients, e.g.
-`src/lib/payments/checkout.test.ts:11-12,38-65`; this protects the tested call sites but not an
+`src/lib/money/payments/checkout.test.ts:11-12,38-65`; this protects the tested call sites but not an
 accidentally uninjected new call.
 
 Recommendation: add a test-harness network-deny mechanism with explicit local/mock exceptions and a

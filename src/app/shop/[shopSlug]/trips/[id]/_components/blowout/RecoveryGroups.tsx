@@ -5,7 +5,7 @@ import { RowLink, Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table"
 import type { BlowoutDiverState } from "@/db/blowouts";
 import type { PaymentStatus } from "@/db/schema";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { displayStoredPhoneWhole } from "@/lib/forgiving-fields";
+import { displayStoredPhoneWhole } from "@/lib/people/forgiving-fields";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz } from "@/lib/time/format";
 

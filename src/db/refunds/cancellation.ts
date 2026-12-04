@@ -18,9 +18,9 @@ import { bookingCheckouts, bookings, paymentOperationIntents, trips } from "@/db
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
 import { releaseTripCreditForBooking } from "@/db/trip-credit-release";
-import { refundOnCancellation } from "@/lib/deposits";
-import { isCapturedPaymentStatus } from "@/lib/payment-source";
-import type { CheckoutProvider } from "@/lib/payments/checkout";
+import { refundOnCancellation } from "@/lib/money/deposits";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";

@@ -16,7 +16,7 @@ import { CardCheckFallback } from "@/components/MarketingWalkScreens";
 import { WalkSwap } from "@/components/WalkTyped";
 import type { DiverMessageKey } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import type { FeaturePageSlug } from "@/lib/feature-pages";
+import type { FeaturePageSlug } from "@/lib/public-site/feature-pages";
 
 /**
  * **Priya's booking, one slide at a time, from the shop's website to the boat and home again.**

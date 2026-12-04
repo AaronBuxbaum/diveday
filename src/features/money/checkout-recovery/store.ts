@@ -29,7 +29,7 @@ import {
   recipientLocale,
 } from "@/lib/messages/notifications/index";
 import { DEFAULT_SEND_WINDOW } from "@/lib/messages/send-window";
-import { type CheckoutProvider, sessionIsSettled } from "@/lib/payments/checkout";
+import { type CheckoutProvider, sessionIsSettled } from "@/lib/money/payments/checkout";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { dueCheckoutRecovery, RECOVERY_DELAY_HOURS } from "./rules";
 

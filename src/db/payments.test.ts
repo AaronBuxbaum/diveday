@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paymentTransitionRefusal } from "@/lib/payment-transition";
+import { paymentTransitionRefusal } from "@/lib/money/payment-transition";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { cancelBooking } from "./bookings";
@@ -100,7 +100,7 @@ describe("booking payments", () => {
 });
 
 describe("setBookingPaymentIfNotFinal", () => {
-  // The rule lives in `paymentTransitionRefusal` (src/lib/payment-transition.ts)
+  // The rule lives in `paymentTransitionRefusal` (src/lib/money/payment-transition.ts)
   // and its properties attack it there. This is the other half: for every
   // current status, provider and attempted status, the locked writer leaves the
   // status alone exactly when the rule refuses, and writes it otherwise.

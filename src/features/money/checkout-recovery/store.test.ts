@@ -16,7 +16,7 @@ import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe
 import { editTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import type { CheckoutProvider } from "@/lib/payments/checkout";
+import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail } from "@/test/fakes";
 import { sendDueCheckoutRecoveries } from "./store";

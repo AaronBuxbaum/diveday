@@ -620,7 +620,7 @@ describe("calculateReadiness", () => {
 /**
  * **A minor's release is signed twice** (ADR 20260907-guardian-co-signature).
  * The engine's own arm of it: everything about *whether* a guardian was needed
- * is `src/lib/guardian.ts`'s and tested there, so what is pinned here is the
+ * is `src/lib/people/guardian.ts`'s and tested there, so what is pinned here is the
  * one thing only the engine decides — that a solo minor signature raises
  * exactly one blocker, in the waiver category, and never doubles up with the
  * line an unsigned or expired release already carries.

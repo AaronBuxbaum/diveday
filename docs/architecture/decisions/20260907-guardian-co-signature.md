@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-09-07
-- **Scope:** `src/lib/guardian.ts`, `waiver_records`' six guardian columns and its
+- **Scope:** `src/lib/people/guardian.ts`, `waiver_records`' six guardian columns and its
   `draft_guardian` draft, `/waivers/[token]`, `src/lib/boarding/readiness.ts`'s
   `guardian_signature_missing`, `src/lib/waiver-integrity.ts` (both versions), the paper-release
   form on the three staff surfaces that carry it, `src/db/export/index.ts` and `src/features/records/anonymize.ts`
@@ -220,7 +220,7 @@ when the signed evidence changes.
 **Escape hatch.** If H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit comes back with a minor-specific template or a different signer
 model, the six columns stay (they are the evidence) and the *rule* moves —
 `guardianSignatureRequired` is one function over a date of birth and a calendar date, and the age of
-majority it reads is `src/lib/age.ts`'s single constant. If the co-signature turns out to be wrong
+majority it reads is `src/lib/people/age.ts`'s single constant. If the co-signature turns out to be wrong
 for a jurisdiction, deleting the readiness arm and the page's second card is a day's work; the
 columns would be left in place rather than dropped, because they hold signed evidence.
 

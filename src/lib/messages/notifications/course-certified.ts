@@ -3,7 +3,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { DIVER_CERTIFICATION_AGENCY_KEYS } from "@/i18n/readiness-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
-import { firstNameOf } from "@/lib/person-name";
+import { firstNameOf } from "@/lib/people/person-name";
 import { escapeHtml } from "@/lib/platform/html";
 import { formatShortDate } from "@/lib/time/format";
 import type { NotificationEmail } from "./email";

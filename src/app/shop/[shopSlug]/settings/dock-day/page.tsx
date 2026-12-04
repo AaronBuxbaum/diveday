@@ -7,7 +7,7 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { canPersonManageShopSettings, getDockDayPage } from "@/features/boarding/dock-day-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { DeskPayment } from "@/lib/desk-payment";
+import type { DeskPayment } from "@/lib/money/desk-payment";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
 import {
   CrewLeadFields,

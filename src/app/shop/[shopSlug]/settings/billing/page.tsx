@@ -24,8 +24,8 @@ import {
 import { pricingConfig } from "@/features/money/pricing-flags";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { percentFeeCents } from "@/lib/billing/pricing-plans";
-import { type BillingStatus, billableFrom, billingStanding } from "@/lib/billing/standing";
+import { percentFeeCents } from "@/lib/money/billing/pricing-plans";
+import { type BillingStatus, billableFrom, billingStanding } from "@/lib/money/billing/standing";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { formatCalendarDate, formatCalendarMonth } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

@@ -7,7 +7,7 @@ import { requireStaffSession } from "@/features/accounts/session";
 import { createDiver, findLiveDiverIdByEmail } from "@/features/people/divers";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { diverSearchPrefill } from "@/lib/person-fields";
+import { diverSearchPrefill } from "@/lib/people/person-fields";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /** What the staffer typed into the search: a name, an email or a phone. */

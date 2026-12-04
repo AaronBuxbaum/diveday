@@ -1,6 +1,6 @@
 import { getDb } from "@/db/client";
 import { getDiverPhotoForCapability } from "@/features/people/person-photo";
-import { privatePersonPhotoNotFound, privatePersonPhotoResponse } from "@/lib/person-photo";
+import { privatePersonPhotoNotFound, privatePersonPhotoResponse } from "@/lib/people/person-photo";
 import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/platform/storage";
 
 export async function GET(

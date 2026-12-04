@@ -6,8 +6,8 @@ import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { courseDepthFormat, diveSiteDepthText } from "@/i18n/unit-labels";
 import { perDiverBookingPriceCents, resolveCourseContentDepths } from "@/lib/courses";
 import type { MinimumSeatsState } from "@/lib/minimum-seats";
-import { toShopCurrency } from "@/lib/money";
-import { publicTripPath } from "@/lib/public-routes";
+import { toShopCurrency } from "@/lib/money/money";
+import { publicTripPath } from "@/lib/public-site/public-routes";
 import {
   formatDateTimeTz,
   formatDateWithYear,

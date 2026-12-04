@@ -1,4 +1,4 @@
-import { capturedPaymentStatuses } from "@/lib/payment-source";
+import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import { HOUR_MS } from "@/lib/time/clock";
 
 /** A requested deadline never extends beyond one day or the departure itself. */

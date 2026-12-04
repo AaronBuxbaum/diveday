@@ -24,7 +24,7 @@ import {
 import type { DepthUnit } from "@/lib/depth-units";
 import { type DiveMode, type DockDayRhythm, dockDayTimeline } from "@/lib/diver-planning";
 import type { RentableItemKind } from "@/lib/gear/rentals";
-import { publicDiveSitePath } from "@/lib/public-routes";
+import { publicDiveSitePath } from "@/lib/public-site/public-routes";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
 import type { SiteSightings } from "@/lib/sightings";
 import { nowDate } from "@/lib/time/clock";

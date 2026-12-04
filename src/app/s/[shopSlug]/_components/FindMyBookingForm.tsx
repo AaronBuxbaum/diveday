@@ -7,7 +7,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureRow, DisclosureRowMessage } from "@/components/ui/disclosure";
 import { controlClass, Field } from "@/components/ui/form";
-import { FIND_MY_BOOKING_FRAGMENT } from "@/lib/public-routes";
+import { FIND_MY_BOOKING_FRAGMENT } from "@/lib/public-site/public-routes";
 import { type FindMyBookingFormState, requestFindMyBookingAction } from "../actions";
 
 const INITIAL_STATE: FindMyBookingFormState = {};

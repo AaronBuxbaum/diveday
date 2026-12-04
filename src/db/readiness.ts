@@ -32,8 +32,8 @@ import {
 import { checkDepthCeiling, diverDepthLimit } from "@/lib/certifications/depth-ceiling";
 import { outstandingCourseForms } from "@/lib/course-forms";
 import { type BookingAdvisory, depthFinding } from "@/lib/findings";
-import { guardianSignatureMissing } from "@/lib/guardian";
 import { type CourseSeatInTraining, courseEndedBefore, inTrainingBefore } from "@/lib/in-training";
+import { guardianSignatureMissing } from "@/lib/people/guardian";
 import { isUuid } from "@/lib/platform/uuid";
 import { parseRequirement, requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -2135,7 +2135,7 @@ export async function listTripsReadiness(
         // The booker's "Under 18" on this seat, for the guardian rule alone.
         minorDeclared: minorDeclared(row, trainingMark),
         // The guardian rule measures the diver's age on the shop-local day
-        // they signed (src/lib/guardian.ts), so the engine needs the zone.
+        // they signed (src/lib/people/guardian.ts), so the engine needs the zone.
         timezone,
         // What this seat is doing aboard: a snorkeler or a rider is asked for
         // no card (ADR 20261007-participant-types).

@@ -9,7 +9,11 @@ import { liveTrip } from "@/db/trips";
 import { getWaiverForToken, threadWaiverKey } from "@/db/waivers-completion";
 import { type DoctorReferral, getDoctorReferral } from "@/db/waivers-medical";
 import { openWaiverInThread } from "@/db/waivers-requests";
-import { guardianSignatureMissing, guardianSignatureRequired, signingDate } from "@/lib/guardian";
+import {
+  guardianSignatureMissing,
+  guardianSignatureRequired,
+  signingDate,
+} from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
 import { endOfLocalDay } from "@/lib/time/zoned";
 import { hasReturned } from "@/lib/trips";

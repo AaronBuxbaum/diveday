@@ -102,7 +102,7 @@ describe("the candidate's last dive day", () => {
      * `confirmMatchesNoDiveDay` is the same line with no date — rendered for a
      * candidate this shop has never had on a boat, whenever another candidate
      * on the same list has a date (`noDiveDayNeedsSaying`,
-     * `src/lib/name-match-evidence.ts`). It owes the scope and the unit for the
+     * `src/lib/people/name-match-evidence.ts`). It owes the scope and the unit for the
      * same reason its dated twin does: the pair is read as one fact with two
      * values, and a blank that dropped "here" would invite a staffer to rule
      * out a diver who dives every weekend somewhere else.

@@ -23,7 +23,7 @@ vi.mock("@/db/certification-evidence", async (importOriginal) => {
  * reads: public, live, still ahead of the one-hour buffer, and holding a seat.
  *
  * The rules that pick *which* of the survivors wins live in
- * `src/lib/next-dive.ts` and are pinned there against plain values. What is
+ * `src/lib/people/next-dive.ts` and are pinned there against plain values. What is
  * only checkable against a database is the filtering, and that is what these
  * cases are.
  *
@@ -399,7 +399,7 @@ describe("nextDiveForBooking — the shop's own word for a kind of day (issue #1
   /**
    * `same_lens` is the one reason whose fact lives on a *second* table, so it
    * is the one the database half can get wrong on its own: the rules in
-   * `src/lib/next-dive.ts` are proven against plain values, and what is only
+   * `src/lib/people/next-dive.ts` are proven against plain values, and what is only
    * checkable here is that the sailed day's `lens_id` and each candidate's
    * both actually arrive, and that the word the sentence needs is read.
    */

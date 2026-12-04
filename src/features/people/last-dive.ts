@@ -4,7 +4,7 @@ import { numberedDiveDay } from "@/db/dive-days";
 import { queryAll } from "@/db/query-helpers";
 import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
 import { livePerson } from "@/db/trips";
-import { priorVisitStanding } from "@/lib/prior-visits";
+import { priorVisitStanding } from "@/lib/people/prior-visits";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 
 /**

@@ -42,7 +42,7 @@ price; see [configured pricing](../architecture/decisions/20261108-configured-pr
 
 ## One fee description and worked months (2026-11-11)
 
-Percentage offers use `marketingFee.summaryKey` from `src/lib/marketing.ts` wherever public
+Percentage offers use `marketingFee.summaryKey` from `src/lib/public-site/marketing.ts` wherever public
 copy states the fee: money recorded as received in DiveDay, cash included. Online card payments
 count automatically; cash and external payments count when recorded received. This follows
 [recorded collections billing](../architecture/decisions/20261110-recorded-collections-own-billing.md).
@@ -66,7 +66,7 @@ and listed the rest in a closed index on `/product`.
   booking, the shop's website, waivers and medical forms, certification checks, messages, check-in,
   the boat manifest and roll call, dive sites, rental gear, the schedule and crew, courses, and
   payments. The list, its order, and each page's demo role, landing screen and three related pages
-  are one registry, `src/lib/feature-pages.ts`. An unknown slug is refused at the edge
+  are one registry, `src/lib/public-site/feature-pages.ts`. An unknown slug is refused at the edge
   (`src/features/public-site/public-route-shape.ts`), and the sitemap lists all fourteen.
 - **One template**, `src/app/(marketing)/product/_components/FeaturePageBody.tsx`: the hero says
   what the shop gets beside the screen that proves it, with builder's notes and a contextual demo
@@ -74,7 +74,7 @@ and listed the rest in a closed index on `/product`.
   the close, and related pages. The included list says “Included in your shop’s plan.” with one
   quiet Pricing link. Ordinary feature pages carry no hero price, repeated included-price sentence
   or dedicated export strip. Feature-specific payment explanations keep their accurate fee scope.
-  The same sections and copy shape are held by `src/lib/feature-pages.test.ts`.
+  The same sections and copy shape are held by `src/lib/public-site/feature-pages.test.ts`.
 - **The demo opens on the page's screen.** The hero's "Try the live demo" carries the page's role
   and landing (`src/lib/demo/demo-landings.ts`, a closed list the server action re-checks), so a reader
   of the gear page arrives on the gear register as the owner, not on Today. The two pages about what
@@ -311,7 +311,7 @@ views in Vercel Analytics count the email's taps and nothing else.
   20261124-free-shops-no-trial). Both addresses are hosted mailboxes reaching the same
   people as `aaron@dive.day` always did; see
   [docs/engineering/ses-email-runbook.md](../engineering/ses-email-runbook.md#divedays-own-addresses).
-- **A third service commitment was authorized 2026-10-07 (H-20261007-continuity-promise): the continuity promise.** Aaron Buxbaum, in the project thread: "We can publish that exact promise." The sentence is "If DiveDay ever shuts down, you get 90 days’ notice, your export, and your backups keep running until the last day." It answers the objection the demo cannot (a new vendor closing, market audit 2026-10-07 item 46), and it rests on things that ship: the one-ZIP export (`fullShopExport`) and the weekly scheduled backup to storage the shop owns (`src/features/records/backup-export/`). It is one shared key, `continuityPromise` in `src/lib/marketing.ts` (`marketing.export.continuity`), rendered on `/pricing` as the answer to the FAQ row "What happens to my shop if DiveDay shuts down?" (`faq.shutdown`). The 2026-11-11 hierarchy change removes its prominent About placement while keeping this exact answer accessible on Pricing. Its words are the owner's: no rewording, no added timeline or refund, and no other page carries it without a new decision. `src/lib/marketing.test.ts` pins the English word for word and the three commitments in every locale.
+- **A third service commitment was authorized 2026-10-07 (H-20261007-continuity-promise): the continuity promise.** Aaron Buxbaum, in the project thread: "We can publish that exact promise." The sentence is "If DiveDay ever shuts down, you get 90 days’ notice, your export, and your backups keep running until the last day." It answers the objection the demo cannot (a new vendor closing, market audit 2026-10-07 item 46), and it rests on things that ship: the one-ZIP export (`fullShopExport`) and the weekly scheduled backup to storage the shop owns (`src/features/records/backup-export/`). It is one shared key, `continuityPromise` in `src/lib/public-site/marketing.ts` (`marketing.export.continuity`), rendered on `/pricing` as the answer to the FAQ row "What happens to my shop if DiveDay shuts down?" (`faq.shutdown`). The 2026-11-11 hierarchy change removes its prominent About placement while keeping this exact answer accessible on Pricing. Its words are the owner's: no rewording, no added timeline or refund, and no other page carries it without a new decision. `src/lib/public-site/marketing.test.ts` pins the English word for word and the three commitments in every locale.
 - **No fabricated proof.** No invented testimonials, user counts, logos, ratings, or "trusted by"
   language — ever. When real customers exist, their words go through the product owner first.
 - **Biography is a claim like any other.** `/about` names a real person and describes real history,
@@ -380,7 +380,7 @@ views in Vercel Analytics count the email's taps and nothing else.
   results, “typical shop” collections or savings arithmetic. The explicitly hypothetical worked
   months above illustrate our configured fee alone, with both a monthly base and percentage
   applied when configured; they are not market evidence.
-- **The price renders only from `src/lib/marketing.ts` and the configured offer.** Never restate
+- **The price renders only from `src/lib/public-site/marketing.ts` and the configured offer.** Never restate
   a rate or fee amount in prose, JSON-LD literals or images. Every public percentage-fee sentence
   uses the shared fee key and calculated parameters. Preserve the published fee scope, exclusions,
   refund credits and contract terms on Pricing and in canonical terms. Founding shops' existing
@@ -414,7 +414,7 @@ views in Vercel Analytics count the email's taps and nothing else.
   (`settings.export.notIncluded.text`, and `EXCLUDED_TABLES` in `src/db/export/index.test.ts`). So the
   marketing sentence carries its scope and the mockup lists without claiming to be the whole list —
   "the only thing held back is credentials", said flat, would be a fabricated-proof failure wearing
-  a security badge. `src/lib/marketing.test.ts` pins the scope; the Settings screen's own wording is
+  a security badge. `src/lib/public-site/marketing.test.ts` pins the scope; the Settings screen's own wording is
   the source of truth and does not bend to the marketing page.
 - **Safety-adjacent copy** (readiness, manifests, medical, cert gating, nitrox) gets
   `dive-domain-expert` review before merge, same as safety-critical code.
@@ -640,19 +640,19 @@ substrate:
   merges `metadata` shallowly, so the moment a page exports its own `openGraph` (every marketing page
   does, because a shared link has to unfurl with *that page's* words) it loses `siteName`, `type`,
   and the shared link card. Every marketing route was unfurling image-less until 2026-08-03. That is
-  why `sharedLinkCard` in `src/lib/marketing.ts` exists and why **every** marketing page spreads it
+  why `sharedLinkCard` in `src/lib/public-site/marketing.ts` exists and why **every** marketing page spreads it
   into its `openGraph`. The failure mode is what makes this worth a rule: it is invisible from inside
   the app and only shows up in someone else's chat window, which is precisely where these pages do
   their work.
   The card itself is `src/app/link-card/route.tsx`, named by `sharedLinkCardImage` in
-  `src/lib/site-metadata.ts`. It was a root `opengraph-image.tsx` until issue #1709, and while it
+  `src/lib/public-site/site-metadata.ts`. It was a root `opengraph-image.tsx` until issue #1709, and while it
   was, file-based image metadata being collected per route segment meant Next re-attached it to the
   root segment's own page for free — so `/` was the one marketing page that did not spread
   `sharedLinkCard`. A convention file is also attached to every page entry in its subtree, which put
   3.07 MiB of renderer into every closure in the app; the card is a route handler now, attached to
   nothing, and `/` names it like everybody else.
   The site-level half of that pair — `siteName` and `type` — is `openGraphSite` in
-  `src/lib/site-metadata.ts`, and it reaches further than the marketing surface: **every page that
+  `src/lib/public-site/site-metadata.ts`, and it reaches further than the marketing surface: **every page that
   exports an `openGraph` block spreads it first**, including `/` and every route under `/s/`. The
   card is deliberately *not* inside it: Next skips a segment's own `opengraph-image.tsx` whenever
   that level's block names `images`, so a card in the constant every page spreads would shadow the
@@ -677,7 +677,7 @@ substrate:
   `booking_url`, nothing about a person. A shop that opted out of search gets a 404 there, not an
   empty list, and its schedule JSON-LD stops naming the document (`subjectOf` → `DataFeed`).
 - Structured data where content already supports it: `FAQPage` on `/pricing`, `SoftwareApplication`
-  on `/` — values read from `src/lib/marketing.ts`, never literals.
+  on `/` — values read from `src/lib/public-site/marketing.ts`, never literals.
 - **High-intent pages beat high-volume pages** for us: switching guides (`/switching/<incumbent>`)
   target "leaving <incumbent>" searches — motivated buyers, no competition — and double as the
   portability proof. Each states the incumbent's own export click-path, our import honesty table,
@@ -817,7 +817,7 @@ rendered through the shared wrappers in `src/components/MarketingSections.tsx`:
 
 The nine feature-page screens live in `src/components/MarketingFeatureScreens.tsx`, the rest in
 `src/components/MarketingScreenFallbacks.tsx`; a feature page names its screen in the registry
-(`src/lib/feature-pages.ts`), and the homepage's steps name theirs in `STEPS` (`src/app/(marketing)/page.tsx`).
+(`src/lib/public-site/feature-pages.ts`), and the homepage's steps name theirs in `STEPS` (`src/app/(marketing)/page.tsx`).
 
 **A mockup is a claim, so it mirrors a real screen element for element.**
 A drawing names the files it mirrors in `@mirrors` docblock lines, and `pnpm check:mockup-mirrors` fails when one of them changes until the drawing is read again and its pin accepted (`docs/agents/repo-checks/mockup-mirrors.md`).
@@ -874,22 +874,22 @@ structure* live; none of them may contain an English sentence:
 
 | Content | Structure / keys | Words |
 | --- | --- | --- |
-| Every feature page's name and one-sentence summary, listed on `/product` | `src/lib/feature-pages.ts` (the registry and `FEATURE_PHASES`), rendered by `FeatureDirectory` in `src/components/MarketingSections.tsx` | `marketing.featurePages.<page>.name` / `.summary`, and `marketing.featureChrome.phases.*` |
-| Price, plan name, included list | `src/lib/marketing.ts` (`earlyAccessPrice`) and the configured offer; fee amounts are calculated, never copied | `marketing.price.*` in the bundles |
-| Canonical export claim on Pricing and dedicated switching records blocks | `src/lib/marketing.ts` (`fullShopExport`) | `marketing.export.*` in the bundles |
-| Exact continuity promise in Pricing FAQ (H-20261007-continuity-promise) | `src/lib/marketing.ts` (`continuityPromise`) | `marketing.export.continuity` in the bundles |
-| Mid-season cutover claim shared by home + the guides | `src/lib/marketing.ts` (`midSeasonCutover`) | `marketing.guides.shared.cutover.*` in the bundles |
-| Shared link-preview card fields every page's `openGraph` needs | `src/lib/marketing.ts` (`sharedLinkCard`) | none — URLs and dimensions, no words |
-| Capability index on `/product`, one group per feature page | `src/lib/marketing.ts` (`productCapabilityIndex`, `capabilityGroup()`) | `marketing.capabilities.*` in the bundles; a feature page's group is titled by its `name` |
-| The fourteen feature pages | `src/lib/feature-pages.ts` (slugs, demo role and landing, related pages, screen); one template in `src/app/(marketing)/product/_components/FeaturePageBody.tsx` | `marketing.featurePages.<page>.*` for each page's words, `marketing.featureChrome.*` for the template's own |
+| Every feature page's name and one-sentence summary, listed on `/product` | `src/lib/public-site/feature-pages.ts` (the registry and `FEATURE_PHASES`), rendered by `FeatureDirectory` in `src/components/MarketingSections.tsx` | `marketing.featurePages.<page>.name` / `.summary`, and `marketing.featureChrome.phases.*` |
+| Price, plan name, included list | `src/lib/public-site/marketing.ts` (`earlyAccessPrice`) and the configured offer; fee amounts are calculated, never copied | `marketing.price.*` in the bundles |
+| Canonical export claim on Pricing and dedicated switching records blocks | `src/lib/public-site/marketing.ts` (`fullShopExport`) | `marketing.export.*` in the bundles |
+| Exact continuity promise in Pricing FAQ (H-20261007-continuity-promise) | `src/lib/public-site/marketing.ts` (`continuityPromise`) | `marketing.export.continuity` in the bundles |
+| Mid-season cutover claim shared by home + the guides | `src/lib/public-site/marketing.ts` (`midSeasonCutover`) | `marketing.guides.shared.cutover.*` in the bundles |
+| Shared link-preview card fields every page's `openGraph` needs | `src/lib/public-site/marketing.ts` (`sharedLinkCard`) | none — URLs and dimensions, no words |
+| Capability index on `/product`, one group per feature page | `src/lib/public-site/marketing.ts` (`productCapabilityIndex`, `capabilityGroup()`) | `marketing.capabilities.*` in the bundles; a feature page's group is titled by its `name` |
+| The fourteen feature pages | `src/lib/public-site/feature-pages.ts` (slugs, demo role and landing, related pages, screen); one template in `src/app/(marketing)/product/_components/FeaturePageBody.tsx` | `marketing.featurePages.<page>.*` for each page's words, `marketing.featureChrome.*` for the template's own |
 | Page-specific narrative copy | The page file (`src/app/{page,product/page,pricing/page}.tsx`) | `marketing.home/product/pricing.*` in the bundles |
 | Sign-up reassurance (no card, the exit, the founder line) | `src/app/onboard/page.tsx` | `account.onboard.*` in the bundles |
 | Why DiveDay exists, who builds it, and how a shop gets set up | `src/app/(marketing)/about/page.tsx` | `marketing.about.*` in the bundles |
 | Mockup copy | `src/components/MarketingScreenFallbacks.tsx`, and the feature pages' screens in `src/components/MarketingFeatureScreens.tsx` | `fallback.*` in the bundles |
 | Nav / footer | `src/components/MarketingNavView.tsx` / `MarketingFooter.tsx` | `nav.*` in the bundles |
-| Switching-guide content (per incumbent) | `src/lib/migration-guides.ts` (key registry; slugs, URLs, source citations); pages in `src/app/(marketing)/switching/` | `marketing.guides.*` in the bundles |
+| Switching-guide content (per incumbent) | `src/lib/public-site/migration-guides.ts` (key registry; slugs, URLs, source citations); pages in `src/app/(marketing)/switching/` | `marketing.guides.*` in the bundles |
 
-A claim used on more than one page belongs in `src/lib/marketing.ts` as a shared *key*, not
+A claim used on more than one page belongs in `src/lib/public-site/marketing.ts` as a shared *key*, not
 copy-pasted. The key-registry files hard-fail `pnpm check:domain-strings` on any unexempted
 prose literal (`proseFreeFiles` in the script), so a claim written as English in the registry
 never reaches a review. Page `metadata` blocks (titles/descriptions for search engines and link
@@ -901,7 +901,7 @@ A switching guide is a live page only — no roadmap or "coming soon" entries (c
 **A switching guide may carry one forward link to `/pricing`**. On coexist guides it sits in the
 leave-path box; on leave-it guides it sits in the `bothWays` block below the scope table (approved
 2026-11-10 in #4195). It is a destination, never a claim: no figure, no "flat price", comparison,
-or savings arithmetic. The price renders only from `src/lib/marketing.ts`. Keep the link understated
+or savings arithmetic. The price renders only from `src/lib/public-site/marketing.ts`. Keep the link understated
 and out of the closing band, which already carries three controls. `/pricing` links back to the
 guides for the fee citation, so this closes that loop without adding a second forward link.
 

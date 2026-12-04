@@ -1,7 +1,7 @@
 import { planCopyParams } from "@/features/money/billing";
 import type { DiverTranslator } from "@/i18n/messages";
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
-import { earlyAccessPrice, marketingFee } from "@/lib/marketing";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import { earlyAccessPrice, marketingFee } from "@/lib/public-site/marketing";
 
 /**
  * The price line under a hero's doors, for the configured offer (ADR

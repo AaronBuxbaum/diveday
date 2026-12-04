@@ -6,7 +6,6 @@ import type {
   SpecialtyCertification,
   TripRequirement,
 } from "@/db/schema";
-import { checkMinimumAge } from "@/lib/age";
 import { isDiver, isHeldToMedical, type ParticipantType } from "@/lib/bookings/participant-types";
 import { AGENCY_CHECKS, isCheckableAgency } from "@/lib/certifications/agency-check";
 import {
@@ -16,7 +15,8 @@ import {
   type RequiredCourseForm,
 } from "@/lib/course-forms";
 import { findingsStatus } from "@/lib/findings";
-import { guardianSignatureMissing } from "@/lib/guardian";
+import { checkMinimumAge } from "@/lib/people/age";
+import { guardianSignatureMissing } from "@/lib/people/guardian";
 import {
   NO_REQUIREMENT,
   type Requirement,
@@ -52,7 +52,7 @@ const PAYMENT_CLEARED: ReadonlySet<PaymentStatus> = new Set<PaymentStatus>([
 /**
  * **A payment gate on a departure with no price is a gate nobody can clear.**
  *
- * `checkoutCharge` (`src/lib/deposits.ts`) returns null for an unpriced trip,
+ * `checkoutCharge` (`src/lib/money/deposits.ts`) returns null for an unpriced trip,
  * so `startBookingCheckout` refuses with `unpriced`, so the public booking
  * action sends the diver to the ordinary booked landing without asking for
  * money — and their booking stays `unpaid`, which raises `payment_due` below,
@@ -507,7 +507,7 @@ export type ReadinessInput = {
   /**
    * The shop's zone, which turns the instant a release was signed into the
    * calendar day the guardian rule measures the diver's age on
-   * (`src/lib/guardian.ts`). Required: a guessed zone moves that day near
+   * (`src/lib/people/guardian.ts`). Required: a guessed zone moves that day near
    * midnight, and the guess decides whether a diver signing on the eve of
    * their 18th birthday needs a guardian. The one production caller
    * (`src/db/readiness.ts`) passes the shop's own.

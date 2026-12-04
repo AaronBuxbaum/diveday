@@ -11,11 +11,11 @@ import { diverTranslator } from "@/i18n/messages";
 import { describeCheckoutLine } from "@/i18n/participant-labels";
 import { requestLocale } from "@/i18n/request";
 import { looksLikeBookingLinkToken } from "@/lib/bookings/booking-link-shape";
-import { embedTripPath } from "@/lib/embed-routes";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
+import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
 import { log } from "@/lib/platform/log";
-import { publicTripPath } from "@/lib/public-routes";
+import { embedTripPath } from "@/lib/public-site/embed-routes";
+import { publicTripPath } from "@/lib/public-site/public-routes";
 import type { ErrorCode } from "../_components/types";
 import type { TripRef } from "../actions";
 
@@ -51,7 +51,7 @@ export function tripPagePath({ shopSlug, tripId, embed }: TripRef): string {
 }
 
 export const bookSchema = z.object({
-  // Shared diver person-field bounds (src/lib/person-fields.ts).
+  // Shared diver person-field bounds (src/lib/people/person-fields.ts).
   fullName: diverNameSchema,
   email: diverEmailSchema,
   phone: diverPhoneSchema.optional(),

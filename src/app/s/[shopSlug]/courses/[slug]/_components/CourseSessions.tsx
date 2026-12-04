@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { LEAD_TITLE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
 import type { DiverTranslator } from "@/i18n/messages";
-import { publicSchedulePath, publicTripPath } from "@/lib/public-routes";
+import { publicSchedulePath, publicTripPath } from "@/lib/public-site/public-routes";
 import { formatShortDate, formatTimeRangeTz, formatTimeTz } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";

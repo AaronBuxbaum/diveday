@@ -7,8 +7,8 @@ import { getShopById } from "@/db/shops";
 import { getShopCurrency, getShopTaxEnabled } from "@/db/stripe-accounts";
 import { liveTrip } from "@/db/trips-live";
 import { isDiver } from "@/lib/bookings/participant-types";
-import { checkoutCharge, seatCheckoutCharge } from "@/lib/deposits";
-import { parsePassThroughFee, passThroughTotalCents } from "@/lib/pass-through-fee";
+import { checkoutCharge, seatCheckoutCharge } from "@/lib/money/deposits";
+import { parsePassThroughFee, passThroughTotalCents } from "@/lib/money/pass-through-fee";
 import { log } from "@/lib/platform/log";
 
 /** What a fresh attempt right now would charge, for comparison against a stored session. */

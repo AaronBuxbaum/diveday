@@ -18,7 +18,6 @@ import { formValue, parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { sendGuardianReleaseCopy } from "@/features/waivers/waiver-guardian-copy";
 import { requestFirstHandLocale } from "@/i18n/request";
-import { GUARDIAN_RELATIONSHIPS, guardianSignatureRequired, signingDate } from "@/lib/guardian";
 import type { MedicalQuestionnaire } from "@/lib/medical";
 import {
   medicalQuestionField,
@@ -31,6 +30,11 @@ import {
   emergencyContactSchema,
   readEmergencyContact,
 } from "@/lib/messages/contact";
+import {
+  GUARDIAN_RELATIONSHIPS,
+  guardianSignatureRequired,
+  signingDate,
+} from "@/lib/people/guardian";
 import { trackEvent } from "@/lib/platform/analytics";
 import { nowDate } from "@/lib/time/clock";
 import { buildShopAnswers, type ShopQuestion, shopAnswerField } from "@/lib/waiver-questions";

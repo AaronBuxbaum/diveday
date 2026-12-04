@@ -12,7 +12,7 @@ import type { getBlowoutPage } from "@/db/blowouts";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { mailtoHref, telHref } from "@/lib/messages/contact-links";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { publicRecoveryActivityRequestPath } from "@/lib/public-routes";
+import { publicRecoveryActivityRequestPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
 import {

@@ -13,7 +13,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
-import { openGraphSite } from "@/lib/site-metadata";
+import { openGraphSite } from "@/lib/public-site/site-metadata";
 
 // `instant = true`: navigating here paints immediately, with this segment's
 // `loading.tsx` standing in while the request-scoped locale read streams.
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     // link-preview image of its own and does not want the marketing card, so it
     // spreads only the site-level fields. Next merges `metadata` shallowly, so
     // a page-level `openGraph` block that omitted this would silently drop
-    // `og:site_name` and `og:type` (src/lib/site-metadata.ts).
+    // `og:site_name` and `og:type` (src/lib/public-site/site-metadata.ts).
     ...openGraphSite,
     title: "How DiveDay handles data",
     description: "What we hold, where it lives, and how it leaves.",

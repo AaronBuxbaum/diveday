@@ -27,7 +27,7 @@ its account, and must never be called with the live one.
 - **Two variables name the demo's connection**: `STRIPE_DEMO_ACCOUNT_ID` (an `acct_` id the
   founder connects to the platform in test mode) and `STRIPE_DEMO_SECRET_KEY` (the platform's
   test-mode secret or restricted key, `sk_test_` or `rk_test_` only). Both, valid, or neither
-  (`demoStripeAccount`, `src/lib/payments/stripe-keys.ts`). Registered in
+  (`demoStripeAccount`, `src/lib/money/payments/stripe-keys.ts`). Registered in
   `config/env-registry.mjs` with `STRIPE_TEST_WEBHOOK_SECRET`, which the webhook already read and
   the registry had never listed.
 - **The key follows the account and who holds it.** Every Stripe call on a connected account

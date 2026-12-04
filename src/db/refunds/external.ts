@@ -16,8 +16,8 @@ import {
 } from "@/db/schema";
 import { findStripePaymentTarget } from "@/db/stripe-payment-targets";
 import { recordTipRefund } from "@/db/tip-reversals";
-import { capturedPaymentStatuses } from "@/lib/payment-source";
-import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
+import { capturedPaymentStatuses } from "@/lib/money/payment-source";
+import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";

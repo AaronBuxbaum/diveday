@@ -480,7 +480,7 @@ export const trips = pgTable(
      * value below the per-diver price charges that much now and marks the
      * booking `deposit_paid` with the balance still due; a value at or above the
      * fare is treated as no deposit (charge full) rather than a bad request
-     * (src/lib/deposits.ts). Provisional H-20260724-payment-deposit-cancellation-refund policy — off unless a shop opts in.
+     * (src/lib/money/deposits.ts). Provisional H-20260724-payment-deposit-cancellation-refund policy — off unless a shop opts in.
      */
     depositCents: integer("deposit_cents"),
     /**

@@ -14,7 +14,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { recordShopActivityWithin } from "@/db/shop-activity";
-import { capturedPaymentStatuses } from "@/lib/payment-source";
+import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 

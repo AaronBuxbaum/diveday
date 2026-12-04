@@ -2,8 +2,8 @@ import { NameMatchCandidateFacts } from "@/components/seat-diver/NameMatchCandid
 import { legendClass, radioClass, radioRingClass } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { PARTY_NEW_PERSON, partyMemberField } from "@/lib/bookings/seat-party-form";
-import type { SimilarDiver } from "@/lib/diver-choice-types";
-import { noDiveDayNeedsSaying } from "@/lib/name-match-evidence";
+import type { SimilarDiver } from "@/lib/people/diver-choice-types";
+import { noDiveDayNeedsSaying } from "@/lib/people/name-match-evidence";
 
 /** One party row the on-file check stopped on: the name typed, and who it reads like. */
 export type PartyOnFileRow = { row: number; typedName: string; matches: SimilarDiver[] };

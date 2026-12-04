@@ -22,17 +22,17 @@ import {
   perDiverBookingPriceCents,
   resolveCourseContentDepths,
 } from "@/lib/courses";
-import { isEmbedWidget } from "@/lib/embed-routes";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
 import { uuidParam } from "@/lib/platform/uuid";
+import { isEmbedWidget } from "@/lib/public-site/embed-routes";
 import {
   publicCoursePath,
   publicCoursesPath,
   publicReviewsPath,
   publicSchedulePath,
   publicTripPath,
-} from "@/lib/public-routes";
+} from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { formatMoneyScanned, formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 import { cachedFormatter } from "@/lib/time/intl-cache";

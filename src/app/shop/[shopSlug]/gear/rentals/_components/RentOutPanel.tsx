@@ -9,7 +9,6 @@ import { getCounterRentalNewPage } from "@/features/gear/counter-rental-new-page
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { isMinorOnDate } from "@/lib/age";
 import {
   checkCounterRentalWindow,
   counterRentalCardRefusal,
@@ -20,7 +19,8 @@ import {
   isLifeSupportKind,
 } from "@/lib/gear/counter-rentals";
 import { GEAR_KIND_ORDER, type GearItemKind, gearServiceKeepsUnitBack } from "@/lib/gear/gear";
-import { currencyFractionDigits, minorToMajor, toShopCurrency } from "@/lib/money";
+import { currencyFractionDigits, minorToMajor, toShopCurrency } from "@/lib/money/money";
+import { isMinorOnDate } from "@/lib/people/age";
 import { addPanelCloseHref, addPanelOpen } from "@/lib/platform/add-panel";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";

@@ -58,7 +58,7 @@ import {
   smsRecipient,
   workOrderReadyText,
 } from "@/lib/messages/notifications";
-import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import {
   type CalendarDate,
   calendarDateInTimezone,

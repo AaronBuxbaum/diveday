@@ -16,7 +16,7 @@ import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 // the app to obtain a URL string. `app-url.ts` imports `@/lib/platform/configured` and
 // one type, and nothing else.
 import { publicAppUrl } from "@/lib/messages/notifications/app-url";
-import { openGraphSite, sharedLinkCardImage } from "@/lib/site-metadata";
+import { openGraphSite, sharedLinkCardImage } from "@/lib/public-site/site-metadata";
 import { fontVariables } from "./_fonts/fonts";
 import { Observability } from "./observability-client";
 
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     "Bookings, waivers, cert checks, trip prep, and boat manifests in one calm place for the dive shop.",
   // The app-wide floor, inherited only by pages that export no `openGraph`
   // block of their own — every page that does export one spreads
-  // `openGraphSite` itself. See src/lib/site-metadata.ts.
+  // `openGraphSite` itself. See src/lib/public-site/site-metadata.ts.
   //
   // The card is named here rather than attached by file convention: it was
   // `src/app/opengraph-image.tsx` until issue #1709, and a metadata module in

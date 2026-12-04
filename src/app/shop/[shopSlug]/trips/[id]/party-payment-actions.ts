@@ -8,7 +8,7 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { markPartyPaid, previewPartyPayment } from "@/features/money/payment-marks";
 import { formValue, readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { readManualPaymentMark } from "@/lib/payment-marks";
+import { readManualPaymentMark } from "@/lib/money/payment-marks";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { requireRosterBooking, tripPath } from "./roster-booking";
 

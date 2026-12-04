@@ -4,7 +4,7 @@
 
 import type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-category";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
-import type { NextDiveReason } from "@/lib/next-dive";
+import type { NextDiveReason } from "@/lib/people/next-dive";
 import type { DiverMessageKey } from "./messages";
 import type { StaffMessageKey } from "./staff-messages";
 

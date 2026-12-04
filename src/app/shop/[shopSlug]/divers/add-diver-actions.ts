@@ -16,7 +16,7 @@ import {
   blankableDiverEmailSchema,
   blankableDiverNameSchema,
   diverPhoneSchema,
-} from "@/lib/person-fields";
+} from "@/lib/people/person-fields";
 import { ADD_ONE, addPanelHref } from "@/lib/platform/add-panel";
 import { shopPath } from "@/lib/platform/staff-notices";
 

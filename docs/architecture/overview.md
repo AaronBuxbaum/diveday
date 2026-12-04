@@ -19,7 +19,7 @@ service until something other than the web app needs one ([ADR-0001](decisions/0
 | Auth | better-auth credentials, pending second-factor proof, DB-backed sessions, proxy gating | [20260824](decisions/20260824-migrate-staff-auth-to-better-auth.md), [pending sign-in](decisions/20261026-pending-sign-in-challenge.md) |
 | Transactional email | AWS SES (`@aws-sdk/client-sesv2`) behind `src/lib/messages/notifications/` | [20260803 SES sole provider](decisions/20260803-ses-sole-email-provider.md) |
 | Offline manifests | Encrypted IndexedDB snapshot + data-free service-worker shell | [20260718 offline manifests](decisions/20260718-offline-manifest-snapshots.md) |
-| Payments | Stripe Connect (Standard) behind `src/lib/payments/`; each shop brings its own account. Imported payment/receipt history stays outside live orders and is explicitly labelled as unverified source evidence. | [20260719 Stripe Connect](decisions/20260719-stripe-connect-orders.md), [20260816 imported evidence](decisions/20260816-imported-payment-history-is-evidence.md) |
+| Payments | Stripe Connect (Standard) behind `src/lib/money/payments/`; each shop brings its own account. Imported payment/receipt history stays outside live orders and is explicitly labelled as unverified source evidence. | [20260719 Stripe Connect](decisions/20260719-stripe-connect-orders.md), [20260816 imported evidence](decisions/20260816-imported-payment-history-is-evidence.md) |
 | Personal computer files | Inert person-scoped history; official `@garmin/fitsdk` server adapter and bounded XML/CSV parsers | [20261115 personal evidence](decisions/20261115-personal-computer-evidence.md), [20261115 FIT adapter](decisions/20261115-fit-personal-history.md) |
 | Marine outlook | Open-Meteo Marine API behind `src/lib/marine-forecast.ts` | [20260718 marine outlook](decisions/20260718-automated-marine-outlook.md) |
 | Claude assists | Anthropic API via `@anthropic-ai/sdk` behind `src/lib/ai/claude/`, run through `runAssist` in `src/features/ai/assists/store.ts`; dark without a key | [20261018 Claude assists](decisions/20261018-claude-assists.md) |
@@ -79,7 +79,7 @@ obvious cleanup targets and are not — do not re-litigate them without new evid
   for a smaller file count. Navigation directness was fixed instead — staff trip cards link straight
   to their own `/trips/[id]`.
 - **Public shop routes are a namespace, not an allowlist.** Everything a diver reads lives under
-  `/s/<shopSlug>` and every path string comes from `src/lib/public-routes.ts`; `/shop/**` is staff
+  `/s/<shopSlug>` and every path string comes from `src/lib/public-site/public-routes.ts`; `/shop/**` is staff
   without exception (ADR
   [20260803-public-shop-namespace](decisions/20260803-public-shop-namespace.md)). The old
   `isPublicShopRoute` allowlist — a matcher with reserved-segment carve-outs so a course slug could

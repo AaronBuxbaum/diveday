@@ -20,9 +20,13 @@ import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
 import { type CertificationLevel, certificationRank } from "@/lib/boarding/readiness";
 import { courseTotalCents, resolveCourseContentDepths } from "@/lib/courses";
-import { toShopCurrency } from "@/lib/money";
-import { publicCoursePath, publicCoursesPath, publicSchedulePath } from "@/lib/public-routes";
-import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
+import { toShopCurrency } from "@/lib/money/money";
+import {
+  publicCoursePath,
+  publicCoursesPath,
+  publicSchedulePath,
+} from "@/lib/public-site/public-routes";
+import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
 import { formatMoneyScanned } from "@/lib/time/format";
 import { requestedAgencyFrom } from "./agency-param";
 import { CourseDates } from "./CourseDates";

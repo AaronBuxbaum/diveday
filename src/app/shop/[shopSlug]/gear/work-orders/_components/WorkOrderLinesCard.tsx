@@ -11,7 +11,7 @@ import {
   workOrderLineTotalCents,
   workOrderQuantityInput,
 } from "@/lib/gear/work-orders";
-import { minorToMajor, type ShopCurrency } from "@/lib/money";
+import { minorToMajor, type ShopCurrency } from "@/lib/money/money";
 import { formatMoneyCents } from "@/lib/time/format";
 import { LINE_ADD_REFUSAL_KEYS } from "../_lib/line-add-feedback";
 import { LINE_EDIT_REFUSAL_FIELDS, type LineEditFeedback } from "../_lib/line-edit-feedback";

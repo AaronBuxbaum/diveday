@@ -9,10 +9,10 @@ import { BANNER_TITLE_CLASS } from "@/components/ui/typography";
 import { FOUNDER_EMAIL } from "@/features/public-site/company-identity";
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
 import type { DemoLanding } from "@/lib/demo/demo-landings";
 import type { DemoRoleId } from "@/lib/demo/demo-roles";
 import { callHref, type FunnelSource, setUpHref } from "@/lib/funnel";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 
 /**
@@ -45,7 +45,7 @@ import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
  *
  * The one thing a page may say about the demo is *where it opens* (`demo`): a
  * feature page about the gear register opens it on the gear register, as the
- * role that page is about (`src/lib/feature-pages.ts`). That changes where
+ * role that page is about (`src/lib/public-site/feature-pages.ts`). That changes where
  * the reader lands, never how the pair looks or what it says, and a page that
  * passes nothing opens Today as the owner, as every door did before.
  *

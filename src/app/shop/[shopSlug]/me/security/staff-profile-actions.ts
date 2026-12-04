@@ -10,7 +10,7 @@ import {
 } from "@/features/public-site/public-staff-profiles";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { storeStaffProfileImage } from "@/lib/platform/storage";
-import { publicStaffProfileSchema } from "@/lib/public-staff-profile";
+import { publicStaffProfileSchema } from "@/lib/public-site/public-staff-profile";
 
 export async function saveStaffProfileAction(shopSlug: string, form: FormData) {
   const { session, db } = await requireShopSurface(shopSlug);

@@ -21,9 +21,9 @@ import { requestPricingOffer } from "@/features/money/pricing-offer";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import { featurePagePath, getFeaturePage } from "@/lib/feature-pages";
 import { switchingHref } from "@/lib/funnel";
-import { midSeasonCutover, sharedLinkCard } from "@/lib/marketing";
+import { featurePagePath, getFeaturePage } from "@/lib/public-site/feature-pages";
+import { midSeasonCutover, sharedLinkCard } from "@/lib/public-site/marketing";
 
 // `instant = true`: navigating here paints immediately. Every request-scoped
 // read sits behind a `<Suspense>` boundary placed inside the page — the root

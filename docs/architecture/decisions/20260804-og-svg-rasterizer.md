@@ -130,7 +130,7 @@ this amendment moves *who imports the renderer*, not what the renderer needs.
 The card's artwork, its 1200x630 size and its `alt` text are unchanged.
 
 What the move costs is that Next no longer generates the URL, so the metadata
-has to name it: `sharedLinkCardImage` in `src/lib/site-metadata.ts` carries the
+has to name it: `sharedLinkCardImage` in `src/lib/public-site/site-metadata.ts` carries the
 path, the size and the `alt` the convention file used to export, the root layout
 names it as the app-wide floor, and `/` joins every other marketing page in
 spreading `sharedLinkCard`. Two consequences worth knowing. The hand-written

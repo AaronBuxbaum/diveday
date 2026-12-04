@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FEATURE_PAGE_SLUGS } from "@/lib/feature-pages";
+import { FEATURE_PAGE_SLUGS } from "@/lib/public-site/feature-pages";
 import { publicRouteShape } from "./public-route-shape";
 
 const SHOP = "blue-mantis";
@@ -199,7 +199,7 @@ describe("publicRouteShape", () => {
   });
 
   it("refuses a feature page that does not exist, and has no opinion about one that does", () => {
-    // `getFeaturePage` is the page's own check (src/lib/feature-pages.ts), so
+    // `getFeaturePage` is the page's own check (src/lib/public-site/feature-pages.ts), so
     // every registered page is served untouched and anything else is a real
     // 404 before the shell streams.
     expect(publicRouteShape("/product/kiosk")).toEqual({ kind: "absent" });

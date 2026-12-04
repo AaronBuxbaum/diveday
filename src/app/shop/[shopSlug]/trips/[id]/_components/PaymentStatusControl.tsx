@@ -9,7 +9,7 @@ import {
   MANUAL_PAYMENT_METHODS,
   type ManualPaymentMethodCode,
   type MarkRetry,
-} from "@/lib/payment-marks";
+} from "@/lib/money/payment-marks";
 
 /**
  * Every value the column can hold — which is not the same as every value this

@@ -35,12 +35,12 @@ import {
   parseTankFill,
 } from "@/lib/gear/counter-rentals";
 import { GEAR_RETURN_OUTCOMES } from "@/lib/gear/gear";
-import { majorToMinor } from "@/lib/money";
+import { majorToMinor } from "@/lib/money/money";
 import {
   blankableDiverEmailSchema,
   blankableDiverNameSchema,
   diverPhoneSchema,
-} from "@/lib/person-fields";
+} from "@/lib/people/person-fields";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

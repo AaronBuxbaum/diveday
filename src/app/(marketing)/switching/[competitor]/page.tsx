@@ -14,15 +14,15 @@ import { requestPricingOffer } from "@/features/money/pricing-offer";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
 import { guideSource, setUpHref } from "@/lib/funnel";
-import { sharedLinkCard } from "@/lib/marketing";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import { sharedLinkCard } from "@/lib/public-site/marketing";
 import {
   getMigrationGuide,
   MIGRATION_GUIDE_SLUGS,
   type MigrationGuide,
   WEBSITE_LEDGER_ID,
-} from "@/lib/migration-guides";
+} from "@/lib/public-site/migration-guides";
 import { GuideProof } from "../_components/GuideProof";
 import {
   ClosingCta,
@@ -175,7 +175,7 @@ const WEBSITE_LEDGER_COLUMNS = "grid-cols-[8rem_1fr] gap-3 sm:grid-cols-[15rem_1
 
 /**
  * Cached per (negotiated locale, guide) — `guide` is a plain, serializable
- * data object (`src/lib/migration-guides.ts`), safe as a `"use cache"`
+ * data object (`src/lib/public-site/migration-guides.ts`), safe as a `"use cache"`
  * argument. `importCta` carries {@link SwitchingImportCta} (session-scoped —
  * reads `auth()`) as a pass-through slot per Next's interleaving rules. This body
  * only renders the slot unchanged, so its per-visitor content never enters the

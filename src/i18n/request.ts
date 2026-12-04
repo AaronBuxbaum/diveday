@@ -1,5 +1,5 @@
 import { cookies, headers } from "next/headers";
-import { EMBED_LOCALE_HEADER } from "@/lib/embed-routes";
+import { EMBED_LOCALE_HEADER } from "@/lib/public-site/embed-routes";
 import { type LanguageFallback, languageEndonym, languageNameIn } from "./language-labels";
 import { LOCALE_COOKIE } from "./locale-cookie";
 import { diverTranslator } from "./messages";

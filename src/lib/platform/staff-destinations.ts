@@ -194,7 +194,7 @@ export type StaffDestinationTitles = Partial<Record<StaffDestinationId, string>>
  *
  * Keys, never words — `src/lib` picks neither (ADR
  * 20260731-domain-layer-copy-leaks), the same key-registry shape
- * `src/lib/marketing.ts` uses. What it buys is that a page's *own* eyebrow can
+ * `src/lib/public-site/marketing.ts` uses. What it buys is that a page's *own* eyebrow can
  * read the identical key the nav tab reads, so the two cannot come to call one
  * place two things.
  *

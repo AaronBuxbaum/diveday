@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/payments/checkout";
-import type { InvoicingProvider, RefundInvoiceResult } from "@/lib/payments/invoicing";
+import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/money/payments/checkout";
+import type { InvoicingProvider, RefundInvoiceResult } from "@/lib/money/payments/invoicing";
 import { nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import type { AppDb } from "./client";

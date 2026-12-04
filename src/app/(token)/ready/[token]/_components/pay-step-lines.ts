@@ -2,9 +2,6 @@ import { deskPaymentSentence } from "@/i18n/desk-payment-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { seatRentalItems } from "@/lib/bookings/participant-types";
-import { partyMoneyTerms } from "@/lib/deposits";
-import type { DeskPayment } from "@/lib/desk-payment";
-import type { PackageDiveGroup } from "@/lib/dive-packages";
 import {
   chargedRentalKinds,
   nitroxAvailableOn,
@@ -14,7 +11,10 @@ import {
   type RentalFitField,
   type RentalPricing,
 } from "@/lib/gear/rentals";
-import { toShopCurrency } from "@/lib/money";
+import { partyMoneyTerms } from "@/lib/money/deposits";
+import type { DeskPayment } from "@/lib/money/desk-payment";
+import type { PackageDiveGroup } from "@/lib/money/dive-packages";
+import { toShopCurrency } from "@/lib/money/money";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatMoneyCents, joinFacts } from "@/lib/time/format";
 

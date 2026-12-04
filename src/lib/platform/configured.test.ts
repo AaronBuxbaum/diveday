@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
 import { DEFAULT_SENDER } from "@/lib/messages/notifications/ses";
-import { CONNECT_CLIENT_ID } from "@/lib/payments/connect";
+import { CONNECT_CLIENT_ID } from "@/lib/money/payments/connect";
 import { configuredValue } from "./configured";
 
 describe("configuredValue", () => {

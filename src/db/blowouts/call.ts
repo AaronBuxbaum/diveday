@@ -36,9 +36,9 @@ import {
   publicAppUrl,
   recipientLocale,
 } from "@/lib/messages/notifications";
-import type { CheckoutProvider } from "@/lib/payments/checkout";
+import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { log } from "@/lib/platform/log";
-import { publicSchedulePath, publicTripPath } from "@/lib/public-routes";
+import { publicSchedulePath, publicTripPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 
 /**

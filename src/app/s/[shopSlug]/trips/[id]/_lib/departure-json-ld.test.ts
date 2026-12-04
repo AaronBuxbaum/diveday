@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { tripPageJsonLd } from "@/lib/structured-data";
+import { tripPageJsonLd } from "@/lib/public-site/structured-data";
 import { departureJsonLd } from "./departure-json-ld";
 
 type Shop = Parameters<typeof departureJsonLd>[0];

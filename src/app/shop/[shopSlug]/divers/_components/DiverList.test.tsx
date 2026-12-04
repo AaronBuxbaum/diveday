@@ -395,7 +395,7 @@ describe("DiverList ledger", () => {
    * **The letter is the group's, not the row's.** A shared fact belongs to the
    * header once (ADR 20260827-clearwater-surface-language, decision 2), and
    * the groups come out of the query's own order rather than being re-sorted
-   * here — see `groupByLetter` in `src/lib/roster-rows.ts`.
+   * here — see `groupByLetter` in `src/lib/people/roster-rows.ts`.
    */
   it("heads each run of names with its letter, once", () => {
     const { container } = renderList({ rows: roster });

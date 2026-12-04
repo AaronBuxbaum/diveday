@@ -49,15 +49,15 @@ import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { auth } from "@/lib/accounts/auth";
 import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo/demo-roles";
+import { whatsAppChatHref } from "@/lib/messages/contact-links";
+import { deskTimeOn } from "@/lib/messages/desk-hours";
 import {
   EMBED_BRAND_HEADER,
   EMBED_FONT_HEADER,
   EMBED_REQUEST_HEADER,
   parseEmbedBrandParam,
   parseEmbedFontParam,
-} from "@/lib/embed-routes";
-import { whatsAppChatHref } from "@/lib/messages/contact-links";
-import { deskTimeOn } from "@/lib/messages/desk-hours";
+} from "@/lib/public-site/embed-routes";
 import {
   FIND_YOUR_BOOKING_PATH,
   publicCoursesPath,
@@ -66,7 +66,7 @@ import {
   publicProfilePath,
   publicSchedulePath,
   publicSignInPath,
-} from "@/lib/public-routes";
+} from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { formatTime } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";

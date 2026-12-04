@@ -61,7 +61,7 @@ export function demoLandingFrom(value: unknown): DemoLanding | null {
  *
  * A landing this role's gate refuses lands on Today instead. Every door the
  * site ships pairs its landing with a role that passes the gate
- * (`src/lib/feature-pages.test.ts`), so only a form someone edited reaches
+ * (`src/lib/public-site/feature-pages.test.ts`), so only a form someone edited reaches
  * this, and it is greeted by Today rather than a refusal notice. The page's
  * own gate stays the boundary either way.
  */

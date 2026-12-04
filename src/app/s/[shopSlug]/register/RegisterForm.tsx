@@ -17,7 +17,7 @@ import {
   SELF_DECLARED_LEVELS,
   SELF_REGISTRATION_DONE,
   type SelfRegistrationFormState,
-} from "@/lib/self-registration";
+} from "@/lib/people/self-registration";
 
 import styles from "./RegisterForm.module.css";
 
@@ -33,7 +33,7 @@ import styles from "./RegisterForm.module.css";
  * a diver the shop has never seen and for one who registered last season, and
  * for one whose medical answers will refer them to a physician. Anything else
  * would let an anonymous visitor type an address and learn who dives here —
- * the rule is stated in full in `src/lib/self-registration.ts`, and the reason
+ * the rule is stated in full in `src/lib/people/self-registration.ts`, and the reason
  * it lives there rather than in a comment on this file is that it constrains
  * the write, the action and this component together.
  *

@@ -15,7 +15,7 @@ import {
   userAccounts,
 } from "@/db/schema";
 import { latestPricingStatement } from "@/features/money/pricing-volume";
-import { DEFAULT_PRICING_CONFIG } from "@/lib/billing/pricing-plans";
+import { DEFAULT_PRICING_CONFIG } from "@/lib/money/billing/pricing-plans";
 import { unseededTestDb } from "@/test/db";
 import { closePercentMonths, lastClosedMonth } from "./close-pass";
 

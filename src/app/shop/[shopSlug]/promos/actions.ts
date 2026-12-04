@@ -14,7 +14,7 @@ import { getShopById, shopHasFeatureOn } from "@/db/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import { checkbox, formValue, readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { majorToMinor, minorToMajor, toShopCurrency } from "@/lib/money";
+import { majorToMinor, minorToMajor, toShopCurrency } from "@/lib/money/money";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 

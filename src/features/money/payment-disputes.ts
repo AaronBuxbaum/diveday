@@ -13,7 +13,7 @@ import {
 } from "@/db/schema/index";
 import { findStripePaymentTarget } from "@/db/stripe-payment-targets";
 import { lockedTipFor, recordTipLostDispute } from "@/db/tip-reversals";
-import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
+import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { isUuid } from "@/lib/platform/uuid";
 
 /**

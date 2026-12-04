@@ -9,7 +9,7 @@ import { demoEmail } from "@/lib/messages/simulator-email";
  * has always promised and nothing has ever shown (issue #1285).
  *
  * A shop hands a resort an attributed link (`partnerLinkUrl`,
- * src/lib/embed-snippets.ts); a diver arriving on it has the partner remembered
+ * src/lib/public-site/embed-snippets.ts); a diver arriving on it has the partner remembered
  * in a cookie at the edge, and their booking carries the slug. Without this the
  * whole path ships invisible: Reports renders nothing about partner arrivals
  * when nobody was credited, which is correct and also means the line has only

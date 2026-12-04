@@ -110,7 +110,7 @@ module; board/Today baselines move and the PR says why.
 
 **Slice 3 — buyout = withdrawn from sale.** `trips.visibility`: a `private` trip disappears from
 the public schedule (`upcomingTripsWithCounts` and friends in `src/db/trips-queries.ts`),
-structured data (`src/lib/structured-data.ts`), waitlist promotion (`src/db/waitlist.ts`), and
+structured data (`src/lib/public-site/structured-data.ts`), waitlist promotion (`src/db/waitlist.ts`), and
 last-minute rails (`src/db/last-minute-list.ts`, `trip-promos.ts`); its booking page stays
 reachable by direct link so the organizer fills the roster through the existing party-booking and
 capability-link rails. Staff get a "withdraw from public sale" action on the trip page; money is a

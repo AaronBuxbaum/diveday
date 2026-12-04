@@ -5,16 +5,16 @@
  */
 import { and, desc, eq, getTableColumns, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
+import { calculateMedicalResult, validateMedicalAnswers } from "@/lib/medical";
+import { readDraftMedicalAlert, readMedicalAlert } from "@/lib/medical-alert";
+import { readEmergencyContact } from "@/lib/messages/contact";
 import {
   type GuardianRelationship,
   guardianSignatureRequired,
   isGuardianRelationship,
   signingDate,
-} from "@/lib/guardian";
-import { calculateMedicalResult, validateMedicalAnswers } from "@/lib/medical";
-import { readDraftMedicalAlert, readMedicalAlert } from "@/lib/medical-alert";
-import { readEmergencyContact } from "@/lib/messages/contact";
-import { personNamesMatch } from "@/lib/person-name";
+} from "@/lib/people/guardian";
+import { personNamesMatch } from "@/lib/people/person-name";
 import { localTypedConsentProvider } from "@/lib/signatures";
 import { nowDate } from "@/lib/time/clock";
 import {

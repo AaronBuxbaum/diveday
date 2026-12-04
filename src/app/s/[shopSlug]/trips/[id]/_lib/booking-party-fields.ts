@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_NAME_MAX, DIVER_PHONE_MAX, diverEmailSchema } from "@/lib/person-fields";
+import { DIVER_NAME_MAX, DIVER_PHONE_MAX, diverEmailSchema } from "@/lib/people/person-fields";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
 import { ERROR_MESSAGE_KEYS } from "../_components/types";
 

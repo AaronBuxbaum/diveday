@@ -1,4 +1,4 @@
-import { getFeaturePage } from "@/lib/feature-pages";
+import { getFeaturePage } from "@/lib/public-site/feature-pages";
 
 /** The same roles as the feature-page demo doors, with a departure when available. */
 export const DEMO_STARTS = [

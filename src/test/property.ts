@@ -23,7 +23,7 @@ import { TEST_FROZEN_CLOCK } from "./frozen-clock";
  * so every property in the repository behaves the same way:
  *
  * - 300 runs by default, `runs` per test, and `FC_RUNS` multiplies every count
- *   for a longer hunt (`FC_RUNS=20 pnpm test src/lib/money.properties.test.ts`).
+ *   for a longer hunt (`FC_RUNS=20 pnpm test src/lib/money/money.properties.test.ts`).
  * - `FC_SEED` replays one exact sequence; without it each run draws a fresh
  *   seed. On failure the message carries fast-check's shrunk counterexample and
  *   the exact command that reruns it. A property that fails once is a real

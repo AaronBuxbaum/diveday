@@ -20,7 +20,7 @@ import {
   type ManualPaymentMethodCode,
   type PartyShare,
   splitPartyPayment,
-} from "@/lib/payment-marks";
+} from "@/lib/money/payment-marks";
 
 export type PaymentMarkFacts = {
   /** The shop's currency: what an amount typed into the mark is read in. */

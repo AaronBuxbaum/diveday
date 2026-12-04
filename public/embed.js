@@ -8,8 +8,8 @@
  *        [data-show="<trip id> on departure, <course slug> on courses"]></div>
  *   <a href="…" data-diveday="button|lightbox" data-shop="<slug>" data-look="site|light">Book a dive</a>
  *
- * The attribute names are a contract (src/lib/embed-snippets.ts pins them, and
- * src/lib/embed-loader.test.ts runs this file against a host page). Every
+ * The attribute names are a contract (src/lib/public-site/embed-snippets.ts pins them, and
+ * src/lib/public-site/embed-loader.test.ts runs this file against a host page). Every
  * snippet works with this file missing: a button is a link, a framed kind is
  * an empty <div>. What this adds is the frame, its height, the host page's
  * colour and face when the look is "site", the contrast rule that keeps a
@@ -83,8 +83,8 @@
     const url = new URL(`/s/${slug}/embed/${kind}`, origin);
     // A trip id on "departure", a course slug on "courses" (issue #1284) —
     // told apart by the kind, never by the value. Kept as a list rather than
-    // an equality so the mirror in src/lib/embed-snippets.ts (SHOWS_ONE) has
-    // an obvious counterpart here; src/lib/embed-loader.test.ts runs this file
+    // an equality so the mirror in src/lib/public-site/embed-snippets.ts (SHOWS_ONE) has
+    // an obvious counterpart here; src/lib/public-site/embed-loader.test.ts runs this file
     // against a host page and pins both.
     const show = el.getAttribute("data-show");
     if (show && (kind === "departure" || kind === "courses")) url.searchParams.set("show", show);

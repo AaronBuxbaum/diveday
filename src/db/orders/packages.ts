@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { isStaff } from "@/lib/accounts/authz";
-import { packageOnSale } from "@/lib/dive-packages";
-import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import { packageOnSale } from "@/lib/money/dive-packages";
+import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { log } from "@/lib/platform/log";
 import type { AppDb } from "../client";
 import { type PackageGiftInput, recordPackageGift } from "../package-gifts";

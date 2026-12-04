@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { displayStoredPhone } from "@/lib/forgiving-fields";
+import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { fileScopedShopContext } from "@/test/db";
 import type { AppDb } from "./client";
 import { personSearchMatch } from "./person-search";

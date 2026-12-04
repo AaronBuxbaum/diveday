@@ -16,9 +16,9 @@ import {
   publicAppUrl,
   recipientLocale,
 } from "@/lib/messages/notifications";
-import { isCapturedPaymentStatus, type PaymentStatusValue } from "@/lib/payment-source";
+import { isCapturedPaymentStatus, type PaymentStatusValue } from "@/lib/money/payment-source";
 import { log } from "@/lib/platform/log";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 
 type CancellationMoney = Extract<Notification, { kind: "booking_cancelled" }>["money"];

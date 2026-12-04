@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { orders, paymentDisputes, people, shops } from "@/db/schema/index";
-import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
+import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { fileScopedShopContext } from "@/test/db";
 import {
   type DisputeEvent,

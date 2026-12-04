@@ -18,12 +18,12 @@ declarative window already supported.
 ## Decision
 
 - **The refund rule is one framework-free function.** `refundOnCancellation(trip, paidCents, now)`
-  (`src/lib/deposits.ts`) returns `{ refundCents, outcome }`. It is gated on a *stated* window: with
+  (`src/lib/money/deposits.ts`) returns `{ refundCents, outcome }`. It is gated on a *stated* window: with
   none it returns `no_policy` and declines to move money (pre-automation behavior). Inside the
   window it returns the full amount paid; past the deadline the seat is `forfeit`. It never returns
   more than was paid and clamps a non-positive amount to zero. One rule, one test surface.
 - **The money path is the checkout provider, extended.** `CheckoutProvider.refundCheckoutSession`
-  (`src/lib/payments/checkout.ts`) expands the session's payment intent and reverses it on the shop's
+  (`src/lib/money/payments/checkout.ts`) expands the session's payment intent and reverses it on the shop's
   connected account — fetch-based, no SDK, the same shape as `invoicing.ts` `refundInvoice`. It
   degrades to `not_configured` with no Stripe key and reports `not_refundable` when a session never
   captured a payment.

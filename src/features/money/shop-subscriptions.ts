@@ -13,8 +13,8 @@ import {
   type PricingPlanSource,
   type StoredPricing,
   termsFor,
-} from "@/lib/billing/pricing-plans";
-import type { SubscriptionSnapshot } from "@/lib/billing/standing";
+} from "@/lib/money/billing/pricing-plans";
+import type { SubscriptionSnapshot } from "@/lib/money/billing/standing";
 import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 

@@ -24,7 +24,7 @@ import { setTripStatus } from "@/db/trips";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";
-import { capturedPaymentStatuses } from "@/lib/payment-source";
+import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";

@@ -104,7 +104,7 @@ The owner approved fixed-amount codes ("$20 off") for both shop-wide codes and l
 A fixed amount comes off **once per booking**, not once per diver: a party of four booking with a
 $20 code pays $20 less in total, not $80 less. That matches what Stripe's `amount_off` does on one
 Checkout Session, and it keeps a redemption cap meaning "this many bookings". The amount never
-takes a booking below zero: `discountOffCents` in `src/lib/promo-codes.ts` caps it at the
+takes a booking below zero: `discountOffCents` in `src/lib/money/promo-codes.ts` caps it at the
 discountable lines, and a pass-through fee stays whole. `booking_checkouts.applied_discount_cents`
 snapshots what was taken, beside the existing percent snapshot, so the recorded payments and a
 later refund agree with what Stripe charged.

@@ -1,5 +1,5 @@
-import { phoneDigits } from "@/lib/person-fields";
-import { toE164 } from "@/lib/phone";
+import { phoneDigits } from "@/lib/people/person-fields";
+import { toE164 } from "@/lib/people/phone";
 import { isUuid } from "@/lib/platform/uuid";
 import { HOUR_MS } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
@@ -113,7 +113,7 @@ export function normalizeEmailAddress(raw: string | null | undefined): string | 
  * ten-digit national number written into a function that runs for every
  * country. A British record stored bare as `7700900123` matched a US inbound
  * `+1 770 090 0123`, and a stranger's message was filed on a named diver.
- * Equality replaces it; `src/lib/phone.test.ts` and the cases below pin both
+ * Equality replaces it; `src/lib/people/phone.test.ts` and the cases below pin both
  * halves.
  *
  * **The country is a fallback, not the input it looks like.** Every writer of

@@ -3,7 +3,7 @@
  * display dates to divers, so keep every user-facing date/time format here.
  */
 
-import { minorToMajor } from "@/lib/money";
+import { minorToMajor } from "@/lib/money/money";
 /**
  * Every `Intl.*Format` constructor here is called on essentially every render
  * (AGENTS.md requires locale-negotiated formatting for every date, time, and
@@ -40,7 +40,7 @@ export function isValidTimeZone(timeZone: string): boolean {
  *
  * The divisor comes from the currency, not a literal 100 — a zero-decimal
  * currency stores whole major units, so dividing would show ¥50 for a ¥5,000
- * trip (`src/lib/money.ts`). The `currency` default is the shop-column default
+ * trip (`src/lib/money/money.ts`). The `currency` default is the shop-column default
  * rather than an assumption that money is dollars; callers with a shop row in
  * hand should always pass `shop.currency`.
  */

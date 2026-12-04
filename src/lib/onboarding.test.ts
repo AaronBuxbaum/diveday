@@ -6,7 +6,7 @@ import {
   onboardSchema,
   suggestShopSlug,
 } from "./onboarding";
-import { publicSchedulePath, shopSlugFromPublicPath } from "./public-routes";
+import { publicSchedulePath, shopSlugFromPublicPath } from "./public-site/public-routes";
 
 const validInput = {
   shopName: "Green Lagoon Divers",

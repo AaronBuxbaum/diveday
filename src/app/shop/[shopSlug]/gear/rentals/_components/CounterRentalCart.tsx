@@ -25,7 +25,7 @@ import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
 import { isEnrichedFill, isOneCoreSet, o2CleanWarnsForFill } from "@/lib/gear/counter-rentals";
 import type { GearItemKind } from "@/lib/gear/gear";
 import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
-import { currencySymbol, majorToMinor } from "@/lib/money";
+import { currencySymbol, majorToMinor } from "@/lib/money/money";
 import { formatMoneyCents } from "@/lib/time/format";
 import {
   CART_CONFIRMED_FIELD,

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { orderLineItems, orders, people, shops } from "@/db/schema/index";
-import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { DAY_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

@@ -14,7 +14,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { perDiverBookingPriceCents } from "@/lib/courses";
 import { type DepthUnit, depthInUnit } from "@/lib/depth-units";
 import { meetingPointLine, meetingPointOfRows } from "@/lib/meeting-point";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
 import { type FormNotice, noticeForForm, shopPath } from "@/lib/platform/staff-notices";
 import {
   type TemperatureUnit,

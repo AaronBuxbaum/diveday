@@ -5,7 +5,7 @@ import type { AppDb } from "@/db/client";
 import { people, processorErasureObligations, shopStripeAccounts, shops } from "@/db/schema/index";
 import { upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { listUnfinished } from "@/db/unfinished";
-import type { CustomerProvider, DeleteCustomerResult } from "@/lib/payments/customers";
+import type { CustomerProvider, DeleteCustomerResult } from "@/lib/money/payments/customers";
 import { setLogSink } from "@/lib/platform/log";
 import { fileScopedShopContext } from "@/test/db";
 import {

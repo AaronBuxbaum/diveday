@@ -5,7 +5,7 @@ import { bookings, cards, people, rentalFitProfiles, shops, trips } from "@/db/s
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import type { SamePersonRecord } from "@/features/people/same-person";
 
-import { matchRestsOnNameAlone } from "@/lib/diver-duplicates";
+import { matchRestsOnNameAlone } from "@/lib/people/diver-duplicates";
 
 /**
  * The reads behind the desk assists (`gear-text`, `dupes`). Each reads only

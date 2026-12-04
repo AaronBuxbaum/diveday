@@ -1,5 +1,5 @@
-import { ageOnDate } from "./age";
-import { type GuardianSigner, guardianSignatureRequired, signingDate } from "./guardian";
+import { ageOnDate } from "./people/age";
+import { type GuardianSigner, guardianSignatureRequired, signingDate } from "./people/guardian";
 import type { CalendarDate } from "./time/calendar-date";
 
 /**

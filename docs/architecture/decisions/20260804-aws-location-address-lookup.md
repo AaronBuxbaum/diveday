@@ -14,7 +14,7 @@
 The settings address card is five free-text boxes (`shops.address_street`, `_locality`, `_region`,
 `_postal_code`, `_country`). A shop filling them in by hand gets to invent its own spelling of its
 own town, put the postcode in the region box, and write `USA` where the column wants `US`. That
-address is not decorative: `src/lib/structured-data.ts` publishes it as the shop's `PostalAddress`,
+address is not decorative: `src/lib/public-site/structured-data.ts` publishes it as the shop's `PostalAddress`,
 which is how a search engine places the shop as a real venue, and the same fields render on the
 public shop pages a diver navigates from. A typo there costs the shop reach and costs a diver a
 wrong turn.

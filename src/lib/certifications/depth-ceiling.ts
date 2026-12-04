@@ -1,5 +1,4 @@
 import type { Certification, SpecialtyCertification } from "@/db/schema";
-import { ADULT_AGE, ageOnDate, JUNIOR_AGE_END, JUNIOR_YOUNGEST_BAND_END } from "@/lib/age";
 import {
   type CertificationLevel,
   certificationRank,
@@ -7,6 +6,7 @@ import {
   validVerifiedCertification,
 } from "@/lib/boarding/readiness";
 import { type DepthUnit, depthInUnit } from "@/lib/depth-units";
+import { ADULT_AGE, ageOnDate, JUNIOR_AGE_END, JUNIOR_YOUNGEST_BAND_END } from "@/lib/people/age";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**

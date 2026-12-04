@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/form";
 import type { DiverStatusRow } from "@/features/people/diver-status";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { ageOnDate, isMinorOnDate, maxPlausibleBirthDate } from "@/lib/age";
+import { ageOnDate, isMinorOnDate, maxPlausibleBirthDate } from "@/lib/people/age";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { savePersonAction } from "../details-actions";

@@ -7,8 +7,8 @@ import { groupLabelClass } from "@/components/ui/group-label";
 import { DISPLAY_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
 import type { FunnelSource } from "@/lib/funnel";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
 
 /**
  * The one switching-guide composition, shared by the incumbent guides

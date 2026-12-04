@@ -6,7 +6,7 @@ import { getShopById } from "@/db/shops";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { PartyClaimPanel } from "./PartyClaimPanel";
 import { partyClaimSeats } from "./PartySection";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seatBalanceOwedCents, seatListPriceCents } from "@/lib/deposits";
+import { seatBalanceOwedCents, seatListPriceCents } from "@/lib/money/deposits";
 import { seatBalanceOwedCentsFromJoinedRow } from "./seat-balance";
 
 const trip = { priceCents: 12_000, snorkelerPriceCents: 4_500, riderPriceCents: 0 };

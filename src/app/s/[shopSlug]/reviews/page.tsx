@@ -16,8 +16,8 @@ import {
 } from "@/features/after-the-dive/reviews";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { requestTranslator } from "@/i18n/request";
-import { publicReviewsPath } from "@/lib/public-routes";
-import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
+import { publicReviewsPath } from "@/lib/public-site/public-routes";
+import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 
 export const instant = true;

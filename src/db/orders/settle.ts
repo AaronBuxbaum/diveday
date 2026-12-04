@@ -1,5 +1,5 @@
 import { and, eq, gt, isNull, sum } from "drizzle-orm";
-import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "../client";

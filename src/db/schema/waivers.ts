@@ -339,7 +339,7 @@ export const waiverRecords = pgTable(
     /**
      * **The guardian's half of a minor's release** (ADR
      * 20260907-guardian-co-signature). A diver under the age of majority on
-     * the day they sign (`src/lib/guardian.ts`, over `people.date_of_birth`)
+     * the day they sign (`src/lib/people/guardian.ts`, over `people.date_of_birth`)
      * has a parent or legal guardian sign the same release, on the same page,
      * with the same typed-consent evidence the diver's own signature takes —
      * so these five columns are the diver's `signed_name` /

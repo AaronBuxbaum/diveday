@@ -19,10 +19,10 @@ import {
 } from "@/features/money/promos-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
+import { PROMO_DISCOUNT_MAX, PROMO_DISCOUNT_MIN, promoLedgerGroup } from "@/lib/money/promo-codes";
 import { addPanelCloseHref, addPanelHref, addPanelOpen } from "@/lib/platform/add-panel";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
-import { PROMO_DISCOUNT_MAX, PROMO_DISCOUNT_MIN, promoLedgerGroup } from "@/lib/promo-codes";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";

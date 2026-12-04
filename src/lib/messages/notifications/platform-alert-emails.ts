@@ -1,6 +1,6 @@
 import type { DemoRoleId } from "@/lib/demo/demo-roles";
-import { getMigrationGuide } from "@/lib/migration-guides";
 import { escapeHtml } from "@/lib/platform/html";
+import { getMigrationGuide } from "@/lib/public-site/migration-guides";
 import type { SetupCurrentSystem } from "@/lib/setup-requests";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import type { NotificationEmail } from "./email";

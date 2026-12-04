@@ -14,8 +14,8 @@ import {
 } from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers";
 import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
-import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
 import { demoEmail } from "@/lib/messages/simulator-email";
+import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import type { Cast } from "./cast";
@@ -417,7 +417,7 @@ export async function seedBookings(
   );
   /**
    * The guardian half of a seeded release, for the divers the rule asks it of
-   * (`src/lib/guardian.ts`) — and nothing at all for everybody else.
+   * (`src/lib/people/guardian.ts`) — and nothing at all for everybody else.
    */
   const guardianColumns = (personId: string, signedAt: Date) => {
     const person = customers.find((customer) => customer.id === personId);

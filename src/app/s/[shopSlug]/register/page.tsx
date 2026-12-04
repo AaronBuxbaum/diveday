@@ -9,7 +9,7 @@ import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { requestLocale, requestTranslator } from "@/i18n/request";
 import { mailtoHref, telHref } from "@/lib/messages/contact-links";
-import { publicShopRegisterPath } from "@/lib/public-routes";
+import { publicShopRegisterPath } from "@/lib/public-site/public-routes";
 import { registerAtShopAction } from "./actions";
 import { readCardPhotoAtShopAction } from "./card-photo-action";
 import { RegisterForm } from "./RegisterForm";
@@ -52,7 +52,7 @@ export async function generateMetadata({
  * diver whose release still stands gets no second link.
  *
  * The page is `noindex` and its ending is the same sentence for everybody; the
- * reason is the enumeration rule in `src/lib/self-registration.ts`.
+ * reason is the enumeration rule in `src/lib/people/self-registration.ts`.
  */
 export default async function RegisterPage({ params }: { params: Promise<{ shopSlug: string }> }) {
   const { shopSlug } = await params;

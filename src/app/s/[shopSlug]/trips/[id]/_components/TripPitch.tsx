@@ -12,7 +12,7 @@ import type { PublicCrewMember } from "@/db/trips";
 import { diverTranslator } from "@/i18n/messages";
 import { siteFit } from "@/lib/diver-planning";
 import { capturePhoto } from "@/lib/marine-life-tiles";
-import type { PublicStaffProfile } from "@/lib/public-staff-profile";
+import type { PublicStaffProfile } from "@/lib/public-site/public-staff-profile";
 import type { SiteSightings } from "@/lib/sightings";
 import { nowDate } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";

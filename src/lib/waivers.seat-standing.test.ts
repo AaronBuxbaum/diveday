@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
-import { guardianSignatureMissing } from "./guardian";
+import { guardianSignatureMissing } from "./people/guardian";
 import {
   bookingRecordLapsed,
   effectiveWaiverForBooking,

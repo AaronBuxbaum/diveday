@@ -1,5 +1,5 @@
-import { JUNIOR_AGE_END, JUNIOR_MINIMUM_AGE, JUNIOR_YOUNGEST_BAND_END } from "@/lib/age";
 import type { DepthUnit } from "@/lib/depth-units";
+import { JUNIOR_AGE_END, JUNIOR_MINIMUM_AGE, JUNIOR_YOUNGEST_BAND_END } from "@/lib/people/age";
 import { checkDepthCeiling, juniorAgeCeiling } from "./depth-ceiling";
 
 /**

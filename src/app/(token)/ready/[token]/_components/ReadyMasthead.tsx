@@ -12,8 +12,9 @@ import type { DiverLocale } from "@/i18n/settings";
 import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
 import { courseDaysForMeetings } from "@/lib/courses";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { firstNameOf } from "@/lib/person-name";
-import { publicTripCalendarPath, publicTripPath } from "@/lib/public-routes";
+import { firstNameOf } from "@/lib/people/person-name";
+import type { DiveDayMilestone } from "@/lib/people/visit-milestones";
+import { publicTripCalendarPath, publicTripPath } from "@/lib/public-site/public-routes";
 import type { TicketSighting } from "@/lib/sightings";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -24,7 +25,6 @@ import {
   formatTime,
   formatTimeRangeTz,
 } from "@/lib/time/format";
-import type { DiveDayMilestone } from "@/lib/visit-milestones";
 import { SaveTicket } from "./SaveTicket";
 import { TicketMark } from "./TicketMark";
 

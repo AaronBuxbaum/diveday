@@ -110,7 +110,9 @@ describe("classifyTestFile", () => {
 
   it("puts src/lib in lib unless the file owns its module registry", () => {
     expect(classifyTestFile("src/lib/trips.test.ts", `import { x } from "./trips";`)).toBe("lib");
-    expect(classifyTestFile("src/lib/payments/a.test.ts", `import { x } from "./a";`)).toBe("lib");
+    expect(classifyTestFile("src/lib/money/payments/a.test.ts", `import { x } from "./a";`)).toBe(
+      "lib",
+    );
     for (const call of ["vi.mock", "vi.doMock", "vi.resetModules", "vi.stubEnv", "vi.stubGlobal"]) {
       expect(classifyTestFile("src/lib/a.test.ts", `${call}("x");`)).toBe("node");
     }

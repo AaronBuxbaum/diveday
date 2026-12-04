@@ -9,15 +9,15 @@ import { bookingCapabilities, bookings, shops, tripCreditEntries, trips } from "
 import { lockTripCreditPerson, tripCreditBalance } from "@/db/trip-credit-ledger";
 import { liveTrip } from "@/db/trips";
 import { isStaff } from "@/lib/accounts/authz";
-import { seatCheckoutCharge } from "@/lib/deposits";
-import { isUuid } from "@/lib/platform/uuid";
-import { nowDate } from "@/lib/time/clock";
+import { seatCheckoutCharge } from "@/lib/money/deposits";
 import {
   STAFF_TRIP_CREDIT_REASONS,
   type StaffTripCreditReason,
   safeTripCreditBalance,
   validTripCreditAmount,
-} from "@/lib/trip-credit";
+} from "@/lib/money/trip-credit";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 import { unsupportedTripCreditSource } from "./sources";
 
 type Scope = {

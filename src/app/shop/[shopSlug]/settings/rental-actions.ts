@@ -14,7 +14,7 @@ import {
   toRentableKinds,
 } from "@/lib/gear/rentals";
 import { isCustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
-import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money";
+import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money/money";
 import { SETTINGS_AND_PAYMENT_GATES } from "./action-gates";
 
 /**

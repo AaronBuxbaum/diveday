@@ -17,10 +17,14 @@ import { requestTranslator } from "@/i18n/request";
 import type { ReviewAggregate } from "@/lib/after-the-dive/reviews";
 import { perDiverBookingPriceCents } from "@/lib/courses";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { toShopCurrency } from "@/lib/money";
-import { publicAvailabilityPath, publicCoursesPath, publicSchedulePath } from "@/lib/public-routes";
-import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
-import { absoluteUrl, scheduleJsonLd } from "@/lib/structured-data";
+import { toShopCurrency } from "@/lib/money/money";
+import {
+  publicAvailabilityPath,
+  publicCoursesPath,
+  publicSchedulePath,
+} from "@/lib/public-site/public-routes";
+import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
+import { absoluteUrl, scheduleJsonLd } from "@/lib/public-site/structured-data";
 import { monthKey, monthLabel, parseMonthKey } from "@/lib/time/calendar";
 import { nowDate } from "@/lib/time/clock";
 import { formatTime } from "@/lib/time/format";

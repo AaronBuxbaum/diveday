@@ -12,7 +12,7 @@ already ships (`RentalPricing` / `quoteRentalFit`, `src/lib/gear/rentals.ts`) an
 is missing is *ordering*. Today `bookSpot` sends the diver to Stripe Checkout
 ([20260721-checkout-at-booking](20260721-checkout-at-booking.md)) before `RentalFitForm` ever
 renders — gear selection only exists post-booking, on `BookingConfirmation.tsx` and
-`/ready/[token]`. `src/lib/payments/checkout.ts` also builds exactly one hardcoded Stripe line item
+`/ready/[token]`. `src/lib/money/payments/checkout.ts` also builds exactly one hardcoded Stripe line item
 (`line_items[0]`), so a multi-item cart is a shape change to the checkout request, independent of
 which ordering is chosen.
 
@@ -68,7 +68,7 @@ which ordering is chosen.
   commercial point of "checkout upsells." Rejected.
 - **Per-item deposits / partial gear refunds in this slice** — real dive shops may eventually want to
   refund a cancelled trip fee while keeping a no-show's rental fee, but that needs the `gear_cents`
-  split this ADR already adds plus new refund-decision logic in `src/lib/deposits.ts`. Deferred: ship
+  split this ADR already adds plus new refund-decision logic in `src/lib/money/deposits.ts`. Deferred: ship
   whole-payment refund first, split it only if a shop actually asks.
 - **Keep one hardcoded checkout line and encode gear as a price adjustment on the trip-fee line** —
   would corrupt the per-diver trip-fee snapshot (`amountPerDiverCents`) that abandoned-checkout
@@ -93,5 +93,5 @@ which ordering is chosen.
   the existing no-pricing-configured path staying pixel-identical.
 - **Escape hatch:** if a shop later needs to refund gear independently of the trip fee (a genuine
   no-show who keeps rented-and-used gear), the `gear_cents` snapshot this ADR adds is exactly the
-  input a split-refund decision needs — extending `src/lib/deposits.ts`'s refund logic to take it into
+  input a split-refund decision needs — extending `src/lib/money/deposits.ts`'s refund logic to take it into
   account is additive, not a rework of this ADR's shape.

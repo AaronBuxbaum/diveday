@@ -10,9 +10,9 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
   weaker than **readiness** (`src/lib/boarding/readiness.ts`, boarding-time — "are they cleared now?"), and
   admission may never refuse someone readiness would clear. Both compose the same effective
   requirement via `getTripSiteRequirement`.
-- **Payments and orders** (Stripe Connect): `src/lib/payments/` (checkout, connect, invoicing,
+- **Payments and orders** (Stripe Connect): `src/lib/money/payments/` (checkout, connect, invoicing,
   promotions, webhook); order/refund state in `src/db/orders/`, `payments.ts`, `checkouts.ts`,
-  `refunds.ts`, `stripe-accounts.ts`. Discount codes: shop-wide in `src/lib/promo-codes.ts` +
+  `refunds.ts`, `stripe-accounts.ts`. Discount codes: shop-wide in `src/lib/money/promo-codes.ts` +
   `src/db/shop-promos.ts`; one-trip last-minute deals in `src/features/money/trip-promos.ts`. Both resolve in
   `bookSpot`; Stripe owns the arithmetic.
 - **The Today work queue**: `src/features/day/today/today.ts` / `src/features/day/today/today-reader.ts`. `assembleDaySpine` re-files what
@@ -55,7 +55,7 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
   the code to kebab; `shopPath` escapes each segment, which is what stops a client-supplied slug
   traversing out of `/shop/`. Codes are enforced kebab by `pnpm check:repo`; never hand-build the
   string.
-- **SEO**: `src/lib/structured-data.ts`; `openGraphSite` in `src/lib/site-metadata.ts` (see the
+- **SEO**: `src/lib/public-site/structured-data.ts`; `openGraphSite` in `src/lib/public-site/site-metadata.ts` (see the
   surfaces rules for why every page with an `openGraph` block spreads it).
 - **Feature areas**: `src/features/<area>/` with a `README.md` stating what the area owns, what
   it does not and its invariants; a concept is `<area>/<concept>.ts` or a folder whose `index.ts`
@@ -107,7 +107,7 @@ sixteenth ([docs/agents/repo-checks.md](../repo-checks.md)).
 `src/lib` and `src/db` return **codes, not sentences**; the UI picks the words (ADR
 20260731-domain-layer-copy-leaks, enforced by `pnpm check:domain-strings`). A data module that
 *feeds* the UI (marketing claims, switching guides, demo roles) holds **message-bundle keys, never
-words** — the key-registry pattern of `src/lib/marketing.ts` / `src/lib/demo/demo-roles.ts` — and the
+words** — the key-registry pattern of `src/lib/public-site/marketing.ts` / `src/lib/demo/demo-roles.ts` — and the
 registries listed in `scripts/check-domain-strings.mjs`'s `proseFreeFiles` hard-fail on any
 unexempted prose literal.
 

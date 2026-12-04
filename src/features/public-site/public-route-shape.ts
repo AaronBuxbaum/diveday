@@ -9,11 +9,11 @@
  */
 
 import { parseDiveSiteSlug } from "@/lib/dive-site-slug";
-import { EMBED_TRIP_SEGMENT, isEmbedSegment } from "@/lib/embed-routes";
-import { getFeaturePage } from "@/lib/feature-pages";
-import { getMigrationGuide } from "@/lib/migration-guides";
 import { uuidParam } from "@/lib/platform/uuid";
-import { PUBLIC_SHOP_PREFIX } from "@/lib/public-routes";
+import { EMBED_TRIP_SEGMENT, isEmbedSegment } from "@/lib/public-site/embed-routes";
+import { getFeaturePage } from "@/lib/public-site/feature-pages";
+import { getMigrationGuide } from "@/lib/public-site/migration-guides";
+import { PUBLIC_SHOP_PREFIX } from "@/lib/public-site/public-routes";
 
 export type PublicRouteShape =
   | { kind: "shop"; shopSlug: string }

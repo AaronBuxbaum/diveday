@@ -37,7 +37,7 @@ import { perDiverBookingPriceCents } from "@/lib/courses";
 import { parseWetsuitThicknessMm } from "@/lib/gear/gear";
 import { meetingPointMoved, meetingPointOfRows } from "@/lib/meeting-point";
 import { MAX_DECISION_HOURS, MAX_MINIMUM_BOOKINGS, MIN_DECISION_HOURS } from "@/lib/minimum-seats";
-import { minorToMajor } from "@/lib/money";
+import { minorToMajor } from "@/lib/money/money";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { deleteStoredImage, storeArrivalImage } from "@/lib/platform/storage";
 import { nowDate } from "@/lib/time/clock";

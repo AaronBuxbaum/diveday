@@ -8,7 +8,7 @@ import { canRaiseInvoiceFor } from "@/features/money/invoice-door";
 import { bookingIsAhead } from "@/features/people/diver-status";
 import { ORDER_STATUS_KEYS } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { SHOP_HISTORY_PREVIEW_COUNT } from "@/lib/prior-visits";
+import { SHOP_HISTORY_PREVIEW_COUNT } from "@/lib/people/prior-visits";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { formatMoneyCents, formatNearDay, formatShortDate, formatTime } from "@/lib/time/format";

@@ -14,13 +14,13 @@ const ROOT = path.join(import.meta.dirname, "..", "..");
 describe("classifyScope", () => {
   it("names money files", () => {
     for (const file of [
-      "src/lib/payments/settlement.ts",
-      "src/lib/billing/standing.ts",
+      "src/lib/money/payments/settlement.ts",
+      "src/lib/money/billing/standing.ts",
       "src/features/money/owed.ts",
       "src/db/refunds.ts",
       "src/db/trip-credit-ledger.ts",
-      "src/lib/pass-through-fee.ts",
-      "src/lib/promo-codes.ts",
+      "src/lib/money/pass-through-fee.ts",
+      "src/lib/money/promo-codes.ts",
       "src/features/money/trip-credit/store.ts",
     ])
       expect(classifyScope(file), file).toBe("money");
@@ -46,10 +46,9 @@ describe("classifyScope", () => {
       expect(classifyScope(file), file).toBeNull();
   });
   it("filters a changed-path list", () => {
-    expect(scopeFiles(["docs/x.md", "src/lib/boarding/readiness.ts", "src/lib/money.ts"])).toEqual([
-      "src/lib/money.ts",
-      "src/lib/boarding/readiness.ts",
-    ]);
+    expect(
+      scopeFiles(["docs/x.md", "src/lib/boarding/readiness.ts", "src/lib/money/money.ts"]),
+    ).toEqual(["src/lib/money/money.ts", "src/lib/boarding/readiness.ts"]);
   });
 });
 

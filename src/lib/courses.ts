@@ -319,7 +319,7 @@ export function resolveCourseContentDepths<
   return {
     ...content,
     // The staff-picker blurb, which JSON-LD falls back to when there is no
-    // summary (src/lib/structured-data.ts) — so it can reach a diver too.
+    // summary (src/lib/public-site/structured-data.ts) — so it can reach a diver too.
     ...(content.description === undefined
       ? {}
       : { description: resolveOptional(content.description, format) }),

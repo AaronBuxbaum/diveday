@@ -33,8 +33,8 @@ import type { ReadinessResult } from "@/lib/boarding/readiness";
 import { runningLateShown } from "@/lib/boarding/running-late";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import { arrivalsWindow } from "@/lib/departure-clock";
+import { priorVisitStanding } from "@/lib/people/prior-visits";
 import { isUuid } from "@/lib/platform/uuid";
-import { priorVisitStanding } from "@/lib/prior-visits";
 import { nowDate } from "@/lib/time/clock";
 
 export type CheckInQueueRow = {
@@ -43,7 +43,7 @@ export type CheckInQueueRow = {
   personName: string;
   email: string | null;
   /**
-   * For the guardian rule (`src/lib/guardian.ts`): a minor's paper release
+   * For the guardian rule (`src/lib/people/guardian.ts`): a minor's paper release
    * names its co-signer, so the counter's own paper-signature form has to know
    * whether to ask (ADR 20260907-guardian-co-signature). Null when the shop
    * never asked — the rule fails open, as H-20260724-certification-levels-agency-rules's minimum-age gate does.

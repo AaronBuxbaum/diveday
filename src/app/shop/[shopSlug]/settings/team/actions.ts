@@ -37,10 +37,10 @@ import { inviteLinkPath } from "@/lib/accounts/account-tokens";
 import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
 import { RENEWAL_DATE_REQUIRED_KINDS } from "@/lib/crew-and-boats/crew-roles";
 import { publicAppUrl } from "@/lib/messages/notifications";
+import { COMMON_SPOKEN_LANGUAGES } from "@/lib/people/spoken-languages";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
-import { COMMON_SPOKEN_LANGUAGES } from "@/lib/spoken-languages";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**

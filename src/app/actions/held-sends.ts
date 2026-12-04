@@ -31,7 +31,7 @@ import {
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import { type HeldSendPayload, heldSendPayloadSchema } from "@/lib/messages/held-sends";
-import { majorToMinor, toShopCurrency } from "@/lib/money";
+import { majorToMinor, toShopCurrency } from "@/lib/money/money";
 import { addPanelHref } from "@/lib/platform/add-panel";
 import { trackEvent } from "@/lib/platform/analytics";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";

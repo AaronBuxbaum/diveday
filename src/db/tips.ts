@@ -4,8 +4,8 @@ import {
   majorToMinor,
   type ShopCurrency,
   toShopCurrency,
-} from "@/lib/money";
-import { type CheckoutProvider, stripeLineDescription } from "@/lib/payments/checkout";
+} from "@/lib/money/money";
+import { type CheckoutProvider, stripeLineDescription } from "@/lib/money/payments/checkout";
 import { nowDate } from "@/lib/time/clock";
 import { bookingAddress } from "./booking-address";
 import { tipCheckout } from "./checkout-purpose";
@@ -66,7 +66,7 @@ const MAX_TIP_MAJOR = 500;
 
 /**
  * The tip range in this currency's own minor units. Two conversions, both from
- * `src/lib/money.ts` and neither a literal 100: the coarse scale above puts the
+ * `src/lib/money/money.ts` and neither a literal 100: the coarse scale above puts the
  * bound at a comparable *value*, and `majorToMinor` puts it in the unit the
  * column and Stripe both use — so a zero-decimal currency is never divided or
  * multiplied by a hundred it doesn't have (docs ADR 20260731-shop-currency).

@@ -5,7 +5,7 @@ import type { CertificationLevel } from "@/lib/certifications/certification-leve
 import type { ConservationFact } from "@/lib/conservation";
 import type { DepthUnit } from "@/lib/depth-units";
 import type { FlySafeResult } from "@/lib/fly-safe";
-import type { ShopCurrency } from "@/lib/money";
+import type { ShopCurrency } from "@/lib/money/money";
 import type { TemperatureUnit } from "@/lib/temperature-units";
 
 /**

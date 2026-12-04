@@ -6,7 +6,7 @@ import { STAFF_RE_ENTRY_KEYS } from "@/features/trips/dive-intent";
 import { diveRecencyText } from "@/i18n/readiness-labels";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { diveRecencyIsNotable } from "@/lib/certifications/dive-recency";
-import { heldSeatBlockers } from "@/lib/identity-match";
+import { heldSeatBlockers } from "@/lib/people/identity-match";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 import type { RosterSeat } from "./roster-seat";

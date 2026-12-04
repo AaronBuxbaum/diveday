@@ -6,7 +6,7 @@ import {
   publicCoursesPath,
   publicSchedulePath,
   publicTripPath,
-} from "@/lib/public-routes";
+} from "@/lib/public-site/public-routes";
 
 /**
  * **What DiveDay tells an agent about itself** (issue #1427, N-50).

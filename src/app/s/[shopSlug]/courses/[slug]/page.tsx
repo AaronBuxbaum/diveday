@@ -30,14 +30,14 @@ import { courseDepthFormat } from "@/i18n/unit-labels";
 import { auth } from "@/lib/accounts/auth";
 import { courseTotalCents, resolveCourseContentDepths, resolveCourseDepths } from "@/lib/courses";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
 import {
   publicCourseMedicalQuestionsPath,
   publicCoursePath,
   publicSchedulePath,
-} from "@/lib/public-routes";
-import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
-import { coursePageJsonLd } from "@/lib/structured-data";
+} from "@/lib/public-site/public-routes";
+import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
+import { coursePageJsonLd } from "@/lib/public-site/structured-data";
 import { nowDate } from "@/lib/time/clock";
 import { PublicStaffProfiles } from "../../_components/PublicStaffProfiles";
 import { CourseAdmission, CourseHero, courseHeroDate } from "./_components/CourseHero";

@@ -5,8 +5,8 @@ import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { DIVER_PARTICIPANT_TYPE_KEYS } from "@/i18n/participant-labels";
 import { offeredParticipantTypes, participantPriceCents } from "@/lib/bookings/participant-types";
 import { perDiverBookingPriceCents } from "@/lib/courses";
-import { toShopCurrency } from "@/lib/money";
-import { publicCoursePath } from "@/lib/public-routes";
+import { toShopCurrency } from "@/lib/money/money";
+import { publicCoursePath } from "@/lib/public-site/public-routes";
 import { formatMoneyScanned, formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 import type { Shop, Trip, TripMeetingDay } from "./types";
 

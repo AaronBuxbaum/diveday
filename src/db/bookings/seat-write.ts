@@ -27,8 +27,8 @@ import {
   type SeatCounts,
   seatRefusal,
 } from "@/lib/bookings/participant-types";
-import { personNamesMatch } from "@/lib/person-name";
-import { partnerReferralSlug } from "@/lib/referrals";
+import { personNamesMatch } from "@/lib/people/person-name";
+import { partnerReferralSlug } from "@/lib/public-site/referrals";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import {

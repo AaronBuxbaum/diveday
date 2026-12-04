@@ -27,7 +27,7 @@
 <!-- Each line: "launched" and what it found and what changed, or "not needed because <reason>".
      A diff touching manifests, roll call, readiness, cert gating, medical, waivers, nitrox,
      erasure or src/db/bookings/ needs one dive-domain-expert run framed as a dock operator (the line names its framing in parentheses right after the agent name, and a "not needed because" line is accepted only alone). Auth,
-     tokens, personal data, waivers, src/lib/payments/, src/app/api/webhooks/ or export/import
+     tokens, personal data, waivers, src/lib/money/payments/, src/app/api/webhooks/ or export/import
      must name security-reviewer. CI's "Pull request body names its reviews" step
      (scripts/check-pr-body.mjs) reads these lines. -->
 

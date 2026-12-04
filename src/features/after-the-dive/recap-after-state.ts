@@ -32,16 +32,17 @@ import type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-catego
 import { type SiteMarkCode, siteMarkFor } from "@/lib/after-the-dive/site-mark";
 import type { BrandDisplayFontCode } from "@/lib/brand";
 import type { DepthUnit } from "@/lib/depth-units";
-import { packageOnSale } from "@/lib/dive-packages";
 import type { FlySafeAnchor, FlySafeReason } from "@/lib/fly-safe";
-import type { ShopCurrency } from "@/lib/money";
-import type { NextDivePick } from "@/lib/next-dive";
+import { packageOnSale } from "@/lib/money/dive-packages";
+import type { ShopCurrency } from "@/lib/money/money";
+import type { NextDivePick } from "@/lib/people/next-dive";
+import { visitMilestone } from "@/lib/people/visit-milestones";
 import {
   publicCoursePath,
   publicPackagesPath,
   publicSchedulePath,
   publicTripPath,
-} from "@/lib/public-routes";
+} from "@/lib/public-site/public-routes";
 import { type TemperatureUnit, temperatureUnitFor } from "@/lib/temperature-units";
 import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -55,7 +56,6 @@ import {
   formatTimeTz,
   formatWeekdayTime,
 } from "@/lib/time/format";
-import { visitMilestone } from "@/lib/visit-milestones";
 
 /**
  * Everything `AfterState` (`src/app/(token)/ready/[token]/_components/AfterState.tsx`)

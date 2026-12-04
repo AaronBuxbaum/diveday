@@ -58,7 +58,7 @@ import type { RentalItemKind } from "@/lib/dive-prep";
 import { NOTHING_RENTED } from "@/lib/gear/rentals";
 import { type PreparedImport, type PreparedRow, parseImportedMoney } from "@/lib/import";
 import { importIdentityConflicts, sameImportIdentity } from "@/lib/import-identity";
-import { phoneForStorage } from "@/lib/phone";
+import { phoneForStorage } from "@/lib/people/phone";
 import {
   storeImportReceiptDocument,
   storeImportWaiverDocument,

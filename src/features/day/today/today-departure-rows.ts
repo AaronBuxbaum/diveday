@@ -28,7 +28,7 @@ import {
 import { lastMinuteEntryMatchesTripDate } from "@/lib/bookings/interests";
 import { PREP_SECTION_ID } from "@/lib/element-id";
 import { shopPath } from "@/lib/platform/staff-notices";
-import { publicTripPath } from "@/lib/public-routes";
+import { publicTripPath } from "@/lib/public-site/public-routes";
 import { whoWantsInHref } from "@/lib/trip-clock";
 import {
   blockedDiverActions,

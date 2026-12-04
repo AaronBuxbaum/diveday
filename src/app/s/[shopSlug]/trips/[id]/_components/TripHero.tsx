@@ -6,7 +6,7 @@ import { getBoatById } from "@/features/crew-and-boats/boats";
 import type { PublicRun } from "@/features/trips/series-next";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { MinimumSeatsState } from "@/lib/minimum-seats";
-import { publicTripCalendarPath } from "@/lib/public-routes";
+import { publicTripCalendarPath } from "@/lib/public-site/public-routes";
 import { formatDateTimeTz, formatShortDate } from "@/lib/time/format";
 import { runCadenceWords } from "../../../_components/run-cadence";
 import { lightboxWords } from "../../../_components/ShopPhotoStrip";

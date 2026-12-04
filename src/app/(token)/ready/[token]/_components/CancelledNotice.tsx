@@ -7,7 +7,7 @@ import type { ReadyPageData } from "@/features/boarding/ready";
 import { partySeatsKeptAfterLeadCancel } from "@/features/bookings/seat-claims";
 import { nextPublicTripInSeries } from "@/features/trips/series-next";
 import type { DiverTranslator } from "@/i18n/messages";
-import { publicSchedulePath, publicTripPath } from "@/lib/public-routes";
+import { publicSchedulePath, publicTripPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";

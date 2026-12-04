@@ -1,7 +1,7 @@
 import { ChoicePill } from "@/components/ui/form";
 import { languageNameIn } from "@/i18n/language-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { COMMON_SPOKEN_LANGUAGES } from "@/lib/spoken-languages";
+import { COMMON_SPOKEN_LANGUAGES } from "@/lib/people/spoken-languages";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 
 export function StaffLanguagesValue({

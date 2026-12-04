@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { FEATURE_PAGE_SLUGS } from "./feature-pages";
 import {
   callHref,
   eventSource,
@@ -11,7 +10,8 @@ import {
   setUpHref,
   switchingHref,
 } from "./funnel";
-import { MIGRATION_GUIDE_SLUGS } from "./migration-guides";
+import { FEATURE_PAGE_SLUGS } from "./public-site/feature-pages";
+import { MIGRATION_GUIDE_SLUGS } from "./public-site/migration-guides";
 
 describe("eventSource", () => {
   it("keeps the tags the marketing pages actually emit", () => {

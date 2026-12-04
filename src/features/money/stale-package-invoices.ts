@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import { refreshOrderStatus, voidOrder } from "@/db/orders";
 import { orderLineItems, orders } from "@/db/schema/index";
 import { invoicingProviderFromEnvironment } from "@/db/stripe-providers";
-import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { log } from "@/lib/platform/log";
 import { DAY_MS } from "@/lib/time/clock";
 

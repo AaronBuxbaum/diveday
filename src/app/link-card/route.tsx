@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { CARD_STYLE, OG_COLORS, OG_WORDMARK, ogFooter } from "@/app/_og/card";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
-import { LINK_CARD_SIZE } from "@/lib/site-metadata";
+import { LINK_CARD_SIZE } from "@/lib/public-site/site-metadata";
 
 // i18n-exempt-file: link-preview card rendered for crawlers with no visitor
 // locale context, the same carve-out as static metadata.title.
@@ -20,7 +20,7 @@ import { LINK_CARD_SIZE } from "@/lib/site-metadata";
  * card changed; only who imports it.
  *
  * Because Next no longer generates the URL, the metadata has to name it:
- * `sharedLinkCardImage` in `src/lib/site-metadata.ts` carries the path, the
+ * `sharedLinkCardImage` in `src/lib/public-site/site-metadata.ts` carries the path, the
  * size and the `alt` this file used to export, the root layout names it as the
  * app-wide floor, and every page with an `openGraph` block of its own spreads
  * `sharedLinkCard`. `src/app/_og/card.test.tsx` holds this file to the same

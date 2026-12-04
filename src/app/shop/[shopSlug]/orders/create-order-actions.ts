@@ -12,8 +12,8 @@ import { customerAddressFromForm } from "@/features/money/payments";
 import { formValue, readForm, text, trimmedText } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import { majorToMinor } from "@/lib/money";
-import type { InvoiceCustomerAddress } from "@/lib/payments/invoicing";
+import { majorToMinor } from "@/lib/money/money";
+import type { InvoiceCustomerAddress } from "@/lib/money/payments/invoicing";
 import { addPanelHref } from "@/lib/platform/add-panel";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import {

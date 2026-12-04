@@ -11,7 +11,7 @@ import {
   DIVER_PHONE_MAX,
   diverEmailSchema,
   phoneDigits,
-} from "@/lib/person-fields";
+} from "@/lib/people/person-fields";
 import { unguardFormula } from "@/lib/platform/csv-formula";
 
 /**

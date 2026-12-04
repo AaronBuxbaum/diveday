@@ -22,8 +22,8 @@
 
 import { and, asc, desc, eq, inArray, isNull, lt, not, or, type SQL, sql } from "drizzle-orm";
 import { type PgColumn, unionAll } from "drizzle-orm/pg-core";
-import type { CancelledBy, OwedAfterCancelReason } from "@/lib/owed-after-cancel";
-import { capturedPaymentStatuses } from "@/lib/payment-source";
+import type { CancelledBy, OwedAfterCancelReason } from "@/lib/money/owed-after-cancel";
+import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import {
   type LedgerKind,
   raisedOnTodayBefore,
@@ -90,7 +90,7 @@ export type OwedCancellationRefund = {
   currency: string;
   /** Paid by card through Stripe, so "Refund by card" can send it back. */
   byCard: boolean;
-  /** Why it is held: money owed back, or a refund-or-keep decision (`src/lib/owed-after-cancel.ts`). */
+  /** Why it is held: money owed back, or a refund-or-keep decision (`src/lib/money/owed-after-cancel.ts`). */
   reason: OwedAfterCancelReason;
   cancelledBy: CancelledBy;
   since: Date;

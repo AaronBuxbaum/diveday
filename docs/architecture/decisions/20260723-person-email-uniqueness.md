@@ -90,7 +90,7 @@ notice short of staff spotting a duplicate on the roster.
   parent's email) where a new diver's booking could silently inherit an existing person's verified
   cert and current waiver with no medical questionnaire or cert check ever collected for them. The
   product owner chose the name-mismatch safeguard: `findOrCreatePerson` now returns `nameMatches`
-  (a case/accent/order/middle-initial-tolerant comparison, `src/lib/person-name.ts`), and a public
+  (a case/accent/order/middle-initial-tolerant comparison, `src/lib/people/person-name.ts`), and a public
   booking that reuses an email under a genuinely different name is stamped
   `bookings.identity_unconfirmed_at`, which raises a fail-closed `identity_unconfirmed` readiness
   blocker until staff **Confirm identity** on the roster. Reuse itself is unchanged (the person is

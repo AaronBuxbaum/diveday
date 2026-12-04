@@ -11,9 +11,9 @@ import {
   resolveImageAlt,
 } from "@/lib/courses";
 import type { DepthUnit } from "@/lib/depth-units";
-import { embedTripPath } from "@/lib/embed-routes";
-import type { ShopCurrency } from "@/lib/money";
-import { publicCoursePath } from "@/lib/public-routes";
+import type { ShopCurrency } from "@/lib/money/money";
+import { embedTripPath } from "@/lib/public-site/embed-routes";
+import { publicCoursePath } from "@/lib/public-site/public-routes";
 import type { SiteSightings } from "@/lib/sightings";
 import type { TemperatureUnit } from "@/lib/temperature-units";
 import {

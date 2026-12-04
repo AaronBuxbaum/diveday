@@ -25,7 +25,11 @@ import { PARTICIPANT_TYPES, type ParticipantType } from "@/lib/bookings/particip
 import { PARTY_FIRST_ROW, PARTY_NEW_PERSON, readParty } from "@/lib/bookings/seat-party-form";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { signTripAdmissionGate } from "@/lib/bookings/trip-admission-gate";
-import { blankableDiverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
+import {
+  blankableDiverEmailSchema,
+  diverNameSchema,
+  diverPhoneSchema,
+} from "@/lib/people/person-fields";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import {
@@ -89,7 +93,7 @@ const landingFields = z.object({
 /** `""` is what an untouched optional input submits, so it reads as absent. */
 const newDiverSchema = z.object({
   tripId: single(z.uuid()),
-  // Shared diver person-field bounds (src/lib/person-fields.ts).
+  // Shared diver person-field bounds (src/lib/people/person-fields.ts).
   fullName: single(diverNameSchema),
   email: blankAsAbsent(blankableDiverEmailSchema),
   phone: blankAsAbsent(diverPhoneSchema),

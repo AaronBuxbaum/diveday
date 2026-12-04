@@ -1,4 +1,4 @@
-import { percentFeeCents } from "@/lib/billing/pricing-plans";
+import { percentFeeCents } from "@/lib/money/billing/pricing-plans";
 
 /**
  * **What a shop would pay each month on FareHarbor and on DiveDay, counted the same way**

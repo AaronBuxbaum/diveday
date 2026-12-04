@@ -21,8 +21,8 @@ import {
   snapshotShopPricing,
 } from "@/features/money/shop-subscriptions";
 import { parseForm } from "@/features/platform/form-parse";
-import { freeTimeEndsAt } from "@/lib/billing/standing";
 import { publicAppUrl } from "@/lib/messages/notifications";
+import { freeTimeEndsAt } from "@/lib/money/billing/standing";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 

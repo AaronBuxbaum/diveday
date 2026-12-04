@@ -150,7 +150,7 @@
   they gave; sign-once holds. There is no diver account and no second waiver flow. **The visitor is
   told nothing about themselves**: one success sentence whether they were created or found, sent a
   waiver or already on file, cleared or referred to a physician, so nobody can type an address and
-  learn who dives with the shop (`src/lib/self-registration.ts`). The page is never indexed.
+  learn who dives with the shop (`src/lib/people/self-registration.ts`). The page is never indexed.
 - **Arrivals window** — the counter's narrower lens on the operational horizon: departures from six
   hours ago through the next thirty-six. The backwards reach is the one deliberate asymmetry (a
   diver still walks up to the desk for a boat that already sailed); forwards it never outruns the
@@ -1437,7 +1437,7 @@
   tick box, "… are all 18 or over", and is teamed only when the staffer ticks it; the tick names
   that party's exact seats (`partyConfirmKey`), and the sale still asks no age (issue 2808, H-20261013-under-18-on-party,
   H-20260724-minimum-age-gate-fail). Ages are taken on the departure's own local date; the bands are PADI's and SSI's, kept once in
-  `src/lib/age.ts` (`partyLeftReason` in `src/lib/boarding/party-teams.ts`, read against **Junior
+  `src/lib/people/age.ts` (`partyLeftReason` in `src/lib/boarding/party-teams.ts`, read against **Junior
   certification**). Only booked and checked-in diver seats that are not held count, and every line
   on the panel and the button's number are drawn from that one plan. A team built by hand carries
   the same age and course reason as a caution, including when crew are deliberately accompanying
@@ -2044,7 +2044,7 @@
 - **Minor unit** — the indivisible unit of a currency, and what every `*_cents` column counts. The
   name is historical: it is 1/100 of a dollar or euro, but a *whole yen* for JPY, which has no
   sub-unit at all. So the divisor between a stored amount and a displayed one comes from the
-  currency (`src/lib/money.ts`), never from a literal 100 — a bare `/ 100` prints a ¥13,000 trip
+  currency (`src/lib/money/money.ts`), never from a literal 100 — a bare `/ 100` prints a ¥13,000 trip
   as ¥130.
 - **Booking checkout** — the pay-at-booking path: right after a public booking (or party) commits,
   the diver is handed one hosted Stripe Checkout session on the shop's connected account for the
@@ -2161,7 +2161,7 @@
 - **Dive day** — the counted unit of a diver's history with one shop: what "Your 3rd dive day with
   Blue Mantis" counts, and what a **milestone stamp** is awarded for. One calendar day in the shop's
   own zone, merged across the diver's own DiveDay bookings and the **prior visit** rows a shop imported
-  from wherever it kept them before (`mergeShopHistory`, `src/lib/prior-visits.ts`) — so a two-tank
+  from wherever it kept them before (`mergeShopHistory`, `src/lib/people/prior-visits.ts`) — so a two-tank
   morning and an afternoon single on one date are one day, not two. A diver's numbered days (the
   recap's count, the **milestone** and **Your days**) count only their **diver** seats that are not
   held (`numberedDiveDay`): a day they rode along is not one of theirs.
@@ -2196,11 +2196,11 @@
 - **Lapsed regular** — a diver with three or more **dive days** with the shop, counted the way the
   recap counts them (imported visits merged, a morning and an afternoon boat one day), and none in
   the last twelve months (`isLapsedRegular`, `LAPSED_REGULAR_MIN_DAYS`, `LAPSED_REGULAR_MONTHS` in
-  `src/lib/prior-visits.ts`; issue #4246). A view on the staff divers roster, "Lapsed regulars";
+  `src/lib/people/prior-visits.ts`; issue #4246). A view on the staff divers roster, "Lapsed regulars";
   staff decide whether to reach out, and nothing is sent because someone is on it. Narrower than
   "Not back in 12 months", which takes anyone who dived once.
 - **Milestone stamp** — the drawn double-ring roundel beside the dive record, on the dive days
-  `src/lib/visit-milestones.ts` names and no others: the 1st, 10th, 25th, 50th and 100th. Exact
+  `src/lib/people/visit-milestones.ts` names and no others: the 1st, 10th, 25th, 50th and 100th. Exact
   equality, not "at least", so a miscounted day does not blur a milestone — it skips it permanently.
   Primary ink, never coral (the thread spends its accent three times and this is not one of them),
   and on every other visit the plain ordinal line renders in its place.
@@ -2212,7 +2212,7 @@
   booking redirect. One number for every reader: the distinct days in the shop's zone, merged
   across the diver's own diver seats that are not held (`numberedDiveDay` in
   `src/db/dive-days.ts`) and imported visits (`mergeShopHistory`), up to and including this
-  departure's own local day (`diveDayOrdinal` in `src/lib/prior-visits.ts`), so an afternoon boat
+  departure's own local day (`diveDayOrdinal` in `src/lib/people/prior-visits.ts`), so an afternoon boat
   after a morning one is the same day, two future boats on different dates are two different
   counts, and a day they rode along or snorkeled is not counted. The recap's ordinal and the rows
   of **Your days** count the same days. Silent on every other count, and on a snorkeler's or a

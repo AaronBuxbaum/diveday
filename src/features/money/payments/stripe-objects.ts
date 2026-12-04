@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { fromStripeAmount } from "@/lib/payments/stripe-amounts";
+import { fromStripeAmount } from "@/lib/money/payments/stripe-amounts";
 
 /** The Stripe objects the webhook reads most, and the reads every handler shares. */
 
 export const invoiceObjectSchema = z.object({
   id: z.string().min(1),
   amount_paid: z.number().int().optional(),
-  // Every amount on the invoice counts in this (src/lib/payments/stripe-amounts.ts).
+  // Every amount on the invoice counts in this (src/lib/money/payments/stripe-amounts.ts).
   currency: z.string().min(3).max(3).nullable().optional(),
   // True on the echo of a counter settle (`recordPaymentOnOpenOrder`).
   paid_out_of_band: z.boolean().optional(),
@@ -54,7 +54,7 @@ export const checkoutSessionObjectSchema = z.object({
 });
 
 /**
- * A Stripe figure in DiveDay's stored unit (src/lib/payments/stripe-amounts.ts).
+ * A Stripe figure in DiveDay's stored unit (src/lib/money/payments/stripe-amounts.ts).
  * Absent stays absent, null stays null: the completion reads each differently.
  */
 export function inShopUnits<T extends null | undefined>(

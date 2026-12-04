@@ -10,7 +10,7 @@ import { readUnfinished } from "@/db/unfinished";
 import type { ConnectionProvider } from "@/features/shop-setup/connections";
 import { readShopConnections } from "@/features/shop-setup/connections";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { type ErasureFailure, erasureFailureOf } from "@/lib/payments/erasure-failure";
+import { type ErasureFailure, erasureFailureOf } from "@/lib/money/payments/erasure-failure";
 import { formatShortDate } from "@/lib/time/format";
 import {
   dischargeProcessorErasureAction,

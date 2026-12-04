@@ -1,6 +1,6 @@
 import { and, desc, eq, getViewSelectedFields, inArray, or } from "drizzle-orm";
 import { groupSeatSettled } from "@/lib/bookings/group-holds";
-import { isFinalPaymentStatus, paymentTransitionRefusal } from "@/lib/payment-transition";
+import { isFinalPaymentStatus, paymentTransitionRefusal } from "@/lib/money/payment-transition";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import type { AppTransaction, DbExecutor } from "./client";
@@ -338,7 +338,7 @@ async function holdUnallocatedSettlement(
  * Same contract as {@link setBookingPayment}, but refuses to write a lesser
  * status (e.g. "paid") over one already in `FINAL_PAYMENT_STATUSES`. Which
  * status may follow which is decided by `paymentTransitionRefusal`
- * (`src/lib/payment-transition.ts`); this function only carries it out.
+ * (`src/lib/money/payment-transition.ts`); this function only carries it out.
  * Provider-webhook reconciliation (checkout/order payment cascades) should
  * call this instead of `setBookingPayment` directly; ordinary staff writes —
  * including the refund/waive writes that produce those final states in the

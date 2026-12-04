@@ -14,7 +14,7 @@ import {
   type RentableItemKind,
   type RentalPricing,
 } from "@/lib/gear/rentals";
-import type { ShopCurrency } from "@/lib/money";
+import type { ShopCurrency } from "@/lib/money/money";
 import { formatMoneyCents } from "@/lib/time/format";
 import {
   ItemPrice,

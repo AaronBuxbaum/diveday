@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CheckoutSessionSnapshot } from "@/lib/payments/checkout";
+import type { CheckoutSessionSnapshot } from "@/lib/money/payments/checkout";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import { createBookingParty } from "./bookings";

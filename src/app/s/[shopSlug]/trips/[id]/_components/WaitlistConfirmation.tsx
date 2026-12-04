@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { StatusInView } from "@/components/ui/StatusInView";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { embedCalendarPath } from "@/lib/embed-routes";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { embedCalendarPath } from "@/lib/public-site/embed-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 export function WaitlistConfirmation({
   firstName,

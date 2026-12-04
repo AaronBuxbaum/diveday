@@ -18,7 +18,7 @@ import {
  * `default_currency` the handler would otherwise never see. Its payloads are
  * shaped by the same person who wrote the assertions.
  *
- * So this file replays the fixtures in `src/lib/payments/__fixtures__/stripe/`
+ * So this file replays the fixtures in `src/lib/money/payments/__fixtures__/stripe/`
  * through the same `POST`, and asserts the values the handlers actually
  * extracted. A shape drift in a payload the route parses by hand
  * (`invoiceObjectSchema`, `checkoutSessionObjectSchema`, `accountObjectSchema`

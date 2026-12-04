@@ -2,7 +2,7 @@ import type { AppDb } from "@/db/client";
 import { dateRequestPartyOnDeparture } from "@/db/date-request-offer-bookings";
 import { type DateInterestRow, listDateInterestsByIds } from "@/db/interest-dates";
 import { getBookableDiver, isSeatedOnTrip } from "@/features/people/divers";
-import type { BookableDiver } from "@/lib/diver-choice-types";
+import type { BookableDiver } from "@/lib/people/diver-choice-types";
 import { uuidParam } from "@/lib/platform/uuid";
 
 /**

@@ -9,7 +9,7 @@ import { getBlowoutPage } from "@/db/blowouts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { isCapturedPaymentStatus } from "@/lib/payment-source";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

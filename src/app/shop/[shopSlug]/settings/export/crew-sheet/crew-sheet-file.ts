@@ -6,7 +6,7 @@ import {
   crewSheetForMonth,
 } from "@/features/crew-and-boats/crew-sheet";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
 import { type MonthRef, monthKey } from "@/lib/time/calendar";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 

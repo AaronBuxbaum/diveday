@@ -1,5 +1,5 @@
 import type { DepthUnit } from "./depth-units";
-import { DEFAULT_SHOP_CURRENCY, isShopCurrency, type ShopCurrency } from "./money";
+import { DEFAULT_SHOP_CURRENCY, isShopCurrency, type ShopCurrency } from "./money/money";
 import type { TemperatureUnit } from "./temperature-units";
 import type { CuratedTimeZone } from "./time/timezones";
 

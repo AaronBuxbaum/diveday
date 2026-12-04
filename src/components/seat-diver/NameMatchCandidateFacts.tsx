@@ -1,7 +1,7 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { SimilarDiver } from "@/lib/diver-choice-types";
-import { displayStoredPhoneWhole } from "@/lib/forgiving-fields";
-import { candidateBirthDate } from "@/lib/name-match-evidence";
+import type { SimilarDiver } from "@/lib/people/diver-choice-types";
+import { displayStoredPhoneWhole } from "@/lib/people/forgiving-fields";
+import { candidateBirthDate } from "@/lib/people/name-match-evidence";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatShortDate } from "@/lib/time/format";
 

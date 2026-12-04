@@ -15,11 +15,11 @@ import { readUndoOffer, UNDO_PARAMS } from "@/features/platform/undo";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import type { AboardBlockerKind } from "@/lib/boarding/readiness";
-import { diverPhotoDisplayPath } from "@/lib/person-photo";
+import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
+import { rosterLetter, rosterRowFact } from "@/lib/people/roster-rows";
 import { addPanelOpen } from "@/lib/platform/add-panel";
 import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
-import { rosterLetter, rosterRowFact } from "@/lib/roster-rows";
 import { nowDate } from "@/lib/time/clock";
 import { formatShortDate, formatTime } from "@/lib/time/format";
 import { AddDiverPanel, type AddDiverSearch, addDiverCloseHref } from "./_components/AddDiverPanel";
@@ -177,7 +177,7 @@ export default async function DiversPage({
   /**
    * The row's one quiet fact, worded here because this is the only layer that
    * knows both the reader's language and the shop's zone. Which fact a row
-   * gets is `rosterRowFact`'s call (`src/lib/roster-rows.ts`); this only
+   * gets is `rosterRowFact`'s call (`src/lib/people/roster-rows.ts`); this only
    * spells it.
    */
   const factFor = (personId: string, lastDivedAt: Date | null): string | null => {

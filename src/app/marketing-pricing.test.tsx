@@ -28,7 +28,7 @@ const { default: GuidePage, generateMetadata: guideMetadata } = await import(
 );
 const { homeSoftwareJsonLd } = await import("./_components/home-json-ld");
 const { requestPricingOffer } = await import("@/features/money/pricing-offer");
-const { earlyAccessPriceAmount } = await import("@/lib/marketing");
+const { earlyAccessPriceAmount } = await import("@/lib/public-site/marketing");
 
 /** The server components between a page and its words, rendered when met. */
 const RENDERED = new Set([

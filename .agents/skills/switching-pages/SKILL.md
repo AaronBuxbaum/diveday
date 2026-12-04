@@ -1,6 +1,6 @@
 ---
 name: switching-pages
-description: "Add or edit a competitive switching guide (/switching/*, src/lib/migration-guides.ts). Use when a task names an incumbent (EVE, DiveShop360, Smartwaiver, FareHarbor, Rezdy, Checkfront, …)."
+description: "Add or edit a competitive switching guide (/switching/*, src/lib/public-site/migration-guides.ts). Use when a task names an incumbent (EVE, DiveShop360, Smartwaiver, FareHarbor, Rezdy, Checkfront, …)."
 ---
 
 # Switching-guide work
@@ -56,7 +56,7 @@ measure down the whole page.
 
 ## Where to edit
 
-- [where-to-edit.md](where-to-edit.md) — the file that owns each part of a guide (`src/lib/migration-guides.ts` and the rest); read it before the first edit.
+- [where-to-edit.md](where-to-edit.md) — the file that owns each part of a guide (`src/lib/public-site/migration-guides.ts` and the rest); read it before the first edit.
 
 ## Guardrails specific to this surface
 

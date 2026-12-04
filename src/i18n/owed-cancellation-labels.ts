@@ -2,7 +2,7 @@ import {
   type CancelledBy,
   type OwedAfterCancelReason,
   owedAfterCancelIsADecision,
-} from "@/lib/owed-after-cancel";
+} from "@/lib/money/owed-after-cancel";
 import type { StaffTranslator } from "./staff-messages";
 
 /**

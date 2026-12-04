@@ -6,11 +6,11 @@ import { SMS_CONSENT_ONCE_FILLED, SmsConsentNote } from "@/components/SmsConsent
 import { buttonClass } from "@/components/ui/button";
 import { ChoicePill, ChoiceRow, controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
-import { JUNIOR_MINIMUM_AGE } from "@/lib/age";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { juniorRuleForAge } from "@/lib/certifications/junior-rule";
 import type { DepthUnit } from "@/lib/depth-units";
-import { suggestEmailTypo } from "@/lib/email-typo";
+import { JUNIOR_MINIMUM_AGE } from "@/lib/people/age";
+import { suggestEmailTypo } from "@/lib/people/email-typo";
 import { initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
 import { emptyMember, usePartyMembers } from "./use-party-members";
 

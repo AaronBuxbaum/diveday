@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { DisclosureRow, DisclosureRowList } from "@/components/ui/disclosure";
 import { controlClass, Field } from "@/components/ui/form";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_NAME_MAX } from "@/lib/person-fields";
+import { DIVER_NAME_MAX } from "@/lib/people/person-fields";
 
 /**
  * **"Add a seat"** (UX review 2026-10-11, item 13): the diver who booked alone

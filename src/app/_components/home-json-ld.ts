@@ -1,5 +1,5 @@
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
-import type { JsonLdObject } from "@/lib/structured-data";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import type { JsonLdObject } from "@/lib/public-site/structured-data";
 
 /**
  * The home page's `SoftwareApplication` graph, for the configured offer (ADR

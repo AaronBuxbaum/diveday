@@ -3,9 +3,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { BOOKKEEPER_CRON_CRONTAB } from "@/features/money/bookkeeper/rules";
 import { DIETARY_RETENTION_CRONTAB } from "@/features/records/retention/rules";
-import { PRICING_CLOSE_CRONTAB } from "@/lib/billing/pricing-plans";
 import { notificationIsQueueable } from "@/lib/messages/notifications/kind-policy";
 import type { Notification } from "@/lib/messages/notifications/kinds";
+import { PRICING_CLOSE_CRONTAB } from "@/lib/money/billing/pricing-plans";
 import { WAIVER_SEAL_CHECK_CRONTAB } from "@/lib/waiver-integrity";
 import { WEEKLY_DIGEST_CRON_CRONTAB } from "@/lib/weekly-digest";
 import {

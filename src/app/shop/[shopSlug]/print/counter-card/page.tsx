@@ -8,7 +8,7 @@ import { publicAppUrl } from "@/lib/messages/notifications";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { COUNTER_CARD_PAPER } from "@/lib/print-sheets";
-import { publicShopRegisterPath } from "@/lib/public-routes";
+import { publicShopRegisterPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateWithYear } from "@/lib/time/format";
 import { SheetCode } from "../_components/SheetCode";

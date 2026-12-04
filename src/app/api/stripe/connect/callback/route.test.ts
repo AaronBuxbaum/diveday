@@ -22,7 +22,7 @@ vi.mock("@/db/stripe-accounts", () => ({
 vi.mock("@/lib/messages/notifications", () => ({
   publicAppUrl: vi.fn(() => "https://shop.example.com"),
 }));
-vi.mock("@/lib/payments/connect", () => ({
+vi.mock("@/lib/money/payments/connect", () => ({
   connectProviderFromEnvironment: vi.fn(),
   STRIPE_CONNECT_STATE_COOKIE: "stripe_connect_state",
   stripeConnectCallbackUrl: vi.fn(() => "https://shop.example.com/api/stripe/connect/callback"),
@@ -36,7 +36,7 @@ const { getShopById } = await import("@/db/shops");
 const { upsertShopStripeAccount, setShopStripeAccountStatus } = await import(
   "@/db/stripe-accounts"
 );
-const { connectProviderFromEnvironment } = await import("@/lib/payments/connect");
+const { connectProviderFromEnvironment } = await import("@/lib/money/payments/connect");
 const { GET } = await import("./route");
 
 const FAKE_DB = { fake: "db" };

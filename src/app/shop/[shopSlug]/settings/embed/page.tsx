@@ -11,11 +11,16 @@ import { requestLocale } from "@/i18n/request";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { brandDisplayFontFamily, DIVEDAY_BRAND_COLOR, isBrandDisplayFontCode } from "@/lib/brand";
-import { EMBED_KINDS, type EmbedKind, PLATFORMS, type Platform } from "@/lib/embed-snippets";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { WEBSITE_LEDGER_ID } from "@/lib/migration-guides";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
-import { publicSchedulePath } from "@/lib/public-routes";
+import {
+  EMBED_KINDS,
+  type EmbedKind,
+  PLATFORMS,
+  type Platform,
+} from "@/lib/public-site/embed-snippets";
+import { WEBSITE_LEDGER_ID } from "@/lib/public-site/migration-guides";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { formatDayParts, formatTime } from "@/lib/time/format";
 import { settingsPaneClass } from "../_components/settings-pane";

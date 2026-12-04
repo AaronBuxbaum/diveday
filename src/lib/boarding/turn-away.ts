@@ -1,5 +1,5 @@
 import { arrivalsWindow } from "@/lib/departure-clock";
-import { heldSeatBlockers } from "@/lib/identity-match";
+import { heldSeatBlockers } from "@/lib/people/identity-match";
 import type { ReadinessBlocker, ReadinessBlockerCode, ReadinessResult } from "./readiness";
 
 /**

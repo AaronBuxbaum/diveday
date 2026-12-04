@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EmbedCredit } from "@/components/EmbedCredit";
 import { buttonClass } from "@/components/ui/button";
 import type { DiverTranslator } from "@/i18n/messages";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /**
  * The embedded schedule's foot (docs ADR 20260726-schedule-embed): the door

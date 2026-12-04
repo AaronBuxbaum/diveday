@@ -6,8 +6,8 @@ import { FormStatus } from "@/components/ui/form";
 import { rentalFitLineText } from "@/i18n/rental-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { rentalFitLine } from "@/lib/dive-prep";
-import type { BookableDiver, SimilarDiver } from "@/lib/diver-choice-types";
-import { newDiverHref } from "@/lib/person-fields";
+import type { BookableDiver, SimilarDiver } from "@/lib/people/diver-choice-types";
+import { newDiverHref } from "@/lib/people/person-fields";
 import type { FormNotice } from "@/lib/platform/staff-notices";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 

@@ -10,7 +10,7 @@ import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestTranslator } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { resolveWeekStart } from "@/lib/crew-and-boats/week-board";
-import { minorToMajor, toShopCurrency } from "@/lib/money";
+import { minorToMajor, toShopCurrency } from "@/lib/money/money";
 import { uuidParam } from "@/lib/platform/uuid";
 import { serviceWindowFrom } from "@/lib/service-window";
 import { nowDate } from "@/lib/time/clock";

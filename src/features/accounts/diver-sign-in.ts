@@ -14,7 +14,7 @@ import {
   recipientLocale,
 } from "@/lib/messages/notifications";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
-import { diverSignInLinkPath, publicSchedulePath } from "@/lib/public-routes";
+import { diverSignInLinkPath, publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /**
  * **A diver's own sign-in** (ADR 20261125-diver-sign-in): the emailed link, the

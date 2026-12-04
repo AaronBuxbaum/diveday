@@ -25,8 +25,8 @@ import {
   guardianSignatureRequired,
   isGuardianRelationship,
   signingDate,
-} from "@/lib/guardian";
-import { personNamesMatch } from "@/lib/person-name";
+} from "@/lib/people/guardian";
+import { personNamesMatch } from "@/lib/people/person-name";
 import { deriveLabelKey } from "@/lib/platform/signed-token";
 import {
   inPersonAttestationProvider,

@@ -6,9 +6,10 @@ export const RELOCATED_TEST_ORIGINS: Readonly<Record<string, string>> = {
   "src/features/records/anonymize.test.ts": "src/db/anonymize.test.ts",
   "src/features/bookings/availability/store.test.ts": "src/db/availability.test.ts",
   "src/features/bookings/availability/rules.test.ts": "src/lib/availability.test.ts",
-  "src/features/money/billing/events.test.ts": "src/lib/billing/events.test.ts",
-  "src/features/money/billing/plan-display.test.ts": "src/lib/billing/plan-display.test.ts",
-  "src/features/money/billing/stripe-billing.test.ts": "src/lib/billing/stripe-billing.test.ts",
+  "src/features/money/billing/events.test.ts": "src/lib/money/billing/events.test.ts",
+  "src/features/money/billing/plan-display.test.ts": "src/lib/money/billing/plan-display.test.ts",
+  "src/features/money/billing/stripe-billing.test.ts":
+    "src/lib/money/billing/stripe-billing.test.ts",
   "src/features/crew-and-boats/boats/store.test.ts": "src/db/boats.test.ts",
   "src/features/crew-and-boats/boats/rules.test.ts": "src/lib/boats.test.ts",
   "src/features/ai/booking-ask-assists.test.ts": "src/db/booking-ask-assists.test.ts",
@@ -131,11 +132,12 @@ export const RELOCATED_TEST_ORIGINS: Readonly<Record<string, string>> = {
   "src/features/money/party-seat-checkout.test.ts": "src/db/party-seat-checkout.test.ts",
   "src/features/waivers/party-waiver-queue.test.ts": "src/db/party-waiver-queue.test.ts",
   "src/features/money/payments/customer-address-form.test.ts":
-    "src/lib/payments/customer-address-form.test.ts",
-  "src/features/money/payments/payout-summary.test.ts": "src/lib/payments/payout-summary.test.ts",
+    "src/lib/money/payments/customer-address-form.test.ts",
+  "src/features/money/payments/payout-summary.test.ts":
+    "src/lib/money/payments/payout-summary.test.ts",
   "src/features/money/payments/refund-failure-reason.test.ts":
-    "src/lib/payments/refund-failure-reason.test.ts",
-  "src/features/money/payments/webhook.test.ts": "src/lib/payments/webhook.test.ts",
+    "src/lib/money/payments/refund-failure-reason.test.ts",
+  "src/features/money/payments/webhook.test.ts": "src/lib/money/payments/webhook.test.ts",
   "src/features/money/pricing-report.test.ts": "src/db/pricing-test-report.test.ts",
   "src/features/boarding/print-pass.test.ts": "src/db/print-pass.test.ts",
   "src/features/public-site/public-route-existence.test.ts":

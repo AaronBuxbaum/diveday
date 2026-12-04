@@ -4,7 +4,10 @@ import type { AppDb } from "@/db/client";
 import { queueMediaDeletion, retryMediaDeletion } from "@/db/media-deletions";
 import { people, personRoles, shops, userAccounts } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
-import { type PublicStaffProfile, publicStaffProfileSchema } from "@/lib/public-staff-profile";
+import {
+  type PublicStaffProfile,
+  publicStaffProfileSchema,
+} from "@/lib/public-site/public-staff-profile";
 
 /** Only explicit profile consent, never crew-name consent, publishes these words. */
 export async function listPublicStaffProfiles(

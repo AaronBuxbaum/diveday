@@ -21,7 +21,7 @@ import {
 } from "@/features/gear/work-orders";
 import { createDiver } from "@/features/people/divers/store";
 import type { Notification } from "@/lib/messages/notifications/index";
-import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { PAYMENT_CLAIM_STALE_AFTER_MS as CLAIM_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

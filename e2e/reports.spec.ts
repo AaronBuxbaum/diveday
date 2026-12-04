@@ -1,6 +1,6 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { parseCsv } from "../src/lib/import";
-import { majorToMinor } from "../src/lib/money";
+import { majorToMinor } from "../src/lib/money/money";
 import { formatMoneyCents } from "../src/lib/time/format";
 import { expect, READ_ONLY, signedInAs, signedInAsOwner, test } from "./fixtures";
 import { E2E_FROZEN_CLOCK } from "./servers";

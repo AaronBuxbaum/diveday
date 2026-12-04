@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { divePackages, type IntegrationCredentials, shops } from "@/db/schema";
 import { type RentalPricing, toRentableKinds } from "@/lib/gear/rentals";
-import { minorToMajor, toShopCurrency } from "@/lib/money";
+import { minorToMajor, toShopCurrency } from "@/lib/money/money";
 import { escapeHtml } from "@/lib/platform/html";
 import {
   getShopIntegration,

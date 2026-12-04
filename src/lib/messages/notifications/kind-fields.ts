@@ -5,9 +5,9 @@ import {
   LEARNING_MATERIAL_LIMITS,
   MAX_LEARNING_MATERIALS,
 } from "@/lib/courses";
-import { DESK_PAYMENTS } from "@/lib/desk-payment";
 import { MEETING_POINT_LIMITS } from "@/lib/meeting-point";
-import { DIVER_EMAIL_MAX } from "@/lib/person-fields";
+import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
+import { DIVER_EMAIL_MAX } from "@/lib/people/person-fields";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 // 320, matching `DIVER_EMAIL_MAX` and therefore every diver-facing form: 64

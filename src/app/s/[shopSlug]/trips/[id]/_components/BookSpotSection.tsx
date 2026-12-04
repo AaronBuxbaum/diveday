@@ -21,10 +21,10 @@ import {
   getOrCreateReturningDiverDeviceToken,
   snapshotReturningDiverClearGenerations,
 } from "@/lib/bookings/returning-diver";
-import type { DeskPayment } from "@/lib/desk-payment";
 import { hasAnyRentalPricing, type LastGear, type RentalPricing } from "@/lib/gear/rentals";
-import type { ShopCurrency } from "@/lib/money";
-import type { PassThroughFee } from "@/lib/pass-through-fee";
+import type { DeskPayment } from "@/lib/money/desk-payment";
+import type { ShopCurrency } from "@/lib/money/money";
+import type { PassThroughFee } from "@/lib/money/pass-through-fee";
 import { formatDateTimeTz, formatMoneyScanned } from "@/lib/time/format";
 import { capacityLabel, initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
 import { BookingGearFields } from "./BookingGearFields";

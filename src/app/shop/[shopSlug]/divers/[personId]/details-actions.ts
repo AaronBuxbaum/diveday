@@ -7,16 +7,20 @@ import { recordDraftUse } from "@/features/ai/draft-use";
 import { editDiver, isDiverRemoved } from "@/features/people/divers";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { isPlausibleDateOfBirth } from "@/lib/age";
 import { WHATSAPP_REOPEN_MESSAGES } from "@/lib/messages/inbox";
-import { blankableDiverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
+import { isPlausibleDateOfBirth } from "@/lib/people/age";
+import {
+  blankableDiverEmailSchema,
+  diverNameSchema,
+  diverPhoneSchema,
+} from "@/lib/people/person-fields";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { uuidParam } from "@/lib/platform/uuid";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { backTo, requireDiverActionContext } from "./action-helpers";
 
 const personSchema = z.object({
-  // Shared diver person-field bounds (src/lib/person-fields.ts); blank-able
+  // Shared diver person-field bounds (src/lib/people/person-fields.ts); blank-able
   // email is this form's own call — clearing a wrong address to "" is valid.
   fullName: diverNameSchema,
   email: blankableDiverEmailSchema,

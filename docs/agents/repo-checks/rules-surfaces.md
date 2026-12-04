@@ -6,7 +6,7 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
 
 - **Public pages** (landing, sign-in): `src/app/`. **Diver-facing shop pages**:
   `src/app/s/[shopSlug]/**` — its own namespace, no auth anywhere in it; path strings come from
-  `src/lib/public-routes.ts`; `/shop/**` is staff, without exception. Old public-URL redirects
+  `src/lib/public-site/public-routes.ts`; `/shop/**` is staff, without exception. Old public-URL redirects
   were removed under H-20260815-no-legacy.
 - **Where a diver can go**: the header nav in `src/components/PublicShopNav.tsx`, assembled once in
   `src/app/s/[shopSlug]/layout.tsx` and rendered by `src/components/PublicShopChrome.tsx`. Add a
@@ -113,11 +113,11 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
   in its segment's subtree**, so one in the *root* segment reaches the whole app — which is how the
   favicon and then the root card each put 3.07 MiB of renderer into every closure in it. The
   favicon and touch icon are committed PNGs now, re-rendered by `pnpm brand:icons` (issue #1361),
-  and DiveDay's card is a route handler named by `sharedLinkCardImage` in `src/lib/site-metadata.ts`
+  and DiveDay's card is a route handler named by `sharedLinkCardImage` in `src/lib/public-site/site-metadata.ts`
   (issue #1709); `src/app/_og/card.test.tsx` refuses a new root metadata module and holds every card
   to the shared chrome. **Every page that exports an `openGraph` block spreads `openGraphSite`**
-  (`src/lib/site-metadata.ts`): Next merges `metadata` shallowly, so a page-level block *replaces*
-  the root layout's. `sharedLinkCard` (`src/lib/marketing.ts`) is this plus the card image — and the
+  (`src/lib/public-site/site-metadata.ts`): Next merges `metadata` shallowly, so a page-level block *replaces*
+  the root layout's. `sharedLinkCard` (`src/lib/public-site/marketing.ts`) is this plus the card image — and the
   card is deliberately *not* inside `openGraphSite`, because a level that names `images` makes Next
   skip that segment's own `opengraph-image.tsx`. Structured data (`JsonLd`) never renders in
   a frame (`/s/<slug>/embed/**`) or on a bearer-token page.

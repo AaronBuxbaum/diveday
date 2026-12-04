@@ -8,7 +8,7 @@ import { ShopNotice } from "@/components/ui/outcome";
 import type { stripeCurrencyMismatch } from "@/db/stripe-accounts";
 import { currencyOptions } from "@/i18n/currency-labels";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
 import {
   type CuratedTimeZone,
   type CuratedTimezoneGroupKey,

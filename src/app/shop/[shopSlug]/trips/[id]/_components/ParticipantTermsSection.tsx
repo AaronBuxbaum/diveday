@@ -12,7 +12,7 @@ import {
   minorToMajor,
   type ShopCurrency,
   toShopCurrency,
-} from "@/lib/money";
+} from "@/lib/money/money";
 import { type FormNotice, noticeForForm } from "@/lib/platform/staff-notices";
 import { formatMoneyCents } from "@/lib/time/format";
 import { saveParticipantTermsAction } from "../terms-actions";

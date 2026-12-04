@@ -22,7 +22,7 @@ import {
   parseImportedMoney,
   priorVisitDedupeKey,
 } from "./import";
-import { IMPORT_SCOPE_ROW_KEYS } from "./migration-guides";
+import { IMPORT_SCOPE_ROW_KEYS } from "./public-site/migration-guides";
 
 describe("enum arrays stay in step with the schema", () => {
   it("agencies and levels mirror the pg enums", () => {

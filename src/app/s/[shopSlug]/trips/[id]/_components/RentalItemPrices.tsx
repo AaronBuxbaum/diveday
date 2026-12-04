@@ -2,7 +2,7 @@
 
 import type { DiverMessageKey } from "@/i18n/messages";
 import type { RentableItemKind, RentalPricing } from "@/lib/gear/rentals";
-import type { ShopCurrency } from "@/lib/money";
+import type { ShopCurrency } from "@/lib/money/money";
 import { formatMoneyCents } from "@/lib/time/format";
 
 /**

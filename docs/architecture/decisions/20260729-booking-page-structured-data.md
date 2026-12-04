@@ -20,7 +20,7 @@ static titles (`"Trip — DiveDay"` for every departure), and there was no shop 
 
 ## Decision
 
-**A builder module, not per-page literals.** `src/lib/structured-data.ts` is framework-free and
+**A builder module, not per-page literals.** `src/lib/public-site/structured-data.ts` is framework-free and
 tested: `scheduleJsonLd` (an `ItemList` of `Event`s), `tripPageJsonLd` (one `Event`),
 `coursePageJsonLd` (a `Course`), and `shopJsonLd` (a `SportsActivityLocation`, which is what a dive
 operator is, and the type that carries an address — `shopAddressOf` builds a `PostalAddress` from

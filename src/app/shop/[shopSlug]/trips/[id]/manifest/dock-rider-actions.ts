@@ -11,7 +11,7 @@ import {
   type DockRiderRefusal,
 } from "@/features/boarding/dock-rider";
 import { blankAsAbsent, parseForm, single } from "@/features/platform/form-parse";
-import { diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
+import { diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**

@@ -13,7 +13,7 @@ staff profiles, crawler files and the operating company's facts.
 ## Does not own
 
 The pages (`src/app/(marketing)/`, `src/app/s/[shopSlug]/`), their copy (the marketing bundles,
-`docs/product/marketing.md`'s claims policy) and the public paths (`src/lib/public-routes.ts`).
+`docs/product/marketing.md`'s claims policy) and the public paths (`src/lib/public-site/public-routes.ts`).
 
 ## Invariants
 

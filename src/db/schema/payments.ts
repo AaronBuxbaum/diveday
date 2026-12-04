@@ -79,7 +79,7 @@ export const deals = pgTable(
     tripId: uuid("trip_id"),
     /**
      * Normalized upper-case: what a diver types. Staff choose a shop-wide code
-     * (`normalizePromoCode`, src/lib/promo-codes.ts); a last-minute deal's is
+     * (`normalizePromoCode`, src/lib/money/promo-codes.ts); a last-minute deal's is
      * generated, e.g. "SAVE50-A1B2C3". Unique per shop across both kinds, as
      * Stripe holds it on one account.
      */
@@ -95,7 +95,7 @@ export const deals = pgTable(
      * A fixed amount off, in the shop currency's minor units — "$20 off". Taken
      * once off the whole checkout it is applied to, however many divers that
      * checkout seats, and never below zero: Stripe's own `amount_off` coupon
-     * stops at the session total (`discountOffCents`, src/lib/promo-codes.ts).
+     * stops at the session total (`discountOffCents`, src/lib/money/promo-codes.ts).
      */
     discountAmountCents: integer("discount_amount_cents"),
     /** What a shop-wide code may be spent on. A last-minute deal covers its own trip and reads `all`. */
@@ -134,7 +134,7 @@ export const deals = pgTable(
       .where(sql`${table.tripId} is not null`),
     uniqueIndex("deals_shop_code_unique").on(table.shopId, table.code),
     // A shop-wide code takes 1..100 percent; a last-minute deal 5..90
-    // (`LAST_MINUTE_DISCOUNT_*`, src/lib/last-minute-list.ts).
+    // (`LAST_MINUTE_DISCOUNT_*`, src/lib/money/last-minute-list.ts).
     check(
       "deals_discount_range",
       sql`${table.discountPercent} is null or (${table.tripId} is null and ${table.discountPercent} between 1 and 100) or (${table.tripId} is not null and ${table.discountPercent} between 5 and 90)`,

@@ -1,7 +1,7 @@
 import type { SeatPaymentRow } from "@/db/seat-payments";
 import type { OrderExportLine } from "@/features/money/order-export";
 import { buildCsv, type CsvValue, exportDateStamp } from "@/lib/export";
-import { minorToMajor } from "@/lib/money";
+import { minorToMajor } from "@/lib/money/money";
 
 /**
  * **What a bookkeeper asks for** (third UX review, item 34): one row per order

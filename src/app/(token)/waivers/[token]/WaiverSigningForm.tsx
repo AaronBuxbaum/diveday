@@ -11,8 +11,8 @@ import { getWaiverSignerOnFile, getWaiverTripHeader } from "@/db/waiver-signing"
 import { getEmergencyContactForBearer, getEmergencyContactForPerson } from "@/db/waivers";
 import type { DiverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
-import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
 import { questionnaireForJurisdiction } from "@/lib/medical";
+import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz, formatTimeTz } from "@/lib/time/format";
 import { CounterAutosave } from "./CounterAutosave";

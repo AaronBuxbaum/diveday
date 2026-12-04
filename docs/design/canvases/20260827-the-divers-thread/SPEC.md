@@ -317,7 +317,7 @@ export function buildThreadSteps(input: {
 
 **Delight.**
 
-- **The milestone stamp.** New `src/lib/visit-milestones.ts` (framework-free):
+- **The milestone stamp.** New `src/lib/people/visit-milestones.ts` (framework-free):
   `visitMilestone(count: number): number | null` over the named constant set {1, 10, 25, 50,
   100}. On a milestone visit the keepsake card carries a 56 px drawn SVG roundel — double circle,
   `--primary` stroke, rotated slightly, top-right of the card — whose text is bundle-fed (SVG

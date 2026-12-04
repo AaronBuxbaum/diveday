@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import switching from "@/i18n/locales/en-US/content/switching.json";
-import { MIGRATION_GUIDE_SLUGS, MIGRATION_GUIDES } from "@/lib/migration-guides";
+import { MIGRATION_GUIDE_SLUGS, MIGRATION_GUIDES } from "@/lib/public-site/migration-guides";
 import {
   ALONGSIDE_SKELETON_LINES,
   GUIDE_SKELETON_LINES,

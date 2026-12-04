@@ -1,11 +1,11 @@
 import type { MedicalAnswers, WaiverRecord as StoredWaiverRecord } from "@/db/schema";
+import { flaggedMedicalPrompts, needsPhysicianReview } from "./medical";
 import {
   type GuardianSignature,
   type GuardianSigner,
   guardianSignatureMissing,
   guardianSignatureOf,
-} from "./guardian";
-import { flaggedMedicalPrompts, needsPhysicianReview } from "./medical";
+} from "./people/guardian";
 import {
   type CalendarDate,
   calendarDateInTimezone,
@@ -753,7 +753,7 @@ export function shopWaiverStanding(input: {
   personSignedWaivers: readonly WaiverRecord[];
   currentTemplateVersion: number | null;
   /**
-   * Who the diver is, for the guardian rule (`src/lib/guardian.ts`). A caller
+   * Who the diver is, for the guardian rule (`src/lib/people/guardian.ts`). A caller
    * that omits it gets the answer every adult gets; the diver record and the
    * readiness thread both pass it, so a minor's solo signature reads as its
    * own state there rather than as "Signed".

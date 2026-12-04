@@ -8,8 +8,8 @@ import { BANNER_TITLE_CLASS, ITEM_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/compon
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { IMPORT_HONESTY_TABLE } from "@/lib/import";
-import { fullShopExport } from "@/lib/marketing";
-import { IMPORT_SCOPE_ROW_KEYS } from "@/lib/migration-guides";
+import { fullShopExport } from "@/lib/public-site/marketing";
+import { IMPORT_SCOPE_ROW_KEYS } from "@/lib/public-site/migration-guides";
 import { GUIDE_BAND_CLASS, GUIDE_BAND_LEDE_CLASS } from "./guide";
 import { FareHarborTransferScope } from "./guide-fareharbor";
 import { CALLOUT_LINK_CLASS } from "./ReplaceCallout";

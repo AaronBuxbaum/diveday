@@ -8,8 +8,8 @@ import {
   seatDiver,
 } from "@/features/bookings/seat-diver";
 import { findSimilarDivers } from "@/features/people/divers";
-import { personNamesMatch } from "@/lib/person-name";
-import { phoneForStorage } from "@/lib/phone";
+import { personNamesMatch } from "@/lib/people/person-name";
+import { phoneForStorage } from "@/lib/people/phone";
 import type { PastedPerson } from "./read";
 
 /**

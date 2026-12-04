@@ -73,7 +73,7 @@ a shop's public page: correcting an entry would silently rewrite a briefing a sh
 a shop that wanted its own sentence about a fish would have to override a row it did not own.
 Copy-on-pick costs a few hundred bytes per site and makes the words unambiguously the shop's.
 
-**Make the species catalog a message-bundle registry** (the `src/lib/marketing.ts` pattern, keys not
+**Make the species catalog a message-bundle registry** (the `src/lib/public-site/marketing.ts` pattern, keys not
 words). Correct for anything the *app* says; wrong here. These strings land in a shop's row as free
 text a human then edits, in the shop's own language — the same reason `course-templates.ts` is
 exempt. Holding them as keys would mean 93 species × three fields × every locale for content no

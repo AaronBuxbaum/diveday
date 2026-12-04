@@ -167,7 +167,7 @@ export type BookingRequest = {
   admissionGate?: "enforce" | "advise";
   /**
    * The partner slug whose link brought this diver, when one did
-   * (`partnerReferralSlug`, src/lib/referrals.ts). Only the public booking form
+   * (`partnerReferralSlug`, src/lib/public-site/referrals.ts). Only the public booking form
    * ever supplies it: a staff counter booking is not a referral, and a
    * reschedule or a seat claim is a seat that already exists.
    *

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { recordSetupRequest } from "@/features/reports/funnel";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { DEFAULT_PRICING_CONFIG } from "@/lib/billing/pricing-plans";
+import { DEFAULT_PRICING_CONFIG } from "@/lib/money/billing/pricing-plans";
 import { unseededTestDb } from "@/test/db";
 import { createFirstDay } from "./first-day";
 import { readShopSetupFacts } from "./setup-facts";

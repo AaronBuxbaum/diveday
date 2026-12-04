@@ -4,8 +4,8 @@ import { DIVE_SITE_TEMPLATES } from "@/content/dive-site-templates";
 import type { Shop } from "@/db/schema";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { catalogAreasForShop } from "@/lib/curated-defaults";
-import { getMigrationGuide } from "@/lib/migration-guides";
 import { FIRST_RUN_STEP_COUNT } from "@/lib/onboarding";
+import { getMigrationGuide } from "@/lib/public-site/migration-guides";
 
 /**
  * Every sentence the first-run checklist shows, in this reader's language.

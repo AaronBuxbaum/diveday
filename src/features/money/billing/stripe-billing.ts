@@ -1,23 +1,23 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { isTodaysPrice, type PlanTerms } from "@/lib/billing/pricing-plans";
+import { isTodaysPrice, type PlanTerms } from "@/lib/money/billing/pricing-plans";
 import {
   stripeAnsweredStatus,
   stripeErrorTokens,
   stripeRequest,
-} from "@/lib/payments/stripe-client";
+} from "@/lib/money/payments/stripe-client";
 
 /**
  * DiveDay's own subscription on DiveDay's own Stripe account — the money a
  * *shop* pays *DiveDay* (ADR 20261007-subscription-billing).
  *
- * Deliberately a different seam from `src/lib/payments/`, which moves a
+ * Deliberately a different seam from `src/lib/money/payments/`, which moves a
  * diver's money to a shop's own connected account. The two never share a key:
  * this one reads `BILLING_STRIPE_*`, Connect reads `STRIPE_*`, so a key
  * rotated, restricted or revoked on one side cannot reach the other, and a
  * reader can tell from the variable name which money a line of code touches.
  * Through the same SDK request path as the Connect seam
- * (`src/lib/payments/stripe-client.ts`, ADR 20261102-stripe-sdk-adapters).
+ * (`src/lib/money/payments/stripe-client.ts`, ADR 20261102-stripe-sdk-adapters).
  *
  * Every call answers a result code rather than throwing, so a page that asks
  * Stripe something on a bad network day says so beside the button instead of

@@ -10,7 +10,7 @@ import { canPersonImportShopData } from "@/features/records/import";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { IMPORT_HONESTY_TABLE, type ImportScopeRowId } from "@/lib/import";
-import { getMigrationGuide } from "@/lib/migration-guides";
+import { getMigrationGuide } from "@/lib/public-site/migration-guides";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { DiveSiteImportPanel } from "./DiveSiteImportPanel";
 import { GearImportPanel } from "./GearImportPanel";

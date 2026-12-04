@@ -3,7 +3,7 @@ import { MAX_SHOP_SLUG_LENGTH, suggestShopSlug } from "./onboarding-slug";
 
 export { MAX_SHOP_SLUG_LENGTH, suggestShopSlug };
 
-import { SHOP_SLUG_PATTERN } from "./public-routes";
+import { SHOP_SLUG_PATTERN } from "./public-site/public-routes";
 import { isValidTimeZone } from "./time/format";
 
 /**

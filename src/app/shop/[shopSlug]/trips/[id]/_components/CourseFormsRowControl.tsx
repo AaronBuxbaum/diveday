@@ -6,7 +6,7 @@ import { ChoiceRow, controlClass, DateField, Field, FieldGrid } from "@/componen
 import { guardianRelationshipText } from "@/i18n/guardian-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { isYouthForm, type RequiredCourseForm } from "@/lib/course-forms";
-import { GUARDIAN_RELATIONSHIPS } from "@/lib/guardian";
+import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
 import { CourseFormsQrButton } from "./CourseFormsQr";
 
 /**

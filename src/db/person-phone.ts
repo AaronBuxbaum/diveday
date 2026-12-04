@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { phoneForStorage } from "@/lib/phone";
+import { phoneForStorage } from "@/lib/people/phone";
 import type { DbExecutor } from "./client";
 import { shops } from "./schema";
 

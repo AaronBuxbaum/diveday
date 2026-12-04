@@ -1,4 +1,4 @@
-import { currencySymbol, SHOP_CURRENCIES, type ShopCurrency } from "@/lib/money";
+import { currencySymbol, SHOP_CURRENCIES, type ShopCurrency } from "@/lib/money/money";
 import { cachedCollator, cachedDisplayNames } from "@/lib/time/intl-cache";
 
 /**

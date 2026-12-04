@@ -440,7 +440,7 @@ export const POSTGRES_INTEGER_MAX = 2_147_483_647;
  * Row identity for the published scope table below — the stable code each
  * rendering surface maps to its own bundle's words (codes-not-sentences, ADR
  * 20260731-domain-layer-copy-leaks). The diver-facing map is
- * `IMPORT_SCOPE_ROW_KEYS` in src/lib/migration-guides.ts; the staff importer
+ * `IMPORT_SCOPE_ROW_KEYS` in src/lib/public-site/migration-guides.ts; the staff importer
  * keeps its own staff-bundle map.
  */
 export type ImportScopeRowId =

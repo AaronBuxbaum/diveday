@@ -5,7 +5,6 @@
  */
 import { and, desc, eq, gte, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { canRetireMedicalRefusal } from "@/lib/accounts/authz";
-import { guardianSignatureRequired } from "@/lib/guardian";
 import {
   answeredMedicalForm,
   calculateMedicalResult,
@@ -13,6 +12,7 @@ import {
   type PublishedMedicalForm,
   referralItems,
 } from "@/lib/medical";
+import { guardianSignatureRequired } from "@/lib/people/guardian";
 import { isUuid } from "@/lib/platform/uuid";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

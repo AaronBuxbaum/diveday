@@ -17,7 +17,7 @@
  */
 
 import { emptyParticipantCounts, type ParticipantCounts } from "@/lib/bookings/participant-types";
-import { minorToMajor } from "@/lib/money";
+import { minorToMajor } from "@/lib/money/money";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 
 /** One trip's contribution to a month, as the db layer hands it up. */

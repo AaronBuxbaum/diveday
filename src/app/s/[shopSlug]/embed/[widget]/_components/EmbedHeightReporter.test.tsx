@@ -5,7 +5,7 @@ import { EmbedHeightReporter } from "./EmbedHeightReporter";
 
 /**
  * The frame's half of the height contract `public/embed.js` reads
- * (`src/lib/embed-loader.test.ts` pins the loader's half).
+ * (`src/lib/public-site/embed-loader.test.ts` pins the loader's half).
  */
 const postMessage = vi.fn();
 const observe = vi.fn();

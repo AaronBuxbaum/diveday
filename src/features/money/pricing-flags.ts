@@ -2,7 +2,7 @@ import {
   DEFAULT_PRICING_CONFIG,
   PRICING_BOUNDS,
   type PricingConfig,
-} from "@/lib/billing/pricing-plans";
+} from "@/lib/money/billing/pricing-plans";
 import { log } from "@/lib/platform/log";
 
 /**

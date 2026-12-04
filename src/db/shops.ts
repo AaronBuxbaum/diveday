@@ -2,13 +2,13 @@ import { and, eq, exists, gt, ilike, inArray, isNotNull, isNull, or, sql } from 
 import { cache } from "react";
 import type { BrandBadgeCode, BrandDisplayFontCode } from "@/lib/brand";
 import type { DepthUnit } from "@/lib/depth-units";
-import type { DeskPayment } from "@/lib/desk-payment";
 import type { DockDayRhythm } from "@/lib/diver-planning";
 import type { EmergencyReference } from "@/lib/emergency-reference";
 import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import type { RentalPricing } from "@/lib/gear/rentals";
 import type { CustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
-import type { ShopCurrency } from "@/lib/money";
+import type { DeskPayment } from "@/lib/money/desk-payment";
+import type { ShopCurrency } from "@/lib/money/money";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import type { SeasonStart } from "@/lib/season";
 import {

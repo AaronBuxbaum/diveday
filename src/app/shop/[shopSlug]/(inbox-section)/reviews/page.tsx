@@ -18,7 +18,7 @@ import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { ratingIsWithheld, reviewsToRepublishForRating } from "@/lib/after-the-dive/reviews";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
-import { publicReviewsPath } from "@/lib/public-routes";
+import { publicReviewsPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";

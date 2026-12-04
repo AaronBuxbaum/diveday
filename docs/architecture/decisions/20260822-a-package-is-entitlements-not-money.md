@@ -157,7 +157,7 @@ when the diver holds two kinds of dive to tell apart or an end date the line doe
 step opens on the dives by cover and end date: "3 dives · Courses not included · Use by Dec 30,
 2026", soonest to end first, which is the order `entitlementToSpend` spends them in, and one
 sentence saying so and that a dive is one tank. Beside a pay button or a balance it stays behind its
-own disclosure. `packageDiveGroups` (`src/lib/dive-packages.ts`) builds the rows from the same
+own disclosure. `packageDiveGroups` (`src/lib/money/dive-packages.ts`) builds the rows from the same
 spendable entitlements `countSpendableDives` counts, so a refunded or lost-dispute order's dives
 leave the breakdown with the balance, and the rows always add up to it. Each row names its own
 cover, so no total reads as covering a course, and nothing says a seat is held. Expiry, the

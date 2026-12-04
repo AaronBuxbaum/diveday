@@ -1,4 +1,4 @@
-import type { BirthdayCallout } from "@/lib/age";
+import type { BirthdayCallout } from "@/lib/people/age";
 import type { StaffTranslator } from "./staff-messages";
 
 /**

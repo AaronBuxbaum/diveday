@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
 import { recordStripePayout, summarizeStripePayout } from "@/features/money/payouts";
-import { fromStripeAmount } from "@/lib/payments/stripe-amounts";
+import { fromStripeAmount } from "@/lib/money/payments/stripe-amounts";
 import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import { type PayoutSummaryLookup, payoutSummaryLookupFromEnvironment } from "./payout-summary";

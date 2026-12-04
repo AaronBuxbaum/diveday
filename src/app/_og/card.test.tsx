@@ -147,7 +147,7 @@ describe("the root segment attaches no image renderer to every page in the app",
       const source = await readFile(path.join(APP, name), "utf8");
       expect(
         source,
-        `src/app/${name} imports a renderer, so every page entry in the app traces @vercel/og. Move it to a route handler and name the URL in src/lib/site-metadata.ts — see issue #1709.`,
+        `src/app/${name} imports a renderer, so every page entry in the app traces @vercel/og. Move it to a route handler and name the URL in src/lib/public-site/site-metadata.ts — see issue #1709.`,
       ).not.toMatch(/from "next\/og"/);
     }
 

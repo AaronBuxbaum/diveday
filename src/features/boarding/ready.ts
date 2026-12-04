@@ -54,18 +54,18 @@ import {
   offerableWelcomeCue,
   type WelcomeHello,
 } from "@/lib/day/welcome-cue";
-import { seatListPriceCents, withinCancellationWindow } from "@/lib/deposits";
-import type { DeskPayment } from "@/lib/desk-payment";
 import type { DiveIntent } from "@/lib/dive-intent";
 import type { RentableItemKind, RentalPricing } from "@/lib/gear/rentals";
 import { publicAppUrl } from "@/lib/messages/notifications/index";
-import { isCapturedPaymentStatus } from "@/lib/payment-source";
-import { publicCoursePath } from "@/lib/public-routes";
+import { seatListPriceCents, withinCancellationWindow } from "@/lib/money/deposits";
+import type { DeskPayment } from "@/lib/money/desk-payment";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { type DiveDayMilestone, diveDayMilestone } from "@/lib/people/visit-milestones";
+import { publicCoursePath } from "@/lib/public-site/public-routes";
 import { type ReEntryAsk, reEntryWindowOpen } from "@/lib/re-entry";
 import { type TicketSighting, ticketSighting } from "@/lib/sightings";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
-import { type DiveDayMilestone, diveDayMilestone } from "@/lib/visit-milestones";
 import { shopWaiverStanding } from "@/lib/waivers";
 
 /**
@@ -1031,7 +1031,7 @@ export async function carriedPreparationForDiver(
       .then((rows) => rows.map(asLevelCard)),
     listSignedWaiversByPerson(db, input.shopId, [input.personId]),
     getCurrentWaiverGeneration(db, input.shopId),
-    // The guardian rule (src/lib/guardian.ts): a minor's solo signature is not
+    // The guardian rule (src/lib/people/guardian.ts): a minor's solo signature is not
     // a release that was kept, so it must not be told to a stranded family as one.
     db
       .select({ dateOfBirth: people.dateOfBirth, timezone: shops.timezone })

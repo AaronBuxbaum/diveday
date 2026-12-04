@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DIVER_EMAIL_MAX } from "./person-fields";
+import { DIVER_EMAIL_MAX } from "./people/person-fields";
 
 /**
  * **The shore contact as a recipient** (H-20261014-stale-roll-call-recipients, decided 2026-10-15): the one

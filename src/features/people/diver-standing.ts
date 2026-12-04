@@ -1,6 +1,6 @@
 import type { DiverProfile } from "@/features/people/diver-profile";
 import { bookingIsAhead } from "@/features/people/diver-status";
-import { mergeShopHistory, priorVisitStanding } from "@/lib/prior-visits";
+import { mergeShopHistory, priorVisitStanding } from "@/lib/people/prior-visits";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**

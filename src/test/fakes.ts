@@ -36,12 +36,12 @@ import type {
   CheckoutProvider,
   CheckoutSessionLookupResult,
   CreateCheckoutSessionResult,
-} from "@/lib/payments/checkout";
+} from "@/lib/money/payments/checkout";
 import type {
   CreateSessionDiscountResult,
   CreateTripPromotionResult,
   PromotionProvider,
-} from "@/lib/payments/promotions";
+} from "@/lib/money/payments/promotions";
 import { nowMs } from "@/lib/time/clock";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

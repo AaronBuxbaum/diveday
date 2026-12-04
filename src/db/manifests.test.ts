@@ -5,12 +5,12 @@ import { checkInBooking, undoCheckInBooking } from "@/features/boarding/check-in
 import { markBookingNoShow } from "@/features/boarding/no-show";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
-import { ageOnDate, birthdayCallout } from "@/lib/age";
 import { isWaiverCode } from "@/lib/boarding/blockers";
 import { type RollCallCheckpoint, rollCallCompleteness } from "@/lib/boarding/manifests";
 import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 import { tripReservationWindow } from "@/lib/gear/gear";
+import { ageOnDate, birthdayCallout } from "@/lib/people/age";
 import { log } from "@/lib/platform/log";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate, nowMs } from "@/lib/time/clock";

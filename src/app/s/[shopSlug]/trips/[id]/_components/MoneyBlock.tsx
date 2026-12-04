@@ -3,8 +3,8 @@
 import { useTranslations } from "next-intl";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
 import type { NonDiverParticipantType } from "@/lib/bookings/participant-types";
-import type { DeskPayment } from "@/lib/desk-payment";
-import type { ShopCurrency } from "@/lib/money";
+import type { DeskPayment } from "@/lib/money/desk-payment";
+import type { ShopCurrency } from "@/lib/money/money";
 import { formatMoneyScanned, formatShortDate } from "@/lib/time/format";
 
 /**
@@ -35,7 +35,7 @@ export type MoneyBlockSeatLine = {
  * supporting line at `text-sm`.
  *
  * It computes nothing the checkout does not: the caller hands it per-diver
- * amounts already resolved by `src/lib/courses.ts` and `src/lib/deposits.ts`,
+ * amounts already resolved by `src/lib/courses.ts` and `src/lib/money/deposits.ts`,
  * and this file only multiplies by the party and lays the rows out. That is
  * deliberate — a second implementation of the fare arithmetic living in a
  * render is exactly how a quoted total and a charged one drift apart.

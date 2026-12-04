@@ -13,7 +13,7 @@ import { listDiveSites, listSiteBottomTimeOverrides } from "@/db/dive-sites";
 import { diveSites, shops } from "@/db/schema";
 import { getShopBySlug } from "@/db/shops";
 import { STAFF_MESSAGES, staffTranslator } from "@/i18n/staff-messages";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements, hrefsIn, inputNamesIn, selectNamesIn } from "@/test/jsx-inspect";
 import { BrandColorField } from "../BrandColorField";

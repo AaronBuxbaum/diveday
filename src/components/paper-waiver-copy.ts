@@ -1,8 +1,8 @@
 import type { NoticeTone } from "@/components/ui/tone";
 import { staffGuardianRelationshipOptions } from "@/i18n/guardian-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import type { GuardianRelationship } from "@/lib/guardian";
 import type { PaperWaiverRefusal } from "@/lib/paper-waiver-form";
+import type { GuardianRelationship } from "@/lib/people/guardian";
 
 /**
  * Words for `PaperWaiverControl`, resolved server-side and passed down as plain
@@ -82,7 +82,7 @@ export type PaperWaiverSurface = "roster" | "counter" | "diver";
  *
  * **These are the keys the three page-level notice tables already used** —
  * `TripNoticeBanner.tsx`, the counter's page (since folded into the Trip page)
- * and `src/lib/diver-notices.ts` — read
+ * and `src/lib/people/diver-notices.ts` — read
  * from here now that the refusal lands in the form instead of the banner. The
  * tones come across unchanged with them: the medical attestation is a
  * `warning` on the counter and the diver's record and a `danger` on the roster,

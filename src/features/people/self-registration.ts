@@ -8,7 +8,7 @@ import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
 import { issueAndDeliverPersonWaiver } from "@/db/waiver-issue";
 import { NOTHING_RENTED } from "@/lib/gear/rentals";
 import type { CourtesyProviders } from "@/lib/messages/notifications";
-import type { SelfDeclaredAgency, SelfDeclaredLevel } from "@/lib/self-registration";
+import type { SelfDeclaredAgency, SelfDeclaredLevel } from "@/lib/people/self-registration";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -30,7 +30,7 @@ import { nowDate } from "@/lib/time/clock";
  * somebody's health.
  *
  * So the shop learns all of it, on its own surfaces, and the visitor is told
- * only that the shop has their details. `src/lib/self-registration.ts` states
+ * only that the shop has their details. `src/lib/people/self-registration.ts` states
  * the rule; this is where it is kept.
  *
  * ### Nothing here is evidence

@@ -25,8 +25,8 @@ import type { CertificationLevel } from "@/lib/certifications/certification-leve
 import { diveRecencyIsNotable } from "@/lib/certifications/dive-recency";
 import type { ElearningQuery } from "@/lib/elearning-check";
 import { depthAdvisoryIn } from "@/lib/findings";
+import type { ManualPaymentMethodCode, MarkRetry } from "@/lib/money/payment-marks";
 import type { PaperWaiverAction } from "@/lib/paper-waiver-form";
-import type { ManualPaymentMethodCode, MarkRetry } from "@/lib/payment-marks";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { type SeatWaiverStanding, seatWaiverStanding, type WaiverStanding } from "@/lib/waivers";
 import type { ElearningCheckResult } from "../elearning-actions";

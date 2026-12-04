@@ -8,13 +8,13 @@ import type { NewOrderLineItem } from "@/db/orders";
 import { activityEvents, orderLineItems, orders, people, shops } from "@/db/schema";
 import { getShopCurrency } from "@/db/stripe-accounts";
 import { isStaff } from "@/lib/accounts/authz";
-import { isUuid } from "@/lib/platform/uuid";
 import {
   ancillaryFingerprint,
   ancillaryTotals,
   RECEIPT_METHODS,
   type ReceiptMethod,
-} from "@/lib/purchase-lines";
+} from "@/lib/money/purchase-lines";
+import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 
 const invalid = { ok: false, reason: "invalid" } as const;

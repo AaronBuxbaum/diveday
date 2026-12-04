@@ -5,7 +5,7 @@ import { ChoiceRow, Field, FieldActions, FieldGrid, textareaClassFor } from "@/c
 import { InsetGroup } from "@/components/ui/ledger";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
-import { publicShopRegisterPath } from "@/lib/public-routes";
+import { publicShopRegisterPath } from "@/lib/public-site/public-routes";
 import { savePackingAction } from "../../booking-actions";
 import { CounterQrCard } from "../../CounterQrCard";
 import { CertCheckReadinessFixes, CertCheckReadinessLine } from "../CertCheckReadiness";

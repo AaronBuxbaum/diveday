@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { COURSE_INQUIRY_EXPERIENCE } from "@/lib/course-inquiry";
 import { DEMO_ROLE_IDS } from "@/lib/demo/demo-roles";
-import { getMigrationGuide } from "@/lib/migration-guides";
 import { ALERTING_LEVELS, CEILING_UNITS, COST_PROVIDERS } from "@/lib/platform/cost-guardrails";
+import { getMigrationGuide } from "@/lib/public-site/migration-guides";
 import {
   isSingleLineText,
   SETUP_CURRENT_SYSTEMS,

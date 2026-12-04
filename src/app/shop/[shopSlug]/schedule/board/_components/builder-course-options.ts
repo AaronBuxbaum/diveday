@@ -2,7 +2,7 @@ import type { Course } from "@/db/schema";
 import type { DiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { type CoursePricing, perDiverBookingPriceCents } from "@/lib/courses";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
 import { formatMoneyCents } from "@/lib/time/format";
 import type { BuilderCourseOption } from "./builder-types";
 

@@ -1,5 +1,5 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import { firstNameOf } from "@/lib/person-name";
+import { firstNameOf } from "@/lib/people/person-name";
 import { escapeHtml } from "@/lib/platform/html";
 
 /** The recipient's localized greeting in plain text and HTML text-node form. */

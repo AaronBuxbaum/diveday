@@ -494,11 +494,11 @@ describe("server-only modules stay out of client bundles", () => {
 
   it("stops at a use-server module, which the browser gets as a call stub", async () => {
     const root = await fixture({
-      "src/lib/payments/stripe-client.ts": "export const stripe = 1;\n",
-      "src/lib/payments/checkout.ts": 'import { stripe } from "./stripe-client";\n',
-      "src/app/actions.ts": '"use server";\nimport { x } from "@/lib/payments/checkout";\n',
+      "src/lib/money/payments/stripe-client.ts": "export const stripe = 1;\n",
+      "src/lib/money/payments/checkout.ts": 'import { stripe } from "./stripe-client";\n',
+      "src/app/actions.ts": '"use server";\nimport { x } from "@/lib/money/payments/checkout";\n',
       "src/app/Form.tsx": '"use client";\nimport { act } from "@/app/actions";\n',
-      "src/app/Leaky.tsx": '"use client";\nimport { x } from "@/lib/payments/checkout";\n',
+      "src/app/Leaky.tsx": '"use client";\nimport { x } from "@/lib/money/payments/checkout";\n',
     });
     expect([...(await collectViolations(root)).keys()]).toEqual(["src/app/Leaky.tsx"]);
   });
@@ -506,11 +506,11 @@ describe("server-only modules stay out of client bundles", () => {
   it("leaves alone a server file, a type-only import and a clean client file", async () => {
     const root = await fixture({
       "src/lib/phone-line-type.ts": phone,
-      "src/lib/phone.ts": "export const CALLING_CODES = {};\n",
+      "src/lib/people/phone.ts": "export const CALLING_CODES = {};\n",
       "src/app/actions.ts":
         '"use server";\nimport { canReceiveText } from "@/lib/phone-line-type";\n',
       "src/app/Types.tsx":
-        '"use client";\nimport type { canReceiveText } from "@/lib/phone-line-type";\nimport { CALLING_CODES } from "@/lib/phone";\n',
+        '"use client";\nimport type { canReceiveText } from "@/lib/phone-line-type";\nimport { CALLING_CODES } from "@/lib/people/phone";\n',
     });
     expect(flat(await collectViolations(root))).toEqual([]);
   });

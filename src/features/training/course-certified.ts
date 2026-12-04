@@ -19,7 +19,7 @@ import {
   smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/messages/notifications";
-import { publicCoursePath } from "@/lib/public-routes";
+import { publicCoursePath } from "@/lib/public-site/public-routes";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 
 /**

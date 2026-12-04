@@ -5,7 +5,7 @@ import {
   type ReadinessBlocker,
   type ReadinessBlockerCode,
 } from "@/lib/boarding/readiness";
-import { heldSeatBlockers } from "@/lib/identity-match";
+import { heldSeatBlockers } from "@/lib/people/identity-match";
 import {
   isHeldSeat,
   SEAT_OWN_BLOCKER_CODES,

@@ -21,7 +21,11 @@ import {
   callRefusal,
   isCallOutcome,
 } from "@/lib/messages/took-a-call";
-import { blankableDiverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
+import {
+  blankableDiverEmailSchema,
+  diverNameSchema,
+  diverPhoneSchema,
+} from "@/lib/people/person-fields";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 

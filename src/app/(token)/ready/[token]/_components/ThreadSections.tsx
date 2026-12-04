@@ -23,7 +23,7 @@ import type { DiverLocale } from "@/i18n/settings";
 import { seatRentalItems } from "@/lib/bookings/participant-types";
 import { type PlannedFlySafe, plannedFlySafeMessageKey } from "@/lib/fly-safe";
 import { nitroxAvailableOn } from "@/lib/gear/rentals";
-import { publicTripArrivalCardPath } from "@/lib/public-routes";
+import { publicTripArrivalCardPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { formatPlannedDateTimeTz, formatShortDate } from "@/lib/time/format";
 import {

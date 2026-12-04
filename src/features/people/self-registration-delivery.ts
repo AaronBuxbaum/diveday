@@ -1,5 +1,5 @@
 import { canReceiveText, homeNumberingArea } from "@/features/messages/phone-line-type";
-import { toE164 } from "@/lib/phone";
+import { toE164 } from "@/lib/people/phone";
 import {
   checkRateLimit,
   RATE_LIMITS,

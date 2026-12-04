@@ -1,4 +1,4 @@
-import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money";
+import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money/money";
 
 /**
  * **A private charter's quote, as the reply form posts it** (loop 5, row 11;

@@ -6,7 +6,7 @@ Part of the **switching-pages** skill ([SKILL.md](SKILL.md)). Read it before the
 
 | Change | File |
 | --- | --- |
-| Guide content (steps, scope notes, `coexist` block, `sources`) | `src/lib/migration-guides.ts` — one `MigrationGuide` entry per incumbent |
+| Guide content (steps, scope notes, `coexist` block, `sources`) | `src/lib/public-site/migration-guides.ts` — one `MigrationGuide` entry per incumbent |
 | The shared guide composition (hero, move rail, scope/import phases, CTAs, sources) | `src/app/(marketing)/switching/_components/guide.tsx`, with the phases in `guide-phases.tsx`, the loading skeleton in `guide-skeleton.tsx` and the FareHarbor transfer choice in `guide-fareharbor.tsx` |
 | Which phases a guide renders, and its own prose sections | `src/app/(marketing)/switching/[competitor]/page.tsx`, `src/app/(marketing)/switching/spreadsheet/page.tsx` |
 | Words every guide shares (the rail, the scope table, the importer walkthrough, the CTAs) | `switching.common.*` in the diver bundles |

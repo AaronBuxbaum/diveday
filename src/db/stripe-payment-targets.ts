@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
+import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { log } from "@/lib/platform/log";
 import { recordCheckoutPaymentIntent } from "./checkouts";
 import type { AppDb } from "./client";

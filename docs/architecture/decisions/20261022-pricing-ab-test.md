@@ -14,7 +14,7 @@ of shops, results are directional.
 
 ## Decision
 
-- Two plans in `src/lib/billing/pricing-plans.ts`: `flat_monthly` and `percent_of_volume` (basis
+- Two plans in `src/lib/money/billing/pricing-plans.ts`: `flat_monthly` and `percent_of_volume` (basis
   points of the month's volume, plus an optional base fee); a shop or visitor is in one **pricing
   arm**.
 - **Volume** is card money paid through DiveDay in the shop's calendar month

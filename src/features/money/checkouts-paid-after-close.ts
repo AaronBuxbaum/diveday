@@ -21,7 +21,7 @@ import {
 import { recordShopActivity } from "@/db/shop-activity";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
-import type { CheckoutProvider } from "@/lib/payments/checkout";
+import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";

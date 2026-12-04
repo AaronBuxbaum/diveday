@@ -17,7 +17,7 @@ import {
 } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
 import { closePricingMonth } from "@/features/money/pricing-volume";
-import { heldAfterDepositReceipt } from "@/lib/payment-marks";
+import { heldAfterDepositReceipt } from "@/lib/money/payment-marks";
 import { addMonths } from "@/lib/time/calendar";
 import { DAY_MS } from "@/lib/time/clock";
 import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";

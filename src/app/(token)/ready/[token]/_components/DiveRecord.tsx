@@ -2,8 +2,8 @@ import { SiteMark } from "@/components/illustration/SiteMark";
 import { buttonClass } from "@/components/ui/button";
 import { SUB_TITLE_CLASS } from "@/components/ui/typography";
 import type { AfterStateProps } from "@/features/after-the-dive/recap-after-state";
+import { visitMilestone } from "@/lib/people/visit-milestones";
 import { formatOrdinal } from "@/lib/time/format";
-import { visitMilestone } from "@/lib/visit-milestones";
 import { AFTER_STATE_TEST_IDS } from "./after-state-test-ids";
 import { RecordPhotoStrip } from "./DiveRecordExtras";
 import { RecordFacts } from "./DiveRecordFacts";
@@ -214,7 +214,7 @@ export function DiveRecord({
 
 /**
  * **The milestone stamp** — the keepsake's one piece of delight, on the visits
- * `src/lib/visit-milestones.ts` names and no others.
+ * `src/lib/people/visit-milestones.ts` names and no others.
  *
  * Drawn, never an emoji, and **primary ink, never coral**: the thread spends
  * its accent exactly three times and this is not one of them (the same rule

@@ -1,6 +1,6 @@
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
-import { collectionShareCents } from "@/lib/collection-money";
-import { isShopCurrency } from "@/lib/money";
+import { collectionShareCents } from "@/lib/money/collection-money";
+import { isShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { fareCheckout } from "./checkout-purpose";
 import type { DbExecutor } from "./client";

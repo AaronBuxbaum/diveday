@@ -12,8 +12,8 @@ import {
   tripCreditEntries,
   trips,
 } from "@/db/schema";
+import { buddyCreditEntryId } from "@/lib/money/trip-credit";
 import { nowDate } from "@/lib/time/clock";
-import { buddyCreditEntryId } from "@/lib/trip-credit";
 import { fileScopedShopContext } from "@/test/db";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { BUDDY_CREDIT_SWEEP_LIMIT, grantBuddyCredits } from "./buddy-credit";

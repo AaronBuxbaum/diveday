@@ -1,5 +1,5 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js/mobile";
-import { CALLING_CODES } from "@/lib/phone";
+import { CALLING_CODES } from "@/lib/people/phone";
 
 /**
  * **Whether a stored number is a line a text reaches** (Aaron, 2026-10-13,
@@ -22,7 +22,7 @@ import { CALLING_CODES } from "@/lib/phone";
  * registrant is still stored and the shop sends the release itself.
  *
  * A module of its own rather than a line in `phone.ts`: that file's calling
- * code table is read in the browser (`src/lib/forgiving-fields.ts`), and the
+ * code table is read in the browser (`src/lib/people/forgiving-fields.ts`), and the
  * metadata is about 100 kB the browser has no use for. This is read only on
  * the server, by `selfRegistrationReleaseDelivery` (and never from a module a
  * client component imports, which is why `anonymousTextRecipient` lives there).

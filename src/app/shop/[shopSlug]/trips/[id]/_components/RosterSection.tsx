@@ -14,7 +14,7 @@ import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { needsDecompressionCardReminder } from "@/lib/decompression-reminder";
-import { signingDate } from "@/lib/guardian";
+import { signingDate } from "@/lib/people/guardian";
 import { paperPassPath } from "@/lib/print-sheets";
 import { nowDate } from "@/lib/time/clock";
 import { cachedListFormat } from "@/lib/time/intl-cache";

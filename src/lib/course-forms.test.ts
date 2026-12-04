@@ -14,7 +14,7 @@ import {
   outstandingCourseForms,
   type RequiredCourseForm,
 } from "./course-forms";
-import type { GuardianSigner } from "./guardian";
+import type { GuardianSigner } from "./people/guardian";
 
 const SHOP = "00000000-0000-4000-8000-000000000001";
 const OTHER_SHOP = "00000000-0000-4000-8000-000000000002";

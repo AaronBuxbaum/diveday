@@ -27,7 +27,7 @@ import {
   notificationProviderSignal,
   recipientLocale,
 } from "@/lib/messages/notifications";
-import { publicTripPath } from "@/lib/public-routes";
+import { publicTripPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import {
   foldKnownDiverFacts,

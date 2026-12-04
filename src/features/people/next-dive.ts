@@ -9,8 +9,8 @@ import { getTripLens } from "@/features/trips/trip-lenses";
 import { decideTripAdmission } from "@/lib/bookings/trip-admission";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { inTrainingBefore } from "@/lib/in-training";
-import type { NextDiveCandidate, NextDivePick } from "@/lib/next-dive";
-import { pickNextDive } from "@/lib/next-dive";
+import type { NextDiveCandidate, NextDivePick } from "@/lib/people/next-dive";
+import { pickNextDive } from "@/lib/people/next-dive";
 import { nowDate } from "@/lib/time/clock";
 
 /** A departure this diver already holds a seat on, soonest first. */
@@ -68,7 +68,7 @@ export const NEXT_DIVE_CANDIDATE_WINDOW = 12;
 
 /**
  * **The one departure the recap points a diver at** (D35, issue #1195) — the
- * database half of `src/lib/next-dive.ts`, which owns the rules.
+ * database half of `src/lib/people/next-dive.ts`, which owns the rules.
  *
  * Two obligations shape every read below.
  *

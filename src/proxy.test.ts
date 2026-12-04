@@ -4,7 +4,7 @@ import {
   EMBED_REQUEST_HEADER,
   REFUSED_SHOP_SLUG_HEADER,
   REQUEST_PATH_HEADER,
-} from "@/lib/embed-routes";
+} from "@/lib/public-site/embed-routes";
 import { TEST_FROZEN_CLOCK } from "@/test/frozen-clock";
 import type { PublicRouteQuery } from "./features/public-site/public-route-shape";
 

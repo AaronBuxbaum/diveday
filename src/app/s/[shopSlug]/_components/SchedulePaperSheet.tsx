@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { formatDateWithYear, formatTimeRangeTz, formatWeekday } from "@/lib/time/format";
 import { PaperRule, type PaperShop, PublicPaperSheet } from "./PublicPaperSheet";
 import type { ScheduleView } from "./schedule-view";

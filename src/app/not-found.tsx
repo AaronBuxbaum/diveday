@@ -23,13 +23,13 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { auth } from "@/lib/accounts/auth";
 import { isStaff, staffDestinationGates } from "@/lib/accounts/authz";
-import { REFUSED_SHOP_SLUG_HEADER, REQUEST_PATH_HEADER } from "@/lib/embed-routes";
 import { shopPath } from "@/lib/platform/staff-notices";
+import { REFUSED_SHOP_SLUG_HEADER, REQUEST_PATH_HEADER } from "@/lib/public-site/embed-routes";
 import {
   FIND_YOUR_BOOKING_PATH,
   publicSchedulePath,
   shopSlugFromPublicPath,
-} from "@/lib/public-routes";
+} from "@/lib/public-site/public-routes";
 import { shopSwitchesOn } from "@/lib/shop-features";
 import { LazyStaffActivity } from "./LazyStaffActivity";
 

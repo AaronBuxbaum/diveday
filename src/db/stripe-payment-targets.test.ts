@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
+import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { fileScopedShopContext } from "@/test/db";
 import { insertTip } from "@/test/tips";
 import { bookings, orders, people } from "./schema";

@@ -6,7 +6,7 @@ import type { getDb } from "@/db/client";
 import type { ReadyPageData } from "@/features/boarding/ready";
 import type { StrandedMoveAsk } from "@/features/bookings/move-offer";
 import type { DiverTranslator } from "@/i18n/messages";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { formatPlannedDateTimeTz } from "@/lib/time/format";
 import { CarriedPreparation } from "./CarriedPreparation";
 

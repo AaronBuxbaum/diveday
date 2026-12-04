@@ -8,7 +8,7 @@ import {
   publicAppUrl,
   recipientLocale,
 } from "@/lib/messages/notifications";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 export type MinimumSeatsSweepSummary = {
   considered: number;

@@ -8,7 +8,7 @@ import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { getCourseBySlug } from "@/features/training/courses";
 import { requestTranslator } from "@/i18n/request";
 import { questionnaireForJurisdiction } from "@/lib/medical";
-import { publicCoursePath, publicSchedulePath } from "@/lib/public-routes";
+import { publicCoursePath, publicSchedulePath } from "@/lib/public-site/public-routes";
 
 export const instant = true;
 

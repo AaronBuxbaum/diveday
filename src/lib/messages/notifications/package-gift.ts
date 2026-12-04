@@ -1,6 +1,6 @@
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { firstNameOf } from "@/lib/person-name";
+import { firstNameOf } from "@/lib/people/person-name";
 import { escapeHtml } from "@/lib/platform/html";
 import type { NotificationEmail } from "./email";
 

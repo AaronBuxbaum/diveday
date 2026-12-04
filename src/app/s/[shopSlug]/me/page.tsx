@@ -16,8 +16,12 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_CERT_LEVEL_KEYS } from "@/i18n/next-dive-labels";
 import { DIVER_CERTIFICATION_AGENCY_KEYS, DIVER_SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import { requestTranslator } from "@/i18n/request";
-import { toShopCurrency } from "@/lib/money";
-import { publicOwnTripPath, publicSchedulePath, publicSignInPath } from "@/lib/public-routes";
+import { toShopCurrency } from "@/lib/money/money";
+import {
+  publicOwnTripPath,
+  publicSchedulePath,
+  publicSignInPath,
+} from "@/lib/public-site/public-routes";
 import { formatDateTimeTz, formatMoneyScanned, formatShortDate } from "@/lib/time/format";
 import { saveDiverContactAction } from "./actions";
 

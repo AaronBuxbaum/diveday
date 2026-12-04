@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CheckoutProvider, CreateCheckoutSessionRequest } from "@/lib/payments/checkout";
+import type { CheckoutProvider, CreateCheckoutSessionRequest } from "@/lib/money/payments/checkout";
 import { recordingCheckout } from "./fakes";
 
 function request(idempotencyKey: string): CreateCheckoutSessionRequest {

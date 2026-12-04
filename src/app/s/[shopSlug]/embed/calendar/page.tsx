@@ -6,7 +6,7 @@ import { getDb } from "@/db/client";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { requestTranslator } from "@/i18n/request";
 import { timeZoneLabel } from "@/i18n/timezone-labels";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { EmbedChromeCollapse } from "../../_components/EmbedChromeCollapse";
 import { EmbedFooter } from "../../_components/EmbedFooter";
@@ -39,7 +39,7 @@ export function generateMetadata(props: {
  * **The framed calendar** (K-371; ADR 20260726-schedule-embed, amendment
  * 2026-11-03; issue #2744): `/s/<slug>/embed/calendar`, the path the loader
  * and the generator frame. It is framable because of where it is
- * (`isEmbedRoute` in `src/lib/embed-routes.ts`), and its `loading.tsx` is the
+ * (`isEmbedRoute` in `src/lib/public-site/embed-routes.ts`), and its `loading.tsx` is the
  * frame's own list rather than the storefront's.
  *
  * It composes the same reads and the same ledger rows the storefront does, and

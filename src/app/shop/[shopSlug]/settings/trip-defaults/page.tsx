@@ -12,7 +12,7 @@ import { canPersonManageShopSettings, listTripLenses } from "@/features/trips/tr
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { MINIMUM_SEATS_DECISION_HOURS_DEFAULT } from "@/lib/minimum-seats";
-import { minorToMajor } from "@/lib/money";
+import { minorToMajor } from "@/lib/money/money";
 import { EMPTY_TRIP_DEFAULTS } from "@/lib/trip-defaults";
 import { SettingsEditorPage } from "../_components/SettingsEditorPage";
 import { saveTripDefaultsAction } from "./actions";

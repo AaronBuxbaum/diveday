@@ -6,7 +6,7 @@ import { fillFormFields } from "@/components/assists/fill-form";
 import { SMS_CONSENT_ONCE_FILLED } from "@/components/SmsConsentNote";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import en from "@/i18n/locales/en-US/diver.json";
-import { SELF_REGISTRATION_DONE } from "@/lib/self-registration";
+import { SELF_REGISTRATION_DONE } from "@/lib/people/self-registration";
 import { RegisterForm } from "./RegisterForm";
 
 afterEach(() => {

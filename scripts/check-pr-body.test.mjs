@@ -114,7 +114,7 @@ describe("which reviewer a diff needs", () => {
     "src/db/aboard-at-sea.ts",
     "src/lib/bookings/booking-gates.ts",
     "src/app/ready/[token]/cert-actions.ts",
-    "src/lib/guardian.ts",
+    "src/lib/people/guardian.ts",
     "src/features/training/course-certified.ts",
     "src/db/pre-departure-check.ts",
     "src/app/shop/[shopSlug]/trips/[id]/_lib/staff-gates.ts",
@@ -162,7 +162,7 @@ describe("which reviewer a diff needs", () => {
       "src/features/records/backup-export/index.ts",
       "src/db/waivers.ts",
       "src/db/waivers-requests.ts",
-      "src/lib/payments/checkout.ts",
+      "src/lib/money/payments/checkout.ts",
       "src/app/api/webhooks/stripe/route.ts",
       "src/app/api/webhooks/sms/route.ts",
     ]) {

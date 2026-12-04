@@ -31,11 +31,11 @@ import {
   splitCourseImageUrls,
 } from "@/lib/courses";
 import { toIncludedRentalKinds } from "@/lib/gear/rentals";
-import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money";
+import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money/money";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { storeCourseImage } from "@/lib/platform/storage";
 import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/platform/storage/limits";
-import { publicCoursePath } from "@/lib/public-routes";
+import { publicCoursePath } from "@/lib/public-site/public-routes";
 import { planSpanishBoxes, writeSpanishBoxes } from "../../../dive-sites/spanish-boxes";
 import {
   planCourseFormRequirements,
@@ -52,7 +52,7 @@ const moneyFor = (currency: string) =>
 /**
  * A price a shop typed → stored minor units, empty meaning "not priced".
  * The multiplier comes from the shop's currency, so 5000 in a JPY shop's box
- * stores ¥5,000 rather than a hundredfold ¥500,000 (`src/lib/money.ts`).
+ * stores ¥5,000 rather than a hundredfold ¥500,000 (`src/lib/money/money.ts`).
  */
 const centsFromAmount = (value: number | "", currency: string) =>
   value === "" ? null : majorToMinor(value, currency);

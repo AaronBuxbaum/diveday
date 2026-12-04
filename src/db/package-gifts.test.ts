@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { assert, describe, expect, it } from "vitest";
-import type { CreateInvoiceRequest, InvoicingProvider } from "@/lib/payments/invoicing";
+import type { CreateInvoiceRequest, InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { countSpendableDives, createDivePackage, deleteDivePackage } from "./dive-packages";

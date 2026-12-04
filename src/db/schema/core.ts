@@ -17,11 +17,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
-import { DESK_PAYMENTS } from "@/lib/desk-payment";
 import type { EmergencyReference } from "@/lib/emergency-reference";
 import { NITROX_FILL_METHODS } from "@/lib/gear/nitrox-fill";
 import { DEFAULT_SHOP_RENTAL_ITEMS, type RentalPricing } from "@/lib/gear/rentals";
-import type { SpokenLanguageTag } from "@/lib/spoken-languages";
+import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
+import type { SpokenLanguageTag } from "@/lib/people/spoken-languages";
 import type { TripDefaults } from "@/lib/trip-defaults";
 import { appNowTimestamp } from "./columns";
 
@@ -60,7 +60,7 @@ export const brandDisplayFont = pgEnum("brand_display_font", [
  */
 export const temperatureUnit = pgEnum("temperature_unit", ["celsius", "fahrenheit"]);
 
-/** How a shop takes money at the desk (src/lib/desk-payment.ts). */
+/** How a shop takes money at the desk (src/lib/money/desk-payment.ts). */
 export const deskPayment = pgEnum("desk_payment", DESK_PAYMENTS);
 
 /** How a shop fills nitrox, for the counter's O2-clean warning (src/lib/gear/nitrox-fill.ts). */
@@ -84,7 +84,7 @@ export const shops = pgTable(
      * settings (docs ADR 20260731-shop-currency). All `*_cents` columns hold
      * this currency's **minor unit**, which is not always 1/100: a zero-decimal
      * currency like JPY stores whole yen, so display divides by the currency's
-     * own exponent rather than a hardcoded 100 (`src/lib/money.ts`).
+     * own exponent rather than a hardcoded 100 (`src/lib/money/money.ts`).
      *
      * `shop_stripe_accounts.default_currency` is what Stripe *reports* for the
      * connected account and stays advisory: settings surfaces a mismatch
@@ -1290,7 +1290,7 @@ export const people = pgTable(
     publicStaffProfileEnabled: boolean("public_staff_profile_enabled").notNull().default(false),
     publicStaffProfile:
       jsonb("public_staff_profile").$type<
-        import("@/lib/public-staff-profile").PublicStaffProfile
+        import("@/lib/public-site/public-staff-profile").PublicStaffProfile
       >(),
     /**
      * Set once this person self-serves out of courtesy email — every kind

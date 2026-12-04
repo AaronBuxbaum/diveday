@@ -5,7 +5,7 @@ import type { ShopSurface } from "@/features/accounts/session";
 import { getOrderNewPage } from "@/features/money/order-new-page";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { bookingInvoiceLines } from "@/lib/courses";
-import { currencyFractionDigits, minorToMajor, toShopCurrency } from "@/lib/money";
+import { currencyFractionDigits, minorToMajor, toShopCurrency } from "@/lib/money/money";
 import { addPanelCloseHref, addPanelHref, addPanelOpen } from "@/lib/platform/add-panel";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";

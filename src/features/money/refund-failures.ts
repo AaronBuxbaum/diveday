@@ -16,8 +16,8 @@ import {
 } from "@/db/schema/index";
 import { findStripePaymentTarget } from "@/db/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/tip-reversals";
-import { isCapturedPaymentStatus } from "@/lib/payment-source";
-import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { log } from "@/lib/platform/log";
 
 /**

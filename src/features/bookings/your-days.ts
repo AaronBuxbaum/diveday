@@ -18,7 +18,7 @@ import {
   publicAppUrl,
   recipientLocale,
 } from "@/lib/messages/notifications";
-import { diveDayOrdinal } from "@/lib/prior-visits";
+import { diveDayOrdinal } from "@/lib/people/prior-visits";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 

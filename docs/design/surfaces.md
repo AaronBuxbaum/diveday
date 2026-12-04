@@ -601,7 +601,7 @@ against each redraw.
 
 **Reviewed 2026-10-05** — conversion surface, one template for twelve pages (H-20261005-public-pages-sell), governed by
 [marketing.md](../product/marketing.md)'s claims and control budget; the registry is
-`src/lib/feature-pages.ts`.
+`src/lib/public-site/feature-pages.ts`.
 
 - **One idea:** this one job, done in DiveDay, shown on the screen that does it, with nothing about
   it left to ask a salesperson.

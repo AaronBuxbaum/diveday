@@ -15,9 +15,9 @@ import {
   type DiverMergeWarning,
 } from "@/db/diver-merge";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { isMinorOnDate } from "@/lib/age";
-import { displayStoredPhoneWhole } from "@/lib/forgiving-fields";
-import { normalizePersonName } from "@/lib/person-name";
+import { isMinorOnDate } from "@/lib/people/age";
+import { displayStoredPhoneWhole } from "@/lib/people/forgiving-fields";
+import { normalizePersonName } from "@/lib/people/person-name";
 import { shopPath } from "@/lib/platform/staff-notices";
 import {
   calendarDateInTimezone,

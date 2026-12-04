@@ -1,7 +1,7 @@
 import { isLiveShopStaff, requireShopSurface } from "@/features/accounts/session";
 import { COURSE_PREVIEW_PARAM, signCoursePreview } from "@/features/training/course-preview-gate";
 import { getCourseBySlug } from "@/features/training/courses";
-import { publicCoursePath } from "@/lib/public-routes";
+import { publicCoursePath } from "@/lib/public-site/public-routes";
 
 /**
  * **Where a course preview is minted**, and the only place it is (issue #1735).

@@ -21,7 +21,7 @@ import {
   weekIsWhollyUnpriced,
   weekStartOf,
 } from "@/lib/crew-and-boats/week-board";
-import type { ShopCurrency } from "@/lib/money";
+import type { ShopCurrency } from "@/lib/money/money";
 import { type HullHeldSpan, type ServiceWindow, serviceWindowCovers } from "@/lib/service-window";
 import { calendarDateInTimezone, calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
 import {

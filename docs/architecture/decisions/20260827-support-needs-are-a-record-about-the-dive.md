@@ -90,7 +90,7 @@ that cannot accommodate a request has that conversation with a human.
 classification, no HSA/IAHD level on the diver. Every question above is about the *dive*,
 deliberately.
 
-**It is not marketed.** Nothing goes in `src/lib/marketing.ts`. A claim that DiveDay shops are
+**It is not marketed.** Nothing goes in `src/lib/public-site/marketing.ts`. A claim that DiveDay shops are
 accessible is a claim about shops, not software.
 
 ### What it owes
@@ -145,7 +145,7 @@ locales the copy.
 
 **All four refusals hold.** Nothing in `src/lib/boarding/readiness.ts`, `src/lib/bookings/trip-admission.ts`, or
 `src/lib/course-ratios.ts` reads this record or imports its module; nothing about it appears on the
-public booking form; every column asks about the dive; nothing went in `src/lib/marketing.ts`.
+public booking form; every column asks about the dive; nothing went in `src/lib/public-site/marketing.ts`.
 
 ### What the two reviews changed
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { staffDestinationGates } from "@/lib/accounts/authz";
-import { FEATURE_PAGES } from "@/lib/feature-pages";
 import { visibleStaffDestinations } from "@/lib/platform/staff-destinations";
+import { FEATURE_PAGES } from "@/lib/public-site/feature-pages";
 import { DEMO_LANDINGS, demoLandingFrom, demoLandingPath } from "./demo-landings";
 
 describe("DEMO_LANDINGS", () => {

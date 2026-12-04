@@ -1,5 +1,5 @@
 import type { WelcomeCue, WelcomeHello } from "@/lib/day/welcome-cue";
-import { firstNameOf } from "@/lib/person-name";
+import { firstNameOf } from "@/lib/people/person-name";
 import { formatOrdinal } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { CERTIFICATION_LEVEL_KEYS, type CertificationSummaryShape } from "./readiness-labels";

@@ -110,7 +110,7 @@ describe("the funnel's two doors", () => {
 
 /**
  * A feature page opens the demo on its own screen, as the role it is about
- * (`src/lib/feature-pages.ts`); every other caller opens Today as the owner,
+ * (`src/lib/public-site/feature-pages.ts`); every other caller opens Today as the owner,
  * which is what an absent field means to `enterDemoAction`.
  */
 describe("where the demo opens", () => {

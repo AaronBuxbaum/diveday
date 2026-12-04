@@ -22,7 +22,7 @@ import {
   type SuitChoice,
   suitFlags,
 } from "@/lib/gear/rentals";
-import type { ShopCurrency } from "@/lib/money";
+import type { ShopCurrency } from "@/lib/money/money";
 import { formatMoneyCents } from "@/lib/time/format";
 import { GearSourceChoice, useGearSource } from "./GearSourceChoice";
 import { CourseGearLine, GearStatus } from "./RentalFitParts";

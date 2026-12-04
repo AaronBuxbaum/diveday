@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { suggestShopSlug } from "@/lib/onboarding-slug";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /**
  * The shop-link field's two halves of one idea: the link writes itself from

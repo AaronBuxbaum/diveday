@@ -11,7 +11,7 @@ import { readUndoOffer } from "@/features/platform/undo";
 import { resolveDiverNotice } from "@/i18n/diver-notice-text";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { diverPhotoDisplayPath } from "@/lib/person-photo";
+import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
 import { noticeForForm, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";

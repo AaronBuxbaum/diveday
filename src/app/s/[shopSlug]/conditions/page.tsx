@@ -11,8 +11,8 @@ import { type MorningReportDive, readMorningReport } from "@/features/public-sit
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import { requestTranslator } from "@/i18n/request";
-import { publicConditionsPath, publicTripPath } from "@/lib/public-routes";
-import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
+import { publicConditionsPath, publicTripPath } from "@/lib/public-site/public-routes";
+import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
 import {
   type CalendarDate,
   calendarDateInTimezone,

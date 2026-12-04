@@ -14,16 +14,16 @@ import { blankAsAbsent, parseForm } from "@/features/platform/form-parse";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
-import { log } from "@/lib/platform/log";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
 import {
   hasContactPath,
   SELF_DECLARED_AGENCIES,
   SELF_DECLARED_LEVELS,
   SELF_REGISTRATION_DONE,
   type SelfRegistrationFormState,
-} from "@/lib/self-registration";
+} from "@/lib/people/self-registration";
+import { log } from "@/lib/platform/log";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 
 const registrationSchema = z.object({
   // Blank reads as absent, and a name is required.
@@ -57,7 +57,7 @@ export type { SelfRegistrationFormState };
  * exist: those the visitor may see. "We already have you" and "your answers
  * need a doctor" they may not, because an anonymous visitor who could tell
  * those apart could type any address and learn who dives with this shop
- * (`src/lib/self-registration.ts`).
+ * (`src/lib/people/self-registration.ts`).
  *
  * So there is exactly one success return, and `registerDiverAtShop` gives this
  * action nothing else to branch on even if a future edit wanted to.

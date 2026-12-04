@@ -10,10 +10,10 @@ import {
 } from "@/db/stripe-accounts";
 import { trimmedText } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
-import { majorToMinor } from "@/lib/money";
-import { parsePassThroughFee } from "@/lib/pass-through-fee";
-import { connectProviderFromEnvironment } from "@/lib/payments/connect";
-import { validBuddyCreditCents } from "@/lib/trip-credit";
+import { majorToMinor } from "@/lib/money/money";
+import { parsePassThroughFee } from "@/lib/money/pass-through-fee";
+import { connectProviderFromEnvironment } from "@/lib/money/payments/connect";
+import { validBuddyCreditCents } from "@/lib/money/trip-credit";
 import { PAYMENT_SETTINGS_GATE, SETTINGS_AND_PAYMENT_GATES } from "./action-gates";
 
 const passThroughForm = z.object({

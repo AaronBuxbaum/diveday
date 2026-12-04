@@ -42,7 +42,7 @@
   submission with that email, so a re-typed regular collapses onto their own cert/waiver/rental-fit
   history (`findOrCreatePerson`, `src/db/people.ts`, CR-008). **Name-mismatch safeguard (H-20260724-one-person-per-email):** the
   reuse is never silent — `findOrCreatePerson` compares the submitted name to the stored one
-  (`personNamesMatch`, `src/lib/person-name.ts`; case/accent/order/middle-initial tolerant), and a
+  (`personNamesMatch`, `src/lib/people/person-name.ts`; case/accent/order/middle-initial tolerant), and a
   booking or seat claim on a known email under a genuinely different name is **another diver on a
   shared inbox** (a spouse, or a minor booked under a parent's email; see **Junior certification**):
   it gets a record of its own under the typed name, holding no email, since the address stays with
@@ -172,7 +172,7 @@
   when two live records share one mailbox (a `+tag`, or Gmail's dots, folded away), one phone, or
   one name and one date of birth; a name with a date missing on one side is offered only when an
   email or phone agrees too, and two records under one name with *different* dates are two people
-  and are never offered on the name (`src/lib/diver-duplicates.ts`). Every merge
+  and are never offered on the name (`src/lib/people/diver-duplicates.ts`). Every merge
   goes through a side-by-side **merge preview** (`divers/[personId]/merge/[survivorId]`): both
   records' particulars, what each holds, and a choice wherever they disagree (name, date of birth,
   email, phone, emergency contact as one pair, rental sizes as one profile), the kept record's value

@@ -39,7 +39,7 @@ re-derives it from intuition:
   shop's financial, tax and chargeback trail survives the delete intact.
 - Unlike most objects, **a deleted customer can still be retrieved through the API** to track its
   history.
-- DiveDay creates **no subscriptions** on connected accounts (verified across `src/lib/payments/`
+- DiveDay creates **no subscriptions** on connected accounts (verified across `src/lib/money/payments/`
   and `src/db/orders/`), so the cancel-subscriptions side effect does not apply to this product at
   all.
 
@@ -68,7 +68,7 @@ decides whether DiveDay discharges it or a human does.**
 ### `stripe_customer` — DiveDay deletes it
 
 - One row per distinct `orders.stripe_customer_id` on the erased diver's orders.
-- `deleteCustomer` on a new provider seam (`src/lib/payments/customers.ts`) issues
+- `deleteCustomer` on a new provider seam (`src/lib/money/payments/customers.ts`) issues
   `DELETE /v1/customers/{id}` with a `Stripe-Account` header, fetch-based and injectable, exactly
   like `./invoicing.ts` and `./connect.ts`. `src/features/records/anonymize.ts` never touches `fetch`.
 - The idempotency key follows the house shape (`idempotencyKeyFor(obligation.id, "customer-delete")`).

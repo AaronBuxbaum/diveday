@@ -12,8 +12,8 @@ import { requestPricingOffer } from "@/features/money/pricing-offer";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
-import { sharedLinkCard } from "@/lib/marketing";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import { sharedLinkCard } from "@/lib/public-site/marketing";
 import { OneListBand } from "./_components/OneListBand";
 
 // `instant = true`: navigating here paints immediately. The request-scoped
@@ -131,7 +131,7 @@ async function ProductBody({ locale, offer }: { locale: DiverLocale; offer: Plan
           owner arrives asking whether DiveDay does their job, finds the job by
           its name, and reaches its page in one tap, or opens the row to read
           everything the page holds. The rows come off the registry
-          (`src/lib/feature-pages.ts`), so a page added there is listed here
+          (`src/lib/public-site/feature-pages.ts`), so a page added there is listed here
           and on the homepage without either page naming it. The phases are
           this page's sections, so they are its `h2`s.
 

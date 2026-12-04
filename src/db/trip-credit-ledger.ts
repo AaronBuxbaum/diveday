@@ -1,7 +1,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { safeTripCreditBalance } from "@/lib/money/trip-credit";
 import { isUuid } from "@/lib/platform/uuid";
-import { safeTripCreditBalance } from "@/lib/trip-credit";
 import type { DbExecutor } from "./client";
 import { getBookingPayment } from "./payments";
 import { bookings, people, tripCreditEntries } from "./schema";

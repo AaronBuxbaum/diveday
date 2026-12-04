@@ -10,8 +10,8 @@ import {
 } from "@/db/schema/index";
 import { getShopCurrency } from "@/db/stripe-accounts";
 import { realShop } from "@/features/reports/founder-metrics";
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
-import { percentFeeCents } from "@/lib/billing/pricing-plans";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import { percentFeeCents } from "@/lib/money/billing/pricing-plans";
 import {
   addMonths,
   compareMonths,

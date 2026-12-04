@@ -12,7 +12,7 @@ import { FilterChips } from "@/components/ui/FilterChips";
 import { SearchField } from "@/components/ui/form";
 import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import type { DiverFilter, DiverSort } from "@/features/people/divers";
-import { groupByLetter } from "@/lib/roster-rows";
+import { groupByLetter } from "@/lib/people/roster-rows";
 
 /**
  * One exceptional thing about a diver, as a pill.

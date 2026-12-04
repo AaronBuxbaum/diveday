@@ -6,7 +6,7 @@ import { getTripWithBooked } from "@/db/trips";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 import { diverTranslator } from "@/i18n/messages";
 import { perDiverBookingPriceCents } from "@/lib/courses";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
 import { uuidParam } from "@/lib/platform/uuid";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { seatsOnSale, spotsRemaining } from "@/lib/trips";
@@ -22,7 +22,7 @@ import { seatsOnSale, spotsRemaining } from "@/lib/trips";
  * and price. Kept to the same non-personal facts an anonymous visitor of the
  * trip page already sees (title, date, price, open-seat count); never a
  * diver name or roster (mirrors the privacy contract in
- * `src/lib/structured-data.ts` and `src/app/(token)/recap/[token]/opengraph-image.tsx`).
+ * `src/lib/public-site/structured-data.ts` and `src/app/(token)/recap/[token]/opengraph-image.tsx`).
  * A held or full trip never claims availability it doesn't have — the seats
  * line only renders when seats are actually open, same honesty the
  * `Event`/`Offer` availability field already commits to.

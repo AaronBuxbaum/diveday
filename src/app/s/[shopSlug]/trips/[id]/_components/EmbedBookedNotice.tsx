@@ -4,8 +4,8 @@ import { buttonClass } from "@/components/ui/button";
 import { StatusInView } from "@/components/ui/StatusInView";
 import type { BookingMailState } from "@/db/notification-deliveries";
 import { diverTranslator } from "@/i18n/messages";
-import { embedCalendarPath } from "@/lib/embed-routes";
-import { firstNameOf } from "@/lib/person-name";
+import { firstNameOf } from "@/lib/people/person-name";
+import { embedCalendarPath } from "@/lib/public-site/embed-routes";
 import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 import type { Confirmed, Shop, Trip } from "./types";
 

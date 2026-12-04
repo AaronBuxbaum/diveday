@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
  * The helpers moved to `./query-helpers` and the bootstrap to
  * `./dev-bootstrap`, but the cycle came back at 26 files through a door this
  * test did not watch: it walked only `src/db`, and the way back ran through
- * `src/lib/payments/` (a provider built on the db-backed Stripe key source).
+ * `src/lib/money/payments/` (a provider built on the db-backed Stripe key source).
  * So this walks every module under `src/`, resolving `@/` like the compiler.
  *
  * An edge is a **static** runtime import: `import`, `export … from`, a bare

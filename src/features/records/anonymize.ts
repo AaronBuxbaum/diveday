@@ -165,7 +165,7 @@ import {
   courseFormSeal,
   verifyCourseFormIntegrity,
 } from "@/lib/course-form-integrity";
-import type { CustomerProvider } from "@/lib/payments/customers";
+import type { CustomerProvider } from "@/lib/money/payments/customers";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import {
