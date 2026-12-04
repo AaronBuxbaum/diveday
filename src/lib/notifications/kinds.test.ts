@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ZodObject, ZodType } from "zod";
-
 import {
-  NOTIFICATION_TRIP_TITLE_MAX,
-  type Notification,
   notificationIdempotencyKey,
   notificationIsQueueable,
-  notificationSchema,
   notificationSubjectEmail,
   notificationSubjectPhone,
-} from "./kinds";
+} from "./kind-policy";
+import { NOTIFICATION_TRIP_TITLE_MAX, type Notification, notificationSchema } from "./kinds";
 import { reviveDates } from "./revive-dates";
 import { shopVoiceOf } from "./shop-voice";
 

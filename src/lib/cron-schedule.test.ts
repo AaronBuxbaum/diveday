@@ -11,7 +11,8 @@ import {
   nextDailyTickAtOrAfter,
   SHOP_TICK_CRONTAB,
 } from "./cron-schedule";
-import { type Notification, notificationIsQueueable } from "./notifications/kinds";
+import { notificationIsQueueable } from "./notifications/kind-policy";
+import type { Notification } from "./notifications/kinds";
 import { WAIVER_SEAL_CHECK_CRONTAB } from "./waiver-integrity";
 import { WEEKLY_DIGEST_CRON_CRONTAB } from "./weekly-digest";
 

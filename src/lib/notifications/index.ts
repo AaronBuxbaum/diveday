@@ -96,13 +96,15 @@ export {
 } from "./departure-call-text";
 export { type ProviderEmailStatus, timestampFrom } from "./events";
 export {
-  type Notification,
-  type NotificationSender,
   notificationIdempotencyKey,
   notificationIsQueueable,
-  notificationSchema,
   notificationSubjectEmail,
   notificationSubjectPhone,
+} from "./kind-policy";
+export {
+  type Notification,
+  type NotificationSender,
+  notificationSchema,
   notificationTripTitle,
   recipientLocale,
   type WeeklyDigestEmailSection,
