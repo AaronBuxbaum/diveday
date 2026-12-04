@@ -2805,6 +2805,13 @@
         "files": {
           "src/db/export/index.test.ts": "939 -> 940"
         }
+      },
+      {
+        "why": "bookings gains the owed-after-cancel reason and who columns, and the export registry lists them",
+        "files": {
+          "src/db/export/shared-files.ts": "2043 -> 2053",
+          "src/db/schema/bookings.ts": "996 -> 1012"
+        }
       }
     ],
     "src/app/api/webhooks/stripe/route.replay.test.ts": 1250,
@@ -2818,7 +2825,7 @@
     "src/components/ui/button.test.ts": 966,
     "src/components/ui/form.test.tsx": 1436,
     "src/components/ui/form.tsx": 1153,
-    "src/db/blowouts.ts": 1196,
+    "src/db/blowouts.ts": 1146,
     "src/db/booking-capabilities.ts": 1458,
     "src/db/bookings.test.ts": 3514,
     "src/db/bookings.ts": 4631,
@@ -2835,7 +2842,7 @@
     "src/db/executed-dives.test.ts": 1085,
     "src/db/export/index.test.ts": 940,
     "src/db/export/index.ts": 1633,
-    "src/db/export/shared-files.ts": 2043,
+    "src/db/export/shared-files.ts": 2053,
     "src/db/export/shop-files.ts": 2825,
     "src/db/export/tables.ts": 951,
     "src/db/fly-safe-correction.ts": 1151,
@@ -2858,7 +2865,7 @@
     "src/db/refunds.ts": 1213,
     "src/db/rental-fit.test.ts": 1236,
     "src/db/roll-call-causal-store.ts": 954,
-    "src/db/schema/bookings.ts": 996,
+    "src/db/schema/bookings.ts": 1012,
     "src/db/schema/core.ts": 1640,
     "src/db/schema/dive-day.ts": 1061,
     "src/db/schema/payments.ts": 1683,

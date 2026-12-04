@@ -6,6 +6,7 @@ import { dayBlowoutCallable, departureUnderway } from "@/lib/day-blowout";
 import type { RecoveryEvent } from "@/lib/disruption-recovery";
 import { log } from "@/lib/log";
 import {
+  departureCallMoney,
   type Notification,
   type NotificationProvider,
   publicAppUrl,
@@ -21,19 +22,16 @@ import {
   scopedNonBoatPreferenceIds,
   scopedWeatherCallTripIds,
 } from "./blowout-alternatives";
+import { textBlowoutSeat } from "./blowout-texts";
 import { bookingRecipient } from "./booking-address";
 import { releasePackageCoverageForBooking } from "./bookings";
 import { readCertificationEvidence } from "./certification-evidence";
 import { listCourseSeatsInTraining } from "./certifications-in-training";
 import type { AppDb, DbExecutor } from "./client";
 import { flushUrgentCrewNotices } from "./crew-notices";
-import {
-  type DepartureCallChannels,
-  type DepartureCallTexter,
-  departureCallTexter,
-} from "./departure-call-texts";
+import { type DepartureCallChannels, departureCallTexter } from "./departure-call-texts";
 import { publishManifestEvent } from "./manifest-events";
-import { recordNotificationDelivery, sendAndRecordNotification } from "./notifications";
+import { sendAndRecordNotification } from "./notifications";
 import { paymentsByBooking } from "./payments";
 import { queryAll } from "./query-helpers";
 import { readRecoveryActivities } from "./recovery-activities";
@@ -551,7 +549,7 @@ export async function listDayBlowoutDepartures(
   }));
 }
 
-type SendSummary = {
+export type SendSummary = {
   sent: number;
   queued: number;
   failed: number;
@@ -682,6 +680,7 @@ async function sendPendingBlowoutMessages(
         locale,
         trip: input.trip,
         url: scheduleUrl,
+        money: departureCallMoney(refund),
         now: input.now,
       });
       if (!row.person.email) {
@@ -761,55 +760,6 @@ async function sendPendingBlowoutMessages(
     }
   }
   return summary;
-}
-
-/**
- * Text one seat the call, once: a resume that re-walks the seat finds
- * `texted_at` set and sends nothing. The text is a delivery row of its own
- * (notifications-14), and `texted_at` is what the cascade surface reads.
- */
-async function textBlowoutSeat(
-  db: AppDb,
-  text: DepartureCallTexter,
-  summary: SendSummary,
-  seat: {
-    shopId: string;
-    bookingId: string;
-    blowoutDiverId: string;
-    phone: string | null;
-    locale: string;
-    trip: { title: string; startsAt: Date };
-    url: string;
-    now: Date;
-  },
-): Promise<boolean> {
-  const [row] = await db
-    .select({ textedAt: tripBlowoutDivers.textedAt })
-    .from(tripBlowoutDivers)
-    .where(eq(tripBlowoutDivers.id, seat.blowoutDiverId));
-  if (row?.textedAt) return true;
-  const result = await text({
-    phone: seat.phone,
-    locale: seat.locale,
-    tripTitle: seat.trip.title,
-    startsAt: seat.trip.startsAt,
-    url: seat.url,
-  });
-  if (!result || result.delivery.status === "not_configured") return false;
-  await recordNotificationDelivery(db, {
-    shopId: seat.shopId,
-    bookingId: seat.bookingId,
-    kind: "trip_blowout",
-    channel: result.channel,
-    delivery: result.delivery,
-  });
-  if (result.delivery.status !== "sent") return false;
-  await db
-    .update(tripBlowoutDivers)
-    .set({ textedAt: seat.now })
-    .where(eq(tripBlowoutDivers.id, seat.blowoutDiverId));
-  summary.texted += 1;
-  return true;
 }
 
 /**

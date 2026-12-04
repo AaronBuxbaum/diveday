@@ -30,6 +30,7 @@ import {
   unfinishedStatuses,
 } from "@/lib/attempts";
 import { nowDate } from "@/lib/clock";
+import type { CancelledBy, OwedAfterCancelReason } from "@/lib/owed-after-cancel";
 import { capturedPaymentStatuses } from "@/lib/payment-source";
 import type { AppDb } from "./client";
 import { heldUnattributedRefund, immediatePaymentReconciliation } from "./payment-operations";
@@ -89,6 +90,9 @@ export type OwedCancellationRefund = {
   currency: string;
   /** Paid by card through Stripe, so "Refund by card" can send it back. */
   byCard: boolean;
+  /** Why it is held: money owed back, or a refund-or-keep decision (`src/lib/owed-after-cancel.ts`). */
+  reason: OwedAfterCancelReason;
+  cancelledBy: CancelledBy;
   since: Date;
 };
 
@@ -393,6 +397,8 @@ function shopCancellationRefundQuery(
         paymentStatus: bookingPayments.status,
         provider: bookingPayments.provider,
         providerRef: bookingPayments.providerRef,
+        owedReason: bookings.cancellationRefundOwedReason,
+        owedBy: bookings.cancellationRefundOwedBy,
         // When the money became owed, which is when the shop called the trip off
         // -- not when the diver paid. `cancelledAt` is null only for departures
         // cancelled before that column existed, and those fall back to the
@@ -449,6 +455,8 @@ function toShopCancellationRefund({
   paymentStatus,
   provider: _provider,
   providerRef: _providerRef,
+  owedReason: _owedReason,
+  owedBy: _owedBy,
   ...row
 }: OwedSeatRefundRow): OwedShopCancellationRefund {
   return { ...row, depositOnly: paymentStatus === "deposit_paid" };
@@ -476,6 +484,8 @@ function owedCancellationRefundQuery(db: AppDb, shopId: string, limit: number) {
         paymentStatus: bookingPayments.status,
         provider: bookingPayments.provider,
         providerRef: bookingPayments.providerRef,
+        owedReason: bookings.cancellationRefundOwedReason,
+        owedBy: bookings.cancellationRefundOwedBy,
         since: sql<Date>`coalesce(${bookings.cancellationRefundOwedAt}, ${trips.startsAt})`.as(
           "since",
         ),
@@ -503,9 +513,17 @@ function toOwedCancellationRefund({
   paymentStatus: _paymentStatus,
   provider,
   providerRef,
+  owedReason,
+  owedBy,
   ...row
 }: OwedSeatRefundRow): OwedCancellationRefund {
-  return { ...row, byCard: provider === "stripe" && providerRef !== null };
+  return {
+    ...row,
+    byCard: provider === "stripe" && providerRef !== null,
+    // The mark is set whole (`bookings_owed_after_cancel_is_whole`), so a listed seat has both.
+    reason: owedReason ?? "refund_failed",
+    cancelledBy: owedBy ?? "diver",
+  };
 }
 
 const owedCancellationRefunds: KindReader<"owed_cancellation_refund"> = async (

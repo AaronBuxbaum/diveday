@@ -54,7 +54,7 @@ export async function settleSelfCancelledSeat(
   const { shopId, bookingId } = input;
   let refund: CancellationRefundSeen = { status: "not_attempted" };
   try {
-    refund = await refundCancelledSeat(db, { shopId, bookingId });
+    refund = await refundCancelledSeat(db, { shopId, bookingId, by: "diver" });
     if (
       refund.status !== "no_policy" &&
       refund.status !== "unpaid" &&

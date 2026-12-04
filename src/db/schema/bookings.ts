@@ -16,6 +16,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { CANCELLED_BY, OWED_AFTER_CANCEL_REASONS } from "@/lib/owed-after-cancel";
 import { PARTICIPANT_TYPES } from "@/lib/participant-types";
 import { TURN_AWAY_REASONS } from "@/lib/turn-away";
 import { appNowTimestamp } from "./columns";
@@ -45,6 +46,12 @@ export const bookingStatus = pgEnum("booking_status", ["booked", "cancelled", "n
  * `src/lib/turn-away.ts`.
  */
 export const turnAwayReason = pgEnum("turn_away_reason", TURN_AWAY_REASONS);
+
+/** Why a cancelled seat still holds money a person must settle; `src/lib/owed-after-cancel.ts`. */
+export const owedAfterCancelReason = pgEnum("owed_after_cancel_reason", OWED_AFTER_CANCEL_REASONS);
+
+/** Who cancelled a seat that still holds money; `src/lib/owed-after-cancel.ts`. */
+export const cancelledBy = pgEnum("cancelled_by", CANCELLED_BY);
 
 /**
  * **What this person is doing on the boat** (ADR 20261007-participant-types).
@@ -327,8 +334,13 @@ export const bookings = pgTable(
      * instead of a blank, and readiness, admission and boarding never read it.
      */
     runningLateAt: timestamp("running_late_at", { withTimezone: true }),
-    /** Money owed back after a cancellation that needs a person (`owed-cancellation-refunds.ts`). */
+    /**
+     * Money held after a cancel that needs a person (`owed-cancellation-refunds.ts`): when, why
+     * (owed back, or a refund-or-keep decision) and who cancelled. Set and cleared together.
+     */
     cancellationRefundOwedAt: timestamp("cancellation_refund_owed_at", { withTimezone: true }),
+    cancellationRefundOwedReason: owedAfterCancelReason("cancellation_refund_owed_reason"),
+    cancellationRefundOwedBy: cancelledBy("cancellation_refund_owed_by"),
     /**
      * Set for the duration of one in-flight checkout attempt covering this
      * booking (`payment_operation_intents.id`), cleared once that attempt
@@ -749,6 +761,10 @@ export const bookings = pgTable(
     ),
     // A reason with no turn-away is a category about nothing. The reverse is
     // allowed: erasure clears the category and keeps the fact.
+    check(
+      "bookings_owed_after_cancel_is_whole",
+      sql`(${table.cancellationRefundOwedAt} is null) = (${table.cancellationRefundOwedReason} is null) and (${table.cancellationRefundOwedAt} is null) = (${table.cancellationRefundOwedBy} is null)`,
+    ),
     check(
       "bookings_turned_away_reason_has_time",
       sql`${table.turnedAwayReason} is null or ${table.turnedAwayAt} is not null`,

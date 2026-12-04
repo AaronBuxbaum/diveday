@@ -455,6 +455,7 @@ export async function handleInboundReplyKeyword(
     refund = await refundCancelledSeat(db, {
       shopId: input.shopId,
       bookingId: matched.bookingId,
+      by: "diver",
     });
     if (
       refund.status !== "no_policy" &&

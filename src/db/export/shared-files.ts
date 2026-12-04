@@ -347,6 +347,16 @@ export const BOOKINGS_CSV = sharedFile<ShopRow<"bookingRows">>({
       in: "shop",
       value: (row) => row.cancellationRefundOwedAt,
     },
+    {
+      header: "cancellation_refund_owed_reason",
+      in: "shop",
+      value: (row) => row.cancellationRefundOwedReason,
+    },
+    {
+      header: "cancellation_refund_owed_by",
+      in: "shop",
+      value: (row) => row.cancellationRefundOwedBy,
+    },
     // The booker's "Under 18": it asked for the guardian's co-signature, so it travels with it.
     { header: "minor_declared_at", in: "both", value: (row) => row.minorDeclaredAt },
     { header: "declared_age", in: "both", value: (row) => row.declaredAge },

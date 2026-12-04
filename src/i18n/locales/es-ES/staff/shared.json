@@ -551,6 +551,8 @@
     },
     "onThisPhone": {
       "saved": "En este teléfono · {time}",
+      "stale": "Copia antigua en este teléfono · {time}",
+      "expired": "Caducada en este teléfono · {time}",
       "notSaved": "Aún no está en este teléfono"
     }
   },

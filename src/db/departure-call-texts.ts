@@ -2,6 +2,7 @@ import {
   type CourtesyProvider,
   type CourtesyResult,
   type DepartureCall,
+  type DepartureCallMoney,
   departureCallText,
   type SmsProvider,
   sendCourtesyMessage,
@@ -25,6 +26,7 @@ export type DepartureCallTexter = (seat: {
   tripTitle: string;
   startsAt: Date;
   url: string;
+  money?: DepartureCallMoney;
 }) => Promise<CourtesyResult | null>;
 
 /**
@@ -57,6 +59,7 @@ export async function departureCallTexter(
       startsAt: seat.startsAt,
       timezone: shop.timezone,
       url: seat.url,
+      money: seat.money,
     });
     return sendCourtesyMessage(
       { to, body, locale: seat.locale, shopName: shop.name },

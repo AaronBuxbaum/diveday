@@ -12,6 +12,7 @@ import { refundFailureReasonOf } from "@/features/money/payments";
 import type { UnattributedRefund } from "@/features/money/unattributed-refunds";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatMoneyCents, formatShortDate, joinFacts } from "@/lib/format";
+import { owedAfterCancelIsADecision } from "@/lib/owed-after-cancel";
 import { matchStripeRefundAction, refundPaidAfterCloseAction } from "../actions";
 import {
   keepCancelledSeatMoneyAction,
@@ -23,7 +24,7 @@ import { FACT_SEPARATOR, NOTICE_ROWS, OPEN_TRIP_LINE, OPEN_TRIP_LINK } from "./n
 
 /**
  * The Orders index's money queues as one card, "Money that needs you", in the order a shop works
- * them: refunds owed after a cancellation, money paid after a checkout closed, refunds made in
+ * them: money held on cancelled seats, money paid after a checkout closed, refunds made in
  * Stripe waiting for a seat, and refunds that failed. Each row says who, how much and why, with
  * one button that fixes it. The card renders nothing while every queue is empty.
  */
@@ -61,9 +62,9 @@ export function MoneyOwedQueues({
 }
 
 /**
- * Seats a diver canceled whose money could not go back by itself: the diver was told the shop will
- * follow up. One button returns it (to the card, or marked given back by hand); "Keep it" closes
- * the row when the shop keeps the money.
+ * Cancelled seats still holding money a person must settle: owed back, or a refund-or-keep
+ * decision, each with who cancelled and the true reason. One button returns it (to the card, or
+ * marked given back by hand); "Keep it" closes the row when the shop keeps the money.
  */
 export function OwedCancellationRefundsQueue({
   queue,
@@ -83,6 +84,12 @@ export function OwedCancellationRefundsQueue({
             <span className="font-medium">{owed.diverName}</span>
             {FACT_SEPARATOR}
             {owed.tripTitle}
+            {FACT_SEPARATOR}
+            <span className="font-semibold">
+              {owedAfterCancelIsADecision(owed.reason)
+                ? t("orders.index.owedCancellationRefunds.decide")
+                : t("orders.index.owedCancellationRefunds.owed")}
+            </span>
             <span className="text-muted">
               {FACT_SEPARATOR}
               {joinFacts([
@@ -90,9 +97,8 @@ export function OwedCancellationRefundsQueue({
                   ? t("orders.index.owedRefunds.unrecordedAmount")
                   : formatMoneyCents(owed.amountCents, owed.currency, locale),
                 formatShortDate(owed.tripStartsAt, locale, timeZone),
-                owed.byCard
-                  ? t("orders.index.owedCancellationRefunds.whyCard")
-                  : t("orders.index.owedCancellationRefunds.whyCounter"),
+                t("orders.index.owedCancellationRefunds.by", { by: owed.cancelledBy }),
+                t("orders.index.owedCancellationRefunds.reason", { reason: owed.reason }),
               ])}
             </span>
             <div className="mt-2 flex flex-wrap gap-2">

@@ -551,6 +551,8 @@
     },
     "onThisPhone": {
       "saved": "On this phone · {time}",
+      "stale": "Old copy on this phone · {time}",
+      "expired": "Expired on this phone · {time}",
       "notSaved": "Not on this phone yet"
     }
   },

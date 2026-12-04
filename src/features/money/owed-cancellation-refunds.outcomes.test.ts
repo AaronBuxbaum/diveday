@@ -27,7 +27,7 @@ vi.mock("@/db/refunds", async (importOriginal) => {
 });
 
 const {
-  cancellationRefundNeedsAPerson,
+  owedAfterCancelReasonOf,
   clearCancellationRefundOwed,
   markCancellationRefundOwed,
   markOwedCancellationReturned,
@@ -36,6 +36,7 @@ const {
 } = await import("./owed-cancellation-refunds");
 
 const ctx = fileScopedShopContext();
+const OWED = { reason: "counter_payment", by: "diver" } as const;
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -61,50 +62,76 @@ async function seat(db: AppDb, shopId: string) {
 }
 
 async function owedAt(db: AppDb, shopId: string, bookingId: string) {
-  const [row] = await db
-    .select({ at: bookings.cancellationRefundOwedAt })
-    .from(bookings)
-    .where(and(eq(bookings.shopId, shopId), eq(bookings.id, bookingId)));
-  return row?.at ?? null;
+  return (await owedMark(db, shopId, bookingId))?.at ?? null;
 }
 
-describe("cancellationRefundNeedsAPerson", () => {
+async function owedMark(db: AppDb, shopId: string, bookingId: string) {
+  const [row] = await db
+    .select({
+      at: bookings.cancellationRefundOwedAt,
+      reason: bookings.cancellationRefundOwedReason,
+      by: bookings.cancellationRefundOwedBy,
+    })
+    .from(bookings)
+    .where(and(eq(bookings.shopId, shopId), eq(bookings.id, bookingId)));
+  return row?.at ? row : null;
+}
+
+describe("owedAfterCancelReasonOf", () => {
   it.each([
-    ["manual", true],
-    ["failed", true],
-    ["needs_reconciliation", true],
-    ["no_policy", true],
-    ["refunded", false],
-    ["forfeit", false],
-    ["unpaid", false],
-    ["credit_returned", false],
-  ])("%s needs a person: %s", (status, needs) => {
-    expect(cancellationRefundNeedsAPerson({ status } as CancellationRefundOutcome)).toBe(needs);
+    [{ status: "manual", reason: "not_stripe" }, "counter_payment"],
+    [{ status: "manual", reason: "not_connected" }, "card_not_sent"],
+    [{ status: "manual", reason: "not_refundable" }, "card_not_sent"],
+    [{ status: "manual", reason: "turned_away" }, "turned_away"],
+    [{ status: "failed" }, "refund_failed"],
+    [{ status: "needs_reconciliation" }, "refund_failed"],
+    [{ status: "no_policy" }, "no_policy"],
+    [{ status: "refunded", amountCents: 100 }, null],
+    [{ status: "forfeit" }, null],
+    [{ status: "unpaid" }, null],
+    [{ status: "credit_returned" }, null],
+    [{ status: "in_progress" }, null],
+  ])("%o is held as %s", (outcome, reason) => {
+    expect(owedAfterCancelReasonOf(outcome as CancellationRefundOutcome)).toBe(reason);
   });
 });
 
 describe("refundCancelledSeat", () => {
-  it("marks the seat when the refund throws, and still throws", async () => {
+  it("marks the seat as a failed refund when the refund throws, and still throws", async () => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
     refunds.onCancellation.mockRejectedValueOnce(new Error("stripe down"));
-    await expect(refundCancelledSeat(db, { shopId: shop.id, bookingId })).rejects.toThrow(
-      "stripe down",
-    );
-    expect(await owedAt(db, shop.id, bookingId)).not.toBeNull();
+    await expect(
+      refundCancelledSeat(db, { shopId: shop.id, bookingId, by: "diver" }),
+    ).rejects.toThrow("stripe down");
+    expect(await owedMark(db, shop.id, bookingId)).toMatchObject({
+      reason: "refund_failed",
+      by: "diver",
+    });
   });
 
   it("marks a seat a person must reconcile, and leaves a refunded one alone", async () => {
     const { db, shop } = ctx;
     const reconcile = await seat(db, shop.id);
     refunds.onCancellation.mockResolvedValueOnce({ status: "needs_reconciliation" });
-    await refundCancelledSeat(db, { shopId: shop.id, bookingId: reconcile });
+    await refundCancelledSeat(db, { shopId: shop.id, bookingId: reconcile, by: "diver" });
     expect(await owedAt(db, shop.id, reconcile)).not.toBeNull();
 
     const refunded = await seat(db, shop.id);
     refunds.onCancellation.mockResolvedValueOnce({ status: "refunded", amountCents: 100 });
-    await refundCancelledSeat(db, { shopId: shop.id, bookingId: refunded });
+    await refundCancelledSeat(db, { shopId: shop.id, bookingId: refunded, by: "diver" });
     expect(await owedAt(db, shop.id, refunded)).toBeNull();
+  });
+
+  it("records a turned-away seat the shop removed as the shop's decision", async () => {
+    const { db, shop } = ctx;
+    const bookingId = await seat(db, shop.id);
+    refunds.onCancellation.mockResolvedValueOnce({ status: "manual", reason: "turned_away" });
+    await refundCancelledSeat(db, { shopId: shop.id, bookingId, by: "shop" });
+    expect(await owedMark(db, shop.id, bookingId)).toMatchObject({
+      reason: "turned_away",
+      by: "shop",
+    });
   });
 });
 
@@ -114,7 +141,7 @@ describe("refundOwedCancellationByCard", () => {
     async (status) => {
       const { db, shop } = ctx;
       const bookingId = await seat(db, shop.id);
-      await markCancellationRefundOwed(db, { shopId: shop.id, bookingId });
+      await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
       refunds.onShopCancellation.mockResolvedValueOnce({
         status,
         amountCents: 100,
@@ -132,7 +159,7 @@ describe("refundOwedCancellationByCard", () => {
   it("keeps the mark when the card refund fails", async () => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
-    await markCancellationRefundOwed(db, { shopId: shop.id, bookingId });
+    await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
     refunds.onShopCancellation.mockResolvedValueOnce({ status: "failed" });
     await refundOwedCancellationByCard(db, { shopId: shop.id, bookingId });
     expect(await owedAt(db, shop.id, bookingId)).not.toBeNull();
@@ -143,7 +170,7 @@ describe("markOwedCancellationReturned", () => {
   it("clears a seat that holds no money, and says so", async () => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
-    await markCancellationRefundOwed(db, { shopId: shop.id, bookingId });
+    await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
     expect(
@@ -151,12 +178,13 @@ describe("markOwedCancellationReturned", () => {
         shopId: shop.id,
         bookingId,
         personId: staff.person.id,
+        note: "Given back by hand",
       }),
     ).toBe("nothing_held");
     expect(await owedAt(db, shop.id, bookingId)).toBeNull();
   });
 
-  it("records the hand return as a refund of nothing still held, and clears the mark", async () => {
+  it("records the hand return as a refund of what was paid, with the staffer's note", async () => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
     await setBookingPayment(db, {
@@ -166,7 +194,7 @@ describe("markOwedCancellationReturned", () => {
       currency: "usd",
       amountCents: 5000,
     });
-    await markCancellationRefundOwed(db, { shopId: shop.id, bookingId });
+    await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
     expect(
@@ -174,10 +202,15 @@ describe("markOwedCancellationReturned", () => {
         shopId: shop.id,
         bookingId,
         personId: staff.person.id,
+        note: "Given back by hand",
       }),
     ).toBe("returned");
     const payment = await getBookingPayment(db, shop.id, bookingId);
-    expect(payment).toMatchObject({ status: "refunded", amountCents: 0 });
+    expect(payment).toMatchObject({
+      status: "refunded",
+      amountCents: 5000,
+      note: "Given back by hand",
+    });
     expect(await owedAt(db, shop.id, bookingId)).toBeNull();
   });
 });
@@ -186,6 +219,8 @@ describe("clearCancellationRefundOwed", () => {
   it("answers true when it cleared the shop's own seat", async () => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
+    await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
     expect(await clearCancellationRefundOwed(db, { shopId: shop.id, bookingId })).toBe(true);
+    expect(await owedMark(db, shop.id, bookingId)).toBeNull();
   });
 });

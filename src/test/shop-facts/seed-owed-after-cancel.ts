@@ -20,5 +20,10 @@ export async function seedOwedAfterCancel(db: AppDb, shopId: string): Promise<vo
     .limit(1);
   if (!seat) return;
   await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, seat.id));
-  await markCancellationRefundOwed(db, { shopId, bookingId: seat.id });
+  await markCancellationRefundOwed(db, {
+    shopId,
+    bookingId: seat.id,
+    reason: "counter_payment",
+    by: "diver",
+  });
 }

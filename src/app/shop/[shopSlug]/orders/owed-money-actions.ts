@@ -15,6 +15,8 @@ import {
 } from "@/features/money/owed-cancellation-refunds";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { requestLocale } from "@/i18n/request";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
 import { uuidParam } from "@/lib/uuid";
 
@@ -62,7 +64,13 @@ export async function refundOwedCancellationAction(formData: FormData) {
 /** The money went back by hand: the seat reads refunded and leaves the list. */
 export async function markOwedCancellationReturnedAction(formData: FormData) {
   const { db, back, id, shopId, personId } = await moneyGate(formData);
-  const outcome = await markOwedCancellationReturned(db, { shopId, bookingId: id, personId });
+  const t = staffTranslator(await requestLocale());
+  const outcome = await markOwedCancellationReturned(db, {
+    shopId,
+    bookingId: id,
+    personId,
+    note: t("orders.index.owedCancellationRefunds.returnedNote"),
+  });
   revalidateAndRedirect(
     back,
     noticeUrl(back, outcome === "returned" ? "owed-refund-marked" : "owed-money-gone"),

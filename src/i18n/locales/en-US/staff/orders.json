@@ -300,14 +300,17 @@
       "heading": "Money that needs you"
     },
     "owedCancellationRefunds": {
-      "sectionLabel": "Money owed after a diver canceled",
-      "heading": "{count, plural, one {# diver canceled and is owed money back. They were told you’ll follow up.} other {# divers canceled and are owed money back. Each was told you’ll follow up.}}",
-      "whyCard": "the card refund didn’t go through",
-      "whyCounter": "paid at the counter",
+      "sectionLabel": "Money held on canceled seats",
+      "heading": "{count, plural, one {# canceled seat still holds money.} other {# canceled seats still hold money.}}",
+      "owed": "Owed back",
+      "decide": "Decide: refund or keep",
+      "by": "{by, select, shop {the shop removed them} other {the diver canceled}}",
+      "reason": "{reason, select, counter_payment {inside the cancel window, paid at the counter} card_not_sent {inside the cancel window, the card refund couldn’t be sent} refund_failed {the card refund didn’t go through} no_policy {the trip has no cancel window} turned_away {turned away at the desk} crew_removed {refunds need an owner or manager} other {}}",
       "refundByCard": "Refund to card",
       "refunding": "Refunding…",
       "markRefunded": "I gave it back",
-      "keep": "Keep it"
+      "keep": "Keep it",
+      "returnedNote": "Given back by hand"
     }
   },
   "purchase": {

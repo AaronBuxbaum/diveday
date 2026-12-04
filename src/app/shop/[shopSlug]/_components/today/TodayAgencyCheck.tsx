@@ -14,7 +14,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
 
 /**
- * A "certification pending" row's "Check with SSI" (H-20261008-cert-check-extension) is the diver
+ * A "certification pending" row's "Check with <agency>" (H-20261008-cert-check-extension) is the diver
  * record's own action, bound to the shop. Its outcome and Undo live above the
  * rows: a row whose card the check certifies leaves the list on the refresh
  * that follows. The other cards a match's page lists (layer 3) are offered

@@ -193,8 +193,8 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
       actions.push(owed);
     }
 
-    // Money owed to a diver who canceled their own seat and could not get it back by itself; the
-    // Orders card is where staff return it or keep it.
+    // Money held on a cancelled seat that needs a person: owed back, or a refund-or-keep decision.
+    // The Orders card is where staff return it or keep it.
     for (const owed of owedAfterCancel) {
       actions.push({
         id: `owed-cancellation-refund:${owed.bookingId}`,
@@ -209,6 +209,8 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
               : formatMoneyCents(owed.amountCents, owed.currency, locale),
           tripTitle: owed.tripTitle,
           when: formatShortDate(owed.tripStartsAt, locale, timeZone),
+          by: owed.cancelledBy,
+          reason: owed.reason,
         }),
         actionLabel: openOrdersActionText(t),
         href: `/shop/${shopSlug}/orders`,

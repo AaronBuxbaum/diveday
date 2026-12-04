@@ -300,14 +300,17 @@
       "heading": "Dinero que necesita tu atención"
     },
     "owedCancellationRefunds": {
-      "sectionLabel": "Dinero que debes tras una cancelación",
-      "heading": "{count, plural, one {# buceador canceló y espera que le devuelvas dinero. Se le dijo que te pondrías en contacto.} other {# buceadores cancelaron y esperan que les devuelvas dinero. A cada uno se le dijo que te pondrías en contacto.}}",
-      "whyCard": "el reembolso a la tarjeta no se completó",
-      "whyCounter": "pagó en el mostrador",
+      "sectionLabel": "Dinero retenido en plazas canceladas",
+      "heading": "{count, plural, one {# plaza cancelada aún retiene dinero.} other {# plazas canceladas aún retienen dinero.}}",
+      "owed": "Hay que devolverlo",
+      "decide": "Decide: reembolsar o quedárnoslo",
+      "by": "{by, select, shop {el centro lo quitó} other {el buceador canceló}}",
+      "reason": "{reason, select, counter_payment {dentro del plazo de cancelación, pagó en el mostrador} card_not_sent {dentro del plazo de cancelación, no se pudo enviar el reembolso a la tarjeta} refund_failed {el reembolso a la tarjeta no se completó} no_policy {la salida no tiene plazo de cancelación} turned_away {se le rechazó en el mostrador} crew_removed {los reembolsos necesitan a un propietario o gerente} other {}}",
       "refundByCard": "Reembolsar a la tarjeta",
       "refunding": "Reembolsando…",
       "markRefunded": "Ya se lo devolví",
-      "keep": "Quedárnoslo"
+      "keep": "Quedárnoslo",
+      "returnedNote": "Devuelto en mano"
     }
   },
   "purchase": {

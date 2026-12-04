@@ -44,8 +44,8 @@ function checkout(refund: RefundCheckoutResult): CheckoutProvider {
   };
 }
 
-/** One diver on a reef trip with a 48-hour window, paid by card or at the counter, then canceled. */
-async function cancelledSeat(paidBy: "card" | "counter") {
+/** One diver on a reef trip with a 48-hour window (or none), paid by card or at the counter, then canceled. */
+async function cancelledSeat(paidBy: "card" | "counter", windowHours: number | null = 48) {
   const { db, shop } = ctx;
   const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
   const reef = trips.find((t) => t.title.startsWith("Two-Tank Reef — Molasses"));
@@ -57,7 +57,7 @@ async function cancelledSeat(paidBy: "card" | "counter") {
     capacity: reef.capacity,
     plannedDives: reef.plannedDives,
     priceCents: PRICE,
-    cancellationWindowHours: 48,
+    cancellationWindowHours: windowHours,
   });
   const party = await createBookingParty(db, [
     {
@@ -119,25 +119,51 @@ async function owed(shopId: string) {
 describe("money a diver's own cancel left owed", () => {
   it("lists a counter payment inside the window, and marking it given back clears it", async () => {
     const { db, shopId, bookingId, insideWindow } = await cancelledSeat("counter");
-    const outcome = await refundCancelledSeat(db, { shopId, bookingId, now: insideWindow });
+    const outcome = await refundCancelledSeat(db, {
+      shopId,
+      bookingId,
+      by: "diver",
+      now: insideWindow,
+    });
     expect(outcome).toEqual({ status: "manual", reason: "not_stripe" });
     expect(await owed(shopId)).toMatchObject([
-      { bookingId, diverName: "Ana Owed", amountCents: PRICE, byCard: false },
+      {
+        bookingId,
+        diverName: "Ana Owed",
+        amountCents: PRICE,
+        byCard: false,
+        reason: "counter_payment",
+        cancelledBy: "diver",
+      },
     ]);
 
     const [staff] = await listStaff(db, shopId);
     if (!staff) throw new Error("demo staff missing");
     const personId = staff.person.id;
-    expect(await markOwedCancellationReturned(db, { shopId, bookingId, personId })).toBe(
-      "returned",
-    );
+    expect(
+      await markOwedCancellationReturned(db, { shopId, bookingId, personId, note: "Given back" }),
+    ).toBe("returned");
     expect((await getBookingPayment(db, shopId, bookingId))?.status).toBe("refunded");
     expect(await owed(shopId)).toEqual([]);
   });
 
+  it("lists a paid cancel on a trip with no window as a decision, not money owed", async () => {
+    const { db, shopId, bookingId, insideWindow } = await cancelledSeat("counter", null);
+    expect(
+      await refundCancelledSeat(db, { shopId, bookingId, by: "diver", now: insideWindow }),
+    ).toEqual({
+      status: "no_policy",
+    });
+    expect(await owed(shopId)).toMatchObject([
+      { bookingId, reason: "no_policy", cancelledBy: "diver" },
+    ]);
+  });
+
   it("does not list a seat forfeited past the window", async () => {
     const { db, shopId, bookingId, pastDeadline } = await cancelledSeat("counter");
-    expect(await refundCancelledSeat(db, { shopId, bookingId, now: pastDeadline })).toEqual({
+    expect(
+      await refundCancelledSeat(db, { shopId, bookingId, by: "diver", now: pastDeadline }),
+    ).toEqual({
       status: "forfeit",
     });
     expect(await owed(shopId)).toEqual([]);
@@ -147,11 +173,13 @@ describe("money a diver's own cancel left owed", () => {
     const { db, shopId, bookingId, insideWindow } = await cancelledSeat("card");
     const outcome = await refundCancelledSeat(
       db,
-      { shopId, bookingId, now: insideWindow },
+      { shopId, bookingId, by: "diver", now: insideWindow },
       checkout({ status: "failed" }),
     );
     expect(outcome).toEqual({ status: "failed" });
-    expect(await owed(shopId)).toMatchObject([{ bookingId, byCard: true }]);
+    expect(await owed(shopId)).toMatchObject([
+      { bookingId, byCard: true, reason: "refund_failed", cancelledBy: "diver" },
+    ]);
 
     const retry = await refundOwedCancellationByCard(
       db,
@@ -165,7 +193,7 @@ describe("money a diver's own cancel left owed", () => {
 
   it("drops the seat from the list when the shop keeps the money, payment untouched", async () => {
     const { db, shopId, bookingId, insideWindow } = await cancelledSeat("counter");
-    await refundCancelledSeat(db, { shopId, bookingId, now: insideWindow });
+    await refundCancelledSeat(db, { shopId, bookingId, by: "diver", now: insideWindow });
     await clearCancellationRefundOwed(db, { shopId, bookingId });
     expect(await owed(shopId)).toEqual([]);
     expect((await getBookingPayment(db, shopId, bookingId))?.status).toBe("paid");
@@ -173,7 +201,7 @@ describe("money a diver's own cancel left owed", () => {
 
   it("touches nothing for another shop", async () => {
     const { db, shopId, bookingId, insideWindow } = await cancelledSeat("counter");
-    await refundCancelledSeat(db, { shopId, bookingId, now: insideWindow });
+    await refundCancelledSeat(db, { shopId, bookingId, by: "diver", now: insideWindow });
     const otherShopId = crypto.randomUUID();
     expect(await clearCancellationRefundOwed(db, { shopId: otherShopId, bookingId })).toBe(false);
     expect(await owed(shopId)).toHaveLength(1);

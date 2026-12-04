@@ -287,7 +287,14 @@ export async function removeBookingAction(shopSlug: string, tripId: string, form
   // that isn't allowed to.
   if (!(await canPersonRefund(dbi, s.user.shopId, s.user.personId))) {
     const owed = await bookingRefundMayBeOwed(dbi, s.user.shopId, bookingId);
-    if (owed) await markCancellationRefundOwed(dbi, { shopId: s.user.shopId, bookingId });
+    if (owed) {
+      await markCancellationRefundOwed(dbi, {
+        shopId: s.user.shopId,
+        bookingId,
+        reason: "crew_removed",
+        by: "shop",
+      });
+    }
     await sendBookingCancelledNotice(dbi, {
       shopId: s.user.shopId,
       bookingId,
@@ -305,6 +312,7 @@ export async function removeBookingAction(shopSlug: string, tripId: string, form
   const refund = await refundCancelledSeat(dbi, {
     shopId: s.user.shopId,
     bookingId,
+    by: "shop",
   });
   if (
     refund.status !== "no_policy" &&

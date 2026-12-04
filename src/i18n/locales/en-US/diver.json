@@ -4750,9 +4750,9 @@
       "meetingPointMoved": "{shopName}: we moved where we meet for {tripTitle}, {date}, {time}.",
       "rescheduled": "{shopName}: we moved {tripTitle} to {date}, {time}.",
       "rescheduledSeat": "{shopName}: we moved your seat to {tripTitle}, {date}, {time}.",
-      "blowout": "{shopName}: we canceled {tripTitle} on {date}. Your money and other days: {url}",
+      "blowout": "{shopName}: we canceled {tripTitle} on {date}.{money, select, refunded { Your refund is on its way.} returned { Your credit is back.} owed { We’ll sort out your refund.} other {}} Other days: {url}",
       "minimumNotMet": "{shopName}: {tripTitle} on {date} didn’t reach its minimum, so it’s canceled. Other days: {url}",
-      "conditionsHold": "{shopName}: {tripTitle} on {date} is on a conditions hold. Your seat is held while the crew makes the call: {url}",
+      "conditionsHold": "{shopName}: {tripTitle} on {date}, {time} is on a conditions hold. Your seat is held while the crew makes the call: {url}",
       "going": "{shopName}: the hold is off. {tripTitle} goes ahead {date}, {time}: {url}"
     },
     "whatsappTemplate": {

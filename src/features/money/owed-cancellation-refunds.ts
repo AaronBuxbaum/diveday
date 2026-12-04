@@ -1,11 +1,13 @@
 /**
- * **Money a cancellation left owed**: a cancelled seat whose captured money could not go back by
- * itself. The diver was told the shop will follow up, so the seat is marked
- * (`bookings.cancellation_refund_owed_at`) and listed on Orders and Today until the money is
- * returned (by card, or marked returned by hand) or staff say the shop keeps it.
+ * **Money held after a cancel** (glossary: "Owed after cancel"): a cancelled seat whose captured
+ * money could not settle by itself. The seat is marked (`bookings.cancellation_refund_owed_*`)
+ * with why and who cancelled, and listed on Orders and Today until the money is returned (by
+ * card, or marked returned by hand) or staff say the shop keeps it.
  *
- * Only a refund that needs a person marks the seat: a forfeit inside the stated window, a seat
- * with nothing captured and a refund already at Stripe never do.
+ * Two kinds (`src/lib/owed-after-cancel.ts`): money **owed back** (an in-window cancel that could
+ * not refund by itself, or a refund that failed) and a **refund-or-keep decision** (no stated
+ * window, a turned-away diver, crew who may not move money). A forfeit inside the stated window, a
+ * seat with nothing captured and a refund already at Stripe never mark the seat.
  */
 
 import { and, eq, isNull } from "drizzle-orm";
@@ -19,27 +21,41 @@ import {
 } from "@/db/refunds";
 import { bookings } from "@/db/schema";
 import { nowDate } from "@/lib/clock";
+import type { CancelledBy, OwedAfterCancelReason } from "@/lib/owed-after-cancel";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import type { CheckoutProvider } from "@/lib/payments/checkout";
 
-/** The cancellation outcomes that leave money with the shop and a person to decide. */
-export function cancellationRefundNeedsAPerson(outcome: CancellationRefundOutcome): boolean {
-  return (
-    outcome.status === "manual" ||
-    outcome.status === "failed" ||
-    outcome.status === "needs_reconciliation" ||
-    outcome.status === "no_policy"
-  );
+/** Why a cancellation outcome leaves money with the shop and a person to settle it; null when nothing is held. */
+export function owedAfterCancelReasonOf(
+  outcome: CancellationRefundOutcome,
+): OwedAfterCancelReason | null {
+  switch (outcome.status) {
+    case "manual":
+      if (outcome.reason === "not_stripe") return "counter_payment";
+      if (outcome.reason === "turned_away") return "turned_away";
+      return "card_not_sent";
+    case "failed":
+    case "needs_reconciliation":
+      return "refund_failed";
+    case "no_policy":
+      return "no_policy";
+    default:
+      return null;
+  }
 }
 
-/** Mark a cancelled seat as owing money back, keeping the first time it became owed. */
+/** Mark a cancelled seat as holding money a person must settle, keeping the first mark. */
 export async function markCancellationRefundOwed(
   db: DbExecutor,
-  input: { shopId: string; bookingId: string },
+  input: { shopId: string; bookingId: string; reason: OwedAfterCancelReason; by: CancelledBy },
 ): Promise<void> {
   await db
     .update(bookings)
-    .set({ cancellationRefundOwedAt: nowDate() })
+    .set({
+      cancellationRefundOwedAt: nowDate(),
+      cancellationRefundOwedReason: input.reason,
+      cancellationRefundOwedBy: input.by,
+    })
     .where(
       and(
         eq(bookings.shopId, input.shopId),
@@ -56,7 +72,11 @@ export async function clearCancellationRefundOwed(
 ): Promise<boolean> {
   const cleared = await db
     .update(bookings)
-    .set({ cancellationRefundOwedAt: null })
+    .set({
+      cancellationRefundOwedAt: null,
+      cancellationRefundOwedReason: null,
+      cancellationRefundOwedBy: null,
+    })
     .where(and(eq(bookings.shopId, input.shopId), eq(bookings.id, input.bookingId)))
     .returning({ id: bookings.id });
   return cleared.length > 0;
@@ -64,22 +84,28 @@ export async function clearCancellationRefundOwed(
 
 /**
  * The refund for a seat just cancelled, under the trip's window, and the mark when it needs a
- * person. A refund that throws marks the seat too: whether money went back is then unknown, and
- * the list is where a person finds out.
+ * person. A refund that throws marks the seat as a failed refund: whether money went back is then
+ * unknown, and the list is where a person finds out.
  */
 export async function refundCancelledSeat(
   db: AppDb,
-  input: { shopId: string; bookingId: string; now?: Date },
+  input: { shopId: string; bookingId: string; by: CancelledBy; now?: Date },
   checkout?: CheckoutProvider,
 ): Promise<CancellationRefundOutcome> {
+  const seat = { shopId: input.shopId, bookingId: input.bookingId, by: input.by };
   let outcome: CancellationRefundOutcome;
   try {
-    outcome = await refundBookingOnCancellation(db, input, checkout);
+    outcome = await refundBookingOnCancellation(
+      db,
+      { shopId: input.shopId, bookingId: input.bookingId, now: input.now },
+      checkout,
+    );
   } catch (error) {
-    await markCancellationRefundOwed(db, input);
+    await markCancellationRefundOwed(db, { ...seat, reason: "refund_failed" });
     throw error;
   }
-  if (cancellationRefundNeedsAPerson(outcome)) await markCancellationRefundOwed(db, input);
+  const reason = owedAfterCancelReasonOf(outcome);
+  if (reason) await markCancellationRefundOwed(db, { ...seat, reason });
   return outcome;
 }
 
@@ -109,10 +135,13 @@ export async function refundOwedCancellationByCard(
   return outcome;
 }
 
-/** Staff gave the money back by hand (cash, the shop's own terminal): the seat reads refunded. */
+/**
+ * Staff gave the money back by hand (cash, the shop's own terminal): the seat reads refunded for
+ * the amount it held, with the staffer's note in their own language.
+ */
 export async function markOwedCancellationReturned(
   db: AppDb,
-  input: { shopId: string; bookingId: string; personId: string },
+  input: { shopId: string; bookingId: string; personId: string; note: string },
 ): Promise<"returned" | "nothing_held"> {
   return db.transaction(async (tx) => {
     const payment = await getBookingPayment(tx, input.shopId, input.bookingId);
@@ -124,9 +153,9 @@ export async function markOwedCancellationReturned(
       shopId: input.shopId,
       bookingId: input.bookingId,
       status: "refunded",
-      amountCents: 0,
+      amountCents: payment.amountCents,
       currency: payment.currency,
-      note: "Returned by hand",
+      note: input.note,
       recordedByPersonId: input.personId,
       operation: "manual_mark",
     });

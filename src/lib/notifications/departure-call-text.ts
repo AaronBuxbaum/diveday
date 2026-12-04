@@ -1,3 +1,4 @@
+import type { ShopCancellationRefundOutcome } from "@/db/refunds";
 import { diverTranslator } from "@/i18n/messages";
 import { formatShortDate, formatTimeTz } from "@/lib/format";
 
@@ -16,7 +17,15 @@ export type DepartureCallTextInput = {
   timezone: string;
   /** Where the diver reads the rest: the trip, or the schedule for another day. */
   url: string;
+  /**
+   * A cancel only: what happened to the diver's money, so a diver with no email still learns it.
+   * `none` when nothing was paid.
+   */
+  money?: DepartureCallMoney;
 };
+
+/** The money line on a cancel text: refunded, credit or package dives back, or the shop owes it. */
+export type DepartureCallMoney = "refunded" | "returned" | "owed" | "none";
 
 /** One short text: who, which departure, what happened, and the link. */
 export function departureCallText(call: DepartureCall, input: DepartureCallTextInput): string {
@@ -27,5 +36,23 @@ export function departureCallText(call: DepartureCall, input: DepartureCallTextI
     date: formatShortDate(input.startsAt, input.locale, input.timezone),
     time: formatTimeTz(input.startsAt, input.locale, input.timezone),
     url: input.url,
+    money: input.money ?? "none",
   });
+}
+
+/** What the cancel text says about the diver's money, from what the cascade did with it. */
+export function departureCallMoney(refund: ShopCancellationRefundOutcome): DepartureCallMoney {
+  switch (refund.status) {
+    case "refunded":
+    case "already_refunded":
+    case "in_progress":
+      return "refunded";
+    case "credit_returned":
+    case "dive_returned":
+      return "returned";
+    case "unpaid":
+      return "none";
+    default:
+      return "owed";
+  }
 }

@@ -152,6 +152,8 @@ export function DayStation({
             timeZone={timeZone}
             words={{
               saved: t.raw("shared.offlineManifest.onThisPhone.saved"),
+              stale: t.raw("shared.offlineManifest.onThisPhone.stale"),
+              expired: t.raw("shared.offlineManifest.onThisPhone.expired"),
               notSaved: t("shared.offlineManifest.onThisPhone.notSaved"),
             }}
           />

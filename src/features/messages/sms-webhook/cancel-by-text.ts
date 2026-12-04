@@ -14,10 +14,10 @@ const CANCEL_LOOKAHEAD_MS = 7 * DAY_MS;
 
 /**
  * **"Cancel" by text cancels nothing** (notifications-09). CANCEL is a carrier
- * opt-out word, so it stops texts on every shop, and CANCELAR is read the same
- * way here; neither touches a seat. For each seat under that number in the
- * next week, the shop gets an Inbox row naming it, and a diver with an email
- * gets their booking link to cancel it themselves.
+ * opt-out word, so it also stops texts on every shop; CANCELAR is not one, so
+ * texts go on (`parseSmsReply`). Neither touches a seat. For each seat under
+ * that number in the next week, the shop gets an Inbox row naming it, and a
+ * diver with an email gets their booking link to cancel it themselves.
  */
 export async function noteCancelByText(
   db: AppDb,
