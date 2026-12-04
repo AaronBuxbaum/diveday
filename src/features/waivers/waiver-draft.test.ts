@@ -40,7 +40,7 @@ describe("waiverDraftBody edges", () => {
     expect(withParagraph(sig(251))?.body).toContain("x".repeat(251));
   });
 
-  it("cuts a left-out excerpt after 120 characters, not before", () => {
+  it("cuts the excerpt of a skipped paragraph after 120 characters, not before", () => {
     const at = (length: number) =>
       withParagraph({ text: "y".repeat(length), leftOut: "medical" })?.leftOut.at(-1)?.excerpt;
     expect(at(120)).toBe("y".repeat(120));
