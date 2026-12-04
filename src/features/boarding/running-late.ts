@@ -290,8 +290,8 @@ export async function markPersonRunningLate(
  * departure held under it: every writer of `people.phone` stores
  * E.164 (`storedPhone`), the same digits the carrier reports. A number on two
  * divers' records, or on none, finds what it finds — the statement gates
- * nothing, and no answer goes back over SMS (ADR 20260907-two-way-inbox,
- * decision 7), so nothing about any booking is disclosed to the sender.
+ * nothing, and the answer (`answerLateByText`) goes only to the phone that
+ * texted and names no booking.
  */
 export async function markPhoneRunningLate(
   db: AppDb,

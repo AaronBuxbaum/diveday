@@ -4,6 +4,7 @@ import { recordSmsKeyword } from "@/db/sms-opt-outs";
 import { markPhoneRunningLate } from "@/features/boarding/running-late";
 import { shopForSmsSender } from "@/features/messages/sms-sender";
 import {
+  answerLateByText,
   noteCancelByText,
   parseSmsDeliveryEvent,
   parseSmsReply,
@@ -16,7 +17,7 @@ import { log } from "@/lib/log";
  * SMS delivery receipts (docs ADR 20260802-sms-delivery-receipts), and the
  * STOP and START replies to DiveDay's texting number, which AWS End User
  * Messaging forwards to the same topic (ADR 20261007-sms-stop-and-help), and
- * a `LATE` reply (J3), which marks the diver's next departure. HELP arrives
+ * a `LATE` reply, which marks the diver's next departure and is answered. HELP arrives
  * too and is ignored: AWS has already answered it from the number.
  *
  * Structurally identical to `/api/webhooks/ses` — same SNS envelope, same
@@ -45,8 +46,13 @@ export async function POST(request: Request) {
       // The shop whose number was texted, or null on the shared sender (#2320).
       shopId: await shopForSmsSender(db, reply.destinationNumber),
     });
+    const answer = await answerLateByText(db, { phone: reply.phone, outcome });
     // The number and the booking stay out of the log line.
-    log("sms_webhook.reply_applied", "info", { kind: reply.kind, outcome: outcome.status });
+    log("sms_webhook.reply_applied", "info", {
+      kind: reply.kind,
+      outcome: outcome.status,
+      answer,
+    });
     return new Response(null, { status: 200 });
   }
   if (reply.kind === "cancel_asked") {
@@ -91,9 +97,8 @@ export async function POST(request: Request) {
     detail: event.detail,
     occurredAt: event.occurredAt,
   });
-  // `unknown_message` is the common case here, not a fault: a courtesy text
-  // sent alongside an email is not the tracked channel and has no delivery row
-  // of its own. Only a phone-only diver's SMS has one to update.
+  // Every courtesy text has its own delivery row, so `unknown_message` is a
+  // text sent outside them (a keyword answer) or a row retention pruned.
   log("sms_webhook.delivery_applied", result === "applied" ? "info" : "warn", {
     providerMessageId: event.providerMessageId,
     status: event.status,

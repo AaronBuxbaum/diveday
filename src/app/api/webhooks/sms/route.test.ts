@@ -11,6 +11,9 @@ vi.mock("../../../../features/messages/sms-sender", () => ({ shopForSmsSender: v
 vi.mock("../../../../features/messages/sms-webhook/cancel-by-text", () => ({
   noteCancelByText: vi.fn(async () => ({ seats: 1 })),
 }));
+vi.mock("../../../../features/messages/sms-webhook/late-answer", () => ({
+  answerLateByText: vi.fn(async () => "answered"),
+}));
 vi.mock("../../../../features/messages/sns-webhook/rules", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("../../../../features/messages/sns-webhook/rules")>();
@@ -26,6 +29,7 @@ const { verifySnsMessage } = await import("../../../../features/messages/sns-web
 const { noteCancelByText } = await import(
   "../../../../features/messages/sms-webhook/cancel-by-text"
 );
+const { answerLateByText } = await import("../../../../features/messages/sms-webhook/late-answer");
 const { POST } = await import("./route");
 
 const FAKE_DB = { fake: "db" };
@@ -136,6 +140,14 @@ describe("sms webhook route — replies to the texting number", () => {
       shopId: null,
     });
     expect(shopForSmsSender).toHaveBeenCalledWith(FAKE_DB, "+18335550100");
+    // The diver hears back, from the outcome the write returned.
+    vi.mocked(markPhoneRunningLate).mockResolvedValueOnce({ status: "closed" });
+    verified(inbound("Late"));
+    await POST(webhookRequest());
+    expect(answerLateByText).toHaveBeenLastCalledWith(FAKE_DB, {
+      phone: "+13055550134",
+      outcome: { status: "closed" },
+    });
     // Never the stop list, and never a delivery receipt.
     expect(recordSmsKeyword).not.toHaveBeenCalled();
     expect(applyProviderEmailEvent).not.toHaveBeenCalled();
