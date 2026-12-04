@@ -7,7 +7,7 @@ import {
   replaceShopfrontPhotos,
   setShopProfile,
   setShopSearchListing,
-} from "@/db/shops";
+} from "@/db/shop-setup/shops";
 import { allValues, checkbox, formValue, text, trimmedText } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";
 import { type ShopPick, setShopPick } from "@/features/public-site/shop-pick";

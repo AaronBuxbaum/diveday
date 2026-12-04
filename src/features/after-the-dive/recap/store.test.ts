@@ -18,7 +18,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { setShopCurrency, setShopReviewUrl } from "@/db/shops";
+import { setShopCurrency, setShopReviewUrl } from "@/db/shop-setup/shops";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { startTipCheckout } from "@/db/tips";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips";

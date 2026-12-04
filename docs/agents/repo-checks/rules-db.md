@@ -7,7 +7,7 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
 - **Schema** (source of truth — never read `drizzle/`): `src/db/schema/`, one file per area (26
   files, three over the Read guard's 900 lines). Locate a table with Grep and read the range.
 - **Client / test db factory**: `src/db/client.ts` (`getDb()`, `createTestDb()`).
-- **Queries and seed data**: `src/db/shops.ts`, plus two barrels over sibling modules —
+- **Queries and seed data**: `src/db/shop-setup/shops.ts`, plus two barrels over sibling modules —
   `src/db/trips.ts` re-exports `trips-create/-series/-record/-schedule/-crew/-roster.ts`, and
   the `src/db/seed/` folder's `index.ts` orchestrates the scenarios beside it. Import `@/db/trips`
   or `@/db/seed`; edit the sibling.
@@ -52,7 +52,7 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
   is nullable and `interests_scope_columns` refuses a row naming neither a course nor an interest (ADR
   20261017-one-interest-with-a-scope).
 - **Integrations**: rows in `src/features/shop-setup/integrations/store.ts` (credentials sealed by `src/lib/platform/secret-box.ts`)
-  and `src/db/integration-events.ts` (the at-least-once outbox); OAuth state in
+  and `src/db/shop-setup/integration-events.ts` (the at-least-once outbox); OAuth state in
   `integration_oauth_states`, consumed once and bound to the shop **and** the person who started it.
 
 ## Changing the schema

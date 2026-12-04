@@ -13,7 +13,7 @@ import { buttonClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerRow } from "@/components/ui/ledger";
 import { getDb } from "@/db/client";
-import { withTranslatedFields } from "@/db/shop-text-translations";
+import { withTranslatedFields } from "@/db/shop-setup/shop-text-translations";
 import {
   getDiveSiteBySlug,
   listDiveSiteBriefingExtras,

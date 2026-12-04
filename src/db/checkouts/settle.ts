@@ -2,15 +2,15 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { fareCheckout, tipCheckout } from "@/db/checkout-purpose";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { recordCheckoutCollection } from "@/db/collection-ledger";
-import {
-  checkoutPaidKey,
-  enqueueCheckoutIntegrationEvent,
-  enqueueTipIntegrationEvent,
-} from "@/db/integration-events";
 import { setBookingPaymentIfNotFinal } from "@/db/payments";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import type { BookingCheckout } from "@/db/schema";
 import { bookingCheckoutBookings, bookingCheckouts, bookings } from "@/db/schema";
+import {
+  checkoutPaidKey,
+  enqueueCheckoutIntegrationEvent,
+  enqueueTipIntegrationEvent,
+} from "@/db/shop-setup/integration-events";
 import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
 import { type CheckoutProvider, sessionIsSettled } from "@/lib/money/payments/checkout";
 import { allocateSettledTotal } from "@/lib/money/payments/settlement";

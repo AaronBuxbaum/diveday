@@ -15,7 +15,7 @@ import { onTheWaterByRollCall } from "@/db/manifests";
 import { nextOfflineGeneration } from "@/db/offline-generation";
 import { activityEvents, bookings, people, trips } from "@/db/schema/index";
 import { lockSeatDeparture } from "@/db/seat-locks";
-import { shopHasFeatureOn } from "@/db/shops";
+import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { tripPrimarySiteId } from "@/db/trip-primary-site";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips";
 

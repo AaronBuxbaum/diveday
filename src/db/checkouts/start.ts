@@ -19,7 +19,7 @@ import {
   courses,
   trips,
 } from "@/db/schema";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import {
   canAcceptPayments,
   getShopCurrency,

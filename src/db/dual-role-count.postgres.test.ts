@@ -18,7 +18,7 @@ import { cancelBooking } from "./bookings";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
 import { boats, people, personRoles, rollCallEvents, tripAssignments } from "./schema";
 import { seedDemo } from "./seed";
-import { getShopBySlug } from "./shops";
+import { getShopBySlug } from "./shop-setup/shops";
 import { getTripRoster, setTripCrew } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "./waivers";

@@ -14,8 +14,8 @@ import {
 import type { DbExecutor } from "./client";
 import { getBookingPayment } from "./payments";
 import { bookingCheckoutBookings, bookingCheckouts, bookings, integrationEvents } from "./schema";
-import { setShopCurrency } from "./shops";
-import { setShopFeature } from "./shops.test-support";
+import { setShopCurrency } from "./shop-setup/shops";
+import { setShopFeature } from "./shop-setup/shops.test-support";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 import {
   getLatestTipForBooking,

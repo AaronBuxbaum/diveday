@@ -10,7 +10,7 @@ import { DisclosureRow } from "@/components/ui/disclosure";
 import { ChoiceFieldset, ChoiceRow, Field, FieldActions } from "@/components/ui/form";
 import type { AppDb } from "@/db/client";
 import { diveSites, shops } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { listDiveSites, listSiteBottomTimeOverrides } from "@/db/sites/dive-sites";
 import { STAFF_MESSAGES, staffTranslator } from "@/i18n/staff-messages";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";

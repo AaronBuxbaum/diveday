@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import {
   type DemoPurge,
   type DemoReset,

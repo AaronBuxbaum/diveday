@@ -23,7 +23,7 @@ vi.mock("@/features/platform/navigation", () => ({
   }),
 }));
 vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
-vi.mock("@/db/shops", () => ({
+vi.mock("@/db/shop-setup/shops", () => ({
   getShopById: mocks.getShopById,
   setShopPassThroughFee: mocks.setShopPassThroughFee,
 }));

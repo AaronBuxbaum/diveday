@@ -14,7 +14,7 @@ vi.mock("@/db/booking-capabilities", () => ({
     state.authorized ? { tripId, shopId: "shop", bookingId: "private-booking" } : null,
 }));
 vi.mock("@/db/bookings", () => ({ getBookingPickupTime: async () => state.pickup }));
-vi.mock("@/db/shops", () => ({
+vi.mock("@/db/shop-setup/shops", () => ({
   getShopBySlug: async () => ({
     id: "shop",
     name: "School",

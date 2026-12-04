@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { trips } from "@/db/schema";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { setLogSink } from "@/lib/platform/log";
 import { seededShopContext } from "@/test/db";
 import {

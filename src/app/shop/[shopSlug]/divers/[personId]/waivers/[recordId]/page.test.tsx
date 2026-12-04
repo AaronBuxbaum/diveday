@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { personRoles, shops, waiverRecords, waiverTemplates } from "@/db/schema";
 import { DEMO_SHOP_QUESTIONS } from "@/db/seed/waiver-questions";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";

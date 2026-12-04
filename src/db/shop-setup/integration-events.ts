@@ -1,8 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
-import { allocateSettledTotal } from "@/lib/money/payments/settlement";
-import { nowDate } from "@/lib/time/clock";
-import { fareCheckout, tipCheckout } from "./checkout-purpose";
-import type { DbExecutor } from "./client";
+import { fareCheckout, tipCheckout } from "@/db/checkout-purpose";
+import type { DbExecutor } from "@/db/client";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -15,7 +13,9 @@ import {
   people,
   shopIntegrations,
   trips,
-} from "./schema";
+} from "@/db/schema";
+import { allocateSettledTotal } from "@/lib/money/payments/settlement";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The customer an order event is about.

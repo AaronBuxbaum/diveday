@@ -6,7 +6,7 @@ import {
   setShopDeskPayment,
   setShopDockDayRhythm,
   setShopMinTurnaround,
-} from "@/db/shops";
+} from "@/db/shop-setup/shops";
 import { parseMinTurnaroundMinutes } from "@/features/bookings/move-preflight";
 import { formValue, text } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";

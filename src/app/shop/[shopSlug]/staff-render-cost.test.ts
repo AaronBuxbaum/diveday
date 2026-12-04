@@ -8,7 +8,7 @@ import type { AppDb } from "@/db/client";
 import { packageDivesForBooking } from "@/db/dive-packages";
 import { getBookingPayment } from "@/db/payments";
 import { bookings, interests, people, personRoles, trips } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getShopStripeAccount } from "@/db/stripe-accounts";
 import { getCourseFormsForBooking } from "@/db/training/course-forms";
 import { listTripChangeEvents } from "@/db/trip-change-events";

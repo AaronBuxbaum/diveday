@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { holdSend } from "@/db/held-sends";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { editTripConditions } from "@/db/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

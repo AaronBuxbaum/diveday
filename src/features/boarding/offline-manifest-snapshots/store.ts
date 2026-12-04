@@ -11,7 +11,7 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema/index";
-import { getShopOfflineErasureEpoch } from "@/db/shops";
+import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
 import { liveTrip } from "@/db/trips";
 import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import {

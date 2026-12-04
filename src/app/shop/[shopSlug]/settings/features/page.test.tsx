@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { AppDb } from "@/db/client";
 import { claudeUsage } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import {
   setShopCrewScheduleEnabled,
   setShopDivingOptions,
   setShopFeature,
-} from "@/db/shops.test-support";
+} from "@/db/shop-setup/shops.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";

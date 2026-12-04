@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { demoEntries } from "@/db/schema";
 import { resetDemoSchedule } from "@/db/seed";
 import { DEMO_SHOP_BRAND } from "@/db/seed/shop-brand";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { QUIET_DEMO_COOKIE, quietDemoToken } from "@/features/demo/quiet-demo-device";
 import { ALERT_EMAIL } from "@/lib/platform/platform-mail";
 import { fileScopedShopContext } from "@/test/db";

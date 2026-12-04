@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/form";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import { getDb } from "@/db/client";
-import { listShopsForDiverPicker } from "@/db/shops";
+import { listShopsForDiverPicker } from "@/db/shop-setup/shops";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { publicFindMyBookingPath } from "@/lib/public-site/public-routes";

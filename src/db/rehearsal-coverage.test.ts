@@ -184,7 +184,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "no invoice",
   },
   {
-    file: "src/db/integration-events.ts",
+    file: "src/db/shop-setup/integration-events.ts",
     holds: "isRehearsal",
     why: "no order reaches Shopify, QuickBooks or Zapier",
   },

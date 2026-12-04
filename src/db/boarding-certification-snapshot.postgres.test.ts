@@ -10,7 +10,7 @@ import { mergeDiverRecords } from "./diver-merge";
 import { recordRollCall } from "./manifests";
 import { cards, people, personRoles, rollCallEvents } from "./schema";
 import { seedDemo } from "./seed";
-import { getShopBySlug } from "./shops";
+import { getShopBySlug } from "./shop-setup/shops";
 import { getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "./waivers";

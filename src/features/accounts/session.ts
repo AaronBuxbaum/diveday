@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { loadActiveStaffRoles, loadActiveStaffRolesByPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { getDb } from "@/db/client";
-import { type getShopById, shopByIdCached } from "@/db/shops";
+import { type getShopById, shopByIdCached } from "@/db/shop-setup/shops";
 import { type ShopClock, shopClock } from "@/features/day/shop-clock";
 import { auth, type DiveDaySession } from "@/lib/accounts/auth";
 import { isStaff } from "@/lib/accounts/authz";

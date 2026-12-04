@@ -33,7 +33,7 @@ vi.mock("@/features/boarding/ready", () => ({
   getReadyPageData: db.getReadyPageData,
 }));
 vi.mock("@/db/payments", () => ({ getBookingPayment: db.getBookingPayment }));
-vi.mock("@/db/shops", () => ({ getShopById: db.getShopById }));
+vi.mock("@/db/shop-setup/shops", () => ({ getShopById: db.getShopById }));
 vi.mock("@/features/bookings/seat-claims/store", () => ({
   issuePartySeatClaims: db.issuePartySeatClaims,
   partySeatsKeptAfterLeadCancel: db.partySeatsKeptAfterLeadCancel,

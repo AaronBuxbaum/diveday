@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { shops } from "@/db/schema";
 import { SHOP_FEATURE_COLUMNS, type ShopFeature } from "@/lib/shop-setup/shop-features";
 import { nowDate } from "@/lib/time/clock";
-import type { AppDb } from "./client";
-import { shops } from "./schema";
 
 /** Shop setters the tests arrange with; no product code calls them. */
 

@@ -5,7 +5,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/db/trips", () => ({ rollAllSeriesForward: vi.fn() }));
-vi.mock("@/db/shops", () => ({ clearPassedReopensOn: vi.fn(async () => 0) }));
+vi.mock("@/db/shop-setup/shops", () => ({ clearPassedReopensOn: vi.fn(async () => 0) }));
 vi.mock("@/db/demo/rehearsals", () => ({ clearFinishedRehearsals: vi.fn() }));
 vi.mock("@/features/money/stale-package-invoices", () => ({
   voidStalePublicPackageInvoices: vi.fn(async () => ({
@@ -32,7 +32,7 @@ vi.mock("@sentry/nextjs", () => ({
 
 const { getDb } = await import("@/db/client");
 const { rollAllSeriesForward } = await import("@/db/trips");
-const { clearPassedReopensOn } = await import("@/db/shops");
+const { clearPassedReopensOn } = await import("@/db/shop-setup/shops");
 const { clearFinishedRehearsals } = await import("@/db/demo/rehearsals");
 const { voidStalePublicPackageInvoices } = await import("@/features/money/stale-package-invoices");
 const { rollSailedSeriesInterests } = await import("@/features/bookings/interest-roll");

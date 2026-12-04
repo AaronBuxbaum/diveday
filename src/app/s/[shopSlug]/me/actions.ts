@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { recordDiverOwnContact } from "@/features/accounts/diver-profile";
 import { currentDiver } from "@/features/accounts/diver-sign-in";
 import { publicProfilePath, publicSignInPath } from "@/lib/public-site/public-routes";

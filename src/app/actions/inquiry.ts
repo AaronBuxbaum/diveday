@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { askForDate } from "@/db/interests";
 import { sendNotification } from "@/db/notifications";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { blankAsAbsent, formValue, parseForm } from "@/features/platform/form-parse";
 import { getCourseBySlug } from "@/features/training/courses";
 import { publicRecoveryActivity } from "@/features/trips/recovery-activities";

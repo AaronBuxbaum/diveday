@@ -1,14 +1,6 @@
 import { and, eq, gte, inArray, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
-  checkoutPaidKey,
-  checkoutRefundKey,
-  enqueueCheckoutIntegrationEvent,
-  enqueueTipIntegrationEvent,
-  eventIsSubscribed,
-  tipPaidKey,
-} from "@/db/integration-events";
-import {
   bookingCheckouts,
   integrationDeliveries,
   integrationEvents,
@@ -16,6 +8,14 @@ import {
   shopIntegrations,
   trips,
 } from "@/db/schema/index";
+import {
+  checkoutPaidKey,
+  checkoutRefundKey,
+  enqueueCheckoutIntegrationEvent,
+  enqueueTipIntegrationEvent,
+  eventIsSubscribed,
+  tipPaidKey,
+} from "@/db/shop-setup/integration-events";
 import { notRehearsal } from "@/db/trips";
 import { nowDate } from "@/lib/time/clock";
 

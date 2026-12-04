@@ -11,7 +11,11 @@ import {
   tripSightings,
   trips,
 } from "@/db/schema";
-import { readTranslations, recordTranslation, translatedOr } from "@/db/shop-text-translations";
+import {
+  readTranslations,
+  recordTranslation,
+  translatedOr,
+} from "@/db/shop-setup/shop-text-translations";
 import { liveTrip } from "@/db/trips-live";
 import {
   autoFillRecapLine,

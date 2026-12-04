@@ -1,6 +1,6 @@
 import { getDb } from "@/db/client";
 import { clearFinishedRehearsals } from "@/db/demo/rehearsals";
-import { clearPassedReopensOn } from "@/db/shops";
+import { clearPassedReopensOn } from "@/db/shop-setup/shops";
 import { rollAllSeriesForward } from "@/db/trips";
 import { rollSailedSeriesInterests } from "@/features/bookings/interest-roll";
 import { voidStalePublicPackageInvoices } from "@/features/money/stale-package-invoices";

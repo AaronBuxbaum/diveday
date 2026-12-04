@@ -6,7 +6,7 @@ import {
   listDueIntegrationDeliveries,
   markIntegrationDeliveryDelivered,
   markIntegrationDeliveryFailed,
-} from "@/db/integration-events";
+} from "@/db/shop-setup/integration-events";
 import { log } from "@/lib/platform/log";
 import { IntegrationDeliveryDeadlineError } from "./delivery-deadline";
 import { deliverQuickBooksEvent, quickBooksConfigFromEnvironment } from "./quickbooks";
@@ -29,7 +29,7 @@ const MINIMUM_USEFUL_DELIVERY_SLICE_MS = 1_000;
  * `:00` tick (ADR 20260919-integration-delivery-is-write-driven, amended).
  *
  * A first attempt is dispatched on write, not on this cron. The cron is the
- * retry path: `markIntegrationDeliveryFailed` (`src/db/integration-events.ts`)
+ * retry path: `markIntegrationDeliveryFailed` (`src/db/shop-setup/integration-events.ts`)
  * backs off `min(60, 2 ** (attempt - 1))` minutes, and the hourly pass is the
  * real floor under every rung. The trade-off is that a failed delivery retries
  * at the next hour, or at the next write that drains, so the dead-letter

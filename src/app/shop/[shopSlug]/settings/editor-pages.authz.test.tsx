@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";

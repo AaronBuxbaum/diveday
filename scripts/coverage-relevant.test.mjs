@@ -22,7 +22,7 @@ describe("coverageRelevant", () => {
   it.each([
     "src/app/s/page.tsx",
     "src/lib/time/clock.ts",
-    "src/db/shops.ts",
+    "src/db/shop-setup/shops.ts",
     "src/lib/readiness-copy/x.ts",
     "e2e/booking.spec.ts",
     "docs/agents/working-rules.md",

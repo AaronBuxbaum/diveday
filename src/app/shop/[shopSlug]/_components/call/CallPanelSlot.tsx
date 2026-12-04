@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { getDb } from "@/db/client";
-import { shopByIdCached } from "@/db/shops";
+import { shopByIdCached } from "@/db/shop-setup/shops";
 import type { requireStaffSession } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";

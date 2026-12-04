@@ -1,6 +1,6 @@
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { auth } from "@/lib/accounts/auth";
 import { isStaff } from "@/lib/accounts/authz";
 

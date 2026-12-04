@@ -10,7 +10,7 @@ import { withErasureCoordinatedBookingSend } from "./erasure-coordinated-send";
 import { drainNotificationRetries, sendNotification } from "./notifications";
 import { isLockWaitRefusal } from "./platform/lock-bounds";
 import { notificationSendQueue, shops, trips } from "./schema";
-import { setShopAddress } from "./shops";
+import { setShopAddress } from "./shop-setup/shops";
 import { createTrip } from "./trips";
 import { editTrip } from "./trips-record";
 

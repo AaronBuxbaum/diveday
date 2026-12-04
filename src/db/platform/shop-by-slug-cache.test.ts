@@ -33,7 +33,7 @@ import { describe, expect, it } from "vitest";
 const REPO = path.join(__dirname, "..", "..", "..");
 const PROBE = path.join(REPO, "src/test/request-cache-scope.probe.mjs");
 const SHOPS = [
-  readFileSync(path.join(REPO, "src/db/shops.ts"), "utf8"),
+  readFileSync(path.join(REPO, "src/db/shop-setup/shops.ts"), "utf8"),
   readFileSync(path.join(REPO, "src/features/platform/shops-cached.ts"), "utf8"),
 ].join("\n");
 

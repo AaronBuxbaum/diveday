@@ -4,7 +4,7 @@ import { changeStaffCredential, createStaffCredential } from "@/db/accounts/staf
 import { recordCrewRollCall } from "@/db/manifests";
 import { people, personRoles, rollCallEvents, tripAssignments } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";

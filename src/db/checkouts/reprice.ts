@@ -3,7 +3,7 @@ import { fareCheckout } from "@/db/checkout-purpose";
 import type { AppDb, DbExecutor } from "@/db/client";
 import type { BookingCheckout } from "@/db/schema";
 import { bookingCheckoutBookings, bookingCheckouts, bookings, courses, trips } from "@/db/schema";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { getShopCurrency, getShopTaxEnabled } from "@/db/stripe-accounts";
 import { liveTrip } from "@/db/trips-live";
 import { isDiver } from "@/lib/bookings/participant-types";

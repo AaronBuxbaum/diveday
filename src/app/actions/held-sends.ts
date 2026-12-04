@@ -18,7 +18,7 @@ import {
   pendingHeldSend,
   undoHeldSend,
 } from "@/db/held-sends";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { holdRescheduleNotice } from "@/db/trip-rescheduled";
 import { requireStaffSession } from "@/features/accounts/session";
 import {

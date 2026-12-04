@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { availabilityDocument, publicAvailabilityTrips } from "@/features/bookings/availability";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";

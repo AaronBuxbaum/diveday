@@ -20,7 +20,7 @@ import {
 } from "@/db/safety/boat-safety";
 import { listDepartureLogIncidentReports } from "@/db/safety/incident-reports";
 import { activityEvents, bookings, people, rollCallEvents } from "@/db/schema/index";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips";
 import { snagsOpenWhenSailed } from "@/features/crew-and-boats/boat-snags";
 import { ACTIVITY_REDACTED } from "@/lib/records/activity";

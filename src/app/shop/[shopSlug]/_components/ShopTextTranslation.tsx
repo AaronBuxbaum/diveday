@@ -3,7 +3,7 @@ import {
   type TranslationEditorCopy,
 } from "@/components/assists/TranslationEditor";
 import type { DbExecutor } from "@/db/client";
-import { readsTranslations, readTranslations } from "@/db/shop-text-translations";
+import { readsTranslations, readTranslations } from "@/db/shop-setup/shop-text-translations";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import {
   sourceDigest,

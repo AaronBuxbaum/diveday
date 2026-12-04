@@ -8,7 +8,7 @@ import {
   orderLineItems,
   orders,
 } from "@/db/schema";
-import { setShopCurrency } from "@/db/shops";
+import { setShopCurrency } from "@/db/shop-setup/shops";
 import { getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";

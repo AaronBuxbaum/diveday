@@ -56,7 +56,7 @@ import {
   shops,
   trips,
 } from "./schema";
-import { getShopById } from "./shops";
+import { getShopById } from "./shop-setup/shops";
 import { canAcceptPayments, getShopCurrency, getShopStripeAccount } from "./stripe-accounts";
 import { promotionProviderFromEnvironment } from "./stripe-providers";
 import { livePerson, liveTrip } from "./trips-live";

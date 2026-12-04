@@ -10,7 +10,7 @@ import {
   retryShopPromoCode,
   setShopPromoEnabled,
 } from "@/db/shop-promos";
-import { getShopById, shopHasFeatureOn } from "@/db/shops";
+import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import { checkbox, formValue, readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { getTripManifest } from "@/db/manifests";
 import { rollCallEvents, trips } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { editTripSection, getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import type { DiveDaySession } from "@/lib/accounts/auth";

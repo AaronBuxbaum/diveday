@@ -13,7 +13,7 @@ import {
   requestCrewAssignment,
   tripRatioGapNeedsInstructor,
 } from "@/db/crew-and-boats/crew-requests";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { changeTripCrew } from "@/db/trips";
 import { requireStaffSession } from "@/features/accounts/session";
 import { createStaffShift, deleteStaffShift } from "@/features/crew-and-boats/staffing";

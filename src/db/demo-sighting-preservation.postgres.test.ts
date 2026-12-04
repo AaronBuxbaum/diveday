@@ -11,7 +11,7 @@ import {
   enforceMintedDemoCap,
   reapExpiredDemoShops,
 } from "./seed/demo-lifecycle";
-import { getShopBySlug } from "./shops";
+import { getShopBySlug } from "./shop-setup/shops";
 import { getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

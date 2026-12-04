@@ -1,7 +1,7 @@
 import { isOrientationDismissed } from "@/db/accounts/user-accounts";
 import { type AppDb, getDb } from "@/db/client";
-import { shopRenderFacts } from "@/db/shop-render-facts";
-import { shopByIdCached } from "@/db/shops";
+import { shopRenderFacts } from "@/db/shop-setup/shop-render-facts";
+import { shopByIdCached } from "@/db/shop-setup/shops";
 import { shopStripeAccountForRender } from "@/db/stripe-accounts";
 import { sharedInHorizonReadiness } from "@/features/boarding/blockers";
 import { readArrivalLookup } from "@/features/boarding/check-in";

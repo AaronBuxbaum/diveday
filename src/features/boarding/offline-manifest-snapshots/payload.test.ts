@@ -4,12 +4,12 @@ import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 vi.mock("@/db/boarding-certification-snapshot", () => ({
   lockBoardingCertificationEvidence: vi.fn(),
 }));
-vi.mock("@/db/shops", () => ({ getShopOfflineErasureEpoch: vi.fn() }));
+vi.mock("@/db/shop-setup/shops", () => ({ getShopOfflineErasureEpoch: vi.fn() }));
 vi.mock("@/db/manifests", () => ({ getTripManifests: vi.fn() }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("./store", () => ({ nextOfflineManifestSnapshotWithWindows: vi.fn() }));
 
-const { getShopOfflineErasureEpoch } = await import("@/db/shops");
+const { getShopOfflineErasureEpoch } = await import("@/db/shop-setup/shops");
 const { getTripManifests } = await import("@/db/manifests");
 const { nextOfflineManifestSnapshotWithWindows } = await import("./store");
 const { buildOfflineManifestCopies } = await import("./payload");

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { reserveGearUnit } from "@/db/gear/gear";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { getTripWithBooked } from "@/db/trips";
 import { requireStaffSession } from "@/features/accounts/session";
 import { screenGearPicks } from "@/features/trips/trip-prep";

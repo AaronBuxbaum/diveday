@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { diveSites, globalDiveSites, globalDiveSiteVersions } from "@/db/schema";
-import { setShopDepthUnit } from "@/db/shops";
+import { setShopDepthUnit } from "@/db/shop-setup/shops";
 import { briefingInUnit } from "@/lib/sites/site-prose-units";
 import { fileScopedShopContext } from "@/test/db";
 import {

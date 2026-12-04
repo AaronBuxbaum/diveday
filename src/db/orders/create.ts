@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { canPersonManageOrders } from "@/db/accounts/authz";
+import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { majorToMinor } from "@/lib/money/money";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
 import {
@@ -11,7 +12,6 @@ import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "../client";
 import { recordOrderCollection } from "../collection-ledger";
 import { grantPackageEntitlementsForPaidOrder } from "../dive-packages";
-import { enqueueOrderIntegrationEvent } from "../integration-events";
 import {
   idempotencyKeyFor,
   markPaymentOperationUnanswered,

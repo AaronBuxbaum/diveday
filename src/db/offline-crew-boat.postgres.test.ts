@@ -10,7 +10,7 @@ import type { AppDb } from "./client";
 import { getTripManifest, recordCrewRollCall } from "./manifests";
 import { boats } from "./schema";
 import { seedDemo } from "./seed";
-import { getShopBySlug } from "./shops";
+import { getShopBySlug } from "./shop-setup/shops";
 import { changeTripCrew, editTripSection, getTripCrewIds, listStaff, setTripCrew } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

@@ -1,8 +1,8 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { integrationDeliveries, shopIntegrations, shops } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { claimIntegrationDelivery, enqueueIntegrationEvent } from "./integration-events";
-import { integrationDeliveries, shopIntegrations, shops } from "./schema";
 
 describePostgres("integration delivery claims across independent sessions", () => {
   it("awards one claim and spends one attempt when workers select the same delivery", async () => {

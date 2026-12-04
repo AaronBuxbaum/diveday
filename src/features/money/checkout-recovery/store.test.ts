@@ -10,8 +10,8 @@ import {
   people,
   trips,
 } from "@/db/schema/index";
-import { setShopTimezone } from "@/db/shops";
-import { setShopFeature, setShopTaxEnabled } from "@/db/shops.test-support";
+import { setShopTimezone } from "@/db/shop-setup/shops";
+import { setShopFeature, setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { editTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

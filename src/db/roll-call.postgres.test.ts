@@ -17,7 +17,7 @@ import { isLockWaitRefusal } from "./platform/lock-bounds";
 import { getBookingReadiness } from "./readiness";
 import { bookings, tripAssignments } from "./schema";
 import { seedDemo } from "./seed";
-import { getShopBySlug } from "./shops";
+import { getShopBySlug } from "./shop-setup/shops";
 import { getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "./waivers";

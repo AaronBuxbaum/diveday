@@ -11,7 +11,7 @@ import {
   tripRequirementSummaries,
 } from "@/db/readiness";
 import { tripMayTakeACode } from "@/db/shop-promos";
-import { withTranslatedFields } from "@/db/shop-text-translations";
+import { withTranslatedFields } from "@/db/shop-setup/shop-text-translations";
 import { listDiveSiteBriefingExtras } from "@/db/sites/dive-sites";
 import { listTripChangeEvents } from "@/db/trip-change-events";
 import {

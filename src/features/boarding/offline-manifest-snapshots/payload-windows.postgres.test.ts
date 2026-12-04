@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { tripScheduleDays } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip, editTrip, listStaff, moveTrip } from "@/db/trips";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { buildOfflineManifestCopies } from "./payload";

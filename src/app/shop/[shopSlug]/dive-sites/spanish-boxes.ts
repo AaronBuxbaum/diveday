@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { readTranslations, recordTranslation } from "@/db/shop-text-translations";
+import { readTranslations, recordTranslation } from "@/db/shop-setup/shop-text-translations";
 import {
   sourceDigest,
   TRANSLATION_MAX_LENGTH,

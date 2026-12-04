@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { Children, isValidElement, type ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import { shopBackupDeliveries } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";

@@ -2,7 +2,7 @@ import {
   authorizeOfflineManifestStaff,
   OFFLINE_MANIFEST_NO_STORE,
 } from "@/app/api/offline-manifests/staff-context";
-import { getShopOfflineErasureEpoch } from "@/db/shops";
+import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
 import { verifyRosterConfirmation } from "@/features/boarding/offline-manifest-snapshots";
 import { uuidParam } from "@/lib/platform/uuid";
 

@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { getShopById, shopHasFeatureOn } from "@/db/shops";
+import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   addCustomerGearItem,

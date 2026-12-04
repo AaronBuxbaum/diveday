@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { preDepartureChecklistItems } from "@/db/schema";
 import { recordSetupRequest } from "@/features/reports/funnel";
 import { issueSetupLink } from "@/features/shop-setup/setup-links";
 import { createSignedUpShop } from "@/features/shop-setup/shop-signup";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { unseededTestDb } from "@/test/db";
-import { preDepartureChecklistItems } from "./schema";
 
 async function signUp(slug: string) {
   const db = await unseededTestDb();

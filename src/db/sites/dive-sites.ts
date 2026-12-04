@@ -30,7 +30,7 @@ import {
   tripDives,
   trips,
 } from "@/db/schema";
-import { forgetTranslationsOf } from "@/db/shop-text-translations";
+import { forgetTranslationsOf } from "@/db/shop-setup/shop-text-translations";
 import { liveTrip, notRehearsal } from "@/db/trips-live";
 import {
   liveBookingJoin,

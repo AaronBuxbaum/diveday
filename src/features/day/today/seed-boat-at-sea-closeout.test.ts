@@ -9,7 +9,7 @@ import {
   AT_SEA_DUSK_TITLE,
   AT_SEA_STILL_DOWN,
 } from "@/db/seed/boat-at-sea";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
 import { advanceClock } from "@/test/clock";

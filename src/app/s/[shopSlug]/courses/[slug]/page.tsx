@@ -9,7 +9,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { JumpNav } from "@/components/JumpNav";
 import { PhoneFootBar } from "@/components/PhoneFootBar";
 import { getDb } from "@/db/client";
-import { withTranslatedFields } from "@/db/shop-text-translations";
+import { withTranslatedFields } from "@/db/shop-setup/shop-text-translations";
 import { listUpcomingSessionsForCourse } from "@/db/trips";
 import { isLiveShopStaff } from "@/features/accounts/session";
 import { getShopReviewAggregate } from "@/features/after-the-dive/reviews";

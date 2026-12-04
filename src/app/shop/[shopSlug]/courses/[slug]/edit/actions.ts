@@ -6,7 +6,7 @@ import { z } from "zod";
 import { canPersonEditCourseTemplates } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { cancelUnusedCourseCodes, recordCourseCodes } from "@/db/training/course-codes";
 import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
 import { checkbox, formValue, readForm, text, trimmedText } from "@/features/platform/form-parse";

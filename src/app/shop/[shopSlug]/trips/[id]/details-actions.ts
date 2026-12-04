@@ -16,7 +16,7 @@ import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { publishManifestEvent } from "@/db/manifest-events";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { getTripRequirements } from "@/db/readiness";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { tripDetailsAreEditable } from "@/db/trip-editability";
 import { holdRescheduleNotice } from "@/db/trip-rescheduled";
 import {

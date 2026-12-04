@@ -1,12 +1,12 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { capabilities, people, personRoles, shops } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import {
   issueShoreAlertConfirmation,
   issueShoreAlertStopToken,
 } from "@/features/safety/shore-alert-tokens";
 import { seededShopContext } from "@/test/db";
-import { capabilities, people, personRoles, shops } from "./schema";
 import { setShopShoreAlertContact } from "./shops";
 
 /**

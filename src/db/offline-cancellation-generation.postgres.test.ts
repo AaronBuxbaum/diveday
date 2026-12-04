@@ -6,7 +6,7 @@ import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { getTripManifest, recordRollCall } from "./manifests";
 import { trips } from "./schema";
 import { seedDemo } from "./seed";
-import { getShopBySlug } from "./shops";
+import { getShopBySlug } from "./shop-setup/shops";
 import { getTripRoster, listStaff, reinstateTrip, setTripStatus } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

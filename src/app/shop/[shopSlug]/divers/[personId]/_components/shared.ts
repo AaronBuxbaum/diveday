@@ -1,6 +1,6 @@
 import type { BadgeTone } from "@/components/ui/badge";
 import type { CertificationAgency, PaymentStatus } from "@/db/schema";
-import type { getShopById } from "@/db/shops";
+import type { getShopById } from "@/db/shop-setup/shops";
 import type { pagedUpcomingTripsWithCounts } from "@/db/trips";
 import {
   bookingMoney,

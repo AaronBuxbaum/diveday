@@ -11,7 +11,7 @@ import { askForDeparture } from "@/db/interests";
 import { busyOnLockWait } from "@/db/platform/lock-bounds";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import { getRedeemableShopPromo } from "@/db/shop-promos";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getTripWithBooked } from "@/db/trips";
 import { openJoinSignStep } from "@/db/waiver-issue";
 import { offerBookingHandoffByEmail } from "@/features/bookings/booking-handoff";

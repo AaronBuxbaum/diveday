@@ -4,7 +4,7 @@ import { PrintButton } from "@/components/PrintButton";
 import { ThreadShell } from "@/components/thread/ThreadShell";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { getShopById } from "@/db/shops";
+import type { getShopById } from "@/db/shop-setup/shops";
 import type { DoctorReferral } from "@/db/waivers";
 import type { DiverTranslator } from "@/i18n/messages";
 import { capabilityPagePrintRule } from "@/lib/platform/print-sheets";

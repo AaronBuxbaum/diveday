@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { CARD_STYLE, OG_CACHE, OG_COLORS, OG_WORDMARK, ogCredit, ogFooter } from "@/app/_og/card";
 import { getDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 
 // i18n-exempt-file: link-preview card rendered for crawlers with no visitor

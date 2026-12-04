@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ThreadShell } from "@/components/thread/ThreadShell";
 import { resolveExpiredGroupHoldOrganizer } from "@/db/booking-capabilities";
 import type { AppDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";

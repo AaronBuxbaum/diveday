@@ -1,7 +1,7 @@
 import { verifyBookingCapability } from "@/db/booking-capabilities";
 import { getDb } from "@/db/client";
 import { readPlannedFlySafe } from "@/db/safety/fly-safe-plan";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { listTripChangeEvents } from "@/db/trip-change-events";
 import { listTripDives } from "@/db/trips";
 import { getReadyPageData } from "@/features/boarding/ready";

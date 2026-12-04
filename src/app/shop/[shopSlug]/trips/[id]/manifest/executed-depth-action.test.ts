@@ -6,8 +6,8 @@ vi.mock("@/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/client")>()),
   getDb: vi.fn(async () => ({})),
 }));
-vi.mock("@/db/shops", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/shops")>()),
+vi.mock("@/db/shop-setup/shops", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/db/shop-setup/shops")>()),
   getShopById: vi.fn(),
 }));
 vi.mock("@/db/after-the-dive/executed-dives", async (importOriginal) => ({
@@ -18,7 +18,7 @@ vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
 const { requireStaffSession } = await import("@/features/accounts/session");
-const { getShopById } = await import("@/db/shops");
+const { getShopById } = await import("@/db/shop-setup/shops");
 const { upsertExecutedDive } = await import("@/db/after-the-dive/executed-dives");
 const { saveExecutedDiveAction } = await import("./actions");
 const SHOP = { id: "00000000-0000-4000-8000-000000000001", slug: "blue-mantis" };

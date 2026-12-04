@@ -15,7 +15,7 @@ import {
 } from "./safety/fly-safe-correction";
 import { bookings, notificationSendQueue, people, personRoles, trips } from "./schema";
 import { seedDemo } from "./seed";
-import { getShopBySlug } from "./shops";
+import { getShopBySlug } from "./shop-setup/shops";
 import { createTrip } from "./trips";
 
 function barrier() {

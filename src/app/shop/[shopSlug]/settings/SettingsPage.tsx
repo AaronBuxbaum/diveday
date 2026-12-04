@@ -6,7 +6,7 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/accounts/authz";
-import { shopHasPricedRecords } from "@/db/shops";
+import { shopHasPricedRecords } from "@/db/shop-setup/shops";
 import { getShopStripeAccount, stripeCurrencyMismatch } from "@/db/stripe-accounts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { countBoatsWithoutRadioIdentity } from "@/features/crew-and-boats/boats";

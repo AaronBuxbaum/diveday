@@ -12,7 +12,7 @@ vi.mock("@/db/accounts/authz", () => ({
 vi.mock("@/db/client", () => ({
   getDb: vi.fn(),
 }));
-vi.mock("@/db/shops", () => ({
+vi.mock("@/db/shop-setup/shops", () => ({
   getShopById: vi.fn(),
 }));
 vi.mock("@/db/stripe-accounts", () => ({
@@ -32,7 +32,7 @@ const { cookies } = await import("next/headers");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { canPersonManagePaymentSettings } = await import("@/db/accounts/authz");
 const { getDb } = await import("@/db/client");
-const { getShopById } = await import("@/db/shops");
+const { getShopById } = await import("@/db/shop-setup/shops");
 const { upsertShopStripeAccount, setShopStripeAccountStatus } = await import(
   "@/db/stripe-accounts"
 );

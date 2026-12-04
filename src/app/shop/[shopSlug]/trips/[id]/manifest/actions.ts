@@ -19,7 +19,7 @@ import { getDb } from "@/db/client";
 import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import { addInternalNote } from "@/db/platform/operations";
 import { recordPreDepartureCheck } from "@/db/pre-departure-check";
-import { getShopById, shopHasFeatureOn } from "@/db/shops";
+import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { markTripCaughtUp } from "@/db/trip-read-marks";
 import { requireShopSurface } from "@/features/accounts/session";
 import { answerSnag, noteSnag } from "@/features/crew-and-boats/boat-snags";

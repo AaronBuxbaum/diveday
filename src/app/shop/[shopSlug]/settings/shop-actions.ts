@@ -18,7 +18,7 @@ import {
   setShopSeasonStart,
   setShopTemperatureUnit,
   setShopTimezone,
-} from "@/db/shops";
+} from "@/db/shop-setup/shops";
 import { convertImportedSiteProseToUnit, shopSearchAnchor } from "@/db/sites/dive-sites";
 import { requireStaffSession } from "@/features/accounts/session";
 import { confirmContactLinkPath } from "@/features/people/contact-email-confirmation";

@@ -7,7 +7,7 @@ import { getRentalFit, recordRentalFit, recordRentalFitNote } from "./gear/renta
 import { writeTargetPersonId } from "./people";
 import { addDiverNote, listDiverRecordNotes } from "./platform/operations";
 import { internalNotes, people, personRoles, rentalFitProfiles } from "./schema";
-import { setShopRentalItems } from "./shops.test-support";
+import { setShopRentalItems } from "./shop-setup/shops.test-support";
 
 /**
  * A staffer with a diver's record open in another tab keeps saving after the

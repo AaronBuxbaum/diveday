@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { setShopReviewUrl } from "@/db/shops";
+import { setShopReviewUrl } from "@/db/shop-setup/shops";
 import { setShopDeskHours } from "@/features/messages/desk-pings";
 import { formValue, text } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";

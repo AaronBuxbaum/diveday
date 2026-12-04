@@ -1,7 +1,7 @@
 import { connection, type NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { diveSpecialty } from "@/db/schema";
-import { listShopsForSitemap } from "@/db/shops";
+import { listShopsForSitemap } from "@/db/shop-setup/shops";
 import { renderLlmsTxt } from "@/features/public-site/llms-txt";
 import { publicAppUrl } from "@/lib/messages/notifications";
 

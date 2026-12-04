@@ -5,7 +5,7 @@ import { getDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { people } from "@/db/schema";
 import { createDemoShop, deleteDemoShopCascade } from "@/db/seed";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { armClaudeFixtures, claudeFixturesArmed } from "@/features/ai/assists/e2e-fixtures";
 import {
   e2eTestRouteAuthorized,

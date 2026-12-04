@@ -8,8 +8,11 @@ import { type Fact, FactLine } from "@/components/ui/FactLine";
 import { InsetGroup } from "@/components/ui/ledger";
 import type { AppDb } from "@/db/client";
 import { boats, mediaDeletionAttempts, processorErasureObligations, shops } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
-import { setShopCrewScheduleEnabled, setShopDivingOptions } from "@/db/shops.test-support";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import {
+  setShopCrewScheduleEnabled,
+  setShopDivingOptions,
+} from "@/db/shop-setup/shops.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { CONNECTION_PROVIDERS, CONNECTION_STATES } from "@/features/shop-setup/connections/rules";
 import type { DiveDaySession } from "@/lib/accounts/auth";

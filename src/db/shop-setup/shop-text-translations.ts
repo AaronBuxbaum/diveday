@@ -1,4 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { courses, diveSites, shopTextTranslations, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
 import {
   isTranslatable,
   sourceDigest,
@@ -6,9 +9,6 @@ import {
   type TranslatableKind,
 } from "@/lib/ai/assists/shop-translate";
 import { nowDate } from "@/lib/time/clock";
-import type { AppDb, DbExecutor } from "./client";
-import { courses, diveSites, shopTextTranslations, trips } from "./schema";
-import { liveTrip } from "./trips-live";
 
 /**
  * A shop's own words in Spanish (`shop_text_translations`). Read by the diver

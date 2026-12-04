@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { deleteGearItem, editGearItem, recordGearService, setGearItemStatus } from "@/db/gear/gear";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { allValues, checkbox, parseForm, single } from "@/features/platform/form-parse";
 import {
   type ActionContext,

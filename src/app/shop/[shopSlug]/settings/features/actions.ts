@@ -6,7 +6,7 @@ import {
   canPersonManageStaffAccounts,
 } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { setShopSwitches } from "@/db/shops";
+import { setShopSwitches } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";

@@ -32,7 +32,7 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema/index";
-import { setShopShoreAlertContact } from "@/db/shops";
+import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
 import { createTrip, listStaff } from "@/db/trips";
 import { resolveShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
 

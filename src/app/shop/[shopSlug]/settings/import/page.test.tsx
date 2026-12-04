@@ -1,7 +1,7 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import { IMPORT_HONESTY_TABLE } from "@/lib/records/import";

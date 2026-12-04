@@ -156,7 +156,7 @@ describe("coverage-floors", () => {
       "src/lib/money/payments/erasure-failure.ts",
       "src/lib/waiver-copy.ts",
       "src/lib/format-date.ts",
-      "src/db/shops.ts",
+      "src/db/shop-setup/shops.ts",
       "src/app/shop/manifests/page.tsx",
       "src/i18n/locales/en-US/diver.json",
       "scripts/manifest-thing.mjs",

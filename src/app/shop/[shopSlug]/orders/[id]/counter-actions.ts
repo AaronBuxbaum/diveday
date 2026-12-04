@@ -11,7 +11,7 @@ import {
   recordPaymentOnOpenOrder,
   voidCounterOrder,
 } from "@/db/orders";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";

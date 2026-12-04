@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { getShopById, setShopBuddyCredit, setShopPassThroughFee } from "@/db/shops";
+import { getShopById, setShopBuddyCredit, setShopPassThroughFee } from "@/db/shop-setup/shops";
 import {
   disconnectShopStripeAccount,
   getShopStripeAccount,

@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { cache } from "react";
 import { getDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 
 // Apart from `./shops` because this is the one shop reader that opens the
 // database itself: `./shops` is imported across the seed graph, and its

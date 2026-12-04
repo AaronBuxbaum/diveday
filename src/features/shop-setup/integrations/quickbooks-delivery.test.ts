@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { enqueueIntegrationEvent } from "@/db/integration-events";
+import { enqueueIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { IntegrationDeliveryDeadlineError } from "./delivery-deadline";
 import { deliverQuickBooksEvent } from "./quickbooks";

@@ -8,7 +8,7 @@ import { getDiverMergePreview, mergeDiverRecords } from "./diver-merge";
 import { getTripManifest, recordRollCall } from "./manifests";
 import { bookings, people, personRoles, rollCallEvents } from "./schema";
 import { seedDemo } from "./seed";
-import { getShopBySlug } from "./shops";
+import { getShopBySlug } from "./shop-setup/shops";
 import { listStaff, moveTrip } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

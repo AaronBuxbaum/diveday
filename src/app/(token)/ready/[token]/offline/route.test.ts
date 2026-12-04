@@ -17,7 +17,7 @@ vi.mock("@/lib/platform/rate-limit", () => ({
   RATE_LIMITS: { capabilityAction: { limit: 60, windowSeconds: 3600 } },
 }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "203.0.113.9" }));
-vi.mock("@/db/shops", () => ({
+vi.mock("@/db/shop-setup/shops", () => ({
   getShopBySlug: async () => ({ packingList: ["Reef-safe sunscreen"], briefingMinutes: 15 }),
 }));
 vi.mock("@/db/trips", () => ({

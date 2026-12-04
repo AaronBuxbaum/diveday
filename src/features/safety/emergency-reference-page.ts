@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { shoreAlertConsentRecorderName } from "@/db/shops";
+import { shoreAlertConsentRecorderName } from "@/db/shop-setup/shops";
 
 export { canPersonManageShopSettings } from "@/db/accounts/authz";
 

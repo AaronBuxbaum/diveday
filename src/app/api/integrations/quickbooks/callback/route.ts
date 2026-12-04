@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { canPersonManageShopSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   consumeIntegrationOAuthState,

@@ -5,7 +5,7 @@ import { lockCrewSchedule } from "./crew-and-boats/crew-schedule-lock";
 import { recordCrewRollCall } from "./manifests";
 import { tripAssignments } from "./schema";
 import { seedDemo } from "./seed";
-import { getShopBySlug } from "./shops";
+import { getShopBySlug } from "./shop-setup/shops";
 import { listStaff } from "./trips";
 import { changeTripCrewOutcome } from "./trips-crew";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

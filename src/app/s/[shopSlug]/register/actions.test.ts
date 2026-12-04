@@ -8,7 +8,7 @@ import {
 
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("@/db/shops", () => ({
+vi.mock("@/db/shop-setup/shops", () => ({
   getShopBySlug: vi.fn(async () => ({ id: "shop", selfRegistrationEnabled: true })),
 }));
 vi.mock("@/features/people/self-registration", () => ({

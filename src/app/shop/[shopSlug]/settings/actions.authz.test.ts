@@ -7,7 +7,7 @@ import {
   processorErasureObligations,
   shops,
 } from "@/db/schema";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { calendarDateInTimezone, shiftCalendarDateMonths } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

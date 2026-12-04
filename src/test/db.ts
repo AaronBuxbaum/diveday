@@ -7,7 +7,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { afterAll, afterEach, beforeAll, beforeEach, inject, onTestFinished } from "vitest";
 import { type AppDb, createTestDb } from "@/db/client";
 import { closePglite } from "@/db/platform/close-pglite";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { templateBytes as readTemplateBytes, type TemplateVariant } from "./db-template";
 import { openRollbackTransaction } from "./rollback-transaction";
 

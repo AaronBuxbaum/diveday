@@ -1,11 +1,11 @@
 import { and, eq, gt, isNull, sum } from "drizzle-orm";
+import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "../client";
 import { recordOrderCollection } from "../collection-ledger";
 import { grantPackageEntitlementsForPaidOrder } from "../dive-packages";
-import { enqueueOrderIntegrationEvent } from "../integration-events";
 import { getBookingPayment, setBookingPayment, setBookingPaymentIfNotFinal } from "../payments";
 import type { Order, OrderStatus, PaymentEventOperation } from "../schema";
 import { orders, stripeRefundFailures } from "../schema";

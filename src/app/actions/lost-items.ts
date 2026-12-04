@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { RecordLostItemState } from "@/components/lost-found/LostItemForm";
 import type { LostItemRowState } from "@/components/lost-found/LostItemRow";
 import { type AppDb, getDb } from "@/db/client";
-import { getShopById, shopHasFeatureOn } from "@/db/shops";
+import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import { recordLostItem, setLostItemStatus, tellLostItemOwner } from "@/features/day/lost-items";
 import { parseForm, readForm, single, text } from "@/features/platform/form-parse";

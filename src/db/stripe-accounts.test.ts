@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
-import { setShopCurrency } from "./shops";
+import { setShopCurrency } from "./shop-setup/shops";
 import {
   applyStripeAccountStatus,
   canAcceptPayments,

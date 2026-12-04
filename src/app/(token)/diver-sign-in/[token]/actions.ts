@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { verifyCapability } from "@/db/accounts/capabilities";
 import { startDiverSession } from "@/db/accounts/diver-sign-in";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { diverSessionCookie } from "@/features/accounts/diver-sign-in";
 import {
   FIND_YOUR_BOOKING_PATH,

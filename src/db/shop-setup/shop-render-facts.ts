@@ -1,8 +1,8 @@
 import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { cache } from "react";
-import type { AppDb } from "./client";
-import { gearItems, orders, shops, trips } from "./schema";
-import { liveTrip } from "./trips-live";
+import type { AppDb } from "@/db/client";
+import { gearItems, orders, shops, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
 
 /**
  * **The shop's rarely-changing facts, read once per staff render** (issue #4395).

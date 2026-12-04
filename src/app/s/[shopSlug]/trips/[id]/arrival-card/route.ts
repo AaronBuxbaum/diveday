@@ -3,7 +3,7 @@ import { arrivalDockCallLine } from "@/components/arrival-card-facts";
 import { verifyBookingCapability } from "@/db/booking-capabilities";
 import { getBookingPickupTime } from "@/db/bookings";
 import { getDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getTripWithBooked, listTripScheduleDays } from "@/db/trips";
 import { arrivalCardDocument, escapeHtml } from "@/features/boarding/arrival-card-document";
 import { diverTranslator } from "@/i18n/messages";

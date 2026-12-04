@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { AppDb } from "@/db/client";
 import { createDivePackage, deleteDivePackage } from "@/db/dive-packages";
 import { maxLineItemUnitAmountCents } from "@/db/orders";
-import { shopHasFeatureOn } from "@/db/shops";
+import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { getShopCurrency } from "@/db/stripe-accounts";
 import { formValue, text, trimmedText } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";

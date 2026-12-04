@@ -14,7 +14,7 @@ switches, integrations, the website and embeds.
 ## Does not own
 
 The feature switches and their coverage (`src/lib/shop-setup/shop-features.ts`, `src/lib/shop-setup/feature-coverage.ts`),
-and the shop row (`src/db/shops.ts`).
+and the shop row (`src/db/shop-setup/shops.ts`).
 
 ## Invariants
 

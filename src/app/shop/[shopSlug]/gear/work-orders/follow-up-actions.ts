@@ -5,7 +5,7 @@ import { canPersonManageOrders } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { counterPaymentActivity, recordShopActivity } from "@/db/day/shop-activity";
 import type { WorkOrderLine } from "@/db/schema";
-import { getShopById, shopHasFeatureOn } from "@/db/shops";
+import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   billWorkOrder,

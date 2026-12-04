@@ -14,7 +14,7 @@ import {
 } from "@/db/roll-call-causal-store";
 import { bookingsWithMedicalAlert, standingReleaseByBooking } from "@/db/safety/medical-alerts";
 import { people } from "@/db/schema";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { resolveTrainingMarks } from "@/db/training/training-mark-resolve";
 import { crewClashes } from "@/db/trips-crew";
 import { getTripRoster } from "@/db/trips-manifest";

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { diveSites, shops } from "@/db/schema";
-import { getShopById, setShopDepthUnit } from "@/db/shops";
+import { getShopById, setShopDepthUnit } from "@/db/shop-setup/shops";
 import { importGlobalDiveSiteTemplate, listGlobalDiveSiteTemplates } from "@/db/sites/dive-sites";
 import { briefingInUnit } from "@/lib/sites/site-prose-units";
 import { fileScopedShopContext } from "@/test/db";

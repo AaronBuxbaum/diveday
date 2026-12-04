@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { recordInboundMessage, recordStaffReply } from "@/db/inbound-messages";
 import { courses, inboundMessages, people, personRoles, shops, trips } from "@/db/schema/index";
-import { setShopFeature, setShopReplyNotes } from "@/db/shops.test-support";
+import { setShopFeature, setShopReplyNotes } from "@/db/shop-setup/shops.test-support";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { ClaudeProvider, ClaudeRequest } from "@/lib/ai/claude/provider";

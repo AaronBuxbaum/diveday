@@ -34,7 +34,7 @@ import {
   tripStageEvents,
   trips,
 } from "./schema";
-import { forgetTranslationsOf } from "./shop-text-translations";
+import { forgetTranslationsOf } from "./shop-setup/shop-text-translations";
 import { tripHasFinalHome } from "./trip-editability";
 import { rememberUnnotifiedTripStart } from "./trip-reschedule-marker";
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";

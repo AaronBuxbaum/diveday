@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { BrandStyle } from "@/components/BrandStyle";
 import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
-import type { getShopById } from "@/db/shops";
+import type { getShopById } from "@/db/shop-setup/shops";
 import type { DoctorReferral } from "@/db/waivers";
 import type { DiverTranslator } from "@/i18n/messages";
 import { publicAppUrl } from "@/lib/messages/notifications";

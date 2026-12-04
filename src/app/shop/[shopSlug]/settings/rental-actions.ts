@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { getShopById, recordShopRentals } from "@/db/shops";
+import { getShopById, recordShopRentals } from "@/db/shop-setup/shops";
 import { parseRentalTerms } from "@/features/gear/rental-terms";
 import { formValue } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";

@@ -9,7 +9,7 @@ import { OpenOnArrival } from "@/components/OpenOnArrival";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { getDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import {
   findPreview,
   previewIdFrom,

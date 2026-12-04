@@ -4,7 +4,7 @@ import { fakeCheckout, fakePromotions } from "@/test/fakes";
 import { createBookingParty } from "./bookings";
 import { startBookingCheckout } from "./checkouts";
 import { createShopPromoCode } from "./shop-promos";
-import { setShopPassThroughFee } from "./shops";
+import { setShopPassThroughFee } from "./shop-setup/shops";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 import { editTrip } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

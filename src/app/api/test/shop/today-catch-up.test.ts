@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activityEvents, people, personRoles, shops } from "@/db/schema";
 import { createDemoShop } from "@/db/seed";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { readTodayCatchUp } from "@/features/day/today-catch-up";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";

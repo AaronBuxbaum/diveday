@@ -4,7 +4,7 @@ import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/courtesy-email";
 import { askAnytime, issueInterestUnsubscribeToken } from "@/db/interests";
 import { findOrCreatePerson } from "@/db/people";
 import { interests, people, shops, userAccounts } from "@/db/schema/index";
-import { setShopShoreAlertContact } from "@/db/shops";
+import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips";
 import { claimBookkeeperMonth, setBookkeeper } from "@/features/money/bookkeeper/store";
 import { issueWeeklyDigestUnsubscribeToken } from "@/features/reports/weekly-digest/store";

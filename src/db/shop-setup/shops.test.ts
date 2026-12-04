@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { courses, divePackages, shops, trips } from "@/db/schema";
+import { createTrip } from "@/db/trips";
 import { temperatureUnitFor } from "@/lib/sites/temperature-units";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext, unseededTestDb } from "@/test/db";
-import type { AppDb } from "./client";
-import { courses, divePackages, shops, trips } from "./schema";
 import {
   clearPassedReopensOn,
   dismissDemoStarts,
@@ -21,7 +22,6 @@ import {
   setShopTemperatureUnit,
   shopHasPricedRecords,
 } from "./shops";
-import { createTrip } from "./trips";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

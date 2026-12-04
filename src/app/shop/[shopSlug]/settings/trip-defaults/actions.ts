@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { getShopById, setShopTripDefaults } from "@/db/shops";
+import { getShopById, setShopTripDefaults } from "@/db/shop-setup/shops";
 import { defineAction, land } from "@/features/platform/server-action";
 import { getTripLens } from "@/features/trips/trip-lenses";
 import { majorToMinor, maxPriceMinor } from "@/lib/money/money";

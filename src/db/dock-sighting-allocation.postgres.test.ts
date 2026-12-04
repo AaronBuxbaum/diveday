@@ -15,7 +15,7 @@ import { recordRollCall } from "./manifests";
 import { getBookingReadiness } from "./readiness";
 import { activityEvents, boardingObservations, bookings, people, trips } from "./schema";
 import { seedDemo } from "./seed";
-import { getShopBySlug } from "./shops";
+import { getShopBySlug } from "./shop-setup/shops";
 import { createTrip, getTripRoster, listStaff } from "./trips";
 import { heldSeatCounts } from "./trips-queries";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

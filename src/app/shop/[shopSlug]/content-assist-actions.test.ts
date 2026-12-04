@@ -12,14 +12,14 @@ vi.mock("@/db/accounts/authz", () => ({
   canPersonConfigureTrips: vi.fn(),
   canPersonEditCourseTemplates: vi.fn(),
 }));
-vi.mock("@/db/shop-text-translations", () => ({
+vi.mock("@/db/shop-setup/shop-text-translations", () => ({
   recordTranslation: vi.fn(),
   translatableOriginal: vi.fn(async () => "English words"),
 }));
 
 const { requireShopSurface } = await import("@/features/accounts/session");
 const { canPersonEditCourseTemplates } = await import("@/db/accounts/authz");
-const { recordTranslation } = await import("@/db/shop-text-translations");
+const { recordTranslation } = await import("@/db/shop-setup/shop-text-translations");
 const { saveTranslationAction } = await import("./content-assist-actions");
 
 const COURSE_ID = "11111111-1111-4111-8111-111111111111";

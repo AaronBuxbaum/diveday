@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { trips } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip } from "@/db/trips";
 import { liveTrip } from "@/db/trips-live";
 import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/query-timing";

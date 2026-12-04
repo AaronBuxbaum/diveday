@@ -2,7 +2,6 @@ import { and, eq, gte, sql } from "drizzle-orm";
 import { fareCheckout } from "@/db/checkout-purpose";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection } from "@/db/collection-ledger";
-import { checkoutRefundKey, enqueueCheckoutIntegrationEvent } from "@/db/integration-events";
 import {
   awaitingStripeReconciliation,
   idempotencyKeyFor,
@@ -15,6 +14,10 @@ import { getBookingPayment, setBookingPayment } from "@/db/payments";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import type { BookingPayment, PaymentOperationIntent } from "@/db/schema";
 import { bookingCheckouts, bookings, paymentOperationIntents, trips } from "@/db/schema";
+import {
+  checkoutRefundKey,
+  enqueueCheckoutIntegrationEvent,
+} from "@/db/shop-setup/integration-events";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
 import { releaseTripCreditForBooking } from "@/db/trip-credit-release";

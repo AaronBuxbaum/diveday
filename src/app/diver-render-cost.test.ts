@@ -9,7 +9,7 @@ import { readSchedulePage } from "@/app/s/[shopSlug]/_components/schedule-reads"
 import { issueBookingCapability, verifyBookingCapability } from "@/db/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { bookings, trips } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTripSeries, listRunningPublicSeries } from "@/db/trips";
 import { liveTrip } from "@/db/trips-live";
 import { getRecapPageState } from "@/features/after-the-dive/recap/store";

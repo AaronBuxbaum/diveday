@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { z } from "zod";
 
 import { getDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import {
   deliverSelfRegistrationWaiver,
   registerDiverAtShop,

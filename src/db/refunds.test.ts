@@ -21,7 +21,7 @@ import {
 } from "./refunds";
 import { bookingPaymentEvents, paymentOperationIntents, trips } from "./schema";
 import { createShopPromoCode } from "./shop-promos";
-import { setShopCurrency } from "./shops";
+import { setShopCurrency } from "./shop-setup/shops";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 import { editTrip, getTripRoster, setTripStatus } from "./trips";
 import { reinstateTrip } from "./trips-minimum";

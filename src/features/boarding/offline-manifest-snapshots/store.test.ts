@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { offlineManifestSnapshotRevisions } from "@/db/schema/index";
 import { createDemoShop } from "@/db/seed";
-import { getShopBySlug, getShopOfflineErasureEpoch } from "@/db/shops";
+import { getShopBySlug, getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
 import { getTripRoster, listStaff } from "@/db/trips";
 import { createTrip } from "@/db/trips-create";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

@@ -1,6 +1,6 @@
 import { getDb } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import {
   attachDiverMedicalForm,
   contactOnFile,

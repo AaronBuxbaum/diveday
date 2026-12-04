@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn() }));
-vi.mock("@/db/shops", () => ({ getShopById: vi.fn() }));
+vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
 vi.mock("@/db/accounts/authz", () => ({ canPersonReadMedicalClearanceDocument: vi.fn() }));
 vi.mock("@/db/waivers", () => ({ getMedicalClearanceDocument: vi.fn() }));
 vi.mock("@/db/platform/operations", () => ({ recordDiverActivity: vi.fn(async () => true) }));
@@ -26,7 +26,7 @@ vi.mock("@/lib/platform/storage", async (importOriginal) => {
 
 const { auth } = await import("@/lib/accounts/auth");
 const { getDb } = await import("@/db/client");
-const { getShopById } = await import("@/db/shops");
+const { getShopById } = await import("@/db/shop-setup/shops");
 const { canPersonReadMedicalClearanceDocument } = await import("@/db/accounts/authz");
 const { getMedicalClearanceDocument } = await import("@/db/waivers");
 const { recordDiverActivity } = await import("@/db/platform/operations");

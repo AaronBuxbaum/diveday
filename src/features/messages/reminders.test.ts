@@ -16,7 +16,7 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { setShopDockDayRhythm } from "@/db/shops";
+import { setShopDockDayRhythm } from "@/db/shop-setup/shops";
 import { recordSmsKeyword } from "@/db/sms-opt-outs";
 import { editTrip, listStaff, moveTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

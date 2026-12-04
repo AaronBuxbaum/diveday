@@ -18,7 +18,7 @@ import {
   tripRequirements,
 } from "@/db/schema/index";
 import { courseTemplateDisplayTitle } from "@/db/seed/catalog";
-import { listShopsForSitemap } from "@/db/shops";
+import { listShopsForSitemap } from "@/db/shop-setup/shops";
 import {
   createTrip,
   getTripWithBooked,

@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { integrationDeliveries, integrationEvents, shopIntegrations, shops } from "@/db/schema";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -7,7 +8,6 @@ import {
   enqueueIntegrationEvent,
   listDueIntegrationDeliveries,
 } from "./integration-events";
-import { integrationDeliveries, integrationEvents, shopIntegrations, shops } from "./schema";
 
 const ctx = fileScopedShopContext();
 

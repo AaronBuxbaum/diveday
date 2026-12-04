@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { setShopDiversPerDivemaster } from "@/db/shops";
+import { setShopDiversPerDivemaster } from "@/db/shop-setup/shops";
 import { checkbox, formValue } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
 import {

@@ -340,7 +340,7 @@ async function runHeldSend(db: AppDb, row: HeldSendRow): Promise<HeldSendOutcome
 }
 
 async function shopSlugOf(db: AppDb, shopId: string): Promise<string> {
-  const { getShopById } = await import("./shops");
+  const { getShopById } = await import("./shop-setup/shops");
   const shop = await getShopById(db, shopId);
   if (!shop) throw new Error("held send names a shop that is gone");
   return shop.slug;

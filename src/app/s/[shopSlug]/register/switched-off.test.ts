@@ -26,7 +26,7 @@ vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn(async () => OFF_SHOP),
 }));
-vi.mock("@/db/shops", () => ({ getShopBySlug: vi.fn(async () => OFF_SHOP) }));
+vi.mock("@/db/shop-setup/shops", () => ({ getShopBySlug: vi.fn(async () => OFF_SHOP) }));
 vi.mock("@/features/people/self-registration", () => ({
   registerDiverAtShop: vi.fn(),
   deliverSelfRegistrationWaiver: vi.fn(),

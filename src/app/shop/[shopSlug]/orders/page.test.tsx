@@ -19,7 +19,7 @@ import {
   stripeRefundFailures,
   trips,
 } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { setTripStatus } from "@/db/trips";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import type { DiveDaySession } from "@/lib/accounts/auth";

@@ -22,7 +22,7 @@ import {
 } from "@/db/interests";
 import { getBookingPayment } from "@/db/payments";
 import { seatClashesAfterMove } from "@/db/person-clashes";
-import { shopHasFeatureOn } from "@/db/shops";
+import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { requireShopSurface } from "@/features/accounts/session";
 import { sendBookingCancelledNotice } from "@/features/bookings/booking-cancelled-notice";
 import { carryInterests } from "@/features/bookings/interest-roll";

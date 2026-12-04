@@ -4,7 +4,11 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { recordShopActivity } from "@/db/day/shop-activity";
 import { sendNotification } from "@/db/notifications";
-import { getShopById, setShopEmergencyReference, setShopShoreAlertContact } from "@/db/shops";
+import {
+  getShopById,
+  setShopEmergencyReference,
+  setShopShoreAlertContact,
+} from "@/db/shop-setup/shops";
 import { confirmContactLinkPath } from "@/features/people/contact-email-confirmation";
 import { checkbox, text } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";

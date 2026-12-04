@@ -8,7 +8,7 @@ import { createDiverPackageOrder, refundOrder } from "./orders";
 import { markOrderPaidByInvoiceId } from "./orders.test-support";
 import { sendDuePackageGifts } from "./package-gifts";
 import { packageGifts, people } from "./schema";
-import { setShopTimezone } from "./shops";
+import { setShopTimezone } from "./shop-setup/shops";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
 /**

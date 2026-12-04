@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("@/db/shops", () => ({
+vi.mock("@/db/shop-setup/shops", () => ({
   getShopById: vi.fn(async () => ({ id: "shop-1", slug: "blue-mantis" })),
 }));
 vi.mock("@/db/counter-payment-hold", () => ({ commitCounterPaymentHold: vi.fn() }));

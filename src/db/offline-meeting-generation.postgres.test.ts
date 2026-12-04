@@ -23,7 +23,7 @@ import {
 } from "./schema";
 import { seedDemo } from "./seed";
 import { seedRollCallEvidence } from "./seed/roll-call-evidence";
-import { getShopBySlug } from "./shops";
+import { getShopBySlug } from "./shop-setup/shops";
 import { editTripSection, getTripRoster, listStaff, moveTrip } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

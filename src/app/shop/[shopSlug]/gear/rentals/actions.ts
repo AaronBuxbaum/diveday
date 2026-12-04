@@ -6,7 +6,7 @@ import { canPersonManageOrders } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { createOrder, type NewOrderLineItem, recordCounterOrder } from "@/db/orders";
 import { certificationAgency, certificationLevel } from "@/db/schema";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { requireStaffSession } from "@/features/accounts/session";
 import {

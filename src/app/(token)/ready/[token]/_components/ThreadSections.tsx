@@ -12,7 +12,7 @@ import { TripChangeLedger } from "@/components/TripChangeLedger";
 import { THREAD_FOOT_SECTION_CLASS } from "@/components/thread/ThreadShell";
 import { buttonClass } from "@/components/ui/button";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
-import type { getShopBySlug } from "@/db/shops";
+import type { getShopBySlug } from "@/db/shop-setup/shops";
 import type { listTripChangeEvents } from "@/db/trip-change-events";
 import type { getTripWithBooked, listTripDives, tripPublicCrew } from "@/db/trips";
 import type { ReadyPageData } from "@/features/boarding/ready";

@@ -1,5 +1,9 @@
 import { and, eq, exists, gt, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { cache } from "react";
+import { withdrawUnspentCapabilities } from "@/db/accounts/capabilities";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { courses, divePackages, orders, people, shops, tripReviews, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
 import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import type { RentalPricing } from "@/lib/gear/rentals";
 import type { CustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
@@ -20,10 +24,6 @@ import type { DockDayRhythm } from "@/lib/sites/diver-planning";
 import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { withdrawUnspentCapabilities } from "./accounts/capabilities";
-import type { AppDb, DbExecutor } from "./client";
-import { courses, divePackages, orders, people, shops, tripReviews, trips } from "./schema";
-import { liveTrip } from "./trips-live";
 
 /**
  * The shop a public URL names. Its predicate is `eq(shops.slug, slug)` and

@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings";
 import { bookings, people, trips } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip } from "@/db/trips";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS } from "@/lib/time/clock";

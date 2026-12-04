@@ -2,7 +2,7 @@
 
 import { canPersonConfigureTrips, canPersonEditCourseTemplates } from "@/db/accounts/authz";
 import type { DiveSpecialty } from "@/db/schema";
-import { recordTranslation, translatableOriginal } from "@/db/shop-text-translations";
+import { recordTranslation, translatableOriginal } from "@/db/shop-setup/shop-text-translations";
 import { requireShopSurface } from "@/features/accounts/session";
 import { runAssist } from "@/features/ai/assists";
 import { courseWords, tripWords } from "@/features/ai/content-assists";

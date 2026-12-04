@@ -4,7 +4,7 @@ import { getDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { bookings, trips } from "@/db/schema";
 import { DEMO_RECAP_BOOKING_ID } from "@/db/seed";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import {
   e2eTestRouteAuthorized,
   requireDemoTenant,

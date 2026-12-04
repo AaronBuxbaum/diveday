@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearShopNameReview } from "@/db/shops.test-support";
+import { clearShopNameReview } from "@/db/shop-setup/shops.test-support";
 import { getShopSubscription } from "@/features/money/shop-subscriptions";
 import { recordSetupRequest } from "@/features/reports/funnel";
 import { staffTranslator } from "@/i18n/staff-messages";

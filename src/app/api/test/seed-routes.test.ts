@@ -20,10 +20,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/shops", () => ({ getShopBySlug: vi.fn() }));
+vi.mock("@/db/shop-setup/shops", () => ({ getShopBySlug: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { getShopBySlug } = await import("@/db/shops");
+const { getShopBySlug } = await import("@/db/shop-setup/shops");
 const shopDoor = await import("./shop/route");
 const { knownFactNames, resolveFacts } = await import("@/test/shop-facts/index");
 

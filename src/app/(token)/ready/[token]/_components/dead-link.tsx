@@ -4,7 +4,7 @@ import {
   verifyStrandedBookingCapability,
 } from "@/db/booking-capabilities";
 import type { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { strandedMoveAsk } from "@/features/bookings/move-offer";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";

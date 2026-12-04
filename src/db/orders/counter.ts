@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { canPersonManageOrders, loadActiveStaffRoles } from "@/db/accounts/authz";
+import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { isStaff } from "@/lib/accounts/authz";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
@@ -11,7 +12,6 @@ import { nowDate } from "@/lib/time/clock";
 import type { AppDb, AppTransaction, DbExecutor } from "../client";
 import { recordOrderCollection } from "../collection-ledger";
 import { grantPackageEntitlementsForPaidOrder } from "../dive-packages";
-import { enqueueOrderIntegrationEvent } from "../integration-events";
 import { setBookingPaymentIfNotFinal } from "../payments";
 import type { Order, OrderCollection } from "../schema";
 import { activityEvents, orderLineItems, orders, people, shops } from "../schema";

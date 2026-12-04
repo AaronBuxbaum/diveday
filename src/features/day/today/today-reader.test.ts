@@ -5,7 +5,7 @@ import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manife
 import { recordNotificationDelivery } from "@/db/notifications";
 import { listTripReadiness } from "@/db/readiness";
 import { boats, diveSites, shops as shopsTable, tripAssignments, tripDives } from "@/db/schema";
-import { markShopUnitsConfirmed } from "@/db/shops";
+import { markShopUnitsConfirmed } from "@/db/shop-setup/shops";
 import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers";

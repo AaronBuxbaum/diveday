@@ -9,7 +9,7 @@ import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-
 import { DemoSightingCleanupBlocked } from "@/db/demo/demo-sighting-guard";
 import { demoRoleEmail } from "@/db/people";
 import { resetDemoSchedule } from "@/db/seed";
-import { dismissDemoStarts, getShopById, getShopBySlug } from "@/db/shops";
+import { dismissDemoStarts, getShopById, getShopBySlug } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   findPreview,

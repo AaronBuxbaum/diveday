@@ -17,7 +17,7 @@ import { recordRollCall } from "./manifests";
 import { personClashesByTrip } from "./person-clashes";
 import { boardingObservations, bookings, trips } from "./schema";
 import { seedDemo } from "./seed";
-import { getShopBySlug } from "./shops";
+import { getShopBySlug } from "./shop-setup/shops";
 import { changeTripCrewOutcome, createTrip, listStaff, moveTripCrewMember } from "./trips";
 import { heldSeatCounts, seatHeld } from "./trips-queries";
 

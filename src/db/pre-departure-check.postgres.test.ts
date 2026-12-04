@@ -6,7 +6,7 @@ import type { AppDb } from "./client";
 import { recordPreDepartureCheck } from "./pre-departure-check";
 import { preDepartureCheckEvents, preDepartureChecklistItems } from "./schema";
 import { seedDemo } from "./seed";
-import { getShopBySlug } from "./shops";
+import { getShopBySlug } from "./shop-setup/shops";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

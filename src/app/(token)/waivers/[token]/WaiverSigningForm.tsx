@@ -6,7 +6,7 @@ import { ShopNotice } from "@/components/ui/outcome";
 import type { AppDb } from "@/db/client";
 import { medicalAlertPrefill } from "@/db/safety/medical-alerts";
 import type { WaiverDraft, waiverRecords } from "@/db/schema";
-import type { getShopById } from "@/db/shops";
+import type { getShopById } from "@/db/shop-setup/shops";
 import { getWaiverSignerOnFile, getWaiverTripHeader } from "@/db/waiver-signing";
 import { getEmergencyContactForBearer, getEmergencyContactForPerson } from "@/db/waivers";
 import type { DiverTranslator } from "@/i18n/messages";

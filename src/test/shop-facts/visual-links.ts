@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb } from "@/db/client";
 import { userAccounts, weeklyDigestSends } from "@/db/schema/index";
-import { setShopShoreAlertContact } from "@/db/shops";
+import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
 import {
   BOOKKEEPER_CONFIRMATION_TTL_MS,
   bookkeeperMonthOnSet,

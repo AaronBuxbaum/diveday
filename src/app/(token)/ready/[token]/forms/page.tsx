@@ -11,7 +11,7 @@ import { StatusInView } from "@/components/ui/StatusInView";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { staleBookingCapabilityForToken } from "@/db/booking-capabilities";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import {
   courseFormDisplayDigest,
   getCourseFormsForBooking,

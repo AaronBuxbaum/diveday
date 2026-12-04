@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { FeaturesPageWrite, ShopSwitches } from "@/db/shops";
+import type { FeaturesPageWrite, ShopSwitches } from "@/db/shop-setup/shops";
 import { allValues, checkbox, formValue, readForm } from "@/features/platform/form-parse";
 import { REPLY_NOTES_MAX_LENGTH } from "@/lib/ai/assists/inbox";
 import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-setup/shop-features";

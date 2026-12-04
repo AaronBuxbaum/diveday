@@ -7,7 +7,7 @@ import {
   withheldOfflineRollCallNoteDisposition,
 } from "@/db/manifests";
 import { recordPreDepartureCheck } from "@/db/pre-departure-check";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { offlineSyncTripsBelongToShop } from "@/db/trips";
 import { checkInBooking, undoCheckInBooking } from "@/features/boarding/check-in";
 import {

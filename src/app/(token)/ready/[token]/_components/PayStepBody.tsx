@@ -1,7 +1,7 @@
 import { TripTerms } from "@/app/s/[shopSlug]/trips/[id]/_components/TripTerms";
 import { SubmitButton } from "@/components/SubmitButton";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
-import type { getShopBySlug } from "@/db/shops";
+import type { getShopBySlug } from "@/db/shop-setup/shops";
 import type { getTripWithBooked } from "@/db/trips";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";

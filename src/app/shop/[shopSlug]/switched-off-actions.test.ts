@@ -13,7 +13,7 @@ import {
   tripSightings,
   workOrders,
 } from "@/db/schema";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { createTrip } from "@/db/trips";
 import { recordLostItem } from "@/features/day/lost-items/store";
 import type { ShopFeature } from "@/lib/shop-setup/shop-features";

@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { getShopOfflineErasureEpoch } from "@/db/shops";
+import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
 import { getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import {

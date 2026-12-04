@@ -12,7 +12,7 @@ import {
   unsubscribeAnytimeInterestByToken,
 } from "./interests";
 import { capabilities, interests, shops } from "./schema";
-import { setShopFeature } from "./shops.test-support";
+import { setShopFeature } from "./shop-setup/shops.test-support";
 
 const visitor = { fullName: "Nora Quinn", email: "nora@example.com", phone: "+1-305-555-0199" };
 

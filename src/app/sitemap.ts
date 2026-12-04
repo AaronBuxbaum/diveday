@@ -3,7 +3,7 @@
 import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
 import { getDb } from "@/db/client";
-import { listShopsForSitemap } from "@/db/shops";
+import { listShopsForSitemap } from "@/db/shop-setup/shops";
 import { listDiveSitesForSitemap } from "@/db/sites/dive-sites";
 import { listActiveCoursesForSitemap } from "@/features/training/courses";
 import { publicAppUrl } from "@/lib/messages/notifications";

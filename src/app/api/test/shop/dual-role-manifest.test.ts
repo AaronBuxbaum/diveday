@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getTripManifest } from "@/db/manifests";
 import { people, trips } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips";
 import { seededShopContext } from "@/test/db";
 
