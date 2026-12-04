@@ -1588,10 +1588,8 @@ export const userAccounts = pgTable(
     /**
      * This person's own answer to the Monday email (`src/lib/weekly-digest.ts`).
      * Null until they give one, and null means their role's default: on for an
-     * owner, off for everyone else (`weeklyDigestWanted`). Stored as the answer
-     * rather than materialised at invite time, so an owner promoted later gets
-     * the email without a backfill, and "never chose" stays distinguishable
-     * from "turned it on" and "turned it off".
+     * owner, off for everyone else (`weeklyDigestWanted`). Stored as the answer,
+     * so a promoted owner gets the email and "never chose" stays its own state.
      */
     weeklyDigest: boolean("weekly_digest"),
     /**
@@ -1610,6 +1608,8 @@ export const userAccounts = pgTable(
      * reason `weekly_digest` is.
      */
     howItWentEmail: boolean("how_it_went_email"),
+    /** This owner's or manager's answer to the seat-sold email; null means on (`seatSoldEmailWanted`). */
+    seatSoldEmail: boolean("seat_sold_email"),
     /**
      * When the last after-hours ping went to this person: the batching clock.
      * A ping is claimed by moving this forward only when it is older than

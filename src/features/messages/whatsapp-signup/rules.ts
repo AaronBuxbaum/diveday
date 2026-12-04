@@ -99,6 +99,12 @@ export type CompleteSignupInput = {
   /** The body text and reviewer examples for the template being provisioned. */
   templateCopy: CourtesyTemplateCopy;
   /**
+   * The same template in the other languages DiveDay writes, so a diver reads
+   * the wrapper in their own language. A refusal here is logged and Connect
+   * still completes: sends in that language fall back to `templateLanguage`.
+   */
+  otherLanguages?: { language: string; copy: CourtesyTemplateCopy }[];
+  /**
    * The six-digit PIN to register this number with, or **null to skip
    * registration entirely** because this number is already registered.
    *
@@ -420,6 +426,26 @@ export async function finishEmbeddedSignup(
   // 12388023 and 23880231, and this decision is whether to swallow a failure.
   const templateAlreadyExisted = !template.ok && template.subcode === 2_388_023;
   if (!template.ok && !templateAlreadyExisted) return failed("template", template);
+  for (const other of input.otherLanguages ?? []) {
+    const translated = await graphRequest(
+      fetchImpl,
+      graphUrl(`${encodeURIComponent(input.wabaId)}/message_templates`),
+      {
+        method: "POST",
+        headers: authorized,
+        body: JSON.stringify(
+          courtesyTemplateDefinition(input.templateName, other.language, other.copy),
+        ),
+      },
+    );
+    if (!translated.ok && translated.subcode !== 2_388_023) {
+      log("notification.whatsapp_template_language_failed", "warn", {
+        language: other.language,
+        httpStatus: translated.httpStatus,
+        errorCode: translated.errorCode,
+      });
+    }
+  }
 
   return { status: "completed", accessToken, templateAlreadyExisted };
 }

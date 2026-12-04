@@ -5,7 +5,8 @@ import { HOUR_MS } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createBookingParty } from "./bookings";
 import type { AppDb } from "./client";
-import { listNotificationDeliveryIssues, recordNotificationDelivery } from "./notifications";
+import { listNotificationDeliveryIssues } from "./notification-deliveries";
+import { recordNotificationDelivery } from "./notifications";
 import {
   clearFinishedRehearsals,
   isRehearsalTrip,

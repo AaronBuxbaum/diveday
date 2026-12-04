@@ -4756,7 +4756,7 @@
       "going": "{shopName}: se levantó la espera. {tripTitle} sigue en pie el {date}, {time}: {url}"
     },
     "whatsappTemplate": {
-      "body": "¡Hola! Un aviso de '{{1}}': '{{2}}'",
+      "body": "¡Hola! Un aviso de '{{1}}': '{{2}}' Responde aquí si tienes alguna pregunta.",
       "exampleShopName": "Blue Mantis Divers",
       "exampleMessage": "Reef Runner zarpa el sábado a las 8:00. Presentaos en el muelle 30 minutos antes.",
       "testMessage": "Este es un mensaje de prueba de DiveDay. Tu conexión de WhatsApp funciona."
@@ -4855,7 +4855,7 @@
       "line": "{title}, {when}: {seats, plural, one {# plaza} other {# plazas}}",
       "more": "Y {seats, plural, one {# plaza} other {# plazas}} en otras salidas.",
       "open": "Abrir el tablero",
-      "turnOff": "Desactívalos en la página de Funciones"
+      "turnOff": "Desactívalos en tus ajustes de correo"
     },
     "moveAskSoon": {
       "subject": "{shopName}: un buceador pidió cambiar de {tripTitle}",

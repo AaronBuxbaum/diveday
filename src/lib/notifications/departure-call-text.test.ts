@@ -29,7 +29,7 @@ describe("departureCallText", () => {
     );
     expect(sent("blowout", { money: "owed" })).toContain("We'll sort out your refund.");
     expect(sent("blowout", { locale: "es-ES", money: "returned" })).toContain(
-      "Tu crédito ya está de vuelta.",
+      "Tu crédito ya esta de vuelta.",
     );
   });
 

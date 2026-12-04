@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { STAFF_ROLES } from "@/lib/authz";
 import { fileScopedShopContext } from "@/test/db";
 import { listShopStaff, setStaffAccountStatus } from "../features/accounts/staff-accounts";
-import { personRoles, pushSubscriptions, userAccounts } from "./schema";
+import { personRoles, pushSubscriptions, tripAssignments, userAccounts } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 // Mocked at the transport boundary: who is chosen, and the words, are the
@@ -14,13 +14,13 @@ vi.mock("@/lib/notifications/web-push", async (importOriginal) => {
 });
 
 const { sendWebPush } = await import("@/lib/notifications/web-push");
-const { pushTripAlert, recordPushSubscription } = await import("./push-subscriptions");
+const { pushTripAlert, recordPushDevice } = await import("./push-subscriptions");
 
 const ctx = fileScopedShopContext();
 const ENDPOINT = "https://fcm.googleapis.com/fcm/send/staffer-device";
 const words = () => ({ title: "Roll call still open", body: "Two-Tank Reef" });
 
-/** An active, non-owner staffer following a seeded departure's manifest. */
+/** An active, non-owner staffer with alerts on, crewing a seeded departure. */
 async function following() {
   const { db, shop } = ctx;
   const [trip] = await upcomingTripsWithCounts(db, shop.id);
@@ -28,9 +28,12 @@ async function following() {
     (member) => member.accountStatus === "active" && !member.roles.includes("owner"),
   );
   if (!trip || !staffer) throw new Error("expected a seeded trip and staffer");
-  await recordPushSubscription(db, {
+  await db
+    .insert(tripAssignments)
+    .values({ tripId: trip.id, personId: staffer.personId })
+    .onConflictDoNothing();
+  await recordPushDevice(db, {
     shopId: shop.id,
-    tripId: trip.id,
     personId: staffer.personId,
     endpoint: ENDPOINT,
     p256dh: "p",
@@ -49,14 +52,47 @@ beforeEach(() => {
 });
 
 /**
- * Security review 20261014: the stale-roll-call push says a boat has somebody
- * unaccounted for. It reaches staff who still are, never a device left behind
- * by a disabled login or a demotion.
+ * The stale-roll-call push says a boat has somebody unaccounted for. It reaches
+ * the departure's crew and the owners who are still staff, never a device left
+ * behind by a disabled login or a demotion.
  */
 describe("pushTripAlert's recipients", () => {
-  it("pushes an active staffer following the manifest", async () => {
+  it("pushes an active staffer crewing the departure", async () => {
     const { push } = await following();
     expect(await push()).toBe(1);
+  });
+
+  it("stops pushing a staffer taken off the crew, with alerts still on", async () => {
+    const { db, trip, staffer, push } = await following();
+    await db
+      .delete(tripAssignments)
+      .where(
+        and(eq(tripAssignments.tripId, trip.id), eq(tripAssignments.personId, staffer.personId)),
+      );
+    expect(await push()).toBe(0);
+  });
+
+  it("pushes an owner about every departure, crewed or not", async () => {
+    const { db, shop } = ctx;
+    const trips = await upcomingTripsWithCounts(db, shop.id);
+    const owner = (await listShopStaff(db, shop.id)).find(
+      (member) => member.accountStatus === "active" && member.roles.includes("owner"),
+    );
+    if (!owner || trips.length < 2) throw new Error("expected a seeded owner and two trips");
+    await recordPushDevice(db, {
+      shopId: shop.id,
+      personId: owner.personId,
+      endpoint: "https://fcm.googleapis.com/fcm/send/owner-device",
+      p256dh: "p",
+      auth: "a",
+    });
+    for (const trip of trips.slice(0, 2)) {
+      vi.mocked(sendWebPush).mockClear();
+      await pushTripAlert(db, shop.id, trip.id, { url: "/x", words });
+      expect(vi.mocked(sendWebPush).mock.calls.map(([target]) => target.endpoint)).toContain(
+        "https://fcm.googleapis.com/fcm/send/owner-device",
+      );
+    }
   });
 
   it("skips a follower whose login was disabled, even with the row left behind", async () => {

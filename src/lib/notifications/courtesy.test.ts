@@ -72,12 +72,12 @@ describe("sendCourtesyMessage", () => {
     expect(sms.send).not.toHaveBeenCalled();
   });
 
-  it("passes the shop name to WhatsApp, which needs it as a template variable", async () => {
+  it("passes the shop name and the diver's language to WhatsApp's template", async () => {
     const whatsapp = provider(sent("wamid.1"));
     await sendCourtesyMessage(message, { sms: provider(), whatsapp });
 
     expect(whatsapp.send).toHaveBeenCalledWith(
-      courtesy,
+      message,
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });
@@ -91,7 +91,7 @@ describe("sendCourtesyMessage", () => {
 
     expect(whatsapp.send).toHaveBeenCalledWith(
       {
-        ...courtesy,
+        ...message,
         body: "Reef Runner departs Sat. Reply C to confirm.",
         whatsAppBody: "Reef Runner departs Sat. Reply C to confirm.",
       },

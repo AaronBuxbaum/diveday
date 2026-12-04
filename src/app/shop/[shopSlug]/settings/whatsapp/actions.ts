@@ -19,7 +19,7 @@ import {
 import { parseForm, single } from "@/features/platform/form-parse";
 import { type NoticeRedirect, revalidateWithNotice } from "@/features/platform/navigation";
 import { diverTranslator } from "@/i18n/messages";
-import { toDiverLocale } from "@/i18n/settings";
+import { DIVER_LOCALES, type DiverLocale, toDiverLocale } from "@/i18n/settings";
 import { nowDate } from "@/lib/clock";
 import {
   DEFAULT_WHATSAPP_TEMPLATE_NAME,
@@ -138,7 +138,14 @@ export async function completeWhatsAppSignupAction(formData: FormData): Promise<
   // The template is submitted in the shop's own diver-facing language, with its
   // words coming from the diver bundle — a diver is who eventually reads them.
   const templateLocale = toDiverLocale(shop?.defaultLocale);
-  const diverT = diverTranslator(templateLocale);
+  const templateCopy = (locale: DiverLocale) => {
+    const diverT = diverTranslator(locale);
+    return {
+      body: diverT("notifications.whatsappTemplate.body"),
+      exampleShopName: diverT("notifications.whatsappTemplate.exampleShopName"),
+      exampleMessage: diverT("notifications.whatsappTemplate.exampleMessage"),
+    };
+  };
 
   // Exchange and confirm the number is in the WABA first, then claim the shop,
   // the WABA and the number, then register: the one order in which a junk code
@@ -152,11 +159,12 @@ export async function completeWhatsAppSignupAction(formData: FormData): Promise<
       ...parsed.data,
       templateName: DEFAULT_WHATSAPP_TEMPLATE_NAME,
       templateLanguage: metaLanguageCode(templateLocale),
-      templateCopy: {
-        body: diverT("notifications.whatsappTemplate.body"),
-        exampleShopName: diverT("notifications.whatsappTemplate.exampleShopName"),
-        exampleMessage: diverT("notifications.whatsappTemplate.exampleMessage"),
-      },
+      templateCopy: templateCopy(templateLocale),
+      // Every other language DiveDay writes, so each diver reads the wrapper in theirs.
+      otherLanguages: DIVER_LOCALES.filter((locale) => locale !== templateLocale).map((locale) => ({
+        language: metaLanguageCode(locale),
+        copy: templateCopy(locale),
+      })),
     },
     config,
   );

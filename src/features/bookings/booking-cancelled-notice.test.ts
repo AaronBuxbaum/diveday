@@ -5,7 +5,7 @@ import { setBookingPayment } from "../../db/payments";
 import { notificationDeliveries, people } from "../../db/schema/index";
 import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
 import type { Notification, NotificationProvider } from "../../lib/notifications/index";
-import { notificationIdempotencyKey } from "../../lib/notifications/kinds";
+import { notificationIdempotencyKey } from "../../lib/notifications/kind-policy";
 import { markArrived } from "../../test/arrivals";
 import { fileScopedShopContext } from "../../test/db";
 import { cancellationMoney, sendBookingCancelledNotice } from "./booking-cancelled-notice";

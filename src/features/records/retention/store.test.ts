@@ -647,17 +647,17 @@ const STALE_AND_FRESH = {
         })
         .returning({ id: schema.bookingPaymentEvents.id }),
     ),
-  push_subscriptions: async ({ db, shop, reef, people }, at) =>
+  push_subscriptions: async ({ db, shop, people }, at) =>
     idOf(
       await db
         .insert(schema.pushSubscriptions)
         .values({
           shopId: shop.id,
-          tripId: reef.id,
           personId: people[0],
           endpoint: `https://push.example.com/${token()}`,
           p256dh: "key",
           auth: "auth",
+          confirmedAt: at,
           createdAt: at,
         })
         .returning({ id: schema.pushSubscriptions.id }),

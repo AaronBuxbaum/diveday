@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EarnedMoment } from "@/components/EarnedMoment";
 import { buttonClass } from "@/components/ui/button";
 import { StatusInView } from "@/components/ui/StatusInView";
-import type { BookingMailState } from "@/db/notifications";
+import type { BookingMailState } from "@/db/notification-deliveries";
 import { diverTranslator } from "@/i18n/messages";
 import { embedCalendarPath } from "@/lib/embed-routes";
 import { formatShortDate, formatTimeRangeTz } from "@/lib/format";

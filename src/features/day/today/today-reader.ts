@@ -30,7 +30,7 @@ import {
   listDepartureCrewRollCallByTrip,
   listDepartureRollCallByTrip,
 } from "@/db/manifests";
-import { listNotificationDeliveryIssues } from "@/db/notifications";
+import { listNotificationDeliveryIssues } from "@/db/notification-deliveries";
 import { openOrdersForBookings } from "@/db/orders";
 import { listTripsReadiness } from "@/db/readiness";
 import { effectiveCausalRowsForDb } from "@/db/roll-call-causal-store";

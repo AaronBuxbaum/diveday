@@ -182,6 +182,7 @@ function diverMessageGallery(
           bookingId: SAMPLE_ID,
           recapUrl: SAMPLE_URL,
           unsubscribeUrl: SAMPLE_URL,
+          diverName: sample.diverName,
         },
         text: recapText(locale, { shopName: shop.name, recapUrl: SAMPLE_URL }),
       },

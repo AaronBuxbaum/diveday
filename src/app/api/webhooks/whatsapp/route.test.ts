@@ -8,7 +8,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 vi.mock("../../../../features/messages/whatsapp-webhook/store", () => ({
   recordWhatsAppDeliveredUsage: vi.fn(),
 }));
-vi.mock("@/db/notifications", () => ({ applyProviderEmailEvent: vi.fn() }));
+vi.mock("@/db/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
 vi.mock("@/db/inbound-messages", () => ({ recordInboundMessage: vi.fn() }));
 // Stubbed rather than run, for the reason the email route's spec gives: the
 // keyword path has its own tests, and what this file owes is the handoff (ADR
@@ -31,7 +31,7 @@ const { getDb } = await import("@/db/client");
 const { recordWhatsAppDeliveredUsage } = await import(
   "../../../../features/messages/whatsapp-webhook/store"
 );
-const { applyProviderEmailEvent } = await import("@/db/notifications");
+const { applyProviderEmailEvent } = await import("@/db/notification-deliveries");
 const { recordInboundMessage } = await import("@/db/inbound-messages");
 const { handleInboundReplyKeyword } = await import(
   "../../../../features/messages/reply-keywords/store"

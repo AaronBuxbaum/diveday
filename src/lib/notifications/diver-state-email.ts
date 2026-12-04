@@ -13,6 +13,7 @@ import {
 } from "@/lib/format";
 import { escapeHtml } from "@/lib/html";
 import { emailButton, type NotificationEmail } from "./email";
+import { notificationGreeting } from "./greeting";
 
 /**
  * **The shape every reminder takes: the state in the subject, one sentence,
@@ -32,9 +33,10 @@ import { emailButton, type NotificationEmail } from "./email";
  * dedup rows (`src/lib/reminders.ts`, `src/features/after-the-dive/recap/store.ts`) exact, so a state is
  * a kind, not a field.
  *
- * There is no greeting: a greeting is a second sentence, and the sender is
- * already the shop. The shop's line is the sign-off every shop email ends on,
- * added by `withShopSignOff` in `render.ts` (visual review 2026-10-24, B31).
+ * The reminders carry no greeting: the sender is already the shop. The recap
+ * is the warm one: the greeting, the thanks, the crew's highlight of the day,
+ * then the fly-safe wait and the link. The shop's line is the sign-off every
+ * shop email ends on, added by `withShopSignOff` in `render.ts`.
  */
 export type DiverStateEmailInput = {
   locale: DiverLocale;
@@ -74,6 +76,10 @@ export type DiverStateEmailInput = {
       flySafe?: Pick<FlySafeResult, "from" | "hours" | "anchor" | "reason">;
       /** Self-serve opt-out of courtesy email, required on this one. */
       unsubscribeUrl: string;
+      /** Who the greeting names; the generic greeting without one. */
+      diverName?: string;
+      /** The crew's highlight of the day, in the shop's own words. */
+      highlight?: string;
     }
 );
 
@@ -94,20 +100,24 @@ export function diverStateEmail(input: DiverStateEmailInput): NotificationEmail 
 
   if (input.state === "home") {
     const date = formatShortDate(input.startsAt, input.locale, input.timezone);
+    const greeting = notificationGreeting(t, input.diverName);
+    const thanks = t("notifications.tripRecap.thanks", {
+      tripTitle: input.tripTitle,
+      shopName: input.shopName,
+      date,
+    });
+    const highlight = input.highlight?.trim() || null;
     // The fly-safe sentence is the same words the after-state page carries
     // (`flySafeMessageKey`): one fact, read the same way on the page and in
-    // the inbox. Without one the sentence is the thanks.
-    const sentence = input.flySafe
+    // the inbox.
+    const flySafe = input.flySafe
       ? t(`notifications.tripRecap.${flySafeMessageKey(input.flySafe)}`, {
           when: formatWeekdayTime(input.flySafe.from, input.locale, input.timezone),
           count: input.flySafe.hours,
           shopName: input.shopName,
         })
-      : t("notifications.tripRecap.thanks", {
-          tripTitle: input.tripTitle,
-          shopName: input.shopName,
-          date,
-        });
+      : null;
+    const paragraphs = [thanks, highlight, flySafe].filter((line): line is string => Boolean(line));
     const label = t("notifications.tripRecap.seeRecap");
     const unsubscribe = t("notifications.common.courtesyUnsubscribe", {
       shopName: input.shopName,
@@ -117,8 +127,8 @@ export function diverStateEmail(input: DiverStateEmailInput): NotificationEmail 
         shopName: input.shopName,
         tripTitle: input.tripTitle,
       }),
-      text: `${sentence}\n\n${label}:\n${input.recapUrl}\n\n${unsubscribe}:\n${input.unsubscribeUrl}\n`,
-      html: `<p>${escapeHtml(sentence)}</p>${emailButton(input.recapUrl, label)}<p><a href="${escapeHtml(input.unsubscribeUrl)}">${escapeHtml(unsubscribe)}</a></p>`,
+      text: `${[greeting.text, ...paragraphs].join("\n\n")}\n\n${label}:\n${input.recapUrl}\n\n${unsubscribe}:\n${input.unsubscribeUrl}\n`,
+      html: `<p>${greeting.html}</p>${paragraphs.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}${emailButton(input.recapUrl, label)}<p><a href="${escapeHtml(input.unsubscribeUrl)}">${escapeHtml(unsubscribe)}</a></p>`,
     };
   }
 

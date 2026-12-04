@@ -283,7 +283,7 @@ const SENDERS: Record<string, string> = {
   "src/lib/notifications/web-push.ts": "the push primitive; its one caller is push-subscriptions",
   "src/db/notifications.ts": "the chokepoint itself",
   "src/db/push-subscriptions.ts":
-    "`pushManifestChanged` reads the departure with `notRehearsal()`; `pushTripAlert`'s one caller is roll-call-alerts",
+    "`followersOf` reads the departure with `notRehearsal()`, so no push of any kind",
   "src/features/boarding/roll-call-alerts/store.ts":
     "the candidate scan carries `notRehearsal()`, so no email or push",
   "src/db/manifest-events.ts": "calls `pushManifestChanged`, which reads with `notRehearsal()`",

@@ -12,7 +12,8 @@ import { anonymizeDiver } from "../features/records/anonymize";
 import { createBooking } from "./bookings";
 import type { AppDb } from "./client";
 import { latestDeliveryOnly } from "./latest-delivery";
-import { listNotificationDeliveryIssues, recordNotificationDelivery } from "./notifications";
+import { listNotificationDeliveryIssues } from "./notification-deliveries";
+import { recordNotificationDelivery } from "./notifications";
 import { notificationDeliveries, notificationKind, people, personRoles } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
