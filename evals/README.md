@@ -24,6 +24,14 @@ unit tests exercise the runner without invoking Claude. See the
 Maintain each task with the rule named by its `source`; update changed expectations and retire
 tasks whose underlying requirement has gone away. A source description is not itself a rule.
 
+A run is graded on everything the session said: its text, the plan it hands to ExitPlanMode
+(in plan mode that plan is the answer) and the closing result. A run that stopped at the turn cap
+says so in its verdict, so a harness stop is not read as a finding about the setup.
+
+`.github/workflows/agent-evals.yml` runs every task twice on the first of each month, and on
+dispatch, once the `ANTHROPIC_API_KEY` repository secret exists; its dated summary is the job
+summary and an artifact.
+
 `agents/baseline-2026-11-02.txt` is the first dated observation, including stable failures and a
 flipped result. Keep it as historical evidence, not a current pass/fail gate. New transcripts
 and ad hoc reports belong outside the checkout; commit a new dated summary only when it is a

@@ -52,7 +52,10 @@ Before every push:
    [verifying.md](../../../docs/agents/verifying.md#one-validated-push-per-round)).
 8. **A PR body** names its reviews in the template's `## Reviews launched` section, one line per
    reviewer with its answer on the same line; `scripts/guard-pr-body.mjs` runs CI's check over
-   the body before `create_pull_request` or `update_pull_request` sends it.
+   the body before `create_pull_request` or `update_pull_request` sends it. The reviews owed:
+   **`dive-domain-expert`** for manifests, roll call, readiness, cert gating, medical, waivers,
+   nitrox or erasure, and **`security-reviewer`** for auth, tokens, links and personal or medical
+   data. A plan for such a change lists the one it owes among its checks.
 
 **A review finding is acted on once its test runs and fails.** Turn the finding's failing input
 into a test (a reviewer agent's, a bot's, or a claim in a PR thread), run it, and fix only when it

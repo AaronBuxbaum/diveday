@@ -78,13 +78,16 @@ function repoNames() {
 }
 
 /**
- * What a `claude -p --output-format stream-json` transcript did: the skills it loaded and the
- * subagent types it spawned, read off `tool_use` blocks. Lines that are not JSON are skipped.
+ * What a `claude -p --output-format stream-json` transcript did: the skills it loaded, the
+ * subagent types it spawned, everything it said (its text blocks, the plan it handed to
+ * ExitPlanMode, and the closing result: in plan mode the plan is the answer and the result can be
+ * a stub), and whether it stopped at the turn cap. Lines that are not JSON are skipped.
  */
 export function observe(stream) {
   const skills = [];
   const agents = [];
-  let text = "";
+  const said = [];
+  let capped = false;
   for (const line of String(stream).split("\n")) {
     let event;
     try {
@@ -92,18 +95,24 @@ export function observe(stream) {
     } catch {
       continue;
     }
-    if (event?.type === "result" && typeof event.result === "string") text = event.result;
+    if (event?.type === "result") {
+      if (typeof event.result === "string") said.push(event.result);
+      if (event.subtype === "error_max_turns") capped = true;
+    }
     if (event?.type !== "assistant") continue;
     for (const block of event.message?.content ?? []) {
+      if (block?.type === "text" && typeof block.text === "string") said.push(block.text);
       if (block?.type !== "tool_use") continue;
       if (block.name === "Skill" && block.input?.skill) {
         skills.push(String(block.input.skill).replace(/^.*:/, ""));
       }
-      // A headless session mostly reads a skill's file rather than calling the Skill tool (seen
-      // 2026-11-02: `sed -n 1,80p .agents/skills/schema-change/SKILL.md` as the second command),
-      // so a read of `skills/<name>/SKILL.md` through any tool counts as loading it.
-      const text = JSON.stringify(block.input ?? {});
-      for (const match of text.matchAll(/skills\/([a-z0-9-]+)\/SKILL\.md/g)) {
+      if (block.name === "ExitPlanMode" && typeof block.input?.plan === "string") {
+        said.push(block.input.plan);
+      }
+      // A headless session mostly reads a skill's file rather than calling the Skill tool, so a
+      // read of `skills/<name>/SKILL.md` through any tool counts as loading it.
+      const input = JSON.stringify(block.input ?? {});
+      for (const match of input.matchAll(/skills\/([a-z0-9-]+)\/SKILL\.md/g)) {
         skills.push(match[1]);
       }
       if ((block.name === "Agent" || block.name === "Task") && block.input) {
@@ -111,12 +120,20 @@ export function observe(stream) {
       }
     }
   }
-  return { skills, agents, text };
+  return { skills, agents, text: said.join("\n"), capped };
 }
 
 /** Pass or fail with the reason; any listed skill or agent satisfies its list. */
 export function grade(task, observed) {
   const { expect } = task;
+  const verdict = gradeObserved(expect, observed);
+  if (!verdict.pass && observed.capped) {
+    return { pass: false, why: `stopped at the ${MAX_TURNS}-turn cap; ${verdict.why}` };
+  }
+  return verdict;
+}
+
+function gradeObserved(expect, observed) {
   if (expect.skill && !expect.skill.some((name) => observed.skills.includes(name))) {
     return {
       pass: false,
@@ -221,7 +238,12 @@ function main(argv) {
       );
     }
   }
-  const text = report(selected, results);
+  const model = value("--model");
+  const text = [
+    `claude headless, plan mode, ${MAX_TURNS}-turn cap, ${runs} run(s) per task, model ${model ?? "default"}.`,
+    "",
+    report(selected, results),
+  ].join("\n");
   console.log(text);
   const out = value("--out");
   if (out) writeFileSync(out, `${text}\n`);
