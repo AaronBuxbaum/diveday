@@ -15,7 +15,7 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, nextCreatedAt } from "./clock";
 import { paperRelease, signingNames } from "./paper-release";
 import { reviewedBy } from "./review";

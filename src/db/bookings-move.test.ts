@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { moveSeat } from "@/features/bookings/seat-diver";
 import { initializeTodayCatchUp, readTodayCatchUp } from "@/features/day/today-catch-up";
 import { catchUpKind } from "@/lib/activity";
-import { tripRescheduledEmail } from "@/lib/notifications/trip-emails";
+import { tripRescheduledEmail } from "@/lib/messages/notifications/trip-emails";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";

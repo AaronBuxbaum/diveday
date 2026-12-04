@@ -1,5 +1,9 @@
 import { and, eq } from "drizzle-orm";
-import { currentSendActor, scopedSendActor, withSendActor } from "@/lib/notifications/send-actor";
+import {
+  currentSendActor,
+  scopedSendActor,
+  withSendActor,
+} from "@/lib/messages/notifications/send-actor";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { bookingAddress } from "./booking-address";
 import type { DbExecutor } from "./client";

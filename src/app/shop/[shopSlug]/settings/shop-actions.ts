@@ -32,8 +32,8 @@ import {
   addressLookupConfigFromEnvironment,
   isLookupWorthy,
 } from "@/lib/address-lookup";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { isShopCurrency, type ShopCurrency } from "@/lib/money";
-import { publicAppUrl } from "@/lib/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { publicSchedulePath } from "@/lib/public-routes";
 import { parseSeasonStart } from "@/lib/season";

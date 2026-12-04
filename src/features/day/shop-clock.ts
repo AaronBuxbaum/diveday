@@ -20,7 +20,7 @@
  *   `startsAt >= day.from && startsAt < day.to`, in SQL, with no second pass.
  * - `wall` — the shop's wall-clock time at `now`.
  * - `maySend(kind)` — whether a guest message of that kind may go out now, in
- *   the shop's waking hours (`maySendNow`, `src/lib/send-window.ts`).
+ *   the shop's waking hours (`maySendNow`, `src/lib/messages/send-window.ts`).
  *
  * The grammar: a surface has a clock (`requireShopSurface` returns one beside
  * the shop row), a per-shop cron loop mints one per shop, and a domain function
@@ -30,7 +30,7 @@
  * without moving them all.
  */
 
-import { maySendNow, type SendableKind } from "@/lib/send-window";
+import { maySendNow, type SendableKind } from "@/lib/messages/send-window";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds, utcToWallTime, type WallTime } from "@/lib/time/zoned";

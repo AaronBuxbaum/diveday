@@ -289,7 +289,7 @@ describe("recordBookingEmergencyContact (staff-facing write path, task 144)", ()
   });
 
   // The splice these two refuse is written out over
-  // `EmergencyContactSubmission` in `src/lib/contact.ts`. The writer restates
+  // `EmergencyContactSubmission` in `src/lib/messages/contact.ts`. The writer restates
   // the refusal rather than trusting its callers: this is the write a
   // bearer-token page reaches.
   it("writes nothing when a name arrives with the number cleared", async () => {

@@ -23,7 +23,7 @@ import { nowDate } from "@/lib/time/clock";
  * **Codes, not sentences.** This is `src/lib`, so every field is a machine key
  * and the words a human reads are chosen elsewhere — the runbook
  * (docs/engineering/cost-guardrails-runbook.md) for the operator's copy, and
- * `src/lib/notifications/email.ts` for the founder alert's body. Nothing here
+ * `src/lib/messages/notifications/email.ts` for the founder alert's body. Nothing here
  * is user-facing in the diver/staff sense, so nothing here is translated.
  */
 

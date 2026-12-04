@@ -11,12 +11,12 @@
 ## Context
 
 [20260718-resend-transactional-email](20260718-resend-transactional-email.md) put Resend behind the
-`notify()` seam in `src/lib/notifications/` specifically so the provider could be swapped later
+`notify()` seam in `src/lib/messages/notifications/` specifically so the provider could be swapped later
 without touching booking/waiver flows. Resend's free tier caps at 1,000 emails/month; that isn't a
 real ceiling yet, but Aaron wants the AWS side of a future SES cutover ready in advance so the actual
 swap — whenever volume warrants it — is a config change and one new adapter, not a scramble. This
 record covers only the **dormant, AWS-side** preparation added now. It deliberately does not touch
-`src/lib/notifications/`, does not add an AWS SDK runtime dependency, and does not change what
+`src/lib/messages/notifications/`, does not add an AWS SDK runtime dependency, and does not change what
 provider the app actually sends through — Resend remains live.
 
 ## Decision
@@ -49,7 +49,7 @@ Add to `infra/lib/infra-stack.ts`, all inert until the app is reconfigured to us
 - **Reuse `send.dive.day` for both providers** — rejected: DKIM selectors wouldn't collide, but a
   shared MAIL FROM/SPF setup across two providers on one subdomain is exactly the kind of deliverability
   footgun the original Resend ADR avoided by using a dedicated subdomain in the first place.
-- **Also scaffold the SES adapter in `src/lib/notifications/` now** — deferred out of this change on
+- **Also scaffold the SES adapter in `src/lib/messages/notifications/` now** — deferred out of this change on
   purpose. That decision needs its own call on SigV4 signing (hand-rolled vs. an AWS SDK runtime
   dependency, which is its own ADR) and a new bounce/complaint webhook handler; bundling it here would
   make this record about two decisions instead of one.
@@ -58,7 +58,7 @@ Add to `infra/lib/infra-stack.ts`, all inert until the app is reconfigured to us
 
 Makes the eventual cutover cheaper: DNS/DKIM verification can complete on its own clock, ahead of any
 code change. Commits us to nothing — Resend stays the active provider, `check:env` and
-`src/lib/notifications/` are untouched, and these AWS resources cost nothing to sit idle. Revisit (or
+`src/lib/messages/notifications/` are untouched, and these AWS resources cost nothing to sit idle. Revisit (or
 finish this out) when Resend's monthly volume actually approaches 1,000 sends: at that point, write
 the SES adapter behind `notify()`, decide the SigV4 approach, add an SNS-consuming webhook route, and
 only then request SES production access (a manual AWS Support case CDK cannot automate) and subscribe

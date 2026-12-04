@@ -9,8 +9,8 @@ import {
   resolveBookkeeperStopToken,
   setBookkeeper,
 } from "@/features/money/bookkeeper/store";
-import type { Notification, NotificationProvider } from "@/lib/notifications";
-import { messageFor } from "@/lib/notifications/render";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
+import { messageFor } from "@/lib/messages/notifications/render";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { sendDueMonthEndEmails } from "./month-end-pass";

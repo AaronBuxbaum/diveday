@@ -41,7 +41,7 @@ per-source abuse control. PR #139 explicitly deferred per-token/IP recap limits 
   if you're using a proxy on top of Vercel"* — so it stays trustworthy even under a future
   customer-added proxy in front of Vercel, which `x-forwarded-for` alone would not. This is a
   narrow, deliberate exception to "never derive a canonical value from a request header" (the rule
-  that governs `publicAppUrl()` in `src/lib/notifications`): the IP is only ever a rate-limit bucket
+  that governs `publicAppUrl()` in `src/lib/messages/notifications`): the IP is only ever a rate-limit bucket
   key, never used for an authorization decision or a redirect target, so even a successful spoof at
   worst lets an attacker share someone else's bucket — it can never grant access to anything.
 - **Keys are hashed (SHA-256), never raw.** A bearer token, an email address, or an IP is never held

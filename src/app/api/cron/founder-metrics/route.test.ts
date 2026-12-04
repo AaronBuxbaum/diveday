@@ -29,7 +29,7 @@ vi.mock("@/lib/time/clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/time/clock")>();
   return { ...actual, nowDate: vi.fn() };
 });
-vi.mock("@/lib/notifications", () => ({ notify: vi.fn() }));
+vi.mock("@/lib/messages/notifications", () => ({ notify: vi.fn() }));
 // The routes report only where a DSN is configured; the suite runs without one.
 vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
@@ -44,7 +44,7 @@ const { getDb } = await import("@/db/client");
 const metrics = await import("@/features/reports/founder-metrics");
 const funnel = await import("@/features/reports/funnel");
 const { nowDate } = await import("@/lib/time/clock");
-const { notify } = await import("@/lib/notifications");
+const { notify } = await import("@/lib/messages/notifications");
 const Sentry = await import("@sentry/nextjs");
 const { GET } = await import("./route");
 

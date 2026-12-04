@@ -15,7 +15,6 @@ import {
   textareaClassFor,
 } from "@/components/ui/form";
 import { ITEM_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/components/ui/typography";
-import { telHref } from "@/lib/contact-links";
 import {
   COURSE_INQUIRY_EXPERIENCE,
   COURSE_INQUIRY_EXPERIENCE_KEYS,
@@ -23,6 +22,7 @@ import {
   type DateRequestCopy,
   type InquiryFormState,
 } from "@/lib/course-inquiry";
+import { telHref } from "@/lib/messages/contact-links";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
 
 /**

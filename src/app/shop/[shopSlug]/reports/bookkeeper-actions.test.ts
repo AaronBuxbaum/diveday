@@ -8,7 +8,7 @@ import {
   readBookkeeper,
   setBookkeeper,
 } from "@/features/money/bookkeeper/store";
-import type { Notification } from "@/lib/notifications";
+import type { Notification } from "@/lib/messages/notifications";
 import { rateLimitKey } from "@/lib/platform/rate-limit";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
@@ -60,8 +60,8 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
     },
   };
 });
-vi.mock("@/lib/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications")>();
+vi.mock("@/lib/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: () => "https://diveday.example" };
 });
 

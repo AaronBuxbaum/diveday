@@ -3,8 +3,8 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { buttonClass } from "@/components/ui/button";
 import type { DiverStanding } from "@/features/people/diver-standing";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { mailtoHref, telHref } from "@/lib/contact-links";
 import { displayStoredPhone } from "@/lib/forgiving-fields";
+import { mailtoHref, telHref } from "@/lib/messages/contact-links";
 import { formatCalendarDate, formatCalendarMonth } from "@/lib/time/calendar-date";
 import { formatMoneyCents } from "@/lib/time/format";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
@@ -83,7 +83,7 @@ export function DiverHeader({
         meta={
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-              {/* `mailtoHref`/`telHref` (src/lib/contact-links.ts), not a template
+              {/* `mailtoHref`/`telHref` (src/lib/messages/contact-links.ts), not a template
                 string with the sanitizing regex copied in beside it: a shop
                 stores a number the way it prints it, and a `tel:` URI carrying
                 spaces and parentheses is refused outright by several diallers —

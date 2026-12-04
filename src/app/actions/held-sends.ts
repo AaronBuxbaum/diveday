@@ -30,7 +30,7 @@ import {
 } from "@/features/platform/form-parse";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import type { DiveDaySession } from "@/lib/accounts/auth";
-import { type HeldSendPayload, heldSendPayloadSchema } from "@/lib/held-sends";
+import { type HeldSendPayload, heldSendPayloadSchema } from "@/lib/messages/held-sends";
 import { majorToMinor, toShopCurrency } from "@/lib/money";
 import { addPanelHref } from "@/lib/platform/add-panel";
 import { trackEvent } from "@/lib/platform/analytics";

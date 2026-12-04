@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import { openOrdersForBookings } from "@/db/orders";
 import { notificationDeliveries } from "@/db/schema/index";
 import { listTodayHelpWork, type TodayHelpRequest } from "@/features/messages/help-requests";
-import { nextReminderAt, TRIP_REMINDER_CADENCES } from "@/lib/reminders";
+import { nextReminderAt, TRIP_REMINDER_CADENCES } from "@/lib/messages/reminders";
 import { nowDate } from "@/lib/time/clock";
 
 /** A booking's open order: what a pay link or a resent invoice is made from. */

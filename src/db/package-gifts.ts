@@ -1,8 +1,12 @@
 import { aliasedTable, and, asc, eq, isNull, lte } from "drizzle-orm";
-import { type NotificationProvider, publicAppUrl, recipientLocale } from "@/lib/notifications";
+import {
+  type NotificationProvider,
+  publicAppUrl,
+  recipientLocale,
+} from "@/lib/messages/notifications";
+import { isWithinSendWindow } from "@/lib/messages/send-window";
 import { log } from "@/lib/platform/log";
 import { publicSchedulePath } from "@/lib/public-routes";
-import { isWithinSendWindow } from "@/lib/send-window";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";

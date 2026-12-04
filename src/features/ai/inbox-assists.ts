@@ -22,7 +22,7 @@ import {
   storedTriage,
   type ThreadLine,
 } from "@/lib/ai/assists/inbox";
-import { deskTimeValue } from "@/lib/desk-hours";
+import { deskTimeValue } from "@/lib/messages/desk-hours";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { formatMoneyCents, formatShortDate, formatTime } from "@/lib/time/format";

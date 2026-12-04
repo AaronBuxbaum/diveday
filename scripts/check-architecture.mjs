@@ -35,7 +35,7 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *      named function in `src/db`, the twin the name pairs already model.
  *    - `src/db` → the translators (`@/i18n/messages`, `@/i18n/staff-messages`,
  *      value imports): `src/db` returns codes and data and the caller words them.
- *      An outbound message is worded by its renderer in `src/lib/notifications/`
+ *      An outbound message is worded by its renderer in `src/lib/messages/notifications/`
  *      (`reminder-text.ts`, `staff-push.ts`, `reply-keyword-text.ts`, …), which
  *      the db sender calls with a locale and the facts. Today's queue still
  *      words its rows and is banked until the Today move (issue #2756).
@@ -48,7 +48,7 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *      which a folder's door (rule 5) would refuse. The seed scenarios are a
  *      folder, `src/db/seed/`, and rule 5 keeps them behind its index.
  *    - `src/lib` and `src/db` → `src/i18n` *value* imports (issue #2772). Words are chosen
- *      in a renderer: the page, the message (`src/lib/notifications/**`) and the file.
+ *      in a renderer: the page, the message (`src/lib/messages/notifications/**`) and the file.
  *      The rest returns codes and keys. A type is a shape and passes.
  *    Test code is exempt from all of these (test files, `src/test/`, and the e2e
  *    fixture routes under `src/app/api/test/`): a test builds and inspects its
@@ -193,7 +193,7 @@ export const seams = [
       // The third renderer is the file: the export writes a document in the shop's language.
       // The fourth is the palette answer: a sentence written for the asker, in the asker's language.
       return (
-        normal.startsWith("src/lib/notifications/") ||
+        normal.startsWith("src/lib/messages/notifications/") ||
         normal === "src/db/export/index.ts" ||
         normal === "src/lib/palette-answer.ts"
       );

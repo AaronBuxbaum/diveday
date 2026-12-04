@@ -46,7 +46,7 @@ import { requestLocale } from "@/i18n/request";
 import { sendLimitWords } from "@/i18n/shared-sentences";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { daySpineSummaryText } from "@/i18n/today-labels";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { trackEvent } from "@/lib/platform/analytics";
 import { FORM_DRAFT_RESUME_SUFFIX } from "@/lib/platform/form-drafts";
 import { reportRenderQueries } from "@/lib/platform/observability/query-timing";

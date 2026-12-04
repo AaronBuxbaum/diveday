@@ -115,7 +115,7 @@ describe("the seams", () => {
     const root = await fixture({
       "src/lib/worded.ts": 'import { staffTranslator } from "@/i18n/staff-messages";\n',
       "src/lib/typed.ts": 'import type { StaffTranslator } from "@/i18n/staff-messages";\n',
-      "src/lib/notifications/email.ts":
+      "src/lib/messages/notifications/email.ts":
         'import { staffTranslator } from "@/i18n/staff-messages";\n',
       "src/lib/worded.test.ts": 'import { staffTranslator } from "@/i18n/staff-messages";\n',
       "src/db/sender.ts": 'import { messagesFor } from "../i18n/messages";\n',
@@ -615,10 +615,10 @@ describe("ruleSplit", () => {
     const split = ruleSplit(violations);
     expect(split.map(({ count }) => count)).toEqual([3, 1]);
     expect(split[0].modules).toEqual([
-      ["src/lib/notifications", 2],
+      ["src/lib/messages/notifications", 2],
       ["src/lib/platform/storage", 1],
     ]);
-    expect(renderRuleSplit(split)[0]).toContain("most reached: src/lib/notifications 2");
+    expect(renderRuleSplit(split)[0]).toContain("most reached: src/lib/messages/notifications 2");
     expect(renderRuleSplit(split)[1]).toBe("- 1: src/lib is the framework-free domain layer");
   });
 

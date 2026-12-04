@@ -2,7 +2,7 @@ import type { AppDb } from "@/db/client";
 import { offerSeats } from "@/db/interest-offers";
 import { listAnytimeInterestsCovering } from "@/db/interests";
 import { getTripWithBooked } from "@/db/trips-record";
-import type { NotificationProvider } from "@/lib/notifications";
+import type { NotificationProvider } from "@/lib/messages/notifications";
 import type { PromotionProvider } from "@/lib/payments/promotions";
 
 /**

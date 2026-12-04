@@ -7,7 +7,7 @@ import { bookings, inboundMessages, people, staffReplies, trips } from "@/db/sch
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { fileScopedShopContext } from "@/test/db";
 import { CONFIRMATION_WINDOW_MS, confirmationCode } from "./rules";
 import { handleInboundReplyKeyword } from "./store";

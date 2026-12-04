@@ -16,7 +16,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { verifyAccountLinkPath } from "@/lib/accounts/account-tokens";
 import { getAuth } from "@/lib/accounts/auth";
 import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { onboardSchema } from "@/lib/onboarding";
 import { log } from "@/lib/platform/log";
 import { alertRecipient } from "@/lib/platform/platform-mail";

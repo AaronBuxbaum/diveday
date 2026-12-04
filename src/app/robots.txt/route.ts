@@ -1,5 +1,5 @@
 import { renderRobotsTxt } from "@/features/public-site/robots";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 
 /**
  * `robots.txt`, rendered from `src/features/public-site/robots.ts` rather than Next's

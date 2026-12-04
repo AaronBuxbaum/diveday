@@ -7,7 +7,7 @@ import {
   type NotificationProvider,
   notificationProviderSignal,
   recipientLocale,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 
 /**
  * **The copy a co-signing parent gets of the release they just signed** (issue

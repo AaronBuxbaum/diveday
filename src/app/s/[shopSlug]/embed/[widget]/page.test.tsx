@@ -44,7 +44,7 @@ vi.mock("@/features/training/courses/store", () => ({
   listActiveCourses: vi.fn(),
   activeCourseAgencies: vi.fn(async () => ["padi", "ssi"]),
 }));
-vi.mock("@/lib/notifications", () => ({ publicAppUrl: () => "" }));
+vi.mock("@/lib/messages/notifications", () => ({ publicAppUrl: () => "" }));
 vi.mock("@/i18n/request", () => ({
   requestTranslator: vi.fn(async () => ({ locale: "en-US", t: diverTranslator("en-US") })),
 }));

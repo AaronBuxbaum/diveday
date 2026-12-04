@@ -18,7 +18,7 @@ import {
   sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { publicCoursePath } from "@/lib/public-routes";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 

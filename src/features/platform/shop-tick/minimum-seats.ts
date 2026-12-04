@@ -3,7 +3,11 @@ import { type DepartureCallChannels, departureCallTexter } from "@/db/departure-
 import { recordNotificationDelivery, sendAndRecordNotification } from "@/db/notifications";
 import { refundBookingsForShopCancelledTrip, shopCancellationPaymentStory } from "@/db/refunds";
 import { cancelDeparturesBelowMinimum, listMinimumNotMetRecipients } from "@/db/trips";
-import { type NotificationProvider, publicAppUrl, recipientLocale } from "@/lib/notifications";
+import {
+  type NotificationProvider,
+  publicAppUrl,
+  recipientLocale,
+} from "@/lib/messages/notifications";
 import { publicSchedulePath } from "@/lib/public-routes";
 
 export type MinimumSeatsSweepSummary = {

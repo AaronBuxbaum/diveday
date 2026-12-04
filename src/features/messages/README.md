@@ -14,7 +14,7 @@ desk.
 
 ## Does not own
 
-`notify()` and the renderers (`src/lib/notifications/`), the WhatsApp account store
+`notify()` and the renderers (`src/lib/messages/notifications/`), the WhatsApp account store
 (`src/db/whatsapp-accounts.ts`), and the words (the bundles).
 
 ## Invariants
@@ -31,12 +31,12 @@ desk.
 
 ## Every message kind
 
-One row per `notificationSchema` kind (`src/lib/notifications/kinds.ts`);
+One row per `notificationSchema` kind (`src/lib/messages/notifications/kinds.ts`);
 `messages-map.test.ts` fails until a new kind has its row. Every kind is an email.
 
 - **Texted**: also sent as a text, WhatsApp when the shop connected it, else SMS
   (`sendCourtesyMessage`). A STOP holds every text.
-- **Night**: `held` waits for 08:00 to 20:00 shop time (`maySendNow`, `src/lib/send-window.ts`);
+- **Night**: `held` waits for 08:00 to 20:00 shop time (`maySendNow`, `src/lib/messages/send-window.ts`);
   `exempt` is in `QUIET_HOURS_EXEMPT_KINDS` and goes at any hour; blank goes when the act happens.
 - **Retried by**: `queue` is the send queue's drain (`notificationIsQueueable`); `pass` is the
   sender's own next pass; blank is not queued.

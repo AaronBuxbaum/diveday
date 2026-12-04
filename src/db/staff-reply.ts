@@ -7,14 +7,14 @@ import {
   type WhatsAppReopenMessage,
   whatsAppReopenSentAt,
   whatsAppReplyWindowOpen,
-} from "@/lib/inbox";
+} from "@/lib/messages/inbox";
 import {
   type NotificationProvider,
   recipientLocale,
   staffReplySubject,
   threadableMessageId,
   whatsAppReopenText,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "./client";

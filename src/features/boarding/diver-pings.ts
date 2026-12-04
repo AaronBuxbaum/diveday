@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import { pushTripAlert } from "@/db/push-subscriptions";
 import { bookings, people, shops, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips";
-import { diverPingPush } from "@/lib/notifications";
+import { diverPingPush } from "@/lib/messages/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 type HelpKind = "carry_gear" | "first_timer" | "find_group";

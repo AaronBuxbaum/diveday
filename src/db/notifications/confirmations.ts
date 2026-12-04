@@ -19,8 +19,8 @@ import {
   notificationProviderSignal,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications";
-import { confirmationExtras } from "@/lib/notifications/confirmation-extras";
+} from "@/lib/messages/notifications";
+import { confirmationExtras } from "@/lib/messages/notifications/confirmation-extras";
 import { nowDate } from "@/lib/time/clock";
 import { sendAndRecordNotification } from "./delivery";
 

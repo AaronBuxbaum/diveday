@@ -3,7 +3,7 @@ import { getDb } from "@/db/client";
 import { diveSpecialty } from "@/db/schema";
 import { listShopsForSitemap } from "@/db/shops";
 import { renderLlmsTxt } from "@/features/public-site/llms-txt";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 
 /**
  * `/llms.txt` — the site-level overview an agent reads first (issue #1427).

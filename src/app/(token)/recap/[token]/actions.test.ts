@@ -57,7 +57,9 @@ vi.mock("@/db/tips", async (importOriginal) => {
     startTipCheckout: vi.fn(async () => ({ ok: true, checkoutUrl: "https://checkout.test/tip" })),
   };
 });
-vi.mock("@/lib/notifications", () => ({ publicAppUrl: vi.fn(() => "https://diveday.test") }));
+vi.mock("@/lib/messages/notifications", () => ({
+  publicAppUrl: vi.fn(() => "https://diveday.test"),
+}));
 vi.mock("@/i18n/request", () => ({
   requestFirstHandLocale: vi.fn(async () => "en-US"),
   requestLocale: vi.fn(async () => "en-US"),

@@ -7,12 +7,12 @@ import { pushSubscriptions, trips } from "./schema";
 
 // Mocked at the transport boundary: everything above it (claiming, coalescing,
 // locale resolution, pruning) is the real code under test.
-vi.mock("@/lib/notifications/web-push", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications/web-push")>();
+vi.mock("@/lib/messages/notifications/web-push", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications/web-push")>();
   return { ...actual, sendWebPush: vi.fn() };
 });
 
-const { sendWebPush } = await import("@/lib/notifications/web-push");
+const { sendWebPush } = await import("@/lib/messages/notifications/web-push");
 const { pushManifestChanged, recordPushDevice } = await import("./push-subscriptions");
 
 const ENDPOINT = "https://fcm.googleapis.com/fcm/send/device-a";

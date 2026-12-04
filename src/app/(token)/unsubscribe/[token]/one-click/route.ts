@@ -6,7 +6,7 @@ import { clientIp } from "@/lib/platform/request-ip";
 
 /**
  * RFC 8058 one-click unsubscribe: the target of the `List-Unsubscribe` /
- * `List-Unsubscribe-Post` headers (`src/lib/notifications/ses.ts`), POSTed by
+ * `List-Unsubscribe-Post` headers (`src/lib/messages/notifications/ses.ts`), POSTed by
  * the mail client itself with no human confirmation — that is the whole point
  * of the header pair, so unlike the sibling `../page.tsx` (a GET-safe page a
  * diver clicks and then confirms) this acts immediately on a bare POST.

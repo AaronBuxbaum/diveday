@@ -8,7 +8,7 @@ import { assistsAvailable } from "@/features/ai/assists";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { requestLocale, requestTranslator } from "@/i18n/request";
-import { mailtoHref, telHref } from "@/lib/contact-links";
+import { mailtoHref, telHref } from "@/lib/messages/contact-links";
 import { publicShopRegisterPath } from "@/lib/public-routes";
 import { registerAtShopAction } from "./actions";
 import { readCardPhotoAtShopAction } from "./card-photo-action";

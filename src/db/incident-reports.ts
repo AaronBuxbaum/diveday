@@ -33,7 +33,7 @@ import {
   mayStartIncidentReport,
   mayWriteIncidentReport,
 } from "@/lib/incident-reports";
-import type { NotificationProvider } from "@/lib/notifications";
+import type { NotificationProvider } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { loadActiveStaffRoles } from "./authz";

@@ -10,7 +10,7 @@ import {
   recordShopIntegration,
   squareConfigFromEnvironment,
 } from "@/features/shop-setup/integrations";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 export async function GET(request: Request) {

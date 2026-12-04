@@ -82,7 +82,7 @@ function staleSentences(
 /**
  * The owners' alert: the sentences above and the roll call. A count and a
  * link; who is unaccounted for stays behind the manifest's sign-in
- * (`src/lib/notifications/kinds.ts`).
+ * (`src/lib/messages/notifications/kinds.ts`).
  */
 export function rollCallStaleEmail(input: RollCallStaleEmailInput): NotificationEmail {
   const t = diverTranslator(input.locale);

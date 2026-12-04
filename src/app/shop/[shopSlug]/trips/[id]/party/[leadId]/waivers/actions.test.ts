@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(),
 }));
-vi.mock("@/lib/notifications/app-url", () => ({ publicAppUrl: () => "https://diveday.test" }));
+vi.mock("@/lib/messages/notifications/app-url", () => ({
+  publicAppUrl: () => "https://diveday.test",
+}));
 vi.mock("@/features/waivers/party-waiver-queue", () => ({
   issuePartyWaiver: vi.fn(),
 }));

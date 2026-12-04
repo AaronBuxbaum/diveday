@@ -5,7 +5,7 @@ import { Pool, type PoolClient } from "pg";
 import { withExplicitSslMode } from "@/db/connection-string";
 import { DEMO_BYPASS_PASSWORD, demoBypassEnabled } from "@/lib/demo/demo-bypass";
 import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
-import { publicAppUrl } from "@/lib/notifications/app-url";
+import { publicAppUrl } from "@/lib/messages/notifications/app-url";
 
 type DemoRow = { id: string; slug: string; name: string; created_at: Date };
 type AccountRow = { email: string; role: string; status: string; deleted_at: Date | null };

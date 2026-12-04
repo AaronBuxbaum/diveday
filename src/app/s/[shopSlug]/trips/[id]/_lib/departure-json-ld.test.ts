@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { tripPageJsonLd } from "@/lib/structured-data";
 import { departureJsonLd } from "./departure-json-ld";
 

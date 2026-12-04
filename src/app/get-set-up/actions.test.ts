@@ -47,15 +47,15 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn() };
 });
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
-vi.mock("@/lib/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications")>();
+vi.mock("@/lib/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, notify: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
 const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 const { trackEvent } = await import("@/lib/platform/analytics");
-const { notify } = await import("@/lib/notifications");
+const { notify } = await import("@/lib/messages/notifications");
 const { submitSetupRequestAction } = await import("./actions");
 
 let db: AppDb;
@@ -303,8 +303,9 @@ describe("submitSetupRequestAction", () => {
   });
 
   it("captures the final requester SES command without submitted text or the founder capability", async () => {
-    const actual =
-      await vi.importActual<typeof import("@/lib/notifications")>("@/lib/notifications");
+    const actual = await vi.importActual<typeof import("@/lib/messages/notifications")>(
+      "@/lib/messages/notifications",
+    );
     const send = vi.fn().mockResolvedValue({ MessageId: "receipt-safe" });
     const provider = actual.sesNotificationProvider(
       {

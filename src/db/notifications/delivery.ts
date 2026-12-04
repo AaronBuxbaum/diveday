@@ -6,8 +6,11 @@ import type {
   Notification,
   NotificationDelivery,
   NotificationProvider,
-} from "@/lib/notifications";
-import { isOnceOnlyDeliveryKind, ONCE_ONLY_LIVE_PREDICATE } from "@/lib/once-only-delivery-kinds";
+} from "@/lib/messages/notifications";
+import {
+  isOnceOnlyDeliveryKind,
+  ONCE_ONLY_LIVE_PREDICATE,
+} from "@/lib/messages/once-only-delivery-kinds";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import type { NotificationRetryPolicy } from "./queue";

@@ -18,9 +18,9 @@ one AWS-SDK-backed implementation (SES) — for a single sender.
 
 - **Resend is removed entirely**, not just deprioritized: the fetch-based HTTP adapter and its
   hand-rolled retry/backoff/rate-limit machinery (`requestResend` and everything only it used) in
-  `src/lib/notifications/index.ts`; the Svix webhook signature verification
-  (`src/lib/notifications/webhook.ts`); the Resend event-type parsing
-  (`parseResendEmailEvent` in `src/lib/notifications/events.ts`, which otherwise stays as the shared
+  `src/lib/messages/notifications/index.ts`; the Svix webhook signature verification
+  (`src/lib/messages/notifications/webhook.ts`); the Resend event-type parsing
+  (`parseResendEmailEvent` in `src/lib/messages/notifications/events.ts`, which otherwise stays as the shared
   `ProviderEmailStatus` vocabulary every provider's event mapping still imports); the
   `/api/webhooks/resend` route; the durable per-instance rate limiter
   (`reserveResendRequest`/`notificationRateLimitState` key `"resend"`) in `src/db/notifications/`;

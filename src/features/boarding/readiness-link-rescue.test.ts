@@ -38,7 +38,7 @@ import {
 
 const APP_ORIGIN = "https://diveday.test";
 
-vi.mock("@/lib/notifications/app-url", () => ({
+vi.mock("@/lib/messages/notifications/app-url", () => ({
   publicAppUrl: () => APP_ORIGIN,
 }));
 

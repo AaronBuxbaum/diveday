@@ -21,13 +21,13 @@ import {
 } from "@/features/bookings/booking-cancelled-notice";
 import { partyCounts, settleReleasedPartySeats } from "@/features/bookings/self-cancel-settle";
 import { refundCancelledSeat } from "@/features/money/owed-cancellation-refunds";
-import { normalizeEmailAddress, normalizePhoneAddress } from "@/lib/inbox";
+import { normalizeEmailAddress, normalizePhoneAddress } from "@/lib/messages/inbox";
 import {
   type NotificationProvider,
   type ReplyKeywordAnswer,
   recipientLocale,
   replyKeywordText,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
@@ -76,7 +76,7 @@ import {
  * deliberately leaves it **unanswered** so it stays on the worklist.
  *
  * Words: this module answers with a code (`ReplyKeywordAnswer`) and
- * `src/lib/notifications/reply-keyword-text.ts` words it in the diver's
+ * `src/lib/messages/notifications/reply-keyword-text.ts` words it in the diver's
  * language (ADR 20260731-notification-locale).
  */
 

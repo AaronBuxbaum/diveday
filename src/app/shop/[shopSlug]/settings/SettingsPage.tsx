@@ -22,8 +22,8 @@ import {
   canManageWaiverTemplates,
 } from "@/lib/accounts/authz";
 import { isAddressLookupConfigured } from "@/lib/address-lookup";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { toShopCurrency } from "@/lib/money";
-import { publicAppUrl } from "@/lib/notifications";
 import { CONNECT_CLIENT_ID } from "@/lib/payments/connect";
 import { configuredValue } from "@/lib/platform/configured";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";

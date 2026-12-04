@@ -57,7 +57,7 @@ import {
   smsProviderFromEnvironment,
   smsRecipient,
   workOrderReadyText,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import type { InvoicingProvider } from "@/lib/payments/invoicing";
 import {
   type CalendarDate,
@@ -74,7 +74,7 @@ import { nowDate } from "@/lib/time/clock";
  * Every message goes through the same picker every other diver message does:
  * email when the customer has an address (the tracked channel), otherwise a
  * text over the shop's own WhatsApp or platform SMS
- * (`src/lib/notifications/courtesy.ts`). One message per event, never both.
+ * (`src/lib/messages/notifications/courtesy.ts`). One message per event, never both.
  */
 
 export type FollowUpProviders = {
@@ -633,7 +633,7 @@ export type ServiceReminderRunSummary = {
   /** Live customer pieces with a due date inside the window, before any rule. */
   scanned: number;
   sent: number;
-  /** Due, and waiting for the shop's own daytime (`src/lib/send-window.ts`). */
+  /** Due, and waiting for the shop's own daytime (`src/lib/messages/send-window.ts`). */
   held: number;
   /** Already reminded about this date, reminders off, or on the bench right now. */
   skipped: number;

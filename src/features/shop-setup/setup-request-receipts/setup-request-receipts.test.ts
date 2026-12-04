@@ -10,13 +10,13 @@ vi.mock("@/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("@/lib/notifications", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/notifications")>()),
+vi.mock("@/lib/messages/notifications", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/messages/notifications")>()),
   notificationProviderFromEnvironment: vi.fn(),
 }));
 const { getDb } = await import("@/db/client");
 const { notificationProviderFromEnvironment, sesNotificationProvider } = await import(
-  "@/lib/notifications"
+  "@/lib/messages/notifications"
 );
 const { sendSetupRequestReceipt } = await import("@/features/shop-setup/setup-request-receipts");
 const ctx = fileScopedShopContext();

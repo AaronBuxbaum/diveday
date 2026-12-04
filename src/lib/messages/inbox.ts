@@ -85,7 +85,7 @@ const INBOUND_REPLY_PREFIX = "reply+";
  * computed over the real mailbox. Reading the wrong end let anyone with a
  * DMARC-passing domain of their own write onto a named diver's record: the
  * verdict authenticated `evil.example`, and the sentence was filed under the
- * victim's address parked in the display name. `src/lib/inbox.test.ts` pins it.
+ * victim's address parked in the display name. `src/lib/messages/inbox.test.ts` pins it.
  */
 export function normalizeEmailAddress(raw: string | null | undefined): string | null {
   if (!raw) return null;

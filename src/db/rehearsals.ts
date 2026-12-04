@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import { REHEARSAL_KEPT_DAYS, rehearsalMayClear } from "@/lib/demo/rehearsal-clearing";
 import type { RehearsalIds } from "@/lib/demo/rehearsal-export";
-import type { Notification, NotificationDelivery } from "@/lib/notifications";
+import type { Notification, NotificationDelivery } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { isUuid } from "@/lib/platform/uuid";
 import { DAY_MS, nowDate } from "@/lib/time/clock";

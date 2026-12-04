@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { z } from "zod";
-import { GRAPH_API_ORIGIN, GRAPH_API_VERSION } from "@/lib/notifications/index";
+import { GRAPH_API_ORIGIN, GRAPH_API_VERSION } from "@/lib/messages/notifications/index";
 import { thrownErrorToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import { safeJson } from "@/lib/platform/safe-json";

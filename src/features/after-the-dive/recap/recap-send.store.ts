@@ -30,7 +30,7 @@ import {
   sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { autoFillRecapLine, type MarineLifeNamesIn, recapHighlights } from "./recap-assist.store";
 import { unpauseRecapAutoSendAt } from "./recap-schedule";
@@ -110,7 +110,7 @@ export type RecapRunSummary = {
   skipped: number;
   /**
    * Recaps that were due and were held for the shop's civil hours
-   * (`src/lib/send-window.ts`) — a four-hour delay after a night dive lands at
+   * (`src/lib/messages/send-window.ts`) — a four-hour delay after a night dive lands at
    * 3 AM. Counted apart from `skipped`: that one means "nothing to send", this
    * one means "something, waiting for morning".
    */
@@ -224,7 +224,7 @@ export async function sendTripRecaps(
  * `not_configured` (surfaced on the staff dashboard) rather than sending a
  * dead-end email. Email is the tracked channel; a textable phone gets a
  * courtesy text on top — over the shop's own WhatsApp when it has connected
- * one, over platform SMS otherwise (`src/lib/notifications/courtesy.ts`).
+ * one, over platform SMS otherwise (`src/lib/messages/notifications/courtesy.ts`).
  */
 export async function sendDueRecaps(
   db: AppDb,

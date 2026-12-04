@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
-import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { fileScopedShopContext } from "@/test/db";
 import { tellOwnersPaymentsRestricted } from "./stripe-restricted";
 

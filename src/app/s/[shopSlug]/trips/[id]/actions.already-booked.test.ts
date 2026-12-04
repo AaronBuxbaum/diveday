@@ -77,7 +77,7 @@ const { bookings, people } = await import("@/db/schema");
 const { createTrip } = await import("@/db/trips-create");
 const { HOUR_MS, nowDate } = await import("@/lib/time/clock");
 const { log } = await import("@/lib/platform/log");
-const { messageFor } = await import("@/lib/notifications/render");
+const { messageFor } = await import("@/lib/messages/notifications/render");
 const { bookSpot } = await import("./actions");
 
 async function freeDeparture() {

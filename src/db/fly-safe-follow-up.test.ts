@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { Notification } from "@/lib/notifications";
+import type { Notification } from "@/lib/messages/notifications";
 import { sealSecret, secretKeyFromEnvironment } from "@/lib/platform/secret-box";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

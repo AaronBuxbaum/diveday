@@ -5,7 +5,7 @@ import {
   heldSendPayloadSchema,
   heldSendRunAt,
   isHeldSendDue,
-} from "@/lib/held-sends";
+} from "@/lib/messages/held-sends";
 import { log } from "@/lib/platform/log";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import type { AppDb } from "./client";

@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ZodObject, ZodType } from "zod";
-import { notificationSchema } from "@/lib/notifications";
-import { QUIET_HOURS_EXEMPT_KINDS } from "@/lib/send-window";
+import { notificationSchema } from "@/lib/messages/notifications";
+import { QUIET_HOURS_EXEMPT_KINDS } from "@/lib/messages/send-window";
 
 /** Every kind in the union, read through the parsed schema as `kinds.test.ts` does. */
 function schemaKinds(): string[] {

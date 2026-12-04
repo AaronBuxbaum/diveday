@@ -721,7 +721,7 @@ export const shops = pgTable(
      * **When somebody is at the desk**, as minutes after shop-local midnight:
      * opens inclusive, closes exclusive, the same window every day. A diver
      * message that lands outside it pings the staff who asked to hear
-     * (`src/lib/desk-hours.ts`, `src/features/messages/desk-pings.ts`). 08:00–18:00 until the
+     * (`src/lib/messages/desk-hours.ts`, `src/features/messages/desk-pings.ts`). 08:00–18:00 until the
      * shop says otherwise; a desk that never closes has no "after hours", so
      * the staff who want no pings turn their own off rather than the shop
      * pretending to keep 24-hour hours.
@@ -887,7 +887,7 @@ export const shops = pgTable(
       "shops_customer_regulator_service_months_choice",
       sql`${table.customerRegulatorServiceMonths} in (12, 24)`,
     ),
-    // The same window `parseDeskHours` accepts (`src/lib/desk-hours.ts`): a
+    // The same window `parseDeskHours` accepts (`src/lib/messages/desk-hours.ts`): a
     // day's minutes, opening before closing.
     check(
       "shops_desk_hours_in_day",
@@ -1593,7 +1593,7 @@ export const userAccounts = pgTable(
     weeklyDigest: boolean("weekly_digest"),
     /**
      * This person's own answer to the after-hours desk ping
-     * (`src/lib/desk-hours.ts`). Null until they give one, and null means their
+     * (`src/lib/messages/desk-hours.ts`). Null until they give one, and null means their
      * role's default: on for an owner or a manager, off for everyone else
      * (`afterHoursPingWanted`), stored as the answer for the reason
      * `weekly_digest` is.

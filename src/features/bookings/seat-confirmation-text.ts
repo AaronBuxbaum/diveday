@@ -19,7 +19,7 @@ import {
   sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 
 /**
  * What became of the seat-confirmation text.

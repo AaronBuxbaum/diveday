@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, ne, notExists } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { MOVE_ASK_NOTE_MAX_LENGTH } from "@/lib/inbox";
+import { MOVE_ASK_NOTE_MAX_LENGTH } from "@/lib/messages/inbox";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   countUnansweredMessages,

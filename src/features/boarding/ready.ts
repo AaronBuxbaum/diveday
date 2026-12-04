@@ -58,7 +58,7 @@ import { seatListPriceCents, withinCancellationWindow } from "@/lib/deposits";
 import type { DeskPayment } from "@/lib/desk-payment";
 import type { DiveIntent } from "@/lib/dive-intent";
 import type { RentableItemKind, RentalPricing } from "@/lib/gear/rentals";
-import { publicAppUrl } from "@/lib/notifications/index";
+import { publicAppUrl } from "@/lib/messages/notifications/index";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { publicCoursePath } from "@/lib/public-routes";
 import { type ReEntryAsk, reEntryWindowOpen } from "@/lib/re-entry";

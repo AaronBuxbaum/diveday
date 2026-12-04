@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { CourtesyProviders } from "@/lib/notifications/courtesy";
+import type { CourtesyProviders } from "@/lib/messages/notifications/courtesy";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createBooking } from "./bookings";

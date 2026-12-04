@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { Notification } from "@/lib/notifications";
+import type { Notification } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { createBookingParty } from "./bookings";
@@ -117,7 +117,7 @@ describe("reschedule copy without per-seat delivery history", () => {
         notification.kind === "trip_rescheduled" && notification.bookingId === priya,
     );
     if (delivered?.kind !== "trip_rescheduled") throw new Error("delivered notice missing");
-    const { messageFor } = await import("@/lib/notifications/render");
+    const { messageFor } = await import("@/lib/messages/notifications/render");
     const copy = messageFor(delivered);
     expect(copy.text).not.toContain("It was");
     expect(copy.text).not.toContain("Jul 31");
@@ -203,7 +203,7 @@ describe("reschedule copy without per-seat delivery history", () => {
       },
       { ...options, now },
     );
-    const { messageFor } = await import("@/lib/notifications/render");
+    const { messageFor } = await import("@/lib/messages/notifications/render");
     for (const bookingId of [priya, sam]) {
       const notice = email.sent.find(
         (notification) =>

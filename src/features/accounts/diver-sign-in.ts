@@ -8,7 +8,11 @@ import {
 } from "@/db/diver-sign-in";
 import { sendNotification } from "@/db/notifications";
 import { DIVER_SESSION_TTL_MS } from "@/lib/accounts/capabilities";
-import { type NotificationProvider, publicAppUrl, recipientLocale } from "@/lib/notifications";
+import {
+  type NotificationProvider,
+  publicAppUrl,
+  recipientLocale,
+} from "@/lib/messages/notifications";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { diverSignInLinkPath, publicSchedulePath } from "@/lib/public-routes";
 

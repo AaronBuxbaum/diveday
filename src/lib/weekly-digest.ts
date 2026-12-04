@@ -1,6 +1,6 @@
 import { canViewShopReports, type Role } from "@/lib/accounts/authz";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
-import { DEFAULT_SEND_WINDOW, isWithinSendWindow } from "@/lib/send-window";
+import { DEFAULT_SEND_WINDOW, isWithinSendWindow } from "@/lib/messages/send-window";
 import {
   type CalendarDate,
   calendarDateInTimezone,
@@ -15,7 +15,7 @@ import { wallTimeToUtc } from "@/lib/time/zoned";
  * not marketing). This module is the whole of *what goes in it*: which weeks
  * it reads, who gets one, when it is due, and which sections have something
  * to say. Pure and framework-free; the reads are `src/features/reports/weekly-digest/store.ts`
- * and the words are `src/lib/notifications/weekly-digest-email.ts`.
+ * and the words are `src/lib/messages/notifications/weekly-digest-email.ts`.
  *
  * Codes and numbers only. A section that has nothing to say is not in the
  * list at all, and a list with nothing in it means no email that week.

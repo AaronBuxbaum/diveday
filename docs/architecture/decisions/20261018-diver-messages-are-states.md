@@ -15,7 +15,7 @@ email as an owner call. Aaron decided on 2026-10-17 (issue #2660, option 2): one
 A reminder email is a subject that names the state, one sentence, the one link and the shop's
 name as its line. The states are notification kinds: `trip_reminder_7d` is `week_out`,
 `trip_reminder_24h` is `tonight`, `trip_recap` is `home`, and `booking_confirmation` is `booked`.
-One renderer (`src/lib/notifications/diver-state-email.ts`) and one bundle namespace
+One renderer (`src/lib/messages/notifications/diver-state-email.ts`) and one bundle namespace
 (`notifications.tripReminder`, `notifications.tripRecap`) serve all three reminders.
 
 - The 7-day and 24-hour cadences, the recap's four-hour floor and the per-(booking, kind) dedup

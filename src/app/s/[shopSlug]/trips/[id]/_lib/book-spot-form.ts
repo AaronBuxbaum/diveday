@@ -12,7 +12,7 @@ import { describeCheckoutLine } from "@/i18n/participant-labels";
 import { requestLocale } from "@/i18n/request";
 import { looksLikeBookingLinkToken } from "@/lib/bookings/booking-link-shape";
 import { embedTripPath } from "@/lib/embed-routes";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
 import { log } from "@/lib/platform/log";
 import { publicTripPath } from "@/lib/public-routes";

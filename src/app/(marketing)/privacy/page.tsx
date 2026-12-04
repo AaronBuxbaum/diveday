@@ -168,7 +168,7 @@ async function PrivacyBody({ locale }: { locale: DiverLocale }) {
             // first draft's derivation stopped. Sentry mounts from
             // `instrumentation.ts` and `instrumentation-client.ts`; the push
             // vendors are the endpoint allowlist in
-            // `src/lib/notifications/web-push.ts`. (Note: embedded maps use
+            // `src/lib/messages/notifications/web-push.ts`. (Note: embedded maps use
             // Esri imagery tiles, which process no
             // personal data).
             // A list that reads as exhaustive has to actually be exhaustive —

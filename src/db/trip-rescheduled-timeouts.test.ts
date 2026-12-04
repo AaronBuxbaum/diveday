@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import type { CourtesyProvider } from "@/lib/notifications/courtesy";
-import type { SmsProvider } from "@/lib/notifications/sms";
+import type { CourtesyProvider } from "@/lib/messages/notifications/courtesy";
+import type { SmsProvider } from "@/lib/messages/notifications/sms";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeSms } from "@/test/fakes";
 import { createBookingParty } from "./bookings";

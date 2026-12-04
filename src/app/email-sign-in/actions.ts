@@ -7,7 +7,7 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { sendMagicSignInMail } from "@/features/accounts/email-sign-in";
 import { getAuth } from "@/lib/accounts/auth";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
 import { shopPath } from "@/lib/platform/staff-notices";

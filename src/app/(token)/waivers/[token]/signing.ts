@@ -18,11 +18,6 @@ import { formValue, parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { sendGuardianReleaseCopy } from "@/features/waivers/waiver-guardian-copy";
 import { requestFirstHandLocale } from "@/i18n/request";
-import {
-  type EmergencyContactSubmission,
-  emergencyContactSchema,
-  readEmergencyContact,
-} from "@/lib/contact";
 import { GUARDIAN_RELATIONSHIPS, guardianSignatureRequired, signingDate } from "@/lib/guardian";
 import type { MedicalQuestionnaire } from "@/lib/medical";
 import {
@@ -31,6 +26,11 @@ import {
   readMedicalAnswers,
 } from "@/lib/medical";
 import { MEDICAL_ALERT_FIELD, readMedicalAlert } from "@/lib/medical-alert";
+import {
+  type EmergencyContactSubmission,
+  emergencyContactSchema,
+  readEmergencyContact,
+} from "@/lib/messages/contact";
 import { trackEvent } from "@/lib/platform/analytics";
 import { nowDate } from "@/lib/time/clock";
 import { buildShopAnswers, type ShopQuestion, shopAnswerField } from "@/lib/waiver-questions";

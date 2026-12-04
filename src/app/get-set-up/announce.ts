@@ -3,7 +3,7 @@ import type { SetupRequest } from "@/db/schema";
 import { markSetupRequestNotified } from "@/features/reports/funnel";
 import { issueSetupLink } from "@/features/shop-setup/setup-links";
 import { eventSource } from "@/lib/funnel";
-import { notify, publicAppUrl } from "@/lib/notifications";
+import { notify, publicAppUrl } from "@/lib/messages/notifications";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 import { ONBOARDING_EMAIL } from "@/lib/platform/platform-mail";

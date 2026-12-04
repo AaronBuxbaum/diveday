@@ -15,7 +15,7 @@ import {
   type CallOutcome,
   callOutcomeNeeds,
   isCallOutcome,
-} from "@/lib/took-a-call";
+} from "@/lib/messages/took-a-call";
 
 export type TookACallCopy = {
   outcomeHeading: string;

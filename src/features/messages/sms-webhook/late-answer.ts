@@ -8,7 +8,7 @@ import {
   replyKeywordText,
   type SmsProvider,
   smsProviderFromEnvironment,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 
 /**
  * **A LATE text is answered from the number it was sent to**, as WhatsApp

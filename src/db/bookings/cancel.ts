@@ -15,7 +15,7 @@ import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { hasArrived } from "@/lib/boarding/presence";
 import { seatName } from "@/lib/bookings/held-seat";
-import { normalizeEmailAddress } from "@/lib/inbox";
+import { normalizeEmailAddress } from "@/lib/messages/inbox";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";

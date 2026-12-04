@@ -4,7 +4,7 @@ import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { COUNTER_CARD_PAPER } from "@/lib/print-sheets";

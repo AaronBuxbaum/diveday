@@ -24,7 +24,7 @@ import {
   type SmsProvider,
   sendCourtesyMessage,
   smsProviderFromEnvironment,
-} from "@/lib/notifications/index";
+} from "@/lib/messages/notifications/index";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 

@@ -26,8 +26,8 @@ const sms = vi.hoisted(() => ({
   sent: [] as { to: string; body: string }[],
   fail: null as null | "refuse" | "throw",
 }));
-vi.mock("@/lib/notifications/sms", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications/sms")>();
+vi.mock("@/lib/messages/notifications/sms", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications/sms")>();
   return {
     ...actual,
     smsProviderFromEnvironment: () =>

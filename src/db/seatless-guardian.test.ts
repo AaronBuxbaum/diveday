@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
-import type { CourtesyProviders } from "@/lib/notifications/courtesy";
+import type { CourtesyProviders } from "@/lib/messages/notifications/courtesy";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,

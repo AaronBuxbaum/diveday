@@ -40,7 +40,7 @@ Two facts about the WhatsApp Cloud API constrain the design further:
 
 ## Decision
 
-- **Meta WhatsApp Cloud API, called with plain `fetch`.** `src/lib/notifications/whatsapp.ts` posts
+- **Meta WhatsApp Cloud API, called with plain `fetch`.** `src/lib/messages/notifications/whatsapp.ts` posts
   to `https://graph.facebook.com/<version>/<phone-number-id>/messages` with a bearer token. This is
   an ordinary authenticated REST call, so it stays on the fetch-based house style — the AWS clients'
   SDK exception was earned by SigV4 signing complexity, which has no analogue here. The Graph API
@@ -70,7 +70,7 @@ Two facts about the WhatsApp Cloud API constrain the design further:
   still work. The existing composed courtesy-message text becomes the second parameter, sanitised
   through `templateParameter` to satisfy Meta's whitespace and length rules.
 
-- **WhatsApp is preferred over SMS, never sent in addition.** `src/lib/notifications/courtesy.ts`
+- **WhatsApp is preferred over SMS, never sent in addition.** `src/lib/messages/notifications/courtesy.ts`
   owns the rule so `reminders.ts` and `recap.ts` don't each grow a copy: a shop with a connected
   sender gets WhatsApp, everyone else gets SMS. Sending both would double-message the diver and pay
   twice for it.

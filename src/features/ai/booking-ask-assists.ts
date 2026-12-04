@@ -10,7 +10,7 @@ import {
   askFields,
   bookingAskCall,
 } from "@/features/bookings/booking-request";
-import { normalizeEmailAddress, normalizePhoneAddress } from "@/lib/inbox";
+import { normalizeEmailAddress, normalizePhoneAddress } from "@/lib/messages/inbox";
 import { toE164 } from "@/lib/phone";
 import {
   type CalendarDate,

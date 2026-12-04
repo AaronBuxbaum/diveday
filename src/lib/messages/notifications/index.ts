@@ -15,7 +15,7 @@ import { DEFAULT_SENDER, formatSender, sesConfigSchema, sesNotificationProvider 
  *
  * `notify` is the only application entry point for sending one, and everything
  * else here exists to serve it. Booking, waiver, and account flows import
- * `@/lib/notifications` and nothing deeper, so they stay testable with no email
+ * `@/lib/messages/notifications` and nothing deeper, so they stay testable with no email
  * credentials at all: with SES unconfigured the provider degrades to
  * "not_configured" rather than throwing.
  *

@@ -4,7 +4,7 @@ import { createBookingParty } from "@/db/bookings";
 import { activityEvents, bookings, people, shops } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { staffLogins } from "@/features/messages/desk-pings";
-import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";

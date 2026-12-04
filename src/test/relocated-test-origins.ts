@@ -91,17 +91,22 @@ export const RELOCATED_TEST_ORIGINS: Readonly<Record<string, string>> = {
   "src/features/people/next-dive.test.ts": "src/db/next-dive.test.ts",
   "src/features/safety/nitrox-mod.test.ts": "src/lib/nitrox-mod.test.ts",
   "src/features/messages/inbound-mail-store.test.ts":
-    "src/lib/notifications/inbound-mail-store.test.ts",
-  "src/features/messages/email-events/rules.test.ts": "src/lib/notifications/ses-events.test.ts",
-  "src/features/messages/email-events/inbound.test.ts": "src/lib/notifications/ses-inbound.test.ts",
-  "src/features/messages/sms-webhook/rules.test.ts": "src/lib/notifications/sms-events.test.ts",
-  "src/features/messages/sms-webhook/replies.test.ts": "src/lib/notifications/sms-replies.test.ts",
-  "src/features/messages/sns-webhook/gate.test.ts": "src/lib/notifications/sns-webhook.test.ts",
-  "src/features/messages/sns-webhook/rules.test.ts": "src/lib/notifications/sns.test.ts",
+    "src/lib/messages/notifications/inbound-mail-store.test.ts",
+  "src/features/messages/email-events/rules.test.ts":
+    "src/lib/messages/notifications/ses-events.test.ts",
+  "src/features/messages/email-events/inbound.test.ts":
+    "src/lib/messages/notifications/ses-inbound.test.ts",
+  "src/features/messages/sms-webhook/rules.test.ts":
+    "src/lib/messages/notifications/sms-events.test.ts",
+  "src/features/messages/sms-webhook/replies.test.ts":
+    "src/lib/messages/notifications/sms-replies.test.ts",
+  "src/features/messages/sns-webhook/gate.test.ts":
+    "src/lib/messages/notifications/sns-webhook.test.ts",
+  "src/features/messages/sns-webhook/rules.test.ts": "src/lib/messages/notifications/sns.test.ts",
   "src/features/messages/whatsapp-webhook/rules.test.ts":
-    "src/lib/notifications/whatsapp-events.test.ts",
+    "src/lib/messages/notifications/whatsapp-events.test.ts",
   "src/features/messages/whatsapp-signup/rules.test.ts":
-    "src/lib/notifications/whatsapp-signup.test.ts",
+    "src/lib/messages/notifications/whatsapp-signup.test.ts",
   "src/features/platform/log-shipping/cloudwatch-batch.test.ts":
     "src/lib/platform/observability/cloudwatch-batch.test.ts",
   "src/features/platform/log-shipping/cloudwatch-config.test.ts":

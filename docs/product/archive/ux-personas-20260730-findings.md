@@ -178,7 +178,7 @@ loses the lead entirely.
 7. **[M] Capture the inquiry lead server-side.** `CourseInquiry.tsx` builds a `mailto:` and never
    collects the diver's address. Add optional email/phone fields and a server action that records
    the inquiry (a small `course_inquiries` table — see the `schema-change` skill) and notifies the
-   shop via the existing `src/lib/notifications/` adapter, keeping the `mailto:` as a fallback.
+   shop via the existing `src/lib/messages/notifications/` adapter, keeping the `mailto:` as a fallback.
    Happy-path + failure-path tests per AGENTS.md.
    **Done — this PR.**
 8. **[S] Make the experience dropdown required.** In `CourseInquiry.tsx` the experience level
@@ -483,7 +483,7 @@ built in English in the domain layer (`src/db/checkouts/`, `src/lib/courses.ts`)
     the literal "version" on the waiver page. Fix the strings first; extending the scanner to
     function bodies is a follow-up worth its own task.
     **Done — PR #272.**
-128. **[M] Per-recipient notification language.** `src/lib/notifications/index.ts` picks the
+128. **[M] Per-recipient notification language.** `src/lib/messages/notifications/index.ts` picks the
     *shop's* locale for every email — a German diver at a Cozumel shop gets Spanish
     confirmations. Add an optional locale on the person (captured from the booking request's
     negotiated locale) and prefer it. Schema-change skill; tests on the notification path.
@@ -576,7 +576,7 @@ no site photos — the night-before *email* is richer than the page it links to.
     `/verify` which has the same no-link dead end).
     **Done — this PR.**
 46. **[S] Put the dock-call time on /ready.** `dockCallMinutes` renders "be at the dock by
-    7:30am" in the day-before email (`src/lib/notifications/email.ts`) but never on
+    7:30am" in the day-before email (`src/lib/messages/notifications/email.ts`) but never on
     `ready/[token]/page.tsx`. Compute the same line and show it under the trip header.
     **Done — this PR.**
 47. **[M] Bring anticipation to /ready.** Add the dive-site peek (photos, depth, difficulty —
@@ -1187,7 +1187,7 @@ confirmation, no logo, and no unsubscribe link on the marketing-adjacent templat
     so crew can install the roll call to a home screen. Small file, big boat win.
     **Done — PR #274.**
 122. **[M] Wrap emails in a proper document.** One shared wrapper in
-    `src/lib/notifications/` (doctype, `<html lang>`, viewport meta, max-width container,
+    `src/lib/messages/notifications/` (doctype, `<html lang>`, viewport meta, max-width container,
     plain-text-adjacent styling), replace the packing block's Tailwind-blue `#3b82f6` with
     the brand token value, add the shop name as a text header and an unsubscribe link on
     last-minute-deal / waitlist / recap templates. Keep deliverability-safe simplicity —

@@ -11,7 +11,7 @@ import {
   setWorkOrderStatus,
 } from "@/features/gear/work-orders";
 import { createDiver } from "@/features/people/divers/store";
-import type { Notification } from "@/lib/notifications";
+import type { Notification } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";

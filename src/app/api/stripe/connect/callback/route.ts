@@ -5,7 +5,7 @@ import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shops";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { requireStaffSession } from "@/features/accounts/session";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import {
   connectProviderFromEnvironment,
   STRIPE_CONNECT_STATE_COOKIE,

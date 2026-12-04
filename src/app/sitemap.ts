@@ -7,8 +7,8 @@ import { listDiveSitesForSitemap } from "@/db/dive-sites";
 import { listShopsForSitemap } from "@/db/shops";
 import { listActiveCoursesForSitemap } from "@/features/training/courses";
 import { FEATURE_PAGE_SLUGS, featurePagePath } from "@/lib/feature-pages";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { MIGRATION_GUIDE_SLUGS } from "@/lib/migration-guides";
-import { publicAppUrl } from "@/lib/notifications";
 import {
   FIND_YOUR_BOOKING_PATH,
   publicConditionsPath,

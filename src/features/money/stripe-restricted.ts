@@ -6,7 +6,7 @@ import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications/index";
+} from "@/lib/messages/notifications/index";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
 

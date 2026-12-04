@@ -6,7 +6,11 @@ import { sendAndRecordNotification } from "@/db/notifications";
 import { bookings, people, shops, trips } from "@/db/schema";
 import { liveTrip, notRehearsal, seatHeld } from "@/db/trips";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
-import { type NotificationProvider, publicAppUrl, recipientLocale } from "@/lib/notifications";
+import {
+  type NotificationProvider,
+  publicAppUrl,
+  recipientLocale,
+} from "@/lib/messages/notifications";
 import { DAY_MS } from "@/lib/time/clock";
 
 /** How far ahead a CANCEL is read as being about a seat. */

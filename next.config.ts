@@ -42,7 +42,7 @@ const nextConfig: NextConfig = {
   // keep it external too rather than have the bundler try to resolve them.
   // The two AWS SDK clients are here for a different reason: keeping them out
   // of the bundler's graph rather than out of the output. `@aws-sdk/client-sesv2`
-  // is reachable from the **root layout** (`publicAppUrl` -> `@/lib/notifications`,
+  // is reachable from the **root layout** (`publicAppUrl` -> `@/lib/messages/notifications`,
   // whose index statically imports `./ses`), so it was in the module closure of
   // all 127 route entries, and `client-sns` in 16. Between them that is 1,183
   // modules appearing in 446 of the 1,537 server chunks — 8.1x duplication,

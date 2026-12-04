@@ -6,7 +6,7 @@ export type HeaderGetter = { get(name: string): string | null };
  * Best-effort caller IP, for rate-limit bucketing only — never for anything
  * security-authoritative like a redirect target or an authorization
  * decision (mirrors the "never derive a canonical value from a request
- * header" rule that governs `publicAppUrl()` in src/lib/notifications).
+ * header" rule that governs `publicAppUrl()` in src/lib/messages/notifications).
  *
  * Trusted-proxy policy: Vercel is the sole hosting target
  * (docs/architecture/decisions/20260718-vercel-hosting.md). Vercel's own

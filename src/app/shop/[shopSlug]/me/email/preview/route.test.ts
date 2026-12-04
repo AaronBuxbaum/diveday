@@ -12,7 +12,7 @@ vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(),
   isLiveShopStaff: vi.fn(async () => true),
 }));
-vi.mock("@/lib/notifications/app-url", () => ({ publicAppUrl: vi.fn(() => null) }));
+vi.mock("@/lib/messages/notifications/app-url", () => ({ publicAppUrl: vi.fn(() => null) }));
 vi.mock("@/features/reports/weekly-digest", () => ({ previewWeeklyDigest: vi.fn() }));
 
 const { requireShopSurface } = await import("@/features/accounts/session");

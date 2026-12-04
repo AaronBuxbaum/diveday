@@ -5,7 +5,7 @@ import { SettledCheck } from "@/components/ui/SettledCheck";
 import type { issuePartySeatClaims } from "@/features/bookings/seat-claims";
 import type { DiverTranslator } from "@/i18n/messages";
 import { claimLinkPath, groupClaimLinkPath } from "@/lib/bookings/booking-capabilities";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { PartyClaimPanel, type PartyClaimSeat } from "./PartyClaimPanel";
 
 /**

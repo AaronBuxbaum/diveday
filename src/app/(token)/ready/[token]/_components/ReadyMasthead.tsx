@@ -11,7 +11,7 @@ import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
 import { courseDaysForMeetings } from "@/lib/courses";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { firstNameOf } from "@/lib/person-name";
 import { publicTripCalendarPath, publicTripPath } from "@/lib/public-routes";
 import type { TicketSighting } from "@/lib/sightings";

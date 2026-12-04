@@ -9,7 +9,7 @@ import {
   recordShopIntegration,
   shopifyConfigFromEnvironment,
 } from "@/features/shop-setup/integrations";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 function destination(request: Request, slug: string, notice: string) {

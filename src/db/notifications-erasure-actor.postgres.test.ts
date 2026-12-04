@@ -6,8 +6,12 @@ vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
 
 const { auth } = await import("@/lib/accounts/auth");
 
-import type { Notification, NotificationProvider } from "@/lib/notifications";
-import { currentSendActor, type SendActor, withSendActor } from "@/lib/notifications/send-actor";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
+import {
+  currentSendActor,
+  type SendActor,
+  withSendActor,
+} from "@/lib/messages/notifications/send-actor";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { createBooking } from "./bookings";
 import { withErasureCoordinatedBookingSend } from "./erasure-coordinated-send";

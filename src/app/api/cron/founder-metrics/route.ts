@@ -23,7 +23,7 @@ import {
   previousWeek,
   rankSources,
 } from "@/lib/founder-metrics";
-import { notify } from "@/lib/notifications";
+import { notify } from "@/lib/messages/notifications";
 import { founderDigestRecipient } from "@/lib/platform/platform-mail";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

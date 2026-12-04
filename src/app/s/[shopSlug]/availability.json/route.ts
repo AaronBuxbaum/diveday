@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shops";
 import { availabilityDocument, publicAvailabilityTrips } from "@/features/bookings/availability";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 
 /**

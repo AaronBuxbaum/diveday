@@ -18,7 +18,7 @@ import {
 } from "@/features/records/backup-export";
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /**
@@ -133,7 +133,7 @@ export async function testBackupAction(): Promise<void> {
 
   const shop = await getShopById(db, shopId);
   const t = staffTranslator(toDiverLocale(shop?.defaultLocale));
-  // Server configuration, never a request header (src/lib/notifications/app-url.ts);
+  // Server configuration, never a request header (src/lib/messages/notifications/app-url.ts);
   // the loopback fallback only exists for local dev, where APP_HOST is unset.
   const origin = publicAppUrl() ?? "http://localhost:3000";
 

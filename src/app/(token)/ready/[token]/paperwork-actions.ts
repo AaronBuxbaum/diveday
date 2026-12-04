@@ -12,7 +12,7 @@ import {
 } from "@/db/course-forms";
 import { recordBookingEmergencyContact } from "@/db/waivers";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { emergencyContactSchema, readEmergencyContact } from "@/lib/contact";
+import { emergencyContactSchema, readEmergencyContact } from "@/lib/messages/contact";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
 import { base, bounceTarget, contextFor, refuseWhileHeld } from "./action-helpers";

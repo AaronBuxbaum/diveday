@@ -19,7 +19,7 @@ vi.mock("@/db/stripe-accounts", () => ({
   upsertShopStripeAccount: vi.fn(),
   setShopStripeAccountStatus: vi.fn(),
 }));
-vi.mock("@/lib/notifications", () => ({
+vi.mock("@/lib/messages/notifications", () => ({
   publicAppUrl: vi.fn(() => "https://shop.example.com"),
 }));
 vi.mock("@/lib/payments/connect", () => ({

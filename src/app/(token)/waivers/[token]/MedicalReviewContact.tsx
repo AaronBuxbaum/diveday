@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { DiverTranslator } from "@/i18n/messages";
-import { telHref } from "@/lib/contact-links";
+import { telHref } from "@/lib/messages/contact-links";
 
 /**
  * Who a diver on a medical hold talks to next, in the shop's own channels: a

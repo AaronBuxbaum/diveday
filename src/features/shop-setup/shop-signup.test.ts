@@ -8,7 +8,7 @@ import {
   type PricingConfig,
   type PricingPlan,
 } from "@/lib/billing/pricing-plans";
-import { shopSenderOf } from "@/lib/notifications/sender";
+import { shopSenderOf } from "@/lib/messages/notifications/sender";
 import { unseededTestDb } from "@/test/db";
 import { issueSetupLink } from "./setup-links";
 import { createSignedUpShop } from "./shop-signup";

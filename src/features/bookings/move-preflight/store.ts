@@ -270,7 +270,7 @@ type DeliveryKind = (typeof notificationKind.enumValues)[number];
  * Read against the body each one actually sends, not against its name. The
  * booking confirmation was the one that mattered: `bookingConfirmationEmail`
  * prints the formatted date and time as their own paragraph
- * (`src/lib/notifications/email.ts`), so a diver holding one has been told the
+ * (`src/lib/messages/notifications/email.ts`), so a diver holding one has been told the
  * date every bit as squarely as one holding a reminder — and confirmations are
  * the messages a departure actually accumulates, since the two reminder
  * cadences only fire inside the last week.

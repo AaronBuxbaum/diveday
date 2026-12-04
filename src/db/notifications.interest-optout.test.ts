@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { NotificationProvider } from "@/lib/notifications";
+import type { NotificationProvider } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
 import { createBooking } from "./bookings";

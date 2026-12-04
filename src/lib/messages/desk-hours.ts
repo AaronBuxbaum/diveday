@@ -1,5 +1,5 @@
-import type { Role } from "./accounts/authz";
-import { addCalendarDays, utcToWallTime, type WallTime, wallTimeToUtc } from "./time/zoned";
+import type { Role } from "@/lib/accounts/authz";
+import { addCalendarDays, utcToWallTime, type WallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
  * **The desk's hours, and the after-hours ping** (Aaron, 2026-10-09, D4).

@@ -39,7 +39,7 @@ import {
   type RentableItemKind,
   withOneSuit,
 } from "@/lib/gear/rentals";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { diverEmailSchema } from "@/lib/person-fields";
 import { trackEvent } from "@/lib/platform/analytics";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";

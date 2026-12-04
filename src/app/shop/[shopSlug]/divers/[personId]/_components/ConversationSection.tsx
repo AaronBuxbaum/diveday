@@ -20,7 +20,7 @@ import {
   type WhatsAppReopenMessage,
   whatsAppReopenSentAt,
   whatsAppReplyWindowOpen,
-} from "@/lib/inbox";
+} from "@/lib/messages/inbox";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { reopenWhatsAppAction, replyToDiverAction } from "../details-actions";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";

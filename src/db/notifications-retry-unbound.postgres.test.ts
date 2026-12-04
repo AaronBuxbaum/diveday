@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
 import { pruneExpiredRecords } from "@/features/records/retention/store";
-import type { Notification, NotificationProvider } from "@/lib/notifications";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";

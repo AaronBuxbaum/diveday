@@ -11,7 +11,7 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
 import { checkbox, readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { emergencyContactSchema } from "@/lib/contact";
+import { emergencyContactSchema } from "@/lib/messages/contact";
 import { blankableDiverEmailSchema, diverPhoneSchema } from "@/lib/person-fields";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";

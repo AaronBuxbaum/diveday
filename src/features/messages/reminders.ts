@@ -48,15 +48,15 @@ import {
   sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications";
-import { log } from "@/lib/platform/log";
+} from "@/lib/messages/notifications";
 import {
   dueReminder,
   MAX_REMINDER_LEAD_HOURS,
   type ReminderKind,
   reminderEarnsItsSend,
   TRIP_REMINDER_CADENCES,
-} from "@/lib/reminders";
+} from "@/lib/messages/reminders";
+import { log } from "@/lib/platform/log";
 import { temperatureUnitFor } from "@/lib/temperature-units";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 
@@ -71,7 +71,7 @@ export type ReminderRunSummary = {
   skipped: number;
   /**
    * Reminders that *were* due and were not sent, because the shop's civil hours
-   * say so (`src/lib/send-window.ts`). Counted apart from `skipped` because the
+   * say so (`src/lib/messages/send-window.ts`). Counted apart from `skipped` because the
    * two mean opposite things to whoever reads the log line: `skipped` is "there
    * was nothing to send", `held` is "there was, and it is waiting for morning".
    */
@@ -590,7 +590,7 @@ async function recordCourtesyText(
  * Send every pre-trip reminder that has come due since the last run, across all
  * shops. Idempotent by construction: a booking's reminder is deduped by a
  * `notification_deliveries` row keyed on (booking, cadence kind), so re-running
- * only sends cadences not yet delivered (`src/lib/reminders.ts`). Email is the
+ * only sends cadences not yet delivered (`src/lib/messages/reminders.ts`). Email is the
  * tracked channel when the diver has one; a phone-only diver is tracked from
  * the courtesy-text result instead. When email is the tracked channel, a
  * textable phone also gets a courtesy text on success — the reminder's dedup row
@@ -598,7 +598,7 @@ async function recordCourtesyText(
  *
  * That courtesy text goes out over the shop's own WhatsApp when it has connected
  * one, and over platform SMS otherwise — one message either way, never both
- * (`src/lib/notifications/courtesy.ts`).
+ * (`src/lib/messages/notifications/courtesy.ts`).
  *
  * **Due is not the same as worth sending** (issue #1177). Every due cadence is
  * put to `reminderEarnsItsSend` against the diver's own checklist: the 24-hour

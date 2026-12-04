@@ -14,16 +14,16 @@ import {
   single,
 } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { blankableDiverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
-import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import {
   type CallOutcome,
   type CallRefusal,
   callPanelHref,
   callRefusal,
   isCallOutcome,
-} from "@/lib/took-a-call";
+} from "@/lib/messages/took-a-call";
+import { blankableDiverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * **A call with no seat to book** (N-22): one submission from the desk phone
@@ -44,7 +44,7 @@ const calendarDate = z.string().refine(isValidCalendarDate);
 /**
  * Everything the form can submit. Every field past the caller's own three is
  * optional *here* and required by outcome in `callRefusal`
- * (src/lib/took-a-call.ts) — one rule, read by the fields component and this
+ * (src/lib/messages/took-a-call.ts) — one rule, read by the fields component and this
  * action alike, rather than a `required` attribute and a schema that can drift
  * apart.
  */

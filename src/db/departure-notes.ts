@@ -18,7 +18,7 @@ import {
   sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { bookingRecipient } from "./booking-address";
@@ -53,7 +53,7 @@ import { whatsAppProvidersForShops } from "./whatsapp-accounts";
  *
  * One message per held seat, by that diver's usual channel: email when they
  * have an address, otherwise a text over the shop's own WhatsApp or platform
- * SMS (`src/lib/notifications/courtesy.ts`). Transactional, so a diver who
+ * SMS (`src/lib/messages/notifications/courtesy.ts`). Transactional, so a diver who
  * turned optional email off still hears where to park.
  */
 

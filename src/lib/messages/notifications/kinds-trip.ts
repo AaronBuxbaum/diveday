@@ -48,7 +48,7 @@ const tripReminderFields = {
 };
 
 // One literal per cadence so the delivery row's `kind` is the cadence itself,
-// which is what dedups a reminder to once-per-booking (src/lib/reminders.ts).
+// which is what dedups a reminder to once-per-booking (src/lib/messages/reminders.ts).
 export const tripReminder7dSchema = z.object({
   kind: z.literal("trip_reminder_7d"),
   ...tripReminderFields,

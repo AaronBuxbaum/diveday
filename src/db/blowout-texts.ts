@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { DepartureCallMoney } from "@/lib/notifications";
+import type { DepartureCallMoney } from "@/lib/messages/notifications";
 import type { SendSummary } from "./blowouts";
 import type { AppDb } from "./client";
 import type { DepartureCallTexter } from "./departure-call-texts";

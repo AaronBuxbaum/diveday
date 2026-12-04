@@ -33,7 +33,7 @@ vi.mock("@/db/trips", () => ({
 vi.mock("@/i18n/request", () => ({
   requestTranslator: vi.fn(async () => ({ locale: "en-US", t: diverTranslator("en-US") })),
 }));
-vi.mock("@/lib/notifications", () => ({ publicAppUrl: () => "" }));
+vi.mock("@/lib/messages/notifications", () => ({ publicAppUrl: () => "" }));
 
 const { getTripWithBooked } = await import("@/db/trips");
 const { default: EmbedWidgetPage } = await import("./page");

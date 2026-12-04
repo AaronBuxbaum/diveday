@@ -430,7 +430,7 @@ identity does not exist rather than that the region is wrong.
   `SES_AWS_SECRET_ACCESS_KEY` — never store it in the repo.
 
 **What's written now (app side):** an SES adapter (`sesNotificationProvider` /
-`notificationProviderFromEnvironment` in `src/lib/notifications/index.ts`, using
+`notificationProviderFromEnvironment` in `src/lib/messages/notifications/index.ts`, using
 `@aws-sdk/client-sesv2`) and `/api/webhooks/ses` (verifying SNS message signatures by hand in
 `src/features/messages/sns-webhook/rules.ts`, translating SES events in `src/features/messages/email-events/rules.ts`).
 The code path is live and unconditional; it just has nothing to send through until the AWS-side steps

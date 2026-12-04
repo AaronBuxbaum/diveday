@@ -386,7 +386,7 @@ export const crewScheduleChangeSchema = z.object({
 
 /**
  * **The desk is pinged when divers write in after hours** (D4, Aaron
- * 2026-10-09; `src/lib/desk-hours.ts`). Staff operational mail to a staffer who
+ * 2026-10-09; `src/lib/messages/desk-hours.ts`). Staff operational mail to a staffer who
  * asked for it (or whose role defaults to it), so no unsubscribe and no postal
  * footer: `settingsUrl` is the way out, the same footing as the Monday email.
  *

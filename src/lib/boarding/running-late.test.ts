@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
-import { TRIP_REMINDER_CADENCES } from "@/lib/reminders";
+import { TRIP_REMINDER_CADENCES } from "@/lib/messages/reminders";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
 import {
   canSayRunningLate,

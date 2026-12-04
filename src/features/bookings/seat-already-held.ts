@@ -6,7 +6,7 @@ import { bookings, people, shops, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 
 import type { DiverLocale } from "@/i18n/settings";
-import { type NotificationProvider, recipientLocale } from "@/lib/notifications/index";
+import { type NotificationProvider, recipientLocale } from "@/lib/messages/notifications/index";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { nowDate } from "@/lib/time/clock";

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { sendDueReminders } from "@/features/messages/reminders";
-import type { Notification, NotificationProvider } from "@/lib/notifications";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";

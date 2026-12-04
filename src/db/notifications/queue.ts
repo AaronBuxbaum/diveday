@@ -14,7 +14,7 @@ import {
   notificationProviderFromEnvironment,
   notificationSubjectEmail,
   notificationSubjectPhone,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import {

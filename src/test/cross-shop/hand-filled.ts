@@ -1,5 +1,5 @@
 import type { DepartureCallTexter } from "@/db/departure-call-texts";
-import type { Notification } from "@/lib/notifications/kinds";
+import type { Notification } from "@/lib/messages/notifications/kinds";
 import type { HandFill, Perspective } from "./plan";
 
 /**

@@ -24,7 +24,7 @@ export type DeskAfterHoursEmailInput = {
 /**
  * "2 divers wrote in after hours", and the Inbox. Deliberately nothing about
  * who wrote or what they said: the count is the whole message, and the words
- * stay behind the Inbox's sign-in (`src/lib/notifications/kinds.ts`).
+ * stay behind the Inbox's sign-in (`src/lib/messages/notifications/kinds.ts`).
  */
 export function deskAfterHoursEmail(input: DeskAfterHoursEmailInput): NotificationEmail {
   const t = diverTranslator(input.locale);

@@ -8,7 +8,7 @@ import {
   rollCallEvents,
   trips,
 } from "@/db/schema";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, dateAt } from "./clock";
 
 /** A few things the desk has already heard, answered, and followed up on. */

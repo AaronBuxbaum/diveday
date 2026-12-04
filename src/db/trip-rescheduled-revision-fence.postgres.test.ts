@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import type { NotificationProvider } from "@/lib/notifications";
+import type { NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fakeEmail } from "@/test/fakes";
 import { heldRows, insertHeldRow } from "@/test/held-sends";

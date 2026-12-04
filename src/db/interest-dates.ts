@@ -8,7 +8,7 @@ import {
   FLEXIBLE_WINDOW_DAYS,
 } from "@/lib/bookings/date-requests";
 import type { CourseInquiryExperience } from "@/lib/course-inquiry";
-import { normalizeEmailAddress } from "@/lib/inbox";
+import { normalizeEmailAddress } from "@/lib/messages/inbox";
 import {
   type CalendarDate,
   calendarDateInTimezone,

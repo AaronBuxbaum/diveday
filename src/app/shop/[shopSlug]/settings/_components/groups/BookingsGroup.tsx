@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { CompactDisclosureRow } from "@/components/ui/disclosure";
 import { ChoiceRow, Field, FieldActions, FieldGrid, textareaClassFor } from "@/components/ui/form";
 import { InsetGroup } from "@/components/ui/ledger";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { publicShopRegisterPath } from "@/lib/public-routes";
 import { savePackingAction } from "../../booking-actions";

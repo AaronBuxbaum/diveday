@@ -12,7 +12,7 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, nextCreatedAt } from "./clock";
 
 /**

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { SEND_HOLD_MS } from "@/lib/held-sends";
+import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
 import { seededShopContext } from "@/test/db";
 import { heldRows } from "@/test/held-sends";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";

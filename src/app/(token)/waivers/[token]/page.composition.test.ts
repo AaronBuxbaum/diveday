@@ -58,7 +58,7 @@ describe("the waiver's pacing", () => {
 /**
  * **The emergency contact's two boxes move together** — the one rule on this
  * page that no markup can express, so what is asserted here is that the page
- * reads it (`readEmergencyContact`, whose docblock in `src/lib/contact.ts` is
+ * reads it (`readEmergencyContact`, whose docblock in `src/lib/messages/contact.ts` is
  * where the rule and the hazard behind it are written out) on both submits and
  * refuses where the diver can see it.
  */

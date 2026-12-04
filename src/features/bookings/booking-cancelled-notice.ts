@@ -15,7 +15,7 @@ import {
   notificationProviderSignal,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { isCapturedPaymentStatus, type PaymentStatusValue } from "@/lib/payment-source";
 import { log } from "@/lib/platform/log";
 import { publicSchedulePath } from "@/lib/public-routes";

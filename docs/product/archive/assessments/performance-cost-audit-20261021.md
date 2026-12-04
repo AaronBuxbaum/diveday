@@ -932,7 +932,7 @@ registry already requires the pair and warns about accidental memory fallback.
 ### OPS-02 — Measure SMS segments and remove avoidable encoding expansion (P2, S/M)
 
 **Confirmed avoidable non-GSM punctuation; savings depend on actual message lengths and traffic.**
-`src/lib/notifications/sms.ts:137-143` explicitly normalizes nonbreaking spaces to avoid UCS-2,
+`src/lib/messages/notifications/sms.ts:137-143` explicitly normalizes nonbreaking spaces to avoid UCS-2,
 but leaves other template punctuation unchanged. `src/i18n/locales/en-US/diver.json:5581-5603`
 contains an em dash in waiver/course-form texts and a curly apostrophe in the medical-review note.
 The Spanish equivalents also contain the dash. One unsupported character changes the encoding for

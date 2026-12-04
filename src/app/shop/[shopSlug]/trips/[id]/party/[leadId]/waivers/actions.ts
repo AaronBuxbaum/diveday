@@ -3,7 +3,7 @@
 import QRCode from "qrcode";
 import { requireShopSurface } from "@/features/accounts/session";
 import { issuePartyWaiver } from "@/features/waivers/party-waiver-queue";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { uuidParam } from "@/lib/platform/uuid";
 
 /**

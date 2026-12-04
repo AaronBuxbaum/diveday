@@ -8,7 +8,7 @@ import { editDiver, isDiverRemoved } from "@/features/people/divers";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { isPlausibleDateOfBirth } from "@/lib/age";
-import { WHATSAPP_REOPEN_MESSAGES } from "@/lib/inbox";
+import { WHATSAPP_REOPEN_MESSAGES } from "@/lib/messages/inbox";
 import { blankableDiverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { uuidParam } from "@/lib/platform/uuid";
@@ -22,7 +22,7 @@ const personSchema = z.object({
   email: blankableDiverEmailSchema,
   phone: diverPhoneSchema,
   diveInsurance: z.string().trim().max(120),
-  // Same bounds as `emergencyContactSchema` (src/lib/contact.ts), the shared
+  // Same bounds as `emergencyContactSchema` (src/lib/messages/contact.ts), the shared
   // shape the diver-facing /ready and /waivers capture already validates
   // against — kept in sync by hand since this form also allows clearing a
   // wrong entry to "", which that schema's `.optional()` fields don't need to.

@@ -10,7 +10,7 @@ import type { TemperatureUnit } from "@/lib/temperature-units";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
- * The night-before brief, shared by both channels (`src/lib/notifications/email.ts`
+ * The night-before brief, shared by both channels (`src/lib/messages/notifications/email.ts`
  * and `src/features/messages/reminders.ts`'s SMS composer). The evening-before reminder
  * (`trip_reminder_24h`) is the single cheapest cancellation-prevention tool a
  * shop has: most day-of no-shows are anxiety plus logistics confusion, not lost

@@ -312,7 +312,7 @@ test("the medical questionnaire refuses to complete with an unanswered question,
  * **The half-edited contact**, driven the way a diver meets it: type a new name
  * over a number you know is wrong, and sign. The rule this exercises, and the
  * splice it exists to stop, are written out over `EmergencyContactSubmission`
- * in `src/lib/contact.ts`.
+ * in `src/lib/messages/contact.ts`.
  */
 // story: WAIV-02
 test("a contact with one box filled and the other cleared is refused, not spliced", async ({

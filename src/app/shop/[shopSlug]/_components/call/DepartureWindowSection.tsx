@@ -4,9 +4,9 @@ import { Pager, staffPagerWords } from "@/components/Pager";
 import { buttonClass } from "@/components/ui/button";
 import type { DeparturePickerWindow } from "@/features/trips/departure-picker-window";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { callPanelHref } from "@/lib/messages/took-a-call";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
-import { callPanelHref } from "@/lib/took-a-call";
 import { DepartureDayNav, DepartureDaySteps } from "./DepartureDayNav";
 import { DeparturePicker, type DeparturePickerDay } from "./DeparturePicker";
 

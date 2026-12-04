@@ -10,12 +10,12 @@ import { localeCorrectionScript, localeDirection } from "@/i18n/lang-script";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-// Deep import, not the `@/lib/notifications` barrel: the barrel statically
+// Deep import, not the `@/lib/messages/notifications` barrel: the barrel statically
 // imports `./ses`, which imports `@aws-sdk/client-sesv2`. This is the *root*
 // layout, so that edge put the SES SDK in the module graph of every page in
 // the app to obtain a URL string. `app-url.ts` imports `@/lib/platform/configured` and
 // one type, and nothing else.
-import { publicAppUrl } from "@/lib/notifications/app-url";
+import { publicAppUrl } from "@/lib/messages/notifications/app-url";
 import { openGraphSite, sharedLinkCardImage } from "@/lib/site-metadata";
 import { fontVariables } from "./_fonts/fonts";
 import { Observability } from "./observability-client";

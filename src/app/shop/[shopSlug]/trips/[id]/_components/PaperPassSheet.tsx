@@ -8,7 +8,7 @@ import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { packsLogbook } from "@/lib/diver-planning";
 import { meetingPointOfRows } from "@/lib/meeting-point";
-import { publicAppUrl, recipientLocale } from "@/lib/notifications";
+import { publicAppUrl, recipientLocale } from "@/lib/messages/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
 import {
   PAPER_PASS_PAPER,

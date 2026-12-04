@@ -199,7 +199,7 @@ trip fills, or was never actually available, between page load and submit.
   snapshot but before its own turn in the loop, is the same class of staleness as a mid-batch
   settlement.
 - The reschedule confirmation email now sets a `confirmedAt` timestamp that becomes part of its
-  provider idempotency key (`src/lib/notifications/index.ts`), instead of reusing the plain
+  provider idempotency key (`src/lib/messages/notifications/index.ts`), instead of reusing the plain
   per-booking key every "booking_confirmation" send shares (Codex finding). Without it, a reschedule
   reactivating a booking id that already had an earlier confirmation sent could fall inside the
   provider's own idempotency window and have that earlier response replayed — the diver's new,

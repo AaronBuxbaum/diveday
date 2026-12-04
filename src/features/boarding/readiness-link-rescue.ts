@@ -8,7 +8,11 @@ import { bookings, notificationDeliveries, people, shops, trips } from "@/db/sch
 import { seatNotCancelled } from "@/db/trips";
 import type { DiverLocale } from "@/i18n/settings";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
-import { notificationProviderSignal, publicAppUrl, recipientLocale } from "@/lib/notifications";
+import {
+  notificationProviderSignal,
+  publicAppUrl,
+  recipientLocale,
+} from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 
 /**

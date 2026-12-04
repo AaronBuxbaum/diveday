@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import type { Notification, NotificationProvider } from "@/lib/notifications";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
 import { getInboundMessage, personThread, recordInboundMessage } from "./inbound-messages";
 import { inboundMessages, people, personRoles, staffReplies } from "./schema";

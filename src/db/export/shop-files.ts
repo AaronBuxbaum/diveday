@@ -261,7 +261,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       // must not quietly drop the date its off-season page promises.
       "reopens_on",
       // When somebody is at the desk, a window the shop chose (the
-      // after-hours ping, `src/lib/desk-hours.ts`). Exported for the reason
+      // after-hours ping, `src/lib/messages/desk-hours.ts`). Exported for the reason
       // the season is: a restore must not quietly move the shop's hours.
       "desk_opens_minute",
       "desk_closes_minute",

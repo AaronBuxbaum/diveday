@@ -11,7 +11,7 @@ import { runtimeMode } from "@/lib/platform/runtime-mode";
  *
  * `checkPublicHost` is imported dynamically, not at module scope: this file
  * is compiled for both the Node and Edge instrumentation entry points, and
- * `@/lib/notifications` transitively reaches `@/lib/waivers`'s `node:crypto`
+ * `@/lib/messages/notifications` transitively reaches `@/lib/waivers`'s `node:crypto`
  * usage — a static import would pull that into the Edge bundle even though
  * the runtime guard below means it never actually runs there.
  */
@@ -57,7 +57,7 @@ export async function register() {
   // Validates the *effective* origin, not the raw variable: with the default
   // compiled in, an override is the only thing that can be malformed, and it
   // is still the thing that must fail the boot rather than mis-link.
-  const { appHost, checkPublicHost } = await import("@/lib/notifications");
+  const { appHost, checkPublicHost } = await import("@/lib/messages/notifications");
   const result = checkPublicHost(appHost(), process.env.NODE_ENV === "production");
   if (result.status === "invalid") {
     throw new Error(`Invalid APP_HOST configuration: ${result.reason}`);

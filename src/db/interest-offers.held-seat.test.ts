@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Notification } from "@/lib/notifications/kinds";
+import type { Notification } from "@/lib/messages/notifications/kinds";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
@@ -10,8 +10,8 @@ vi.mock("./notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./notifications")>();
   return { ...actual, sendNotification: vi.fn() };
 });
-vi.mock("@/lib/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications")>();
+vi.mock("@/lib/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: () => "https://dive.day" };
 });
 

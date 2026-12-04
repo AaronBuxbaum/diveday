@@ -1,13 +1,13 @@
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
+import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
 import {
   heldSendPayloadSchema,
   heldSendRunAt,
   mergeRescheduleHolds,
   type TripRescheduledPayload,
-} from "@/lib/held-sends";
-import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
+} from "@/lib/messages/held-sends";
 import {
   type CourtesyProvider,
   type NotificationDelivery,
@@ -21,7 +21,7 @@ import {
   sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { bookingAddress, bookingRecipient } from "./booking-address";
 import { issueBookingCapability } from "./booking-capabilities";

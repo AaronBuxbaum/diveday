@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/notifications/send-actor", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/notifications/send-actor")>()),
+vi.mock("@/lib/messages/notifications/send-actor", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/messages/notifications/send-actor")>()),
   currentSendActor: vi.fn(),
 }));
 
-const { currentSendActor } = await import("@/lib/notifications/send-actor");
+const { currentSendActor } = await import("@/lib/messages/notifications/send-actor");
 const { nowDate } = await import("@/lib/time/clock");
 const { fileScopedShopContext } = await import("@/test/db");
 const { sendNotification, sendNotificationBatch } = await import("./notifications");
 
-import type { Notification, NotificationProvider } from "@/lib/notifications";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 
 /**
  * Who sent a message rides on `sender.sentByPersonId` to the SES tag, so a

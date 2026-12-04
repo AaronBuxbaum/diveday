@@ -39,7 +39,7 @@ import {
   squareConfigFromEnvironment,
   syncShopifyCatalog,
 } from "@/features/shop-setup/integrations";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { secretKeyFromEnvironment } from "@/lib/platform/secret-box";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { backfillSince } from "./earlier-checkouts";

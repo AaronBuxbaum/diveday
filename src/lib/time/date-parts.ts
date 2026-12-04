@@ -15,7 +15,7 @@
  *
  * Text that leaves the page does not wrap, and one channel pays for the
  * character: the SMS transport turns it back into a plain space
- * (`src/lib/notifications/sms.ts`).
+ * (`src/lib/messages/notifications/sms.ts`).
  */
 export function keepUnitsWhole(parts: readonly { type: string; value: string }[]): string {
   return parts

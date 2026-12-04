@@ -9,7 +9,7 @@ import { classroomFixture } from "@/features/trips/recovery-activities/fixture.t
 import { transitionRecoveryActivity } from "@/features/trips/recovery-activities/store";
 import { diverTranslator } from "@/i18n/messages";
 import type { InquiryFormState } from "@/lib/course-inquiry";
-import { notificationSchema } from "@/lib/notifications/kinds";
+import { notificationSchema } from "@/lib/messages/notifications/kinds";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";

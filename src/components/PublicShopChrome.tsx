@@ -8,8 +8,8 @@ import { PublicShopHeaderHeight } from "@/components/PublicShopHeaderHeight";
 import { PublicShopNav, type PublicShopNavItem } from "@/components/PublicShopNav";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import type { DiverTranslator } from "@/i18n/messages";
-import { mailtoHref, telHref } from "@/lib/contact-links";
 import { openMapsUrl } from "@/lib/maps";
+import { mailtoHref, telHref } from "@/lib/messages/contact-links";
 import { FIND_YOUR_BOOKING_PATH, publicSchedulePath } from "@/lib/public-routes";
 import { shopAddressLines, shopMapQuery } from "@/lib/shop-address";
 

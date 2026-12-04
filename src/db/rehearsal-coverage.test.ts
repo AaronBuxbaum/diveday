@@ -284,8 +284,10 @@ const HELD_AT_CHOKEPOINT =
   "email through `sendNotification`, held by `notificationHeldBeforeSend`, which asks `notificationHeldForRehearsal`";
 const NOT_ABOUT_A_DEPARTURE = "never about a departure";
 const SENDERS: Record<string, string> = {
-  "src/lib/notifications/courtesy.ts": "the SMS/WhatsApp primitive; its callers are listed here",
-  "src/lib/notifications/web-push.ts": "the push primitive; its one caller is push-subscriptions",
+  "src/lib/messages/notifications/courtesy.ts":
+    "the SMS/WhatsApp primitive; its callers are listed here",
+  "src/lib/messages/notifications/web-push.ts":
+    "the push primitive; its one caller is push-subscriptions",
   "src/db/notifications/send.ts": "the chokepoint itself",
   "src/db/notifications/delivery.ts": HELD_AT_CHOKEPOINT,
   "src/db/notifications/confirmations.ts": HELD_AT_CHOKEPOINT,

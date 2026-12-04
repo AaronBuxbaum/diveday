@@ -14,7 +14,7 @@ import {
 } from "@/features/records/backup-export";
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
@@ -108,7 +108,7 @@ export async function GET(request: Request) {
     const runDate = backupRunDate(now);
     const startedAt = performance.now();
     // Event links inside trips.ics come from server configuration, never a
-    // request header (src/lib/notifications/app-url.ts).
+    // request header (src/lib/messages/notifications/app-url.ts).
     const origin = publicAppUrl() ?? new URL(request.url).origin;
 
     const shops = await listShopsForPlatformBackup(db);

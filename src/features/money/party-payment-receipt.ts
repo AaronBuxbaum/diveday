@@ -11,7 +11,7 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { type NotificationProvider, recipientLocale } from "@/lib/notifications/index";
+import { type NotificationProvider, recipientLocale } from "@/lib/messages/notifications/index";
 import { log } from "@/lib/platform/log";
 
 /**

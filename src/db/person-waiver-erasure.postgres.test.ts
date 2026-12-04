@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { pruneExpiredRecords } from "@/features/records/retention/store";
-import type { NotificationProvider } from "@/lib/notifications";
+import type { NotificationProvider } from "@/lib/messages/notifications";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";

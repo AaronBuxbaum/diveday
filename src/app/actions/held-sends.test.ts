@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { bookings, people, personRoles, trips } from "@/db/schema";
 import { ALL_ROLES } from "@/lib/accounts/authz";
 import { KIND_AUDIENCE } from "@/lib/day/today-kinds";
-import { SEND_HOLD_MS } from "@/lib/held-sends";
+import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { heldRows } from "@/test/held-sends";

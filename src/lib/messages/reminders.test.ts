@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ChecklistState } from "./boarding/readiness-summary";
+import type { ChecklistState } from "@/lib/boarding/readiness-summary";
 import {
   dueReminder,
   MAX_REMINDER_LEAD_HOURS,

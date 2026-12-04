@@ -137,7 +137,7 @@ import { reusablePurposes } from "@/lib/accounts/capabilities";
 import { crewPublicNameToStore } from "@/lib/crew-and-boats/crew-public-name";
 import { shopDefaults } from "@/lib/curated-defaults";
 import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo/demo-identity";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { nowDate } from "@/lib/time/clock";
 import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
 import { seedBackup } from "./backup";

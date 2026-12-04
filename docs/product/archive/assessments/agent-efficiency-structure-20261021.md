@@ -43,7 +43,7 @@ Examples:
 | [anonymize.ts](../../../../src/features/records/anonymize.ts) | 2,978 | Erasure orchestrator plus many domain-specific scrubbers |
 | [orders.ts](../../../../src/db/orders/) | 2,767 | Order creation/issue, counter settlement, ledger queries, provider event application |
 | [manifests.ts](../../../../src/db/manifests/) | 2,382 | Checkpoint queries, manifest assembly, diver and crew writes, offline reconciliation |
-| [notifications/kinds.ts](../../../../src/lib/notifications/kinds.ts) | 2,304 | Notification-kind definitions |
+| [notifications/kinds.ts](../../../../src/lib/messages/notifications/kinds.ts) | 2,304 | Notification-kind definitions |
 | [form.tsx](../../../../src/components/ui/form.tsx) | 1,203 | Shared field/control implementation |
 
 The existing [size guard](../../../../scripts/check-page-length.mjs), lines 90–95, limits source
@@ -75,7 +75,7 @@ A local-history query counted path appearances in reachable non-merge commits si
 | `src/db/export/__snapshots__/bundle.shop.snap` | 118 |
 | `src/i18n/locales/es-ES/staff/trips.json` | 101 |
 | `src/i18n/locales/en-US/staff/trips.json` | 98 |
-| `src/lib/notifications/kinds.ts` | 67 |
+| `src/lib/messages/notifications/kinds.ts` | 67 |
 | `src/db/bookings/` | 67 |
 
 Method: `git log --since=2026-10-07 --no-merges --format= --name-only -- src scripts e2e`,

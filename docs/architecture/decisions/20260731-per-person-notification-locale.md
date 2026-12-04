@@ -77,7 +77,7 @@ The most recent request a diver made themselves is the best available evidence, 
 overwrites an earlier one. A null never overwrites anything.
 
 **Send time reads through one helper**, `recipientLocale(personLocale, shopDefaultLocale)` in
-`src/lib/notifications/index.ts`: the person's value if DiveDay still carries a bundle for it,
+`src/lib/messages/notifications/index.ts`: the person's value if DiveDay still carries a bundle for it,
 otherwise the shop's. Every notification *addressed to a diver* passes the recipient's locale —
 booking confirmation (fresh, rescheduled, and staff-resent), waiver request, wait-list invite,
 last-minute deal, both trip-reminder cadences and the SMS that accompanies them. Notifications

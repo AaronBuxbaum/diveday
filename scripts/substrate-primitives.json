@@ -25,7 +25,7 @@
   "src/lib/boarding/checkpoint-gaps.ts": "Pure checkpoint-gap summary shared by manifest StageStrip and CheckpointSwitch client controls. Concrete consumer: src/app/shop/[shopSlug]/trips/[id]/manifest/_components/CheckpointSwitch.tsx.",
   "src/lib/day/closeout-kinds.ts": "Close-out codes and shapes shared by Today, close-out features, and localized load-out labels. Concrete consumer: src/app/shop/[shopSlug]/_components/today/QuietDay.tsx.",
   "src/lib/after-the-dive/computer-import/index.ts": "Bounded, framework-free file-decoding primitive shared by the server import service and CSV-template route. It returns instrument evidence only; tenant authorization, preview, selection, deduplication and persistence belong to src/features/after-the-dive/computer-dives.",
-  "src/lib/contact-links.ts": "Safe phone and email URI primitives reused by the waiver help and medical-review contact components. Concrete consumer: src/app/(token)/waivers/[token]/MedicalReviewContact.tsx.",
+  "src/lib/messages/contact-links.ts": "Safe phone and email URI primitives reused by the waiver help and medical-review contact components. Concrete consumer: src/app/(token)/waivers/[token]/MedicalReviewContact.tsx.",
   "src/lib/platform/copy.ts": "Locale-neutral copy references and their renderer adapter are shared by domain features and localization plumbing. Concrete consumer: src/i18n/today-labels.ts.",
   "src/lib/gear/counter-rentals.ts": "Counter-rental form vocabulary shared by waiver-line and rental-list clients; mutations stay in the feature store. Concrete consumer: src/app/shop/[shopSlug]/gear/_components/CounterRentalWaiverLine.tsx.",
   "src/lib/course-pulse.ts": "The teaching-note length bound is shared by the client form and store validation; move the cohort-prep helper to feature rules during migration. Concrete consumer: src/app/shop/[shopSlug]/trips/[id]/_components/CourseTeachingNoteForm.tsx.",
@@ -73,11 +73,11 @@
   "src/lib/structured-data.ts": "Pure structured-data builders are shared by public courses, schedule pages, and reusable JSON-LD composition. Concrete consumer: src/app/_components/home-json-ld.ts.",
   "src/lib/platform/tell-us.ts": "Support contact link construction shared by the reusable ShopIdentityMenu component. Concrete consumer: src/components/ShopIdentityMenu.tsx.",
   "src/lib/boarding/thread-steps.ts": "Thread step state vocabulary shared by ThreadSpine client and after-dive thread composition. Concrete consumer: src/app/(token)/ready/[token]/_components/ThreadSpine.tsx.",
-  "src/lib/took-a-call.ts": "Call-seat form and selection primitives shared by CallPanel and DepartureWindowSection clients. Concrete consumer: src/app/shop/[shopSlug]/_components/call/CallPanel.tsx.",
+  "src/lib/messages/took-a-call.ts": "Call-seat form and selection primitives shared by CallPanel and DepartureWindowSection clients. Concrete consumer: src/app/shop/[shopSlug]/_components/call/CallPanel.tsx.",
   "src/lib/bookings/trip-admission-gate.ts": "Admission gate response projection shared by seating action adapters and their user-facing decision controls. Concrete consumer: src/app/actions/seat-diver-surfaces.ts.",
   "src/lib/trip-clock.ts": "The Clock's five phases, built on tripPhaseOf: a pure reading of the departure's clock and the crew's tap, shared by the Trip page and its Gear page, which both draw the phase strip. Concrete consumer: src/app/shop/[shopSlug]/trips/[id]/page.tsx.",
   "src/lib/crew-and-boats/usual-crew.ts": "Pure usual-crew suggestions are read by the interactive WeekBoard without importing a staff-store barrel. Concrete consumer: src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx.",
-  "src/lib/web-push-key.ts": "Web-push public key conversion is a client-safe primitive used by reusable PushOptIn. Concrete consumer: src/components/PushOptIn.tsx.",
+  "src/lib/messages/web-push-key.ts": "Web-push public key conversion is a client-safe primitive used by reusable PushOptIn. Concrete consumer: src/components/PushOptIn.tsx.",
   "src/lib/week-seats.ts": "Pure weekly seat summaries are shared by the interactive WeekBoard and board-week view composition. Concrete consumer: src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx.",
   "src/lib/platform/zod-jitless.ts": "Turns Zod's jitless flag on for the browser bundle without importing Zod there. Concrete consumer: src/instrumentation-client.ts."
 }

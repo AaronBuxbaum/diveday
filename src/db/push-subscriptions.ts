@@ -1,9 +1,13 @@
 import { and, desc, eq, exists, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { pushIsLive } from "@/lib/departure-clock";
-import { manifestChangedPush, type StaffPushWords } from "@/lib/notifications";
-import { recipientLocale } from "@/lib/notifications/kind-fields";
-import { sendWebPush, type WebPushTarget, webPushConfig } from "@/lib/notifications/web-push";
+import { manifestChangedPush, type StaffPushWords } from "@/lib/messages/notifications";
+import { recipientLocale } from "@/lib/messages/notifications/kind-fields";
+import {
+  sendWebPush,
+  type WebPushTarget,
+  webPushConfig,
+} from "@/lib/messages/notifications/web-push";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb } from "./client";
 import {
@@ -438,7 +442,7 @@ export async function pushTripAlert(
   tripId: string,
   message: {
     url: string;
-    /** The push's words in one device owner's locale (`src/lib/notifications/staff-push.ts`). */
+    /** The push's words in one device owner's locale (`src/lib/messages/notifications/staff-push.ts`). */
     words: (locale: string) => StaffPushWords;
   },
 ): Promise<number> {

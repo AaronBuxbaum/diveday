@@ -11,7 +11,7 @@ import { getAccountContact, setAccountPassword } from "@/db/user-accounts";
 import { toDiverLocale } from "@/i18n/settings";
 import { getAuth } from "@/lib/accounts/auth";
 import { hashPassword } from "@/lib/accounts/password-hashing";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { type PasswordConfirmErrorCode, passwordConfirmSchema } from "@/lib/onboarding";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";

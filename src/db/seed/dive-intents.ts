@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, people, trips } from "@/db/schema";
 import type { DiveIntent } from "@/lib/dive-intent";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { demoTodayDepartureStart } from "./clock";
 
 /**

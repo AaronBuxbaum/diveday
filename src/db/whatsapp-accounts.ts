@@ -1,12 +1,12 @@
 import { and, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
-import type { CourtesyProvider } from "@/lib/notifications/courtesy";
+import type { CourtesyProvider } from "@/lib/messages/notifications/courtesy";
 import {
   type WhatsAppCredentials,
   type WhatsAppProviderOptions,
   type WhatsAppTextSender,
   whatsAppProvider,
   whatsAppTextSender,
-} from "@/lib/notifications/whatsapp";
+} from "@/lib/messages/notifications/whatsapp";
 import { log } from "@/lib/platform/log";
 import {
   openSecret,

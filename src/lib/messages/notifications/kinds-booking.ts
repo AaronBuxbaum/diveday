@@ -159,7 +159,7 @@ export const guardianReleaseCopySchema = z.object({
  * Its own kind rather than a reuse, on both available candidates.
  * `booking_confirmation` would tell somebody their seat was just booked days
  * after it was, and `trip_reminder_*` dedups once per booking per cadence
- * (`src/lib/reminders.ts`), so a rescue sent after that cadence had run would
+ * (`src/lib/messages/reminders.ts`), so a rescue sent after that cadence had run would
  * be silently swallowed — the one failure this feature cannot have.
  *
  * See `notificationIdempotencyKey` (`./kind-policy.ts`) for how a rescue is keyed in the send

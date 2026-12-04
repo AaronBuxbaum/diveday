@@ -3,8 +3,8 @@ import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { markInboundAnswered, recordInboundMessage } from "@/db/inbound-messages";
 import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
-import { AFTER_HOURS_PING_INTERVAL_MS } from "@/lib/desk-hours";
-import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import { AFTER_HOURS_PING_INTERVAL_MS } from "@/lib/messages/desk-hours";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { fileScopedShopContext } from "@/test/db";
 import {
   countWaitingSince,

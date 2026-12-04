@@ -17,7 +17,7 @@ import { MAX_FIRST_DAY_NAME, parseFirstDayFields } from "@/features/shop-setup/f
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { setUpHref } from "@/lib/funnel";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
 import { suggestShopSlug } from "@/lib/onboarding";
 import {
   type CuratedTimeZone,

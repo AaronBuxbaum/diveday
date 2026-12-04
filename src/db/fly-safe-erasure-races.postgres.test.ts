@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import type { NotificationProvider } from "@/lib/notifications";
+import type { NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fakeEmail } from "@/test/fakes";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";

@@ -9,7 +9,7 @@ import { arrivalCardDocument, escapeHtml } from "@/features/boarding/arrival-car
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { courseDaysForMeetings } from "@/lib/courses";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
 import { uuidParam } from "@/lib/platform/uuid";

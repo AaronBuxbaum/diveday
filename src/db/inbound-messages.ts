@@ -7,7 +7,7 @@ import {
   normalizePhoneAddress,
   phoneMatches,
   truncateInboundBody,
-} from "@/lib/inbox";
+} from "@/lib/messages/inbox";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import { seatCheckedIn } from "./arrival-provenance";
@@ -736,7 +736,7 @@ export async function reopenInboundMessage(
  * reply composer prints it into a hidden input. Deleting one of those would
  * take what a diver wrote out of their own conversation with no way back, drop
  * Today's unanswered count, and — when it is their newest inbound — close the
- * 24-hour window the shop has to answer them at all (`src/lib/inbox.ts`). The
+ * 24-hour window the shop has to answer them at all (`src/lib/messages/inbox.ts`). The
  * name says stranger because the query does (`security-reviewer`, issue 1506).
  */
 export async function deleteStrangerInboundMessage(

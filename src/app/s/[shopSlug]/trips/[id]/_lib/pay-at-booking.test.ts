@@ -9,7 +9,7 @@ vi.mock("@/db/stripe-accounts", () => ({
   getShopStripeAccount: vi.fn(async () => account.row),
   canAcceptPayments: (row: { chargesEnabled?: boolean } | null) => Boolean(row?.chargesEnabled),
 }));
-vi.mock("@/lib/notifications", () => ({ publicAppUrl: () => account.origin }));
+vi.mock("@/lib/messages/notifications", () => ({ publicAppUrl: () => account.origin }));
 
 const { getShopStripeAccount } = await import("@/db/stripe-accounts");
 const { payAtBookingFor } = await import("./pay-at-booking");

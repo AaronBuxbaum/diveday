@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { TRIP_REMINDER_CADENCES } from "@/lib/reminders";
+import { TRIP_REMINDER_CADENCES } from "@/lib/messages/reminders";
 import { nowDate } from "@/lib/time/clock";
 import type { DbExecutor } from "./client";
 import { bookings, notificationDeliveries } from "./schema";

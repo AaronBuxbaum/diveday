@@ -5,7 +5,7 @@ import {
   isOnceOnlyDeliveryKind,
   type NotificationDeliveryKind,
   ONCE_ONLY_DELIVERY_KINDS,
-} from "@/lib/once-only-delivery-kinds";
+} from "@/lib/messages/once-only-delivery-kinds";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";

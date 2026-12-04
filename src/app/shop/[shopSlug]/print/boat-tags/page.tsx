@@ -7,7 +7,7 @@ import { canPersonManageBoats, getBoatsPage } from "@/features/crew-and-boats/bo
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { authSecret } from "@/lib/accounts/auth-secret";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { COUNTER_CARD_PAPER } from "@/lib/print-sheets";
 import { nowDate } from "@/lib/time/clock";

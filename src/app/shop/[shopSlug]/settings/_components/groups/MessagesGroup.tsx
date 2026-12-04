@@ -5,7 +5,7 @@ import { FactLine } from "@/components/ui/FactLine";
 import { controlClass, DateField, Field, FieldActions, FieldGrid } from "@/components/ui/form";
 import { InsetGroup } from "@/components/ui/ledger";
 import type { ConnectionState } from "@/features/shop-setup/connections";
-import { deskTimeOn, deskTimeValue } from "@/lib/desk-hours";
+import { deskTimeOn, deskTimeValue } from "@/lib/messages/desk-hours";
 import { nowDate } from "@/lib/time/clock";
 import { formatTime } from "@/lib/time/format";
 import { saveDeskHoursAction, saveReviewUrlAction } from "../../messages-actions";

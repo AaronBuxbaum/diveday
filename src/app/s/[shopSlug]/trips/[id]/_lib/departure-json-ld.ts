@@ -1,4 +1,4 @@
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { tripPageJsonLd } from "@/lib/structured-data";
 
 type JsonLdArgs = Parameters<typeof tripPageJsonLd>;

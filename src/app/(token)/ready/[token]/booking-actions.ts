@@ -24,7 +24,7 @@ import { formValue, parseForm, readForm, single, text } from "@/features/platfor
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { diverTranslator } from "@/i18n/messages";
 import { describeCheckoutLine } from "@/i18n/participant-labels";
-import { publicAppUrl, recipientLocale } from "@/lib/notifications";
+import { publicAppUrl, recipientLocale } from "@/lib/messages/notifications";
 import { diverNameSchema } from "@/lib/person-fields";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";

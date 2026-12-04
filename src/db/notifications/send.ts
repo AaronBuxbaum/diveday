@@ -10,9 +10,13 @@ import {
   notificationSchema,
   notify,
   shopSenderOf,
-} from "@/lib/notifications";
-import { currentSendActor, type SendActor, sentByFor } from "@/lib/notifications/send-actor";
-import { shopVoiceOf } from "@/lib/notifications/shop-voice";
+} from "@/lib/messages/notifications";
+import {
+  currentSendActor,
+  type SendActor,
+  sentByFor,
+} from "@/lib/messages/notifications/send-actor";
+import { shopVoiceOf } from "@/lib/messages/notifications/shop-voice";
 import { log } from "@/lib/platform/log";
 import {
   type NotificationRetryPolicy,

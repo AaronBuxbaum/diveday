@@ -8,7 +8,7 @@ import {
   sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import type { AppDb } from "./client";
 import { isRehearsalTrip } from "./rehearsals";
 import { stopListedSmsProvider } from "./sms-opt-outs";

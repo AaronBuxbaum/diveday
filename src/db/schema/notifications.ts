@@ -12,8 +12,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { HeldSendPayload } from "@/lib/held-sends";
-import { ONCE_ONLY_LIVE_PREDICATE } from "@/lib/once-only-delivery-kinds";
+import type { HeldSendPayload } from "@/lib/messages/held-sends";
+import { ONCE_ONLY_LIVE_PREDICATE } from "@/lib/messages/once-only-delivery-kinds";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
@@ -69,7 +69,7 @@ export const notificationKind = pgEnum("notification_kind", [
   // shop can see that one was sent and whether it landed.
   "readiness_link",
   // Scheduled pre-trip reminders; one delivery row per booking per cadence
-  // (src/lib/reminders.ts) means each cadence sends at most once.
+  // (src/lib/messages/reminders.ts) means each cadence sends at most once.
   "trip_reminder_7d",
   "trip_reminder_24h",
   // The post-trip recap message — sent once per booking no earlier than four
@@ -342,7 +342,7 @@ export const notificationSendQueue = pgTable(
      * date-interest phone sweep.
      *
      * Both are written from `notificationSubjectEmail`/`notificationSubjectPhone`
-     * (`src/lib/notifications/kinds.ts`). `kinds.test.ts` fails on a kind that
+     * (`src/lib/messages/notifications/kinds.ts`). `kinds.test.ts` fails on a kind that
      * declares a contact handle either function has forgotten.
      */
     recipientEmail: text("recipient_email"),
@@ -355,7 +355,7 @@ export const notificationSendQueue = pgTable(
      * **A held send** (issue #2730, ADR 20260906-before-you-ask decision 2):
      * a send that has been tapped and not yet left, the row the eight-second
      * Undo takes back. Ids only, never a name or an address
-     * (`src/lib/held-sends.ts`): the executor joins those when the hold
+     * (`src/lib/messages/held-sends.ts`): the executor joins those when the hold
      * drains, so nothing sealed is stored for it and an erasure needs no sweep
      * of it. `next_attempt_at` is when the hold drains.
      *

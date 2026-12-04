@@ -16,7 +16,7 @@ import { requestLocale } from "@/i18n/request";
 import { pendingCookie, readPendingHandle, signInOrigins } from "@/lib/accounts/pending-sign-in";
 import { isOfflineManifestReturn } from "@/lib/boarding/offline-manifests";
 import { setUpHref } from "@/lib/funnel";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications/app-url";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications/app-url";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { publicSchedulePath, shopSlugFromStaffUrl } from "@/lib/public-routes";
 import { authenticate, cancelSignIn, confirmSignIn } from "./actions";

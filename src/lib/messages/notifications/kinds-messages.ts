@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { REPLY_BODY_MAX_LENGTH } from "@/lib/inbox";
+import { REPLY_BODY_MAX_LENGTH } from "@/lib/messages/inbox";
 import { EMERGENCY_READERS_LISTED, EMERGENCY_READS_LISTED } from "@/lib/weekly-digest";
 import { calendarDateSchema, emailAddressSchema, localeSchema } from "./kind-fields";
 
@@ -69,7 +69,7 @@ export const staffReplySchema = z.object({
   /**
    * The diver's own `Message-ID`, angle brackets included, when their mail
    * carried one — and the one field on any kind that becomes a **raw mail
-   * header** (`In-Reply-To`/`References`, `src/lib/notifications/ses.ts`).
+   * header** (`In-Reply-To`/`References`, `src/lib/messages/notifications/ses.ts`).
    *
    * It arrives from an unauthenticated sender, so it is refused here unless it
    * is a single line of printable text: a control character in a header value
@@ -92,7 +92,7 @@ export const staffReplySchema = z.object({
  *
  * `turnOffUrl` is the one-click way out (`/unsubscribe/<token>`), and is
  * deliberately **not** named `unsubscribeUrl`: that field is what marks a kind
- * as commercial (`withPostalFooter`, `src/lib/notifications/render.ts`), and
+ * as commercial (`withPostalFooter`, `src/lib/messages/notifications/render.ts`), and
  * this one is not. The SES adapter still lifts it into the RFC 8058
  * `List-Unsubscribe` pair, because a mail client's own "stop these" button is
  * the cheapest way out of any recurring message.

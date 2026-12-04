@@ -5,7 +5,7 @@ import { setShopReviewUrl } from "@/db/shops";
 import { setShopDeskHours } from "@/features/messages/desk-pings";
 import { formValue, text } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
-import { parseDeskHours } from "@/lib/desk-hours";
+import { parseDeskHours } from "@/lib/messages/desk-hours";
 import { SETTINGS_GATE } from "./action-gates";
 
 const reviewUrlSchema = z.object({
@@ -48,7 +48,7 @@ const deskHoursForm = z.object({ deskOpens: formValue(), deskCloses: formValue()
 
 /**
  * When somebody is at the desk: one window every day, in the shop's own zone.
- * A diver message outside it pings the staff who asked (`src/lib/desk-hours.ts`).
+ * A diver message outside it pings the staff who asked (`src/lib/messages/desk-hours.ts`).
  */
 export const saveDeskHoursAction = defineAction({
   gate: [SETTINGS_GATE],

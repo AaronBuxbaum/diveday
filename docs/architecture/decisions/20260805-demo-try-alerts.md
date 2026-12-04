@@ -33,7 +33,7 @@ about a person who never identified themselves.
 **A new `demo_started_alert` notification kind, riding the existing SES pipeline** — the same
 reasoning ADR 20260727 used for `new_account_alert`, applied to its other half. A single structured
 low-volume event with one known recipient is an email, not a second vendor and not a dashboard. The
-schema lives in `src/lib/notifications/kinds.ts`, the body in `src/lib/notifications/email.ts`
+schema lives in `src/lib/messages/notifications/kinds.ts`, the body in `src/lib/messages/notifications/email.ts`
 (English, like the other founder-only alert — there is no shop or diver recipient to speak to in
 their own language), and the dispatch in `render.ts`.
 

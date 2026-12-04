@@ -35,7 +35,7 @@ import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import type { CheckoutProvider } from "@/lib/payments/checkout";
 import { log } from "@/lib/platform/log";
 import { publicSchedulePath, publicTripPath } from "@/lib/public-routes";

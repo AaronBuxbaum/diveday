@@ -8,7 +8,7 @@ import {
   pendingCookie,
   signInOrigins,
 } from "@/lib/accounts/pending-sign-in";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications/app-url";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications/app-url";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 

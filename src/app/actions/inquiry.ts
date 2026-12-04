@@ -13,7 +13,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { toDiverLocale } from "@/i18n/settings";
 import { COURSE_INQUIRY_EXPERIENCE, type InquiryFormState } from "@/lib/course-inquiry";
-import { deliverableShopContactEmail } from "@/lib/notifications";
+import { deliverableShopContactEmail } from "@/lib/messages/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";

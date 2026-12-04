@@ -24,7 +24,7 @@ export type HowItWentEmailInput = {
 /**
  * "How Saturday's 8:00 AM went", one sentence on what the page holds, and the
  * page. No names and no counts: those stay behind the sign-in
- * (`src/lib/notifications/kinds.ts`).
+ * (`src/lib/messages/notifications/kinds.ts`).
  */
 export function howItWentEmail(input: HowItWentEmailInput): NotificationEmail {
   const t = diverTranslator(input.locale);

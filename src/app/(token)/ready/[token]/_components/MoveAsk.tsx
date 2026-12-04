@@ -4,7 +4,7 @@ import { controlClass, Field } from "@/components/ui/form";
 import type { ReadyPageData } from "@/features/boarding/ready";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { MOVE_ASK_NOTE_MAX_LENGTH } from "@/lib/inbox";
+import { MOVE_ASK_NOTE_MAX_LENGTH } from "@/lib/messages/inbox";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { MoveAskTarget } from "./MoveAskTarget";
 

@@ -8,8 +8,12 @@ import { parseInboundEmail } from "@/features/messages/inbound-email";
 import { inboundMailStoreFromEnvironment } from "@/features/messages/inbound-mail-store";
 import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords";
 import { gateSnsWebhook } from "@/features/messages/sns-webhook";
-import { normalizeEmailAddress, parseInboundReplyToken, sesMessageIdFromHeader } from "@/lib/inbox";
-import { inboundEmailDomain } from "@/lib/notifications";
+import {
+  normalizeEmailAddress,
+  parseInboundReplyToken,
+  sesMessageIdFromHeader,
+} from "@/lib/messages/inbox";
+import { inboundEmailDomain } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 

@@ -17,7 +17,7 @@ import {
 import { maxRecordedDiveNumber } from "@/lib/boarding/manifests";
 import { seatsWithinCertificate } from "@/lib/boat-safety";
 import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
-import type { NotificationProvider } from "@/lib/notifications";
+import type { NotificationProvider } from "@/lib/messages/notifications";
 import { capturedPaymentStatuses } from "@/lib/payment-source";
 import type { CheckoutProvider } from "@/lib/payments/checkout";
 import {

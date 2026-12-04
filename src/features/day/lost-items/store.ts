@@ -16,7 +16,7 @@ import {
   sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 
 /**
@@ -25,7 +25,7 @@ import { DAY_MS, nowDate } from "@/lib/time/clock";
  * found at, and listed for the shop until it goes home or is discarded. One
  * tap tells the seat's diver by their usual channel — email when they have an
  * address, otherwise the shop's WhatsApp or platform SMS
- * (`src/lib/notifications/courtesy.ts`).
+ * (`src/lib/messages/notifications/courtesy.ts`).
  *
  * Every read and write is scoped by the shop; a booking named from a form is
  * only accepted when it is on that departure of that shop.

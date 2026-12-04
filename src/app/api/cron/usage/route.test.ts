@@ -10,7 +10,7 @@ vi.mock("@/features/platform/usage-alert-ledger", () => ({
   claimUsageAlert: vi.fn(),
   releaseUsageAlert: vi.fn(),
 }));
-vi.mock("@/lib/notifications", () => ({ notify: vi.fn() }));
+vi.mock("@/lib/messages/notifications", () => ({ notify: vi.fn() }));
 // The routes report only where a DSN is configured; the suite runs without one.
 vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
@@ -26,7 +26,7 @@ const { collectUsageSamples } = await import("@/features/platform/usage/collect"
 const { claimUsageAlert, releaseUsageAlert } = await import(
   "@/features/platform/usage-alert-ledger"
 );
-const { notify } = await import("@/lib/notifications");
+const { notify } = await import("@/lib/messages/notifications");
 const Sentry = await import("@sentry/nextjs");
 const { GET } = await import("./route");
 

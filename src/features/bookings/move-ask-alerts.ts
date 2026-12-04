@@ -4,12 +4,12 @@ import { sendNotification } from "@/db/notifications";
 import { roleLogins } from "@/db/owner-logins";
 import { bookings, inboundMessages, shops, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips";
-import { moveAskAlertDue } from "@/lib/inbox";
+import { moveAskAlertDue } from "@/lib/messages/inbox";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications/index";
+} from "@/lib/messages/notifications/index";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
 

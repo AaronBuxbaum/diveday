@@ -14,7 +14,7 @@ emailed the new owner, never the founder.
 Two different problems, two different fits:
 
 - **New account created** is a single, low-volume, structured event with a known recipient. The
-  app already has a paid-for, working outbound-email path (Resend, `src/lib/notifications/`) that
+  app already has a paid-for, working outbound-email path (Resend, `src/lib/messages/notifications/`) that
   degrades to `not_configured` gracefully. Adding a second recipient to an existing pipeline is
   free; standing up a whole event pipeline (or a second vendor) for one event type is not.
 - **Runtime errors** are unstructured, potentially high-volume, and need deduplication, stack
@@ -24,7 +24,7 @@ Two different problems, two different fits:
 ## Decision
 
 **New-account alerts ride the existing Resend pipeline.** A new `new_account_alert` notification
-kind (`src/lib/notifications/index.ts`, email in `src/lib/notifications/email.ts`) fires once, from
+kind (`src/lib/messages/notifications/index.ts`, email in `src/lib/messages/notifications/email.ts`) fires once, from
 the same post-commit `after()` block in `onboardAction` that already sends the owner's welcome
 mail — independent of `APP_HOST` being configured, since it carries no link. It routes to
 `alerts@dive.day` (`ALERT_EMAIL`, `src/lib/platform/platform-mail.ts`), a new hosted mailbox alongside

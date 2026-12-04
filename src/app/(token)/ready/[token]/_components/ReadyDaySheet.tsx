@@ -6,7 +6,7 @@ import {
 } from "@/components/arrival-card-facts";
 import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import type { DiverTranslator } from "@/i18n/messages";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { PACKET_PAPER, printSheetPageRule, storefrontAddress } from "@/lib/print-sheets";
 import { siteRunsLine } from "@/lib/site-runs";
 import { formatDateTimeTz, formatDateWithYear, formatTimeRangeTz } from "@/lib/time/format";

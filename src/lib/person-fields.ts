@@ -4,7 +4,7 @@ import { z } from "zod";
  * Bounded diver person fields (name, email, phone) shared by every form that
  * creates or edits a person row. One set of bounds, taken from the most
  * permissive copy that had drifted apart, so nothing already stored becomes
- * invalid. Same approach as `emergencyContactSchema` (src/lib/contact.ts).
+ * invalid. Same approach as `emergencyContactSchema` (src/lib/messages/contact.ts).
  *
  * The fragments carry bounds only, not error copy. Each action composes them
  * into its own schema and keeps its own error keys. Whether an email is

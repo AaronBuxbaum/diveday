@@ -6,7 +6,7 @@ import {
   sendBookingCancelledNotice,
 } from "@/features/bookings/booking-cancelled-notice";
 import { refundCancelledSeat } from "@/features/money/owed-cancellation-refunds";
-import type { NotificationProvider } from "@/lib/notifications/index";
+import type { NotificationProvider } from "@/lib/messages/notifications/index";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 

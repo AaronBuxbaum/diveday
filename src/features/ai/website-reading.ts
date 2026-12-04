@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { webFetchTool } from "@/features/ai/claude";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
-import { parseDeskHours } from "@/lib/desk-hours";
+import { parseDeskHours } from "@/lib/messages/desk-hours";
 
 /**
  * **Setting a shop up from its own website** (ADR 20261018-claude-assists; the

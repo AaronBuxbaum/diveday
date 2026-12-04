@@ -135,7 +135,7 @@ Color rules:
 - A vendor's “close enough” teal is not automatically DiveDay teal. Ask for a proof on the actual
   garment or material.
 - **Outbound email carries both columns literally.** A message cannot reach the tokens, so
-  `wrapEmailHtml` (`src/lib/notifications/email.ts`) writes the light values inline and the dark ones
+  `wrapEmailHtml` (`src/lib/messages/notifications/email.ts`) writes the light values inline and the dark ones
   — deep slate, slate ink's dark value, dark sea teal — in the single `@media
   (prefers-color-scheme: dark)` block in its `<head>`. Both halves move together: the document
   declares `color-scheme: light dark`, which is a promise that it renders correctly in both and stops

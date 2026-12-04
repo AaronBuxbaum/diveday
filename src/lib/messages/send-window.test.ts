@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { CURATED_TIMEZONE_GROUPS } from "@/lib/time/timezones";
+import { utcToWallTime } from "@/lib/time/zoned";
 import {
   DEFAULT_SEND_WINDOW,
   isWithinSendWindow,
   maySendNow,
   QUIET_HOURS_EXEMPT_KINDS,
 } from "./send-window";
-import { CURATED_TIMEZONE_GROUPS } from "./time/timezones";
-import { utcToWallTime } from "./time/zoned";
 
 const at = (iso: string) => new Date(iso);
 

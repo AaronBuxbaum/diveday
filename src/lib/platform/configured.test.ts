@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications";
-import { DEFAULT_SENDER } from "@/lib/notifications/ses";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
+import { DEFAULT_SENDER } from "@/lib/messages/notifications/ses";
 import { CONNECT_CLIENT_ID } from "@/lib/payments/connect";
 import { configuredValue } from "./configured";
 

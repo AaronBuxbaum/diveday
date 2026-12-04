@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { sendCourtesyMessage } from "@/lib/notifications/courtesy";
+import { sendCourtesyMessage } from "@/lib/messages/notifications/courtesy";
 import { unseededTestDb } from "@/test/db";
 import { isSmsOptedOut, recordSmsKeyword, stopListedSmsProvider } from "./sms-opt-outs";
 

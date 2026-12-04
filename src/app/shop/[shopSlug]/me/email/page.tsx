@@ -7,7 +7,7 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { getStaffEmailPage } from "@/features/messages/staff-email-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { deskTimeOn } from "@/lib/desk-hours";
+import { deskTimeOn } from "@/lib/messages/desk-hours";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { formatTime, formatTimeZoneName } from "@/lib/time/format";
@@ -31,7 +31,7 @@ export const metadata: Metadata = { title: "Email — DiveDay" };
 /**
  * **The staffer's own email settings and this phone's alerts** — the Monday email
  * (`src/lib/weekly-digest.ts`) and the after-hours desk ping
- * (`src/lib/desk-hours.ts`), the seat-sold email for an owner or a manager, and for
+ * (`src/lib/messages/desk-hours.ts`), the seat-sold email for an owner or a manager, and for
  * an owner the How it went email (`src/features/day/how-it-went/email.ts`). The
  * emails with no switch carry safety and schedule news and are named as always sent. No `allow` gate, like the calendar feeds: what
  * lands in a person's own inbox is theirs to decide, not shop policy, and the

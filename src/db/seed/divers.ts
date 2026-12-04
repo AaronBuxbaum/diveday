@@ -1,6 +1,6 @@
 import type { DbExecutor } from "@/db/client";
 import { cards, type DiveSpecialty, people, personRoles } from "@/db/schema";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { buildCast, type Cast, customerDefs } from "./cast";
 import { birthDateTurning, dateAt, nextCreatedAt } from "./clock";
 import { reviewedBy } from "./review";

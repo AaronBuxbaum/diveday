@@ -28,7 +28,7 @@ import {
   signInOrigins,
   trustedSignInOrigin,
 } from "@/lib/accounts/pending-sign-in";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
 import { runtimeMode } from "@/lib/platform/runtime-mode";

@@ -9,7 +9,7 @@ import {
   waiverRecords,
   type waiverTemplates,
 } from "@/db/schema";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { nextCreatedAt } from "./clock";
 import { paperRelease } from "./paper-release";
 

@@ -2,7 +2,7 @@ import { and, eq, ne } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, incidentReports, shops } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { nowDate } from "@/lib/time/clock";
 import { fixture } from "./incident-reports-test-fixtures";
 

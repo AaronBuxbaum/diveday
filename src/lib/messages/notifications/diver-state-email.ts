@@ -30,7 +30,7 @@ import { notificationGreeting } from "./greeting";
  *   decompression diving (issue #2927), `fly_safe_correction`.
  *
  * One `notification_kind` value per state is what keeps the once-per-booking
- * dedup rows (`src/lib/reminders.ts`, `src/features/after-the-dive/recap/store.ts`) exact, so a state is
+ * dedup rows (`src/lib/messages/reminders.ts`, `src/features/after-the-dive/recap/store.ts`) exact, so a state is
  * a kind, not a field.
  *
  * The reminders carry no greeting: the sender is already the shop. The recap

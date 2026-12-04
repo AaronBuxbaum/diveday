@@ -18,7 +18,7 @@ import { latestDiveDayBooking, listYourDays, openYourDay } from "./your-days";
  */
 
 const APP_ORIGIN = "https://diveday.test";
-vi.mock("@/lib/notifications/app-url", () => ({ publicAppUrl: () => APP_ORIGIN }));
+vi.mock("@/lib/messages/notifications/app-url", () => ({ publicAppUrl: () => APP_ORIGIN }));
 
 const sent = vi.fn();
 vi.mock("@/db/notifications", () => ({

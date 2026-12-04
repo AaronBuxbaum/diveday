@@ -6,7 +6,7 @@ import { menuRowClass } from "@/components/ui/menu";
 import type { InboxRow as InboxMessageRow } from "@/db/inbound-messages";
 import type { InboxSeat } from "@/features/messages/inbox-seats";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { mailtoHref } from "@/lib/contact-links";
+import { mailtoHref } from "@/lib/messages/contact-links";
 
 /** All message actions in one disclosure, with no nested menu. */
 export function InboxRowActs({

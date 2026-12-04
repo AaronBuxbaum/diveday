@@ -21,13 +21,17 @@
  */
 
 import type { ClaudeMessage, ClaudeProvider, ClaudeRequest } from "@/lib/ai/claude/provider";
-import type { Notification, NotificationDelivery, NotificationProvider } from "@/lib/notifications";
+import type {
+  Notification,
+  NotificationDelivery,
+  NotificationProvider,
+} from "@/lib/messages/notifications";
 import type {
   CourtesyDelivery,
   CourtesyMessage,
   CourtesyProvider,
-} from "@/lib/notifications/courtesy";
-import type { SmsDelivery, SmsMessage, SmsProvider } from "@/lib/notifications/sms";
+} from "@/lib/messages/notifications/courtesy";
+import type { SmsDelivery, SmsMessage, SmsProvider } from "@/lib/messages/notifications/sms";
 import type {
   CheckoutProvider,
   CheckoutSessionLookupResult,

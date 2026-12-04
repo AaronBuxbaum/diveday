@@ -21,20 +21,20 @@ import {
   type DeskHours,
   deskClosedSince,
   isAfterHours,
-} from "@/lib/desk-hours";
+} from "@/lib/messages/desk-hours";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications/index";
+} from "@/lib/messages/notifications/index";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The after-hours desk ping's reads, writes and one send path** (D4, Aaron
- * 2026-10-09). The rule is `src/lib/desk-hours.ts`; the words are
- * `src/lib/notifications/desk-emails.ts`.
+ * 2026-10-09). The rule is `src/lib/messages/desk-hours.ts`; the words are
+ * `src/lib/messages/notifications/desk-emails.ts`.
  *
  * Called by the two inbound webhooks (email and WhatsApp) once a message is
  * actually filed — never on a redelivery — and never allowed to fail the

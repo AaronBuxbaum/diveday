@@ -7,7 +7,7 @@ import {
   type NotificationProvider,
   notificationProviderSignal,
   recipientLocale,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";

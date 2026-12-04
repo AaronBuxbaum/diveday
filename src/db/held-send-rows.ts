@@ -1,5 +1,5 @@
 import { and, eq, isNotNull, type SQL, sql } from "drizzle-orm";
-import type { HeldSendKind, HeldSendPayload } from "@/lib/held-sends";
+import type { HeldSendKind, HeldSendPayload } from "@/lib/messages/held-sends";
 import { notificationSendQueue } from "./schema";
 
 /**

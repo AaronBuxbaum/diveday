@@ -8,7 +8,7 @@ import type { InboxRow as InboxMessageRow } from "@/db/inbound-messages";
 import type { InboxSeat } from "@/features/messages/inbox-seats";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { type InboxIntent, isInboxIntent } from "@/lib/ai/assists/inbox";
-import { type InboxChannel, inboxMessageAnchor } from "@/lib/inbox";
+import { type InboxChannel, inboxMessageAnchor } from "@/lib/messages/inbox";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatNearDay, formatShortDate, formatTime, formatWeekdayTime } from "@/lib/time/format";
 import { InboxRowActs } from "./InboxRowActs";

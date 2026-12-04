@@ -13,7 +13,10 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { ACTIONABLE_PROVIDER_STATUSES, type ProviderEmailStatus } from "@/lib/notifications";
+import {
+  ACTIONABLE_PROVIDER_STATUSES,
+  type ProviderEmailStatus,
+} from "@/lib/messages/notifications";
 import type { AppDb } from "./client";
 import { latestDeliveryOnly } from "./latest-delivery";
 import {

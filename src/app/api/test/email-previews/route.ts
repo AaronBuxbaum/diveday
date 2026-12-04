@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { e2eTestRouteAuthorized, testRouteRefused } from "@/features/platform/e2e-test-routes";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-import type { Notification } from "@/lib/notifications/kinds";
-import { messageFor } from "@/lib/notifications/render";
+import type { Notification } from "@/lib/messages/notifications/kinds";
+import { messageFor } from "@/lib/messages/notifications/render";
 
 const dummyUuid = "00000000-0000-0000-0000-000000000001";
 

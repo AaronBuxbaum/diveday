@@ -19,7 +19,7 @@ import { hasSailed } from "@/lib/trips";
 
 /**
  * How long before a departure the statement can be made: from when the
- * night-before brief goes out (`trip_reminder_24h`, src/lib/reminders.ts),
+ * night-before brief goes out (`trip_reminder_24h`, src/lib/messages/reminders.ts),
  * whose text teaches LATE. It keeps the button off next week's
  * trip, where "running late" means nothing yet.
  */

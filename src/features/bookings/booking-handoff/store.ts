@@ -26,7 +26,7 @@ import {
   type NotificationProvider,
   notificationProviderSignal,
   recipientLocale,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { publicTripPath } from "@/lib/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import {

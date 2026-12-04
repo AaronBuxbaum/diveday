@@ -1,5 +1,5 @@
 import { and, eq, inArray, lt } from "drizzle-orm";
-import type { PlainTextProvider } from "@/lib/notifications/courtesy";
+import type { PlainTextProvider } from "@/lib/messages/notifications/courtesy";
 import type { AppDb, DbExecutor } from "./client";
 import { smsOptOuts } from "./schema";
 

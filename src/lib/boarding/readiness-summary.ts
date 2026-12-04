@@ -278,7 +278,7 @@ export function buildDiverChecklist(
  * (docs ADR 20260731-notification-locale).
  *
  * The single source of truth for this set — `notificationSchema`
- * (`src/lib/notifications/index.ts`) derives its runtime-validated
+ * (`src/lib/messages/notifications/index.ts`) derives its runtime-validated
  * `reminderActionCodeSchema` from this same array, so the type-level and
  * Zod-level lists can't drift apart.
  *

@@ -42,7 +42,7 @@ action always redirects to the same generic "if that's your email, check your in
 only actually issues a token when an active account matches.
 
 **Four new `notify()` kinds — `welcome`, `email_verification`, `password_reset_request`,
-`password_changed` — added only to the Zod discriminated union in `src/lib/notifications/
+`password_changed` — added only to the Zod discriminated union in `src/lib/messages/notifications/
 index.ts`, not to the `notification_kind` Postgres enum or `notification_deliveries`/
 `notification_delivery_attempts`.** Those tables are booking-scoped (`booking_id` `NOT NULL`);
 these sends are account-scoped and structurally excluded from `TrackedNotification` the same way

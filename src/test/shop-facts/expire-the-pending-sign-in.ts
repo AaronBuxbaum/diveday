@@ -7,7 +7,7 @@ import {
   readPendingHandle,
   signInOrigins,
 } from "@/lib/accounts/pending-sign-in";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications/index";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications/index";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { FactRefused } from "./refusal";
 

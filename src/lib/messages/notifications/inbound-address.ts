@@ -1,4 +1,4 @@
-import { inboundReplyAddress } from "@/lib/inbox";
+import { inboundReplyAddress } from "@/lib/messages/inbox";
 import { configuredValue } from "@/lib/platform/configured";
 import type { NotificationEnvironment } from "./provider";
 

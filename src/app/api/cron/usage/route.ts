@@ -4,7 +4,7 @@ import { cronRoute } from "@/features/platform/cron-route";
 import { sentry } from "@/features/platform/sentry-server";
 import { collectUsageSamples } from "@/features/platform/usage";
 import { claimUsageAlert, releaseUsageAlert } from "@/features/platform/usage-alert-ledger";
-import { notify } from "@/lib/notifications";
+import { notify } from "@/lib/messages/notifications";
 import {
   type CeilingEvaluation,
   ceilingAlertKey,

@@ -23,8 +23,8 @@ import {
   resolveCourseContentDepths,
 } from "@/lib/courses";
 import { isEmbedWidget } from "@/lib/embed-routes";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { toShopCurrency } from "@/lib/money";
-import { publicAppUrl } from "@/lib/notifications";
 import { uuidParam } from "@/lib/platform/uuid";
 import {
   publicCoursePath,

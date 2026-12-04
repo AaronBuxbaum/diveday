@@ -7,7 +7,7 @@ import { people } from "@/db/schema/index";
 import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
 import { issueAndDeliverPersonWaiver } from "@/db/waiver-issue";
 import { NOTHING_RENTED } from "@/lib/gear/rentals";
-import type { CourtesyProviders } from "@/lib/notifications";
+import type { CourtesyProviders } from "@/lib/messages/notifications";
 import type { SelfDeclaredAgency, SelfDeclaredLevel } from "@/lib/self-registration";
 import { nowDate } from "@/lib/time/clock";
 

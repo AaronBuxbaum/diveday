@@ -26,7 +26,7 @@ import { tripRequirementList } from "@/i18n/readiness-labels";
 import { requestReaderUnits, requestTranslator } from "@/i18n/request";
 import { diveSiteDepthText } from "@/i18n/unit-labels";
 import { parseDiveSiteSlug } from "@/lib/dive-site-slug";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { publicDiveSitePath, publicSchedulePath, publicTripPath } from "@/lib/public-routes";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
 import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";

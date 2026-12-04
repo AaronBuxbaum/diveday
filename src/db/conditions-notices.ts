@@ -1,6 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import type { ConditionsNoticePayload } from "@/lib/held-sends";
-import { type NotificationProvider, publicAppUrl, recipientLocale } from "@/lib/notifications";
+import type { ConditionsNoticePayload } from "@/lib/messages/held-sends";
+import {
+  type NotificationProvider,
+  publicAppUrl,
+  recipientLocale,
+} from "@/lib/messages/notifications";
 import { publicTripPath } from "@/lib/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";

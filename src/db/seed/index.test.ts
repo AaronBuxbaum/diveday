@@ -40,8 +40,8 @@ import {
   issueShoreAlertStopToken,
 } from "@/features/safety/shore-alert-tokens";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
-import { reservedTestRecipientDelivery } from "@/lib/notifications/provider";
-import { DEMO_MAIL_DOMAIN } from "@/lib/simulator-email";
+import { reservedTestRecipientDelivery } from "@/lib/messages/notifications/provider";
+import { DEMO_MAIL_DOMAIN } from "@/lib/messages/simulator-email";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { fakePromotions } from "@/test/fakes";
 import { insertTip, tipsOf } from "@/test/tips";

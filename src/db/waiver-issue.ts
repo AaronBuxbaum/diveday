@@ -15,7 +15,7 @@ import {
   smsProviderFromEnvironment,
   smsRecipient,
   waiverLinkText,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { endOfLocalDay } from "@/lib/time/zoned";
@@ -213,7 +213,7 @@ async function seatsWhoseTextFailed(
 /**
  * Text one diver their waiver link over the shop's own WhatsApp when it has
  * connected one, and platform SMS otherwise — one message either way, never
- * both (`src/lib/notifications/courtesy.ts`).
+ * both (`src/lib/messages/notifications/courtesy.ts`).
  */
 async function textWaiverLink(
   db: DbExecutor,

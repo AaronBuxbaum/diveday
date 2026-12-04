@@ -27,9 +27,9 @@ import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications/index";
+} from "@/lib/messages/notifications/index";
+import { DEFAULT_SEND_WINDOW } from "@/lib/messages/send-window";
 import { type CheckoutProvider, sessionIsSettled } from "@/lib/payments/checkout";
-import { DEFAULT_SEND_WINDOW } from "@/lib/send-window";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { dueCheckoutRecovery, RECOVERY_DELAY_HOURS } from "./rules";
 
@@ -271,7 +271,7 @@ export async function sendDueCheckoutRecoveries(
     }
 
     // A commercial nudge waits for the shop's waking hours like every other
-    // automated send (`src/lib/send-window.ts`). Before the Stripe lookup, so a
+    // automated send (`src/lib/messages/send-window.ts`). Before the Stripe lookup, so a
     // shop asleep costs no API calls; this scan runs on the hourly shop tick.
     if (!shopClock(shop, now).maySend("checkout_recovery")) {
       summary.deferred += 1;

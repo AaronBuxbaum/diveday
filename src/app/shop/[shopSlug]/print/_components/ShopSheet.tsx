@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { type PrintSheetPaper, storefrontAddress } from "@/lib/print-sheets";
 import { formatDateWithYear, formatTimeTz } from "@/lib/time/format";
 

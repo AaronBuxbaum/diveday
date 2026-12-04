@@ -11,7 +11,7 @@ import {
   personRoles,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { CAPTAIN_NAME, type Cast } from "./cast";
 import { at, dateAt, nextCreatedAt } from "./clock";

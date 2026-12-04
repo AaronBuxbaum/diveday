@@ -16,8 +16,8 @@ vi.mock("@/features/money/party-seat-checkout", () => ({
   startPartySeatCheckout: vi.fn(),
 }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications")>();
+vi.mock("@/lib/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: vi.fn(() => "https://diveday.example") };
 });
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {

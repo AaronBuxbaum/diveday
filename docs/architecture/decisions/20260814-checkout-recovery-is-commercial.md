@@ -12,7 +12,7 @@
 Three DiveDay sends go to somebody with no confirmed booking behind them. Two of them had a way out;
 one did not, and it was the one that most resembles marketing.
 
-As their schemas defined them in `src/lib/notifications/kinds.ts`:
+As their schemas defined them in `src/lib/messages/notifications/kinds.ts`:
 
 - `waitlist_invite` — carried `unsubscribeUrl`.
 - `last_minute_deal` — carried `unsubscribeUrl`.

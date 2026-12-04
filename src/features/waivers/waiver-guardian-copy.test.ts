@@ -5,7 +5,7 @@ import { getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest, recordInPersonWaiver } from "@/db/waivers";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
-import { messageFor } from "@/lib/notifications/render";
+import { messageFor } from "@/lib/messages/notifications/render";
 import { escapeHtml } from "@/lib/platform/html";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";

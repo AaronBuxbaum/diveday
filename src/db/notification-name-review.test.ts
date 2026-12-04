@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { Notification, NotificationProvider } from "@/lib/notifications";
-import { fromAddressFor } from "@/lib/notifications/shop-voice";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
+import { fromAddressFor } from "@/lib/messages/notifications/shop-voice";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { sendNotification } from "./notifications";

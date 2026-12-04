@@ -13,7 +13,7 @@ import {
   publicAppUrl,
   recipientLocale,
   staleRollCallPush,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { shoreAlertRecipient } from "@/lib/shore-alert-contact";

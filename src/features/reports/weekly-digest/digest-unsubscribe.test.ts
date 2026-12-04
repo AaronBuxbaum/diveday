@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { capabilities, people, shops, userAccounts, weeklyDigestSends } from "@/db/schema";
-import type { Notification, NotificationProvider } from "@/lib/notifications";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { dbNow, fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { sendWeeklyDigestForShop } from "./digest";
 import {

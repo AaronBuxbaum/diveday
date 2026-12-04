@@ -19,7 +19,7 @@
  * the separator still sits on the words' line inside the taller boxes.
  */
 import { tapTargetLinkClass } from "@/components/ui/button";
-import { mailtoHref, telHref } from "@/lib/contact-links";
+import { mailtoHref, telHref } from "@/lib/messages/contact-links";
 
 export function ShopContactLinks({
   phone,

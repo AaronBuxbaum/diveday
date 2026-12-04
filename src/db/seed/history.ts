@@ -24,7 +24,7 @@ import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/
 import { recordSeedTips, type SeedTip } from "@/db/tips";
 import { getCurrentWaiverTemplate } from "@/db/waivers";
 import { rollCallCheckpoints } from "@/lib/boarding/manifests";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
 import { seedArrivals } from "./arrivals";

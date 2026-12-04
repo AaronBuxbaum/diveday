@@ -5,7 +5,7 @@ import {
   type Notification,
   recapText,
   reminderTexts,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 
 export { canPersonManageMessagingSettings } from "@/db/authz";

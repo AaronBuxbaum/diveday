@@ -8,11 +8,11 @@ import { fileScopedShopContext } from "@/test/db";
 import { markBookingRunningLate } from "./running-late";
 
 // Mocked at the transport boundary: who is pushed, and the words, are real.
-vi.mock("@/lib/notifications/web-push", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications/web-push")>();
+vi.mock("@/lib/messages/notifications/web-push", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications/web-push")>();
   return { ...actual, sendWebPush: vi.fn() };
 });
-const { sendWebPush } = await import("@/lib/notifications/web-push");
+const { sendWebPush } = await import("@/lib/messages/notifications/web-push");
 
 const ctx = fileScopedShopContext();
 

@@ -3,7 +3,7 @@ import { type DoorGlyphId, EntryDone } from "@/components/account/EntryShell";
 import { buttonClass } from "@/components/ui/button";
 import type { Shop } from "@/db/schema";
 import type { DiverTranslator } from "@/i18n/messages";
-import { telHref } from "@/lib/contact-links";
+import { telHref } from "@/lib/messages/contact-links";
 
 /**
  * **What a bearer-token page says when the link is dead.**

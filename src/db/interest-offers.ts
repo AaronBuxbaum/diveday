@@ -20,13 +20,13 @@ import { diverSeatLimit, seatRefusal } from "@/lib/bookings/participant-types";
 import { asLevelCard } from "@/lib/certifications/card-ledger";
 import { courseSeatCapacity, courseSession } from "@/lib/course-ratios";
 import { generateLastMinutePromoCode, lastMinuteDealDiscount } from "@/lib/last-minute-list";
-import { minorToMajor } from "@/lib/money";
 import {
   type NotificationDelivery,
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
+import { minorToMajor } from "@/lib/money";
 import type { PromotionProvider } from "@/lib/payments/promotions";
 import { type PromoDiscount, promoDiscountColumns } from "@/lib/promo-codes";
 import { publicTripPath } from "@/lib/public-routes";

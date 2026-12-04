@@ -2,7 +2,7 @@
  * **The Monday email's facts and its one send path** (market audit item 51).
  *
  * What goes in it is `src/lib/weekly-digest.ts`; the words are
- * `src/lib/notifications/weekly-digest-email.ts`. Every number here comes off
+ * `src/lib/messages/notifications/weekly-digest-email.ts`. Every number here comes off
  * a reader another surface already trusts — Reports' month query for last
  * week, the shared readiness horizon for this week and its waivers, Today's
  * queue for what is overdue, the moderation count for reviews — so the email
@@ -43,7 +43,7 @@ import {
   publicAppUrl,
   recipientLocale,
   type WeeklyDigestEmailSection,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";

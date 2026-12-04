@@ -1,7 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import type { Notification, NotificationDelivery, NotificationProvider } from "@/lib/notifications";
+import type {
+  Notification,
+  NotificationDelivery,
+  NotificationProvider,
+} from "@/lib/messages/notifications";
 import { nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -379,7 +383,7 @@ describe("notification delivery status", () => {
  * credentials. Everywhere else in this schema the token exists only as a
  * SHA-256 digest, and the queue's own idempotency key already refuses it
  * (`notificationIdempotencyKey` keys by `tokenId`, pinned in
- * `src/lib/notifications/index.test.ts`) — and then the row stored the whole
+ * `src/lib/messages/notifications/index.test.ts`) — and then the row stored the whole
  * notification, URL and all, in the column next to it.
  *
  * The assertion below is deliberately **not** per kind. A per-kind test goes

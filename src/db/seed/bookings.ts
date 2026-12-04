@@ -15,7 +15,7 @@ import {
 import { getCurrentWaiverTemplate } from "@/db/waivers";
 import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
 import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import type { Cast } from "./cast";
