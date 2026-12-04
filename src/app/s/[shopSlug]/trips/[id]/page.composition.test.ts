@@ -84,7 +84,7 @@ describe("the crew a diver is told about", () => {
 });
 
 describe("the known diver's facts", () => {
-  const SECTIONS = component("BookingSections.tsx");
+  const SECTIONS = component("BookSpotSection.tsx");
 
   it("are read only through the handoff, and never on an embed", () => {
     const read = READS_SOURCE.indexOf("readKnownDiver(db, {");
@@ -122,7 +122,7 @@ describe("the known diver's facts", () => {
  * `bookingFormTrip` at both doors and the components accept nothing wider.
  */
 describe("the trip the booking form is handed", () => {
-  const SECTIONS = component("BookingSections.tsx");
+  const SECTIONS = component("BookSpotSection.tsx") + component("TripFullSection.tsx");
 
   it("is projected at both client doors, never the raw row", () => {
     expect(SOURCE).toContain("trip: bookingFormTrip(trip),");
