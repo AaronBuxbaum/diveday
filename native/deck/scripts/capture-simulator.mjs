@@ -92,9 +92,15 @@ function startServer() {
 async function stopServer(server) {
   if (server.exitCode !== null) return;
   const exited = new Promise((resolve) => server.once("exit", resolve));
-  process.kill(-server.pid, "SIGTERM");
+  // A group already gone (ESRCH) is stopped; never let it hide the error that ended the run.
+  const signal = (name) => {
+    try {
+      process.kill(-server.pid, name);
+    } catch {}
+  };
+  signal("SIGTERM");
   await Promise.race([exited, sleep(30_000)]);
-  if (server.exitCode === null) process.kill(-server.pid, "SIGKILL");
+  if (server.exitCode === null) signal("SIGKILL");
 }
 
 /** Compile a route before a simulator waits on it. */
@@ -183,10 +189,11 @@ function statusBar(device, online) {
 
 mkdirSync(OUT, { recursive: true });
 const devices = pickDevices();
-// A hosted Mac compiles the app for tens of minutes; it warms while the simulators boot.
+// The app warms before the simulators boot: a hosted Mac has too little memory
+// to compile it beside two booting simulators.
 const { server, ready } = startServer();
-ready.catch(() => {}); // awaited below, after the boots; a failure then still throws
 try {
+  await ready;
   // A fresh runner's first boot migrates data for minutes, so both boot at once
   // and each wait gets the time that first boot takes.
   for (const device of devices) {
@@ -198,7 +205,6 @@ try {
     simctl("install", device.udid, APP);
     statusBar(device, true);
   }
-  await ready;
   for (const pathname of ["/", "/offline-manifest"]) await warm(pathname);
 
   for (const device of devices) {
