@@ -13,7 +13,7 @@ import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
  *
  *     pnpm brand:icons
  *
- * The four PNGs this writes used to be `ImageResponse` metadata routes
+ * The PNGs this writes used to be `ImageResponse` metadata routes
  * (`src/app/icon.tsx`, `src/app/apple-icon.tsx`). Next attaches a metadata
  * module to *every page entry*, so importing `next/og` there dragged 3.07 MiB
  * of satori, font and WASM into every closure in the app, including the ones
@@ -31,10 +31,6 @@ import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
  * longer reaches the favicon until somebody runs this, and no guard compares
  * the committed bytes against a fresh render. Edit the mark, run this, commit
  * the PNGs in the same change.
- *
- * `src/app/pwa-icon-maskable/route.tsx` stays a request-time route: it is its
- * own function closure, was never attached to a page entry, and keeps a live
- * renderer beside these stills.
  */
 const ROOT = process.cwd();
 
@@ -49,6 +45,10 @@ const icons = [
   // criteria (issue #794), which read the manifest's `icons` array.
   { size: 192, file: "public/icon-192.png" },
   { size: 512, file: "public/icon-512.png" },
+  // Android's launcher tile: the brand colour bleeds to the edge and the mark
+  // sits inside the safe zone, so the launcher can crop any shape out of it.
+  // Right on a home screen and wrong in a tab strip, so only the manifest names it.
+  { size: 512, file: "public/icon-maskable-512.png", maskable: true },
 ];
 
 async function main() {
@@ -57,8 +57,8 @@ async function main() {
   // See src/features/public-site/og-rasterizer.ts and ADR 20260804-og-svg-rasterizer.
   await allowSvgRasterization();
 
-  for (const { size, file } of icons) {
-    const png = await new ImageResponse(<BubbleMark size={size} />, {
+  for (const { size, file, maskable } of icons) {
+    const png = await new ImageResponse(<BubbleMark size={size} maskable={maskable} />, {
       width: size,
       height: size,
     }).arrayBuffer();

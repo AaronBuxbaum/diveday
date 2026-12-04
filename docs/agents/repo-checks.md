@@ -705,7 +705,7 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
   `where`, `having`, `now`), or the pager promises pages that render nothing.
 - **Link previews and icons** (`ImageResponse`): every surface that rasterizes at request time —
   DiveDay's own card at `link-card/route.tsx`, the three `opengraph-image.tsx` cards under
-  `/recap/` and `/s/`, `pwa-icon-maskable/route.tsx` and `/shop/[shopSlug]/reports/card` — calls `allowSvgRasterization()` (`src/features/public-site/og-rasterizer.ts`)
+  `/recap/` and `/s/`, and `/shop/[shopSlug]/reports/card` — calls `allowSvgRasterization()` (`src/features/public-site/og-rasterizer.ts`)
   first, and so does any new one: `next/image` disables libvips' SVG loader process-wide on first
   use and satori's output is SVG, so without it the card severs the socket mid-stream (ADR
   20260804-og-svg-rasterizer). **A metadata module that imports `next/og` reaches every page entry

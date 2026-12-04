@@ -673,7 +673,6 @@
     "src/app/onboard/_components/OnboardDemoDoor.tsx": 1,
     "src/app/onboard/actions.ts": 1,
     "src/app/onboard/page.tsx": 1,
-    "src/app/pwa-icon-maskable/route.tsx": 2,
     "src/app/robots.txt/route.ts": 1,
     "src/app/s/[shopSlug]/_components/BadgeWall.tsx": 2,
     "src/app/s/[shopSlug]/_components/DayJumpStrip.tsx": 3,

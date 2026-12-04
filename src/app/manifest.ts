@@ -1,30 +1,20 @@
 import type { MetadataRoute } from "next";
 
 /**
- * Lets a crew member install the roll-call manifest to a phone's home
- * screen, alongside the offline-ready service worker that already exists
- * for it (manifest-sw.js). `theme_color` and `background_color` mirror
- * globals.css's light-mode `--primary`/`--background` (a static manifest can't
- * read the runtime theme), and `src/app/layout.tsx`'s `viewport` export carries
- * the same colour as a `<meta name="theme-color">` because Safari reads the tag
- * and not this file.
+ * Lets a crew member install DiveDay to a phone's home screen, alongside the
+ * offline service worker (manifest-sw.js). `theme_color` and
+ * `background_color` mirror globals.css's light-mode `--primary` and
+ * `--background` (a static manifest can't read the runtime theme), and
+ * `src/app/layout.tsx`'s `viewport` export carries the same colour as a
+ * `<meta name="theme-color">` because Safari reads the tag and not this file.
  *
- * **This declared two icons, 32 and 180, and so could not be installed.**
- * Chrome wants at least 192×192 before it will fire `beforeinstallprompt`, and
- * 512 for the splash screen; with neither, the "Install app" option never
- * appeared on Android — for the app whose whole purpose is a crew phone holding
- * a manifest for a boat with no signal (issue #794). This file is now the only
- * place that names the four sizes, so the reason they exist lives here.
- *
- * Every `src` below is a committed PNG, not a route: `icon.png` and
+ * Chrome wants an icon of at least 192×192 before it offers to install, and a
+ * 512 for the splash screen. Every `src` below is a committed PNG that
+ * `pnpm brand:icons` renders from `_brand/mark.tsx`: `icon.png` and
  * `apple-icon.png` are Next's static metadata convention under `src/app`, and
- * the 192 and 512 are plain files in `public/` because only this array reads
- * them — the numbered-icon convention would turn each into another
- * `<link rel="icon">` a browser may pick for a tab. They were `ImageResponse`
- * routes until issue #1361; `pnpm brand:icons` re-renders them from
- * `_brand/mark.tsx` when the mark changes. A `public/` file is served without
- * Next's content hash, so a browser holding an old 192 keeps it until its cache
- * turns over — nothing to manage pre-pilot.
+ * the rest are plain files in `public/` because only this array reads them; the
+ * numbered-icon convention would turn each into another `<link rel="icon">` a
+ * browser may pick for a tab.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -44,6 +34,9 @@ export default function manifest(): MetadataRoute.Manifest {
     // copy current — which is exactly what the empty offline-manifest screen
     // tells a crew member to go and do.
     start_url: "/shop",
+    // A stable identity, so a later change to `start_url` does not make the
+    // phone treat it as a second app.
+    id: "/shop",
     display: "standalone",
     // The light ground, `--background` — the colour the splash screen paints
     // behind the mark while an installed launch warms up. It moved with Tide's
@@ -61,11 +54,16 @@ export default function manifest(): MetadataRoute.Manifest {
       // squircle or a teardrop out of it. Without a maskable entry Android
       // letterboxes the square mark inside a white circle and shrinks it.
       {
-        src: "/pwa-icon-maskable",
+        src: "/icon-maskable-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
       },
+    ],
+    // A long press on the icon. Saved boats open with no signal and no session.
+    shortcuts: [
+      { name: "Today", url: "/shop" },
+      { name: "Saved boats", url: "/offline-manifest" },
     ],
   };
 }
