@@ -6,8 +6,8 @@ import {
   boatCapacityAboveTotalPersons,
   boatPaperNotices,
   boatSafetyNoticeTone,
-} from "@/lib/boat-safety";
-import { MAX_CALL_SIGN_LENGTH, MAX_WORKING_CHANNEL_LENGTH } from "@/lib/emergency-reference";
+} from "@/lib/safety/boat-safety";
+import { MAX_CALL_SIGN_LENGTH, MAX_WORKING_CHANNEL_LENGTH } from "@/lib/safety/emergency-reference";
 import { SERVICE_WINDOW_REASON_MAX } from "@/lib/service-window";
 import { formatCalendarDateRange } from "@/lib/time/format";
 

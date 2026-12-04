@@ -155,7 +155,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
        * key on: the in-water weight check (`weightPreference` is a wetsuit
        * answer, short by the two to four kilos a drysuit adds, and short is the
        * direction that cannot hold a safety stop), fins sized up over the
-       * drysuit boot, and the drysuit-card advisory (`src/lib/drysuit-card.ts`).
+       * drysuit boot, and the drysuit-card advisory (`src/lib/safety/drysuit-card.ts`).
        * `rents_drysuit` used to stand in for it, which left every diver in their
        * own suit — most drysuit divers — with a wetsuit number on the rail, fins
        * packed to the bare foot and no advisory at all.
@@ -415,7 +415,7 @@ export const gearItems = pgTable(
     /**
      * **Which boat this piece of safety kit lives aboard** — "the AED on
      * Mantis I". Only a safety-kit kind carries one (`SAFETY_KIT_KINDS`,
-     * `src/lib/boat-safety.ts`; `editGearItem` clears it for any other
+     * `src/lib/safety/boat-safety.ts`; `editGearItem` clears it for any other
      * kind), and it is what lets the departure's pre-departure check name the
      * pads that expire on *that* hull's AED. Null is ordinary: kit kept
      * ashore, or a shop that never said.

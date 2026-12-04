@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { IncidentBoatSafety } from "@/lib/incident-export";
+import type { IncidentBoatSafety } from "@/lib/safety/incident-export";
 import { BoatAtDeparture } from "./BoatAtDeparture";
 
 /**

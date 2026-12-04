@@ -946,7 +946,7 @@ function certificationBlocker(
 /**
  * Does this diver hold a card that clears the gate for this specialty?
  *
- * Exported so the drysuit rental advisory (`src/lib/drysuit-card.ts`) asks the
+ * Exported so the drysuit rental advisory (`src/lib/safety/drysuit-card.ts`) asks the
  * card exactly the question the gate asks. An advisory drawing its own line
  * would be a second answer about the same plastic, and the two would drift.
  */

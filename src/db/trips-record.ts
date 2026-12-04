@@ -15,12 +15,12 @@ import {
 import { cache } from "react";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { maxRecordedDiveNumber } from "@/lib/boarding/manifests";
-import { sellableSeats } from "@/lib/boat-safety";
 import type { ParticipantTermsPatch } from "@/lib/bookings/participant-terms";
 import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
 import type { SpokenLanguageTag } from "@/lib/people/spoken-languages";
 import { log } from "@/lib/platform/log";
+import { sellableSeats } from "@/lib/safety/boat-safety";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {

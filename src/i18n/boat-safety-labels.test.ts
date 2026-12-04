@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BoatSafetyNotice } from "@/lib/boat-safety";
+import type { BoatSafetyNotice } from "@/lib/safety/boat-safety";
 import {
   boatSafetyHeadingText,
   boatSafetyNoticeText,

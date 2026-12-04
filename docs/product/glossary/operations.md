@@ -1193,7 +1193,7 @@
   from the save (#4060); the link DiveDay mails it only adds a confirmed badge. Changing the address asks
   for both again; clearing it clears them. Their copy names the shop and its phone, the departure,
   the dive and the counts, in the shop's language, with no names and one link, the one that takes
-  the address off the shop (H-20261014-stale-roll-call-recipients, `src/lib/shore-alert-contact.ts`, `src/features/safety/shore-alert-tokens.ts`).
+  the address off the shop (H-20261014-stale-roll-call-recipients, `src/lib/safety/shore-alert-contact.ts`, `src/features/safety/shore-alert-tokens.ts`).
 - **Alerts on this phone** (following a departure) — a staffer's one switch per device per shop,
   on Me → Email and in the manifest's "On this phone" group. The device then **follows** every
   departure its person crews, and an owner's follows every departure, read from the roster when a
@@ -1262,7 +1262,7 @@
   the contact the captain asks for on the spot, written onto the new person.
 - **Emergency reference** — the **shop's** own card of numbers a crew dials *during* an incident:
   its nearest chamber, the dive-accident hotline, the coastguard, the vessel's name, who to raise on
-  shore, and the shop's emergency action plan as prose (`src/lib/emergency-reference.ts`, stored
+  shore, and the shop's emergency action plan as prose (`src/lib/safety/emergency-reference.ts`, stored
   whole on `shops.emergency_reference`). It is **not** the *emergency contact* above, and the two
   are now read within one scroll of each other on the offline manifest, so the distinction is worth
   holding: an emergency contact belongs to **one diver** and is the person you phone *afterwards*;
@@ -2439,7 +2439,7 @@
   renewal date counts as current, a renewal date is good through the end of that day, and a kind
   the shop has never recorded for anybody raises nothing. Pure logic in
   `src/lib/crew-and-boats/staffing-warnings.ts`; words in `src/i18n/staffing-warning-labels.ts`.
-- **Decompression card reminder** — one line per departure, on the staff roster, the roll call at the dock checkpoint, the printed packet and the offline copy, telling crew to check each diver's and guide's decompression card because DiveDay records no technical card ([H-20261017-decompression-departure-reminds-crew](../human-decisions/H-20261017-decompression-departure-reminds-crew.md)). Shown when the departure is marked `exceeds_no_deco_limits` and someone aboard dives; never on a finished departure's record. It informs and never gates: `needsDecompressionCardReminder` in `src/lib/decompression-reminder.ts`, read by none of readiness, trip admission or the roll-call readiness.
+- **Decompression card reminder** — one line per departure, on the staff roster, the roll call at the dock checkpoint, the printed packet and the offline copy, telling crew to check each diver's and guide's decompression card because DiveDay records no technical card ([H-20261017-decompression-departure-reminds-crew](../human-decisions/H-20261017-decompression-departure-reminds-crew.md)). Shown when the departure is marked `exceeds_no_deco_limits` and someone aboard dives; never on a finished departure's record. It informs and never gates: `needsDecompressionCardReminder` in `src/lib/safety/decompression-reminder.ts`, read by none of readiness, trip admission or the roll-call readiness.
 - **Seat** — one passenger place, the thing a diver buys and the trip offers, said by staff and divers alike ([H-20261014-seat-is-the-word](../human-decisions/H-20261014-seat-is-the-word.md)): "3 seats left", "Book 2 seats", "Cancel my seat". Sellable seats subtract one boat-occupant place for each assigned crew member. Never "spot" for capacity. its row in `config/vocabulary.mjs` refuses "spot" in every en-US bundle (`scripts/check-vocabulary.mjs`), and its `allow` keeps words that are not the thing bought (a marine-life "spot", "on the spot").
 - **Ask to move** — a diver's request, from their own `/ready`, that the shop move their seat to another date ([H-20261014-ask-to-move](../human-decisions/H-20261014-ask-to-move.md)). Offered on a paid seat the diver may still release where cancelling would return nothing right away: past the free-cancellation window, or on a trip with none. It is a request, not a move: it files one Inbox row per booking and departure on the `page` channel, naming the booking (`inbound_messages.booking_id`, `recordMoveAsk` in `src/db/inbound-messages.ts`), and the page then says it was asked while that row stands. Staff decide, and a move is a **seat move**, which answers the ask; one staff answered or deleted no longer stands, and asking again files it anew.
 - **Reply notes** — what AI should know when it drafts a reply to a diver, in the shop's own words: where to park, which wetsuits it rents, what to bring. One box under the AI switch in Settings → Features ("Notes for AI"), drawn only while the shop's AI suggestions are lit, and an owner or manager changes it with the page’s one Save (Aaron, 2026-10-23; it began at the foot of the Inbox); and the `inbox-draft` assist reads it beside the schedule, prices and desk hours, so a time or price written there is one a draft may quote. Never a diver's details. Column `shops.reply_notes`, read by `replyFacts` (`src/features/ai/inbox-assists.ts`).

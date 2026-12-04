@@ -1,4 +1,4 @@
-import type { IncidentTimelineEntry } from "@/lib/incident-export";
+import type { IncidentTimelineEntry } from "@/lib/safety/incident-export";
 
 /** A diver's or crew member's roll-call mark, the only kind a checkpoint group holds. */
 export type RollCallTimelineEntry = Extract<IncidentTimelineEntry, { kind: "diver" | "crew" }>;

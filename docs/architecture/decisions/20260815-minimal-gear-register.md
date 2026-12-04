@@ -452,7 +452,7 @@ Roadmap N-08, approved by Aaron for the project stack. The boat's own emergency 
 register units, not a second inventory:
 
 - **Four kinds are safety kit**: `o2_kit` (already a kind) and three new ones, `aed`,
-  `first_aid_kit` and `flares` (`SAFETY_KIT_KINDS`, `src/lib/boat-safety.ts`). They follow the
+  `first_aid_kit` and `flares` (`SAFETY_KIT_KINDS`, `src/lib/safety/boat-safety.ts`). They follow the
   register's one taxonomy: the enum, `GEAR_KIND_ORDER`, the clock list and the labels.
 - **Three new clocks**: `aed_pads` and `aed_battery` (an AED's two printed dates, replaced on their
   own schedules) and `expiry` (the one printed date on flares or a first-aid kit's contents). None

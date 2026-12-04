@@ -29,13 +29,12 @@ import {
   recentlyInvitedPeople,
 } from "@/features/crew-and-boats/invite-suggestions";
 import { listCatalogInProgressionOrder } from "@/features/training/courses";
-
-import { sellableSeats } from "@/lib/boat-safety";
 import {
   type CertificationLevel,
   certificationRank,
 } from "@/lib/certifications/certification-levels";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { sellableSeats } from "@/lib/safety/boat-safety";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { courseLadderSince, ladderExclusion, nextCourseFor } from "./rules";
 

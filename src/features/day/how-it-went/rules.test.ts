@@ -5,7 +5,7 @@ import type {
   IncidentRollCallResult,
   IncidentRosterEntry,
   IncidentWaiverStatus,
-} from "@/lib/incident-export";
+} from "@/lib/safety/incident-export";
 import { type HowItWentInput, howItWent, seatsTurnedAway } from "./rules";
 
 // A Saturday in Key Largo in November (EST): the shop's date runs 05:00Z to 05:00Z.

@@ -32,7 +32,6 @@ import type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-catego
 import { type SiteMarkCode, siteMarkFor } from "@/lib/after-the-dive/site-mark";
 import type { BrandDisplayFontCode } from "@/lib/brand";
 import type { DepthUnit } from "@/lib/depth-units";
-import type { FlySafeAnchor, FlySafeReason } from "@/lib/fly-safe";
 import { packageOnSale } from "@/lib/money/dive-packages";
 import type { ShopCurrency } from "@/lib/money/money";
 import type { NextDivePick } from "@/lib/people/next-dive";
@@ -43,6 +42,7 @@ import {
   publicSchedulePath,
   publicTripPath,
 } from "@/lib/public-site/public-routes";
+import type { FlySafeAnchor, FlySafeReason } from "@/lib/safety/fly-safe";
 import { type TemperatureUnit, temperatureUnitFor } from "@/lib/temperature-units";
 import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -116,7 +116,7 @@ export type AfterStateProps = {
   diveRecord: DiveRecordComparison | null;
   /**
    * When this diver may fly, already worded in the shop's zone
-   * (`src/lib/fly-safe.ts`, issue #1425), or null when the record could not
+   * (`src/lib/safety/fly-safe.ts`, issue #1425), or null when the record could not
    * say. `anchor` picks the sentence: the clock started at the last recorded
    * exit, or at the day's scheduled end. Informs, gates nothing.
    */

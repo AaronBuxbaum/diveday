@@ -2,14 +2,14 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { IncidentLogReport, IncidentTimelineEntry } from "@/lib/incident-export";
+import type { IncidentLogReport, IncidentTimelineEntry } from "@/lib/safety/incident-export";
 import { IncidentReportsSection } from "./IncidentReportsSection";
 import { TimelineEntryText } from "./TimelineEntryText";
 
 /**
  * The departure log's last section and its seat-change lines (safety sheet
  * 2026-10-15, items 5 and 7). The facts are the export's
- * (`src/lib/incident-export-log.test.ts`); this pins the words on the page.
+ * (`src/lib/safety/incident-export-log.test.ts`); this pins the words on the page.
  */
 
 afterEach(cleanup);

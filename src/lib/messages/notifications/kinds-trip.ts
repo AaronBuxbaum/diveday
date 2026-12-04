@@ -119,7 +119,7 @@ export const tripRecapSchema = z.object({
   startsAt: z.date(),
   timezone: z.string().trim().min(1).max(100),
   /**
-   * When the diver may fly (`src/lib/fly-safe.ts`); absent when the record
+   * When the diver may fly (`src/lib/safety/fly-safe.ts`); absent when the record
    * cannot honestly say, and then the email says nothing about flying.
    * `reason` picks which sentence the diver reads.
    */

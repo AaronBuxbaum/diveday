@@ -2,7 +2,7 @@ import type { PrintedMedicalAlerts } from "@/db/medical-alerts";
 import type { requireShopSurface } from "@/features/accounts/session";
 import { boatSafetySection } from "@/i18n/boat-safety-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { emergencyReferenceForDeparture } from "@/lib/emergency-reference";
+import { emergencyReferenceForDeparture } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import type { ManifestActionContext } from "../actions";
 import { bindManifestActions } from "./bound-actions";

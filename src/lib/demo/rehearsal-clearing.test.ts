@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/fly-safe";
+import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
 import { DAY_MS } from "@/lib/time/clock";
 import { rehearsalMayClear } from "./rehearsal-clearing";
 

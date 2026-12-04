@@ -8,8 +8,8 @@ import {
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
 } from "@/db/trips";
-import { sellableSeats } from "@/lib/boat-safety";
 import { shiftWeek, weekDates, weekStartOf } from "@/lib/crew-and-boats/week-board";
+import { sellableSeats } from "@/lib/safety/boat-safety";
 import { isoDate, type MonthRef } from "@/lib/time/calendar";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { shopMonthBounds } from "@/lib/time/zoned";

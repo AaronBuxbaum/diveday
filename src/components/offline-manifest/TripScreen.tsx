@@ -10,7 +10,7 @@ import { SkipLink } from "@/components/SkipLink";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
-import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/emergency-reference";
+import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { OfflineArrivalRefusals } from "./ArrivalRefusals";
 import { OfflineCausalConflicts } from "./CausalConflicts";

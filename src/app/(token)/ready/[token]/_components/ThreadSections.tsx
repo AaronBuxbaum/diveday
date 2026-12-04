@@ -21,9 +21,9 @@ import { type NitroxMod, nitroxPlanningLines } from "@/features/safety/nitrox-mo
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { seatRentalItems } from "@/lib/bookings/participant-types";
-import { type PlannedFlySafe, plannedFlySafeMessageKey } from "@/lib/fly-safe";
 import { nitroxAvailableOn } from "@/lib/gear/rentals";
 import { publicTripArrivalCardPath } from "@/lib/public-site/public-routes";
+import { type PlannedFlySafe, plannedFlySafeMessageKey } from "@/lib/safety/fly-safe";
 import { nowDate } from "@/lib/time/clock";
 import { formatPlannedDateTimeTz, formatShortDate } from "@/lib/time/format";
 import {

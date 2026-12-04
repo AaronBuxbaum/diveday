@@ -23,6 +23,7 @@ import { activityEvents, bookings, people, rollCallEvents } from "@/db/schema/in
 import { getShopById } from "@/db/shops";
 import { listStaff } from "@/db/trips";
 import { snagsOpenWhenSailed } from "@/features/crew-and-boats/boat-snags";
+import { ACTIVITY_REDACTED } from "@/lib/records/activity";
 import {
   buildIncidentExport,
   type IncidentBuddyTeamEventInput,
@@ -34,8 +35,7 @@ import {
   rosterChangeFromActivity,
   rosterCutoff,
   seatBoardingInstants,
-} from "@/lib/incident-export";
-import { ACTIVITY_REDACTED } from "@/lib/records/activity";
+} from "@/lib/safety/incident-export";
 import { nowDate } from "@/lib/time/clock";
 
 /** The newest departure mark owns its capture; a correction never reuses an earlier one. */

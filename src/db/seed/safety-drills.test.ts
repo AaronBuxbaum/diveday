@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { safetyDrillParticipants } from "@/db/schema";
 import { lastSafetyDrills, listSafetyDrills } from "@/features/safety/safety-drills";
-import { DRILL_KINDS } from "@/lib/safety-drills";
+import { DRILL_KINDS } from "@/lib/safety/safety-drills";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";

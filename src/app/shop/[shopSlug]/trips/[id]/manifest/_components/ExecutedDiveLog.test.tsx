@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExecutedDive } from "@/db/schema";
-import { DEFAULT_FLY_SAFE_HOURS, flySafeFrom } from "@/lib/fly-safe";
+import { DEFAULT_FLY_SAFE_HOURS, flySafeFrom } from "@/lib/safety/fly-safe";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { type ExecutedDiveLabels, ExecutedDiveLog } from "./ExecutedDiveLog";
 

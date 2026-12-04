@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTripManifest } from "./boarding/manifests";
+import { buildTripManifest } from "@/lib/boarding/manifests";
 import {
   buildIncidentExport,
   type IncidentExportInput,

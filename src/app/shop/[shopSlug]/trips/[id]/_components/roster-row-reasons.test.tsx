@@ -20,7 +20,7 @@ afterEach(cleanup);
  * already records who holds the specialty — so the roster says when the suit
  * and the card have come apart (`dive-domain-expert` review, 2026-09-12).
  * Never a gate: the sentence is warning tone beside the depth advisory, and
- * `src/lib/drysuit-card.test.ts` pins that readiness cannot see it.
+ * `src/lib/safety/drysuit-card.test.ts` pins that readiness cannot see it.
  */
 describe("a diver in a drysuit with no drysuit card", () => {
   const diver = entry("d", "Ines Kowalski");

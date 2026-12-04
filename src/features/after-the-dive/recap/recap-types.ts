@@ -4,8 +4,8 @@ import type { BrandDisplayFontCode } from "@/lib/brand";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import type { ConservationFact } from "@/lib/conservation";
 import type { DepthUnit } from "@/lib/depth-units";
-import type { FlySafeResult } from "@/lib/fly-safe";
 import type { ShopCurrency } from "@/lib/money/money";
+import type { FlySafeResult } from "@/lib/safety/fly-safe";
 import type { TemperatureUnit } from "@/lib/temperature-units";
 
 /**
@@ -177,7 +177,7 @@ export type RecapPageData = {
   /**
    * When this diver may fly, or null when nothing on the record can honestly
    * say (a boat not yet home by the buffer, no exit recorded for the last
-   * dive) — `src/lib/fly-safe.ts`, issue #1425. Read here, beside the same
+   * dive) — `src/lib/safety/fly-safe.ts`, issue #1425. Read here, beside the same
    * `executed_dives` rows `diveRecord` compares, so both routes rendering the
    * after-state and the recap email all get the one answer. Informs; the page
    * gates nothing on it.

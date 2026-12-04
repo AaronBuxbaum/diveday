@@ -2,8 +2,8 @@
 // resolves its words through diverTranslator against the recipient's locale.
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { type FlySafeResult, flySafeMessageKey } from "@/lib/fly-safe";
 import { escapeHtml } from "@/lib/platform/html";
+import { type FlySafeResult, flySafeMessageKey } from "@/lib/safety/fly-safe";
 import { nowDate } from "@/lib/time/clock";
 import {
   formatDateTimeTz,

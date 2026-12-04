@@ -191,7 +191,7 @@ export const boats = pgTable(
      * A row saved over it before H-20261009-certificate-caps-seats
      * keeps its row until its next save; the fleet row says so in danger ink,
      * and the manifest still says when the people booked aboard pass it
-     * (`boatSafetyNotices`, `src/lib/boat-safety.ts`). Not a check constraint,
+     * (`boatSafetyNotices`, `src/lib/safety/boat-safety.ts`). Not a check constraint,
      * for exactly that reason: those rows must keep sailing.
      */
     certifiedPassengers: integer("certified_passengers"),
@@ -214,7 +214,7 @@ export const boats = pgTable(
      * it): when the next safety inspection is due, when the registration runs
      * out, and when the hull insurance does (and `coiExpiresOn` below). Nullable each,
      * and each informs ahead of time: 90 days for the inspection, 60 for the
-     * other two (`src/lib/boat-safety.ts`). Stored on the boat rather than as events because the shop
+     * other two (`src/lib/safety/boat-safety.ts`). Stored on the boat rather than as events because the shop
      * renews a document by typing the next date over the last one; the
      * history of a paper is the paper itself.
      */
@@ -451,7 +451,7 @@ export const trips = pgTable(
      * **This departure's dives went past no-decompression limits** — staged
      * decompression, extended range (H-20260916-may-diveday-assert-about, issue #1555). DAN's preflight
      * guidance covers no-decompression diving and declines to give a number for
-     * a dive that took stops, so `flySafeFrom` (src/lib/fly-safe.ts) answers
+     * a dive that took stops, so `flySafeFrom` (src/lib/safety/fly-safe.ts) answers
      * nothing for a departure carrying it and the recap says nothing about
      * flying. Defaults to no, so a shop that never sets it keeps the ordinary
      * sentence. It changes no gate and no ratio; the roster and the roll call show

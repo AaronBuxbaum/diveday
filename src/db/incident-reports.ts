@@ -16,6 +16,8 @@ import { alias } from "drizzle-orm/pg-core";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { OFFLINE_EVENT_SKEW_MS } from "@/lib/boarding/offline-events";
 import { seatName } from "@/lib/bookings/held-seat";
+import type { NotificationProvider } from "@/lib/messages/notifications";
+import { log } from "@/lib/platform/log";
 import {
   INCIDENT_SHORT_TEXT_MAX,
   INCIDENT_TEXT_MAX,
@@ -32,9 +34,7 @@ import {
   mayReadIncidentReport,
   mayStartIncidentReport,
   mayWriteIncidentReport,
-} from "@/lib/incident-reports";
-import type { NotificationProvider } from "@/lib/messages/notifications";
-import { log } from "@/lib/platform/log";
+} from "@/lib/safety/incident-reports";
 import { nowDate } from "@/lib/time/clock";
 import { loadActiveStaffRoles } from "./authz";
 import type { AppDb, DbExecutor } from "./client";
@@ -91,7 +91,7 @@ const liveReport = isNull(incidentReports.deletedAt);
 /** Who started a report, read by name beside it. */
 const creators = alias(people, "incident_creators");
 
-/** The live roles and crew flag the rules in `src/lib/incident-reports.ts` read. */
+/** The live roles and crew flag the rules in `src/lib/safety/incident-reports.ts` read. */
 async function loadIncidentViewer(
   db: DbExecutor,
   shopId: string,

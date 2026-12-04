@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import { incidentReports, tripAssignments } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import type { IncidentDraftFields } from "@/lib/incident-reports";
+import type { IncidentDraftFields } from "@/lib/safety/incident-reports";
 
 /** Shared by the incident report db tests: a departure, its people, and two drafts' worth of answers. */
 

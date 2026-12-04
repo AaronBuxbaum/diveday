@@ -22,7 +22,7 @@ import { diveIntentTallyForTrip } from "@/features/trips/dive-intent";
 import { latestTripStage } from "@/features/trips/trip-stages";
 import { manifestPhysicalCounts } from "@/lib/boarding/manifests";
 import { cancelledRollCall } from "@/lib/boarding/roll-call";
-import { departureCrewCount } from "@/lib/boat-safety";
+import { departureCrewCount } from "@/lib/safety/boat-safety";
 import { nowDate, nowMs } from "@/lib/time/clock";
 
 /**

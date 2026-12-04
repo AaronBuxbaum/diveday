@@ -18,7 +18,6 @@ import {
 } from "@/lib/boarding/readiness";
 import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
 import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
-import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/boat-safety";
 import type { CertificationCardRowState } from "@/lib/certifications/certification-cards";
 import type { DepthUnit } from "@/lib/depth-units";
 import { DIVE_INTENTS } from "@/lib/dive-intent";
@@ -32,11 +31,12 @@ import {
 } from "@/lib/gear/gear";
 import { type RentableItemKind, SUIT_CHOICES } from "@/lib/gear/rentals";
 import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
-import { INCIDENT_KINDS, INCIDENT_SEVERITIES } from "@/lib/incident-reports";
 import { CARDINAL_DIRECTIONS, SEA_STATES, WIND_STATES } from "@/lib/marine-forecast";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
 import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
 import { PLAN_CHANGE_REASONS } from "@/lib/plan-change";
+import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/safety/boat-safety";
+import { INCIDENT_KINDS, INCIDENT_SEVERITIES } from "@/lib/safety/incident-reports";
 import {
   type ReviewModerationLineCode,
   SHOP_ACTIVITY_KINDS,

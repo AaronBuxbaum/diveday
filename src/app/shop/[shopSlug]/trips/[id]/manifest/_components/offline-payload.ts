@@ -5,7 +5,7 @@ import { depthWarningText } from "@/i18n/depth-labels";
 import { crewBlockerText } from "@/i18n/identity-check-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type OfflineManifestShop, serializeManifests } from "@/lib/boarding/offline-manifests";
-import type { BoatSafetySection } from "@/lib/boat-safety";
+import type { BoatSafetySection } from "@/lib/safety/boat-safety";
 import { type DayWindow, rollCallDayBoundariesOf } from "@/lib/trip-days";
 import { snagSentences } from "./pre-departure-check-view";
 

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import { MEDICAL_ALERT_FIELD, MEDICAL_ALERT_MAX } from "@/lib/medical-alert";
+import { MEDICAL_ALERT_FIELD, MEDICAL_ALERT_MAX } from "@/lib/safety/medical-alert";
 import { MEDICAL_ALERT_ANCHOR, MedicalAlertSection } from "./MedicalAlertSection";
 import { WAIVER_FIELD_ERROR } from "./waiver-fields";
 

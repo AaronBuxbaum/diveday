@@ -24,7 +24,7 @@ import {
   rejectedOfflineEventCount,
   sendableOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";
-import { personsAboveTotalPersonsAboard } from "@/lib/boat-safety";
+import { personsAboveTotalPersonsAboard } from "@/lib/safety/boat-safety";
 import { keepUnitsWhole } from "@/lib/time/date-parts";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { offlinePreviousGaps } from "./checkpoint-gap-inputs";

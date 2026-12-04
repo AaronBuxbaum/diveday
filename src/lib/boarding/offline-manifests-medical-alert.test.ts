@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/emergency-reference";
+import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import type { TripManifest } from "./manifests";
 import { serializeManifests } from "./offline-manifests";
 

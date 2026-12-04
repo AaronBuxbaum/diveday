@@ -53,8 +53,8 @@ import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queu
 import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/crew-and-boats/divemaster-ratio";
 import { operationalWindow } from "@/lib/day/operational-window";
 import { welcomeCueFor } from "@/lib/day/welcome-cue";
-import { emergencyCardHasNumbers } from "@/lib/emergency-reference";
 import { raisedOnTodayBefore } from "@/lib/platform/attempts";
+import { emergencyCardHasNumbers } from "@/lib/safety/emergency-reference";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { meetsOnShopDay } from "@/lib/trip-days";

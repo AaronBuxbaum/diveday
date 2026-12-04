@@ -3,7 +3,6 @@ import { cache } from "react";
 import type { BrandBadgeCode, BrandDisplayFontCode } from "@/lib/brand";
 import type { DepthUnit } from "@/lib/depth-units";
 import type { DockDayRhythm } from "@/lib/diver-planning";
-import type { EmergencyReference } from "@/lib/emergency-reference";
 import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import type { RentalPricing } from "@/lib/gear/rentals";
 import type { CustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
@@ -11,12 +10,13 @@ import type { DeskPayment } from "@/lib/money/desk-payment";
 import type { ShopCurrency } from "@/lib/money/money";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import type { SeasonStart } from "@/lib/reports/season";
+import type { EmergencyReference } from "@/lib/safety/emergency-reference";
+import type { ShoreAlertContact } from "@/lib/safety/shore-alert-contact";
 import {
   SHOP_FEATURE_COLUMNS,
   type ShopFeature,
   type ShopFeatureColumn,
 } from "@/lib/shop-features";
-import type { ShoreAlertContact } from "@/lib/shore-alert-contact";
 import type { TemperatureUnit } from "@/lib/temperature-units";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

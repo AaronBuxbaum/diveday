@@ -40,12 +40,12 @@ import {
   type GearItemStatus,
   type GearServiceClock,
   type GearServiceKind,
-} from "./gear/gear";
+} from "@/lib/gear/gear";
 import {
   type CalendarDate,
   calendarDateInTimezone,
   calendarDaysBetween,
-} from "./time/calendar-date";
+} from "@/lib/time/calendar-date";
 
 /**
  * The register kinds that are the boat's own emergency equipment rather than

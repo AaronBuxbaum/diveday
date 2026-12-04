@@ -10,8 +10,8 @@ import {
   type BoatSeatsRefusal,
   boatPaperChanges,
   boatSeatsRefusal,
-} from "@/lib/boat-safety";
-import type { VesselIdentity } from "@/lib/emergency-reference";
+} from "@/lib/safety/boat-safety";
+import type { VesselIdentity } from "@/lib/safety/emergency-reference";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 
@@ -20,7 +20,7 @@ export type Boat = typeof boats.$inferSelect;
 /**
  * The certificate's two limits and the boat's four paper dates, as the fleet
  * row edits them. Every field nullable: a shop that has not typed one in has
- * said nothing (`src/lib/boat-safety.ts`).
+ * said nothing (`src/lib/safety/boat-safety.ts`).
  */
 export type BoatPapersInput = {
   certifiedPassengers: number | null;

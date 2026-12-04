@@ -1,9 +1,9 @@
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
-import type { BoatPaperField } from "@/lib/boat-safety";
 import { log } from "@/lib/platform/log";
 import { isUuid } from "@/lib/platform/uuid";
 import { type ActivityEntry, DESK_ONLY_CODES } from "@/lib/records/activity";
+import type { BoatPaperField } from "@/lib/safety/boat-safety";
 import {
   activityCodesOfKind,
   type ShopActivityKind,

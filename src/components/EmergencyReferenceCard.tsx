@@ -1,5 +1,8 @@
 import { TONE_PANEL_CLASS, TONE_PANEL_IN_OVERLAY_CLASS } from "@/components/ui/card";
-import { type DepartureEmergencyReference, hasEmergencyReference } from "@/lib/emergency-reference";
+import {
+  type DepartureEmergencyReference,
+  hasEmergencyReference,
+} from "@/lib/safety/emergency-reference";
 
 /**
  * **The card a crew reads during, on every surface that survives a bad day.**

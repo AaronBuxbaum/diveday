@@ -143,7 +143,7 @@ export const incidentMissingDiverFoundSchema = z.object({
  * anybody aboard. The shop and its phone, the departure, the dive, the two
  * counts, when the boat was due back and when this was sent. Sent only to an
  * address with a recorded consent, from the save (#4060)
- * (`shoreAlertRecipient`, `src/lib/shore-alert-contact.ts`).
+ * (`shoreAlertRecipient`, `src/lib/safety/shore-alert-contact.ts`).
  *
  * `stopUrl` is the one link: `/unsubscribe/<token>`, which takes the address
  * off the shop. Not named `unsubscribeUrl`, which would mark the kind

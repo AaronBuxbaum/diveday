@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { standingResultMeansSailed } from "@/lib/boarding/roll-call";
-import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/fly-safe";
 import { PLAN_CHANGE_NOTE_MAX, type PlanChangeReason } from "@/lib/plan-change";
+import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
@@ -91,7 +91,7 @@ export async function listExecutedDives(db: DbExecutor, shopId: string, tripId: 
  * Which of these people already had a **dive day** at this shop in the local
  * days before a departure — the "multiple days of diving" half of DAN's
  * 18-hour preflight clause (issue #1439; the reading of it is in
- * `src/lib/fly-safe.ts`).
+ * `src/lib/safety/fly-safe.ts`).
  *
  * A `Set` rather than a boolean because the recap run answers a whole boat at
  * once, and this must stay a **fixed number of queries per departure**, never

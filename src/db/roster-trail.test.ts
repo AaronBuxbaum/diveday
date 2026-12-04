@@ -3,7 +3,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { turnBookingAway } from "@/features/boarding/turn-away";
 import { getIncidentExport } from "@/features/safety/incident-export";
 import { turnAwayReasons } from "@/lib/boarding/turn-away";
-import type { RosterChangeCode } from "@/lib/incident-export";
+import type { RosterChangeCode } from "@/lib/safety/incident-export";
 import { MINUTE_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { cancelBooking, restoreBooking } from "./bookings";

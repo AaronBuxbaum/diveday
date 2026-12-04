@@ -24,7 +24,7 @@ export type EmergencyContactInput = z.infer<typeof emergencyContactSchema>;
  * wrote a *new* name over the old one and kept the number that belonged to the
  * old contact. The manifest then carried a plausible-looking pair that dials
  * the wrong person on the worst day of the year — the hazard
- * `src/lib/emergency-reference.ts` names when it says a wrong number is worse
+ * `src/lib/safety/emergency-reference.ts` names when it says a wrong number is worse
  * than an empty one. So a half-submission writes nothing and is refused where
  * the diver can see it.
  *

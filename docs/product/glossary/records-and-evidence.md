@@ -102,7 +102,7 @@
   promises: a site's summary counts *logged* dives in a trailing month, dates itself to the
   departure rather than to the tap, and says what was logged and when, never what a diver will see.
 - **Earliest flight** — the instant DiveDay's fixed preflight wait ends, after the day's diving
-  (`src/lib/fly-safe.ts`, issue #1425). **Never a clearance, and since #1433 the copy does not
+  (`src/lib/safety/fly-safe.ts`, issue #1425). **Never a clearance, and since #1433 the copy does not
   read as one**: whether a diver may fly is between them, their profile and their physician, and a
   shop knows one interval — so the sentence asks them to wait at least until this instant rather
   than telling them they may go, and attributes both the number and the practice. DiveDay's fixed hours
@@ -123,7 +123,7 @@
   repetitive can never shorten one, because the fixed `repetitive` is longer than the fixed `single`.
   A record that is short of its plan, or missing its last exit, anchors on the return, never on an
   earlier dive. Rendered on the thread's after-state and in the recap email, in the shop's zone; and
-  before the dive on `/ready`, in a **planned** form (`plannedFlySafeFrom`, `src/lib/fly-safe.ts`)
+  before the dive on `/ready`, in a **planned** form (`plannedFlySafeFrom`, `src/lib/safety/fly-safe.ts`)
   for a visitor booking the flight before the boat sails. The planned form anchors on the scheduled
   end plus an hour, and its sentence says that hour ("plus an hour in case we run late"). It goes
   repetitive when the departure plans more than one dive or the diver holds another dive day here
@@ -274,7 +274,7 @@
   drills held in it, each with who logged it and when; the Safety tab's own gate (Reports) is the
   gate to log or delete one. A wrong entry is deleted softly, and the row keeps who deleted it
   (`deleted_by_person_id`). A record for an insurer renewal; it informs and never gates. Rule in
-  `src/lib/safety-drills.ts`, writer and readers in `src/features/safety/safety-drills.ts`.
+  `src/lib/safety/safety-drills.ts`, writer and readers in `src/features/safety/safety-drills.ts`.
 - **Safety year** — the Safety report over a whole year (`/shop/<slug>/safety?year=`; fifth loop,
   item 33), the one page an insurer or broker is handed at renewal instead of twelve. Figures only,
   summing the year's months except the credentialed crew figure, which counts each person once across

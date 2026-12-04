@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/emergency-reference";
+import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 
 vi.mock("@/db/boarding-certification-snapshot", () => ({
   lockBoardingCertificationEvidence: vi.fn(),

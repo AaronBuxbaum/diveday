@@ -6,9 +6,19 @@ import {
   type RollCallLabel,
   rollCallLabel,
   type TripManifest,
-} from "./boarding/manifests";
-import { isUnsightedSelfDeclaration } from "./boarding/readiness";
-import { isTurnAwayReason, type TurnAwayReason } from "./boarding/turn-away";
+} from "@/lib/boarding/manifests";
+import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
+import { isTurnAwayReason, type TurnAwayReason } from "@/lib/boarding/turn-away";
+import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+import { countParticipants, type ParticipantCounts } from "@/lib/bookings/participant-types";
+import type { DepthUnit } from "@/lib/depth-units";
+import { type ActivityCode, activityParams } from "@/lib/records/activity";
+import {
+  isUnclearedReferral,
+  type RecordWaiverStanding,
+  type WaiverStateFields,
+  waiverStanding,
+} from "@/lib/waivers";
 import {
   type BoatChecklistAnswer,
   type BoatPaperRecord,
@@ -16,17 +26,7 @@ import {
   type BoatSafetyNotice,
   boatRadioRecorded,
 } from "./boat-safety";
-import { withholdHeldSeatParticulars } from "./bookings/held-seat";
-import { countParticipants, type ParticipantCounts } from "./bookings/participant-types";
-import type { DepthUnit } from "./depth-units";
 import type { IncidentKind, IncidentSeverity } from "./incident-reports";
-import { type ActivityCode, activityParams } from "./records/activity";
-import {
-  isUnclearedReferral,
-  type RecordWaiverStanding,
-  type WaiverStateFields,
-  waiverStanding,
-} from "./waivers";
 
 /**
  * Incident-ready export: one departure's recorded safety evidence, assembled

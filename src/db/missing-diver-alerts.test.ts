@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { IncidentDraftFields } from "@/lib/incident-reports";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
+import type { IncidentDraftFields } from "@/lib/safety/incident-reports";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { demoteOwnerToManager } from "@/test/staff-session";

@@ -19,7 +19,7 @@ import {
   type DockDayStep,
   dockDayOffsets,
 } from "@/lib/diver-planning";
-import { EMERGENCY_LINE_SLOTS } from "@/lib/emergency-reference";
+import { EMERGENCY_LINE_SLOTS } from "@/lib/safety/emergency-reference";
 import { formatDateTimeTz } from "@/lib/time/format";
 import {
   resendShoreAlertConfirmationAction,

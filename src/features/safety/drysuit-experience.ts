@@ -9,7 +9,7 @@ import {
   canRecordDrysuitExperience,
   DRYSUIT_EXPERIENCE_NOTE_MAX,
   drysuitExperienceRecordable,
-} from "@/lib/drysuit-card";
+} from "@/lib/safety/drysuit-card";
 import { nowDate } from "@/lib/time/clock";
 
 /**

@@ -16,7 +16,7 @@ import {
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
-import { shoreAlertRecipient } from "@/lib/shore-alert-contact";
+import { shoreAlertRecipient } from "@/lib/safety/shore-alert-contact";
 import { nowDate } from "@/lib/time/clock";
 import {
   isMissingReason,

@@ -15,7 +15,6 @@ import {
   sql,
 } from "drizzle-orm";
 import { maxRecordedDiveNumber } from "@/lib/boarding/manifests";
-import { seatsWithinCertificate } from "@/lib/boat-safety";
 import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
@@ -28,6 +27,7 @@ import {
   type TripRecurrenceFrequency,
   type WeekdaySet,
 } from "@/lib/recurrence";
+import { seatsWithinCertificate } from "@/lib/safety/boat-safety";
 import {
   boatServiceWindow,
   firstHeldDayInWindow,

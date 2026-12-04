@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DEPARTURE_BUFFER_MS } from "./departure-clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { HOUR_MS } from "@/lib/time/clock";
+import { formatWeekdayTime } from "@/lib/time/format";
 import {
   DEFAULT_FLY_SAFE_HOURS,
   type FlySafeInput,
@@ -8,8 +10,6 @@ import {
   plannedFlySafeFrom,
   plannedFlySafeMessageKey,
 } from "./fly-safe";
-import { HOUR_MS } from "./time/clock";
-import { formatWeekdayTime } from "./time/format";
 
 const endsAt = new Date("2026-07-25T22:00:00.000Z");
 /**

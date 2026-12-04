@@ -6,12 +6,12 @@ import {
   type IncidentExportDocument,
   type IncidentRosterChangeAction,
   type IncidentTimelineEntry,
-} from "@/lib/incident-export";
+} from "@/lib/safety/incident-export";
 import { groupTimeline, type RollCallTimelineEntry, type TimelineGroup } from "./timeline-groups";
 
 /**
  * What each act on a buddy team reads as in the timeline. Codes come from
- * `src/lib/incident-export.ts`; the words live here, like every other status
+ * `src/lib/safety/incident-export.ts`; the words live here, like every other status
  * this page prints.
  */
 const BUDDY_TEAM_ACTION_KEYS: Record<

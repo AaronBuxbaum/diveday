@@ -5,7 +5,7 @@ import {
   rollCallCheckpoints,
   type TripManifest,
 } from "@/lib/boarding/manifests";
-import type { IncidentExportInput } from "@/lib/incident-export";
+import type { IncidentExportInput } from "@/lib/safety/incident-export";
 
 /** A manifest crew member with no emergency contact on file — the ordinary state. */
 export const manifestCrew = (

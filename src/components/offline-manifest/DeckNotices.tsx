@@ -12,7 +12,7 @@ import {
   hasNonDivers,
   joinPassengerSplit,
 } from "@/lib/bookings/participant-types";
-import { crewDives, needsDecompressionCardReminder } from "@/lib/decompression-reminder";
+import { crewDives, needsDecompressionCardReminder } from "@/lib/safety/decompression-reminder";
 import { mixedTrainingDepthAdvisory } from "@/lib/training-mark";
 import type { OfflineTripControls } from "./controls";
 import { StatusMessage } from "./StatusMessage";

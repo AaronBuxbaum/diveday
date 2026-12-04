@@ -3,7 +3,6 @@
  * `./gear` barrel.
  */
 import { and, asc, eq, notInArray } from "drizzle-orm";
-import { SAFETY_KIT_KINDS } from "@/lib/boat-safety";
 import {
   type GearItemKind,
   type GearServiceState,
@@ -11,6 +10,7 @@ import {
   gearServiceState,
   pickDisplayReservation,
 } from "@/lib/gear/gear";
+import { SAFETY_KIT_KINDS } from "@/lib/safety/boat-safety";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { AppDb } from "./client";
 import { dueKey, type GearRegisterRow, listOpenReservations } from "./gear-register";

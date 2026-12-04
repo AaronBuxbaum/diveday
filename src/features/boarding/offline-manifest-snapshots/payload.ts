@@ -27,8 +27,8 @@ import {
   offlineRollCallWitnessEnabled,
   signRollCallWitness,
 } from "@/lib/boarding/offline-roll-call-witness";
-import { departureCrewCount } from "@/lib/boat-safety";
-import { emergencyReferenceForDeparture } from "@/lib/emergency-reference";
+import { departureCrewCount } from "@/lib/safety/boat-safety";
+import { emergencyReferenceForDeparture } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import { rollCallDayBoundariesOf } from "@/lib/trip-days";
 import { nextOfflineManifestSnapshotWithWindows } from "./store";

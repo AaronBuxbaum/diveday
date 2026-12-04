@@ -1,6 +1,6 @@
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { IncidentExportDocument } from "@/lib/incident-export";
+import type { IncidentExportDocument } from "@/lib/safety/incident-export";
 import {
   formatDateTimeTz,
   formatShortDate,

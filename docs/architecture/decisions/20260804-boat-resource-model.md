@@ -173,7 +173,7 @@ roadmap N-10's paper dates: `boats.certified_passengers`, the passenger limit pr
 Coast Guard certificate, beside the existing `boats.capacity` (the seats a shop sells), which
 then refused a departure that sold more seats than the configured number. The certificate never
 refuses anything: the fleet row says when the seats on sale pass it, and a departure's Boat tab
-says when the people booked pass it (`src/lib/boat-safety.ts`). Nothing here touches admission,
+says when the people booked pass it (`src/lib/safety/boat-safety.ts`). Nothing here touches admission,
 readiness or the roll call.
 
 ## Note 2026-10-09 (later) — the certificate refuses (H-20261009-certificate-caps-seats)

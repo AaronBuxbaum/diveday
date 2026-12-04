@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NitroxCertification } from "@/db/schema";
+import { buildTripManifest, rollCallCheckpoints } from "@/lib/boarding/manifests";
 import {
   baseInput,
   completedWaiver,
@@ -10,7 +11,6 @@ import {
   TRIP,
   verifiedCard,
 } from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
-import { buildTripManifest, rollCallCheckpoints } from "./boarding/manifests";
 import {
   buildIncidentExport,
   type IncidentBuddyTeamInput,

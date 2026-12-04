@@ -1,10 +1,10 @@
 import type { RentalFitLine, RentalItemKind, StatedSizeKind } from "@/lib/dive-prep";
-import type { DrysuitCardCheck } from "@/lib/drysuit-card";
 import {
   type RentableItemKind,
   type ShopCatalogKind,
   SIZED_RENTAL_KINDS,
 } from "@/lib/gear/rentals";
+import type { DrysuitCardCheck } from "@/lib/safety/drysuit-card";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
@@ -195,7 +195,7 @@ export function rentalFitLineText(t: StaffTranslator, locale: string, line: Rent
 /**
  * The staff-facing sentence for a diver who dives dry, in a rented suit or
  * their own, with no Drysuit card behind it
- * (src/lib/drysuit-card.ts returns the state, this picks the words — AGENTS.md:
+ * (src/lib/safety/drysuit-card.ts returns the state, this picks the words — AGENTS.md:
  * domain returns codes, the UI picks the copy). Both sentences end in an action
  * and say in as many words that nothing is blocked, the same shape the depth
  * advisory uses, because a staffer who reads this as a refusal will start

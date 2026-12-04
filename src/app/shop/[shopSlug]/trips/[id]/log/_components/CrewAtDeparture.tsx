@@ -5,7 +5,7 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffJobWithRatings } from "@/i18n/staff-role-labels";
-import type { IncidentExportDocument, IncidentRollCallResult } from "@/lib/incident-export";
+import type { IncidentExportDocument, IncidentRollCallResult } from "@/lib/safety/incident-export";
 
 /**
  * **The crew at the departure** on the departure log: who crewed, their jobs

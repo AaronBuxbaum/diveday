@@ -7,7 +7,7 @@
 import fc from "fast-check";
 import { describe, expect } from "vitest";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
-import type { IncidentRollCallResult, IncidentRosterEntry } from "@/lib/incident-export";
+import type { IncidentRollCallResult, IncidentRosterEntry } from "@/lib/safety/incident-export";
 import { property } from "@/test/property";
 import { howItWent } from "./rules";
 

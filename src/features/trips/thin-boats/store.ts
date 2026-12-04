@@ -12,7 +12,7 @@ import {
   tripBoatCertifiedPassengers,
 } from "@/db/trips";
 
-import { sellableSeats } from "@/lib/boat-safety";
+import { sellableSeats } from "@/lib/safety/boat-safety";
 import {
   THIN_BOATS_HORIZON_MS,
   THIN_BOATS_SHOWN,

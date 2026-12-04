@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { checkpointGap } from "@/lib/boarding/checkpoint-gaps";
+import { buildTripManifest, rollCallCheckpoints } from "@/lib/boarding/manifests";
 import {
   baseInput,
   diver,
@@ -6,8 +8,6 @@ import {
   manifestsFor,
   TRIP,
 } from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
-import { checkpointGap } from "./boarding/checkpoint-gaps";
-import { buildTripManifest, rollCallCheckpoints } from "./boarding/manifests";
 import { buildIncidentExport, incidentExportContentHash } from "./incident-export";
 
 /**

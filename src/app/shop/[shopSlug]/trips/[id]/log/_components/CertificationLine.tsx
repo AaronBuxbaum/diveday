@@ -1,7 +1,7 @@
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
-import type { IncidentCertificationEvidence } from "@/lib/incident-export";
+import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export";
 
 /**
  * Stands in for the card number while the line is translated, so the result
@@ -37,7 +37,7 @@ export function CertificationLine({
     ? SPECIALTY_KEYS[card.specialty as keyof typeof SPECIALTY_KEYS]
     : undefined;
   // A self-declared card has no number the shop holds, and "absence is stated,
-  // never blank" is rule 2 of this document (src/lib/incident-export.ts) — a
+  // never blank" is rule 2 of this document (src/lib/safety/incident-export.ts) — a
   // bare gap where a card number belongs reads as a missing page to an
   // investigator. The card is separately tagged as the diver's own word below.
   //

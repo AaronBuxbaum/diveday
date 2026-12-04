@@ -1,4 +1,6 @@
 import { and, asc, eq, inArray, isNull, lte } from "drizzle-orm";
+import type { GearItemKind } from "@/lib/gear/gear";
+import { log } from "@/lib/platform/log";
 import {
   type BoatChecklistAnswer,
   type BoatPaperRecord,
@@ -15,9 +17,7 @@ import {
   SAFETY_KIT_KINDS,
   type SafetyKitUnit,
   safetyKitNotices,
-} from "@/lib/boat-safety";
-import type { GearItemKind } from "@/lib/gear/gear";
-import { log } from "@/lib/platform/log";
+} from "@/lib/safety/boat-safety";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";

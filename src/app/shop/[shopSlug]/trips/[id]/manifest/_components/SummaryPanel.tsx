@@ -99,7 +99,7 @@ export function SummaryPanel({
   blockedAtDock?: { undecided: number; aboard: number };
   /**
    * Passengers counted aboard past the boat's certificate
-   * (`passengersAboveCertificateAboard`, src/lib/boat-safety.ts), or null. The
+   * (`passengersAboveCertificateAboard`, src/lib/safety/boat-safety.ts), or null. The
    * head count wears it; the seats line below stands down while it does,
    * because the certificate is the lower of the two numbers and the graver.
    */

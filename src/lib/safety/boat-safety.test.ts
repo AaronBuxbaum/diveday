@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { GearItemKind } from "@/lib/gear/gear";
 import {
   BOAT_PAPER_HORIZON_DAYS,
   BOAT_PAPERS,
@@ -21,7 +22,6 @@ import {
   seatsWithinCertificate,
   sellableSeats,
 } from "./boat-safety";
-import type { GearItemKind } from "./gear/gear";
 
 const TODAY = "2026-10-09";
 

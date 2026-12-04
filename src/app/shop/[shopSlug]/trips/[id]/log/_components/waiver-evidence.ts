@@ -1,4 +1,4 @@
-import type { IncidentWaiverStatus } from "@/lib/incident-export";
+import type { IncidentWaiverStatus } from "@/lib/safety/incident-export";
 
 /**
  * What a signed waiver says about itself apart from its date: which release,

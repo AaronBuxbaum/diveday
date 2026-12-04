@@ -131,7 +131,7 @@
   asks for again. It is the tightest constraint on the drysuit's second fact above: a fleet
   writing its rock-boot size into `drysuit_size` has 40 characters for both.
   A diver who **dives dry** with no **Drysuit** specialty on their record raises a roster advisory
-  (`src/lib/drysuit-card.ts`) and nothing more: air in the suit expands on the way up and the
+  (`src/lib/safety/drysuit-card.ts`) and nothing more: air in the suit expands on the way up and the
   specialty exists for exactly that, but a shop runs its own orientations, so this is a
   conversation before the first dive and never a boarding refusal (H-20260724-certification-levels-agency-rules's instrument, not readiness').
   It is a storage concept: a fit never reserves an item, is never evidence, and never replaces a

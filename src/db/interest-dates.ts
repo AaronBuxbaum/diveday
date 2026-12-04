@@ -1,6 +1,5 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { sellableSeats } from "@/lib/boat-safety";
 import {
   type DateRequestMatch,
   type DateRequestOutcome,
@@ -9,6 +8,7 @@ import {
 } from "@/lib/bookings/date-requests";
 import type { CourseInquiryExperience } from "@/lib/course-inquiry";
 import { normalizeEmailAddress } from "@/lib/messages/inbox";
+import { sellableSeats } from "@/lib/safety/boat-safety";
 import {
   type CalendarDate,
   calendarDateInTimezone,

@@ -5,8 +5,8 @@
  * — the proxy is never the only layer (ADR-0006).
  */
 
-import type { EmergencyReadWindow } from "@/lib/medical-alert";
 import type { StaffDestinationGates } from "@/lib/platform/staff-destinations";
+import type { EmergencyReadWindow } from "@/lib/safety/medical-alert";
 
 export const ALL_ROLES = [
   "owner",
@@ -513,7 +513,7 @@ export function canExportIncidentRecord(roles: readonly Role[] | undefined): boo
 /**
  * Read every incident report in the shop, whoever wrote it (ADR
  * 20261012-incident-reports). Owners and managers. Anyone else on staff reads
- * only the reports they started, which `src/lib/incident-reports.ts` decides.
+ * only the reports they started, which `src/lib/safety/incident-reports.ts` decides.
  */
 export function canReadEveryIncidentReport(roles: readonly Role[] | undefined): boolean {
   return (roles ?? []).some((role) => role === "owner" || role === "manager");

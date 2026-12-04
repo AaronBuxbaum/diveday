@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/form";
 import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "@/i18n/incident-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { FormNotice } from "@/lib/platform/staff-notices";
 import {
   INCIDENT_HANDOVER_KINDS,
   INCIDENT_KINDS,
@@ -20,8 +21,7 @@ import {
   INCIDENT_SHORT_TEXT_MAX,
   INCIDENT_TEXT_MAX,
   type IncidentDraftFields,
-} from "@/lib/incident-reports";
-import type { FormNotice } from "@/lib/platform/staff-notices";
+} from "@/lib/safety/incident-reports";
 import { toDateInputValue, toTimeInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { HANDOVER_KIND_KEYS } from "./incident-words";
 

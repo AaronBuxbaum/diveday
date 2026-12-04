@@ -1,6 +1,6 @@
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
-import type { BoatSafetySection } from "@/lib/boat-safety";
 import { scopedId } from "@/lib/element-id";
+import type { BoatSafetySection } from "@/lib/safety/boat-safety";
 
 type BoatSafetyLine = BoatSafetySection["lines"][number];
 

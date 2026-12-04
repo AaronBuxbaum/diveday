@@ -167,7 +167,7 @@ export async function recordASightingOnTheRecap(db: AppDb, shopId: string) {
 
 /**
  * **Every planned dive logged with a time in and out** (`diveTimes`), so the
- * fly-safe line has a last exit to count from (`src/lib/fly-safe.ts`, issue
+ * fly-safe line has a last exit to count from (`src/lib/safety/fly-safe.ts`, issue
  * #1425). Each at its planned site, laid out from the departure's own start:
  * the first dive an hour in, fifty minutes each, an hour's surface interval
  * between, the shape of a two-tank morning and not a claim about any real one.

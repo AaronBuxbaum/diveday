@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import {
   emergencyReadWindow,
   MEDICAL_ALERT_MAX,
   readDraftMedicalAlert,
   readMedicalAlert,
 } from "./medical-alert";
-import { wallTimeToUtc } from "./time/zoned";
 
 describe("readMedicalAlert (glossary *Medical alert for the crew*)", () => {
   it("keeps the diver's words, trimmed and NFC, with newlines", () => {

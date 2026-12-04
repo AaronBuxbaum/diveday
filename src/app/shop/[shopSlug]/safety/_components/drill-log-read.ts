@@ -7,7 +7,7 @@ import {
   DRILL_KINDS,
   DRILL_NOTE_MAX,
   type DrillKind,
-} from "@/lib/safety-drills";
+} from "@/lib/safety/safety-drills";
 import { isoDate, type MonthRef } from "@/lib/time/calendar";
 import {
   calendarDateInTimezone,

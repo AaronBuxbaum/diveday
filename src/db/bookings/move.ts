@@ -36,13 +36,13 @@ import {
   tripBoatCertifiedPassengers,
 } from "@/db/trips-queries";
 import { hasArrived } from "@/lib/boarding/presence";
-import { sellableSeats } from "@/lib/boat-safety";
 import { participantTypeRefusal } from "@/lib/bookings/booking-gates";
 import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import type { CourseAdmissionRefusal } from "@/lib/course-admission";
 import { seatListPriceCents } from "@/lib/money/deposits";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { sellableSeats } from "@/lib/safety/boat-safety";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import { courseSeatRefusal, tripAdmissionFor } from "./course-seats";

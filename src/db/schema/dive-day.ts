@@ -20,11 +20,11 @@ import { DIVE_PARTICIPATIONS } from "@/lib/after-the-dive/dive-participation";
 import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import { ROLL_CALL_EVENT_STATUSES, ROLL_CALL_SUBJECT_KINDS } from "@/lib/boarding/roll-call";
-import type { BoatPaperRecord, BoatRadioRecord, BoatSafetyNotice } from "@/lib/boat-safety";
 import type { CrewCredentialSnapshot } from "@/lib/crew-and-boats/crew-credential-snapshot";
 import type { RecoveryOutcome } from "@/lib/disruption-recovery";
-import type { IncidentCertificationEvidence } from "@/lib/incident-export";
-import { DRILL_KINDS } from "@/lib/safety-drills";
+import type { BoatPaperRecord, BoatRadioRecord, BoatSafetyNotice } from "@/lib/safety/boat-safety";
+import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export";
+import { DRILL_KINDS } from "@/lib/safety/safety-drills";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
@@ -276,11 +276,11 @@ export const rollCallEvents = pgTable(
   ],
 );
 
-/** The four drills (`DRILL_KINDS`, src/lib/safety-drills.ts). */
+/** The four drills (`DRILL_KINDS`, src/lib/safety/safety-drills.ts). */
 export const safetyDrillKind = pgEnum("safety_drill_kind", DRILL_KINDS);
 
 /**
- * **The drill log** (loop 5, row 2; roadmap E3; `src/lib/safety-drills.ts`):
+ * **The drill log** (loop 5, row 2; roadmap E3; `src/lib/safety/safety-drills.ts`):
  * one dated safety drill the shop held (emergency oxygen, missing diver,
  * person overboard, fire) with a note. Read by the Safety tab ("Last oxygen
  * drill: 94 days ago") and printed with it for an insurer. A record, never a

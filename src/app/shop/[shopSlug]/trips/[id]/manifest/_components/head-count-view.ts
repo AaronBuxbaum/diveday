@@ -9,7 +9,7 @@ import {
 import {
   passengersAboveCertificateAboard,
   personsAboveTotalPersonsAboard,
-} from "@/lib/boat-safety";
+} from "@/lib/safety/boat-safety";
 
 /**
  * **What the count panel says beside its number**: how many buddy teams are

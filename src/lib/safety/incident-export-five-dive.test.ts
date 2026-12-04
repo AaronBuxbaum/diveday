@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { buildTripManifest, rollCallCheckpoints } from "@/lib/boarding/manifests";
 import {
   baseInput,
   diver,
   TRIP,
 } from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
-import { buildTripManifest, rollCallCheckpoints } from "./boarding/manifests";
 import { buildIncidentExport } from "./incident-export";
 
 describe("a five-dive departure log", () => {

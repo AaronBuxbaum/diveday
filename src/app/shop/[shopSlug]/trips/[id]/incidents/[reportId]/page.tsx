@@ -9,9 +9,9 @@ import { getIncidentReportPage } from "@/db/incident-reports";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { incidentFilingGaps } from "@/lib/incident-reports";
 import { noticeForForm, noticeFromParam } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
+import { incidentFilingGaps } from "@/lib/safety/incident-reports";
 import { formatDateTimeTz, formatShortDate, formatTimeZoneName } from "@/lib/time/format";
 import {
   addIncidentAddendumAction,

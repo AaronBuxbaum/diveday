@@ -26,13 +26,13 @@ import { formValue, readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import {
   type IncidentFieldRefusal,
   isIncidentInvolvement,
   parseIncidentDraft,
-} from "@/lib/incident-reports";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
-import { uuidParam } from "@/lib/platform/uuid";
+} from "@/lib/safety/incident-reports";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { manifestCheckpointParam } from "./[reportId]/_components/manifest-return";
 

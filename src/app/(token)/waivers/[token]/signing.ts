@@ -24,7 +24,6 @@ import {
   questionnaireForJurisdiction,
   readMedicalAnswers,
 } from "@/lib/medical";
-import { MEDICAL_ALERT_FIELD, readMedicalAlert } from "@/lib/medical-alert";
 import {
   type EmergencyContactSubmission,
   emergencyContactSchema,
@@ -36,6 +35,7 @@ import {
   signingDate,
 } from "@/lib/people/guardian";
 import { trackEvent } from "@/lib/platform/analytics";
+import { MEDICAL_ALERT_FIELD, readMedicalAlert } from "@/lib/safety/medical-alert";
 import { nowDate } from "@/lib/time/clock";
 import { buildShopAnswers, type ShopQuestion, shopAnswerField } from "@/lib/waiver-questions";
 import { WAIVER_FIELD_ERROR, type WaiverInvalidField } from "./waiver-fields";

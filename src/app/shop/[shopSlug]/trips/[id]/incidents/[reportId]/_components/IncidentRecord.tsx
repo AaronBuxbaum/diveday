@@ -5,8 +5,8 @@ import { Field, FormStatus, textareaClassFor } from "@/components/ui/form";
 import type { IncidentReportView } from "@/db/incident-reports";
 import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "@/i18n/incident-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { INCIDENT_TEXT_MAX, type IncidentFilingGap } from "@/lib/incident-reports";
 import type { FormNotice } from "@/lib/platform/staff-notices";
+import { INCIDENT_TEXT_MAX, type IncidentFilingGap } from "@/lib/safety/incident-reports";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { FILING_GAP_KEYS, HANDOVER_KIND_KEYS } from "./incident-words";
 

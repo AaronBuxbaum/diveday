@@ -5,7 +5,7 @@ import {
 import type { DepartureKitRecord } from "@/db/boat-safety";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { scopedId } from "@/lib/element-id";
-import type { DepartureEmergencyReference } from "@/lib/emergency-reference";
+import type { DepartureEmergencyReference } from "@/lib/safety/emergency-reference";
 import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
 import { formatDateWithYear } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";

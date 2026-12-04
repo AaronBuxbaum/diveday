@@ -18,7 +18,6 @@ import { shopClock } from "@/features/day/shop-clock";
 import { recapLinkPath } from "@/lib/after-the-dive/recap-links";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { rungOffsetMs } from "@/lib/departure-clock";
-import { DEFAULT_FLY_SAFE_HOURS, type FlySafeResult, flySafeFrom } from "@/lib/fly-safe";
 import {
   type CourtesyProvider,
   type Notification,
@@ -31,6 +30,7 @@ import {
   smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/messages/notifications";
+import { DEFAULT_FLY_SAFE_HOURS, type FlySafeResult, flySafeFrom } from "@/lib/safety/fly-safe";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { autoFillRecapLine, type MarineLifeNamesIn, recapHighlights } from "./recap-assist.store";
 import { unpauseRecapAutoSendAt } from "./recap-schedule";
@@ -350,7 +350,7 @@ async function sendRecaps(
   // Read after the fill, so the email carries the line the page shows.
   const highlightByTrip = await recapHighlights(db, [...pendingByTrip.keys()]);
 
-  // When each diver may fly (`src/lib/fly-safe.ts`), from the same
+  // When each diver may fly (`src/lib/safety/fly-safe.ts`), from the same
   // `executed_dives` the after-state reads. Read once per departure, answered
   // per diver: "dived on an earlier day" is a fact about a person, so this
   // email and `getRecapPageData` agree about one diver, not about a whole boat.

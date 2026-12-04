@@ -3,7 +3,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import type {
   IncidentPreDepartureCheckEntry,
   IncidentSailedSnagEntry,
-} from "@/lib/incident-export";
+} from "@/lib/safety/incident-export";
 
 /**
  * **The log's pre-departure check**: each line of the shop's checklist with

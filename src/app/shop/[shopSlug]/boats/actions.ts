@@ -17,15 +17,15 @@ import {
 } from "@/features/crew-and-boats/boats";
 import { formValue, readForm, trimmedText } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { type BoatSeatsRefusal, boatSeatsRefusal } from "@/lib/boat-safety";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { MAX_SHOP_HERO_BYTES, storeShopHeroImage } from "@/lib/platform/storage";
+import { uuidParam } from "@/lib/platform/uuid";
+import { type BoatSeatsRefusal, boatSeatsRefusal } from "@/lib/safety/boat-safety";
 import {
   normalizeCallSign,
   normalizeMmsi,
   normalizeWorkingChannel,
-} from "@/lib/emergency-reference";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
-import { MAX_SHOP_HERO_BYTES, storeShopHeroImage } from "@/lib/platform/storage";
-import { uuidParam } from "@/lib/platform/uuid";
+} from "@/lib/safety/emergency-reference";
 import { parseServiceWindow } from "@/lib/service-window";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { registerBlock } from "../register-block";

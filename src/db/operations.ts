@@ -1,7 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import { seatName } from "@/lib/bookings/held-seat";
-import type { RosterChangeCode } from "@/lib/incident-export";
 import { isUuid } from "@/lib/platform/uuid";
 import {
   activityAudience,
@@ -10,6 +9,7 @@ import {
   type DeskOnlyCode,
   type SystemReason,
 } from "@/lib/records/activity";
+import type { RosterChangeCode } from "@/lib/safety/incident-export";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { offsetPage, PAGE_SIZE } from "./paging";

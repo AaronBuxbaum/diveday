@@ -17,11 +17,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
-import type { EmergencyReference } from "@/lib/emergency-reference";
 import { NITROX_FILL_METHODS } from "@/lib/gear/nitrox-fill";
 import { DEFAULT_SHOP_RENTAL_ITEMS, type RentalPricing } from "@/lib/gear/rentals";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
 import type { SpokenLanguageTag } from "@/lib/people/spoken-languages";
+import type { EmergencyReference } from "@/lib/safety/emergency-reference";
 import type { TripDefaults } from "@/lib/trip-defaults";
 import { appNowTimestamp } from "./columns";
 
@@ -538,7 +538,7 @@ export const shops = pgTable(
     /**
      * **The numbers a crew reaches for during, not after** — the shop's own
      * chamber, dive-accident hotline, coastguard, vessel and shore contact, and
-     * its emergency action plan (`src/lib/emergency-reference.ts`).
+     * its emergency action plan (`src/lib/safety/emergency-reference.ts`).
      *
      * On `shops` rather than a table of its own because there is exactly one
      * per shop and it is read wholesale on every manifest, the same shape
@@ -567,7 +567,7 @@ export const shops = pgTable(
      * recorded for it — when, and who — and the check below holds the pair
      * together, so clearing the address clears the consent and no address
      * without one can exist (`nextShoreAlertContact`,
-     * `src/lib/shore-alert-contact.ts`). The person id carries no foreign key,
+     * `src/lib/safety/shore-alert-contact.ts`). The person id carries no foreign key,
      * the same as `people.adult_attested_by_person_id`: it is provenance, and
      * a `shops -> people` key would turn the demo cascade into a cycle.
      */

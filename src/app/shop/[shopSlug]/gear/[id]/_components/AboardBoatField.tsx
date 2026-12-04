@@ -2,8 +2,8 @@ import { controlClass, Field } from "@/components/ui/form";
 import type { AppDb } from "@/db/client";
 import { listBoats } from "@/features/crew-and-boats/boats";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { isSafetyKitKind } from "@/lib/boat-safety";
 import type { GearItemKind } from "@/lib/gear/gear";
+import { isSafetyKitKind } from "@/lib/safety/boat-safety";
 
 /**
  * **Safety kit lives aboard a boat** (roadmap N-08): which hull a unit hangs

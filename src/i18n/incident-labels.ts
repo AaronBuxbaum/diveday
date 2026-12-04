@@ -1,4 +1,4 @@
-import type { IncidentKind, IncidentSeverity } from "@/lib/incident-reports";
+import type { IncidentKind, IncidentSeverity } from "@/lib/safety/incident-reports";
 import type { StaffMessageKey } from "./staff-messages";
 
 /**

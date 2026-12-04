@@ -1,17 +1,17 @@
+import type { GearServiceKind } from "@/lib/gear/gear";
 import {
   type BoatPaper,
   type BoatSafetyNotice,
   type BoatSafetySection,
   boatSafetyNoticeTone,
   type MustCarryKitKind,
-} from "@/lib/boat-safety";
-import type { GearServiceKind } from "@/lib/gear/gear";
+} from "@/lib/safety/boat-safety";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**
  * The pre-departure check's sentences about a boat's papers and safety kit
- * (`src/lib/boat-safety.ts` returns the codes). One sentence per notice,
+ * (`src/lib/safety/boat-safety.ts` returns the codes). One sentence per notice,
  * composed whole so word order stays the locale's: "AED: pads expire in 12
  * days", "Flares: expired 3 days ago", "Insurance expires in 21 days".
  *

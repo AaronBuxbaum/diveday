@@ -8,7 +8,7 @@ import type {
   IncidentRosterEntry,
   IncidentTimelineEntry,
   IncidentTurnedAwayEntry,
-} from "@/lib/incident-export";
+} from "@/lib/safety/incident-export";
 
 /**
  * **How it went** (glossary): the owner's short account of one departure,

@@ -2,12 +2,12 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { IncidentCertificationEvidence } from "@/lib/incident-export";
+import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export";
 import { CertificationLine } from "./CertificationLine";
 
 /**
  * One line of the departure log's certification evidence. The *facts* on it
- * are the incident export's (`src/lib/incident-export.test.ts`); this pins how
+ * are the incident export's (`src/lib/safety/incident-export.test.ts`); this pins how
  * the line sets them, on the one document a shop hands an insurer.
  */
 

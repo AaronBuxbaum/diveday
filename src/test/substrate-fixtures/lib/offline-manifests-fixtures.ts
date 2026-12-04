@@ -4,7 +4,7 @@ import {
   OFFLINE_MANIFEST_RECORD_VERSION,
   type OfflineManifestSnapshot,
 } from "@/lib/boarding/offline-manifests";
-import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/emergency-reference";
+import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 
 /** A copy with two crew on it, each recordable by person id. */
 export function crewSnapshot(): OfflineManifestSnapshot {

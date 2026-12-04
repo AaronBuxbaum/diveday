@@ -2,7 +2,6 @@ import type { PaymentMarkFacts } from "@/features/money/payment-marks";
 import { depthWarningOrNull } from "@/i18n/depth-labels";
 import { identityReasonText } from "@/i18n/identity-check-labels";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
-import { checkDrysuitCard } from "@/lib/drysuit-card";
 import { depthAdvisoryIn } from "@/lib/findings";
 import { flaggedMedicalPrompts } from "@/lib/medical";
 import {
@@ -13,6 +12,7 @@ import {
 import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/people/age";
 import { guardianSignatureOf, guardianSignatureRequired } from "@/lib/people/guardian";
 import { heldSeatBlockers } from "@/lib/people/identity-match";
+import { checkDrysuitCard } from "@/lib/safety/drysuit-card";
 import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { RosterRowContext } from "./RosterRow";
