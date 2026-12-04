@@ -180,7 +180,7 @@ trip fills, or was never actually available, between page load and submit.
   though — the hosted session stays genuinely completable there on its own, longer clock, so an old tab
   really can still complete it afterward (Codex finding: an earlier version of this fix, and this ADR
   entry, overclaimed that retiring the local row was sufficient). What actually closes the loophole is
-  `markCheckoutPaidBySessionId` (`src/db/checkouts.ts`) refusing to process a completion for any
+  `markCheckoutPaidBySessionId` (`src/db/checkouts/settle.ts`) refusing to process a completion for any
   checkout whose local status isn't `pending` or already `completed` (a replay after a prior partial
   run — checkout marked completed but the payment write never landed — still needs to fall through and
   repair itself, not be refused) — so a completion arriving for the retired row is ignored rather than

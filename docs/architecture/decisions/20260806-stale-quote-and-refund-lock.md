@@ -8,7 +8,7 @@
 Two money paths were leaning on Stripe to catch a mistake DiveDay could catch itself, one on each
 side of the till.
 
-**Reusing a pending checkout (PAY-L2).** `startBookingCheckout` (src/db/checkouts.ts) hands back an
+**Reusing a pending checkout (PAY-L2).** `startBookingCheckout` (src/db/checkouts/start.ts) hands back an
 existing open session rather than minting a second one for the same seats — the right instinct, and
 the reason a diver can abandon a tab and come back to it. But the only things it checked were that
 the session was `pending`, had a URL, had not expired, and covered exactly this party. None of that

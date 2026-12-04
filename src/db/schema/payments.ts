@@ -1020,7 +1020,7 @@ export const bookingCheckouts = pgTable(
      * row written before this column existed. Those older rows keep the
      * conservative pre-column behaviour — a shop-wide code is still
      * reconstructible from its `deal_id`, and anything else falls back to the
-     * asked total (`attributableTotalCents`, src/db/checkouts.ts). A completion
+     * asked total (`attributableTotalCents`, src/db/checkouts/reads.ts). A completion
      * is never refused and never recorded as zero for want of this figure.
      */
     appliedDiscountPercent: integer("applied_discount_percent"),

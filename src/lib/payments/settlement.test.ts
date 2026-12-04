@@ -78,7 +78,7 @@ describe("allocateSettledTotal", () => {
   // scales every share up together — the split has no basis for deciding whose
   // the surplus is — and it still sums exactly, because dropping the surplus
   // here would break the guarantee the per-booking ledger depends on. Clamping
-  // is the caller's job: `markCheckoutPaidBySessionId` (src/db/checkouts.ts)
+  // is the caller's job: `markCheckoutPaidBySessionId` (src/db/checkouts/settle.ts)
   // clamps to the checkout's own asked total and logs the mismatch.
   it("documents its precondition: above the asked total, every share inflates", () => {
     const shares: SettlementShare[] = [

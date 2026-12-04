@@ -12,7 +12,7 @@
  *
  * **A seat's share is the settlement split by what each seat was asked**, the
  * rule `markCheckoutPaidBySessionId` already uses when it marks each booking
- * paid (src/db/checkouts.ts): `(trip share or the per-diver amount) + gear +
+ * paid (src/db/checkouts/): `(trip share or the per-diver amount) + gear +
  * pass-through`, over the same sum across the checkout. A refund is recorded
  * against the whole checkout, so it comes off each seat in the same
  * proportion. Rounded per seat, so a party's seats can sum to a cent either

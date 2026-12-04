@@ -90,11 +90,11 @@ describe("coverage-floors", () => {
     const floors = { ...all(90) };
     delete floors["src/db/refunds.ts"];
     const current = { ...all(90), "src/lib/waivers.ts": 89.99 };
-    delete current["src/db/checkouts.ts"];
+    delete current["src/db/checkouts/start.ts"];
     const { failures } = compareFloors(floors, current);
     expect(failures).toHaveLength(3);
     expect(failures.join("\n")).toMatch(/src\/lib\/waivers\.ts: branch coverage 89\.99%/);
-    expect(failures.join("\n")).toMatch(/src\/db\/checkouts\.ts: no coverage recorded/);
+    expect(failures.join("\n")).toMatch(/src\/db\/checkouts\/start\.ts: no coverage recorded/);
     expect(failures.join("\n")).toMatch(/src\/db\/refunds\.ts: no floor yet/);
   });
 

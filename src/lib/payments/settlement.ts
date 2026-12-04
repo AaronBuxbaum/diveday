@@ -69,7 +69,7 @@ export function netOfPercentDiscount(totalCents: number, discountPercent: number
  * stated rather than enforced here — clamping inside this function would break
  * the "sums to exactly the settled total" guarantee above, which the
  * per-booking ledger depends on. Clamping is the **caller's** job:
- * `markCheckoutPaidBySessionId` (src/db/checkouts.ts) clamps Stripe's reported
+ * `markCheckoutPaidBySessionId` (src/db/checkouts/settle.ts) clamps Stripe's reported
  * total to the checkout's own asked total and logs the mismatch, so an
  * over-total figure can never inflate what a refund later reverses.
  *

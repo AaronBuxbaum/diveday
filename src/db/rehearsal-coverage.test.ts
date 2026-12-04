@@ -174,7 +174,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "no wait list: a departure interest is only written for a departure that is not a rehearsal",
   },
   {
-    file: "src/db/checkouts.ts",
+    file: "src/db/checkouts/start.ts",
     holds: "tripRow.trip.isRehearsal",
     why: "no card checkout",
   },

@@ -347,7 +347,7 @@ export const bookings = pgTable(
      * resolves either way. A second concurrent `startBookingCheckout` call
      * for the same booking can claim it only while this is null, so two
      * racing attempts can never both mint a Stripe Checkout session for the
-     * same seat (CR-005) — see src/db/checkouts.ts. Not a typed FK: that
+     * same seat (CR-005) — see src/db/checkouts/. Not a typed FK: that
      * reference is mutual with `payment_operation_intents.booking_id`, and
      * drizzle can't type two tables that reference each other's primary key.
      */

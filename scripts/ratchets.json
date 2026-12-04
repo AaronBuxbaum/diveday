@@ -160,6 +160,15 @@
           "src/lib/import/fields.ts": "0 -> 1",
           "src/lib/import/types.ts": "0 -> 2"
         }
+      },
+      {
+        "why": "split of src/db/checkouts.ts into src/db/checkouts/: the same comments and functions moved file by file",
+        "files": {
+          "src/db/checkouts/reads.ts": "0 -> 4",
+          "src/db/checkouts/reprice.ts": "0 -> 1",
+          "src/db/checkouts/settle.ts": "0 -> 7",
+          "src/db/checkouts/start.ts": "0 -> 5"
+        }
       }
     ],
     "src/app/_brand/colors.ts": 1,
@@ -1183,7 +1192,10 @@
     "src/db/certification-evidence.ts": 1,
     "src/db/certifications-in-training.ts": 2,
     "src/db/checkout-purpose.ts": 2,
-    "src/db/checkouts.ts": 17,
+    "src/db/checkouts/reads.ts": 4,
+    "src/db/checkouts/reprice.ts": 1,
+    "src/db/checkouts/settle.ts": 7,
+    "src/db/checkouts/start.ts": 5,
     "src/db/client.ts": 1,
     "src/db/contact-change.ts": 6,
     "src/db/counter-payment-hold.ts": 3,
@@ -2540,7 +2552,6 @@
     "src/db/buddy-teams.test.ts": 968,
     "src/db/buddy-teams.ts": 1281,
     "src/db/checkouts.test.ts": 2924,
-    "src/db/checkouts.ts": 1819,
     "src/db/course-forms.test.ts": 1236,
     "src/db/course-forms.ts": 1983,
     "src/db/dive-sites.test.ts": 1156,
