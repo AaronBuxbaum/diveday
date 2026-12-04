@@ -96,6 +96,7 @@ describe("the Features page's save", () => {
       "buddyTeams",
       "hotelPickup",
       "publicConditions",
+      "morningReport",
       "fieldGuide",
       "conservation",
       "publicStaffProfiles",

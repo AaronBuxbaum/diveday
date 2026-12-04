@@ -94,6 +94,7 @@
     "exitedAt": "Salida del agua",
     "visibility": "Visibilidad",
     "current": "Corriente",
+    "onMorningReport": "Se muestra en tu Reporte de la mañana público",
     "notRecordedDepth": "Profundidad no registrada",
     "observedSpecies": "Visto en esta inmersión",
     "speciesAddTyped": "Agregar “{name}”",

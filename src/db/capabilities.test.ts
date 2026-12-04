@@ -576,6 +576,7 @@ describe("a capability and the person it opens", () => {
     expect(personPurposesThatMerge("refuse")).toEqual([
       "calendar_assignments",
       "calendar_shop_trips",
+      "dock_board",
     ]);
     // A diver's own sign-in stays on the merged-away record, which opens
     // nothing (ADR 20261125-diver-sign-in): the diver signs in again.

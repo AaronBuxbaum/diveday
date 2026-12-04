@@ -235,6 +235,12 @@ const RAIL_ROWS = [
     target: { kind: "route", path: "/settings/dock-day" },
   },
   {
+    id: "dockBoard",
+    labelKey: "dock.boardHeading",
+    group: "bookings",
+    target: { kind: "route", path: "/settings/dock-board" },
+  },
+  {
     id: "rentals",
     labelKey: "settings.main.rentals.heading",
     group: "bookings",

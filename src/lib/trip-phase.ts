@@ -301,7 +301,7 @@ export function departureStage<R extends { stage: TripStage; recordedAt: Date }>
 }
 
 /** The crew's words that mean the boat is off the dock and not yet tied up. */
-const AT_SEA_STAGES: ReadonlySet<TripStage> = new Set(["underway", "surface", "heading_in"]);
+export const AT_SEA_STAGES: ReadonlySet<TripStage> = new Set(["underway", "surface", "heading_in"]);
 
 /**
  * **Has this departure left the dock?** (fourth review, item 16). Once it has,

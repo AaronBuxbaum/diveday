@@ -75,9 +75,7 @@ export async function shopIdBySlug(db: AppDb, slug: string): Promise<string | nu
  * seasons should stay indexed, because falling out of search is worse than
  * never entering it.
  */
-export async function listShopsForSitemap(
-  db: AppDb,
-): Promise<{ slug: string; name: string; packages: boolean; reviews: boolean }[]> {
+export async function listShopsForSitemap(db: AppDb) {
   // Whether the packages and reviews pages have anything on them
   // (diver-public-14): a package on sale, a published review.
   const packagesOnSale = db
@@ -100,6 +98,7 @@ export async function listShopsForSitemap(
       name: shops.name,
       packages: sql<boolean>`${shops.divePackagesEnabled} and ${exists(packagesOnSale)}`,
       reviews: sql<boolean>`${shops.reviewsEnabled} and ${exists(publishedReviews)}`,
+      morningReport: shops.morningReportEnabled,
     })
     .from(shops)
     .where(listedShopScope(db));

@@ -574,9 +574,14 @@
         "description": "A question on the diver’s ready page that puts their request on Today."
       },
       "publicConditions": {
-        "heading": "Public conditions",
-        "label": "Show divers the automated forecast",
-        "description": "The water, sea, and wind outlook on each trip page."
+        "heading": "Marine forecast",
+        "label": "Show the automated forecast on trip pages",
+        "description": "The water, sea, and wind outlook, until the crew writes their own read."
+      },
+      "morningReport": {
+        "heading": "Morning Report",
+        "label": "Publish a Morning Report",
+        "description": "A public page of the visibility, current, and species your crew records after each dive this week. Off until you turn it on."
       },
       "fieldGuide": {
         "heading": "Field guide",

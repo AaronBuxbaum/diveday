@@ -67,6 +67,7 @@ export const CAPABILITY_PURPOSES = [
   "release_link",
   "diver_sign_in",
   "diver_session",
+  "dock_board",
 ] as const;
 
 export type CapabilityPurpose = (typeof CAPABILITY_PURPOSES)[number];
@@ -420,6 +421,20 @@ export const CAPABILITY_POLICY = {
     lifetime: "expires",
     ttlMs: DIVER_SESSION_TTL_MS,
     reissue: "adds",
+    use: "reusable",
+  },
+  // The Dock Board's link (glossary, "Dock Board"): a read-only page a shop
+  // opens once on a lobby screen. It names the staffer who made it, so it is a
+  // staff credential a merge refuses. It never expires (a screen left on all
+  // season must not go blank) and is never spent; a new link turns off the
+  // shop's last one, and Turn off revokes it.
+  dock_board: {
+    subject: "person",
+    merge: "refuse",
+    scope: "shop",
+    lifetime: "never",
+    reissue: "supersedes",
+    per: "shop",
     use: "reusable",
   },
 } as const satisfies Record<CapabilityPurpose, CapabilityPolicy>;

@@ -114,6 +114,7 @@ export const SHOP_BOOLEAN_COVERAGE: Record<string, FeatureCoverage> = {
   partnerLinksEnabled: "partnerLinks",
   weekOutReminderEnabled: "weekOutReminder",
   publicConditionsEnabled: "publicConditions",
+  morningReportEnabled: "morningReport",
   fieldGuideEnabled: "fieldGuide",
   seatSoldAlertsEnabled: "seatSoldAlerts",
   privateChartersEnabled: "privateCharters",

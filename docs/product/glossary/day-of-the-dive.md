@@ -219,3 +219,24 @@
   change a refund, or establish that the diver has accepted it.
 
 - **Classroom recovery activity** — A complimentary, non-diving activity arranged after a departure cancellation. A prepared offer is neither sent nor accepted. Staff confirm a place after contact; this is not attendance, a booking, course completion or certification, and the original refund process continues. Erasure does not release a promised place; staff cancel it explicitly.
+
+- **Boat tag** — a printed tag (QR, optionally an NFC sticker) fixed to a boat. Its link names the
+  boat by a signed id and carries no session: a signed-in crew member of that shop lands on the
+  boat's departure for today by meeting day, so a course's day two counts. A departure someone may
+  still be out from comes first (an after-dive count open, a seat recorded not back aboard, an
+  at-sea tap); else the next one not yet back, else the last. Anyone else sees a closed door or
+  sign-in (`src/features/crew-and-boats/boat-tag/`).
+- **Dock Board** — the shop's wall screen of today's departures by meeting day, opened by one
+  reusable link an owner or manager makes in Settings and can turn off. It shows each boat, time,
+  stage, captain's first name and who is ready, as first name and last initial only, never a reason
+  or anything medical. The stage is the crew's tap, never the clock alone: Boarding only on a
+  Boarding tap, Out on the water on an at-sea tap or once the departure counts as sailed, Weather
+  hold while the crew holds it (over Scheduled and Boarding), else Scheduled. Names drop only once
+  the boat has sailed. Past three minutes without a refresh it says "Not updated since"
+  (`src/features/boarding/dock-board/`).
+- **Morning Report** — a shop's public page (`/s/<shop>/conditions`) behind its own Features switch,
+  off until the owner turns it on; while on, the dive record's Visibility and Current fields say
+  they are shown there. It lists the last seven days of dives crew recorded after the dive (site,
+  visibility, current, species seen) as facts, never a forecast, and the next public fun dive with
+  open seats that is not on a weather hold. Not the **marine forecast** (`publicConditions`), the
+  automated outlook on a trip page (`src/features/public-site/morning-report/`).

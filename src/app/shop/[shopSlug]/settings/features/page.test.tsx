@@ -78,6 +78,7 @@ describe("the Features page", () => {
       "buddyTeams",
       "hotelPickup",
       "publicConditions",
+      "morningReport",
       "fieldGuide",
       "conservation",
       "publicStaffProfiles",
@@ -123,6 +124,7 @@ describe("the Features page", () => {
       "feature:buddyTeams",
       "feature:hotelPickup",
       "feature:publicConditions",
+      "feature:morningReport",
       "feature:fieldGuide",
       "feature:conservation",
       "feature:publicStaffProfiles",
@@ -170,7 +172,7 @@ describe("the Features page", () => {
     expect(findElements(page, SubmitButton)).toHaveLength(1);
     // Every row the page drew is named, so the save knows which rows it may write.
     const [form] = findElements<{ children: unknown }>(page, "form");
-    expect(rowsIn(form)).toHaveLength(39);
+    expect(rowsIn(form)).toHaveLength(40);
   });
 
   it("does not render at all for a divemaster", async () => {

@@ -65,6 +65,11 @@ export function diverSignInLinkPath(token: string): string {
   return `${DIVER_SIGN_IN_LINK_PREFIX}/${token}`;
 }
 
+/** A shop's Morning Report: what its crews logged after each dive this week. */
+export function publicConditionsPath(shopSlug: string): string {
+  return `${publicSchedulePath(shopSlug)}/conditions`;
+}
+
 /** The shop's public review archive. */
 export function publicReviewsPath(shopSlug: string): string {
   return `${publicSchedulePath(shopSlug)}/reviews`;
