@@ -13,7 +13,11 @@ import {
   OfflineOpeningScreen,
   OfflineTenantVerificationScreen,
 } from "./offline-manifest/ShellScreens";
-import { DiscardedRecordsNotice, translatorForThisDevice } from "./offline-manifest/shared";
+import {
+  DiscardedRecordsNotice,
+  SignInToSendNotice,
+  translatorForThisDevice,
+} from "./offline-manifest/shared";
 import { OfflineTripScreen } from "./offline-manifest/TripScreen";
 import { liveManifestHref, offlineTripView } from "./offline-manifest/trip-view";
 import { useLiveAnswering } from "./offline-manifest/use-live-return";
@@ -79,6 +83,7 @@ function OfflineManifestScreen() {
     fallback,
     servedWithoutAnswer,
     copyCaveat,
+    signedOut,
     reviewTenant,
     onReviewEnvelope,
   } = useSavedManifest(t);
@@ -117,12 +122,21 @@ function OfflineManifestScreen() {
   const visibleDiscarded = verifiedTenantSlug
     ? discarded.filter((record) => record.shopSlug === verifiedTenantSlug)
     : discarded;
-  const discardNotice = (
-    <DiscardedRecordsNotice
-      t={t}
-      records={visibleDiscarded}
-      onAcknowledge={() => acknowledgeDiscarded(visibleDiscarded)}
-    />
+  const waitingOnSignIn = signedOut
+    ? (list ?? (envelope ? [envelope] : [])).reduce(
+        (sum, saved) => sum + pendingOfflineEventCount(saved),
+        0,
+      )
+    : 0;
+  const deviceNotices = (
+    <>
+      <SignInToSendNotice t={t} pending={waitingOnSignIn} />
+      <DiscardedRecordsNotice
+        t={t}
+        records={visibleDiscarded}
+        onAcknowledge={() => acknowledgeDiscarded(visibleDiscarded)}
+      />
+    </>
   );
   // Sent here because DiveDay did not answer: keep asking the live manifest,
   // and offer it once it answers in time. Never a swap: the captain chooses
@@ -164,7 +178,7 @@ function OfflineManifestScreen() {
         list={visibleList}
         message={message}
         foreignPendingChanges={foreignPendingChanges}
-        discardNotice={discardNotice}
+        discardNotice={deviceNotices}
         readFailed={storeReadFailed}
         fallback={fallback}
       />
@@ -189,7 +203,7 @@ function OfflineManifestScreen() {
         removedForOtherShop={foreignTrip || removedForOtherShop}
         readFailed={storeReadFailed}
         foreignPendingChanges={foreignPendingChanges}
-        discardNotice={foreignTrip ? null : discardNotice}
+        discardNotice={foreignTrip ? null : deviceNotices}
       />
     );
   }
@@ -266,7 +280,7 @@ function OfflineManifestScreen() {
       foreignPendingChanges={foreignPendingChanges}
       noteLossMessage={tripNoteLossMessage}
       shellVersionCopy={shellVersionCopy}
-      discardNotice={discardNotice}
+      discardNotice={deviceNotices}
       reconcile={reconcile}
     />
   );

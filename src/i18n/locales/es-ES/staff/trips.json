@@ -870,7 +870,8 @@
     "pushDenied": "Los avisos están bloqueados para DiveDay en la configuración de este navegador. Permítelos ahí y vuelve a intentarlo.",
     "pushError": "No se pudo activar ahora mismo. Inténtalo de nuevo o actualiza antes de salir.",
     "pushNotificationTitle": "Manifiesto actualizado",
-    "pushNotificationBody": "Abre el manifiesto para guardar la lista actual en este teléfono."
+    "pushNotificationBody": "Abre el manifiesto para guardar la lista actual en este teléfono.",
+    "reconcileSignIn": "Cerraste sesión. Vuelve a iniciarla para enviar la lista guardada en este teléfono."
   },
   "rollCall": {
     "errorRefusal": "Eso no se guardó. Revisa tu conexión o vuelve a tocar.",

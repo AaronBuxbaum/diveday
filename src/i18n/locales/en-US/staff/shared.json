@@ -547,6 +547,12 @@
       "body": "These changes never reached DiveDay, and the saved copy reached its retention limit. Re-enter anything still needed on the live manifest.",
       "item": "{shop} · {trip} · {count, plural, one {# offline change lost} other {# offline changes lost}}",
       "acknowledge": "Got it"
+    },
+    "signIn": {
+      "prompt": "{count, plural, one {Sign in to send # roll-call mark.} other {Sign in to send # roll-call marks.}}",
+      "action": "Sign in",
+      "notificationTitle": "Roll call is waiting to send",
+      "notificationBody": "Sign in to DiveDay and it sends."
     }
   },
   "haptics": {

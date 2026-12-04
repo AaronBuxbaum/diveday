@@ -141,6 +141,21 @@ it("keeps a mixed batch intact during a maintenance pause and resends the same I
   expect(synced?.arrivalEvents?.[0].syncStatus).toBe("applied");
 });
 
+it("says a signed-out sync needs a sign-in, not a connection, and keeps the marks (finding 04)", async () => {
+  const tripId = payload.manifests[0].trip.id;
+  const bookingId = payload.manifests[0].divers[0].bookingId;
+  await saveOfflineManifest(payload);
+  await appendOfflineRollCall(tripId, { bookingId, checkpoint: "departure", status: "boarded" });
+  server.use(
+    http.post("/api/offline-manifests/sync", () =>
+      HttpResponse.json({ error: "authentication_required" }, { status: 401 }),
+    ),
+  );
+  await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({ code: "sign_in_required" });
+  const retained = await loadOfflineManifest(tripId);
+  expect(retained?.events[0]?.syncStatus).toBe("pending");
+});
+
 /**
  * Dock Wi-Fi with full bars that carries nothing: the POST neither answers
  * nor fails. Before the deadline this sync waited forever, and every later

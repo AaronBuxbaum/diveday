@@ -1,16 +1,12 @@
 // The default `node` environment: these tests exercise the service worker without a DOM.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { READY_CACHE_NAME } from "@/lib/ready-offline";
-import {
-  forgetReadyPage,
-  READY_COPY_KEY,
-  readyPageFallback,
-  saveReadyPage,
-} from "./ready-page-cache";
+import { READY_CACHE_NAME, readyCopyKey, readyPathHash } from "@/lib/ready-offline";
+import { forgetReadyPage, readyPageFallback, saveReadyPage } from "./ready-page-cache";
 import { DAY_MS, NOW, page, snapshotOf, stubSnapshotReply } from "./ready-test-support";
 
 const ORIGIN = "https://dive.day";
 const TOKEN = `c1.${"A".repeat(22)}.${"A".repeat(43)}`;
+const COPY_KEY = readyCopyKey(await readyPathHash(`/ready/${TOKEN}`));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -144,12 +140,12 @@ describe("ready-page clock rollback", () => {
       true,
     );
     const pageCache = await store.storage.open(READY_CACHE_NAME);
-    const saved = await pageCache.match(READY_COPY_KEY);
+    const saved = await pageCache.match(COPY_KEY);
     expect(saved).toBeDefined();
     const headers = new Headers(saved?.headers);
     headers.set("x-diveday-device-saved-at", String(NOW));
     await pageCache.put(
-      READY_COPY_KEY,
+      COPY_KEY,
       new Response(await saved?.text(), {
         status: saved?.status,
         statusText: saved?.statusText,
@@ -255,11 +251,11 @@ describe("ready-page clock rollback", () => {
   it("deletes a copy that lost its save time instead of serving it after a clock rollback", async () => {
     await saveReadyPage(store.storage, `/ready/${TOKEN}`, page("current copy"), NOW + 100);
     const cache = await store.storage.open(READY_CACHE_NAME);
-    const saved = await cache.match(READY_COPY_KEY);
+    const saved = await cache.match(COPY_KEY);
     expect(saved).toBeDefined();
     const headers = new Headers(saved?.headers);
     headers.delete("x-diveday-device-saved-at");
-    await cache.put(READY_COPY_KEY, new Response(await saved?.text(), { headers }));
+    await cache.put(COPY_KEY, new Response(await saved?.text(), { headers }));
 
     expect(await readyPageFallback(store.storage, `/ready/${TOKEN}`, NOW)).toBeUndefined();
     expect(store.caches.get(READY_CACHE_NAME)?.size ?? 0).toBe(0);

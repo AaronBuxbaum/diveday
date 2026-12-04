@@ -547,6 +547,12 @@
       "body": "Estos cambios nunca llegaron a DiveDay y la copia guardada llegó al límite de retención. Vuelve a introducir en el manifiesto en vivo lo que siga haciendo falta.",
       "item": "{shop} · {trip} · {count, plural, one {# cambio sin conexión perdido} other {# cambios sin conexión perdidos}}",
       "acknowledge": "Entendido"
+    },
+    "signIn": {
+      "prompt": "{count, plural, one {Inicia sesión para enviar # marca de lista.} other {Inicia sesión para enviar # marcas de lista.}}",
+      "action": "Iniciar sesión",
+      "notificationTitle": "La lista está esperando para enviarse",
+      "notificationBody": "Inicia sesión en DiveDay y se envía."
     }
   },
   "haptics": {

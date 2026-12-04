@@ -91,6 +91,20 @@ describe("authenticate", () => {
     ).toBe("/shop/blue-mantis/trips/abc");
   });
 
+  it("returns a phone signed out at sea to its saved boats (mobile-dock-04)", async () => {
+    expect(
+      await landing(
+        form({ email: "owner@example.com", password: "pw", callbackUrl: "/offline-manifest" }),
+      ),
+    ).toBe("/offline-manifest");
+    hoisted.signInDiveDayCredentials.mockResolvedValueOnce({ pending: true, shopSlug: null });
+    expect(
+      await landing(
+        form({ email: "o@example.com", password: "pw", callbackUrl: "/offline-manifest" }),
+      ),
+    ).toBe("/sign-in?error=two-factor&callbackUrl=%2Foffline-manifest");
+  });
+
   it("keeps the target through the code step", async () => {
     hoisted.signInDiveDayCredentials.mockResolvedValueOnce({ pending: true, shopSlug: null });
     expect(

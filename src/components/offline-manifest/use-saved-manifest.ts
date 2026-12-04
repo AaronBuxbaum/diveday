@@ -174,11 +174,12 @@ function isShopChangedError(error: unknown): boolean {
   );
 }
 
+function errorCode(error: unknown): unknown {
+  return typeof error === "object" && error !== null && "code" in error ? error.code : null;
+}
+
 function offlineSyncErrorMessage(error: unknown, t: OfflineManifestTranslator): string {
-  return typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "sync_paused"
+  return errorCode(error) === "sync_paused"
     ? t("shared.offlineManifest.reconcile.syncPaused")
     : t("shared.offlineManifest.reconcile.reachError");
 }
@@ -391,6 +392,7 @@ function selectedTripInventoryIsReady(inventoryReadyRef: { current: boolean }) {
 function beginTripSyncAttempt(
   ref: MutableRefObject<TripSyncResult | null>,
   resolveTenant: () => Promise<string | null>,
+  signedOutRef: { current: boolean },
   setMessage: Dispatch<SetStateAction<string>>,
   t: OfflineManifestTranslator,
 ) {
@@ -398,7 +400,10 @@ function beginTripSyncAttempt(
   const caughtUp = t("shared.offlineManifest.reconcile.allCaughtUp");
   setMessage((message) => (message === caughtUp ? "" : message));
   return resolveTenant().then((slug) => {
-    if (!slug) setMessage(t("shared.offlineManifest.reconcile.reachError"));
+    // Signed out, the sign-in notice says what to do; "couldn't reach" would
+    // promise a retry that never comes (mobile-dock-04).
+    if (!slug)
+      setMessage(signedOutRef.current ? "" : t("shared.offlineManifest.reconcile.reachError"));
     return slug;
   });
 }
@@ -545,8 +550,15 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
   const { fallback, servedWithoutAnswer, copyCaveat } = useCopyCaveat(searchParams);
   useFreshnessTick();
 
-  const { tenantSlugRef, getTenantRound, resolveTenant, invalidateTenantLookup } =
-    useOfflineTenant();
+  const {
+    tenantSlugRef,
+    getTenantRound,
+    resolveTenant,
+    invalidateTenantLookup,
+    signedOut,
+    signedOutRef,
+    noteSignedOut,
+  } = useOfflineTenant();
   const tripInventoryReadyRef = useSelectedTripInventoryStatus({
     tripId,
     tenantSlugRef,
@@ -611,7 +623,13 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
     if (!tripId || !navigator.onLine) return;
     // A foreign pending copy stays on-device; never submit it under the
     // currently verified shop's session.
-    const slug = await beginTripSyncAttempt(lastTripSyncRef, resolveTenant, setMessage, t);
+    const slug = await beginTripSyncAttempt(
+      lastTripSyncRef,
+      resolveTenant,
+      signedOutRef,
+      setMessage,
+      t,
+    );
     if (!slug) return;
     const held = await loadOfflineManifest(tripId).catch(() => null);
     if (!held) return;
@@ -661,12 +679,19 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
         return;
       }
       if (tenantSlugRef.current !== slug) return;
+      if (errorCode(error) === "sign_in_required") {
+        noteSignedOut(true);
+        setMessage("");
+        return;
+      }
       setMessage(offlineSyncErrorMessage(error, t));
     }
   }, [
     tripId,
     t,
     resolveTenant,
+    signedOutRef,
+    noteSignedOut,
     tenantSlugRef,
     handleTenantChanged,
     tripInventoryReadyRef,
@@ -862,6 +887,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
     fallback,
     servedWithoutAnswer,
     copyCaveat,
+    signedOut,
     ...offlineReviewControls(
       resolveTenant,
       getTenantRound,
