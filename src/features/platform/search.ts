@@ -14,7 +14,7 @@ import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import type { GearItemStatus } from "@/db/schema";
 import { liveTrip } from "@/db/trips";
 import type { AppDb } from "../../db/client";
-import { personSearchMatch } from "../../db/person-search";
+import { personNameMatch, personSearchMatch } from "../../db/person-search";
 import { courses, diveSites, gearItems, orders, people, trips } from "../../db/schema/index";
 import { tripPrimarySiteId } from "../../db/trip-primary-site";
 import { nowDate } from "../../lib/clock";
@@ -141,10 +141,7 @@ export async function searchShop(
       .from(orders)
       .leftJoin(people, eq(people.id, orders.personId))
       .where(
-        and(
-          eq(orders.shopId, shopId),
-          or(ilike(people.fullName, like), ilike(orders.description, like)),
-        ),
+        and(eq(orders.shopId, shopId), or(personNameMatch(query), ilike(orders.description, like))),
       )
       .orderBy(desc(orders.createdAt))
       .limit(PER_GROUP),

@@ -1389,7 +1389,12 @@ export const people = pgTable(
     // Backs the leading-wildcard ILIKE search every staff box runs
     // (`personSearchMatch`, src/db/person-search.ts) — a plain btree can't serve
     // `ilike '%query%'`, only pg_trgm's GIN similarity index can (CR-018).
-    index("people_full_name_trgm_idx").using("gin", sql`${table.fullName} gin_trgm_ops`),
+    // The name is indexed without its accents, so "Jose" finds José and "Munoz" Muñoz
+    // (`personNameMatch`). The expression must stay identical to the query's.
+    index("people_full_name_trgm_idx").using(
+      "gin",
+      sql`immutable_unaccent(${table.fullName}) gin_trgm_ops`,
+    ),
     index("people_email_trgm_idx").using("gin", sql`${table.email} gin_trgm_ops`),
     index("people_phone_trgm_idx").using("gin", sql`${table.phone} gin_trgm_ops`),
     // The same column with its punctuation removed. `people.phone` is free text

@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { describe, expect, it } from "vitest";
 import { closePglite } from "./close-pglite";
 
@@ -27,7 +28,7 @@ describe("closePglite", () => {
   });
 
   it("closes a client with the extensions the app loads, mid-open", async () => {
-    const client = new PGlite({ extensions: { pg_trgm, btree_gist } });
+    const client = new PGlite({ extensions: { pg_trgm, btree_gist, unaccent } });
     expect(client.ready).toBe(false);
 
     await closePglite(client);

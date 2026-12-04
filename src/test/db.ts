@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterAll, afterEach, beforeAll, beforeEach, inject, onTestFinished } from "vitest";
@@ -69,7 +70,7 @@ async function unseededTestDbWithoutTeardown(): Promise<AppDb> {
   }
   const client = new PGlite({
     loadDataDir: templateBlob("empty", bytes),
-    extensions: { pg_trgm, btree_gist },
+    extensions: { pg_trgm, btree_gist, unaccent },
   });
   return drizzle({ client });
 }
@@ -154,7 +155,7 @@ export async function seededTestDb(options: { history?: boolean } = {}): Promise
   }
   const client = new PGlite({
     loadDataDir: templateBlob(variant, bytes),
-    extensions: { pg_trgm, btree_gist },
+    extensions: { pg_trgm, btree_gist, unaccent },
   });
   closeWhenTestFinishes(client);
   return drizzle({ client });
@@ -323,7 +324,7 @@ async function seededTestDbWithoutTeardown(options: { history?: boolean } = {}):
   return drizzle({
     client: new PGlite({
       loadDataDir: templateBlob(variant, bytes),
-      extensions: { pg_trgm, btree_gist },
+      extensions: { pg_trgm, btree_gist, unaccent },
     }),
   });
 }

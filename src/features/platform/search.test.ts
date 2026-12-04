@@ -29,6 +29,22 @@ describe("searchShop", () => {
     expect(byNameSubstring.divers.map((d) => d.fullName)).toContain("Priya Sharma");
   });
 
+  it("finds a diver whatever the accents, typed or stored", async () => {
+    const { db, shop } = ctx;
+    const [diver] = await db
+      .select({ id: people.id })
+      .from(people)
+      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Priya Sharma")))
+      .limit(1);
+    if (!diver) throw new Error("seed has no Priya Sharma");
+    await db.update(people).set({ fullName: "José Muñoz" }).where(eq(people.id, diver.id));
+
+    const plain = await searchShop(db, shop.id, "jose munoz", "America/New_York", "en-US");
+    expect(plain.divers.map((d) => d.fullName)).toContain("José Muñoz");
+    const accented = await searchShop(db, shop.id, "Muñóz", "America/New_York", "en-US");
+    expect(accented.divers.map((d) => d.fullName)).toContain("José Muñoz");
+  });
+
   /**
    * **The tag is what a wet hand reaches for.** `gear_items.label` carries a
    * schema comment saying so in as many words — and it was the one identifier

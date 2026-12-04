@@ -174,7 +174,50 @@ describe("leading-wildcard ILIKE search is indexed (DATA-L6)", () => {
     expect(indexed).toContain("courses.title");
     expect(indexed).toContain("orders.description");
     expect(indexed).toContain("dive_sites.location_name");
-    expect(indexed).toContain("people.full_name");
+  });
+});
+
+/**
+ * **The name is searched without its accents** ("Jose" finds José), through an
+ * `immutable_unaccent(...)` expression rather than a plain column, so the sweep above
+ * cannot see it: an `ilike` on the bare column would not use this index, which is why
+ * no such arm is left. The query and the index must carry the same expression.
+ */
+describe("the accent-blind name search expression", () => {
+  const NAME_EXPRESSION = "immutable_unaccent(${people.fullName})";
+
+  it("is the same expression in the query and in the index", () => {
+    const query = readFileSync(path.join(process.cwd(), "src/db/person-search.ts"), "utf8");
+    const schemaSource = readFileSync(path.join(process.cwd(), "src/db/schema/core.ts"), "utf8");
+    expect(query).toContain(`${NAME_EXPRESSION} ilike`);
+    expect(schemaSource).toContain(
+      `${NAME_EXPRESSION.replace("people.fullName", "table.fullName")} gin_trgm_ops`,
+    );
+  });
+
+  it("is backed by a committed trigram index", async () => {
+    const db = await unseededTestDb();
+    const result = await db.execute<{ indexdef: string }>(
+      sql`select indexdef from pg_indexes where indexname = 'people_full_name_trgm_idx'`,
+    );
+    const [row] = (Array.isArray(result) ? result : (result.rows ?? [])) as { indexdef: string }[];
+    expect(row?.indexdef).toContain("gin");
+    expect(row?.indexdef).toContain("immutable_unaccent(full_name) gin_trgm_ops");
+  });
+
+  it("finds an accented name from a plain query and a plain name from an accented one", async () => {
+    const db = await unseededTestDb();
+    const result = await db.execute<{ plain: boolean; accented: boolean; other: boolean }>(sql`
+      select immutable_unaccent('José Muñoz') ilike immutable_unaccent('%jose munoz%') as plain,
+             immutable_unaccent('Jose Munoz') ilike immutable_unaccent('%MUÑOZ%') as accented,
+             immutable_unaccent('Joseph Moon') ilike immutable_unaccent('%muñoz%') as other
+    `);
+    const [row] = (Array.isArray(result) ? result : (result.rows ?? [])) as {
+      plain: boolean;
+      accented: boolean;
+      other: boolean;
+    }[];
+    expect(row).toEqual({ plain: true, accented: true, other: false });
   });
 });
 

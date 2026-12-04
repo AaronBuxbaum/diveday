@@ -48,7 +48,7 @@ import {
 } from "./payment-operations";
 import { getBookingPayment, setBookingPayment, setBookingPaymentIfNotFinal } from "./payments";
 import { createPerson, findOrCreatePerson } from "./people";
-import { personSearchMatch } from "./person-search";
+import { personNameMatch, personSearchMatch } from "./person-search";
 import { queryAll } from "./query-helpers";
 import type {
   Order,
@@ -1593,13 +1593,12 @@ export function shopOrderWhere(shopId: string, filter: ShopOrderFilter) {
   const conditions = [eq(orders.shopId, shopId)];
   if (filter.status) conditions.push(eq(orders.status, filter.status));
   if (filter.personId) conditions.push(eq(orders.personId, filter.personId));
-  if (filter.personQuery)
-    conditions.push(ilike(people.fullName, containsPattern(filter.personQuery)));
+  if (filter.personQuery) conditions.push(personNameMatch(filter.personQuery));
   if (filter.q) {
     // `or(...)` is only `undefined` for an empty argument list, which this is
     // not — the non-null assertion is the shape drizzle's own types force here.
     const matches = or(
-      ilike(people.fullName, containsPattern(filter.q)),
+      personNameMatch(filter.q),
       ilike(trips.title, containsPattern(filter.q)),
       ilike(orders.description, containsPattern(filter.q)),
     );
