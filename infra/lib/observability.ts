@@ -21,15 +21,15 @@
  * `reportRefusedQuery` in `src/proxy.ts`. The number lives in one place; this
  * is the pointer to it.
  *
- * This registry currently declares 21 metrics (12 log signals + 5 web vitals
+ * This registry currently declares 22 metrics (13 log signals + 5 web vitals
  * + the mutation-duration metric + the three render-cost metrics, each one metric
  * *permanently* because its filter carries no dimension -- see
- * `MUTATION_DURATION_SIGNAL` and `RENDER_DB_QUERIES_SIGNAL`) and 15 alarms (9 + the 3 alarmed vitals + the
+ * `MUTATION_DURATION_SIGNAL` and `RENDER_DB_QUERIES_SIGNAL`) and 16 alarms (10 + the 3 alarmed vitals + the
  * 2 SES reputation rates, which alarm on metrics AWS publishes for free, + the
  * external uptime alarm in `UPTIME_TARGETS`, which alarms on a Route 53 metric
  * AWS publishes for the price of the health check itself), so it
- * sits 11 metrics and 5 alarms over the free allowance at about $3.80/month once
- * every metric receives data (11 x $0.30 + 5 x $0.10), plus $2.75/month for the
+ * sits 12 metrics and 6 alarms over the free allowance at about $4.20/month once
+ * every metric receives data (12 x $0.30 + 6 x $0.10), plus $2.75/month for the
  * health check the last of those watches. A counted signal without an
  * alarm costs $0.30/month; an alarmed one costs $0.40/month. Those are the real
  * numbers to weigh, not zero and not the free-tier cliff it looks like from the
@@ -331,6 +331,22 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
     periodMinutes: 15,
     response:
       "Open the 'Event volume by code' saved query and read the surrounding window. Real stuffing shows as a flat, sustained rate; a shop locked out of its own account shows as a short burst that stops. docs/engineering/rate-limiting-runbook.md.",
+  },
+  {
+    metricName: "AgencyCheckPageFailures",
+    title: "Agency lookup pages failing for the cert-check extension",
+    why:
+      "When an agency changes its lookup page, every check with it fails in the staffer's own browser and " +
+      "DiveDay hears of it only through the page-shape report each failure sends (`agency_check.page_shape`, " +
+      "structure only, at most 30 a staffer and 120 a shop an hour). A day of them is a page that moved, " +
+      "noticed before a shop writes in.",
+    events: ["agency_check.page_shape"],
+    // A staffer hitting one odd page sends a handful; a changed agency page
+    // fails every check at every shop that uses it.
+    threshold: 25,
+    periodMinutes: 1_440,
+    response:
+      "Open the 'Agency checks by agency and outcome' saved query to see which agency, then compare the logged shape with that agency's entry in extension/agencies.js. docs/engineering/cert-check-extension-runbook.md, Reading a report.",
   },
   {
     metricName: "ManifestStreamsRefused",
@@ -831,6 +847,16 @@ export const SAVED_LOG_QUERIES: readonly SavedLogQuery[] = [
       '| filter event = "web_vital.reported"',
       "| stats count(*) as visits by lcpRating, inpRating, clsRating",
       "| sort visits desc",
+    ].join("\n"),
+  },
+  {
+    name: "DiveDay/Agency checks by agency and outcome",
+    why: "Each judged check with the cert-check extension, by agency and verdict, a day at a time. A page that changed shows as one agency's no_record or unreadable share rising; no diver and no page words are logged.",
+    queryString: [
+      "fields agency, verdict, version",
+      '| filter event = "agency_check.verdict"',
+      "| stats count(*) as checks by agency, verdict, bin(1d)",
+      "| sort agency asc, checks desc",
     ].join("\n"),
   },
   {
