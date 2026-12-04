@@ -18,7 +18,7 @@
   one signed after the boat left proves nothing about the morning. Not the **incident export**, which
   is the sealed record for an investigator or physician.
 - **Marine-life catalog** — DiveDay's own list of wider-Caribbean species
-  (`src/db/marine-life-catalog.ts`): a slug, a Latin binomial, a category and a photo, and no prose
+  (`src/db/sites/marine-life-catalog.ts`): a slug, a Latin binomial, a category and a photo, and no prose
   at all. Every word a person reads about one is DiveDay's, written once in every language and
   resolved at render (`src/i18n/marine-life-labels.ts`, ADR 20260813-marine-life-is-diveday-copy). A
   shop **picks** from it and never writes into it; a species we do not carry is refused by the picker

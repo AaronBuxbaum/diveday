@@ -1,7 +1,7 @@
 "use server";
 
 import { getDb } from "@/db/client";
-import { getDiveSite } from "@/db/dive-sites";
+import { getDiveSite } from "@/db/sites/dive-sites";
 import { requireStaffSession } from "@/features/accounts/session";
 import { recordMarineLifeRequest } from "@/features/sites/marine-life-requests";
 

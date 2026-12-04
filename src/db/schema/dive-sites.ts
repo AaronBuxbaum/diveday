@@ -136,7 +136,7 @@ export const diveSites = pgTable(
      *
      * **It is about one pairing, not about the site.** Every writer that can
      * change `tide_station_id` clears it in the same statement
-     * (`src/db/dive-sites.ts`), so a shop that acknowledges Galveston and
+     * (`src/db/sites/dive-sites.ts`), so a shop that acknowledges Galveston and
      * later mistypes a different id gets the prompt back. It suppresses one
      * advisory sentence on one form and is read nowhere else — not by
      * readiness, not by admission, not by any tide prediction.
@@ -294,7 +294,7 @@ export const diveSites = pgTable(
      * **Every writer that rewrites this row's prose must bump it**, not only
      * the editor — a template pull that leaves the number alone hands the same
      * silent revert back to the editor's next save. See
-     * `src/db/editor-row-versions.postgres.test.ts`, which is where this is
+     * `src/db/sites/editor-row-versions.postgres.test.ts`, which is where this is
      * held to real Postgres rather than to PGlite.
      *
      * A save carrying no version at all is allowed: the migration runs inside
@@ -314,7 +314,7 @@ export const diveSites = pgTable(
      * Staff-only, and the one column on this row that is: every other piece of
      * prose here is written for a diver to read. It is deliberately absent
      * from `getTripDiveSitesPeek`'s projection and from every reader under
-     * `src/app/s/**`, which `src/db/dive-sites.test.ts` asserts on the
+     * `src/app/s/**`, which `src/db/sites/dive-sites.test.ts` asserts on the
      * returned keys rather than trusting a reviewer to notice.
      *
      * Stamped with who noted it and when. The stamp only moves when the words
@@ -387,7 +387,7 @@ export const diveSites = pgTable(
     // Backs the command-palette leading-wildcard ILIKE search (src/features/platform/search.ts, CR-018).
     index("dive_sites_name_trgm_idx").using("gin", sql`${table.name} gin_trgm_ops`),
     // The site library's own search box matches a place as well as a name
-    // ("Key Largo") — `listDiveSitesPage` in src/db/dive-sites.ts ors the two,
+    // ("Key Largo") — `listDiveSitesPage` in src/db/sites/dive-sites.ts ors the two,
     // and only the name half was indexed (DATA-L6).
     index("dive_sites_location_trgm_idx").using("gin", sql`${table.locationName} gin_trgm_ops`),
   ],

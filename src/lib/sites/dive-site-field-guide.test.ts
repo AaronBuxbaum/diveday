@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARINE_LIFE_CATALOG } from "@/db/marine-life-catalog";
+import { MARINE_LIFE_CATALOG } from "@/db/sites/marine-life-catalog";
 import { MAX_SITE_CREATURES, parseFieldGuideSelection } from "./dive-site-field-guide";
 
 const slugs = MARINE_LIFE_CATALOG.map((species) => species.slug);

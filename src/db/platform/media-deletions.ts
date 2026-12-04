@@ -1,13 +1,13 @@
 import { and, eq, sql } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { diveSitePhotoStillHeld } from "@/db/dive-site-photos";
 import {
   type MediaDeletionAttempt,
   type MediaDeletionKind,
   mediaDeletionAttempts,
   people,
 } from "@/db/schema";
+import { diveSitePhotoStillHeld } from "@/db/sites/dive-site-photos";
 import { stuckBefore } from "@/lib/platform/attempts";
 import {
   type DeleteImageResult,

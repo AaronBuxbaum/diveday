@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { isMarineLifeSlug } from "@/db/marine-life-catalog";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
   diveSiteCreatures,
@@ -11,6 +10,7 @@ import {
   tripSightings,
   trips,
 } from "@/db/schema/index";
+import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { livePublicTripForShop, liveTrip, notRehearsal } from "@/db/trips";
 import {
   rankSiteSightings,

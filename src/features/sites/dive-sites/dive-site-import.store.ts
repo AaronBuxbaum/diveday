@@ -1,5 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
+import type { DiveSiteFitTone, DiveSpecialty } from "@/db/schema/index";
+import { certificationLevel, diveSiteFitTone, diveSites, diveSpecialty } from "@/db/schema/index";
 import {
   createDiveSite,
   type DiveSiteInput,
@@ -7,10 +9,8 @@ import {
   refusingNameClash,
   replaceDiveSiteCreatures,
   SITE_NAME_TAKEN,
-} from "@/db/dive-sites";
-import type { MarineLifeSlug } from "@/db/marine-life-catalog";
-import type { DiveSiteFitTone, DiveSpecialty } from "@/db/schema/index";
-import { certificationLevel, diveSiteFitTone, diveSites, diveSpecialty } from "@/db/schema/index";
+} from "@/db/sites/dive-sites";
+import type { MarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { recordDiveSiteClosure } from "@/features/sites/dive-site-closures";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";

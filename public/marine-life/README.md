@@ -1,6 +1,6 @@
 # Marine-life catalog image sources
 
-Photographs behind `src/db/marine-life-catalog.ts` — the species a shop picks from when it writes
+Photographs behind `src/db/sites/marine-life-catalog.ts` — the species a shop picks from when it writes
 a dive site's field guide. They are bundled here rather than hot-linked for the reason every other
 image in this app is: a briefing page must never make a live request to a host someone else
 controls. Each source page below carries the photographer credit and the licence terms.
@@ -37,7 +37,7 @@ Nothing in a real deployment ever requests one: `src/lib/sites/marine-life-tiles
 only under `DIVEDAY_E2E`, and it is what defines the widths and the band they have to sit in.
 `pnpm content:photos` owns the files — a species gets its variants in the same `accept` as its
 source, and `pnpm content:photos tiles` re-derives the whole set from the sources on disk without
-touching Commons. `src/db/marine-life-catalog.test.ts` fails if
+touching Commons. `src/db/sites/marine-life-catalog.test.ts` fails if
 a species is missing one. They carry no separate credit line: each is a downscale of the exact file
 credited below it, under that file's licence and the same "changes indicated" note.
 

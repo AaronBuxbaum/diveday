@@ -5,8 +5,8 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import type { DbExecutor } from "./client";
-import { createDiveSite } from "./dive-sites";
 import { bookings, courses, shops, trips } from "./schema";
+import { createDiveSite } from "./sites/dive-sites";
 import { tripPrimarySiteId } from "./trip-primary-site";
 import {
   countShopTrips,

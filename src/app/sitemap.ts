@@ -3,8 +3,8 @@
 import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
 import { getDb } from "@/db/client";
-import { listDiveSitesForSitemap } from "@/db/dive-sites";
 import { listShopsForSitemap } from "@/db/shops";
+import { listDiveSitesForSitemap } from "@/db/sites/dive-sites";
 import { listActiveCoursesForSitemap } from "@/features/training/courses";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { FEATURE_PAGE_SLUGS, featurePagePath } from "@/lib/public-site/feature-pages";

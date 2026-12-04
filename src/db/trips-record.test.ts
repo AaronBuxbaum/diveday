@@ -10,9 +10,9 @@ import {
   tripBoatPatch,
 } from "@/test/substrate-fixtures/db/trip-boat-test-fixtures";
 import type { AppDb } from "./client";
-import { listDiveSites } from "./dive-sites";
 import { crewSubject } from "./roll-call-subject";
 import { bookings, people, shops, tripChangeEvents, trips, userAccounts } from "./schema";
+import { listDiveSites } from "./sites/dive-sites";
 import { listTripChangeEvents } from "./trip-change-events";
 import { basePatch, revisionOf } from "./trip-revision.test-support";
 import {

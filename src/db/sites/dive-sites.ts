@@ -15,6 +15,29 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
+import {
+  bookings,
+  type DiveSiteFitTone,
+  type DiveSpecialty,
+  diveSiteCreatures,
+  diveSites,
+  globalDiveSites,
+  globalDiveSiteVersions,
+  shops,
+  tripDives,
+  trips,
+} from "@/db/schema";
+import { forgetTranslationsOf } from "@/db/shop-text-translations";
+import { liveTrip, notRehearsal } from "@/db/trips-live";
+import {
+  liveBookingJoin,
+  tripAssignedCrewCount,
+  tripBoatCapacity,
+  tripBoatCertifiedPassengers,
+} from "@/db/trips-queries";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import { sellableSeats } from "@/lib/safety/boat-safety";
@@ -40,30 +63,7 @@ import { briefingInUnit, SITE_PROSE_FIELDS, siteProseInUnit } from "@/lib/sites/
 import type { TidePreference } from "@/lib/sites/tides";
 import { nowDate } from "@/lib/time/clock";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/trips/service-window";
-import type { AppDb, DbExecutor } from "./client";
 import { isMarineLifeSlug, type MarineLifeSlug } from "./marine-life-catalog";
-import { offsetPage, PAGE_SIZE } from "./platform/paging";
-import { violatesUniqueIndex } from "./platform/query-helpers";
-import {
-  bookings,
-  type DiveSiteFitTone,
-  type DiveSpecialty,
-  diveSiteCreatures,
-  diveSites,
-  globalDiveSites,
-  globalDiveSiteVersions,
-  shops,
-  tripDives,
-  trips,
-} from "./schema";
-import { forgetTranslationsOf } from "./shop-text-translations";
-import { liveTrip, notRehearsal } from "./trips-live";
-import {
-  liveBookingJoin,
-  tripAssignedCrewCount,
-  tripBoatCapacity,
-  tripBoatCertifiedPassengers,
-} from "./trips-queries";
 
 export type DiveSiteInput = {
   shopId: string;

@@ -2,7 +2,9 @@
 
 import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
-import { planDiveSitePhotoRelease } from "@/db/dive-site-photos";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
+import { getShopById } from "@/db/shops";
+import { planDiveSitePhotoRelease } from "@/db/sites/dive-site-photos";
 import {
   deleteDiveSite,
   editDiveSiteForForm,
@@ -11,9 +13,7 @@ import {
   SITE_EDIT_CONFLICT,
   SITE_NAME_TAKEN,
   undoDiveSiteTemplateUpdate,
-} from "@/db/dive-sites";
-import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
-import { getShopById } from "@/db/shops";
+} from "@/db/sites/dive-sites";
 import { requireStaffSession } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import {

@@ -1,6 +1,19 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  assistResults,
+  cards,
+  diveSites,
+  incidentReports,
+  people,
+  shops,
+  tripReviews,
+  tripSightings,
+  trips,
+} from "@/db/schema";
+import { readTranslations, recordTranslation, translatedOr } from "@/db/shop-text-translations";
+import { liveTrip } from "@/db/trips-live";
+import {
   autoFillRecapLine,
   draftRecapLine,
   recapLogFor,
@@ -29,19 +42,6 @@ import type { WeeklyDigestEmailSection } from "@/lib/messages/notifications/kind
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import { deleteDiveSite } from "./dive-sites";
-import {
-  assistResults,
-  cards,
-  diveSites,
-  incidentReports,
-  people,
-  shops,
-  tripReviews,
-  tripSightings,
-  trips,
-} from "./schema";
-import { readTranslations, recordTranslation, translatedOr } from "./shop-text-translations";
-import { liveTrip } from "./trips-live";
 
 const ctx = fileScopedShopContext({ history: true });
 const env = { ANTHROPIC_API_KEY: "test-anthropic-key" };

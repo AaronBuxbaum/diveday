@@ -7,7 +7,7 @@ import {
   ledgerRowBoxClass,
   ledgerRowOpenBoxClass,
 } from "@/components/ui/ledger";
-import { isMarineLifeSlug } from "@/db/marine-life-catalog";
+import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import type { SiteReview } from "@/features/after-the-dive/reviews";
 import { dayProfileRows } from "@/features/trips/day-profile";
 import { marineLifeCard } from "@/i18n/marine-life-labels";

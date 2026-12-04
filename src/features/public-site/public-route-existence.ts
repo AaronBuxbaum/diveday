@@ -20,8 +20,8 @@
  */
 
 import type { AppDb } from "@/db/client";
-import { getDiveSiteBySlug } from "@/db/dive-sites";
 import { shopIdBySlug } from "@/db/shops";
+import { getDiveSiteBySlug } from "@/db/sites/dive-sites";
 import { tripExistsForShop } from "@/db/trips";
 import type { PublicRouteQuery } from "@/features/public-site/public-route-shape";
 import { getCourseBySlug } from "@/features/training/courses";

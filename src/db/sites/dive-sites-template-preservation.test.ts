@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { diveSites, globalDiveSites, globalDiveSiteVersions, shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   getDiveSiteTemplateUpdate,
@@ -10,7 +11,6 @@ import {
   replaceDiveSiteCreatures,
   undoDiveSiteTemplateUpdate,
 } from "./dive-sites";
-import { diveSites, globalDiveSites, globalDiveSiteVersions, shops } from "./schema";
 
 const ctx = fileScopedShopContext();
 describe("template effective preservation", () => {

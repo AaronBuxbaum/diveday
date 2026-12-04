@@ -5,7 +5,6 @@ import { levelCardLevel } from "@/db/certifications/card-columns";
 import { refreshCheckoutFromStripe } from "@/db/checkouts";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { numberedDiveDay } from "@/db/dive-days";
-import { listSiteFieldGuides } from "@/db/dive-sites";
 import { diveDaysBefore, listExecutedDives } from "@/db/executed-dives";
 import {
   departureRollCallTakenTripIds,
@@ -14,6 +13,7 @@ import {
 } from "@/db/manifests";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, cards, people, priorVisits, shops, trips } from "@/db/schema/index";
+import { listSiteFieldGuides } from "@/db/sites/dive-sites";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { getLatestTipForBooking } from "@/db/tips";
 import { getTripWithBooked, listTripDives, liveTrip, tripCrewByTrip } from "@/db/trips";

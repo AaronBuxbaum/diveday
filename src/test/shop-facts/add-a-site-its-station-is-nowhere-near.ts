@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { createDiveSite } from "@/db/dive-sites";
 import { diveSites } from "@/db/schema/index";
+import { createDiveSite } from "@/db/sites/dive-sites";
 
 /**
  * **A site whose tide station is nowhere near it** (issue #1772) — the

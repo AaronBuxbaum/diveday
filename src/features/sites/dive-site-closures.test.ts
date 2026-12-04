@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDiveSite, getDiveSite, listDiveSitesForSitemap } from "@/db/dive-sites";
+import { createDiveSite, getDiveSite, listDiveSitesForSitemap } from "@/db/sites/dive-sites";
 import { fileScopedShopContext } from "@/test/db";
 import { recordDiveSiteClosure } from "./dive-site-closures";
 

@@ -407,7 +407,7 @@ const READY_AFTER_PHASE_CEILING = 7;
 // next-dive read, with no handoff. Before item 32 the same reads were 7 + 2.
 // 31 → 32: the sailed demo departures now carry their planned dives (the trip's
 // site lives only in `trip_dives`, issue #3237). No new query was added: the
-// field-guide `dive_site_creatures` read (src/db/dive-sites.ts, which returns
+// field-guide `dive_site_creatures` read (src/db/sites/dive-sites.ts, which returns
 // before sending when no dive names a site) used to be skipped for them and now
 // runs, one statement.
 // 32 → 36 (issue #4328): the after-state's one "what's next" row reads the

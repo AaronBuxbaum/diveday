@@ -52,7 +52,7 @@ be forgotten, never usefully reconsidered.
   it is one of them, never both. A bias only *ranks* and never excludes, which is what makes a rough
   anchor both safe and worth having: it puts the shop's own street above an identically-named place
   on another coast. The anchor is resolved best-signal-first:
-  1. **A dive site's own coordinate** (`shopSearchAnchor`, `src/db/dive-sites.ts`) — the most
+  1. **A dive site's own coordinate** (`shopSearchAnchor`, `src/db/sites/dive-sites.ts`) — the most
      precise thing this app holds, since a storefront is near the water it takes people to. Taken
      from the alphabetically-first sited site so the anchor cannot wobble between keystrokes and
      reshuffle a list mid-read.

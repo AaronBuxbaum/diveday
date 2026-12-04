@@ -38,7 +38,6 @@ import {
 import { nowDate } from "@/lib/time/clock";
 import { loadActiveStaffRoles } from "./accounts/authz";
 import type { AppDb, DbExecutor } from "./client";
-import { listDiveSites } from "./dive-sites";
 import {
   type MissingDiverAllClearOutcome,
   sendMissingDiverAlerts,
@@ -67,6 +66,7 @@ import {
   trips,
   userAccounts,
 } from "./schema";
+import { listDiveSites } from "./sites/dive-sites";
 import { liveTrip, notRehearsal } from "./trips-live";
 import { seatNotCancelled } from "./trips-queries";
 

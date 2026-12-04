@@ -5,12 +5,12 @@ import {
 import { departureBoatSafetyFor, departureKitRecord } from "@/db/boat-safety";
 import { listTripBuddyTeams, planPartyTeams } from "@/db/buddy-teams";
 import type { AppDb } from "@/db/client";
-import { listDiveSiteNames, listSiteFieldGuides } from "@/db/dive-sites";
 import { listExecutedDives } from "@/db/executed-dives";
 import { mayStartTripIncidentReport, openMissingAlerts } from "@/db/incident-reports";
 import { rollCallOpenOnTrip } from "@/db/manifests";
 import { listBookingNotes, listDiverNotesForTrip } from "@/db/platform/operations";
 import { latestPreDepartureChecksForTrip, listChecklistItems } from "@/db/pre-departure-check";
+import { listDiveSiteNames, listSiteFieldGuides } from "@/db/sites/dive-sites";
 import { listCatchUpSince } from "@/db/trip-read-marks";
 import { getTripMeetingPointFields, listTripDives } from "@/db/trips";
 import { diveParticipationForTrip } from "@/features/after-the-dive/dive-participation";

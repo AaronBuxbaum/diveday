@@ -6,7 +6,7 @@ import { STAFF_MESSAGES } from "./staff-messages";
  * **What "Private charter" actually buys a shop** (issue #1465).
  *
  * The box writes one column, `trips.is_private`, and every public *listing*
- * honours it — `src/features/trips/trip-stages.ts`, `src/db/dive-sites.ts` and
+ * honours it — `src/features/trips/trip-stages.ts`, `src/db/sites/dive-sites.ts` and
  * `src/features/bookings/booking-handoff/store.ts` all filter `eq(trips.isPrivate, false)`. The
  * departure's own page does not: `getTripWithBooked` (src/db/trips-record.ts)
  * keys on id, shop and `liveTrip()` and nothing else, so

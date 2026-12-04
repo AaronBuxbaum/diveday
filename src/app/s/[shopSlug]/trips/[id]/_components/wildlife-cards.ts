@@ -2,7 +2,7 @@ import {
   isMarineLifeSlug,
   MARINE_LIFE_BY_SLUG,
   type MarineLifeKind,
-} from "@/db/marine-life-catalog";
+} from "@/db/sites/marine-life-catalog";
 import { type MarineLifeCard, marineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { SiteSightings } from "@/lib/sites/sightings";

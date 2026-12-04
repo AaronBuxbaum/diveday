@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import { listDiveSites } from "./dive-sites";
 import { tripChangeEvents } from "./schema";
+import { listDiveSites } from "./sites/dive-sites";
 import { applyDetailsToFutureSeries, createTripSeries, editTrip } from "./trips";
 
 const ctx = fileScopedShopContext();

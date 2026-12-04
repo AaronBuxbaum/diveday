@@ -14,20 +14,9 @@ import { getTripGuests } from "@/features/trips/trip-guests/store";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { createBookingParty } from "./bookings";
-import {
-  createDiveSite,
-  editDiveSiteForForm,
-  importGlobalDiveSiteTemplate,
-  listDiveSiteCreatures,
-  listGlobalDiveSiteTemplates,
-  listSiteFieldGuides,
-  pullDiveSiteTemplateUpdates,
-  undoDiveSiteTemplateUpdate,
-} from "./dive-sites";
 import { upsertExecutedDive } from "./executed-dives";
 import { deliverSeatOffer, offerDepartureToDiver } from "./interest-offers";
 import { askForDeparture } from "./interests";
-import { MARINE_LIFE_CATALOG } from "./marine-life-catalog";
 import {
   bookings,
   diveSites,
@@ -40,6 +29,17 @@ import {
   shops,
   trips,
 } from "./schema";
+import {
+  createDiveSite,
+  editDiveSiteForForm,
+  importGlobalDiveSiteTemplate,
+  listDiveSiteCreatures,
+  listGlobalDiveSiteTemplates,
+  listSiteFieldGuides,
+  pullDiveSiteTemplateUpdates,
+  undoDiveSiteTemplateUpdate,
+} from "./sites/dive-sites";
+import { MARINE_LIFE_CATALOG } from "./sites/marine-life-catalog";
 import { createTrip, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { listSiteBottomTimeOverrides } from "@/db/dive-sites";
+import { listSiteBottomTimeOverrides } from "@/db/sites/dive-sites";
 
 export { canPersonManageShopSettings } from "@/db/accounts/authz";
 

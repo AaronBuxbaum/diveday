@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
-import type { SiteLibraryGroup } from "@/db/dive-sites";
+import type { SiteLibraryGroup } from "@/db/sites/dive-sites";
 import { planningNoteIsFresh } from "@/features/sites/dive-site-memory";
 import { siteFitCutsAgainstGroup, siteLibraryRequirement } from "@/features/sites/dive-sites";
 import { staffDiveSiteDepthText } from "@/i18n/depth-labels";

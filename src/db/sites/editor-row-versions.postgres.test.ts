@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { diveSites, shops } from "@/db/schema";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
-import type { AppDb } from "./client";
 import { createDiveSite, editDiveSiteForForm, SITE_EDIT_CONFLICT } from "./dive-sites";
-import { diveSites, shops } from "./schema";
 
 /**
  * **The editor's edit generation, held to a real Postgres server.**

@@ -4,7 +4,7 @@ import {
   type MarineLifeKind,
   type MarineLifeSlug,
   marineLifeImage,
-} from "@/db/marine-life-catalog";
+} from "@/db/sites/marine-life-catalog";
 import { type DiverTranslator, diverTranslator } from "./messages";
 
 /**

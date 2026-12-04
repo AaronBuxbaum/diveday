@@ -13,12 +13,12 @@ import { buttonClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerRow } from "@/components/ui/ledger";
 import { getDb } from "@/db/client";
+import { withTranslatedFields } from "@/db/shop-text-translations";
 import {
   getDiveSiteBySlug,
   listDiveSiteBriefingExtras,
   listUpcomingDeparturesForSite,
-} from "@/db/dive-sites";
-import { withTranslatedFields } from "@/db/shop-text-translations";
+} from "@/db/sites/dive-sites";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import { fieldGuideCards } from "@/i18n/marine-life-labels";

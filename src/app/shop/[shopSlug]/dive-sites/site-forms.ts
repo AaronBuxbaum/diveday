@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { importGlobalDiveSiteTemplate } from "@/db/dive-sites";
+import { importGlobalDiveSiteTemplate } from "@/db/sites/dive-sites";
 import { parseForm } from "@/features/platform/form-parse";
 
 /**

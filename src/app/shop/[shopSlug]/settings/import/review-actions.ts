@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
-import { diveSitePhotoUrlsHeldByShop } from "@/db/dive-site-photos";
+import { diveSitePhotoUrlsHeldByShop } from "@/db/sites/dive-site-photos";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   commitGearImport,

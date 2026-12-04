@@ -1,6 +1,6 @@
 import type { DbExecutor } from "@/db/client";
-import { isMarineLifeSlug, marineLifeImage } from "@/db/marine-life-catalog";
 import { type DiveSpecialty, diveSiteCreatures, diveSites } from "@/db/schema";
+import { isMarineLifeSlug, marineLifeImage } from "@/db/sites/marine-life-catalog";
 import { publishedTemplateId } from "./dive-site-catalog";
 import { commonsImage } from "./images";
 

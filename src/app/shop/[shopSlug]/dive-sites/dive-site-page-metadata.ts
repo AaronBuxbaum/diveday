@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getDiveSite, getGlobalDiveSiteTemplate } from "@/db/dive-sites";
+import { getDiveSite, getGlobalDiveSiteTemplate } from "@/db/sites/dive-sites";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";

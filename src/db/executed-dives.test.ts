@@ -15,7 +15,6 @@ import {
   upsertExecutedDive,
 } from "./executed-dives";
 import { recordCrewRollCall, recordRollCall } from "./manifests";
-import { MARINE_LIFE_CATALOG } from "./marine-life-catalog";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -32,6 +31,7 @@ import {
   tripDives,
   trips,
 } from "./schema";
+import { MARINE_LIFE_CATALOG } from "./sites/marine-life-catalog";
 import { createTrip, listStaff } from "./trips";
 import { completeWaiver, issueWaiverRequest } from "./waivers";
 

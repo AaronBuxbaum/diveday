@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { canPersonManageShopSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { convertImportedSiteProseToUnit, shopSearchAnchor } from "@/db/dive-sites";
 import { sendNotification } from "@/db/notifications";
 import {
   getShopById,
@@ -20,6 +19,7 @@ import {
   setShopTemperatureUnit,
   setShopTimezone,
 } from "@/db/shops";
+import { convertImportedSiteProseToUnit, shopSearchAnchor } from "@/db/sites/dive-sites";
 import { requireStaffSession } from "@/features/accounts/session";
 import { confirmContactLinkPath } from "@/features/people/contact-email-confirmation";
 import { formValue, trimmedText } from "@/features/platform/form-parse";

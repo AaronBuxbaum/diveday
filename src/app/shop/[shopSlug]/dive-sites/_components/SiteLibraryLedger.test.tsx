@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { SiteLibraryGroup } from "@/db/dive-sites";
+import type { SiteLibraryGroup } from "@/db/sites/dive-sites";
 import { diverTranslator } from "@/i18n/messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { SiteLibraryLedger } from "./SiteLibraryLedger";
@@ -22,7 +22,7 @@ type Site = SiteLibraryGroup["sites"][number];
  * function lives beside the query it re-files, and importing it would drag
  * `src/db/client.ts` (PGlite, `pg`) into a jsdom render test for one pure
  * `Map`. Its own pin — easiest first, unrated last — is in
- * `src/db/dive-sites.test.ts`.
+ * `src/db/sites/dive-sites.test.ts`.
  */
 function site(overrides: Partial<Site> = {}): Site {
   return {

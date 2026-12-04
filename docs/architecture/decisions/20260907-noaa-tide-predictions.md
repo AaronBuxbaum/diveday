@@ -175,7 +175,7 @@ staffer on the next laptop deserves the same answer.
 
 The safety property is that **it cannot outlive the id it was given for.** An acknowledgement
 answers one pairing, and the editor posts a new id and a stale tick in the same submission, so every
-writer in `src/db/dive-sites.ts` lands the flag as true only where the incoming id matches the one
+writer in `src/db/sites/dive-sites.ts` lands the flag as true only where the incoming id matches the one
 the row still holds — inside the `UPDATE` rather than as a read-then-write, so a concurrent save
 cannot land in the gap. A shop that acknowledges Galveston and then mistypes seven other digits gets
 the prompt back. A tick with no station at all is dropped rather than stored, and "Copy and tailor"

@@ -17,7 +17,7 @@ import {
   groupSiteLibrary,
   listDiveSiteMapRows,
   listDiveSitesPage,
-} from "@/db/dive-sites";
+} from "@/db/sites/dive-sites";
 import { requireShopSurface } from "@/features/accounts/session";
 import { parseSiteFilters, siteListHref } from "@/features/sites/dive-sites";
 import { staffDiveSiteDepthText } from "@/i18n/depth-labels";

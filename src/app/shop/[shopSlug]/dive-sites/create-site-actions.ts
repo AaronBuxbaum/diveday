@@ -1,8 +1,8 @@
 "use server";
 
 import { getDb } from "@/db/client";
-import { createDiveSiteForForm, SITE_NAME_TAKEN } from "@/db/dive-sites";
 import { getShopById } from "@/db/shops";
+import { createDiveSiteForForm, SITE_NAME_TAKEN } from "@/db/sites/dive-sites";
 import { requireStaffSession } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import {

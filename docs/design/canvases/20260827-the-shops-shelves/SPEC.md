@@ -47,7 +47,7 @@ are truncation shorthand in the drawing, not a control.
 ## 9a — The dive-site library and the catalog door
 
 ```ts
-// src/db/dive-sites.ts — grouping is presentation over the existing page reader:
+// src/db/sites/dive-sites.ts — grouping is presentation over the existing page reader:
 export type SiteLibraryGroup = {
   label: "beginner" | "intermediate" | "advanced" | "unrated";
   sites: DiveSiteRow[];

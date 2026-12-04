@@ -17,7 +17,7 @@
  * `MAX_SITE_CREATURES` and the ordering are unchanged; what left is the text.
  */
 
-import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/marine-life-catalog";
+import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { safeJson } from "@/lib/platform/safe-json";
 
 /**

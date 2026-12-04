@@ -5,7 +5,7 @@ import {
   getDiveSiteTemplateUpdate,
   listDiveSiteCreatures,
   listUpcomingTripsForSite,
-} from "@/db/dive-sites";
+} from "@/db/sites/dive-sites";
 import { listTripDives } from "@/db/trips";
 
 /**

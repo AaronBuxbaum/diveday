@@ -1,4 +1,4 @@
-import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/marine-life-catalog";
+import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { unguardFormula } from "@/lib/platform/csv-formula";
 import { isManagedStorageUrl } from "@/lib/platform/storage/blob-host";
 import {
@@ -77,7 +77,7 @@ export type PreparedDiveSiteImportRow = {
   tideStationId: string | null;
   /**
    * What the file *claims*. Never what lands: the acknowledgement answers one
-   * pairing, so `confirmedStationWrite` (src/db/dive-sites.ts) grants it only
+   * pairing, so `confirmedStationWrite` (src/db/sites/dive-sites.ts) grants it only
    * where the stored row already holds this station id — which for a fresh
    * site is never (issue #1731).
    */

@@ -253,7 +253,7 @@ export const courses = pgTable(
      * **Every writer that rewrites this row's prose must bump it**, not only
      * the editor — a template pull that leaves the number alone hands the same
      * silent revert back to the editor's next save. See
-     * `src/db/editor-row-versions.postgres.test.ts`, which is where this is
+     * `src/db/sites/editor-row-versions.postgres.test.ts`, which is where this is
      * held to real Postgres rather than to PGlite.
      *
      * A save carrying no version at all is allowed: the migration runs inside

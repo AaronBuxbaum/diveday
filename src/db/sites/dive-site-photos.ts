@@ -1,6 +1,6 @@
 import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "./client";
-import { diveSites } from "./schema";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { diveSites } from "@/db/schema";
 
 type PhotoColumns = {
   satelliteImageUrl: string | null;

@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { bookings, diveSites, globalDiveSites, globalDiveSiteVersions } from "@/db/schema";
+import { listStaff } from "@/db/trips";
+import { getTripWithBooked } from "@/db/trips-record";
 import { DIVE_SITE_DIFFICULTIES, SITE_LIBRARY_GROUPS } from "@/lib/sites/dive-site-difficulty";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import {
@@ -28,9 +31,6 @@ import {
   shopSearchAnchor,
   undoDiveSiteTemplateUpdate,
 } from "./dive-sites";
-import { bookings, diveSites, globalDiveSites, globalDiveSiteVersions } from "./schema";
-import { listStaff } from "./trips";
-import { getTripWithBooked } from "./trips-record";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

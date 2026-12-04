@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { diveSites, people, shops } from "@/db/schema";
 import {
   DIVE_SITE_IMPORT_COLUMNS,
   prepareDiveSiteImport,
@@ -7,7 +8,6 @@ import {
 import { commitDiveSiteImport } from "@/features/sites/dive-sites/dive-site-import.store";
 import { buildCsv } from "@/lib/records/export";
 import { unseededTestDb } from "@/test/db";
-import { diveSites, people, shops } from "./schema";
 
 async function bareContext() {
   const db = await unseededTestDb();

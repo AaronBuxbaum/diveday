@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { StoredPhoto } from "@/components/StoredPhoto";
-import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/marine-life-catalog";
+import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";

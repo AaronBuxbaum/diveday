@@ -1,10 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { diveSitePhotoUrlsHeldByShop } from "@/db/dive-site-photos";
-import { listDiveSiteCreatures, listDiveSites, replaceDiveSiteCreatures } from "@/db/dive-sites";
 import { loadShopExportBundleInput } from "@/db/export";
 import { diveSites, people, shops } from "@/db/schema/index";
+import { diveSitePhotoUrlsHeldByShop } from "@/db/sites/dive-site-photos";
+import {
+  listDiveSiteCreatures,
+  listDiveSites,
+  replaceDiveSiteCreatures,
+} from "@/db/sites/dive-sites";
 import { buildCsv } from "@/lib/records/export";
 import { MAX_IMPORT_BYTES, MAX_IMPORT_CELL_LENGTH, MAX_IMPORT_ROWS } from "@/lib/records/import";
 import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";

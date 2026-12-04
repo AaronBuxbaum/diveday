@@ -6,7 +6,6 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { PLAN_CHANGE_NOTE_MAX, type PlanChangeReason } from "@/lib/trips/plan-change";
 import type { AppDb, DbExecutor } from "./client";
 import { deskCountsDiveDay, seatCanBeDiveDay } from "./dive-days";
-import { isMarineLifeSlug } from "./marine-life-catalog";
 import { recordDeskLine } from "./platform/operations";
 import { newestMarkFirst } from "./roll-call-order";
 import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "./roll-call-subject";
@@ -19,6 +18,7 @@ import {
   tripDives,
   trips,
 } from "./schema";
+import { isMarineLifeSlug } from "./sites/marine-life-catalog";
 import { liveTrip } from "./trips-live";
 
 export type ExecutedDiveInput = {

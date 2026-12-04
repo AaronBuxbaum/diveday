@@ -3,7 +3,6 @@ import { liveBookingLink, verifyBookingCapability } from "@/db/booking-capabilit
 import { getBookingForTrip } from "@/db/bookings";
 import { getLatestCheckoutForBooking } from "@/db/checkouts";
 import { type AppDb, getDb } from "@/db/client";
-import { listDiveSiteBriefingExtras } from "@/db/dive-sites";
 import { getDepartureInterestForTrip } from "@/db/interests";
 import { bookingConfirmationMailState } from "@/db/notification-deliveries";
 import {
@@ -13,6 +12,7 @@ import {
 } from "@/db/readiness";
 import { tripMayTakeACode } from "@/db/shop-promos";
 import { withTranslatedFields } from "@/db/shop-text-translations";
+import { listDiveSiteBriefingExtras } from "@/db/sites/dive-sites";
 import { listTripChangeEvents } from "@/db/trip-change-events";
 import {
   getTripWithBooked,

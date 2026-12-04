@@ -3,13 +3,13 @@ import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { DIVE_SITE_TEMPLATES } from "@/content/dive-site-templates";
+import { diveSites, shops } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 import {
   diveSitePhotosNoOtherSiteHolds,
   diveSitePhotoUrlsHeldByShop,
   ownedDiveSitePhotos,
 } from "./dive-site-photos";
-import { diveSites, shops } from "./schema";
 
 const MEDIA = "https://media.example.com";
 

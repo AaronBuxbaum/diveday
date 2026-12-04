@@ -1,4 +1,4 @@
-import { isMarineLifeSlug } from "@/db/marine-life-catalog";
+import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { conditionReadings } from "@/i18n/condition-labels";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";

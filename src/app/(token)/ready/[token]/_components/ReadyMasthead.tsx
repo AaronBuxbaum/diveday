@@ -3,7 +3,7 @@ import { TripActions } from "@/app/s/[shopSlug]/trips/[id]/_components/TripActio
 import { EarnedMoment } from "@/components/EarnedMoment";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { ThreadShell } from "@/components/thread/ThreadShell";
-import { isMarineLifeSlug } from "@/db/marine-life-catalog";
+import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import type { ReadyPageData } from "@/features/boarding/ready";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { marineLifeCard } from "@/i18n/marine-life-labels";

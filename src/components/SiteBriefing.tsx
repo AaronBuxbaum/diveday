@@ -1,7 +1,7 @@
 import { canDrawRoute, DiveSiteMap } from "@/components/DiveSiteMap";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { GroupLabel } from "@/components/ui/group-label";
-import type { getDiveSiteBySlug } from "@/db/dive-sites";
+import type { getDiveSiteBySlug } from "@/db/sites/dive-sites";
 import type { MarineLifeCard } from "@/i18n/marine-life-labels";
 import { diverTranslator } from "@/i18n/messages";
 import { type DiveSiteLandmarkKind, parseDiveSiteLandmarks } from "@/lib/sites/dive-site-landmarks";

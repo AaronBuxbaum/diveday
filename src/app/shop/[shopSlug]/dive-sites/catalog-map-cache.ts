@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { getDb } from "@/db/client";
-import { listGlobalDiveSiteMapRows } from "@/db/dive-sites";
+import { listGlobalDiveSiteMapRows } from "@/db/sites/dive-sites";
 import { cacheStamp, reportCacheRead } from "@/features/platform/runtime-cache";
 
 /**

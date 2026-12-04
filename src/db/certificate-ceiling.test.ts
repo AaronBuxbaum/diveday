@@ -13,9 +13,9 @@ import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import { cancelBooking, createBooking, createBookingParty, restoreBooking } from "./bookings";
 import type { AppDb } from "./client";
-import { listUpcomingDeparturesForSite } from "./dive-sites";
 import { askForDeparture } from "./interests";
 import { boats, bookings, courses, diveSites, people, trips } from "./schema";
+import { listUpcomingDeparturesForSite } from "./sites/dive-sites";
 import {
   applyDetailsToFutureSeries,
   createTrip,

@@ -60,7 +60,7 @@ const OUTWARD_MODULES = [
   "src/features/reports/weekly-digest/digest.ts",
   "src/features/reports/season-scale.ts",
   // The public site.
-  "src/db/dive-sites.ts",
+  "src/db/sites/dive-sites.ts",
   "src/features/sites/trip-sightings.ts",
   "src/features/sites/month-sightings/store.ts",
   // The staff calendar feed, which leaves for someone's phone calendar.

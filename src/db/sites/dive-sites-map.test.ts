@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { DiveSiteTemplate } from "@/content/dive-site-templates";
+import { globalDiveSites, globalDiveSiteVersions } from "@/db/schema";
+import { seedDiveSiteCatalog } from "@/db/seed/dive-site-catalog";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { countQueries } from "@/test/query-count";
 import {
@@ -12,8 +14,6 @@ import {
   listGlobalDiveSiteMapRows,
   listGlobalDiveSiteTemplates,
 } from "./dive-sites";
-import { globalDiveSites, globalDiveSiteVersions } from "./schema";
-import { seedDiveSiteCatalog } from "./seed/dive-site-catalog";
 
 const ctx = fileScopedShopContext();
 

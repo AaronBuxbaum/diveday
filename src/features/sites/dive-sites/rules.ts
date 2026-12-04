@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { MarineLifeSlug } from "@/db/marine-life-catalog";
 import type { DiveSpecialty } from "@/db/schema/index";
+import type { MarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { MAX_PLANNING_NOTE_LENGTH } from "@/features/sites/dive-site-memory";
 import {
   type CertificationLevel,
@@ -111,7 +111,7 @@ export const diveSiteFormSchema = z.object({
    * post, exactly as `fitTone` reads an absent value as "work it out".
    *
    * It is never trusted as far as the row: the writers in
-   * `src/db/dive-sites.ts` land it as true only when the id it arrives beside
+   * `src/db/sites/dive-sites.ts` land it as true only when the id it arrives beside
    * is the one the row already holds, because an acknowledgement is about one
    * pairing and this form can post a new id and a stale tick together.
    */

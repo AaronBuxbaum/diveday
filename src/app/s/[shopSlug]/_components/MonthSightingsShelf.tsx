@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { getDb } from "@/db/client";
-import { isMarineLifeSlug } from "@/db/marine-life-catalog";
+import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import {
   cacheStamp,
   reportCacheRead,

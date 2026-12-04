@@ -56,7 +56,7 @@ write all of them.**
   included, and the catalog gains a **preview** — `?view=catalog&template=<slug>` — that shows all of
   it before the import button.
 
-**DiveDay's catalogs are starting words, never app copy.** `src/db/marine-life-catalog.ts` (93
+**DiveDay's catalogs are starting words, never app copy.** `src/db/sites/marine-life-catalog.ts` (93
 western-Atlantic species with a description, a "how to actually see one" tip and a bundled photo) and
 `src/db/dive-site-templates.ts` (34 real Florida sites) are `i18n-exempt-file` for the same reason
 `src/db/course-templates.ts` is: picking one **copies** its words onto the shop's row, and nothing is
