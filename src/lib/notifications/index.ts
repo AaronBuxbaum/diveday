@@ -133,6 +133,7 @@ export { type SesEmailClient, type SesProviderOptions, sesNotificationProvider }
 export { SES_KIND_TAG, SES_PURPOSE_TAG, SES_SENDER_TAG, SES_SHOP_TAG } from "./ses-tags";
 export { type SmsProvider, smsProviderFromEnvironment, smsRecipient } from "./sms";
 export {
+  diverPingPush,
   manifestChangedPush,
   missingDiverPush,
   type StaffPushWords,

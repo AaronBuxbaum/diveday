@@ -6,6 +6,7 @@ import { recordDeskLine, recordDiverActivity } from "../../db/operations";
 import { bookings, people, trips } from "../../db/schema/index";
 import { DEPARTURE_BUFFER_MS } from "../../lib/departure-clock";
 import { canSayRunningLate, RUNNING_LATE_LEAD_MS } from "../../lib/running-late";
+import { pingCrewAboutDiver } from "./diver-pings";
 
 /**
  * **"Running late", written** (J3). Three doors reach this module — the
@@ -136,7 +137,23 @@ export async function markBookingRunningLate(
   db: AppDb,
   input: { shopId: string; bookingId: string; now: Date },
 ): Promise<RunningLateOutcome> {
-  return stampWithParty(db, input.shopId, input.bookingId, input.now);
+  return pingWhenMarked(
+    db,
+    input.shopId,
+    await stampWithParty(db, input.shopId, input.bookingId, input.now),
+  );
+}
+
+/** A diver's own "running late" pings the crew once, when it is news. */
+async function pingWhenMarked(
+  db: AppDb,
+  shopId: string,
+  outcome: RunningLateOutcome,
+): Promise<RunningLateOutcome> {
+  if (outcome.status === "marked") {
+    await pingCrewAboutDiver(db, { shopId, bookingId: outcome.bookingId, about: "late" });
+  }
+  return outcome;
 }
 
 /**
@@ -276,7 +293,11 @@ export async function markPersonRunningLate(
     .orderBy(asc(trips.startsAt))
     .limit(1);
   if (!next) return { status: "closed" };
-  return stampWithParty(db, input.shopId, next.bookingId, input.now);
+  return pingWhenMarked(
+    db,
+    input.shopId,
+    await stampWithParty(db, input.shopId, next.bookingId, input.now),
+  );
 }
 
 /**
@@ -337,7 +358,7 @@ export async function markPhoneRunningLate(
       ),
     );
   for (const seat of family) await stamp(db, next.shopId, seat.bookingId, input.now);
-  return outcome;
+  return pingWhenMarked(db, next.shopId, outcome);
 }
 
 /** The seat a message from this diver could be about, as the Inbox row names it. */

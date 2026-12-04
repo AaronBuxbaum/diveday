@@ -387,6 +387,12 @@
     "pushTitle": "Missing diver reported",
     "pushBody": "{title}: the crew filed a missing-diver report."
   },
+  "diverPing": {
+    "lateTitle": "Running late",
+    "lateBody": "{name} is running late for {title}.",
+    "helpTitle": "Asked for help",
+    "helpBody": "{name} asked for help with {help} on {title}."
+  },
   "conflicts": {
     "heading": "Resolve conflicting marks for {name}",
     "unknownOrder": "The order of these marks is unknown.",
