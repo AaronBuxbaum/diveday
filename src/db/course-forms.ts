@@ -1241,14 +1241,6 @@ type SignCourseFormInput = {
   now?: Date;
 };
 
-/** Trusted callers that already control the booking, for example tests. */
-export async function signCourseForm(
-  db: AppDb,
-  input: SignCourseFormInput,
-): Promise<SignCourseFormOutcome> {
-  return signCourseFormInTransaction(db, input);
-}
-
 /** Recheck the exact bearer and its seat under locks before recording consent. */
 export async function signCourseFormForLink(
   db: AppDb,
@@ -1285,35 +1277,27 @@ export function courseFormDisplayDigest(input: {
 async function signCourseFormInTransaction(
   db: AppDb,
   input: SignCourseFormInput,
-  token?: string,
-  displayedDigest?: string,
+  token: string,
+  displayedDigest: string,
 ): Promise<SignCourseFormOutcome> {
   let signer: string | null = null;
   const outcome = await db.transaction(async (tx): Promise<SignCourseFormOutcome> => {
-    if (
-      token !== undefined &&
-      !(await lockFormsLinkRows(tx, input.shopId, input.bookingId, token))
-    ) {
+    if (!(await lockFormsLinkRows(tx, input.shopId, input.bookingId, token))) {
       return { ok: false, reason: "unavailable" };
     }
     const enrollment = await enrollmentFor(tx, input.shopId, input.bookingId);
     if (!enrollment || enrollment.identityHeld) {
       return { ok: false, reason: "unavailable" };
     }
-    if (
-      token !== undefined &&
-      !(await lockCourseFormInputs(tx, input.shopId, enrollment.tripId, input.formVersionId))
-    ) {
+    if (!(await lockCourseFormInputs(tx, input.shopId, enrollment.tripId, input.formVersionId))) {
       return { ok: false, reason: "version_changed" };
     }
     // A form lock can block past the bearer expiry or the end of the trip.
     // Re-read time and capability only after every potentially blocking lock.
     const now = input.now ?? nowDate();
-    if (token !== undefined) {
-      const link = await verifyCourseFormsLink(tx, token, now);
-      if (link?.shopId !== input.shopId || link.bookingId !== input.bookingId) {
-        return { ok: false, reason: "unavailable" };
-      }
+    const link = await verifyCourseFormsLink(tx, token, now);
+    if (link?.shopId !== input.shopId || link.bookingId !== input.bookingId) {
+      return { ok: false, reason: "unavailable" };
     }
     if (hasReturned(enrollment.endsAt, now)) return { ok: false, reason: "unavailable" };
     const evidence = localTypedConsentProvider.capture({
@@ -1329,30 +1313,25 @@ async function signCourseFormInTransaction(
       ) ?? [];
     const form = requiredVersion(required, input.formVersionId);
     if (!form) return { ok: false, reason: "version_changed" };
-    if (token !== undefined) {
-      const [version] = await tx
-        .select({ body: courseFormVersions.body })
-        .from(courseFormVersions)
-        .where(
-          and(
-            eq(courseFormVersions.id, form.versionId),
-            eq(courseFormVersions.shopId, input.shopId),
-          ),
-        )
-        .limit(1);
-      if (!version || !displayedDigest || !/^[0-9a-f]{64}$/.test(displayedDigest)) {
-        return { ok: false, reason: "version_changed" };
-      }
-      const expected = courseFormDisplayDigest({
-        shopId: input.shopId,
-        bookingId: input.bookingId,
-        formVersionId: form.versionId,
-        body: fillCourseFormText(version.body, enrollment.context),
-        context: enrollment.context,
-      });
-      if (!timingSafeEqual(Buffer.from(displayedDigest, "hex"), Buffer.from(expected, "hex"))) {
-        return { ok: false, reason: "version_changed" };
-      }
+    const [version] = await tx
+      .select({ body: courseFormVersions.body })
+      .from(courseFormVersions)
+      .where(
+        and(eq(courseFormVersions.id, form.versionId), eq(courseFormVersions.shopId, input.shopId)),
+      )
+      .limit(1);
+    if (!version || !/^[0-9a-f]{64}$/.test(displayedDigest)) {
+      return { ok: false, reason: "version_changed" };
+    }
+    const expected = courseFormDisplayDigest({
+      shopId: input.shopId,
+      bookingId: input.bookingId,
+      formVersionId: form.versionId,
+      body: fillCourseFormText(version.body, enrollment.context),
+      context: enrollment.context,
+    });
+    if (!timingSafeEqual(Buffer.from(displayedDigest, "hex"), Buffer.from(expected, "hex"))) {
+      return { ok: false, reason: "version_changed" };
     }
     if (!personNamesMatch(evidence.signerName, enrollment.fullName)) {
       return { ok: false, reason: "name_mismatch" };

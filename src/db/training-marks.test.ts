@@ -8,7 +8,8 @@ import {
   markSeat,
   seatBlockerCodes,
 } from "@/test/training-mark-context";
-import { getCourseFormsForBooking, recordPaperCourseForm, signCourseForm } from "./course-forms";
+import { getCourseFormsForBooking, recordPaperCourseForm } from "./course-forms";
+import { signCourseForm } from "./course-forms.test-support";
 import { getTripManifest } from "./manifests";
 import { getBookingReadiness } from "./readiness";
 import {

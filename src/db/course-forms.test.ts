@@ -30,8 +30,8 @@ import {
   recordCourseFormVersion,
   recordPaperCourseForm,
   setCourseFormRequirements,
-  signCourseForm,
 } from "./course-forms";
+import { signCourseForm } from "./course-forms.test-support";
 import { getDiverMergePreview, mergeDiverRecords } from "./diver-merge";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from "./export";
 import { getBookingReadiness } from "./readiness";
@@ -797,7 +797,7 @@ describe("course forms — export, erasure and merge parity (in-memory PGlite)",
     ).rejects.toThrow();
   });
 
-  it("re-seals an erased record as version 2, and never launders an earlier edit (issue #2266)", async () => {
+  it("re-seals an erased record as version 2 (issue #2266)", async () => {
     const ctx = await signedSeat();
     const erased = await anonymizeDiver(ctx.db, {
       shopId: ctx.shop.id,
@@ -814,8 +814,10 @@ describe("course forms — export, erasure and merge parity (in-memory PGlite)",
     expect(verifyCourseFormIntegrity(record)).toBe("valid");
     // A name put back on an erased record is not the record that was sealed.
     expect(verifyCourseFormIntegrity({ ...record, signedName: ctx.seat.fullName })).toBe("invalid");
+  });
 
-    // A record edited before the erasure stays invalid through it.
+  // Its own seat: an erased diver holds no link left to sign with.
+  it("keeps a record edited before the erasure invalid through it (issue #2266)", async () => {
     const tampered = await signedSeat();
     await tampered.db
       .update(courseFormRecords)

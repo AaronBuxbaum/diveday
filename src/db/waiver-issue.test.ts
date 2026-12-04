@@ -13,8 +13,8 @@ import {
   createCourseForm,
   getCourseFormsForBooking,
   setCourseFormRequirements,
-  signCourseForm,
 } from "./course-forms";
+import { signCourseForm } from "./course-forms.test-support";
 import { applyProviderEmailEvent, bookingConfirmationMailState } from "./notification-deliveries";
 import { recordNotificationDelivery } from "./notifications";
 import { getBookingReadiness } from "./readiness";

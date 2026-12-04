@@ -8,7 +8,8 @@ import {
 } from "@/test/training-mark-context";
 import { issueBookingCapability, revokeBookingCapabilities } from "./booking-capabilities";
 import { cancelBooking, setBookingParticipantType } from "./bookings";
-import { getCourseFormsForBooking, recordPaperCourseForm, signCourseForm } from "./course-forms";
+import { getCourseFormsForBooking, recordPaperCourseForm } from "./course-forms";
+import { signCourseForm } from "./course-forms.test-support";
 import { subscribeManifestEvents } from "./manifest-events";
 import { getTripManifest } from "./manifests";
 import {

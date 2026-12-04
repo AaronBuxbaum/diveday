@@ -16,8 +16,8 @@ import {
   listCourseFormRequirements,
   listCourseForms,
   setCourseFormRequirements,
-  signCourseForm,
 } from "./course-forms";
+import { signCourseForm } from "./course-forms.test-support";
 import { getBookingReadiness } from "./readiness";
 import {
   bookings,
