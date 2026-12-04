@@ -30,6 +30,29 @@ describe("waiverDraftBody long clauses", () => {
   });
 });
 
+describe("waiverDraftBody edges", () => {
+  const sig = (length: number) => ({ text: "x".repeat(length), leftOut: "signature" as const });
+  const withParagraph = (paragraph: { text: string; leftOut: "signature" | "medical" }) =>
+    waiverDraftBody(draft({ paragraphs: [...PARAGRAPHS, paragraph] }));
+
+  it("leaves out a signature line of exactly 250 characters and keeps one of 251", () => {
+    expect(withParagraph(sig(250))?.body).not.toContain("x".repeat(250));
+    expect(withParagraph(sig(251))?.body).toContain("x".repeat(251));
+  });
+
+  it("cuts a left-out excerpt after 120 characters, not before", () => {
+    const at = (length: number) =>
+      withParagraph({ text: "y".repeat(length), leftOut: "medical" })?.leftOut.at(-1)?.excerpt;
+    expect(at(120)).toBe("y".repeat(120));
+    expect(at(121)).toBe(`${"y".repeat(120)}…`);
+  });
+
+  it("skips a blank paragraph without listing it as left out", () => {
+    const result = withParagraph({ text: "  \n ", leftOut: "signature" });
+    expect(result?.leftOut.map((item) => item.reason)).toEqual(["signature", "medical"]);
+  });
+});
+
 describe("waiverDraftCall", () => {
   it("leaves room for a long release, and asks for the PDF's own paragraphs", () => {
     const call = waiverDraftCall("JVBERi0xLjQ=");

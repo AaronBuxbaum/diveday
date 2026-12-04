@@ -1270,7 +1270,7 @@ export async function appendOfflineRollCall(
   ) {
     throw new OfflineManifestError("not_allowed");
   }
-  const eventIdentity = input.clientEventId ?? crypto.randomUUID(); // a replayed tap keeps its id
+  const eventIdentity = input.clientEventId ?? crypto.randomUUID(); // mutation-ok: a replayed tap keeps its id, and the button never sends an empty one
   return withManifestLock(tripId, async () => {
     const envelope = await loadOfflineManifest(tripId);
     if (!envelope) throw new OfflineManifestError("unavailable");

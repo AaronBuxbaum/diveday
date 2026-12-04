@@ -72,6 +72,14 @@ describe("the extension's service worker, asked about itself", () => {
     expect(parseExtensionHello(answers[0] as Record<string, unknown>)?.blocked).toEqual(["naui"]);
   });
 
+  it("refuses a hello that leaves out any of the three lists, but a missing blocked list is empty", () => {
+    const ok = { ok: true, version: "1.0.0", agencies: ["padi"], elearning: ["padi"] };
+    expect(parseExtensionHello(ok)?.blocked).toEqual([]);
+    expect(parseExtensionHello({ ...ok, agencies: "padi" })).toBeNull();
+    expect(parseExtensionHello({ ...ok, elearning: undefined })).toBeNull();
+    expect(parseExtensionHello({ ...ok, blocked: ["NOT AN AGENCY"] })).toBeNull();
+  });
+
   it("says whether a PADI Pros' Site tab is signed in, opening nothing and typing nothing", async () => {
     const { readFileSync } = await import("node:fs");
     const vm = await import("node:vm");
