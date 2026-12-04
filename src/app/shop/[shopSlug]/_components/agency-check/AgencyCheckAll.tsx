@@ -3,8 +3,8 @@
 
 import { buttonClass } from "@/components/ui/button";
 import { fill } from "@/i18n/fill";
-import type { CheckableAgency } from "@/lib/agency-check";
-import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
+import type { CheckableAgency } from "@/lib/certifications/agency-check";
+import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 import {
   type AgencyCheckQueueState,
   agencyCheckCardsToRun,

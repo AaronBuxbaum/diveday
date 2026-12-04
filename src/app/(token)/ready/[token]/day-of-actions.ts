@@ -15,8 +15,8 @@ import { clearBookingRunningLate, markBookingRunningLate } from "@/features/boar
 import { recordHelpRequest } from "@/features/messages/help-requests";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { isDiver } from "@/lib/bookings/participant-types";
+import { DIVE_RECENCY_BANDS } from "@/lib/certifications/dive-recency";
 import { DIVE_INTENTS } from "@/lib/dive-intent";
-import { DIVE_RECENCY_BANDS } from "@/lib/dive-recency";
 import { cleanDietaryNote, DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
 import { RE_ENTRY_ASKS, reEntryOffersFor } from "@/lib/re-entry";
 import { nowDate } from "@/lib/time/clock";

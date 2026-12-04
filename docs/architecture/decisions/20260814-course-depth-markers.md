@@ -34,7 +34,7 @@ Course prose carries **depth markers**, resolved into `shops.depth_unit` at rend
   no nesting, no options.
 - **Resolution is a lookup, not a conversion.** `COURSE_DEPTHS` (`src/lib/courses.ts`) holds the
   five recreational pairs — 12/40, 18/60, 21/70, 30/100, 40/130 — the same table `DepthCeiling`
-  (`src/lib/depth-ceiling.ts`) holds, so a course page and a roster warning can never quote
+  (`src/lib/certifications/depth-ceiling.ts`) holds, so a course page and a roster warning can never quote
   different limits. Converting instead would print "59 ft", the number that produced the false
   ceiling warning `DepthCeiling` was created to kill. A depth outside the table has no marker.
 - **The markers are not ICU, and shop prose never touches MessageFormat.** `resolveCourseDepths` is

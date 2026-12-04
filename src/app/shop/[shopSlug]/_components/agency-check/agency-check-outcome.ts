@@ -1,8 +1,11 @@
 import type { AgencyCheckResult } from "@/app/shop/[shopSlug]/divers/[personId]/agency-check-actions";
 import { fill } from "@/i18n/fill";
-import type { AgencyCheckLast } from "@/lib/agency-check";
-import type { AgencyCheckOutcome } from "@/lib/agency-check-queue";
-import { type ExtensionFailureReason, extensionVersion } from "@/lib/cert-check-extension";
+import type { AgencyCheckLast } from "@/lib/certifications/agency-check";
+import type { AgencyCheckOutcome } from "@/lib/certifications/agency-check-queue";
+import {
+  type ExtensionFailureReason,
+  extensionVersion,
+} from "@/lib/certifications/cert-check-extension";
 import type { AgencyCheckCopy } from "./agency-check-copy";
 
 /**

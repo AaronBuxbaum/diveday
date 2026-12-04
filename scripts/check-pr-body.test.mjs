@@ -119,7 +119,7 @@ describe("which reviewer a diff needs", () => {
     "src/db/pre-departure-check.ts",
     "src/app/shop/[shopSlug]/trips/[id]/_lib/staff-gates.ts",
     "src/lib/signatures.ts",
-    "src/lib/depth-ceiling.ts",
+    "src/lib/certifications/depth-ceiling.ts",
     "src/lib/requirement.ts",
     "src/app/ready/[token]/paperwork-actions.ts",
     "src/features/certifications/cert-scan.ts",

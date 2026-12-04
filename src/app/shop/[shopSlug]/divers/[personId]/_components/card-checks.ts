@@ -1,3 +1,4 @@
+import { needsCardSighting } from "@/lib/boarding/readiness";
 import {
   type AgencyCheckKeptVerdict,
   type AgencyListedKind,
@@ -5,9 +6,8 @@ import {
   agencyCheckLookup,
   agencyCheckOffered,
   agencyCheckQuery,
-} from "@/lib/agency-check";
-import { needsCardSighting } from "@/lib/boarding/readiness";
-import { needsImportConfirm } from "@/lib/certification-cards";
+} from "@/lib/certifications/agency-check";
+import { needsImportConfirm } from "@/lib/certifications/certification-cards";
 import { addAgencyListedCardsAction, agencyCheckAction } from "../agency-check-actions";
 import type { Shop } from "./shared";
 

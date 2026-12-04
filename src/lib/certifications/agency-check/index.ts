@@ -1,6 +1,6 @@
 /**
  * Agency checks — the door. Everything outside this folder imports
- * `@/lib/agency-check`; the siblings import each other by file.
+ * `@/lib/certifications/agency-check`; the siblings import each other by file.
  *
  * | Sibling | What lives there |
  * | --- | --- |

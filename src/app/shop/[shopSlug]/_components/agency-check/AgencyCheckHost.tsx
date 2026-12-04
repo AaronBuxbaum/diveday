@@ -30,14 +30,14 @@ import {
   alternateNameSplit,
   type CheckableAgency,
   checkedRecently,
-} from "@/lib/agency-check";
+} from "@/lib/certifications/agency-check";
 import {
   AGENCY_CHECK_QUEUE_PAUSE_MS,
   type AgencyCheckableCard,
   type AgencyCheckOutcome,
   type AgencyCheckQueueSummary,
   runAgencyCheckQueue,
-} from "@/lib/agency-check-queue";
+} from "@/lib/certifications/agency-check-queue";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";

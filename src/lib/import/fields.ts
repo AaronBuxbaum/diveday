@@ -1,5 +1,5 @@
 import type { CertificationAgency } from "@/db/schema";
-import { CERTIFICATION_AGENCIES } from "@/lib/certification-options";
+import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 import { normalizeImportKey } from "@/lib/import-key";
 
 /**

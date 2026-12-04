@@ -1,6 +1,9 @@
 import { ageOnDate, JUNIOR_AGE_END } from "@/lib/age";
-import { MIN_CARD_NUMBER_LENGTH } from "@/lib/card-number";
-import { type CertificationLevel, certificationRank } from "@/lib/certification-levels";
+import { MIN_CARD_NUMBER_LENGTH } from "@/lib/certifications/card-number";
+import {
+  type CertificationLevel,
+  certificationRank,
+} from "@/lib/certifications/certification-levels";
 import { escapeRegExp } from "@/lib/platform/escape-regexp";
 import { AGENCY_CHECKS, type JudgedAgency } from "./query";
 import type { AgencyCheckVerdict } from "./verdict";

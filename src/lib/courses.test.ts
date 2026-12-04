@@ -334,7 +334,7 @@ describe("course depth placeholders", () => {
   });
 
   it("carries the recreational standards, each half a real published figure", () => {
-    // The same five pairs `DepthCeiling` (src/lib/depth-ceiling.ts) holds, so a
+    // The same five pairs `DepthCeiling` (src/lib/certifications/depth-ceiling.ts) holds, so a
     // course page and a roster warning can never quote different limits. Each
     // is checked as a *pair*, not a conversion: the feet figure typed by a
     // Florida shop must read back as itself, which is what makes 60 the

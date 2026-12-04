@@ -5,8 +5,8 @@ import { gearStatusLabel } from "@/i18n/gear-labels";
 import { diveRecencyText } from "@/i18n/readiness-labels";
 import { rentalItemLabel } from "@/i18n/rental-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { diveRecencyIsNotable } from "@/lib/certifications/dive-recency";
 import { type PrepLineDiver, type PrepPiece, UNSIZED_ITEM_KINDS } from "@/lib/dive-prep";
-import { diveRecencyIsNotable } from "@/lib/dive-recency";
 import type { GearItemStatus } from "@/lib/gear";
 
 /**

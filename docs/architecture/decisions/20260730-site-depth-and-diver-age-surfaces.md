@@ -45,7 +45,7 @@ canonical metres at full precision so a feet round-trip is exact.
 
 ### 2. Depth is a **warning, never a gate**
 
-`src/lib/depth-ceiling.ts` computes the advisory; `listTripReadiness` returns it as
+`src/lib/certifications/depth-ceiling.ts` computes the advisory; `listTripReadiness` returns it as
 `depthAdvisory`, a **sibling of `readiness`, never a blocker inside it**. Nothing downstream can
 let it flip a `ready` diver to `blocked`.
 

@@ -4,7 +4,7 @@ import {
   holdsSpecialtyCard,
   validVerifiedCertification,
 } from "./boarding/readiness";
-import type { CertificationLevel } from "./certification-levels";
+import type { CertificationLevel } from "./certifications/certification-levels";
 import type { GearItemKind, O2CleanStanding } from "./gear";
 import type { NitroxFillMethod } from "./nitrox-fill";
 import {

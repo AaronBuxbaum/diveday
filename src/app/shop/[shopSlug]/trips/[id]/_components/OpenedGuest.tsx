@@ -10,7 +10,7 @@ import { guardianCoSignedText } from "@/i18n/guardian-labels";
 import { CERTIFICATION_LEVEL_KEYS, STAFF_DIVE_RECENCY_KEYS } from "@/i18n/readiness-labels";
 import { rentalFitLineText } from "@/i18n/rental-labels";
 import { isDiver } from "@/lib/bookings/participant-types";
-import { certificationRank } from "@/lib/certification-levels";
+import { certificationRank } from "@/lib/certifications/certification-levels";
 import { rentalFitLine } from "@/lib/dive-prep";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { GuestFact } from "./GuestFact";

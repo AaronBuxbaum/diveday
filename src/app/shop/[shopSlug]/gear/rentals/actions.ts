@@ -27,7 +27,7 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { isPlausibleCardNumber } from "@/lib/card-number";
+import { isPlausibleCardNumber } from "@/lib/certifications/card-number";
 import {
   counterRentalCoreKinds,
   counterRentalDays,

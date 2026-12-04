@@ -23,9 +23,14 @@ import {
   type ParticipantType,
   participantPriceCents,
 } from "@/lib/bookings/participant-types";
-import { asLevelCard, asNitroxCard, asSpecialtyCard, splitCardsByKind } from "@/lib/card-ledger";
+import {
+  asLevelCard,
+  asNitroxCard,
+  asSpecialtyCard,
+  splitCardsByKind,
+} from "@/lib/certifications/card-ledger";
+import { checkDepthCeiling, diverDepthLimit } from "@/lib/certifications/depth-ceiling";
 import { outstandingCourseForms } from "@/lib/course-forms";
-import { checkDepthCeiling, diverDepthLimit } from "@/lib/depth-ceiling";
 import { type BookingAdvisory, depthFinding } from "@/lib/findings";
 import { guardianSignatureMissing } from "@/lib/guardian";
 import { type CourseSeatInTraining, courseEndedBefore, inTrainingBefore } from "@/lib/in-training";

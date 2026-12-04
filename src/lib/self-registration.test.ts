@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CERTIFICATION_AGENCIES } from "./certification-options";
+import { CERTIFICATION_AGENCIES } from "./certifications/certification-options";
 import { SELF_DECLARED_AGENCIES } from "./self-registration";
 
 describe("SELF_DECLARED_AGENCIES (the walk-up form's agencies)", () => {

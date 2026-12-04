@@ -42,7 +42,7 @@ import { hasVerifiedCertificationAtLeast } from "@/lib/boarding/readiness";
 import { seatName } from "@/lib/bookings/held-seat";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
-import { asLevelCard } from "@/lib/card-ledger";
+import { asLevelCard } from "@/lib/certifications/card-ledger";
 import { seatListPriceCents } from "@/lib/deposits";
 import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";

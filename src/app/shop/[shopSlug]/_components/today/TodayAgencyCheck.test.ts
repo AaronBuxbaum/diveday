@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DaySpine, TodayAction } from "@/features/day/today";
-import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
+import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 import { agencyCheckCardsAhead } from "./TodayAgencyCheck";
 
 const now = new Date("2026-12-04T08:00:00Z");

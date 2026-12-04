@@ -29,8 +29,8 @@ import {
   shops,
 } from "@/db/schema/index";
 import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "@/db/waivers";
-import { splitCardsByKind } from "@/lib/card-ledger";
-import type { CertificationLevel } from "@/lib/certification-levels";
+import { splitCardsByKind } from "@/lib/certifications/card-ledger";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import {
   type CounterRentalCardRefusal,
   type CounterRentalWindowRefusal,

@@ -5,9 +5,9 @@ import { certificationAgency, courses, people, shops, trips } from "@/db/schema/
 import { stopListedSmsProvider } from "@/db/sms-opt-outs";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
-import type { CertificationLevel } from "@/lib/certification-levels";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import { isJuniorOnDate } from "@/lib/certifications/depth-ceiling";
 import { canonicalAgency } from "@/lib/courses";
-import { isJuniorOnDate } from "@/lib/depth-ceiling";
 import {
   type CourtesyProvider,
   courseCertifiedText,

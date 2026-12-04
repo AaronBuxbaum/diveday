@@ -9,7 +9,7 @@
  * `./course-limits.ts` (PR #1347).
  *
  * `readiness.ts` re-exports everything here, so no caller changes. **Keep this
- * file free of imports**: a guard in `src/lib/certification-levels.test.ts`
+ * file free of imports**: a guard in `src/lib/certifications/certification-levels.test.ts`
  * fails if it grows one, because this edge has been cut before (issue #718)
  * and grew back.
  */

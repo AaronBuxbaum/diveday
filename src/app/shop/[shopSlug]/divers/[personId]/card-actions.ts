@@ -36,7 +36,7 @@ import {
   recordDrysuitExperienceSeen,
 } from "@/features/safety/drysuit-experience";
 import { unreviewedCardState } from "@/lib/boarding/readiness";
-import { isPlausibleCardNumber } from "@/lib/card-number";
+import { isPlausibleCardNumber } from "@/lib/certifications/card-number";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { backTo, requireDiverActionContext, successUrl } from "./action-helpers";
 import { cardForm, cardIdFromForm } from "./card-form";

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AGENCY_VERIFICATION_PAGES } from "@/features/certifications/agency-verification";
+import { ELEARNING_AGENCIES } from "@/lib/elearning-check";
 import { AGENCY_CHECKS, PAGE_TEXT_MAX_LENGTH } from "./agency-check";
 import {
   CHECK_REQUEST_TYPE,
@@ -25,7 +26,6 @@ import {
   SSI_RETURNED_TYPE,
   versionAtLeast,
 } from "./cert-check-extension";
-import { ELEARNING_AGENCIES } from "./elearning-check";
 
 /**
  * The extension (`extension/`) is plain scripts the browser loads as they are,
@@ -34,13 +34,13 @@ import { ELEARNING_AGENCIES } from "./elearning-check";
  */
 /** The extension's scripts are classic scripts, not modules: loading one sets its globals. */
 async function loadExtensionScript(file: string): Promise<void> {
-  await import(/* @vite-ignore */ new URL(`../../extension/${file}`, import.meta.url).href);
+  await import(/* @vite-ignore */ new URL(`../../../extension/${file}`, import.meta.url).href);
 }
 await loadExtensionScript("protocol.js");
 await loadExtensionScript("agencies.js");
 const extension = (globalThis as unknown as { DiveDayCertCheck: Record<string, unknown> })
   .DiveDayCertCheck;
-const manifest = (await import("../../extension/manifest.json")).default;
+const manifest = (await import("../../../extension/manifest.json")).default;
 
 describe("the extension's copy of the protocol", () => {
   it("names every message and marker the way the app does", () => {
@@ -66,7 +66,7 @@ describe("the extension's copy of the protocol", () => {
     const icons = (manifest as { icons?: Record<string, string> }).icons ?? {};
     expect(Object.keys(icons).sort()).toEqual(["128", "16", "48"]);
     for (const [size, file] of Object.entries(icons)) {
-      const png = readFileSync(new URL(`../../extension/${file}`, import.meta.url));
+      const png = readFileSync(new URL(`../../../extension/${file}`, import.meta.url));
       expect(png.subarray(1, 4).toString(), file).toBe("PNG");
       expect(png.readUInt32BE(16), file).toBe(Number(size));
       expect(png.readUInt32BE(20), file).toBe(Number(size));
@@ -80,7 +80,7 @@ describe("the extension's copy of the protocol", () => {
   it("gives only reasons the app knows, so a signed-out PADI page says so", async () => {
     const { readFile } = await import("node:fs/promises");
     const worker = await readFile(
-      new URL("../../extension/background.js", import.meta.url),
+      new URL("../../../extension/background.js", import.meta.url),
       "utf8",
     );
     const reasons = new Set(
@@ -100,7 +100,7 @@ describe("the extension's copy of the protocol", () => {
     const { readFileSync } = await import("node:fs");
     const vm = await import("node:vm");
     const source = (file: string) =>
-      readFileSync(new URL(`../../extension/${file}`, import.meta.url), "utf8");
+      readFileSync(new URL(`../../../extension/${file}`, import.meta.url), "utf8");
     const listeners: unknown[] = [];
     const worker: Record<string, unknown> = {
       chrome: {
@@ -123,7 +123,7 @@ describe("the extension's copy of the protocol", () => {
     const { readFileSync } = await import("node:fs");
     const vm = await import("node:vm");
     const source = (file: string) =>
-      readFileSync(new URL(`../../extension/${file}`, import.meta.url), "utf8");
+      readFileSync(new URL(`../../../extension/${file}`, import.meta.url), "utf8");
     let at = "";
     const worker: Record<string, unknown> = {
       chrome: {
@@ -190,7 +190,7 @@ describe("the extension's copy of the protocol", () => {
     const { readFileSync } = await import("node:fs");
     const vm = await import("node:vm");
     const source = (file: string) =>
-      readFileSync(new URL(`../../extension/${file}`, import.meta.url), "utf8");
+      readFileSync(new URL(`../../../extension/${file}`, import.meta.url), "utf8");
     let filled = false;
     let fills = 0;
     // The worker's clock, moved only by its own waits, so a wait to the
@@ -753,7 +753,7 @@ describe("the extension's agencies", () => {
     const { readFile } = await import("node:fs/promises");
     expect(typeof extension.SIGN_IN_PATH).toBe("string");
     for (const file of ["background.js", "fill.js"]) {
-      const source = await readFile(new URL(`../../extension/${file}`, import.meta.url), "utf8");
+      const source = await readFile(new URL(`../../../extension/${file}`, import.meta.url), "utf8");
       expect(source, file).not.toContain("sign-?up");
     }
   });

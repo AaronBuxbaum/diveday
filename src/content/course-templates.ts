@@ -27,7 +27,7 @@ import type { CourseContent, CourseGalleryPhoto } from "@/lib/courses";
  *
  * The number in the token is metres, but the resolution is a **lookup, not a
  * conversion** — `COURSE_DEPTHS` carries the agency pairs (12/40, 18/60, 21/70,
- * 30/100, 40/130), the same table `DepthCeiling` in src/lib/depth-ceiling.ts
+ * 30/100, 40/130), the same table `DepthCeiling` in src/lib/certifications/depth-ceiling.ts
  * holds, so a page and a roster warning can never quote different limits. A
  * naive conversion would print "59 ft", a number in no dive manual anywhere.
  * `{depth30n}` is the bare number for a range: "to {depth30n}–{depth40}".

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import type { AgencyCheckQuery } from "@/lib/agency-check";
+import type { AgencyCheckQuery } from "@/lib/certifications/agency-check";
 import {
   CHECK_REQUEST_TYPE,
   CHECK_RESULT_TYPE,
@@ -29,7 +29,7 @@ import {
   SSI_MANUAL_REQUEST_TYPE,
   SSI_RETURNED_TYPE,
   versionAtLeast,
-} from "@/lib/cert-check-extension";
+} from "@/lib/certifications/cert-check-extension";
 import type { ElearningQuery } from "@/lib/elearning-check";
 
 function subscribe(onChange: () => void): () => void {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CERTIFICATION_AGENCIES } from "@/lib/certification-options";
+import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 import { AGENCY_VERIFICATION_PAGES } from "./agency-verification";
 
 /**

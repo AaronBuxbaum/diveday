@@ -31,7 +31,10 @@ import {
 import { listCatalogInProgressionOrder } from "@/features/training/courses";
 
 import { sellableSeats } from "@/lib/boat-safety";
-import { type CertificationLevel, certificationRank } from "@/lib/certification-levels";
+import {
+  type CertificationLevel,
+  certificationRank,
+} from "@/lib/certifications/certification-levels";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { courseLadderSince, ladderExclusion, nextCourseFor } from "./rules";

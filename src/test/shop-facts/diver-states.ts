@@ -6,7 +6,7 @@ import { bookings, people, rentalFitProfiles, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { handoffHref } from "@/features/bookings/booking-handoff/rules";
 import { issueBookingHandoff } from "@/features/bookings/booking-handoff/store";
-import { diveDeclarationSchema, toDiveDeclaration } from "@/lib/dive-declaration";
+import { diveDeclarationSchema, toDiveDeclaration } from "@/lib/certifications/dive-declaration";
 import { publicTripPath } from "@/lib/public-routes";
 import { DAY_MS } from "@/lib/time/clock";
 import { FactRefused } from "./refusal";

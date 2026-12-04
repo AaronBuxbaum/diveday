@@ -1,6 +1,6 @@
 import type { ParticipantType } from "./bookings/participant-types";
 import { isDiver } from "./bookings/participant-types";
-import type { CertificationLevel } from "./certification-levels";
+import type { CertificationLevel } from "./certifications/certification-levels";
 import { type CourseRatioRule, courseRatioCapacity } from "./course-ratios";
 import { inWaterCrewRole, type TripCrewAssignment } from "./crew-roles";
 import { type Requirement, requirementDemandsNothing, unionRequirements } from "./requirement";

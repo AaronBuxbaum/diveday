@@ -45,7 +45,7 @@ The product owner's call was to build it into `/ready` rather than the booking f
   diver certified last month who has not been in open water since their course is precisely who a
   divemaster wants to know about.
 
-**Nothing gates on it. There is no rank, no minimum, and no blocker.** `src/lib/dive-recency.ts`
+**Nothing gates on it. There is no rank, no minimum, and no blocker.** `src/lib/certifications/dive-recency.ts`
 deliberately exposes no comparison — only `diveRecencyIsNotable`, which decides a *tone*. A shop
 seeing "Advanced Open Water · last dived over five years ago" beside a name is the entire value; a
 refusal would be the software deciding a refresher question that belongs to a divemaster.

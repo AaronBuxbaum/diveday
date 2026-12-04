@@ -1,4 +1,4 @@
-import type { CertificationLevel } from "./certification-levels";
+import type { CertificationLevel } from "./certifications/certification-levels";
 
 /**
  * Picks one next departure for the diver and returns its checkable reason

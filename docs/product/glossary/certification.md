@@ -568,7 +568,7 @@
 - **RAID** — Dive RAID International. **Open Water 20 ≈ Open Water**, **Advanced 35 ≈ Advanced
   Open Water** — and the numbers in those names are the depths, which is where DiveDay is wrong
   about a real diver: RAID's Advanced is a **35 m** qualification and DiveDay's Advanced Open Water
-  ceiling is **30 m** (`src/lib/depth-ceiling.ts`), so a RAID Advanced diver booked on a 32 m site
+  ceiling is **30 m** (`src/lib/certifications/depth-ceiling.ts`), so a RAID Advanced diver booked on a 32 m site
   draws a depth warning that is factually wrong about *that* diver. It stays a **warning and never a
   gate** (H-20260724-certification-levels-agency-rules, see **Depth ceiling**), so nobody is refused — but a warning that is routinely wrong
   is one a crew learns to click past, and the cost lands on the next warning, which may be right.

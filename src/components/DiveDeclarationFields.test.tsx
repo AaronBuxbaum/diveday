@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
-import { NO_CERTIFICATION_ANSWER } from "@/lib/certification-options";
+import { NO_CERTIFICATION_ANSWER } from "@/lib/certifications/certification-options";
 import { DiveCertificationField } from "./DiveDeclarationFields";
 
 afterEach(cleanup);

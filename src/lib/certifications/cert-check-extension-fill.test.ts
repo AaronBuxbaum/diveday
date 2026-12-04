@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 /** The extension's scripts are classic scripts, not modules: loading one sets its globals. */
 async function loadExtensionScript(file: string): Promise<void> {
-  await import(/* @vite-ignore */ new URL(`../../extension/${file}`, import.meta.url).href);
+  await import(/* @vite-ignore */ new URL(`../../../extension/${file}`, import.meta.url).href);
 }
 await loadExtensionScript("protocol.js");
 await loadExtensionScript("fill.js");

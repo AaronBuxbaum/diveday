@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { CertificationLevel } from "@/lib/certification-levels";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import type { DiveSpecialty } from "./schema";
 import { cards } from "./schema";
 

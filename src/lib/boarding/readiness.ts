@@ -7,8 +7,8 @@ import type {
   TripRequirement,
 } from "@/db/schema";
 import { checkMinimumAge } from "@/lib/age";
-import { AGENCY_CHECKS, isCheckableAgency } from "@/lib/agency-check";
 import { isDiver, isHeldToMedical, type ParticipantType } from "@/lib/bookings/participant-types";
+import { AGENCY_CHECKS, isCheckableAgency } from "@/lib/certifications/agency-check";
 import {
   COURSE_FORMS_BLOCK_BOARDING,
   type CourseFormSignature,
@@ -91,18 +91,21 @@ export function paymentGateIsUnclearable(
  * message bundles, never here: this file states facts about ordering and gates,
  * `src/app` chooses words.
  */
-import { type CertificationLevel, certificationRank } from "@/lib/certification-levels";
+import {
+  type CertificationLevel,
+  certificationRank,
+} from "@/lib/certifications/certification-levels";
 
 export type {
   CertificationLevel,
   RequirableCertificationLevel,
-} from "@/lib/certification-levels";
+} from "@/lib/certifications/certification-levels";
 
 export {
   certificationRank,
   higherCertificationLevel,
   REQUIRABLE_CERTIFICATION_LEVELS,
-} from "@/lib/certification-levels";
+} from "@/lib/certifications/certification-levels";
 
 /**
  * Anything that can demand cards of a diver: a trip's own requirement row, a
@@ -593,7 +596,7 @@ export function unavailableReadiness(): ReadinessResult {
  * recreational certification does not expire, so there is no second condition
  * to check (ADR 20260821-a-card-does-not-expire). What keeps a diver current
  * is when they last dived, which is a different question this does not ask
- * (`src/lib/dive-recency.ts`, ADR 20260821-currency-is-what-catches-people).
+ * (`src/lib/certifications/dive-recency.ts`, ADR 20260821-currency-is-what-catches-people).
  */
 export function validVerifiedCertification(certification: Certification): boolean {
   return certification.status === "verified";

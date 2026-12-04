@@ -227,7 +227,7 @@ describe("SDI templates", () => {
       "sdi-night-limited-visibility-diver": 10,
       "sdi-wreck-diver": 15,
     });
-    // DiveDay's junior bands (src/lib/depth-ceiling.ts) are stricter than SDI's
+    // DiveDay's junior bands (src/lib/certifications/depth-ceiling.ts) are stricter than SDI's
     // 21 m for 10–14: 12 m at 10–11, 18 m at 12–14 unless the card is advanced.
     // The note and the depth FAQ both have to say so; a parent reads the FAQ.
     for (const slug of ["sdi-advanced-adventure-diver", "sdi-deep-diver"]) {

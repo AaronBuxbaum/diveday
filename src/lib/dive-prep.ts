@@ -25,7 +25,7 @@ import {
   rentsGear,
   rentsKind,
 } from "@/lib/bookings/participant-types";
-import type { DiveRecencyBand } from "@/lib/dive-recency";
+import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
 import { DAY_MS } from "@/lib/time/clock";
 import type { GearItemKind } from "./gear";
 import {

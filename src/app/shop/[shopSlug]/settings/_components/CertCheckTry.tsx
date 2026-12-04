@@ -19,7 +19,7 @@ import {
   type ExtensionHello,
   MIN_EXTENSION_VERSION,
   type PadiSession,
-} from "@/lib/cert-check-extension";
+} from "@/lib/certifications/cert-check-extension";
 import { nowDate } from "@/lib/time/clock";
 
 export type CertCheckTryCopy = {

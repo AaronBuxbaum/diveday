@@ -26,7 +26,7 @@ import {
   translationBoxId,
   translationSourceId,
 } from "@/lib/ai/assists/shop-translate";
-import type { CertificationLevel } from "@/lib/certification-levels";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { uuidParam } from "@/lib/platform/uuid";
 import { parseRequirement, type Requirement } from "@/lib/requirement";
 

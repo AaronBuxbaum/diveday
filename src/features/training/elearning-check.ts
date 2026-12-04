@@ -4,7 +4,7 @@ import { bookings, courses, people, shops, trips } from "@/db/schema/index";
 import { liveTrip, seatHeld } from "@/db/trips";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 
-import { agencyCheckOffered } from "@/lib/agency-check";
+import { agencyCheckOffered } from "@/lib/certifications/agency-check";
 import { type ElearningQuery, elearningCheckQuery } from "@/lib/elearning-check";
 
 /**

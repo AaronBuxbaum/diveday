@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { type CertificationAgency, certificationAgency } from "@/db/schema";
-import type { CertificationLevel } from "./boarding/readiness";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { isPlausibleCardNumber, MAX_CARD_NUMBER_LENGTH } from "./card-number";
 import { NO_CERTIFICATION_ANSWER } from "./certification-options";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "./platform/rate-limit";
 
 /**
  * **What an anonymous joiner is allowed to say about their own diving**, and

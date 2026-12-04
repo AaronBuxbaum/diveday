@@ -75,7 +75,7 @@
       "why": "Dead-code sweep (#4604) deleted extensionChecks and isRollCallAccountedFor, covered branches that raised these files' percentages; the batched off-cadence scan (#4610) added departuresMayBeAtSea, now tested for the underway case",
       "files": {
         "src/db/aboard-at-sea.ts": "96.66 -> 93.93",
-        "src/lib/cert-check-extension.ts": "87.69 -> 82.25",
+        "src/lib/certifications/cert-check-extension.ts": "87.69 -> 82.25",
         "src/lib/boarding/manifests.ts": "97.29 -> 97.22"
       }
     },
@@ -195,13 +195,13 @@
   "src/features/waivers/waivers-page.ts": 100,
   "src/lib/accounts/authz.ts": 100,
   "src/lib/bookings/booking-gates.ts": 100,
-  "src/lib/cert-check-extension.ts": 89.23,
-  "src/lib/certification-cards.ts": 100,
-  "src/lib/certification-levels.ts": 100,
-  "src/lib/certification-options.ts": 100,
+  "src/lib/certifications/cert-check-extension.ts": 89.23,
+  "src/lib/certifications/certification-cards.ts": 100,
+  "src/lib/certifications/certification-levels.ts": 100,
+  "src/lib/certifications/certification-options.ts": 100,
   "src/lib/boarding/check-in.ts": 100,
   "src/lib/course-admission.ts": 100,
-  "src/lib/depth-ceiling.ts": 100,
+  "src/lib/certifications/depth-ceiling.ts": 100,
   "src/lib/boarding/effective-roll-call.ts": 91.66,
   "src/lib/guardian.ts": 100,
   "src/lib/boarding/manifest-change-review.ts": 96.42,

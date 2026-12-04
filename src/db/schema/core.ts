@@ -16,7 +16,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { CERTIFICATION_AGENCIES } from "@/lib/certification-options";
+import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 import { DESK_PAYMENTS } from "@/lib/desk-payment";
 import type { EmergencyReference } from "@/lib/emergency-reference";
 import { NITROX_FILL_METHODS } from "@/lib/nitrox-fill";
@@ -225,7 +225,7 @@ export const shops = pgTable(
      * Site under the shop's own membership (H-20261014-padi-divechek, H-20261008-padi-elearning-check). On for a new shop
      * since 2026-10-23 (Aaron, amending H-20261014-padi-divechek's opt-in): a shop whose Pros do
      * not want it turns it off on the Features page. Off keeps the "(member
-     * sign-in)" link (`src/lib/agency-check/`).
+     * sign-in)" link (`src/lib/certifications/agency-check/`).
      */
     padiChecksEnabled: boolean("padi_checks_enabled").notNull().default(true),
     /**

@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { CERTIFICATION_LEVELS, type CertificationLevel } from "./certification-levels";
+import {
+  CERTIFICATION_LEVELS,
+  type CertificationLevel,
+} from "./certifications/certification-levels";
 import type { CourseContent } from "./courses";
 import { sameTemplateValue } from "./template-value-comparison";
 

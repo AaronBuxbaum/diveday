@@ -1,6 +1,6 @@
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CertificationLevel } from "@/lib/certification-levels";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { type Requirement, unionRequirements } from "@/lib/requirement";
 
 /** Describe the diver's booking gates, not the separate boarding-readiness checks. */

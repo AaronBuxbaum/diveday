@@ -1,5 +1,5 @@
 import type { DiveSpecialty } from "@/db/schema";
-import type { CertificationLevel } from "@/lib/certification-levels";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import type { JudgedAgency } from "./query";
 
 /**

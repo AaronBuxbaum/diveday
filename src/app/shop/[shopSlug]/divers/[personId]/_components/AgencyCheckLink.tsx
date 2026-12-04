@@ -10,7 +10,7 @@ import type {
   AgencyCheckMissing,
   AgencyCheckQuery,
   AgencyListedKind,
-} from "@/lib/agency-check";
+} from "@/lib/certifications/agency-check";
 import type { AgencyCheckResult, AgencyListedAddResult } from "../agency-check-actions";
 import { AgencyCheck } from "./AgencyCheck";
 

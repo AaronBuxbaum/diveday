@@ -7,7 +7,7 @@ import {
   HELLO_REQUEST_TYPE,
   MIN_EXTENSION_VERSION,
   PAGE_MESSAGE_SOURCE,
-} from "@/lib/cert-check-extension";
+} from "@/lib/certifications/cert-check-extension";
 import { requestAgencyPage, requestElearningPage } from "./useCertCheckExtension";
 
 const listening: Array<() => void> = [];

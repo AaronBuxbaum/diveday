@@ -14,7 +14,7 @@ const SHOP = "blue-mantis";
  * the app's side of each answer, and the agencies' pages are not ours to
  * hit from a test. So this stands in for it at the one seam the app sees: the
  * marker on `<html>` and the `postMessage` request and reply
- * (`src/lib/cert-check-extension.ts`). The reply is the text an agency's page
+ * (`src/lib/certifications/cert-check-extension.ts`). The reply is the text an agency's page
  * might show; the verdict, the write and the Undo are the real ones.
  */
 async function installFakeExtension(page: Page, answer: "match" | "captcha", version = "1.8.0") {

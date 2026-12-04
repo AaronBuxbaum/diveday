@@ -1,7 +1,7 @@
 import type { Shop } from "@/db/schema/index";
 import type { DiveRecordComparison } from "@/features/after-the-dive/dive-record";
 import type { BrandDisplayFontCode } from "@/lib/brand";
-import type { CertificationLevel } from "@/lib/certification-levels";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import type { ConservationFact } from "@/lib/conservation";
 import type { DepthUnit } from "@/lib/depth-units";
 import type { FlySafeResult } from "@/lib/fly-safe";

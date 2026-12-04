@@ -7,7 +7,10 @@ import type {
   NitroxCertification,
   SpecialtyCertification,
 } from "@/db/schema";
-import { CERTIFICATION_LEVELS, type CertificationLevel } from "@/lib/certification-levels";
+import {
+  CERTIFICATION_LEVELS,
+  type CertificationLevel,
+} from "@/lib/certifications/certification-levels";
 import type { Requirement } from "@/lib/requirement";
 import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
 import type { TrainingDiveCourse } from "@/lib/training-mark";

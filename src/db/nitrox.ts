@@ -6,7 +6,7 @@ import {
   unreviewedCardState,
 } from "@/lib/boarding/readiness";
 import { isDiver } from "@/lib/bookings/participant-types";
-import { asNitroxCard } from "@/lib/card-ledger";
+import { asNitroxCard } from "@/lib/certifications/card-ledger";
 import { shopOffersNitrox } from "@/lib/rentals";
 import { nowDate } from "@/lib/time/clock";
 import { softDeleteCard } from "./card-delete";

@@ -14,8 +14,8 @@ import {
   type CertificationLevel,
   REQUIRABLE_CERTIFICATION_LEVELS,
   type RequirableCertificationLevel,
-} from "@/lib/certification-levels";
-import type { DiveRecencyBand } from "@/lib/dive-recency";
+} from "@/lib/certifications/certification-levels";
+import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
 import { firstNameOf } from "@/lib/person-name";
 import type { Copy } from "@/lib/platform/copy";
 import { cachedListFormat } from "@/lib/time/intl-cache";

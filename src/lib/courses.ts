@@ -148,7 +148,7 @@ export function sanitizeScheduleDays(raw: unknown): CourseScheduleDay[] | null {
 /**
  * A published depth limit as the agencies print it: a **pair**, never a
  * conversion. Identical in intent (and in its five values) to `DepthCeiling`
- * in src/lib/depth-ceiling.ts — 18 m and 60 ft are both the standard, and
+ * in src/lib/certifications/depth-ceiling.ts — 18 m and 60 ft are both the standard, and
  * neither is derived from the other. `courseDepths.test.ts` asserts the two
  * tables still agree, so a page and a roster warning can never quote different
  * limits.

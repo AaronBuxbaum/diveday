@@ -7,7 +7,7 @@ criteria for "beta", and publishing to the Chrome Web Store.
 
 The extension carries words and decides nothing: it fills in the agency's own lookup form in the
 staffer's browser and hands the answer's text back, and `judgeAgencyPage`
-(`src/lib/agency-check/`) decides on the server. Decisions:
+(`src/lib/certifications/agency-check/`) decides on the server. Decisions:
 [H-20261008-cert-check-extension](../product/human-decisions/H-20261008-cert-check-extension.md) (the extension),
 [H-20261008-padi-elearning-check](../product/human-decisions/H-20261008-padi-elearning-check.md) (PADI eLearning),
 [H-20261014-padi-divechek](../product/human-decisions/H-20261014-padi-divechek.md) (PADI DiveChek and the beta switch).
@@ -22,16 +22,16 @@ Each row is a claim and what holds it. All of them run in CI.
 
 | Claim | Proven by |
 | --- | --- |
-| The manifest asks only for the agencies' lookup hosts, and its content script runs only on `https://www.dive.day/shop/*` | `src/lib/cert-check-extension.test.ts` |
-| The filler finds each agency's boxes by what they say about themselves, types nothing until every box and the search's own button are found, and presses only that button | `src/lib/cert-check-extension-fill.test.ts` |
-| On a signed-in page it refuses a sign-in, sign-up or account address, a password box, an email box that does not search, another host; it answers `signed_out` | `src/lib/cert-check-extension-fill.test.ts`, `e2e/agency-check-extension.spec.ts` (the real extension in a real Chromium, against stand-in agency pages on the agencies' own host names) |
-| On DiveChek it hands back only the diver's records, from the line naming them (on one line or over two labeled lines, paired as the judge pairs them) to the line where the judge ends the record, read with the judge's own words (`DIVECHEK_RECORD`, held equal in `extension/protocol.js`), with a gap line between lines that were not neighbors; every other line comes back only as its words saying why or how many | `excerptAroundName` in `src/lib/cert-check-extension-excerpt.test.ts` |
-| The judge's rules: name, birth date or number, the agency's own level words, limiting words, one diver on DiveChek, namesakes, transposed dates | `src/lib/agency-check.test.ts`, `src/lib/agency-check-shapes.test.ts` (split names paired top to bottom, a search echoed back, page furniture and search controls, "Jr." as a name suffix, the evidence cut to the record's own words) |
-| No match without this diver's record, never beside a second DiveChek diver, no other diver's words or namesake's birth date in the evidence (candidates sharing the first or last name, laid out over labeled lines included), unrelated rows and trailing noise change nothing, the excerpt judges as the page does | `src/lib/agency-check.fuzz.test.ts` (seeded; a failure prints its seed) |
-| NAUI, SDI, CMAS and GUE's own page furniture (menus naming levels, notes, footers) never decides a verdict | `src/lib/agency-check.fixtures.test.ts`, fixtures in `src/test/substrate-fixtures/lib/__fixtures__/agency-pages.ts` |
-| A check's Undo takes back only what that check wrote; the other cards a page lists are offered, never certified | `src/lib/agency-check.test.ts`, `e2e/agency-check-listed.spec.ts` |
-| "Check all" pauses between cards, skips one unreadable diver, stops at two in a row or at a sign-in | `src/lib/agency-check-queue.test.ts` |
-| Both PADI checks are off unless the shop turns on "PADI checks (beta)", and the server refuses a check posted anyway | `src/lib/agency-check-offered.test.ts`, `e2e/agency-check-padi.spec.ts` |
+| The manifest asks only for the agencies' lookup hosts, and its content script runs only on `https://www.dive.day/shop/*` | `src/lib/certifications/cert-check-extension.test.ts` |
+| The filler finds each agency's boxes by what they say about themselves, types nothing until every box and the search's own button are found, and presses only that button | `src/lib/certifications/cert-check-extension-fill.test.ts` |
+| On a signed-in page it refuses a sign-in, sign-up or account address, a password box, an email box that does not search, another host; it answers `signed_out` | `src/lib/certifications/cert-check-extension-fill.test.ts`, `e2e/agency-check-extension.spec.ts` (the real extension in a real Chromium, against stand-in agency pages on the agencies' own host names) |
+| On DiveChek it hands back only the diver's records, from the line naming them (on one line or over two labeled lines, paired as the judge pairs them) to the line where the judge ends the record, read with the judge's own words (`DIVECHEK_RECORD`, held equal in `extension/protocol.js`), with a gap line between lines that were not neighbors; every other line comes back only as its words saying why or how many | `excerptAroundName` in `src/lib/certifications/cert-check-extension-excerpt.test.ts` |
+| The judge's rules: name, birth date or number, the agency's own level words, limiting words, one diver on DiveChek, namesakes, transposed dates | `src/lib/certifications/agency-check.test.ts`, `src/lib/certifications/agency-check-shapes.test.ts` (split names paired top to bottom, a search echoed back, page furniture and search controls, "Jr." as a name suffix, the evidence cut to the record's own words) |
+| No match without this diver's record, never beside a second DiveChek diver, no other diver's words or namesake's birth date in the evidence (candidates sharing the first or last name, laid out over labeled lines included), unrelated rows and trailing noise change nothing, the excerpt judges as the page does | `src/lib/certifications/agency-check.fuzz.test.ts` (seeded; a failure prints its seed) |
+| NAUI, SDI, CMAS and GUE's own page furniture (menus naming levels, notes, footers) never decides a verdict | `src/lib/certifications/agency-check.fixtures.test.ts`, fixtures in `src/test/substrate-fixtures/lib/__fixtures__/agency-pages.ts` |
+| A check's Undo takes back only what that check wrote; the other cards a page lists are offered, never certified | `src/lib/certifications/agency-check.test.ts`, `e2e/agency-check-listed.spec.ts` |
+| "Check all" pauses between cards, skips one unreadable diver, stops at two in a row or at a sign-in | `src/lib/certifications/agency-check-queue.test.ts` |
+| Both PADI checks are off unless the shop turns on "PADI checks (beta)", and the server refuses a check posted anyway | `src/lib/certifications/agency-check-offered.test.ts`, `e2e/agency-check-padi.spec.ts` |
 | The page-shape report a failed check sends (logged as `agency_check.page_shape`) carries structure only: labels, button words and headings, no diver's name, nothing typed, no query string, no result line | the report's own unit tests and the real-Chromium e2e |
 | The zip holds exactly the files the manifest names (its service worker and the scripts that imports, its content scripts, its icons, and the pages it opens with what they load), never a symlink; a host the extension does not look up, a content script beyond `https://www.dive.day/shop/*`, a localhost match or a version mismatch is refused | `scripts/pack-extension.test.mjs` |
 
@@ -118,15 +118,15 @@ Thanks for testing DiveDay’s PADI check with us. It takes about 30 minutes in 
 | `captcha`: "SSI is asking if you’re human. Check on its page." | The agency asks for a person on its lookup's own form (a captcha elsewhere on the page stops nothing) | Nothing to fix: the link stays beside the card |
 | `page_changed`: "SDI’s page has changed. Check on its page." | The page's boxes are not where they were | The `agency_check.page_shape` log line's shape against the agency's entry in `extension/agencies.js`; past 30 a staffer or 120 a shop an hour a report is dropped unread, so a quiet log is not proof |
 | Card checks: "Chrome keeps the extension off SDI’s site…", or "PADI: not allowed" | Site access for the agency's host was withheld in the extension's Details | Nothing to fix: turn site access back on |
-| `unreadable` on a page that said no | Its no-result words are new | `NO_RECORD_WORDS` in `src/lib/agency-check/`, a fixture in `src/test/substrate-fixtures/lib/__fixtures__/agency-pages.ts` |
-| `level_unconfirmed` on a card the page shows | The agency's words for the level differ | `LEVEL_WORDING` in `src/lib/agency-check/` |
+| `unreadable` on a page that said no | Its no-result words are new | `NO_RECORD_WORDS` in `src/lib/certifications/agency-check/`, a fixture in `src/test/substrate-fixtures/lib/__fixtures__/agency-pages.ts` |
+| `level_unconfirmed` on a card the page shows | The agency's words for the level differ | `LEVEL_WORDING` in `src/lib/certifications/agency-check/` |
 | `no_record` or `namesake` for a diver the agency holds, after a search with the right name | The birth date was typed in the order the form does not take | `dateFormat` for that agency in `extension/agencies.js` |
 | `namesake` on the right diver | The page writes the birth date in the other order | `dates` for that agency in `AGENCY_CHECKS` |
-| `limited_card`, the limiting word is the agency's own page text (a note, a footer link, a search control) | The furniture is new | `PAGE_FURNITURE_WORDS` (read at the start of a line) or `SEARCH_CONTROL_LINES` (a whole line) in `src/lib/agency-check/`, with a fixture of the page |
+| `limited_card`, the limiting word is the agency's own page text (a note, a footer link, a search control) | The furniture is new | `PAGE_FURNITURE_WORDS` (read at the start of a line) or `SEARCH_CONTROL_LINES` (a whole line) in `src/lib/certifications/agency-check/`, with a fixture of the page |
 | `limited_card`, a trainer's title on a public lookup's record | Designed: whose rating is whose is a person's call | Nothing: leave it |
 
 A wrong verdict is fixed in the judge with the page's own shape as a new case: only the test
-subject's lines, never another diver's, in `src/lib/agency-check-shapes.test.ts` or as a fixture.
+subject's lines, never another diver's, in `src/lib/certifications/agency-check-shapes.test.ts` or as a fixture.
 
 ## After the session: the exits from beta
 
@@ -174,7 +174,7 @@ The human steps, in order:
    set visibility to **Unlisted** until
    [the first exit from beta](#after-the-session-the-exits-from-beta), and submit for review.
 4. Once published, put the listing's address in `EXTENSION_STORE_URL`
-   (`src/lib/cert-check-extension.ts`). Settings then shows "Add to Chrome".
+   (`src/lib/certifications/cert-check-extension.ts`). Settings then shows "Add to Chrome".
 
 ### Store screenshots
 

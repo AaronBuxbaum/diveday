@@ -17,7 +17,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { hasVerifiedCertificationAtLeast } from "@/lib/boarding/readiness";
 import { offerMailClass } from "@/lib/bookings/interests";
 import { diverSeatLimit, seatRefusal } from "@/lib/bookings/participant-types";
-import { asLevelCard } from "@/lib/card-ledger";
+import { asLevelCard } from "@/lib/certifications/card-ledger";
 import { courseSeatCapacity, courseSession } from "@/lib/course-ratios";
 import { generateLastMinutePromoCode, lastMinuteDealDiscount } from "@/lib/last-minute-list";
 import { minorToMajor } from "@/lib/money";

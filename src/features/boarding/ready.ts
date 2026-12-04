@@ -40,7 +40,8 @@ import { seatIsHeld } from "@/lib/boarding/no-show";
 import { noCertificationStands } from "@/lib/boarding/readiness";
 import { canSayRunningLate, runningLateShown } from "@/lib/boarding/running-late";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
-import { asLevelCard } from "@/lib/card-ledger";
+import { asLevelCard } from "@/lib/certifications/card-ledger";
+import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
 import type { CoursePersonalGear } from "@/lib/course-personal-gear";
 import {
   type CourseLearningMaterial,
@@ -51,7 +52,6 @@ import {
 import { seatListPriceCents, withinCancellationWindow } from "@/lib/deposits";
 import type { DeskPayment } from "@/lib/desk-payment";
 import type { DiveIntent } from "@/lib/dive-intent";
-import type { DiveRecencyBand } from "@/lib/dive-recency";
 import { publicAppUrl } from "@/lib/notifications/index";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { publicCoursePath } from "@/lib/public-routes";

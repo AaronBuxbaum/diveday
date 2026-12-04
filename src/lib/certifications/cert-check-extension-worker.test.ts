@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ELEARNING_AGENCIES } from "@/lib/elearning-check";
 import { AGENCY_CHECKS } from "./agency-check";
 import {
   dryRunPassed,
@@ -6,9 +7,8 @@ import {
   parseExtensionDryRun,
   parseExtensionHello,
 } from "./cert-check-extension";
-import { ELEARNING_AGENCIES } from "./elearning-check";
 
-const manifest = (await import("../../extension/manifest.json")).default;
+const manifest = (await import("../../../extension/manifest.json")).default;
 
 /**
  * The service worker's answers that open no agency page: which copy it is
@@ -20,7 +20,7 @@ describe("the extension's service worker, asked about itself", () => {
     const { readFileSync } = await import("node:fs");
     const vm = await import("node:vm");
     const source = (file: string) =>
-      readFileSync(new URL(`../../extension/${file}`, import.meta.url), "utf8");
+      readFileSync(new URL(`../../../extension/${file}`, import.meta.url), "utf8");
     let listener:
       | ((message: unknown, sender: unknown, reply: (r: unknown) => void) => unknown)
       | null = null;
@@ -84,7 +84,7 @@ describe("the extension's service worker, asked about itself", () => {
     const { readFileSync } = await import("node:fs");
     const vm = await import("node:vm");
     const source = (file: string) =>
-      readFileSync(new URL(`../../extension/${file}`, import.meta.url), "utf8");
+      readFileSync(new URL(`../../../extension/${file}`, import.meta.url), "utf8");
     let tabs: { id: number; url?: string }[] = [];
     let asks = true;
     let allowed = true;
@@ -142,7 +142,7 @@ describe("the extension's service worker, asked about itself", () => {
     const { readFileSync } = await import("node:fs");
     const vm = await import("node:vm");
     const source = (file: string) =>
-      readFileSync(new URL(`../../extension/${file}`, import.meta.url), "utf8");
+      readFileSync(new URL(`../../../extension/${file}`, import.meta.url), "utf8");
     const withheld = new Set(["https://www.naui.org/*"]);
     const asked: string[][] = [];
     const worker: Record<string, unknown> = {

@@ -58,7 +58,7 @@ card, and no agency asks for one (`dive-domain-expert`, 2026-08-21).
 - **`waiver_records.expires_at`.** A waiver genuinely lapses. Unchanged.
 - **The Scuba Refresher course template.** A ReActivate-style refresher is a real product a shop
   sells. This removes a date on a card, not a course.
-- **Dive recency** (`bookings.last_dived_band`, `src/lib/dive-recency.ts`). "When did you last
+- **Dive recency** (`bookings.last_dived_band`, `src/lib/certifications/dive-recency.ts`). "When did you last
   dive?" is the question a card cannot answer, and a `dive-domain-expert` review already found it
   worth more than everything the booking gate catches
   ([20260821-currency-is-what-catches-people](20260821-currency-is-what-catches-people.md)). It

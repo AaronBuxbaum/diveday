@@ -11,7 +11,7 @@ import {
 } from "@/app/shop/[shopSlug]/divers/[personId]/agency-check-actions";
 import type { DaySpine as DaySpineData } from "@/features/day/today";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
+import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 
 /**
  * A "certification pending" row's "Check with <agency>" (H-20261008-cert-check-extension) is the diver

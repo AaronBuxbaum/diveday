@@ -47,7 +47,7 @@ import { buddyReferredSeatsForWindow } from "@/features/bookings/buddy-referrals
 import type { ShopYearDay, ShopYearInput } from "@/features/reports/shop-year";
 import { canViewShopReports } from "@/lib/accounts/authz";
 import { emptyParticipantCounts } from "@/lib/bookings/participant-types";
-import type { CertificationLevel } from "@/lib/certification-levels";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { seatListPriceCents } from "@/lib/deposits";
 import type { MonthRef } from "@/lib/time/calendar";

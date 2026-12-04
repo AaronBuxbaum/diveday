@@ -13,7 +13,7 @@ import {
   isImportedCard,
   isShopIssuedCard,
   needsImportConfirm,
-} from "@/lib/certification-cards";
+} from "@/lib/certifications/certification-cards";
 import { formatShortDate } from "@/lib/time/format";
 import {
   deleteCertificationAction,
@@ -58,7 +58,7 @@ import { onlyNotHeld, saysNotCertified, TripNeedsRow, tripNeedsLines } from "./t
  * The row itself is the shared `CertificationCardRow` (8a), so "verify a card"
  * looks identical here, on the counter and on a trip roster; the four-state
  * badge table and the H-20260725-two-findings-dive-domain rule about an imported card's gate live once, in
- * `src/lib/certification-cards.ts` and `src/i18n/card-labels.ts`, and are
+ * `src/lib/certifications/certification-cards.ts` and `src/i18n/card-labels.ts`, and are
  * deliberately not re-derived here.
  *
  * **One add flow, one select.** The two forms asked different questions

@@ -42,8 +42,8 @@ import { certificationRank } from "./certification-levels";
  * anywhere. A failure prints its seed.
  */
 
-await import(/* @vite-ignore */ new URL("../../extension/protocol.js", import.meta.url).href);
-await import(/* @vite-ignore */ new URL("../../extension/fill.js", import.meta.url).href);
+await import(/* @vite-ignore */ new URL("../../../extension/protocol.js", import.meta.url).href);
+await import(/* @vite-ignore */ new URL("../../../extension/fill.js", import.meta.url).href);
 const { excerptAroundName } = (
   globalThis as unknown as {
     DiveDayCertCheck: {

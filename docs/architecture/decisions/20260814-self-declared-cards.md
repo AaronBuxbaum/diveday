@@ -276,7 +276,7 @@ implementation had to make that the paragraph above does not settle:
   nulled by `anonymizeDiver` alongside every other statement about the person, and carried in
   `people.csv` — it has no certification row to travel in, so it travels there or not at all.
 - **The answer arrives beside the ladder, never inside it.** `NO_CERTIFICATION_ANSWER`
-  (`src/lib/dive-declaration.ts`) is a sixth option on the select and a value the zod enum accepts;
+  (`src/lib/certifications/dive-declaration.ts`) is a sixth option on the select and a value the zod enum accepts;
   `DECLARABLE_CERTIFICATION_LEVELS` keeps its `satisfies` and its five rungs, and `toDiveDeclaration`
   splits the two kinds of answer at the parse boundary so `level` is a `CertificationLevel` all the
   way to the column. On the form it sits above the ladder, so the whole select reads in one
@@ -339,7 +339,7 @@ implementation had to make that the paragraph above does not settle:
 
 **A card sighting is now shape-checked, loosely.** `sightingSchema` bounded the number to 2–120
 characters, so **"xx"** promoted a self-declared "Instructor" to `verified`. It now requires three
-characters and at least one digit (`isPlausibleCardNumber`, src/lib/card-number.ts). Loose is the
+characters and at least one digit (`isPlausibleCardNumber`, src/lib/certifications/card-number.ts). Loose is the
 decision, not a shortcut: agency numbering genuinely varies, and a per-agency format table would
 refuse a real card the moment an agency renumbered or a shop met a body DiveDay has never seen —
 which pushes a staffer holding a genuine card back to deciding at the rail, the exact thing the

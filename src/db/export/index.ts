@@ -70,7 +70,7 @@ import {
 import { fieldGuideCardsIn } from "@/i18n/marine-life-labels";
 import { canExportShopData, STAFF_ROLES } from "@/lib/accounts/authz";
 import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
-import { splitCardsByKind } from "@/lib/card-ledger";
+import { splitCardsByKind } from "@/lib/certifications/card-ledger";
 import {
   type DiverExportBundleInput,
   EXPORT_FILE_NOTES,

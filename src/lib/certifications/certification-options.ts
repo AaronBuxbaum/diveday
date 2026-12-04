@@ -30,7 +30,7 @@ export const CERTIFICATION_AGENCIES = [
  * because the option's position would drift if it moved.
  *
  * It lives here, import-free, rather than beside the parser in
- * `src/lib/dive-declaration.ts`, because that module reaches zod and
+ * `src/lib/certifications/dive-declaration.ts`, because that module reaches zod and
  * `./rate-limit` (`node:crypto`); a client component importing this one string
  * would pull a polyfilled crypto stack into the first load of the public diver
  * pages. `dive-declaration.ts` re-exports it, so there is one definition.

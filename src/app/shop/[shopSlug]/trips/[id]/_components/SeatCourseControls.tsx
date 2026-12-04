@@ -4,7 +4,7 @@ import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/u
 import type { ReferralPaper } from "@/features/training/referral-student";
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CertificationLevel } from "@/lib/certification-levels";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { ElearningCodeControl } from "./ElearningCodeControl";
 
 /** A referral student's line and its two papers, worded by the row (loop 5, row 10). */

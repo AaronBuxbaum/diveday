@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 /**
  * A stand-in for the DiveDay extension at the page's one seam
- * (`src/lib/cert-check-extension.ts`): the version marker on `<html>`, its
+ * (`src/lib/certifications/cert-check-extension.ts`): the version marker on `<html>`, its
  * ready event, and the answer to hello, which the page asks before every
  * check. Each spec answers the check itself with the page text it needs.
  */

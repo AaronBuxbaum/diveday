@@ -1,4 +1,4 @@
-import { foldText } from "./agency-check";
+import { foldText } from "./certifications/agency-check";
 import { escapeRegExp } from "./platform/escape-regexp";
 
 /**

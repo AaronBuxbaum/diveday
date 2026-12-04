@@ -19,7 +19,6 @@ import {
   waiverBatchLabelText,
 } from "@/i18n/today-labels";
 import type { Role } from "@/lib/accounts/authz";
-import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
 import {
   BLOCKER_ACTIONS,
   blockerDestination,
@@ -29,6 +28,7 @@ import {
 import type { CrewIncompleteReason } from "@/lib/boarding/manifests";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import { ROLL_CALL_GAP_KINDS, type RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
+import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 import type { DiveIntentCount } from "@/lib/dive-intent";
 import { resolveCopy } from "@/lib/platform/copy";
 import type { SeasonStart } from "@/lib/season";

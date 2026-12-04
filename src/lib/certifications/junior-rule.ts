@@ -1,6 +1,6 @@
-import { JUNIOR_AGE_END, JUNIOR_MINIMUM_AGE, JUNIOR_YOUNGEST_BAND_END } from "./age";
+import { JUNIOR_AGE_END, JUNIOR_MINIMUM_AGE, JUNIOR_YOUNGEST_BAND_END } from "@/lib/age";
+import type { DepthUnit } from "@/lib/depth-units";
 import { checkDepthCeiling, juniorAgeCeiling } from "./depth-ceiling";
-import type { DepthUnit } from "./depth-units";
 
 /**
  * What a parent is told beside a child's age on a boat booking. Codes and

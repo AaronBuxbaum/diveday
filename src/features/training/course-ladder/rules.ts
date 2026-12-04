@@ -1,6 +1,6 @@
 import { checkMinimumAge } from "@/lib/age";
 import { certificationRank } from "@/lib/boarding/readiness";
-import type { CertificationLevel } from "@/lib/certification-levels";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { canonicalAgency } from "@/lib/courses";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { DAY_MS } from "@/lib/time/clock";

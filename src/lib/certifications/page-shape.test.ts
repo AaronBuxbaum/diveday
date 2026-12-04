@@ -17,7 +17,7 @@ import {
  * the page puts where.
  */
 async function loadExtensionScript(file: string): Promise<void> {
-  await import(/* @vite-ignore */ new URL(`../../extension/${file}`, import.meta.url).href);
+  await import(/* @vite-ignore */ new URL(`../../../extension/${file}`, import.meta.url).href);
 }
 await loadExtensionScript("protocol.js");
 await loadExtensionScript("shape.js");

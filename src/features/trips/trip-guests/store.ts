@@ -43,7 +43,6 @@ import {
 import { courseNextStepsByBooking } from "@/features/training/course-next-step";
 import { courseProgressFor } from "@/features/training/course-progress";
 import type { TripSharedReads } from "@/features/trips/trip-shared-reads";
-import { agencyCheckOffered } from "@/lib/agency-check";
 import {
   type CourseTargetInfo,
   filterEligibleLastMinuteRecipients,
@@ -51,6 +50,7 @@ import {
   lastMinuteEntryMatchesTripDate,
   orderLastMinuteRecipients,
 } from "@/lib/bookings/interests";
+import { agencyCheckOffered } from "@/lib/certifications/agency-check";
 import { courseCertifiesStudents, readLearningMaterials } from "@/lib/courses";
 import { departureUnderway } from "@/lib/day-blowout";
 import { nitroxTanksApproved } from "@/lib/dive-prep";

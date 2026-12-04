@@ -2,7 +2,7 @@ import type {
   CardDisplayStatus,
   CertificationCardRowState,
   HeldCardDisplayStatus,
-} from "@/lib/certification-cards";
+} from "@/lib/certifications/certification-cards";
 import type { StaffMessageKey } from "./staff-messages";
 
 /**

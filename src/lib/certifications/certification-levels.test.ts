@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { REQUIRABLE_CERTIFICATION_LEVELS as VIA_READINESS } from "./boarding/readiness";
+import { REQUIRABLE_CERTIFICATION_LEVELS as VIA_READINESS } from "@/lib/boarding/readiness";
 import {
   CERTIFICATION_LEVELS,
   REQUIRABLE_CERTIFICATION_LEVELS,
@@ -18,13 +18,13 @@ import {
 describe("the certification ladder leaf", () => {
   it("imports nothing at all", () => {
     const source = readFileSync(
-      path.join(process.cwd(), "src/lib/certification-levels.ts"),
+      path.join(process.cwd(), "src/lib/certifications/certification-levels.ts"),
       "utf8",
     );
     const imports = [...source.matchAll(/^\s*import[\s{*]/gm)];
     expect(
       imports.map((match) => match[0].trim()),
-      "src/lib/certification-levels.ts must import nothing — see its docblock and issue #718",
+      "src/lib/certifications/certification-levels.ts must import nothing — see its docblock and issue #718",
     ).toEqual([]);
   });
 

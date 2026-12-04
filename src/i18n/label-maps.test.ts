@@ -19,7 +19,7 @@ import {
 import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
 import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
 import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/boat-safety";
-import type { CertificationCardRowState } from "@/lib/certification-cards";
+import type { CertificationCardRowState } from "@/lib/certifications/certification-cards";
 import type { DepthUnit } from "@/lib/depth-units";
 import { DESK_PAYMENTS } from "@/lib/desk-payment";
 import { DIVE_INTENTS } from "@/lib/dive-intent";

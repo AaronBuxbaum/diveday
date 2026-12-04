@@ -70,7 +70,7 @@ stranger before a purchase. `/ready` is after the sale and is the diver's own pa
 
 The crew, on the prep list and the manifest, in the same neutral tone the app uses for a dive-recency
 answer or a staff-fit flag: **a fact to plan around, not a warning.**
-`src/lib/dive-recency.ts`'s doc comment is the standard — "A shop seeing … beside a name is the
+`src/lib/certifications/dive-recency.ts`'s doc comment is the standard — "A shop seeing … beside a name is the
 entire value; a refusal would be the software deciding a refresher question that belongs to a
 divemaster."
 

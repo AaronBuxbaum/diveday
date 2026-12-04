@@ -15,7 +15,7 @@ const SHOP = "blue-mantis";
  * the app's side of the answer, and the PADI Pros' Site is not ours to
  * hit from a test. So this stands in for it at the one seam the app sees: the
  * marker on `<html>` and the `postMessage` request and reply
- * (`src/lib/cert-check-extension.ts`). The reply is the text PADI's page might
+ * (`src/lib/certifications/cert-check-extension.ts`). The reply is the text PADI's page might
  * show for the student it was asked about; the verdict, the materials tick
  * and the Undo are the real ones.
  */

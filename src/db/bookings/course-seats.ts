@@ -16,7 +16,7 @@ import {
   type TripAdmission,
   type TripAdmissionEvidence,
 } from "@/lib/bookings/trip-admission";
-import { asLevelCard } from "@/lib/card-ledger";
+import { asLevelCard } from "@/lib/certifications/card-ledger";
 import {
   type CourseAdmissionRefusal,
   type CourseAdmissionRule,

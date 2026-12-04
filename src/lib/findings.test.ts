@@ -7,8 +7,12 @@ import {
   type ReadinessInput,
   type ReadinessResult,
 } from "./boarding/readiness";
+import {
+  checkDepthCeiling,
+  type DepthCeilingCheck,
+  diverDepthLimit,
+} from "./certifications/depth-ceiling";
 import { courseCrewGap } from "./course-ratios";
-import { checkDepthCeiling, type DepthCeilingCheck, diverDepthLimit } from "./depth-ceiling";
 import { divemasterRatioGap } from "./divemaster-ratio";
 import {
   ADVISORY_CODES,

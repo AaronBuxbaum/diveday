@@ -12,9 +12,9 @@ import {
   reviewLastMinuteRecipients,
 } from "@/lib/bookings/interests";
 import { seatRefusal } from "@/lib/bookings/participant-types";
+import type { DiveDeclaration } from "@/lib/certifications/dive-declaration";
 import { courseRatioRefusal } from "@/lib/course-admission";
 import type { CourseInquiryExperience } from "@/lib/course-inquiry";
-import type { DiveDeclaration } from "@/lib/dive-declaration";
 import { unionRequirements } from "@/lib/requirement";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

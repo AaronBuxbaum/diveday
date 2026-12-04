@@ -1,5 +1,5 @@
 import type { CertificationAgency } from "@/db/schema";
-import { CERTIFICATION_AGENCIES } from "./certification-options";
+import { CERTIFICATION_AGENCIES } from "./certifications/certification-options";
 
 /**
  * **The shop's QR door: a diver puts themselves on file before any booking

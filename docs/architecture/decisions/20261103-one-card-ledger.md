@@ -22,7 +22,7 @@ card at any status only when it is a level card.
 
 Every gate reads one kind and says so in its query, a lookup by id included, because an id from a
 form is not proof of which kind of card it names. Erasure, merge and the export read every kind.
-`src/lib/card-ledger.ts` turns a row into the narrower `Certification`, `SpecialtyCertification` or
+`src/lib/certifications/card-ledger.ts` turns a row into the narrower `Certification`, `SpecialtyCertification` or
 `NitroxCertification` a rule takes, and throws on the wrong kind.
 
 Ids carried over in a plain copy migration. The three tables stayed for one release,

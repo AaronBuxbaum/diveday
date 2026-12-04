@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { CERTIFICATION_AGENCIES } from "@/lib/certification-options";
+import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
+import { DECLARABLE_CERTIFICATION_LEVELS } from "@/lib/certifications/dive-declaration";
 import { CREW_NOTICE_CHANGES, CREW_TRIP_ROLES } from "@/lib/crew-notices";
 import { DEPARTURE_NOTE_MAX, departureNoteProblem } from "@/lib/departure-notes";
-import { DECLARABLE_CERTIFICATION_LEVELS } from "@/lib/dive-declaration";
 import { GEAR_KIND_ORDER, GEAR_SERVICE_KINDS } from "@/lib/gear";
 import {
   calendarDateSchema,

@@ -12,7 +12,7 @@ import {
   type StandingEvidence,
   standing,
 } from "@/lib/boarding/readiness";
-import { certificationRank } from "@/lib/certification-levels";
+import { certificationRank } from "@/lib/certifications/certification-levels";
 import { type Requirement, requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import {
   markedTrainingRequirement,

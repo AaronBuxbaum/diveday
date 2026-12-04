@@ -9,7 +9,7 @@ import {
   SSI_RETURNED_TYPE,
 } from "./cert-check-extension";
 
-const manifest = (await import("../../extension/manifest.json")).default;
+const manifest = (await import("../../../extension/manifest.json")).default;
 
 /** The content script on DiveDay's own pages (`extension/bridge.js`). */
 describe("the extension's bridge", () => {
@@ -18,7 +18,7 @@ describe("the extension's bridge", () => {
     const { readFileSync } = await import("node:fs");
     const vm = await import("node:vm");
     const source = (file: string) =>
-      readFileSync(new URL(`../../extension/${file}`, import.meta.url), "utf8");
+      readFileSync(new URL(`../../../extension/${file}`, import.meta.url), "utf8");
     const attributes = new Map<string, string>();
     const posted: Record<string, unknown>[] = [];
     let onMessage: ((event: unknown) => void) | undefined;
@@ -75,7 +75,7 @@ describe("the extension's bridge", () => {
     const { readFileSync } = await import("node:fs");
     const vm = await import("node:vm");
     const source = (file: string) =>
-      readFileSync(new URL(`../../extension/${file}`, import.meta.url), "utf8");
+      readFileSync(new URL(`../../../extension/${file}`, import.meta.url), "utf8");
     const posted: Record<string, unknown>[] = [];
     const sent: unknown[] = [];
     let onPageMessage: ((event: unknown) => void) | undefined;

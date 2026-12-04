@@ -12,7 +12,7 @@ import {
   type AgencyListedKind,
   type CheckableAgency,
   isCheckableAgency,
-} from "@/lib/agency-check";
+} from "@/lib/certifications/agency-check";
 
 /**
  * **The agency check's words, once** (H-20261008-cert-check-extension): the diver record's card, a row

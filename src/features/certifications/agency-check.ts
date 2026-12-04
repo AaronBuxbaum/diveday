@@ -7,6 +7,7 @@ import { reverseNitroxReview } from "@/db/nitrox";
 import { isUniqueConstraintViolation, queryAll } from "@/db/query-helpers";
 import { reverseCertificationReview, reverseSpecialtyReview } from "@/db/readiness";
 import { type Card, type Certification, cards, people, shops } from "@/db/schema/index";
+import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/boarding/readiness";
 import {
   AGENCY_CHECKS,
   type AgencyCheckQuery,
@@ -17,10 +18,9 @@ import {
   agencyCheckQuery,
   isAgencyCheckableLevel,
   isCheckableAgency,
-} from "@/lib/agency-check";
-import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
-import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/boarding/readiness";
-import { needsImportConfirm } from "@/lib/certification-cards";
+} from "@/lib/certifications/agency-check";
+import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
+import { needsImportConfirm } from "@/lib/certifications/certification-cards";
 import { nowDate } from "@/lib/time/clock";
 
 /**

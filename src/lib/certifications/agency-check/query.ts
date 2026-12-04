@@ -1,5 +1,5 @@
-import type { CertificationLevel } from "@/lib/certification-levels";
-import type { CERTIFICATION_AGENCIES } from "@/lib/certification-options";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import type { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 import { foldText } from "./wording";
 
 type CertificationAgency = (typeof CERTIFICATION_AGENCIES)[number];

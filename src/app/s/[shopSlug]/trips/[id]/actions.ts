@@ -30,7 +30,7 @@ import {
   diveDeclarationInput,
   diveDeclarationSchema,
   toDiveDeclaration,
-} from "@/lib/dive-declaration";
+} from "@/lib/certifications/dive-declaration";
 import { embedTripPath } from "@/lib/embed-routes";
 import { publicAppUrl } from "@/lib/notifications";
 import { diverEmailSchema } from "@/lib/person-fields";

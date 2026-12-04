@@ -703,7 +703,7 @@ function excerptAround(text, email, firstName, lastName) {
  * for: each of their records, from the line naming them (first and last name
  * in either order, accents and case aside, or split over two labelled lines)
  * to the line where the server ends it (`readAgencyPage` in
- * src/lib/agency-check/): the first line that could be someone else's, or
+ * src/lib/certifications/agency-check/): the first line that could be someone else's, or
  * the `recordLines`-th line under the name. Every other line comes back only
  * as the words on it that say why or how many ("no results", "2 divers
  * found", "sign in"), once each, above the records: never a neighbour's name,
@@ -727,7 +727,7 @@ function excerptAroundName(text, firstName, lastName) {
   const reading = globalThis.DiveDayCertCheck?.DIVECHEK_RECORD;
   if (!reading) throw new Error("excerptAroundName needs protocol.js");
   const GAP = "…";
-  // foldText in src/lib/agency-check/.
+  // foldText in src/lib/certifications/agency-check/.
   const fold = (value) =>
     String(value || "")
       .normalize("NFD")

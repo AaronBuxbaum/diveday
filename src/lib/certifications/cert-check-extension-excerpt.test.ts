@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
+import { judgeElearningPage } from "@/lib/elearning-check";
 import { DIVECHEK_RECORD, judgeAgencyPage, RECORD_LINES } from "./agency-check";
-import { judgeElearningPage } from "./elearning-check";
 
 /**
  * What the extension hands back from a page behind the shop's own sign-in
@@ -10,7 +10,7 @@ import { judgeElearningPage } from "./elearning-check";
  * page the Card checks Details fills (`extension/sample.js`).
  */
 async function loadExtensionScript(file: string): Promise<void> {
-  await import(/* @vite-ignore */ new URL(`../../extension/${file}`, import.meta.url).href);
+  await import(/* @vite-ignore */ new URL(`../../../extension/${file}`, import.meta.url).href);
 }
 await loadExtensionScript("protocol.js");
 await loadExtensionScript("fill.js");

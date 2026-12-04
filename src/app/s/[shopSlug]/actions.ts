@@ -14,7 +14,7 @@ import {
   diveDeclarationInput,
   diveDeclarationSchema,
   toDiveDeclaration,
-} from "@/lib/dive-declaration";
+} from "@/lib/certifications/dive-declaration";
 import { publicAppUrl } from "@/lib/notifications";
 import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
@@ -59,7 +59,7 @@ export async function askAnytimeAction(
   const parsed = parseForm(joinSchema, formData);
   // Parsed apart from the identity fields on purpose: the "what can you dive?"
   // pair is optional, so a level code that fails validation is *not said* — it
-  // must never be the reason a sign-up is refused (src/lib/dive-declaration.ts).
+  // must never be the reason a sign-up is refused (src/lib/certifications/dive-declaration.ts).
   const declaration = diveDeclarationSchema.safeParse(diveDeclarationInput(formData));
   if (!parsed.ok) return { error: t("lastMinute.errors.invalid") };
   if (

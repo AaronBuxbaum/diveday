@@ -91,7 +91,7 @@ Five notes the table can't carry:
   where that per-inbox invariant can't be enforced.
 - **`declarationByPerson` is keyed by the diver written *to*, never by whoever
   submitted the form**, and it is spent by both public joins through one helper,
-  `declarationWithinPersonBudget` (`src/lib/dive-declaration.ts`). Both forms
+  `declarationWithinPersonBudget` (`src/lib/certifications/dive-declaration.ts`). Both forms
   take a name, an email and a rung from an anonymous page and hand them to
   `recordSelfDeclaredCards`, which resolves the person by address; a per-IP
   bucket cannot see a rotating set of submitters, so without this anyone who

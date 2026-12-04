@@ -611,7 +611,7 @@ export const RATE_LIMITS = {
    * joiner must never be turned away because somebody else sprayed claims at
    * the address they typed, and the sign-up is the thing they actually came
    * for. A dropped claim is the same outcome a malformed one already gets
-   * (`src/lib/dive-declaration.ts`: absent is a real answer).
+   * (`src/lib/certifications/dive-declaration.ts`: absent is a real answer).
    *
    * Five an hour, matching the resend buckets. A diver legitimately joins more
    * than one list in a sitting; a spray is orders of magnitude above that. A
