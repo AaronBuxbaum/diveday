@@ -7,7 +7,7 @@ import type { DiveDaySession } from "@/lib/auth";
 import type { Role } from "@/lib/authz";
 import { verifyOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
 import type { OfflineManifestSnapshotResponse } from "@/lib/offline-manifests";
-import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+import { ROLL_CALL_PROTOCOL_HEADER, ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -115,6 +115,32 @@ describe("POST /api/offline-manifests/[tripId]/snapshot (issue #4391)", () => {
     expect(body.erasureEpochToken.split(".")[1]).toBe(String(readAt.snapshotRevision + 1));
     expect(await revisions(tripId)).toEqual([{ revision: readAt.snapshotRevision + 1 }]);
   });
+
+  for (const [label, protocol] of [
+    ["an old protocol", "1"],
+    ["no protocol", null],
+  ] as const) {
+    it(`tells a cached page speaking ${label} to update, writing no revision`, async () => {
+      const { tripId, readAt } = await departure();
+      const before = await revisions(tripId);
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (protocol !== null) headers[ROLL_CALL_PROTOCOL_HEADER] = protocol;
+
+      const response = await POST(
+        new Request(`http://localhost/api/offline-manifests/${tripId}/snapshot`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(readAt),
+        }),
+        { params: Promise.resolve({ tripId }) },
+      );
+
+      expect(response.status).toBe(426);
+      expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(await response.json()).toEqual({ error: "offline_update_required" });
+      expect(await revisions(tripId)).toEqual(before);
+    });
+  }
 
   it("refuses rows read before an erasure, writing no revision", async () => {
     const { db, shop, tripId, epoch, readAt } = await departure();
