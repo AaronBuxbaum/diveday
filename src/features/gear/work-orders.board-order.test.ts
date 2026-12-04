@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { shops, workOrders } from "../../db/schema/index";
 import { fileScopedShopContext } from "../../test/db";
 import { createDiver } from "../people/divers/store";
-import { collectedWorkOrdersPage, workOrderBoard } from "./work-orders";
+import { collectedWorkOrdersPage, workOrderBoard } from "./work-orders-board";
 
 const ctx = fileScopedShopContext();
 const TODAY = "2026-10-08";

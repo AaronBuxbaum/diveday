@@ -35,6 +35,7 @@ import {
   type PaletteTodayBoat,
   startGroups,
   tripItem,
+  workOrderItem,
 } from "./palette-start-rows";
 
 /**
@@ -298,30 +299,14 @@ function paletteGroups({
       })),
     });
   }
-  // **The tag is the point.** `gear_items.label` carries a schema comment
-  // saying it is "how a wet hand finds the row", and it was the one
-  // identifier the palette could not find (issue #719). The status rides
-  // along because finding "BCD #14" and learning it is out for service in the
-  // same glance is the whole value.
+  // A unit by the tag on it, with its status: "BCD #14" and "out for service" in one glance.
   if (results.gear.length > 0) {
-    out.push({
-      id: "gear",
-      heading: copy.groupGear,
-      items: results.gear.map((unit) => gearItem(unit, root, copy.gearStatuses)),
-    });
+    const items = results.gear.map((unit) => gearItem(unit, root, copy.gearStatuses));
+    out.push({ id: "gear", heading: copy.groupGear, items });
   }
   if (results.workOrders.length > 0) {
-    out.push({
-      id: "work-orders",
-      heading: copy.groupWorkOrders,
-      items: results.workOrders.map((ticket) => ({
-        key: `work-order:${ticket.id}`,
-        label: ticket.label,
-        detail: ticket.detail,
-        href: `${root}/gear/work-orders/${ticket.id}`,
-        icon: <PaletteGlyph name="gear" />,
-      })),
-    });
+    const items = results.workOrders.map((ticket) => workOrderItem(ticket, root));
+    out.push({ id: "work-orders", heading: copy.groupWorkOrders, items });
   }
   if (results.orders.length > 0) {
     out.push({

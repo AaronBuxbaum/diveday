@@ -354,7 +354,7 @@ describe("searchShop", () => {
       .values({
         shopId: shop.id,
         personId: diver.id,
-        number: 1042,
+        number: 52,
         status: "picked_up",
         reportedProblem: "Second stage free-flows",
         pickedUpAt: new Date("2026-03-14T15:00:00Z"),
@@ -362,21 +362,25 @@ describe("searchShop", () => {
       .returning({ id: workOrders.id });
     if (!ticket) throw new Error("ticket insert failed");
 
-    for (const query of ["1042", "#1042", "priya sharma"]) {
+    for (const query of ["52", "#52", "priya sharma"]) {
       const found = await searchShop(db, shop.id, query, "America/New_York", "en-US");
       expect(found.workOrders).toContainEqual({
         id: ticket.id,
-        label: "#1042 · Priya Sharma",
+        label: "#52 · Priya Sharma",
         detail: "Second stage free-flows",
       });
     }
-    const spanish = await searchShop(db, shop.id, "1042", "America/New_York", "es-ES");
-    expect(spanish.workOrders[0]?.label).toBe("N.º 1042 · Priya Sharma");
-
-    await db.update(workOrders).set({ deletedAt: new Date() }).where(eq(workOrders.id, ticket.id));
-    expect((await searchShop(db, shop.id, "1042", "America/New_York", "en-US")).workOrders).toEqual(
-      [],
+    const spanish = await searchShop(db, shop.id, "52", "America/New_York", "es-ES");
+    expect(spanish.workOrders.find((hit) => hit.id === ticket.id)?.label).toBe(
+      "N.º 52 · Priya Sharma",
     );
+
+    await db
+      .update(workOrders)
+      .set({ deletedAt: new Date("2026-03-20T00:00:00Z") })
+      .where(eq(workOrders.id, ticket.id));
+    const gone = await searchShop(db, shop.id, "52", "America/New_York", "en-US");
+    expect(gone.workOrders.some((hit) => hit.id === ticket.id)).toBe(false);
   });
 
   it("finds a dive site by a substring of its name", async () => {

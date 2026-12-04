@@ -16,7 +16,6 @@ import {
   DIVER_MERGE_COUNT_GROUPS,
   getDiverMergePreview,
   listDiverMergeCandidates,
-  listDiverMergeDuplicateIds,
   mergeDiverRecords,
 } from "./diver-merge";
 import { survivingPersonNames } from "./people";
@@ -108,9 +107,6 @@ describe("diver record merge", () => {
     const candidates = await listDiverMergeCandidates(db, shop.id, source.id);
     expect(candidates.find((candidate) => candidate.id === survivor.id)).toEqual(
       expect.objectContaining({ id: survivor.id, reasons: ["same_phone", "same_name"] }),
-    );
-    expect(await listDiverMergeDuplicateIds(db, shop.id, [source.id, survivor.id])).toEqual(
-      expect.arrayContaining([source.id, survivor.id]),
     );
 
     const [phoneMatch] = await db

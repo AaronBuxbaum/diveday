@@ -63,7 +63,7 @@
     "filterAll": "All ({count})",
     "filterKind": "{label} ({count})",
     "searchLabel": "Find a unit",
-    "searchPlaceholder": "Tag, serial or brand",
+    "searchPlaceholder": "Tag, serial, or brand",
     "searchClear": "Clear search",
     "noMatch": "No units match",
     "sizeOnly": "Size {size}",

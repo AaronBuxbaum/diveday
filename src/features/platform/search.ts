@@ -87,7 +87,7 @@ export async function searchShop(
   // truncates, and sorting eight already-wrong rows changes nothing.
   const nearestToNow = sql`abs(extract(epoch from ${trips.startsAt} - ${now}::timestamptz))`;
 
-  // A bare ticket number ("1042" or "#1042") finds that ticket; a name or a unit's tag finds
+  // A bare ticket number, with or without its "#", finds that ticket; a name or a unit's tag finds
   // the tickets it is on, open or picked up long ago.
   const ticketNumber = /^#?\d{1,9}$/.test(query) ? Number(query.replace("#", "")) : null;
   const [diverRows, tripRows, diveSiteRows, courseRows, orderRows, gearRows, workOrderRows] =

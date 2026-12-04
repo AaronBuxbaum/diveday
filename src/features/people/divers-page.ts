@@ -2,8 +2,8 @@ import { rosterFacts } from "@/features/boarding/roster-facts";
 import { isDiverFilter, isDiverSort, listDiverSummaries } from "@/features/people/divers";
 import { loadActiveStaffRoles } from "../../db/authz";
 import type { AppDb } from "../../db/client";
-import { listDiverMergeDuplicateIds } from "../../db/diver-merge";
 import { canDeleteDiver, canImportShopData, canMergeDiver } from "../../lib/authz";
+import { listDiverMergeDuplicateIds } from "./merge-duplicate-ids";
 
 /**
  * **The divers roster in one call** (issue #2757).

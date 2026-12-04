@@ -19,7 +19,7 @@ import {
   collectedWorkOrdersPage,
   listDeletedWorkOrders,
   workOrderBoard,
-} from "@/features/gear/work-orders";
+} from "@/features/gear/work-orders-board";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { addPanelCloseHref, addPanelHref, addPanelOpen } from "@/lib/add-panel";
