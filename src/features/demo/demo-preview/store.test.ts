@@ -30,6 +30,7 @@ function input(overrides: Partial<PreviewInput> = {}): PreviewInput {
     position: null,
     departureTimes: [],
     boatNames: [],
+    logoUrl: null,
     ...overrides,
   };
 }
@@ -64,6 +65,14 @@ describe("issuePreview", () => {
       description: null,
       brandBadges: [],
     });
+  });
+
+  it("wears the prospect's own logo when one was copied from their site", async () => {
+    const db = await unseededTestDb();
+    const logoUrl = "https://media.example/shop-logos/reef-line.webp";
+    const preview = await issuePreview(db, input({ logoUrl }), NOW);
+    const [shop] = await db.select().from(shops).where(eq(shops.slug, preview.shopSlug));
+    expect(shop.logoUrl).toBe(logoUrl);
   });
 
   it("wears the prospect's own about line when the site gave one", async () => {

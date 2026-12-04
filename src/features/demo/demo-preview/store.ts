@@ -12,8 +12,8 @@ import { PREVIEW_TTL_MS, type PreviewInput } from "./rules";
  * names, and the row whose id is the link (ADR 20261116-demo-previews).
  *
  * The demo's logo comes off, because a stock photograph beside somebody
- * else's name reads as a mistake, and the prospect's own logo is theirs to
- * add. So does every word Blue Mantis wrote about itself: the owner's signed
+ * else's name reads as a mistake; the prospect's own goes on when the build
+ * copied one from their site. So does every word Blue Mantis wrote about itself: the owner's signed
  * welcome, the founding year, the about line, the posted notice and the agency
  * badges would put another owner's story and claims under the prospect's name. The shop and the row commit together: a link with no shop behind it
  * would be a dead email.
@@ -29,7 +29,7 @@ export async function issuePreview(
       .update(shops)
       .set({
         name: input.name,
-        logoUrl: null,
+        logoUrl: input.logoUrl,
         welcomeText: null,
         welcomeSigner: null,
         establishedYear: null,

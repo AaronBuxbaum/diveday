@@ -71,6 +71,11 @@ const previewInputSchema = z.object({
   longitude: z.number().min(-180).max(180).optional(),
   departureTimes: z.array(z.string()).max(PREVIEW_MAX_DEPARTURES).optional(),
   boatNames: z.array(line(40)).max(PREVIEW_MAX_BOATS).optional(),
+  logoUrl: z
+    .url()
+    .max(2048)
+    .refine((value) => /^https:\/\//i.test(value))
+    .optional(),
 });
 
 export type PreviewInput = {
@@ -92,6 +97,12 @@ export type PreviewInput = {
   departureTimes: string[];
   /** Names for the demo's two boats, in order; empty keeps the sample names. */
   boatNames: string[];
+  /**
+   * The prospect's own logo, already copied into DiveDay's media store, or
+   * null for the name alone. Never the prospect's own address: the storefront
+   * draws only images it hosts.
+   */
+  logoUrl: string | null;
 };
 
 /**
@@ -130,6 +141,7 @@ export function parsePreviewInput(
           : null,
       departureTimes: [...new Set(departureTimes as string[])].sort(),
       boatNames: [...new Set(data.boatNames ?? [])],
+      logoUrl: data.logoUrl ?? null,
     },
   };
 }
