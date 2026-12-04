@@ -48,7 +48,13 @@ export function MonthBoard({
       <ol className="space-y-6 sm:hidden">
         {sailingDays.map((day) => (
           <li key={day.day}>
-            <Link href={dayHref(day.day)} className="font-semibold hover:underline">
+            <Link
+              href={dayHref(day.day)}
+              aria-label={t("schedule.month.openDay", {
+                date: formatCalendarDate(day.day, locale),
+              })}
+              className="font-semibold hover:underline"
+            >
               {formatCalendarDate(day.day, locale)}
             </Link>
             <ul className="mt-2 space-y-2">{day.departures.map(row)}</ul>
