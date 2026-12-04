@@ -216,10 +216,22 @@ function typeDeclarations(program: Node): Map<string, Node> {
   return index;
 }
 
-/** Imported names (local name to source specifier and imported name). */
+/**
+ * Imported names (local name to source specifier and imported name), and the names a folder's
+ * door re-exports from its siblings, so a type read through `@/db/<folder>` is found where it lives.
+ */
 function importsOf(program: Node): Map<string, { from: string; name: string }> {
   const imports = new Map<string, { from: string; name: string }>();
   for (const statement of program.body as Node[]) {
+    if (statement.type === "ExportNamedDeclaration" && statement.source) {
+      const from = (statement.source as Node).value as string;
+      for (const specifier of statement.specifiers as Node[]) {
+        const exported = keyName(specifier.exported);
+        const local = keyName(specifier.local);
+        if (exported && local) imports.set(exported, { from, name: local });
+      }
+      continue;
+    }
     if (statement.type !== "ImportDeclaration") continue;
     const from = (statement.source as Node).value as string;
     for (const specifier of statement.specifiers as Node[]) {

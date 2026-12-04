@@ -63,8 +63,11 @@ function blowoutSeat(perspective: Perspective): unknown[] {
 }
 
 export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFill>([
-  ["notifications.ts:sendNotification", (perspective) => [confirmation(perspective)]],
-  ["notifications.ts:sendNotificationBatch", (perspective) => [[confirmation(perspective)]]],
-  ["notifications.ts:sendAndRecordNotification", (perspective) => [confirmation(perspective)]],
+  ["notifications/send.ts:sendNotification", (perspective) => [confirmation(perspective)]],
+  ["notifications/send.ts:sendNotificationBatch", (perspective) => [[confirmation(perspective)]]],
+  [
+    "notifications/delivery.ts:sendAndRecordNotification",
+    (perspective) => [confirmation(perspective)],
+  ],
   ["blowout-texts.ts:textBlowoutSeat", blowoutSeat],
 ]);

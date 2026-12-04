@@ -93,7 +93,7 @@ describe("boundLockWaits", () => {
 
   it("is named in the tip and refund transactions that hold a seat across Stripe", () => {
     // Both need a connected Stripe account to reach; the call is pinned by name.
-    for (const file of ["tips.ts", "refunds.ts"]) {
+    for (const file of ["tips.ts", "refunds/cancellation.ts"]) {
       const source = readFileSync(path.join(process.cwd(), "src/db", file), "utf8");
       expect(source, file).toMatch(/await boundLockWaits\(tx\);/);
     }
