@@ -425,6 +425,9 @@
     "whatsapp": {
       "heading": "WhatsApp"
     },
+    "diverMessages": {
+      "heading": "Messages your divers get"
+    },
     "features": {
       "on": "On",
       "off": "Off",
@@ -1564,5 +1567,30 @@
     "source": "Shop default",
     "minimumHelp": "If the minimum is not met {hours, plural, one {# hour} other {# hours}} before departure, the trip is canceled. You can change the deadline on a trip.",
     "seatPriceHelp": "Blank closes this seat type; zero offers it free."
+  },
+  "diverMessages": {
+    "title": "Messages your divers get",
+    "description": "Each email and text a diver can get, with sample details. Nothing here is sent.",
+    "language": "Language",
+    "languages": {
+      "en-US": "English",
+      "es-ES": "Spanish"
+    },
+    "subject": "Subject: {subject}",
+    "textHeading": "Text message",
+    "sample": {
+      "diverName": "Ana Ruiz",
+      "tripTitle": "Two-Tank Reef",
+      "alternativeTitle": "Afternoon Reef"
+    },
+    "kind": {
+      "trip_reminder_7d": "The week before",
+      "trip_reminder_24h": "The night before",
+      "trip_conditions_hold": "Conditions hold",
+      "trip_going": "Hold lifted",
+      "trip_blowout": "Weather cancellation",
+      "trip_minimum_not_met": "Canceled: minimum not met",
+      "trip_recap": "After the dive"
+    }
   }
 }

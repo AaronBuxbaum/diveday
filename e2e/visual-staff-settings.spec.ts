@@ -381,6 +381,13 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "settings-whatsapp", scheme);
       });
 
+      // Every message a diver gets, from sample facts (notifications-15).
+      test(`diver messages render true to the design (${scheme})`, async ({ page }) => {
+        await page.goto("/shop/blue-mantis/settings/diver-messages");
+        await page.getByRole("heading", { level: 1, name: "Messages your divers get" }).waitFor();
+        await capture(page, "settings-diver-messages", scheme);
+      });
+
       // Provider connections are disabled in the browser fleet because their
       // OAuth client secrets are not configured. The useful visual contract is
       // what a shop sees for a provider DiveDay has not switched on: one muted

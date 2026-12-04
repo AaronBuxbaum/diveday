@@ -31,6 +31,7 @@ import { errorClassToken } from "@/lib/error-token";
 import { log } from "@/lib/log";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
 import {
+  type CourtesyDelivery,
   type Notification,
   type NotificationDelivery,
   type NotificationProvider,
@@ -48,7 +49,6 @@ import {
   shopSenderOf,
 } from "@/lib/notifications";
 import { confirmationExtras } from "@/lib/notifications/confirmation-extras";
-import type { CourtesyDelivery } from "@/lib/notifications/courtesy";
 import { ACTIONABLE_PROVIDER_STATUSES, type ProviderEmailStatus } from "@/lib/notifications/events";
 import { notificationTripTitle } from "@/lib/notifications/kinds";
 import { reviveDates } from "@/lib/notifications/revive-dates";

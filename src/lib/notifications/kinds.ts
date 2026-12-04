@@ -384,7 +384,7 @@ const readinessLinkSchema = z.object({
    * 20261016-fresh-link-per-booking-row): an upcoming day's trip prep, or a
    * past day's recap, whose URL rides in `readinessUrl`.
    */
-  purpose: z.enum(["course_forms", "other_day", "log_entry"]).optional(),
+  purpose: z.enum(["course_forms", "other_day", "log_entry", "cancel_by_text"]).optional(),
 });
 
 /**

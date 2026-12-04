@@ -4718,6 +4718,11 @@
       "expiry": "This private link expires {expiresAt}.",
       "courseBody": "Here is a fresh link to what’s left before your first day of {tripTitle}. The one you had has expired."
     },
+    "cancelByTextLink": {
+      "subject": "Your seat on {tripTitle} is still booked",
+      "body": "You texted CANCEL, so we stopped texting you. Your seat on {tripTitle} is still booked. To cancel it, open your booking.",
+      "openLink": "Open your booking"
+    },
     "bookingHandoff": {
       "subject": "Book {tripTitle} with your details already in",
       "body": "You started booking {tripTitle} with us. Open the page from this link and what we already have on file for you comes with you: your card, your waiver, your sizes.",

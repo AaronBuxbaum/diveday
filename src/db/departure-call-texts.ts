@@ -1,14 +1,13 @@
 import {
   type CourtesyProvider,
   type CourtesyResult,
-  sendCourtesyMessage,
-} from "@/lib/notifications/courtesy";
-import { type DepartureCall, departureCallText } from "@/lib/notifications/departure-call-text";
-import {
+  type DepartureCall,
+  departureCallText,
   type SmsProvider,
+  sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications/sms";
+} from "@/lib/notifications";
 import type { AppDb } from "./client";
 import { isRehearsalTrip } from "./rehearsals";
 import { stopListedSmsProvider } from "./sms-opt-outs";

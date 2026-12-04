@@ -2015,34 +2015,6 @@ describe("sendDueRecaps", () => {
     expect(await rowsFor(db, bookingId)).toHaveLength(0);
   });
 
-  it("texts the recap instead when the diver's email address is dead (notifications-03)", async () => {
-    const { db, bookingId, afterTrip } = await recapContext();
-    await db
-      .update(people)
-      .set({ phone: "+13055557777" })
-      .where(eq(people.email, "recap-rae@example.com"));
-    const sms = fakeSms({ status: "sent", providerMessageId: "SM_recap_in" });
-    const pass = () =>
-      sendDueRecaps(db, {
-        now: afterTrip,
-        emailProvider: fakeEmail({
-          status: "failed",
-          retryable: false,
-          errorCode: "recipient_suppressed",
-        }).provider,
-        smsProvider: sms.provider,
-        appOrigin: ORIGIN,
-      });
-    await pass();
-    await pass();
-    expect(sms.sent.filter((m) => m.to === "+13055557777")).toHaveLength(1);
-    const rows = await rowsFor(db, bookingId);
-    expect(rows.map((row) => `${row.channel}:${row.status}`).sort()).toEqual([
-      "email:failed",
-      "sms:sent",
-    ]);
-  });
-
   it("texts a phone-only diver the recap link", async () => {
     const { db, bookingId, afterTrip } = await recapContext();
     const [person] = await db

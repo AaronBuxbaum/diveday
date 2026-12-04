@@ -124,7 +124,7 @@ type ReadinessLinkEmailInput = {
   readinessUrl: string;
   expiresAt: Date;
   timezone: string;
-  purpose?: "course_forms" | "other_day" | "log_entry";
+  purpose?: "course_forms" | "other_day" | "log_entry" | "cancel_by_text";
   courseSession?: boolean;
 };
 
@@ -1950,6 +1950,12 @@ const READINESS_LINK_WORDS = {
     subject: "notifications.logEntryLink.subject",
     body: "notifications.logEntryLink.body",
     openLink: "notifications.logEntryLink.openLink",
+  },
+  // A diver texted CANCEL, which stopped texts and not the seat (notifications-09).
+  cancel_by_text: {
+    subject: "notifications.cancelByTextLink.subject",
+    body: "notifications.cancelByTextLink.body",
+    openLink: "notifications.cancelByTextLink.openLink",
   },
 } as const;
 

@@ -714,6 +714,7 @@ export async function sendDueReminders(
       startsAt: row.trip.startsAt,
       now,
       sentKinds: sentByBooking.get(row.booking.id) ?? new Set(),
+      bookedAt: row.booking.createdAt,
     });
     if (!cadence) {
       summary.skipped += 1;

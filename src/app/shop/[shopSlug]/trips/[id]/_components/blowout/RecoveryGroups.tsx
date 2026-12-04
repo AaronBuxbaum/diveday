@@ -177,7 +177,7 @@ export function RecoveryGroups({
                           {t(message.key)}
                         </Badge>
                         {diver.textedAt ? (
-                          <Badge tone="success" size="sm" className="ml-1">
+                          <Badge tone="success" size="sm" className="ms-1">
                             {t("blowout.record.messageTexted")}
                           </Badge>
                         ) : null}

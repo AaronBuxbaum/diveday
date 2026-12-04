@@ -28,6 +28,18 @@ describe("dueReminder", () => {
     expect(dueReminder({ startsAt, now: h(2), sentKinds: none })?.kind).toBe("trip_reminder_24h");
   });
 
+  it("skips the week-out nudge for a seat booked in the last 48 hours (notifications-10)", () => {
+    // The confirmation an hour ago said the same thing.
+    expect(dueReminder({ startsAt, now: h(72), sentKinds: none, bookedAt: h(73) })).toBeNull();
+    expect(dueReminder({ startsAt, now: h(72), sentKinds: none, bookedAt: h(130) })?.kind).toBe(
+      "trip_reminder_7d",
+    );
+    // The night-before brief still goes.
+    expect(dueReminder({ startsAt, now: h(20), sentKinds: none, bookedAt: h(21) })?.kind).toBe(
+      "trip_reminder_24h",
+    );
+  });
+
   it("skips a cadence already sent", () => {
     const sent = new Set(["trip_reminder_7d"]);
     expect(dueReminder({ startsAt, now: h(48), sentKinds: sent })).toBeNull();

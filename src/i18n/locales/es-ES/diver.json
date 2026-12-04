@@ -4429,7 +4429,7 @@
     },
     "tripGoing": {
       "subject": "Salimos: {tripTitle}",
-      "body": "Se levantó la espera por condiciones y {tripTitle} sigue en pie el {date} a las {time}. ¡Nos vemos!",
+      "body": "Se levantó la espera por condiciones y {tripTitle} sigue en pie el {date} a las {time}. Nos vemos allí.",
       "seeTrip": "Ver la salida"
     },
     "tripMinimumNotMet": {
@@ -4717,6 +4717,11 @@
       "openLink": "Abre tu preparación",
       "expiry": "Este enlace privado caduca el {expiresAt}.",
       "courseBody": "Aquí tienes un enlace nuevo con lo que te falta antes de tu primer día en {tripTitle}. El anterior ha caducado."
+    },
+    "cancelByTextLink": {
+      "subject": "Tu plaza en {tripTitle} sigue reservada",
+      "body": "Respondiste CANCEL, así que dejamos de enviarte mensajes de texto. Tu plaza en {tripTitle} sigue reservada. Para cancelarla, abre tu reserva.",
+      "openLink": "Abrir tu reserva"
     },
     "bookingHandoff": {
       "subject": "Reserva {tripTitle} con tus datos ya puestos",

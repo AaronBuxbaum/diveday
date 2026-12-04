@@ -337,6 +337,8 @@ const SENDERS: Record<string, string> = {
     "its hold and its send read the departure with `notRehearsal()`, so no email or text",
   "src/features/training/course-certified.ts":
     "its departure read carries `notRehearsal()`, so a practice run certifies nobody and tells nobody",
+  "src/features/messages/sms-webhook/cancel-by-text.ts":
+    "its seat read carries `notRehearsal()`, so a practice run's seat gets no link; the email is also held at the chokepoint",
   "src/features/messages/desk-pings.ts": NOT_ABOUT_A_DEPARTURE,
   "src/features/money/stripe-restricted.ts": NOT_ABOUT_A_DEPARTURE,
   "src/features/safety/shore-alert-tokens.ts": NOT_ABOUT_A_DEPARTURE,
