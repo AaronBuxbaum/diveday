@@ -1,19 +1,21 @@
 import { expect, it } from "vitest";
 import {
-  ROLL_CALL_CAUSAL_HEADERS,
-  ROLL_CALL_CAUSAL_PROTOCOL_HEADER,
-  supportsCausalRollCall,
+  ROLL_CALL_PROTOCOL_HEADER,
+  ROLL_CALL_PROTOCOL_HEADERS,
+  speaksRollCallProtocol,
 } from "./roll-call-protocol";
 
-it("requires an explicit current causal capability independently of queue record format", () => {
-  expect(supportsCausalRollCall(undefined)).toBe(false);
-  expect(supportsCausalRollCall(new Request("http://localhost"))).toBe(false);
+it("speaks only the current roll-call protocol", () => {
+  expect(speaksRollCallProtocol(undefined)).toBe(false);
+  expect(speaksRollCallProtocol(new Request("http://localhost"))).toBe(false);
   expect(
-    supportsCausalRollCall(
-      new Request("http://localhost", { headers: { [ROLL_CALL_CAUSAL_PROTOCOL_HEADER]: "old" } }),
+    speaksRollCallProtocol(
+      new Request("http://localhost", { headers: { [ROLL_CALL_PROTOCOL_HEADER]: "1" } }),
     ),
   ).toBe(false);
   expect(
-    supportsCausalRollCall(new Request("http://localhost", { headers: ROLL_CALL_CAUSAL_HEADERS })),
+    speaksRollCallProtocol(
+      new Request("http://localhost", { headers: ROLL_CALL_PROTOCOL_HEADERS }),
+    ),
   ).toBe(true);
 });

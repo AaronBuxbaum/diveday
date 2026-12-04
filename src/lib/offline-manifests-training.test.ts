@@ -131,7 +131,6 @@ describe("junior safety advisories on a saved manifest", () => {
       undefined,
       () => "Check the dive plan and supervision",
     );
-    expect(payload.juniorAdvisoriesChecked).toBe(true);
     expect(payload.manifests[0]?.divers[0]).toMatchObject({
       safetyAdvisoryText: "Check the dive plan and supervision",
     });

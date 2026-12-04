@@ -40,7 +40,7 @@ test("a conflict stays for review while an independent observation syncs", async
   );
   await page.goto(url, { waitUntil: "domcontentloaded" });
   const snapshot = await snapshotResponse;
-  expect(snapshot.request().headers()["x-diveday-roll-call-protocol"]).toBe("1");
+  expect(snapshot.request().headers()["x-diveday-roll-call-protocol"]).toBe("3");
   const body = (await snapshot.json()) as {
     payloads: {
       manifests: { trip: { id: string } }[];

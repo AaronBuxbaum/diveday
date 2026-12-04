@@ -114,7 +114,6 @@
     "e2e/last-minute-fill.spec.ts": 43409,
     "e2e/local-ancillary-due.spec.ts": 4561,
     "e2e/manifest-history.spec.ts": 45938,
-    "e2e/manifest-upgrade-compat.spec.ts": 7735,
     "e2e/manifest.spec.ts": 208969,
     "e2e/marketing.spec.ts": 110030,
     "e2e/minimum-seats.spec.ts": 28986,

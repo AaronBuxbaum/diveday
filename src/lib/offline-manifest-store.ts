@@ -32,7 +32,7 @@ import {
   sendableOfflineRollCallEvents,
   withMedicalAlertWords,
 } from "./offline-manifests";
-import { ROLL_CALL_WITNESS_HEADERS } from "./roll-call-protocol";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "./roll-call-protocol";
 
 const DB_NAME = "diveday-offline-manifests";
 const DB_VERSION = 2;
@@ -1483,7 +1483,7 @@ async function postPendingEvents(batch: {
   const roundTrip = (async () => {
     const response = await fetch("/api/offline-manifests/sync", {
       method: "POST",
-      headers: { ...ROLL_CALL_WITNESS_HEADERS, "content-type": "application/json" },
+      headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "content-type": "application/json" },
       body: JSON.stringify({ ...batch, includeStoredInstants: true, includeCausalSnapshots: true }),
       signal: controller.signal,
     });

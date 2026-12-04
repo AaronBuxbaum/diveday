@@ -358,7 +358,6 @@
   },
   "offlineManifest": {
     "juniorCheckRequired": "Check this diver’s dive plan and supervision with the crew.",
-    "juniorChecksUnavailable": "This saved copy predates junior card checks. Confirm the applicable card and supervision limits with the crew.",
     "freshnessCopy": {
       "current": "The saved manifest is current",
       "aging": "This saved manifest is a little old",
@@ -444,7 +443,6 @@
       "crewNoneAssigned": "No crew are assigned to this trip, so there is nobody to call. Crew are added on the trip’s own crew list, which needs signal, so this checkpoint stays open until then.",
       "crewNoneAboard": "Every crew member on this trip is marked ashore, so nobody aboard is on the crew list. Whoever sailed is added on the trip’s own crew list, which needs signal, so this checkpoint stays open until then.",
       "crewNotBackAboard": "{count, plural, one {# crew member is not back aboard.} other {# crew members are not back aboard.}} This checkpoint stays open.",
-      "crewOlderCopy": "{count, plural, one {# crew member on this saved copy can’t be called here} other {# crew members on this saved copy can’t be called here}} because it was saved before crew roll call worked offline. Refresh the copy next time you have signal, or record them on the live manifest.",
       "buddyReadOnlyHere": "Buddy teams are shown as saved. Whether anyone on a team is back aboard lives on the live roll call, and this copy doesn’t track it.",
       "copyCaveatUnanswered": "Saved {when}. Changes since then aren’t shown, so a diver added later has no row and one removed still has one. Count heads against the live list once DiveDay answers.",
       "copyCaveatOffline": "Saved {when}. Changes since then aren’t shown, so a diver added later has no row and one removed still has one. Count heads on the boat against this list.",

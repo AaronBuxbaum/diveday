@@ -21,7 +21,7 @@ import {
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestViewerPersonId,
 } from "@/lib/offline-manifests";
-import { ROLL_CALL_CAUSAL_HEADERS } from "@/lib/roll-call-protocol";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -535,6 +535,6 @@ it("does not provide a fresh roster to a reader without the causal protocol", as
 
 function causalRequest() {
   return new Request("http://localhost/api/offline-manifests/upcoming", {
-    headers: ROLL_CALL_CAUSAL_HEADERS,
+    headers: ROLL_CALL_PROTOCOL_HEADERS,
   });
 }

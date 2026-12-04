@@ -639,22 +639,18 @@ describe("appendOfflineRollCall", () => {
     expect((await loadOfflineManifest(tripId))?.events).toEqual([]);
   });
 
-  // Invariant I2, at the store rather than at the screen: a copy saved before
-  // crew ids rode along has no subject to record against, so the crew member
-  // stays uncounted and the checkpoint stays open. Fail closed, and never the
-  // other way — a checkpoint that reads finished while somebody is still down.
-  it("refuses a crew member on a copy saved before crew ids, in both directions", async () => {
-    const olderCopy: OfflineManifestPayload = {
+  it("refuses a crew member who is not on the saved copy, in both directions", async () => {
+    const copy: OfflineManifestPayload = {
       ...payload,
       manifests: [
         {
           ...payload.manifests[0],
-          crew: [{ fullName: "Sal Moretti", roles: ["captain"] }],
+          crew: [{ id: "crew-sal", fullName: "Sal Moretti", roles: ["captain"] }],
         },
       ],
     };
-    const tripId = olderCopy.manifests[0].trip.id;
-    await saveOfflineManifest(olderCopy);
+    const tripId = copy.manifests[0].trip.id;
+    await saveOfflineManifest(copy);
 
     for (const status of ["boarded", "not_boarded"] as const) {
       await expect(

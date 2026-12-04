@@ -703,7 +703,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
 
 describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)", () => {
   const SNAPSHOT_ID = "55555555-5555-4555-8555-555555555555";
-  const SNAPSHOT_URL = `/api/offline-manifests/${TRIP_ID}/snapshot/v2`;
+  const SNAPSHOT_URL = `/api/offline-manifests/${TRIP_ID}/snapshot`;
   const pagePayload: OfflineManifestPayload = {
     ...payload,
     readAt: { erasureEpoch: 4, snapshotRevision: 9, coherentSchedule: true },

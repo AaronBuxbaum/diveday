@@ -137,26 +137,6 @@ describe("OfflineManifestView — Deck and saved reference", () => {
     fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.exception") }));
   }
 
-  it("warns in Details when a saved copy predates the junior checks", async () => {
-    const older = richEnvelope("trip-1");
-    delete older.snapshot.juniorAdvisoriesChecked;
-    await renderTrip(older);
-    openDetails();
-    expect(screen.getByText(t("shared.offlineManifest.juniorChecksUnavailable"))).toBeVisible();
-    expect(appendOfflineRollCall).not.toHaveBeenCalled();
-  });
-
-  it("does not show the older-copy warning after a fresh save checked advisories", async () => {
-    const fresh = richEnvelope("trip-1");
-    fresh.snapshot.juniorAdvisoriesChecked = true;
-    await renderTrip(fresh);
-    openDetails();
-    expect(
-      screen.queryByText(t("shared.offlineManifest.juniorChecksUnavailable")),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Two-Tank Reef" })).toBeVisible();
-  });
-
   it("opens checkpoint and emergency reference without recording a mark", async () => {
     await renderTrip(richEnvelope("trip-1"));
     openDetails();

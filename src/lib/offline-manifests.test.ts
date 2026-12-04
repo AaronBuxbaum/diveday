@@ -1483,19 +1483,9 @@ describe("the dock copy carries what the crew observed", () => {
 });
 
 describe("offline crew roll call", () => {
-  it("refuses every crew member on a copy saved before crew ids, so the checkpoint stays open", () => {
-    const old = crewSnapshot({ withIds: false });
-    // There is no subject to write against, so there is nothing to record —
-    // in either direction, at any checkpoint. That is the pre-H-20260814-where-diveday-sit-between behaviour
-    // preserved exactly for the copies already sitting on devices (I2).
-    expect(canRecordOfflineCrewStatus(old, "crew-dana", "boarded", "departure")).toBe(false);
-    expect(canRecordOfflineCrewStatus(old, "crew-dana", "not_boarded", "after_dive_1")).toBe(false);
-    // And an empty id — what `member.id` actually is on that copy — is refused
-    // rather than matching the first crew member whose id is also absent.
-    expect(canRecordOfflineCrewStatus(old, "", "not_boarded", "after_dive_1")).toBe(false);
-    // The crew half therefore has no results, which `crewRollCallCounts` reads
-    // as awaiting — never as accounted for.
-    expect(old.manifests[0]?.crew.every((member) => !member.rollCall)).toBe(true);
+  it("refuses an empty crew id rather than matching anyone", () => {
+    const saved = crewSnapshot();
+    expect(canRecordOfflineCrewStatus(saved, "", "not_boarded", "after_dive_1")).toBe(false);
   });
 
   it("boards a crew member at departure with no readiness question asked", () => {
