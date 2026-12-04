@@ -4855,7 +4855,7 @@
       "line": "{title}, {when}: {seats, plural, one {# seat} other {# seats}}",
       "more": "And {seats, plural, one {# seat} other {# seats}} on other departures.",
       "open": "Open the board",
-      "turnOff": "Turn these off on the Features page"
+      "turnOff": "Turn these off in your email settings"
     },
     "moveAskSoon": {
       "subject": "{shopName}: a diver asked to move off {tripTitle}",

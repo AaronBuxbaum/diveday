@@ -7,7 +7,12 @@ import { nowDate, nowMs } from "../../lib/clock";
 import type { Notification, NotificationProvider } from "../../lib/notifications/index";
 import { advanceClock } from "../../test/clock";
 import { fileScopedShopContext } from "../../test/db";
-import { sendSeatSoldAlerts } from "./seat-sold-alerts";
+import { staffLogins } from "../messages/desk-pings";
+import {
+  readSeatSoldEmailChoice,
+  sendSeatSoldAlerts,
+  setSeatSoldEmailChoice,
+} from "./seat-sold-alerts";
 
 /**
  * **Tell the desk when a seat sells** (loop 5, row 8): off until a shop turns
@@ -155,5 +160,44 @@ describe("sendSeatSoldAlerts", () => {
     const { sent, provider } = recorder();
     await sendSeatSoldAlerts(db, { now: later(), origin: ORIGIN, provider });
     expect(sent).toEqual([]);
+  });
+});
+
+describe("the seat-sold email switch", () => {
+  it("skips an owner or manager who turned it off, and mails them again once on", async () => {
+    const { db, shop } = ctx;
+    await realShop(true);
+    const [lead] = (await staffLogins(db, shop.id)).filter(
+      (person) => person.roles.includes("owner") || person.roles.includes("manager"),
+    );
+    if (!lead) throw new Error("expected an owner or a manager");
+    const who = { shopId: shop.id, personId: lead.personId };
+    expect(await readSeatSoldEmailChoice(db, who)).toEqual({ wanted: true, isDefault: true });
+    await setSeatSoldEmailChoice(db, { ...who, wanted: false });
+    expect(await readSeatSoldEmailChoice(db, who)).toEqual({ wanted: false, isDefault: false });
+
+    await sellOneSeat("switch-off@example.com");
+    const off = recorder();
+    await sendSeatSoldAlerts(db, { now: later(), origin: ORIGIN, provider: off.provider });
+    expect(off.sent.map((message) => message.to)).not.toContain(lead.email);
+
+    await setSeatSoldEmailChoice(db, { ...who, wanted: true });
+    advanceClock(60_000);
+    await sellOneSeat("switch-on@example.com");
+    const on = recorder();
+    await sendSeatSoldAlerts(db, { now: later(), origin: ORIGIN, provider: on.provider });
+    expect(on.sent.map((message) => message.to)).toContain(lead.email);
+  });
+
+  it("offers no switch where the shop sends no seat-sold email", async () => {
+    const { db, shop } = ctx;
+    await realShop(false);
+    const [lead] = (await staffLogins(db, shop.id)).filter((person) =>
+      person.roles.includes("owner"),
+    );
+    if (!lead) throw new Error("expected an owner");
+    expect(await readSeatSoldEmailChoice(db, { shopId: shop.id, personId: lead.personId })).toBe(
+      null,
+    );
   });
 });

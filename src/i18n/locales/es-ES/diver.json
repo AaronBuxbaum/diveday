@@ -4855,7 +4855,7 @@
       "line": "{title}, {when}: {seats, plural, one {# plaza} other {# plazas}}",
       "more": "Y {seats, plural, one {# plaza} other {# plazas}} en otras salidas.",
       "open": "Abrir el tablero",
-      "turnOff": "Desactívalos en la página de Funciones"
+      "turnOff": "Desactívalos en tus ajustes de correo"
     },
     "moveAskSoon": {
       "subject": "{shopName}: un buceador pidió cambiar de {tripTitle}",

@@ -13,7 +13,12 @@ import { formatTime, formatTimeZoneName } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
 import { PhoneAlerts } from "../../_components/PhoneAlerts";
 import { staffPageClass } from "../../_components/staff-page";
-import { setAfterHoursPingAction, setHowItWentEmailAction, setWeeklyDigestAction } from "./actions";
+import {
+  setAfterHoursPingAction,
+  setHowItWentEmailAction,
+  setSeatSoldEmailAction,
+  setWeeklyDigestAction,
+} from "./actions";
 import { EmailPreferenceSwitch } from "./EmailPreferenceSwitch";
 
 // `instant = true`: every request-scoped read below sits inside this segment's
@@ -26,8 +31,9 @@ export const metadata: Metadata = { title: "Email — DiveDay" };
 /**
  * **The staffer's own email settings and this phone's alerts** — the Monday email
  * (`src/lib/weekly-digest.ts`) and the after-hours desk ping
- * (`src/lib/desk-hours.ts`), and for an owner the How it went email
- * (`src/features/day/how-it-went/email.ts`). No `allow` gate, like the calendar feeds: what
+ * (`src/lib/desk-hours.ts`), the seat-sold email for an owner or a manager, and for
+ * an owner the How it went email (`src/features/day/how-it-went/email.ts`). The
+ * emails with no switch carry safety and schedule news and are named as always sent. No `allow` gate, like the calendar feeds: what
  * lands in a person's own inbox is theirs to decide, not shop policy, and the
  * email itself holds counts and links into pages that gate themselves.
  */
@@ -44,6 +50,7 @@ export default async function EmailSettingsPage({
     weeklyDigest: choice,
     afterHours,
     howItWent,
+    seatSold,
   } = await getStaffEmailPage(db, {
     shopId: shop.id,
     personId: session.user.personId,
@@ -121,6 +128,22 @@ export default async function EmailSettingsPage({
             <p className="mt-2 text-sm text-muted">{t("emailSettings.howItWent.description")}</p>
           </SectionCard>
         ) : null}
+        {seatSold ? (
+          <SectionCard aria-label={t("emailSettings.seatSold.heading")}>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
+              <h2 className={SECTION_TITLE_CLASS}>{t("emailSettings.seatSold.heading")}</h2>
+              <EmailPreferenceSwitch
+                wanted={seatSold.wanted}
+                label={t("emailSettings.seatSold.heading")}
+                saving={t("words.busy.saving")}
+                failed={t("emailSettings.saveFailed")}
+                save={setSeatSoldEmailAction.bind(null, shop.slug)}
+              />
+            </div>
+            <p className="mt-2 text-sm text-muted">{t("emailSettings.seatSold.description")}</p>
+          </SectionCard>
+        ) : null}
+        <p className="text-sm text-muted">{t("emailSettings.alwaysSent")}</p>
       </div>
     </main>
   );

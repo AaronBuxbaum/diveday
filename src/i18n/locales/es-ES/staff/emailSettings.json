@@ -13,5 +13,10 @@
     "heading": "Cómo fue cada salida",
     "description": "Un correo unas horas después de la hora de regreso de cada barco, con un enlace a sus recuentos, lo que se resolvió antes de embarcar y las exenciones."
   },
+  "seatSold": {
+    "heading": "Plazas vendidas",
+    "description": "Un correo en menos de una hora cuando los buceadores reservan plazas en línea, contadas por salida."
+  },
+  "alwaysSent": "Siempre se envían: los cambios en las salidas en las que vas de tripulación, las peticiones para cambiar a un buceador de salida y los avisos sobre los pagos del centro. Traen noticias de seguridad y de horario.",
   "saveFailed": "No se guardó. Inténtalo de nuevo."
 }
