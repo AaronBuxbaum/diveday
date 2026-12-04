@@ -299,7 +299,7 @@ test.describe("staff", () => {
     page,
   }) => {
     await page.goto("/shop/blue-mantis/courses");
-    await page.getByRole("heading", { level: 1, name: "Certifications" }).waitFor();
+    await page.getByRole("heading", { level: 1, name: "Courses" }).waitFor();
 
     // The seed seats this one on the board, so its row carries a date.
     const scheduled = page.getByRole("listitem").filter({ hasText: "Discover Scuba Diving" });

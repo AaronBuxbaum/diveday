@@ -50,7 +50,17 @@ export type DueReminderInput = {
   now: Date;
   /** Reminder kinds already delivered for this booking. */
   sentKinds: ReadonlySet<string>;
+  /** When the seat was booked: a fresh confirmation stands in for the week-out nudge. */
+  bookedAt?: Date;
 };
+
+/**
+ * How long a booking confirmation stands in for the week-out nudge
+ * (notifications-10): a seat booked three days out got its confirmation an
+ * hour ago, and a second email saying the same thing is noise. The night-
+ * before brief always goes.
+ */
+export const WEEK_OUT_AFTER_BOOKING_MS = 48 * HOUR_MS;
 
 /**
  * The single reminder due for a booking right now, or null. The cadences'
@@ -68,9 +78,16 @@ export function dueReminder(input: DueReminderInput): ReminderCadence | null {
     if (!hasCrossed(current.rung, departure, input.now)) continue;
     if (hasCrossed(closesOn, departure, input.now)) continue;
     if (input.sentKinds.has(current.kind)) continue;
+    if (current.kind === "trip_reminder_7d" && bookedRecently(input)) continue;
     return current;
   }
   return null;
+}
+
+function bookedRecently({ bookedAt, now }: DueReminderInput): boolean {
+  if (!bookedAt) return false;
+  const since = now.getTime() - bookedAt.getTime();
+  return since >= 0 && since < WEEK_OUT_AFTER_BOOKING_MS;
 }
 
 /**

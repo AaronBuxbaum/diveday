@@ -82,10 +82,18 @@ export {
 } from "./app-url";
 export {
   type CourtesyChannel,
+  type CourtesyDelivery,
   type CourtesyProvider,
   type CourtesyProviders,
+  type CourtesyResult,
   sendCourtesyMessage,
 } from "./courtesy";
+export {
+  type DepartureCall,
+  type DepartureCallMoney,
+  departureCallMoney,
+  departureCallText,
+} from "./departure-call-text";
 export { type ProviderEmailStatus, timestampFrom } from "./events";
 export {
   type Notification,
@@ -108,7 +116,7 @@ export {
 } from "./provider";
 export { recapText } from "./recap-text";
 export { reminderForecast } from "./reminder-text";
-export { reminderTexts } from "./render";
+export { messageFor, reminderTexts } from "./render";
 export {
   type ReplyKeywordAnswer,
   type ReplyKeywordDeparture,

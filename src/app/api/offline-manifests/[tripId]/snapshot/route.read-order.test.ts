@@ -38,7 +38,7 @@ const { getDb } = await import("@/db/client");
 const authModule = (await import("@/lib/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
-const { POST } = await import("./v2/route");
+const { POST } = await import("./route");
 
 const TITLE = "Two-Tank Reef — Molasses & French";
 const WALK_UP = "Wren Walk-Up";
@@ -64,7 +64,7 @@ describe("a page save that lands after a newer copy (dock-operator review, issue
     });
     // The page's claim goes to the real route handler.
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-      const tripId = /\/api\/offline-manifests\/([^/]+)\/snapshot\/v2$/.exec(url)?.[1] ?? "";
+      const tripId = /\/api\/offline-manifests\/([^/]+)\/snapshot$/.exec(url)?.[1] ?? "";
       return POST(new Request(`http://localhost${url}`, init), {
         params: Promise.resolve({ tripId }),
       });

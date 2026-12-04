@@ -3,7 +3,11 @@ import { applyProviderEmailEvent } from "@/db/notifications";
 import { recordSmsKeyword } from "@/db/sms-opt-outs";
 import { markPhoneRunningLate } from "@/features/boarding/running-late";
 import { shopForSmsSender } from "@/features/messages/sms-sender";
-import { parseSmsDeliveryEvent, parseSmsReply } from "@/features/messages/sms-webhook";
+import {
+  noteCancelByText,
+  parseSmsDeliveryEvent,
+  parseSmsReply,
+} from "@/features/messages/sms-webhook";
 import { gateSnsWebhook } from "@/features/messages/sns-webhook";
 import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
@@ -45,6 +49,16 @@ export async function POST(request: Request) {
     log("sms_webhook.reply_applied", "info", { kind: reply.kind, outcome: outcome.status });
     return new Response(null, { status: 200 });
   }
+  if (reply.kind === "cancel_asked") {
+    const outcome = await noteCancelByText(await getDb(), {
+      phone: reply.phone,
+      word: reply.cancelWord,
+      receivedAt: new Date(message.Timestamp),
+      providerMessageId: message.MessageId,
+    });
+    log("sms_webhook.reply_applied", "info", { kind: reply.kind, seats: outcome.seats });
+    return new Response(null, { status: 200 });
+  }
   if (reply.kind !== "ignored") {
     // The signed envelope's own time, not ours: a retried delivery must not
     // read as newer than a reply the diver sent after it.
@@ -53,6 +67,16 @@ export async function POST(request: Request) {
       optedOut: reply.kind === "stop",
       keywordAt: new Date(message.Timestamp),
     });
+    // CANCEL stopped texts, not the seat: the shop hears, and the diver gets
+    // their booking link to cancel it themselves (notifications-09).
+    if (reply.kind === "stop" && reply.cancelWord) {
+      await noteCancelByText(await getDb(), {
+        phone: reply.phone,
+        word: reply.cancelWord,
+        receivedAt: new Date(message.Timestamp),
+        providerMessageId: message.MessageId,
+      });
+    }
     // The number is personal data and stays out of the log line.
     log("sms_webhook.reply_applied", "info", { kind: reply.kind });
     return new Response(null, { status: 200 });

@@ -338,7 +338,7 @@ describe("agencyCheckReportContext", () => {
         {
           agency: "padi",
           reason: "page_changed",
-          version: "1.5.0",
+          version: "1.7.0",
           pageShape: JSON.stringify(shape),
         },
         allowed,
@@ -346,7 +346,7 @@ describe("agencyCheckReportContext", () => {
     ).toEqual({
       agency: "padi",
       reason: "page_changed",
-      extension: "1.5.0",
+      extension: "1.7.0",
       path: "/divechek",
       title: "",
       headings: "",
@@ -369,7 +369,7 @@ describe("agencyCheckReportContext", () => {
   });
 
   it("logs nothing for an agency, reason or shape it does not know", () => {
-    const post = { agency: "ssi", reason: "captcha", version: "1.5.0", pageShape: "" };
+    const post = { agency: "ssi", reason: "captcha", version: "1.7.0", pageShape: "" };
     expect(agencyCheckReportContext({ ...post, agency: "Ada Lovelace" }, allowed)).toBeNull();
     expect(agencyCheckReportContext({ ...post, reason: "signed_out" }, allowed)).toBeNull();
     expect(agencyCheckReportContext({ ...post, pageShape: "{not json" }, allowed)).toBeNull();

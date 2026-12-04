@@ -238,6 +238,11 @@ export function TripFullSection({
 }) {
   const waitlistLimit = Math.min(trip.capacity, MAX_PUBLIC_PARTY_SIZE);
   const waitlistTooSmall = requestedPartySize > waitlistLimit;
+  // A refusal answers in place, so what the diver typed stays (diver-public-12).
+  const [waitlistState, waitlistAction] = useActionState(
+    joinWaitlist.bind(null, tripRef),
+    INITIAL_BOOKING_STATE,
+  );
   const t = useTranslations("booking");
   const tTrip = useTranslations("trip");
   return (
@@ -303,7 +308,7 @@ export function TripFullSection({
       ) : null}
       {offerWaitlist ? (
         <form
-          action={joinWaitlist.bind(null, tripRef)}
+          action={waitlistAction}
           className="mt-6 flex flex-col gap-4 border-t border-border pt-6"
         >
           <div>
@@ -342,6 +347,7 @@ export function TripFullSection({
             maxPartySize={trip.capacity}
             initialSize={requestedPartySize}
             leadOnly
+            fieldErrors={waitlistState.fieldErrors}
           />
           {/* Two joiners from one couple would each count the couple, so the
             shop reads demand that is not there (dive-domain review r4-4, N8). */}
@@ -358,7 +364,7 @@ export function TripFullSection({
             {/* Same placement as the open form: the fine print sits under the
               button it qualifies. */}
             {terms}
-            <ErrorNotice message={errorMessage} />
+            <ErrorNotice message={waitlistState.error ?? errorMessage} />
           </div>
         </form>
       ) : null}

@@ -7,7 +7,7 @@ import {
   OFFLINE_MANIFEST_STALE_READ,
   type OfflineManifestPayload,
 } from "./offline-manifests";
-import { ROLL_CALL_CAUSAL_PROTOCOL, ROLL_CALL_CAUSAL_PROTOCOL_HEADER } from "./roll-call-protocol";
+import { ROLL_CALL_PROTOCOL, ROLL_CALL_PROTOCOL_HEADER } from "./roll-call-protocol";
 
 const issued = {
   snapshotId: "10000000-0000-4000-8000-000000000001",
@@ -41,11 +41,9 @@ it("claims the displayed read under the causal protocol without posting roster d
   expect(payload).toEqual(original);
   expect(fetcher).toHaveBeenCalledTimes(1);
   const [url, init] = fetcher.mock.calls[0];
-  expect(url).toBe("/api/offline-manifests/trip-1/snapshot/v2");
+  expect(url).toBe("/api/offline-manifests/trip-1/snapshot");
   expect(init).toMatchObject({ method: "POST", credentials: "same-origin" });
-  expect(new Headers(init?.headers).get(ROLL_CALL_CAUSAL_PROTOCOL_HEADER)).toBe(
-    ROLL_CALL_CAUSAL_PROTOCOL,
-  );
+  expect(new Headers(init?.headers).get(ROLL_CALL_PROTOCOL_HEADER)).toBe(ROLL_CALL_PROTOCOL);
   expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
   expect(JSON.parse(String(init?.body))).toEqual({
     erasureEpoch: 4,
@@ -120,7 +118,7 @@ for (const status of [401, 404, 426, 503]) {
     vi.stubGlobal("fetch", fetcher);
     expect(await claimOfflineManifestSnapshot(payload)).toBeNull();
     expect(fetcher).toHaveBeenCalledOnce();
-    expect(fetcher.mock.calls[0][0]).toBe("/api/offline-manifests/trip-1/snapshot/v2");
+    expect(fetcher.mock.calls[0][0]).toBe("/api/offline-manifests/trip-1/snapshot");
     expect(payload).toEqual(original);
   });
 }

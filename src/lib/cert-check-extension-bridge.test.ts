@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import {
+  CHECK_REQUEST_TYPE,
+  CHECK_RESULT_TYPE,
+  EXTENSION_MARKER_ATTRIBUTE,
+  EXTENSION_MESSAGE_SOURCE,
+  PAGE_MESSAGE_SOURCE,
+} from "./cert-check-extension";
+
+const manifest = (await import("../../extension/manifest.json")).default;
+
+/** The content script on DiveDay's own pages (`extension/bridge.js`). */
+describe("the extension's bridge", () => {
+  /** extension-certs-04: a page left open across an extension update hears so at once. */
+  it("answers at once, and takes its marker off, when Chrome has updated or removed the extension", async () => {
+    const { readFileSync } = await import("node:fs");
+    const vm = await import("node:vm");
+    const source = (file: string) =>
+      readFileSync(new URL(`../../extension/${file}`, import.meta.url), "utf8");
+    const attributes = new Map<string, string>();
+    const posted: Record<string, unknown>[] = [];
+    let onMessage: ((event: unknown) => void) | undefined;
+    const window: Record<string, unknown> = {
+      location: { origin: "https://www.dive.day" },
+      addEventListener: (type: string, listener: (event: unknown) => void) => {
+        if (type === "message") onMessage = listener;
+      },
+      dispatchEvent: () => true,
+      postMessage: (message: Record<string, unknown>) => posted.push(message),
+    };
+    // An orphaned content script: its runtime has no id, and sending throws.
+    const runtime = {
+      id: undefined,
+      sendMessage: () => {
+        throw new Error("Extension context invalidated.");
+      },
+    };
+    const bridge: Record<string, unknown> = {
+      window,
+      chrome: { runtime },
+      Event: class {},
+      document: {
+        documentElement: {
+          setAttribute: (name: string, value: string) => attributes.set(name, value),
+          removeAttribute: (name: string) => attributes.delete(name),
+        },
+      },
+    };
+    vm.createContext(bridge);
+    vm.runInContext(source("protocol.js"), bridge, { filename: "protocol.js" });
+    vm.runInContext(source("bridge.js"), bridge, { filename: "bridge.js" });
+    expect(attributes.get(EXTENSION_MARKER_ATTRIBUTE)).toBe(manifest.version);
+    onMessage?.({
+      source: window,
+      origin: "https://www.dive.day",
+      data: { source: PAGE_MESSAGE_SOURCE, type: CHECK_REQUEST_TYPE, requestId: "r1", query: {} },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(posted).toEqual([
+      {
+        source: EXTENSION_MESSAGE_SOURCE,
+        type: CHECK_RESULT_TYPE,
+        requestId: "r1",
+        ok: false,
+        reason: "extension_reloaded",
+      },
+    ]);
+    expect(attributes.has(EXTENSION_MARKER_ATTRIBUTE)).toBe(false);
+  });
+});

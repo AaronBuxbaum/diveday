@@ -11,7 +11,7 @@ This module owns the offline manifest snapshots use case and publishes its contr
     the snapshot id, the next revision and the signed epoch. Refused before any write when the
     epoch moved since the read (`erasure_epoch_moved`) or another snapshot was issued since
     (`snapshot_superseded`, an atomic compare-and-increment on the counter) (issue #4391). Served
-    by `POST /api/offline-manifests/[tripId]/snapshot/v2`. It also compares the trip times and
+    by `POST /api/offline-manifests/[tripId]/snapshot`. It also compares the trip times and
     meeting windows after locking the live, tenant-owned trip; a mismatch refuses the save.
     The client-supplied schedule is a concurrency check, not proof of capture or historical identity.
     The old route refuses claims on updated servers. New clients do not fall back when an old server

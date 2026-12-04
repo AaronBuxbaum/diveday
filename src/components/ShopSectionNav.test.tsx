@@ -34,7 +34,7 @@ const gates: StaffDestinationGates = {
 const props = {
   root,
   gates,
-  items: staffNavSections(gates, { courses: false, gear: false, switches: ALL_SWITCHES_ON }),
+  items: staffNavSections(gates, { gearFleet: false, switches: ALL_SWITCHES_ON }),
   copy: {
     navAriaLabel: "Main",
     sections: {
@@ -51,7 +51,6 @@ const props = {
     },
     more: "More",
     savedBoats: "Saved boats",
-    blockedLabel: "blocked",
   } satisfies ShopSectionNavCopy,
 };
 
@@ -188,7 +187,13 @@ describe("More stays where a tap put it", () => {
   it("survives the page re-reading itself with fresh props", async () => {
     const { container, reactRoot } = await openMore();
     await act(async () => {
-      reactRoot.render(<ShopTabBar {...props} items={[...props.items]} blocked={3} />);
+      reactRoot.render(
+        <ShopTabBar
+          {...props}
+          items={[...props.items]}
+          blocked={Promise.resolve({ count: 3, label: "3 blocked" })}
+        />,
+      );
     });
     expect(container.querySelector("[aria-expanded]")).toHaveAttribute("aria-expanded", "true");
   });
@@ -249,7 +254,7 @@ describe("More stays where a tap put it", () => {
       <>
         <ShopTabBar
           {...props}
-          blocked={blocked}
+          blocked={Promise.resolve({ count: blocked, label: `${blocked} blocked` })}
           copy={{ ...props.copy, more: blocked ? "More refreshed" : "More" }}
         />
         <LiveRefresh />

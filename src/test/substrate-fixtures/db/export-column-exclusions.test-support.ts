@@ -32,6 +32,8 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
     // Setup-checklist progress, not a shop record (issue #712): a shop
     // restoring from a backup *should* be asked about its units again.
     "units_confirmed_at",
+    // The owner hid the setup checklist (desk-ops-01): Today's state, not a shop record.
+    "setup_hidden_at",
     // Proof the shop controls its contact address, so it may be Reply-To (issue
     // #1288): DiveDay's own, so a restored shop is asked to confirm again.
     "contact_email_confirmed_at",

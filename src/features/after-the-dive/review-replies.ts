@@ -126,20 +126,3 @@ export async function deleteReviewReply(
   });
   return true;
 }
-
-/** The live reply under one review, for tests and the staff row. */
-export async function liveReviewReply(db: AppDb, shopId: string, reviewId: string) {
-  if (!isUuid(reviewId)) return null;
-  const [reply] = await db
-    .select({ body: reviewReplies.body, updatedAt: reviewReplies.updatedAt })
-    .from(reviewReplies)
-    .where(
-      and(
-        eq(reviewReplies.reviewId, reviewId),
-        eq(reviewReplies.shopId, shopId),
-        isNull(reviewReplies.deletedAt),
-      ),
-    )
-    .limit(1);
-  return reply ?? null;
-}

@@ -144,9 +144,6 @@ export const SECTION_TITLE_CLASS = "text-2xl font-semibold tracking-tight";
  */
 export const ITEM_TITLE_CLASS = "text-lg font-semibold";
 
-/** The one number a surface exists to show — the counter's queue length. */
-export const FIGURE_HERO_CLASS = "text-4xl font-semibold tabular-nums";
-
 /** A number a surface leads with: a month's takings, the next boat's countdown. */
 export const FIGURE_LARGE_CLASS = "text-3xl font-semibold tracking-tight tabular-nums";
 

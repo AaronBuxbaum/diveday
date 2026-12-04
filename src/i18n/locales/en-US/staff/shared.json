@@ -308,7 +308,7 @@
     "emailSettings": "Email settings",
     "security": "Security",
     "activity": "Activity",
-    "certifications": "Follow-up",
+    "courseFollowUp": "Follow-up",
     "drills": "Drills",
     "safetyOverviewTab": "Overview"
   },
@@ -320,7 +320,7 @@
     "inbox": "Inbox",
     "money": "Money",
     "safety": "Safety",
-    "courses": "Certifications",
+    "courses": "Courses",
     "gear": "Gear",
     "settings": "Settings",
     "more": "More",
@@ -358,7 +358,6 @@
   },
   "offlineManifest": {
     "juniorCheckRequired": "Check this diver’s dive plan and supervision with the crew.",
-    "juniorChecksUnavailable": "This saved copy predates junior card checks. Confirm the applicable card and supervision limits with the crew.",
     "freshnessCopy": {
       "current": "The saved manifest is current",
       "aging": "This saved manifest is a little old",
@@ -436,19 +435,14 @@
       "liveAnswering": "DiveDay is answering again.",
       "pendingRejectedCounts": "{pending} waiting to send · {rejected} need a look",
       "checkpointNavAria": "Roll-call checkpoint",
-      "statsDivers": "Passengers",
       "statsBoarded": "Boarded",
       "statsAwaiting": "Awaiting",
-      "rollCallCompleteHeading": "Roll call complete",
       "checkpointRollCallHeading": "{checkpoint} roll call",
-      "allAboard": "Everyone on this list has a result, and everyone on it is aboard.",
-      "someNotBoarded": "Everyone on this list has a result, with {count} marked not boarded. Confirm they’re accounted for before moving on.",
       "crewHeading": "Crew aboard",
       "crewAllAccountedFor": "{assigned, plural, one {# crew member, accounted for} other {All # crew accounted for}}",
       "crewNoneAssigned": "No crew are assigned to this trip, so there is nobody to call. Crew are added on the trip’s own crew list, which needs signal, so this checkpoint stays open until then.",
       "crewNoneAboard": "Every crew member on this trip is marked ashore, so nobody aboard is on the crew list. Whoever sailed is added on the trip’s own crew list, which needs signal, so this checkpoint stays open until then.",
       "crewNotBackAboard": "{count, plural, one {# crew member is not back aboard.} other {# crew members are not back aboard.}} This checkpoint stays open.",
-      "crewOlderCopy": "{count, plural, one {# crew member on this saved copy can’t be called here} other {# crew members on this saved copy can’t be called here}} because it was saved before crew roll call worked offline. Refresh the copy next time you have signal, or record them on the live manifest.",
       "buddyReadOnlyHere": "Buddy teams are shown as saved. Whether anyone on a team is back aboard lives on the live roll call, and this copy doesn’t track it.",
       "copyCaveatUnanswered": "Saved {when}. Changes since then aren’t shown, so a diver added later has no row and one removed still has one. Count heads against the live list once DiveDay answers.",
       "copyCaveatOffline": "Saved {when}. Changes since then aren’t shown, so a diver added later has no row and one removed still has one. Count heads on the boat against this list.",
@@ -557,6 +551,8 @@
     },
     "onThisPhone": {
       "saved": "On this phone · {time}",
+      "stale": "Old copy on this phone · {time}",
+      "expired": "Expired on this phone · {time}",
       "notSaved": "Not on this phone yet"
     }
   },
@@ -695,6 +691,15 @@
     "notToldPlace": "Not told. The divers still have the old meeting point.",
     "tellThem": "Tell them"
   },
+  "conditionsHold": {
+    "tellingHold": "Telling divers about the hold…",
+    "tellingGoing": "Telling divers it’s on…",
+    "toldHoldOne": "Told {count} diver about the hold.",
+    "toldHoldOther": "Told {count} divers about the hold.",
+    "toldGoingOne": "Told {count} diver it’s on.",
+    "toldGoingOther": "Told {count} divers it’s on.",
+    "notTold": "Not told."
+  },
   "formDraft": {
     "pickedUp": "Picked up from the desk, {time}.",
     "startOver": "Start over",
@@ -747,8 +752,6 @@
     "settingsNotAuthorized": "Shop settings are managed by the owner or a manager. Your calendar subscription is still yours to set up.",
     "teamNotAuthorized": "Team management is limited to owners and managers.",
     "importNotAuthorized": "Importing writes divers’ personal and medical records, so it’s limited to owners and managers.",
-    "gearImportNotAuthorized": "Importing gear service history is limited to owners and managers.",
-    "diveSiteImportNotAuthorized": "Importing dive sites is limited to owners and managers.",
     "promosNotAuthorized": "Promo codes are limited to owners and managers.",
     "billingNotAuthorized": "Billing is limited to the owner.",
     "dayBlowoutNotAuthorized": "Calling a whole day off is limited to owners, managers and captains. You can still call one departure from its own page.",

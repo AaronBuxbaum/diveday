@@ -105,6 +105,7 @@ const NO_FACTS: SiteFacts = {
   name: null,
   brandColor: null,
   tagline: null,
+  description: null,
   locality: null,
   region: null,
   latitude: null,
@@ -220,6 +221,7 @@ async function build(site: string | null, flags: Flags): Promise<Built> {
     site: site ?? undefined,
     brandColor: flags["--color"] ?? facts.brandColor ?? undefined,
     tagline: flags["--tagline"] ?? facts.tagline ?? undefined,
+    description: facts.description ?? undefined,
     locality: flags["--town"] ?? facts.locality ?? undefined,
     region: flags["--region"] ?? facts.region ?? undefined,
     latitude: facts.latitude ?? undefined,
@@ -250,6 +252,7 @@ async function build(site: string | null, flags: Flags): Promise<Built> {
     `  town    ${[input.locality, input.region].filter(Boolean).join(", ") || "the demo's own"}`,
   );
   console.log(`  line    ${input.tagline ?? "the demo's own"}`);
+  console.log(`  about   ${input.description ?? "none"}`);
   console.log(
     `  boats   ${input.departureTimes.length ? input.departureTimes.map(clock).join(", ") : "the demo's own times"}`,
   );

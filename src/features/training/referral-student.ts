@@ -19,15 +19,3 @@ export function parseReferralPaper(value: unknown): ReferralPaper | null {
     ? (value as ReferralPaper)
     : null;
 }
-
-/** The papers still owed for a seat, in the order the desk asks for them. */
-export function referralPapersOwed(seat: {
-  referredInAt: Date | null;
-  referralFormAt: Date | null;
-  referralRecordAt: Date | null;
-}): ReferralPaper[] {
-  if (!seat.referredInAt) return [];
-  return REFERRAL_PAPERS.filter((paper) =>
-    paper === "form" ? !seat.referralFormAt : !seat.referralRecordAt,
-  );
-}

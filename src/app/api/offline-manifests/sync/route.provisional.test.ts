@@ -17,7 +17,7 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import type { DiveDaySession } from "@/lib/auth";
 import { nowDate } from "@/lib/clock";
 import { signRollCallWitness, verifyRollCallWitness } from "@/lib/offline-roll-call-witness";
-import { ROLL_CALL_WITNESS_HEADERS } from "@/lib/roll-call-protocol";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -38,7 +38,7 @@ const { POST } = await import("./route");
 function postRequest(body: unknown) {
   return new Request("http://localhost/api/offline-manifests/sync", {
     method: "POST",
-    headers: { ...ROLL_CALL_WITNESS_HEADERS, "content-type": "application/json" },
+    headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "content-type": "application/json" },
     body: JSON.stringify(body),
   });
 }

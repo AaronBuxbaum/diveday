@@ -71,7 +71,7 @@
   their browser, not signed by the agency, so it attests no more than **Mark certified** does, with
   the same permission. Anything else writes nothing and leaves the link. A match on a pending card
   says it certified it; on an imported card, that it confirmed it. Level cards only, for NAUI,
-  SDI, GUE, CMAS and PADI, never divemaster or instructor (a professional rating is checked on the
+  SDI, TDI, GUE, CMAS and PADI, never divemaster or instructor (a professional rating is checked on the
   agency's professional tool); an unsighted self-declaration still needs its sighting. The lookup carries
   only what the agency's form asks for: a birth date or a card number, both only for CMAS. SSI's
   manual handoff fills the name and known birth date, leaves its terms and search to the staffer,
@@ -91,12 +91,12 @@
   outside a fixed vocabulary of form words becomes "_", and the diver's own names always do, so no
   name, date or number on the page is in it. The server checks it again, logs it as one line
   (`agency_check.page_shape`) and never shows it. It travels with two fixed reasons the staffer
-  reads beside the agency's link: **captcha** ("SSI is asking if you're human. Check on its page."),
+  reads beside the agency's link: **captcha** ("SDI is asking if you're human. Check on its page."),
   a captcha on the lookup's own form, where nothing is typed, or on an answer that says nothing
-  about the diver, whose text is never handed back; and **page changed** ("SSI's page has
+  about the diver, whose text is never handed back; and **page changed** ("SDI's page has
   changed. Check on its page."), a lookup page with a form but no box or button where the
   extension expects one. In a **Check all**, either leaves that agency's other cards for the
-  staffer.
+  staffer. SSI's manual handoff never reads a page, so it never draws either.
 - **Minimum extension version** — the oldest copy of the extension the app talks to
   (`MIN_EXTENSION_VERSION`). An older copy is treated as absent: the agency's link, never its
   button, and Settings says "Update the extension". SSI manual fill requires version 1.6.0 or newer;

@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { verifyBookingCapability } from "@/db/booking-capabilities";
 import type { AppDb } from "@/db/client";
+import { getBookingReadiness } from "@/db/readiness";
 import { bookingCapabilities, bookings, cards, people, shops } from "@/db/schema";
 import { createTrip } from "@/db/trips-create";
 import { HOUR_MS, nowDate } from "@/lib/clock";
@@ -74,6 +75,10 @@ vi.mock("@/features/bookings/booking-handoff", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/bookings/booking-handoff")>();
   return { ...actual, consumeBookingHandoff: vi.fn(actual.consumeBookingHandoff) };
 });
+vi.mock("./send-join-mail", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./send-join-mail")>();
+  return { ...actual, sendJoinMail: vi.fn(actual.sendJoinMail) };
+});
 vi.mock("./_lib/record-lead-booker-locale", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./_lib/record-lead-booker-locale")>();
   return { ...actual, recordLeadBookerLocale: vi.fn(actual.recordLeadBookerLocale) };
@@ -107,6 +112,8 @@ const { cookies } = await import("next/headers");
 const { sentry } = await import("@/features/platform/sentry-server");
 const { consumeBookingHandoff } = await import("@/features/bookings/booking-handoff");
 const { recordLeadBookerLocale } = await import("./_lib/record-lead-booker-locale");
+const { after } = await import("next/server");
+const { sendJoinMail } = await import("./send-join-mail");
 const { issueReturningDiverReceiptForBooking } = await import(
   "./_lib/issue-returning-diver-receipt"
 );
@@ -362,9 +369,9 @@ describe("joining the wait list", () => {
 
     const form = submission([{ email: "waiting@example.com" }]);
     form.set("phone", "+1 305 555 0142");
-    await expect(joinWaitlist({ shopSlug: shop.slug, tripId, embed: false }, form)).rejects.toThrow(
-      /REDIRECT:.*\?interest=/,
-    );
+    await expect(
+      joinWaitlist({ shopSlug: shop.slug, tripId, embed: false }, {}, form),
+    ).rejects.toThrow(/REDIRECT:.*\?interest=/);
 
     const [joiner] = await db
       .select({ phone: people.phone })
@@ -372,6 +379,28 @@ describe("joining the wait list", () => {
       .where(and(eq(people.shopId, shop.id), eq(people.email, "waiting@example.com")));
     expect(joiner).toBeDefined();
     expect(joiner?.phone).toBeNull();
+  });
+
+  // diver-public-12: a refusal answers in place, so the typed name and email
+  // stay on the form, as a refused booking's do.
+  it("answers a bad email in place, pointing at the field, instead of redirecting", async () => {
+    const { db, shop } = ctx;
+    const tripId = await freeDeparture(db, shop.id, 1);
+    await post(shop.slug, tripId, submission([{ email: "seated@example.com" }]));
+
+    const form = submission([{ email: "not-an-email" }]);
+    const state = await joinWaitlist({ shopSlug: shop.slug, tripId, embed: false }, {}, form);
+    expect(state.error).toBeTruthy();
+    expect(state.fieldErrors?.["email-0"]).toBeTruthy();
+  });
+
+  it("answers a departure that opened up in place", async () => {
+    const { db, shop } = ctx;
+    const tripId = await freeDeparture(db, shop.id, 2);
+    const form = submission([{ email: "early@example.com" }]);
+    const state = await joinWaitlist({ shopSlug: shop.slug, tripId, embed: false }, {}, form);
+    expect(state.error).toBeTruthy();
+    expect(state.fieldErrors).toBeUndefined();
   });
 });
 
@@ -404,7 +433,12 @@ describe("the readiness link after booking", () => {
     const { db, shop } = ctx;
     const tripId = await freeDeparture(db, shop.id);
 
+    vi.mocked(after).mockClear();
     await post(shop.slug, tripId, submission([{ email: "regular@example.com" }]));
+    // The confirmation goes out after the response (diver-public-07).
+    for (const [task] of vi.mocked(after).mock.calls) {
+      if (typeof task === "function") await task();
+    }
 
     const landing = vi
       .mocked(redirect)
@@ -576,6 +610,52 @@ describe("unnamed companion seats", () => {
         bookedAs: `Guest ${number}`,
       });
     }
+  });
+});
+
+/**
+ * **The Book tap never waits on the email provider** (diver-public-07). The
+ * confirmation and the party's waivers go out after the response, through
+ * `after()`, so a slow provider is never a hanging spinner.
+ */
+describe("the confirmation email", () => {
+  it("goes out after the redirect, never before it", async () => {
+    const { db, shop } = ctx;
+    const tripId = await freeDeparture(db, shop.id);
+    vi.mocked(redirect).mockClear();
+    vi.mocked(after).mockClear();
+    vi.mocked(sendJoinMail).mockClear();
+    vi.mocked(sendJoinMail).mockImplementationOnce(() => new Promise(() => {}));
+
+    // The provider never answers; the booking still lands.
+    await expect(
+      post(shop.slug, tripId, submission([{ email: "slow.mail@example.com" }])),
+    ).resolves.toBeNull();
+    const landed = vi.mocked(redirect).mock.calls.map(([path]) => String(path));
+    expect(landed.some((path) => path.startsWith("/ready/"))).toBe(true);
+    expect(sendJoinMail).not.toHaveBeenCalled();
+
+    // The deferred work is the send.
+    for (const [task] of vi.mocked(after).mock.calls) {
+      if (typeof task === "function") void task();
+    }
+    expect(sendJoinMail).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the lead's release before the redirect, so the page she lands on can sign it", async () => {
+    const { db, shop } = ctx;
+    const tripId = await freeDeparture(db, shop.id);
+    vi.mocked(sendJoinMail).mockImplementationOnce(() => new Promise(() => {}));
+
+    await post(shop.slug, tripId, submission([{ email: "sign.now@example.com" }]));
+    const [seat] = await db
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(eq(bookings.tripId, tripId));
+    if (!seat) throw new Error("no seat was booked");
+    const codes = (await getBookingReadiness(db, shop.id, seat.id))?.blockers.map((b) => b.code);
+    expect(codes).toContain("waiver_pending");
+    expect(codes).not.toContain("waiver_not_sent");
   });
 });
 

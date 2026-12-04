@@ -296,6 +296,13 @@ const RAIL_ROWS = [
     gate: "messaging",
   },
   {
+    id: "diverMessages",
+    labelKey: "settings.main.diverMessages.heading",
+    group: "messages",
+    target: { kind: "route", path: "/settings/diver-messages" },
+    gate: "messaging",
+  },
+  {
     id: "profile",
     labelKey: "settings.main.profile.heading",
     group: "website",

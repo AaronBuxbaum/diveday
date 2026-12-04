@@ -166,6 +166,9 @@ const FIXED_SOURCES = [
   // `utm_content`).
   "hello",
   "hello-close",
+  // A prospect preview's link opened after its week (diver-public-13): the
+  // ended page's door into the live demo and its set-up link.
+  "preview-ended",
 ] as const;
 
 /**

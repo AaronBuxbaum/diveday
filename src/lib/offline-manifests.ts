@@ -21,7 +21,7 @@ import type { ReadinessBlocker, ReadinessBlockerCode } from "./readiness";
 import type { RollCallEventStatus, RollCallRecord } from "./roll-call";
 import type { RollCallCausalContext } from "./roll-call-causality";
 import { causalOfflineResult } from "./roll-call-offline-causality";
-import { ROLL_CALL_CAUSAL_HEADERS } from "./roll-call-protocol";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "./roll-call-protocol";
 import { hasSailed } from "./trips";
 import { medicalWarningDays } from "./waivers";
 
@@ -158,8 +158,6 @@ export type OfflineManifestPayload = {
    * carries it, so a saved copy never does.
    */
   readAt?: OfflineManifestSnapshotRequest;
-  /** Absent on older snapshots, which cannot claim junior checks were captured. */
-  juniorAdvisoriesChecked?: true;
   /** Absent on copies made before site-only training readiness; queued events remain intact. */
   readinessPolicyVersion?: 1;
   /**
@@ -280,8 +278,8 @@ export type OfflineManifestPayload = {
        */
       crew: Array<
         Pick<TripManifest["crew"][number], "fullName" | "roles"> & {
-          /** See above: optional, because a snapshot older than H-20260814-where-diveday-sit-between has none. */
-          id?: string;
+          /** The subject a crew roll-call write is about. */
+          id: string;
           /**
            * Everyone on the teams this crew member is on, by name only — the
            * same rule and the same reason as a diver's `buddyTeamNames` below.
@@ -1393,16 +1391,13 @@ export async function claimOfflineManifestSnapshot(
         meetingWindows: payload.rollCallMeetingDays ?? [],
       },
     };
-    const response = await fetch(
-      `/api/offline-manifests/${encodeURIComponent(tripId)}/snapshot/v2`,
-      {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { ...ROLL_CALL_CAUSAL_HEADERS, "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      },
-    );
+    const response = await fetch(`/api/offline-manifests/${encodeURIComponent(tripId)}/snapshot`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
     if (response.status === 409) {
       options?.onStale?.();
       return OFFLINE_MANIFEST_STALE_READ;
@@ -1459,7 +1454,6 @@ export function serializeManifests(
       manifests[0]?.crew[0]?.rollCallContext?.meetingDay ??
       0,
     shop: savedShop,
-    ...(resolveJuniorAdvisory ? { juniorAdvisoriesChecked: true as const } : {}),
     ...(boatSafety ? { boatSafety } : {}),
     ...(snags && snags.items.length > 0 ? { snags } : {}),
     checklist: {

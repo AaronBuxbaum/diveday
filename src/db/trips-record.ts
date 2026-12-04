@@ -1426,7 +1426,7 @@ export async function editTripConditions(
       .limit(1)
       .for("update");
     if (!before || !(await tripDetailsAreEditable(tx, shopId, tripId)))
-      return { trip: null, holdStarted: false };
+      return { trip: null, holdStarted: false, holdEnded: false };
 
     const changedAt = nowDate();
     const beforeConditions = tripConditionsSnapshot(before);
@@ -1458,6 +1458,7 @@ export async function editTripConditions(
     return {
       trip: trip ?? null,
       holdStarted: patch.conditionsHold === true && !before.conditionsHold,
+      holdEnded: patch.conditionsHold === false && before.conditionsHold,
     };
   });
 }

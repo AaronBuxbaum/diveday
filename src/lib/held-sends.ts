@@ -32,6 +32,7 @@ export const HELD_SEND_KINDS = [
   "trip_rescheduled",
   "departure_note",
   "counter_payment",
+  "conditions_notice",
 ] as const;
 export type HeldSendKind = (typeof HELD_SEND_KINDS)[number];
 
@@ -121,6 +122,18 @@ const departureNotePayload = z.object({
  * money is recorded. Ids only; the amount is the order's own balance, read by
  * the executor at record time, never a number off the form.
  */
+/**
+ * The divers hear the crew's conditions call (notifications-11): a published
+ * hold, or "we're going" when it lifts. Held like every departure-wide send,
+ * so the save returns at once and can be taken back.
+ */
+const conditionsNoticePayload = z.object({
+  kind: z.literal("conditions_notice"),
+  tripId: z.uuid(),
+  call: z.enum(["hold", "going"]),
+  calledAt: z.iso.datetime({ offset: true }),
+});
+
 const counterPaymentPayload = z.object({
   kind: z.literal("counter_payment"),
   orderId: z.uuid(),
@@ -139,12 +152,14 @@ export const heldSendPayloadSchema = z.discriminatedUnion("kind", [
   tripRescheduledPayload,
   departureNotePayload,
   counterPaymentPayload,
+  conditionsNoticePayload,
 ]);
 
 export type HeldSendPayload = z.infer<typeof heldSendPayloadSchema>;
 export type WaiverSendPayload = z.infer<typeof waiverSendPayload>;
 export type TripRescheduledPayload = z.infer<typeof tripRescheduledPayload>;
 export type CounterPaymentPayload = z.infer<typeof counterPaymentPayload>;
+export type ConditionsNoticePayload = z.infer<typeof conditionsNoticePayload>;
 
 /**
  * Two moves of one departure inside one hold are one message: the divers were

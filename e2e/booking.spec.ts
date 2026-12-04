@@ -225,7 +225,10 @@ test.describe("staff", () => {
     await page.getByRole("checkbox", { name: "Conditions hold" }).check();
     await page.getByLabel("Conditions overview").fill("The captain is watching a passing squall.");
     await page.getByRole("button", { name: "Publish crew prediction" }).click();
-    await expect(page.getByRole("status")).toContainText(staff("trips.notices.conditions"));
+    // Two live regions now: the toast, and the divers' notice with its Undo.
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("trips.notices.conditions") }),
+    ).toBeVisible();
     await signOut(page);
 
     await page.goto(`/s/blue-mantis/trips/${tripId}`);

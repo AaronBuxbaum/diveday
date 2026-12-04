@@ -300,6 +300,26 @@ describe("listShopsForSitemap", () => {
     expect(listedAgain?.searchListingOptOutAt).toBeNull();
   });
 
+  // diver-public-14: the packages and reviews pages join the sitemap only when
+  // they have something on them.
+  it("says whether a shop has packages on sale and published reviews to list", async () => {
+    const { db, shop } = await shopWithNoDepartures("stocked-shop");
+    await scheduleADeparture(db, shop.id);
+    const row = async () => (await listShopsForSitemap(db)).find((r) => r.slug === "stocked-shop");
+    expect(await row()).toMatchObject({ packages: false, reviews: false });
+
+    await db.insert(divePackages).values({
+      shopId: shop.id,
+      name: "Ten-dive card",
+      diveCount: 10,
+      priceCents: 50_000,
+    });
+    expect(await row()).toMatchObject({ packages: true, reviews: false });
+
+    await db.update(shops).set({ divePackagesEnabled: false }).where(eq(shops.id, shop.id));
+    expect(await row()).toMatchObject({ packages: false });
+  });
+
   it("never lists a demo shop, however much it has scheduled", async () => {
     const { db, shop } = await shopWithNoDepartures("demo-shop", true);
     await scheduleADeparture(db, shop.id);

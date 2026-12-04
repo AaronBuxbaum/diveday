@@ -53,7 +53,7 @@ describe("personSentMessages", () => {
     ]);
     // No address, subject or provider id rides along.
     expect(Object.keys(sent[0] ?? {}).sort()).toEqual(
-      ["attemptedAt", "id", "kind", "providerStatus", "status"].sort(),
+      ["attemptedAt", "channel", "id", "kind", "providerStatus", "sendErrorCode", "status"].sort(),
     );
   });
 

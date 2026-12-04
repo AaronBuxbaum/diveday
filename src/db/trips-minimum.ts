@@ -267,6 +267,7 @@ export async function listMinimumNotMetRecipients(db: AppDb, shopId: string, tri
     .select({
       bookingId: bookings.id,
       email: bookingAddress,
+      phone: people.phone,
       fullName: people.fullName,
       personLocale: people.locale,
     })

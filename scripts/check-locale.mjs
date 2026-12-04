@@ -188,6 +188,8 @@ export const DELIBERATELY_IDENTICAL = new Map([
   ["diver.json trip.rentalItems.gopro", "brand"],
   ["diver.json notifications.gearPieces.gopro", "brand"],
   ["staff/inbox.json channel.whatsapp", "brand"],
+  ["staff/divers.json file.sentChannel.whatsapp", "brand"],
+  ["staff/settings.json diverMessages.sample.diverName", "a sample diver's name"],
   ["staff/desk.json lostFound.channels.whatsapp", "brand"],
   ["staff/integrations.json quickbooks.name", "brand"],
   ["staff/integrations.json square.name", "brand"],

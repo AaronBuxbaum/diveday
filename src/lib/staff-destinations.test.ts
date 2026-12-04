@@ -41,8 +41,9 @@ const crew: StaffDestinationGates = {
   tripTags: false,
   safetyChecklist: false,
 };
-const everything: StaffNavOffers = { courses: true, gear: true, switches: ALL_SWITCHES_ON };
-const nothing: StaffNavOffers = { courses: false, gear: false, switches: ALL_SWITCHES_ON };
+const everything: StaffNavOffers = { gearFleet: true, switches: ALL_SWITCHES_ON };
+/** A brand-new shop: no course, no fleet, every switch at its default. */
+const newShop: StaffNavOffers = { gearFleet: false, switches: ALL_SWITCHES_ON };
 const switchedOff = (...off: ShopSwitch[]): ShopSwitchesOn => ({
   ...ALL_SWITCHES_ON,
   ...Object.fromEntries(off.map((feature) => [feature, false])),
@@ -253,7 +254,7 @@ describe("what each consumer derives", () => {
       ["inbox", "inbox"],
       ["money", "orders"],
       ["safety", "safety"],
-      ["courses", "certifications"],
+      ["courses", "courses"],
       ["diveSites", "diveSites"],
       ["gear", "gear"],
       ["settings", "settings"],
@@ -274,13 +275,24 @@ describe("what each consumer derives", () => {
     ).toBe("safety");
   });
 
-  it("leaves Courses and Gear out for a shop that teaches nothing and keeps no fleet", () => {
-    const sections = staffNavSections(owner, nothing).map((entry) => entry.section);
+  // desk-ops-02 (#5069, Aaron 2026-12-03): the empty page is the door, so a new shop sees both.
+  it("shows Courses and Gear to a new shop that has neither yet", () => {
+    const sections = staffNavSections(owner, newShop).map((entry) => entry.section);
+    expect(sections).toContain("courses");
+    expect(sections).toContain("gear");
+  });
+
+  it("takes Courses and Gear away when the shop switches them off", () => {
+    const off = { gearFleet: false, switches: switchedOff("courses", "workOrders") };
+    const sections = staffNavSections(owner, off).map((entry) => entry.section);
     expect(sections).not.toContain("courses");
     expect(sections).not.toContain("gear");
-    // Both stay in the search, so a shop can start.
+    // A fleet of its own keeps Gear, whose register is core.
+    const fleet = staffNavSections(owner, { ...off, gearFleet: true }).map((e) => e.section);
+    expect(fleet).toContain("gear");
+    // Both stay in the search.
     const palette = staffPaletteDestinations(owner).map((d) => d.id);
-    expect(palette).toContain("courses");
+    expect(palette).toContain("courseFollowUp");
     expect(palette).toContain("gear");
   });
 
@@ -295,7 +307,7 @@ describe("what each consumer derives", () => {
     expect(bySection("inbox")).toEqual(["inbox", "requests", "reviews"]);
     expect(bySection("money")).toEqual(["orders", "reports", "promoCodes", "ownerStats"]);
     expect(bySection("safety")).toEqual(["safety", "drills"]);
-    expect(bySection("courses")).toEqual(["courses", "certifications"]);
+    expect(bySection("courses")).toEqual(["courses", "courseFollowUp"]);
     expect(bySection("diveSites")).toEqual(["diveSites"]);
     expect(bySection("gear")).toEqual(["gear", "workOrders", "newWorkOrder", "rentOut"]);
     expect(bySection("settings")).toEqual([
@@ -659,13 +671,15 @@ describe("a switched-off feature leaves every list", () => {
   });
 });
 
-it("gives certification follow-up and dive sites their own navigation", () => {
+// desk-ops-09: one name for the section, Courses, led by the catalog.
+it("leads Courses with the catalog and keeps follow-up as its second tab", () => {
   expect(staffNavSections(owner, everything).map((item) => item.destination.id)).toContain(
-    "certifications",
+    "courses",
   );
+  expect(currentStaffSection("/shop/blue/courses/follow-up", "/shop/blue", owner)).toBe("courses");
   expect(currentStaffSection("/shop/blue/dive-sites", "/shop/blue", owner)).toBe("diveSites");
   expect(staffSectionTabs("courses", owner, ALL_SWITCHES_ON).map((item) => item.id)).toEqual([
-    "certifications",
     "courses",
+    "courseFollowUp",
   ]);
 });

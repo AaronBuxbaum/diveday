@@ -50,7 +50,6 @@ it("offers reconciliation on the full offline screen for an aboard/ashore depart
   expect(view.notBackAboard).toBe(0);
   expect(view.crewMissing).toBe(false);
   expect(view.rejected).toBe(0);
-  expect(view.crewWithoutId).toBe(0);
   expect(view.completeness.crewReason).toBeNull();
   const ctx = controls();
   render(

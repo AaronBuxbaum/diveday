@@ -1,29 +1,57 @@
 // @vitest-environment node
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { countWorkOrders } from "../features/gear/work-orders";
-import { hasActiveCourses } from "../features/training/courses";
 import { fileScopedShopContext, unseededTestDb } from "../test/db";
 import { countGearItems } from "./gear";
-import { shopHasEverTakenAnOrder } from "./orders";
-import { shops } from "./schema";
+import { orders, people, shops } from "./schema";
 import { shopRenderFacts } from "./shop-render-facts";
 import { countShopTrips } from "./trips";
 
 const ctx = fileScopedShopContext();
 
 describe("shopRenderFacts", () => {
-  it("answers what the five separate reads answered, for the seeded shop", async () => {
+  it("answers what the three separate reads answered, for the seeded shop", async () => {
     const { db, shop } = ctx;
     const facts = await shopRenderFacts(db, shop.id);
+    const anyOrder = await db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(eq(orders.shopId, shop.id))
+      .limit(1);
     expect(facts).toEqual({
       tripCount: await countShopTrips(db, shop.id),
-      everTakenAnOrder: await shopHasEverTakenAnOrder(db, shop.id),
-      hasActiveCourses: await hasActiveCourses(db, shop.id),
+      everTakenAnOrder: anyOrder.length > 0,
       gearItemCount: await countGearItems(db, shop.id),
-      workOrderCount: await countWorkOrders(db, shop.id),
     });
     expect(facts.tripCount).toBeGreaterThan(0);
-    expect(facts.hasActiveCourses).toBe(true);
+  });
+
+  it("says the shop has taken an order once it has one", async () => {
+    const { db, shop } = ctx;
+    await db.delete(orders).where(eq(orders.shopId, shop.id));
+    expect((await shopRenderFacts(db, shop.id)).everTakenAnOrder).toBe(false);
+    const [person] = await db
+      .select({ id: people.id })
+      .from(people)
+      .where(eq(people.shopId, shop.id))
+      .limit(1);
+    if (!person) throw new Error("the seeded shop has no people");
+    await db.insert(orders).values({
+      shopId: shop.id,
+      personId: person.id,
+      createdByPersonId: person.id,
+      status: "open",
+      currency: "usd",
+      totalCents: 1000,
+      taxCents: 0,
+      amountPaidCents: 0,
+      refundedCents: 0,
+      stripeAccountId: "acct_render_facts",
+      stripeCustomerId: "cus_render_facts",
+      stripeInvoiceId: "in_render_facts",
+    });
+    // `cache()` is per render; outside one each call reads afresh.
+    expect((await shopRenderFacts(db, shop.id)).everTakenAnOrder).toBe(true);
   });
 
   it("reports an empty shop as nothing, and reads no other shop's rows", async () => {
@@ -36,9 +64,7 @@ describe("shopRenderFacts", () => {
     expect(await shopRenderFacts(db, empty.id)).toEqual({
       tripCount: 0,
       everTakenAnOrder: false,
-      hasActiveCourses: false,
       gearItemCount: 0,
-      workOrderCount: 0,
     });
   });
 });

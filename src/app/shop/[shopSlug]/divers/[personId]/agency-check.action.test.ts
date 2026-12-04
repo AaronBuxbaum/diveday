@@ -364,16 +364,16 @@ describe("agencyCheckAction", () => {
   it("refuses a card already certified, and an agency it does not check", async () => {
     const { db, shop, personId } = await context();
     const done = await pendingCard(db, shop.id, personId, { status: "verified" });
-    // TDI's recreational ratings are SDI's: the extension never checks a TDI card.
-    const tdi = await pendingCard(db, shop.id, personId, { agency: "tdi", identifier: "T-1" });
+    // An agency the extension does not check.
+    const bsac = await pendingCard(db, shop.id, personId, { agency: "bsac", identifier: "B-1" });
 
-    for (const id of [done.id, tdi.id]) {
+    for (const id of [done.id, bsac.id]) {
       expect(await agencyCheckAction(shop.slug, personId, null, check(id, NAUI_PAGE))).toEqual({
         ok: false,
         reason: "invalid",
       });
     }
-    expect((await cardRow(db, tdi.id))?.status).toBe("pending");
+    expect((await cardRow(db, bsac.id))?.status).toBe("pending");
   });
 
   it("refuses a post with no page text", async () => {

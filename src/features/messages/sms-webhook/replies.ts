@@ -48,7 +48,9 @@ const inboundSchema = z.object({
 });
 
 export type SmsReply =
-  | { kind: "stop"; phone: string }
+  /** `cancelWord`: the diver wrote CANCEL (or CANCELAR), most likely about a seat (notifications-09). */
+  | { kind: "stop"; phone: string; cancelWord?: string }
+  | { kind: "cancel_asked"; phone: string; cancelWord: string }
   | { kind: "start"; phone: string }
   | { kind: "late"; phone: string; destinationNumber: string | null }
   | { kind: "ignored" };
@@ -74,7 +76,11 @@ export function parseSmsReply(raw: string): SmsReply {
     .trim()
     .replace(/[\s.!]+$/u, "")
     .toUpperCase();
+  if (word === "CANCEL") return { kind: "stop", phone, cancelWord: word };
   if (STOP_WORDS.has(word)) return { kind: "stop", phone };
+  // Spanish for cancel: not a carrier opt-out word, so texts go on, and the
+  // seat is still the shop's to hear about.
+  if (word === "CANCELAR") return { kind: "cancel_asked", phone, cancelWord: word };
   if (START_WORDS.has(word)) return { kind: "start", phone };
   const keyword = parseReplyKeyword(inbound.data.messageBody);
   if (keyword.kind === "intent" && keyword.intent === "late")

@@ -1,5 +1,13 @@
-import { type AgencyListedKind, agencyCheckOffered, agencyCheckQuery } from "@/lib/agency-check";
+import {
+  type AgencyCheckKeptVerdict,
+  type AgencyListedKind,
+  agencyCheckLast,
+  agencyCheckLookup,
+  agencyCheckOffered,
+  agencyCheckQuery,
+} from "@/lib/agency-check";
 import { needsImportConfirm } from "@/lib/certification-cards";
+import { formatDateTimeTz } from "@/lib/format";
 import { needsCardSighting } from "@/lib/readiness";
 import { addAgencyListedCardsAction, agencyCheckAction } from "../agency-check-actions";
 import type { Shop } from "./shared";
@@ -41,14 +49,40 @@ export type CheckedCard = {
 };
 
 export function levelCardCheck(
-  card: CheckedCard,
+  card: CheckedCard & {
+    agencyCheckVerdict?: AgencyCheckKeptVerdict | null;
+    agencyCheckVerdictAt?: Date | null;
+    agencyCheckVerdictByName?: string | null;
+  },
   person: { fullName: string; dateOfBirth: string | null },
-  shop: Shop,
+  shop: Shop & { locale: string },
   selfDeclared: boolean,
 ) {
+  const offered = !selfDeclared && agencyCheckOffered(card.agency, shop);
+  // What the record lacks for the agency's form, said in the button's place
+  // (extension-certs-11).
+  const lookup = offered
+    ? agencyCheckLookup({
+        agency: card.agency,
+        fullName: person.fullName,
+        dateOfBirth: person.dateOfBirth,
+        identifier: card.identifier,
+      })
+    : { query: null, missing: null };
   return {
-    query: selfDeclared ? null : offeredCheckQuery(card, person, shop),
+    query: lookup.query,
+    missing: lookup.missing,
     switchedOff: !selfDeclared && !agencyCheckOffered(card.agency, shop),
+    lastCheck: agencyCheckLast({
+      agencyCheckVerdict: card.agencyCheckVerdict ?? null,
+      agencyCheckVerdictAt: card.agencyCheckVerdictAt ?? null,
+      agencyCheckVerdictByName: card.agencyCheckVerdictByName ?? null,
+    }),
+    // The last check's time in the shop's zone, and the diver it looked for.
+    lastCheckedAt: card.agencyCheckVerdictAt
+      ? formatDateTimeTz(card.agencyCheckVerdictAt, shop.locale, shop.timezone)
+      : null,
+    diverName: person.fullName,
   };
 }
 

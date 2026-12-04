@@ -18,7 +18,7 @@ import { DIVER_CERTIFICATION_AGENCY_KEYS, DIVER_SPECIALTY_KEYS } from "@/i18n/re
 import { requestTranslator } from "@/i18n/request";
 import { formatDateTimeTz, formatMoneyScanned, formatShortDate } from "@/lib/format";
 import { toShopCurrency } from "@/lib/money";
-import { publicSchedulePath, publicSignInPath, publicTripPath } from "@/lib/public-routes";
+import { publicOwnTripPath, publicSchedulePath, publicSignInPath } from "@/lib/public-routes";
 import { saveDiverContactAction } from "./actions";
 
 export const instant = true;
@@ -204,13 +204,14 @@ function TripList({
     <ul className="divide-y divide-border">
       {trips.map((trip) => (
         <li key={trip.bookingId} className="py-2">
-          <Link
-            href={publicTripPath(shopSlug, trip.tripId)}
+          {/* A plain link: the route mints the seat's page link, so nothing prefetches it. */}
+          <a
+            href={publicOwnTripPath(shopSlug, trip.bookingId)}
             className="flex min-h-11 flex-col justify-center hover:underline sm:flex-row sm:items-center sm:justify-between sm:gap-4"
           >
             <span className="font-medium">{trip.title}</span>
             <span className="text-sm text-muted">{when(trip.startsAt)}</span>
-          </Link>
+          </a>
         </li>
       ))}
     </ul>

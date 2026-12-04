@@ -101,6 +101,13 @@ export const notificationKind = pgEnum("notification_kind", [
   "seat_text",
 ]);
 
+/**
+ * Which channel carried a delivery row's message (notifications-14). A courtesy
+ * text rides beside its email as a row of its own, so an SMS receipt has a
+ * message id to land on and the diver file shows both.
+ */
+export const notificationChannel = pgEnum("notification_channel", ["email", "sms", "whatsapp"]);
+
 export const notificationDeliveryStatus = pgEnum("notification_delivery_status", [
   "sent",
   "failed",
@@ -151,6 +158,7 @@ export const notificationDeliveries = pgTable(
       .notNull()
       .references(() => bookings.id),
     kind: notificationKind("kind").notNull(),
+    channel: notificationChannel("channel").notNull().default("email"),
     status: notificationDeliveryStatus("status").notNull(),
     providerMessageId: text("provider_message_id"),
     /** Provider-reported outcome; null on a fresh send until the provider reports. */
@@ -174,7 +182,7 @@ export const notificationDeliveries = pgTable(
   },
   (table) => [
     uniqueIndex("notification_deliveries_once_only_unique")
-      .on(table.bookingId, table.kind)
+      .on(table.bookingId, table.kind, table.channel)
       .where(sql.raw(ONCE_ONLY_LIVE_PREDICATE)),
     // Every "latest row for this booking and kind" read walks this.
     index("notification_deliveries_booking_kind_attempted_idx").on(

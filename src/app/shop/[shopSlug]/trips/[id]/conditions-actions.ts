@@ -7,16 +7,13 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
+import { holdSend } from "@/db/held-sends";
 import { getShopById } from "@/db/shops";
-import { editTripConditions, listTripDiverContacts } from "@/db/trips";
+import { editTripConditions } from "@/db/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { toDiverLocale } from "@/i18n/settings";
 import { nowDate } from "@/lib/clock";
 import { depthToMeters, maxEnteredVisibility } from "@/lib/depth-units";
-import { publicAppUrl } from "@/lib/notifications";
-import { publicTripPath } from "@/lib/public-routes";
 import { noticeUrl } from "@/lib/staff-notices";
 import {
   maxEnteredTemperature,
@@ -76,7 +73,11 @@ export async function saveConditionsAction(shopSlug: string, tripId: string, for
   if (visibility !== undefined && visibility > maxEnteredVisibility(shop.depthUnit)) {
     redirect(noticeUrl(back, "invalid", { form: "conditions" }));
   }
-  const { trip: saved, holdStarted } = await editTripConditions(db, s.user.shopId, tripId, {
+  const {
+    trip: saved,
+    holdStarted,
+    holdEnded,
+  } = await editTripConditions(db, s.user.shopId, tripId, {
     conditionsSummary: parsed.data.conditionsSummary,
     surfaceConditions: parsed.data.surfaceConditions,
     waterTemperatureC:
@@ -88,40 +89,25 @@ export async function saveConditionsAction(shopSlug: string, tripId: string, for
     conditionsHold: parsed.data.conditionsHold === "on",
     changeActorPersonId: s.user.personId,
   });
-  if (saved && holdStarted) {
-    const contacts = await listTripDiverContacts(db, s.user.shopId, tripId);
-    const origin = publicAppUrl();
-    if (origin) {
-      const publishedAt = nowDate();
-      await Promise.allSettled(
-        contacts.flatMap((contact) =>
-          contact.email
-            ? [
-                sendNotification(db, {
-                  kind: "trip_conditions_hold",
-                  seatId: contact.bookingId,
-                  tripId,
-                  shopId: shop.id,
-                  to: contact.email,
-                  locale: toDiverLocale(shop.defaultLocale),
-                  diverName: contact.fullName,
-                  shopName: shop.name,
-                  tripTitle: saved.title,
-                  startsAt: saved.startsAt,
-                  timezone: shop.timezone,
-                  conditionsSummary: saved.conditionsSummary,
-                  tripUrl: new URL(publicTripPath(shopSlug, tripId), `${origin}/`).toString(),
-                  publishedAt,
-                }),
-              ]
-            : [],
-        ),
-      );
-    }
-  }
+  // The divers hear the call, held so the save returns at once and Undo can
+  // take it back (notifications-11): a published hold, or "we're going" when
+  // it lifts. The send re-checks the call when the hold drains.
+  const held =
+    saved && (holdStarted || holdEnded)
+      ? await holdSend(db, {
+          shopId: shop.id,
+          payload: {
+            kind: "conditions_notice",
+            tripId,
+            call: holdStarted ? "hold" : "going",
+            calledAt: nowDate().toISOString(),
+          },
+          actorPersonId: s.user.personId,
+        })
+      : null;
   revalidateAndRedirect(
     back,
-    noticeUrl(back, saved ? "conditions" : "invalid", { form: "conditions" }),
+    noticeUrl(back, saved ? "conditions" : "invalid", { form: "conditions", held: held?.id }),
   );
 }
 

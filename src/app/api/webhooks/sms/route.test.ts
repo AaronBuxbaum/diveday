@@ -8,6 +8,9 @@ vi.mock("@/db/notifications", () => ({ applyProviderEmailEvent: vi.fn() }));
 vi.mock("@/db/sms-opt-outs", () => ({ recordSmsKeyword: vi.fn() }));
 vi.mock("../../../../features/boarding/running-late", () => ({ markPhoneRunningLate: vi.fn() }));
 vi.mock("../../../../features/messages/sms-sender", () => ({ shopForSmsSender: vi.fn() }));
+vi.mock("../../../../features/messages/sms-webhook/cancel-by-text", () => ({
+  noteCancelByText: vi.fn(async () => ({ seats: 1 })),
+}));
 vi.mock("../../../../features/messages/sns-webhook/rules", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("../../../../features/messages/sns-webhook/rules")>();
@@ -20,6 +23,9 @@ const { recordSmsKeyword } = await import("@/db/sms-opt-outs");
 const { markPhoneRunningLate } = await import("../../../../features/boarding/running-late");
 const { shopForSmsSender } = await import("../../../../features/messages/sms-sender");
 const { verifySnsMessage } = await import("../../../../features/messages/sns-webhook/rules");
+const { noteCancelByText } = await import(
+  "../../../../features/messages/sms-webhook/cancel-by-text"
+);
 const { POST } = await import("./route");
 
 const FAKE_DB = { fake: "db" };
@@ -81,6 +87,31 @@ describe("sms webhook route — replies to the texting number", () => {
       keywordAt: new Date("2026-10-07T00:00:00.000Z"),
     });
     expect(applyProviderEmailEvent).not.toHaveBeenCalled();
+  });
+
+  it("stops texts on CANCEL and still tells the shop about the seat (notifications-09)", async () => {
+    vi.mocked(noteCancelByText).mockClear();
+    verified(inbound("CANCEL"));
+    await POST(webhookRequest());
+    expect(recordSmsKeyword).toHaveBeenCalledWith(
+      FAKE_DB,
+      expect.objectContaining({ phone: "+13055550134", optedOut: true }),
+    );
+    expect(noteCancelByText).toHaveBeenCalledWith(
+      FAKE_DB,
+      expect.objectContaining({ phone: "+13055550134", word: "CANCEL" }),
+    );
+  });
+
+  it("keeps texting a CANCELAR and tells the shop", async () => {
+    vi.mocked(noteCancelByText).mockClear();
+    verified(inbound("CANCELAR"));
+    await POST(webhookRequest());
+    expect(recordSmsKeyword).not.toHaveBeenCalled();
+    expect(noteCancelByText).toHaveBeenCalledWith(
+      FAKE_DB,
+      expect.objectContaining({ word: "CANCELAR" }),
+    );
   });
 
   it("takes a number off the stop list when it replies START", async () => {

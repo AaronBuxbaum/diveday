@@ -41,6 +41,7 @@ import {
   staffReplyEmail,
   tripBlowoutEmail,
   tripConditionsHoldEmail,
+  tripGoingEmail,
   tripInvitationEmail,
   tripMinimumNotMetEmail,
   tripRescheduledEmail,
@@ -237,6 +238,7 @@ function rawMessageFor(notification: Notification): NotificationEmail {
   if (notification.kind === "trip_recap")
     return diverStateEmail({ ...notification, state: "home" });
   if (notification.kind === "trip_conditions_hold") return tripConditionsHoldEmail(notification);
+  if (notification.kind === "trip_going") return tripGoingEmail(notification);
   if (notification.kind === "trip_blowout") return tripBlowoutEmail(notification);
   if (notification.kind === "trip_minimum_not_met") return tripMinimumNotMetEmail(notification);
   if (notification.kind === "booking_cancelled") return bookingCancelledEmail(notification);

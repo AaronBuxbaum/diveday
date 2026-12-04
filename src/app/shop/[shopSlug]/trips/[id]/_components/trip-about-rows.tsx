@@ -36,6 +36,7 @@ import type { DepartureDetailsSection } from "../departure-detail-sections";
 import { saveDetailsSection } from "../details-actions";
 import { saveRequirementsAction } from "../terms-actions";
 import { admissionDisplay } from "./admission-display";
+import { ConditionsNotice } from "./ConditionsNotice";
 import { ConditionsOutlookSlot, ConditionsSection } from "./ConditionsSection";
 import { CrewAwayWorkingList } from "./CrewAwayWorkingList";
 import { CrewMoveForm } from "./CrewMoveForm";
@@ -235,6 +236,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
     shopLenses,
     automatedForecast,
     tideLines,
+    held,
   } = context;
   const {
     trip,
@@ -485,32 +487,45 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
    forces the remount `defaultValue` needs on any actual change (ADR
    20260802-cache-components-cross-render-state). */
       editor: (
-        <ConditionsSection
-          key={[
-            trip.waterTemperatureC,
-            trip.visibilityMeters,
-            trip.surfaceConditions,
-            trip.conditionsSummary,
-          ].join("|")}
-          saveAction={saveConditionsAction.bind(null, shopSlug, tripId)}
-          clearAction={clearConditionsAction.bind(null, shopSlug, tripId)}
-          status={conditionsStatus}
-          trip={trip}
-          locale={locale}
-          timezone={shop.timezone}
-          temperatureUnit={temperatureUnit}
-          depthUnit={shop.depthUnit}
-          outlook={
-            <ConditionsOutlookSlot
-              locale={locale}
-              timezone={shop.timezone}
-              temperatureUnit={temperatureUnit}
-              depthUnit={shop.depthUnit}
-              automatedForecast={automatedForecast}
-              tideLines={tideLines}
-            />
-          }
-        />
+        <>
+          <ConditionsSection
+            key={[
+              trip.waterTemperatureC,
+              trip.visibilityMeters,
+              trip.surfaceConditions,
+              trip.conditionsSummary,
+            ].join("|")}
+            saveAction={saveConditionsAction.bind(null, shopSlug, tripId)}
+            clearAction={clearConditionsAction.bind(null, shopSlug, tripId)}
+            status={conditionsStatus}
+            trip={trip}
+            locale={locale}
+            timezone={shop.timezone}
+            temperatureUnit={temperatureUnit}
+            depthUnit={shop.depthUnit}
+            outlook={
+              <ConditionsOutlookSlot
+                locale={locale}
+                timezone={shop.timezone}
+                temperatureUnit={temperatureUnit}
+                depthUnit={shop.depthUnit}
+                automatedForecast={automatedForecast}
+                tideLines={tideLines}
+              />
+            }
+          />
+          {held?.section === "conditions" ? (
+            <div className="mt-3">
+              <ConditionsNotice
+                shopId={shop.id}
+                tripId={tripId}
+                heldId={held.id}
+                t={t}
+                locale={locale}
+              />
+            </div>
+          ) : null}
+        </>
       ),
     },
     ...participantTermsRows({ ...overview, shop, locale, tripNotice, shopSlug }),

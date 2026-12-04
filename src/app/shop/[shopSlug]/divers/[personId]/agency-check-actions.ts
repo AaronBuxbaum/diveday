@@ -11,18 +11,25 @@ import {
   certificationForAgencyCheck,
   certificationForAgencyOffer,
   listedCardForAgencyCheck,
+  recordAgencyCheckVerdict,
   undoAgencyCheck,
 } from "@/features/certifications/agency-check";
 import { readForm } from "@/features/platform/form-parse";
 import {
+  AGENCY_CHECK_VERDICT_LOG_EVENT,
+  type AgencyCheckVerdict,
   type AgencyListedKind,
   agencyListedCards,
+  isJudgedAgency,
   judgeAgencyListedCard,
   judgeAgencyPage,
+  nameOverride,
   PAGE_TEXT_MAX_LENGTH,
 } from "@/lib/agency-check";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { versionAtLeast } from "@/lib/cert-check-extension";
 import { nowDate } from "@/lib/clock";
+import { log } from "@/lib/log";
 import { requireDiverActionContext } from "./action-helpers";
 import type { MarkCertifiedResult } from "./card-actions";
 import { cardForm, cardIdFromForm } from "./card-form";
@@ -142,18 +149,36 @@ export async function agencyCheckAction(
 
   const pageText = fields.pageText;
   if (typeof pageText !== "string") return { ok: false, reason: "invalid" };
+  // "Try another spelling": the names the staffer typed, judged as typed. A
+  // match still needs the birth date or number the shop holds on the record.
+  const namesPosted = fields.firstName != null || fields.lastName != null;
+  const typed = namesPosted ? nameOverride(fields.firstName, fields.lastName) : null;
+  if (namesPosted && !typed) return { ok: false, reason: "invalid" };
+  const judgedCheck = {
+    shopId,
+    byPersonId: staff.user.personId,
+    version: fields.version,
+  };
   if (cardType) {
     return agencyCheckListedCard(context, {
       cardType,
       certificationId,
       pageText,
+      typed,
+      judgedCheck,
       refresh: fields.refresh !== "later",
     });
   }
   const card = await certificationForAgencyCheck(db, { shopId, personId, certificationId });
   if (!card) return { ok: false, reason: "invalid" };
+  // SSI is filled for the staffer and read by them, never judged from posted
+  // text (ADR 20261008-cert-check-extension, the SSI amendment).
+  const agency = card.query.agency;
+  if (!isJudgedAgency(agency)) return { ok: false, reason: "invalid" };
   const judged = judgeAgencyPage({
     ...card.query,
+    ...typed,
+    agency,
     ...card.identity,
     level: card.level,
     // A junior rating's age is read on the earliest calendar day anywhere,
@@ -161,6 +186,7 @@ export async function agencyCheckAction(
     today: calendarDateInTimezone(nowDate(), "Etc/GMT+12"),
     pageText: pageText.slice(0, PAGE_TEXT_MAX_LENGTH),
   });
+  await keepVerdict(context, { ...judgedCheck, agency, certificationId, judged });
   if (
     judged.verdict === "level_unconfirmed" ||
     judged.verdict === "limited_card" ||
@@ -186,6 +212,8 @@ export async function agencyCheckAction(
   const offers = card.identity.cardNumber
     ? agencyListedCards({
         ...card.query,
+        ...typed,
+        agency,
         ...card.identity,
         level: card.level,
         today: calendarDateInTimezone(nowDate(), "Etc/GMT+12"),
@@ -220,6 +248,8 @@ async function agencyCheckListedCard(
     cardType: "nitrox" | "specialty";
     certificationId: string;
     pageText: string;
+    typed: { firstName: string; lastName: string } | null;
+    judgedCheck: JudgedCheck;
     refresh: boolean;
   },
 ): Promise<AgencyCheckResult> {
@@ -232,12 +262,22 @@ async function agencyCheckListedCard(
     cardType: input.cardType,
   });
   if (!card) return { ok: false, reason: "invalid" };
+  const agency = card.query.agency;
+  if (!isJudgedAgency(agency)) return { ok: false, reason: "invalid" };
   const judged = judgeAgencyListedCard({
     ...card.query,
+    ...input.typed,
+    agency,
     ...card.identity,
     kind: card.kind,
     today: calendarDateInTimezone(nowDate(), "Etc/GMT+12"),
     pageText: input.pageText.slice(0, PAGE_TEXT_MAX_LENGTH),
+  });
+  await keepVerdict(context, {
+    ...input.judgedCheck,
+    agency,
+    certificationId: input.certificationId,
+    judged,
   });
   if (
     judged.verdict === "level_unconfirmed" ||
@@ -271,6 +311,43 @@ async function agencyCheckListedCard(
     effect: outcome.certification.importedAt ? "confirmed" : "certified",
     undo: { certificationId: input.certificationId },
   };
+}
+
+/** Who ran a judged check, and with which copy of the extension, for its log line and its card. */
+type JudgedCheck = { shopId: string; byPersonId: string; version: unknown };
+
+/**
+ * **What a judged check came to, kept** (extension-certs-05, -12): one log
+ * line per verdict (agency, verdict code, extension version, shop; never the
+ * page's words or the diver), so a page that changed shows up as a run of
+ * `unreadable` for one agency; and the card's last verdict short of a match,
+ * so the next staffer, or this one after a reload, sees it was checked.
+ */
+async function keepVerdict(
+  context: Awaited<ReturnType<typeof requireDiverActionContext>>,
+  input: JudgedCheck & {
+    agency: string;
+    certificationId: string;
+    judged: AgencyCheckVerdict;
+  },
+): Promise<void> {
+  const version =
+    typeof input.version === "string" && versionAtLeast(input.version, "0.0.0")
+      ? input.version
+      : null;
+  log(AGENCY_CHECK_VERDICT_LOG_EVENT, "info", {
+    shopId: input.shopId,
+    agency: input.agency,
+    verdict: input.judged.verdict,
+    version,
+  });
+  await recordAgencyCheckVerdict(context.db, {
+    shopId: input.shopId,
+    personId: context.personId,
+    certificationId: input.certificationId,
+    verdict: input.judged.verdict,
+    byPersonId: input.byPersonId,
+  });
 }
 
 const agencyListedKindSchema = z.enum(["nitrox", ...diveSpecialty.enumValues]);
@@ -315,8 +392,13 @@ export async function addAgencyListedCardsAction(
 
   const card = await certificationForAgencyOffer(db, { shopId, personId, certificationId });
   if (!card) return { ok: false };
+  const agency = card.query.agency;
+  if (!isJudgedAgency(agency)) return { ok: false };
+  const typed = nameOverride(fields.firstName, fields.lastName);
   const offered = agencyListedCards({
     ...card.query,
+    ...typed,
+    agency,
     ...card.identity,
     level: card.level,
     today: calendarDateInTimezone(nowDate(), "Etc/GMT+12"),

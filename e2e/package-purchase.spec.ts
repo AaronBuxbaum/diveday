@@ -49,9 +49,19 @@ test("a shop's packages earn a tab, and Buy goes to Stripe or says why not", asy
   await page.getByRole("button", { name: "Add package" }).click();
   await expect(page.getByText("Package added")).toBeVisible();
 
+  // No connected account yet: the package is a price list and the shop is named as where to
+  // buy it, before the diver types anything (diver-public-05).
   await page.goto(`/s/${SHOP}`);
   await nav.getByRole("link", { name: "Packages" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Dive packages" })).toBeVisible();
+  await expect(page.getByText("Ten-dive card", { exact: true })).toBeVisible();
+  await expect(page.getByText(/sells these (directly|at the shop) for now/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Buy for $450" })).toHaveCount(0);
+
+  // Connected: the Buy form. This fleet has no Stripe key, so the invoice is attempted and
+  // the diver is told plainly that the payment page did not open.
+  await seedFacts(request, ["stripeAccount"], { slug: SHOP });
+  await page.reload();
   await expect(page.getByRole("radio", { name: /Ten-dive card/ })).toBeChecked();
   // The card's facts are a short list since the visual review of 2026-10-24
   // (B39): the dives, then the price per dive.
@@ -62,14 +72,6 @@ test("a shop's packages earn a tab, and Buy goes to Stripe or says why not", asy
   await expect(buy.locator("xpath=ancestor::form")).toHaveAttribute("data-hydrated", "true");
   await page.getByLabel("Name").fill("Ola Online");
   await page.getByLabel("Email").fill("ola.online@example.com");
-
-  // No connected account yet: the shop is named, and nothing is charged.
-  await buy.click();
-  await expect(page.getByText(/can’t take this payment online right now/)).toBeVisible();
-
-  // Connected, but this fleet has no Stripe key: the invoice is attempted and
-  // the diver is told plainly that the payment page did not open.
-  await seedFacts(request, ["stripeAccount"], { slug: SHOP });
   await buy.click();
   await expect(
     page.getByText("The payment page didn’t open. Nothing was charged. Try again in a moment."),

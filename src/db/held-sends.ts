@@ -9,6 +9,7 @@ import {
 } from "@/lib/held-sends";
 import { log } from "@/lib/log";
 import type { AppDb } from "./client";
+import type { ConditionsNoticeOutcome } from "./conditions-notices";
 import type { CounterPaymentOutcome } from "./counter-payment-hold";
 import { type SendDepartureNoteOutcome, sendDepartureNote } from "./departure-notes";
 import { heldSendValues } from "./held-send-rows";
@@ -49,7 +50,8 @@ export type HeldSendOutcome =
   | ({ kind: "seat_offer" } & SeatOffersOutcome)
   | ({ kind: "trip_rescheduled" } & RescheduleNoticeOutcome)
   | { kind: "departure_note"; outcome: SendDepartureNoteOutcome }
-  | ({ kind: "counter_payment" } & CounterPaymentOutcome);
+  | ({ kind: "counter_payment" } & CounterPaymentOutcome)
+  | ({ kind: "conditions_notice"; call: "hold" | "going" } & ConditionsNoticeOutcome);
 
 /**
  * How long a claimed held send may run before the drain calls it
@@ -322,6 +324,11 @@ async function runHeldSend(db: AppDb, row: HeldSendRow): Promise<HeldSendOutcome
         payload,
       });
       return { kind: "counter_payment", ...outcome };
+    }
+    case "conditions_notice": {
+      const { sendConditionsNotices } = await import("./conditions-notices");
+      const outcome = await sendConditionsNotices(db, row.shopId, payload);
+      return { kind: "conditions_notice", call: payload.call, ...outcome };
     }
     case "trip_rescheduled": {
       // Imported at call time: `trip-rescheduled` holds through this module.

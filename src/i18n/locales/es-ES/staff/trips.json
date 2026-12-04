@@ -151,9 +151,9 @@
     "bookingRemovedRefundManual": "Reserva cancelada. Se debe un reembolso, pero hay que emitirlo a mano (pago en mostrador, o Stripe no está conectado). Reembolsa desde los pagos del buceador.",
     "bookingRemovedRefundFailed": "Reserva cancelada, pero el reembolso automático no se completó. Emítelo desde los pagos del buceador.",
     "bookingRemovedTurnedAway": "Reserva cancelada. No embarcó por decisión del mostrador, así que no se reembolsó nada. Si el centro se lo debe, reembólsalo a mano.",
-    "bookingRemovedRefundReview": "Reserva cancelada. El registro de pago y Stripe no coinciden en lo que se cobró, así que revisa los pagos del buceador antes de emitir cualquier reembolso.",
+    "bookingRemovedRefundReview": "Reserva cancelada. Stripe muestra un importe pagado distinto al de DiveDay. Revisa los pagos del buceador en Stripe antes de reembolsar.",
     "bookingRemovedRefundInProgress": "Reserva cancelada. Ya hay un reembolso en curso para esta plaza.",
-    "bookingRemovedRefundReconcile": "Reserva cancelada. Un reembolso anterior llegó a Stripe pero no quedó registrado aquí. Concílialo en Stripe antes de emitir otro.",
+    "bookingRemovedRefundReconcile": "Reserva cancelada. Stripe ya devolvió parte de este pago. Revisa Stripe antes de devolver más.",
     "bookingRemovedRefundOwner": "Reserva cancelada y plaza liberada. Estaba pagada: el reembolso lo emite un propietario o gerente desde los pagos del buceador.",
     "bookingRestored": "De vuelta en el listado",
     "bookingRestoreFull": "No se pudo deshacer. La plaza liberada ya se ocupó y la salida está llena de nuevo. Añádelo a la lista de espera en su lugar.",
@@ -624,7 +624,9 @@
       "stopped": "Se detuvo en {name}: no se pudo leer la página de {agency}. El resto queda para ti.",
       "stoppedTransport": "Se detuvo en {name}: DiveDay no respondió. Recarga para ver cómo quedó cada certificación.",
       "stoppedSignedOut": "Se detuvo en {name}: inicia sesión en el PADI Pros’ Site primero. El resto queda para ti.",
-      "left": "Las demás certificaciones de {agency} quedan para ti: verifícalas en su página."
+      "left": "Las demás certificaciones de {agency} quedan para ti: verifícalas en su página.",
+      "stoppedReloaded": "Se detuvo en {name}: la extensión se actualizó. Recarga esta página.",
+      "startDays": "{count, plural, one {Verificar # certificación pendiente de los próximos 3 días} other {Verificar # certificaciones pendientes de los próximos 3 días}}"
     },
     "certifyConfirm": "Confirmar certificación",
     "processedMark": "Marcar como enviada a {agency}",
@@ -644,7 +646,14 @@
     "heldContactKeepRecord": "{contactName} ({phone}), de la ficha de {name}",
     "applyPaidGear": "Agregar a su equipo de alquiler registrado lo que pagó: {pieces}",
     "confirmIdentityMessage": "¿Confirmar que esta reserva es de {name}? Embarcará con las certificaciones y la exención de {name}, y no se puede deshacer.",
-    "confirmRemoveBooking": "¿Eliminar a {name} de esta salida? Si tiene derecho a reembolso, se emitirá automáticamente.",
+    "removeConfirm": {
+      "unpaid": "¿Quitar a {name} de esta salida?",
+      "refundCard": "Quita a {name} y le reembolsa {amount} a su tarjeta.",
+      "refundCounter": "Quita a {name}. Pagó {amount} en el mostrador, así que queda en Pedidos para que se lo devuelvas.",
+      "forfeit": "Quita a {name}. Ya pasó el plazo de reembolso, así que no se reembolsa nada.",
+      "noWindow": "Quita a {name}. Esta salida no tiene plazo de reembolso, así que {amount} queda en Pedidos para que decidas.",
+      "whatTheyPaid": "lo que pagó"
+    },
     "courseSeatCarriesCharters": "{name} tiene plaza en {trips} porque este curso le da ese nivel. Esa plaza sigue reservada y necesita la certificación para embarcar.",
     "confirmResendWaiver": "¿Volver a enviar a {name} su enlace de exención?",
     "createOrder": "Crear pedido",

@@ -384,7 +384,7 @@ const readinessLinkSchema = z.object({
    * 20261016-fresh-link-per-booking-row): an upcoming day's trip prep, or a
    * past day's recap, whose URL rides in `readinessUrl`.
    */
-  purpose: z.enum(["course_forms", "other_day", "log_entry"]).optional(),
+  purpose: z.enum(["course_forms", "other_day", "log_entry", "cancel_by_text"]).optional(),
 });
 
 /**
@@ -659,6 +659,27 @@ const tripConditionsHoldSchema = z.object({
   conditionsSummary: z.string().trim().max(600).nullish(),
   tripUrl: z.url().max(2_000),
   publishedAt: z.date(),
+});
+
+/**
+ * **"We're going"**: the hold the crew published is off and the departure
+ * sails (notifications-11). Without it a diver heard "on hold" and then
+ * nothing until the dock. Keyed like the hold notice, per seat and per clear.
+ */
+const tripGoingSchema = z.object({
+  kind: z.literal("trip_going"),
+  seatId: z.uuid(),
+  tripId: z.uuid(),
+  shopId: z.uuid(),
+  to: emailAddressSchema,
+  locale: localeSchema,
+  diverName: z.string().trim().min(1).max(120),
+  shopName: z.string().trim().min(1).max(120),
+  tripTitle: tripTitleSchema,
+  startsAt: z.date(),
+  timezone: z.string().trim().min(1).max(100),
+  tripUrl: z.url().max(2_000),
+  clearedAt: z.date(),
 });
 
 /**
@@ -2263,6 +2284,7 @@ export const notificationSchema = z
     flySafeCorrectionSchema,
     tripRecapSchema,
     tripConditionsHoldSchema,
+    tripGoingSchema,
     tripMinimumNotMetSchema,
     tripBlowoutSchema,
     bookingCancelledSchema,
@@ -2429,6 +2451,13 @@ export function notificationIsQueueable(notification: Notification): boolean {
     // are queued, sealed, as they always were.
     case "address_confirmation":
       return notification.purpose !== "shore_alert";
+    // The hourly shop tick is their retry: a failed reminder or recap has no
+    // `sent` row, so the next pass sends it again, inside the shop's hours
+    // and only before the boat leaves. A queue row on top sent it twice, the
+    // second time from a once-a-day UTC drain that knows neither (notifications-02).
+    case "trip_reminder_7d":
+    case "trip_reminder_24h":
+    case "trip_recap":
     case "guardian_release_copy":
     case "work_order_ready":
     case "gear_service_due":
@@ -2544,6 +2573,8 @@ export function notificationIdempotencyKey(notification: Notification): string {
     // row's erasure handles (issue #3314).
     case "trip_conditions_hold":
       return `trip-conditions-hold/${notification.seatId}/${notification.publishedAt.toISOString()}`;
+    case "trip_going":
+      return `trip-going/${notification.seatId}/${notification.clearedAt.toISOString()}`;
     // One per booking on the departure that did not fill — the sweep cancels a
     // trip exactly once, so the booking alone keys it.
     case "trip_minimum_not_met":

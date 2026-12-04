@@ -2,7 +2,6 @@ import { getLatestCheckoutForBooking, refreshCheckoutFromStripe } from "@/db/che
 import type { getDb } from "@/db/client";
 import { getBookingPayment } from "@/db/payments";
 import { tripCreditReceipt } from "@/features/money/trip-credit";
-import type { ShopCurrency } from "@/lib/money";
 
 /**
  * What this booking has actually been charged, or null when nothing has
@@ -34,13 +33,6 @@ export async function resolvePaymentReceipt(
    * guessing one.
    */
   fullPriceCents: number | null,
-  /**
-   * What to show when a settled payment predates the currency column and has
-   * none of its own. A settled amount that *does* carry a currency keeps it —
-   * it is evidence of what was charged, and today's shop setting must never
-   * reinterpret it.
-   */
-  shopCurrency: ShopCurrency,
   maySeeCreditBalance = false,
 ): Promise<PaymentReceipt> {
   const receipt = async (
@@ -67,7 +59,7 @@ export async function resolvePaymentReceipt(
     }
     return {
       amountCents: settled.amountCents ?? null,
-      currency: settled.currency ?? shopCurrency,
+      currency: settled.currency,
       isDeposit,
       balanceDueCents:
         isDeposit && fullPriceCents !== null

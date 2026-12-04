@@ -23,7 +23,6 @@ import { checklistDetailText } from "@/i18n/readiness-summary-labels";
 import { requestLocale } from "@/i18n/request";
 import { threadNextKey } from "@/i18n/thread-labels";
 import { formatMoneyCents } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
 import { seatRentalItems } from "@/lib/participant-types";
 import { nitroxAvailableOn } from "@/lib/rentals";
 import { noticeFromParam } from "@/lib/staff-notices";
@@ -359,7 +358,6 @@ async function DiverReadinessPage({
           // flight; every other arrival is not.
           justBooked || pay === "paid",
           data.trip.seatPriceCents,
-          toShopCurrency(shop.currency),
           delivered && !data.identityHeld,
         ),
         // Asked whatever `COURSE_FORMS_BLOCK_BOARDING` says: warn-only raises no blocker (#2266).

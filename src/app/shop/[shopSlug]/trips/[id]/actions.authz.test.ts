@@ -487,10 +487,8 @@ describe("removing a paid diver from the manifest", () => {
     expect(to).toBe(
       `/shop/${shop.slug}/trips/${tripId}?notice=booking-removed-refunded&bid=${bookingId}`,
     );
-    expect(refundBookingOnCancellation).toHaveBeenCalledWith(expect.anything(), {
-      shopId: shop.id,
-      bookingId,
-    });
+    const [, input, provider] = vi.mocked(refundBookingOnCancellation).mock.calls[0] ?? [];
+    expect([input, provider]).toEqual([{ shopId: shop.id, bookingId }, undefined]);
     // And the activity log names who sent the money back (D5).
     expect(await activityLines(db, bookingId, "seat_refunded")).toEqual([
       expect.objectContaining({ actorPersonId: owner, bookingId }),

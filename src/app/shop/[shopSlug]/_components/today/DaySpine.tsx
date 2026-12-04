@@ -1,17 +1,13 @@
 import Link from "next/link";
 import { type ComponentProps, Suspense } from "react";
 import { type WaiverSendCopy, waiverSendCopy } from "@/app/actions/waiver-send-types";
-import {
-  AgencyCheckHost,
-  AgencyListedOffersSlot,
-} from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckHost";
+import { AgencyListedOffersSlot } from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckHost";
 import { AgencyCheckRow } from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckRow";
-import { agencyCheckCopies } from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-copy";
 import { CrewLines } from "@/app/shop/[shopSlug]/_components/today/CrewLines";
 import {
-  addAgencyListedCardsAction,
-  agencyCheckAction,
-} from "@/app/shop/[shopSlug]/divers/[personId]/agency-check-actions";
+  agencyCheckCardsAhead,
+  TodayAgencyCheck,
+} from "@/app/shop/[shopSlug]/_components/today/TodayAgencyCheck";
 import {
   OfferSeat,
   type OfferSeatCopy,
@@ -1018,39 +1014,16 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
     </div>
   );
   return (
-    <TodayAgencyCheck shopSlug={shopSlug} t={t}>
+    <TodayAgencyCheck
+      shopSlug={shopSlug}
+      t={t}
+      locale={locale}
+      timeZone={timeZone}
+      cards={agencyCheckCardsAhead(spine, now)}
+    >
       <HelpRequestSection t={t} handled={spine.handledHelp} locale={locale} timeZone={timeZone}>
         {spineBody}
       </HelpRequestSection>
     </TodayAgencyCheck>
-  );
-}
-
-/**
- * A "certification pending" row's "Check with SSI" (H-20261008-cert-check-extension) is the diver
- * record's own action, bound to the shop. Its outcome and Undo live above the
- * rows: a row whose card the check certifies leaves the list on the refresh
- * that follows. The other cards a match's page lists (layer 3) are offered
- * under the Needs you list (`AgencyListedOffersSlot`), each naming the diver
- * with a link to their record.
- */
-function TodayAgencyCheck({
-  shopSlug,
-  t,
-  children,
-}: {
-  shopSlug: string;
-  t: StaffTranslator;
-  children: React.ReactNode;
-}) {
-  return (
-    <AgencyCheckHost
-      action={agencyCheckAction.bind(null, shopSlug)}
-      addListedAction={addAgencyListedCardsAction.bind(null, shopSlug)}
-      offersAt="slot"
-      copies={agencyCheckCopies(t)}
-    >
-      {children}
-    </AgencyCheckHost>
   );
 }

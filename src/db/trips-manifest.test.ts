@@ -291,6 +291,11 @@ describe("listTripDiverContacts", () => {
     const { db, shop } = ctx;
     const [trip] = await twoTrips(db, shop.id);
     const holder = await makeDiver(db, shop.id);
+    // A text goes to the seat's phone in the diver's own language.
+    await db
+      .update(people)
+      .set({ phone: "+13055550199", locale: "es-ES" })
+      .where(eq(people.id, holder.id));
     const cancelled = await makeDiver(db, shop.id);
     const deleted = await makeDiver(db, shop.id, { deleted: true });
     const [held] = await db
@@ -315,6 +320,8 @@ describe("listTripDiverContacts", () => {
       bookingId: held?.id,
       fullName: holder.fullName,
       email: holder.email,
+      phone: "+13055550199",
+      locale: "es-ES",
     });
     expect(contacts.map((c) => c.email)).not.toContain(cancelled.email);
     expect(contacts.map((c) => c.email)).not.toContain(deleted.email);

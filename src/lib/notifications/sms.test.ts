@@ -1,6 +1,13 @@
 import type { PublishCommand } from "@aws-sdk/client-sns";
 import { describe, expect, it, vi } from "vitest";
-import { smsProviderFromEnvironment, smsRecipient, snsSmsProvider } from "./sms";
+import { reminderTexts } from "./render";
+import {
+  smsPlainText,
+  smsProviderFromEnvironment,
+  smsRecipient,
+  smsSegments,
+  snsSmsProvider,
+} from "./sms";
 
 describe("smsRecipient", () => {
   it("accepts and cleans an E.164 number", () => {
@@ -15,6 +22,58 @@ describe("smsRecipient", () => {
     expect(smsRecipient("")).toBeNull();
     expect(smsRecipient(null)).toBeNull();
     expect(smsRecipient(undefined)).toBeNull();
+  });
+});
+
+describe("smsPlainText and smsSegments (notifications-08)", () => {
+  it("folds the bundles' typography into GSM-7", () => {
+    expect(smsPlainText("Reef Runner — Molasses: we’re “on”, 7:30–11:00… 26°C")).toBe(
+      `Reef Runner - Molasses: we're "on", 7:30-11:00... 26C`,
+    );
+  });
+
+  it("counts 160 GSM-7 characters as one segment and 153 a part after that", () => {
+    expect(smsSegments("a".repeat(160))).toEqual({ encoding: "gsm7", segments: 1 });
+    expect(smsSegments("a".repeat(161))).toEqual({ encoding: "gsm7", segments: 2 });
+    // An extension character costs two septets.
+    expect(smsSegments(`${"a".repeat(159)}€`)).toEqual({ encoding: "gsm7", segments: 2 });
+  });
+
+  it("counts a text with a character outside GSM-7 as UCS-2, 70 a segment", () => {
+    expect(smsSegments("Hola 😀")).toEqual({ encoding: "ucs2", segments: 1 });
+    expect(smsSegments(`${"a".repeat(70)}ç`.replace("ç", "ł"))).toEqual({
+      encoding: "ucs2",
+      segments: 2,
+    });
+  });
+
+  it("keeps a demo night-before text in GSM-7 once folded", () => {
+    const { sms } = reminderTexts("en-US", {
+      shopName: "Blue Mantis Divers",
+      tripTitle: "Two-Tank Reef — Molasses & French",
+      startsAt: new Date("2026-07-21T11:30:00.000Z"),
+      endsAt: new Date("2026-07-21T15:30:00.000Z"),
+      timezone: "America/New_York",
+      lead: "day",
+      dockCallMinutes: 30,
+      outstanding: [],
+      medicalReview: false,
+      forecast: "Calm seas, 28°C water, 20 m visibility.",
+      whoToText: "+1 305 555 0100",
+      materials: [],
+      courseSession: false,
+      diveMode: "boat",
+      meetingPoint: {
+        label: "Dock B",
+        address: "1 Ocean Dr",
+        landmark: null,
+        parking: null,
+        mapQuery: null,
+      },
+      readinessUrl: "https://dive.day/ready/abc",
+    });
+    expect(smsSegments(sms).encoding).toBe("ucs2");
+    expect(smsSegments(smsPlainText(sms)).encoding).toBe("gsm7");
   });
 });
 

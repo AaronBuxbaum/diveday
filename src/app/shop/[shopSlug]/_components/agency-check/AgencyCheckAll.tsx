@@ -105,9 +105,11 @@ function counted(
     const template =
       ended.stopped.outcome === "signed_out"
         ? copy.stoppedSignedOut
-        : ended.stopped.outcome === "transport"
-          ? copy.stoppedTransport
-          : copy.stopped;
+        : ended.stopped.outcome === "extension_reloaded"
+          ? copy.stoppedReloaded
+          : ended.stopped.outcome === "transport"
+            ? copy.stoppedTransport
+            : copy.stopped;
     return fill(template, {
       name: ended.stopped.card.fullName,
       agency: agencyName(ended.stopped.card.agency),

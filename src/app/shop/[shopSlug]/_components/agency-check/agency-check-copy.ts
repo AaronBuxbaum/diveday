@@ -68,6 +68,22 @@ export type AgencyCheckCopy = {
   noAnswer: string;
   /** "Sign in to the PADI Pros’ Site first": a lookup behind the shop's sign-in met a sign-in page. */
   signedOut: string;
+  /** The link beside `signedOut`, to the page that signs the staffer in. */
+  signIn: string;
+  /** Chrome's site access keeps the extension off the agency's site: where to turn it on. */
+  noAccess: string;
+  /** Chrome updated or removed the extension under this open page: reload it. */
+  extensionReloaded: string;
+  /** "Add a birth date to check with NAUI": the record lacks what the lookup types, by what it lacks. */
+  missing: Record<"birth_date" | "card_number", string>;
+  /** "Try another spelling", and its two boxes and button (extension-certs-10). */
+  anotherSpelling: string;
+  givenName: string;
+  familyName: string;
+  checkAgain: string;
+  /** Templates: `{when}`, and `{name}` for the staffer who ran it. A card's last check short of a match. */
+  lastChecked: string;
+  lastCheckedNoName: string;
   invalid: string;
   undo: string;
   undoPending: string;
@@ -111,6 +127,8 @@ export type AgencyCheckAllCopy = {
   stoppedTransport: string;
   /** A template: `{name}` and `{agency}`, when the staffer is not signed in to the agency. */
   stoppedSignedOut: string;
+  /** A template: `{name}`, when Chrome updated or removed the extension under the page. */
+  stoppedReloaded: string;
   /**
    * A template: `{agency}`, added once a run ends for each agency whose other
    * cards it left (a captcha, a changed page, an agency this copy does not check).
@@ -198,6 +216,27 @@ export function agencyCheckCopy(
     }),
     noAnswer: t("divers.certifications.agencyCheck.noAnswer"),
     signedOut: t("divers.certifications.agencyCheck.signedOut", { agency: name }),
+    signIn: t("divers.certifications.agencyCheck.signIn"),
+    noAccess: t("divers.certifications.agencyCheck.noAccess", { agency: name }),
+    extensionReloaded: t("divers.certifications.agencyCheck.extensionReloaded"),
+    missing: {
+      birth_date: t("divers.certifications.agencyCheck.missing", {
+        agency: name,
+        identity: "birth_date",
+      }),
+      card_number: t("divers.certifications.agencyCheck.missing", {
+        agency: name,
+        identity: "card_number",
+      }),
+    },
+    anotherSpelling: t("divers.certifications.agencyCheck.anotherSpelling"),
+    givenName: t("divers.certifications.agencyCheck.givenName"),
+    familyName: t("divers.certifications.agencyCheck.familyName"),
+    checkAgain: t("divers.certifications.agencyCheck.checkAgain"),
+    lastChecked: fill(t.raw("divers.certifications.agencyCheck.lastChecked"), { agency: name }),
+    lastCheckedNoName: fill(t.raw("divers.certifications.agencyCheck.lastCheckedNoName"), {
+      agency: name,
+    }),
     invalid: t("divers.notices.invalid"),
     undo: t("shared.undoToast.undo"),
     undoPending: t("words.busy.undoing"),
@@ -233,11 +272,18 @@ export function agencyCheckCopies(
 }
 
 /** The departure's "Check all" words: the counts now, the running numbers in the browser. */
-export function agencyCheckAllCopy(t: StaffTranslator, count: number): AgencyCheckAllCopy {
+export function agencyCheckAllCopy(
+  t: StaffTranslator,
+  count: number,
+  /** Today's run covers the next few days' departures, and says so. */
+  scope: "departure" | "days" = "departure",
+): AgencyCheckAllCopy {
+  const start =
+    scope === "days"
+      ? "trips.roster.agencyCheckAll.startDays"
+      : "trips.roster.agencyCheckAll.start";
   return {
-    start: Array.from({ length: count + 1 }, (_, each) =>
-      t("trips.roster.agencyCheckAll.start", { count: each }),
-    ),
+    start: Array.from({ length: count + 1 }, (_, each) => t(start, { count: each })),
     stop: t("trips.roster.agencyCheckAll.stop"),
     progress: t.raw("trips.roster.agencyCheckAll.progress"),
     finished: t.raw("trips.roster.agencyCheckAll.finished"),
@@ -246,6 +292,7 @@ export function agencyCheckAllCopy(t: StaffTranslator, count: number): AgencyChe
     stopped: t.raw("trips.roster.agencyCheckAll.stopped"),
     stoppedTransport: t.raw("trips.roster.agencyCheckAll.stoppedTransport"),
     stoppedSignedOut: t.raw("trips.roster.agencyCheckAll.stoppedSignedOut"),
+    stoppedReloaded: t.raw("trips.roster.agencyCheckAll.stoppedReloaded"),
     left: t.raw("trips.roster.agencyCheckAll.left"),
   };
 }

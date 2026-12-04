@@ -42,7 +42,7 @@ const PADI_CHECKS_OFF =
 async function installFakeExtension(page: Page, mode: Mode) {
   await page.addInitScript((answer) => {
     const announce = () => {
-      document.documentElement.setAttribute("data-diveday-cert-check", "1.6.0");
+      document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
       window.dispatchEvent(new Event("diveday-cert-check-ready"));
     };
     if (document.readyState === "loading") {
@@ -179,9 +179,8 @@ test.describe("at the seeded demo, which runs the PADI checks", () => {
       cards.getByText("Sign in to the PADI Pros’ Site first, then check again."),
     ).toBeVisible();
     await expect(cards.getByText("Couldn’t read PADI’s page.")).toHaveCount(0);
-    await expect(
-      cards.getByRole("link", { name: "Check with PADI (member sign-in)" }),
-    ).toBeVisible();
+    // The failure points at its cause: the PADI sign-in, one tap away.
+    await expect(cards.getByRole("link", { name: "Sign in to PADI", exact: true })).toBeVisible();
     await expect(cards.getByRole("button", { name: "Check with PADI" })).toBeEnabled();
     await expect(page.getByText("PADI shows this certification. Marked certified.")).toHaveCount(0);
   });

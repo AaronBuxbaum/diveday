@@ -69,11 +69,15 @@ type CertificationAgency = (typeof CERTIFICATION_AGENCIES)[number];
  * and the card sighting (`agencyListedCards`).
  */
 export const AGENCY_CHECKS = {
-  // Name and card number.
-  ssi: { needs: "card_number", dates: "dmy", numbersTheDiver: true },
+  // Filled for the staffer on SSI's own page, never searched or judged here:
+  // the staffer accepts SSI's terms, reads its answer and marks the card
+  // (ADR 20261008-cert-check-extension, the SSI amendment).
+  ssi: { needs: "manual", dates: "dmy", numbersTheDiver: true },
   // First name, last name, birth date.
   naui: { needs: "birth_date", dates: "mdy", numbersTheDiver: true },
   sdi: { needs: "birth_date", dates: "mdy", numbersTheDiver: false },
+  // TDI is SDI's technical side: the same search, and the same page.
+  tdi: { needs: "birth_date", dates: "mdy", numbersTheDiver: false },
   // The number after the "#".
   gue: { needs: "card_number", dates: "mdy", numbersTheDiver: true },
   // A CMAS code, or names and birth date.
@@ -85,7 +89,7 @@ export const AGENCY_CHECKS = {
   Record<
     CertificationAgency,
     {
-      needs: "card_number" | "birth_date" | "card_number_or_birth_date";
+      needs: "card_number" | "birth_date" | "card_number_or_birth_date" | "manual";
       dates: "mdy" | "dmy";
       numbersTheDiver: boolean;
     }
@@ -96,6 +100,13 @@ export type CheckableAgency = keyof typeof AGENCY_CHECKS;
 
 export function isCheckableAgency(agency: string): agency is CheckableAgency {
   return Object.hasOwn(AGENCY_CHECKS, agency);
+}
+
+/** An agency whose lookup page DiveDay reads and judges: every checkable agency but SSI. */
+export type JudgedAgency = Exclude<CheckableAgency, "ssi">;
+
+export function isJudgedAgency(agency: string): agency is JudgedAgency {
+  return isCheckableAgency(agency) && AGENCY_CHECKS[agency].needs !== "manual";
 }
 
 /**
@@ -141,28 +152,102 @@ export function agencyCheckQuery(input: {
   dateOfBirth: string | null;
   identifier: string | null;
 }): AgencyCheckQuery | null {
-  if (!isCheckableAgency(input.agency)) return null;
-  const words = input.fullName.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0 || (words.length < 2 && input.agency !== "ssi")) return null;
+  return agencyCheckLookup(input).query;
+}
+
+/**
+ * What the record lacks for this agency's form: a birth date, or a card
+ * number. Said beside the card instead of a check button, so a card with no
+ * button says why (extension-certs-11).
+ */
+export type AgencyCheckMissing = "birth_date" | "card_number";
+
+/**
+ * The lookup for one card, or why there is none: `missing` when the record
+ * lacks what the agency's form asks for, null when the agency or the name
+ * cannot be checked at all.
+ */
+export function agencyCheckLookup(input: {
+  agency: CertificationAgency;
+  fullName: string;
+  dateOfBirth: string | null;
+  identifier: string | null;
+}): { query: AgencyCheckQuery | null; missing: AgencyCheckMissing | null } {
+  const none = { query: null, missing: null };
+  if (!isCheckableAgency(input.agency)) return none;
+  const needs = AGENCY_CHECKS[input.agency].needs;
+  const names = splitFullName(input.fullName);
+  if (!names || (!names.lastName && needs !== "manual")) return none;
   const cardNumber = input.identifier?.trim() || null;
   const birthDate =
     input.dateOfBirth && /^\d{4}-\d{2}-\d{2}$/.test(input.dateOfBirth) ? input.dateOfBirth : null;
-  const needs = AGENCY_CHECKS[input.agency].needs;
-  if (needs === "card_number" && !cardNumber && input.agency !== "ssi") return null;
-  if (needs === "birth_date" && !birthDate) return null;
-  if (needs === "card_number_or_birth_date" && !cardNumber && !birthDate) return null;
+  if (needs === "card_number" && !cardNumber) return { query: null, missing: "card_number" };
+  if (needs === "birth_date" && !birthDate) return { query: null, missing: "birth_date" };
+  if (needs === "card_number_or_birth_date" && !cardNumber && !birthDate) {
+    return { query: null, missing: "birth_date" };
+  }
   // The query crosses to the extension and is typed into a third party's page,
   // so it carries only what this agency's form asks for. SSI's manual form
-  // takes the known birth date, while its automatic verdict still needs the
-  // card number. Other number lookups do not receive a birth date. The
+  // takes the known birth date; a number lookup gets no birth date. The
   // server re-derives the query to judge the page, so nothing is lost there.
   return {
-    agency: input.agency,
+    query: {
+      agency: input.agency,
+      ...names,
+      birthDate: needs === "card_number" ? null : birthDate,
+      cardNumber: needs === "birth_date" || needs === "manual" ? null : cardNumber,
+    },
+    missing: null,
+  };
+}
+
+/**
+ * A full name as a lookup form's two boxes: the first word, and the last.
+ * Null for no name at all; a one-word name has an empty last name.
+ */
+export function splitFullName(fullName: string): { firstName: string; lastName: string } | null {
+  const words = fullName.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return null;
+  return {
     firstName: words[0] as string,
     lastName: words.length > 1 ? (words.at(-1) as string) : "",
-    birthDate: needs === "card_number" && input.agency !== "ssi" ? null : birthDate,
-    cardNumber: needs === "birth_date" ? null : cardNumber,
   };
+}
+
+/**
+ * **The second way to read a name of three or more words**: everything after
+ * the first word as the family name, so "María García López" is searched as
+ * García López and "Ana de la Cruz" as de la Cruz. Null for a name of two
+ * words or fewer, whose one split is the only one. Tried once, by itself,
+ * when the first split comes back with nobody by that name.
+ */
+export function alternateNameSplit(
+  fullName: string,
+): { firstName: string; lastName: string } | null {
+  const words = fullName.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 3) return null;
+  return { firstName: words[0] as string, lastName: words.slice(1).join(" ") };
+}
+
+/** Longest a name box typed by the staffer may be, as the extension's own check. */
+export const NAME_OVERRIDE_MAX_LENGTH = 100;
+
+/**
+ * A name the staffer typed for "Try another spelling", or null when it is not
+ * one: both boxes filled, neither longer than a lookup box takes.
+ */
+export function nameOverride(
+  firstName: unknown,
+  lastName: unknown,
+): { firstName: string; lastName: string } | null {
+  if (typeof firstName !== "string" || typeof lastName !== "string") return null;
+  const first = firstName.replace(/\s+/g, " ").trim();
+  const last = lastName.replace(/\s+/g, " ").trim();
+  if (!first || !last) return null;
+  if (first.length > NAME_OVERRIDE_MAX_LENGTH || last.length > NAME_OVERRIDE_MAX_LENGTH) {
+    return null;
+  }
+  return { firstName: first, lastName: last };
 }
 
 /**
@@ -172,25 +257,24 @@ export function agencyCheckQuery(input: {
  * PADI's wording, at any level, is also what keeps a DiveChek record open
  * (`ONE_RECORD_ONLY`).
  */
+const SDI_LEVEL_WORDING: Partial<Record<CertificationLevel, readonly string[]>> = {
+  open_water: ["Open Water Scuba Diver", "Open Water Diver"],
+  advanced_open_water: ["Advanced Adventure Diver", "Advanced Diver"],
+  rescue: ["Rescue Diver"],
+};
+
 export const LEVEL_WORDING: Record<
-  CheckableAgency,
+  JudgedAgency,
   Partial<Record<CertificationLevel, readonly string[]>>
 > = {
-  ssi: {
-    open_water: ["Open Water Diver"],
-    advanced_open_water: ["Advanced Open Water Diver", "Advanced Adventurer"],
-    rescue: ["Stress & Rescue", "Stress and Rescue", "Rescue Diver"],
-  },
   naui: {
     open_water: ["Scuba Diver", "Open Water Diver"],
     advanced_open_water: ["Advanced Scuba Diver", "Advanced Open Water Diver"],
     rescue: ["Rescue Scuba Diver", "Rescue Diver"],
   },
-  sdi: {
-    open_water: ["Open Water Scuba Diver", "Open Water Diver"],
-    advanced_open_water: ["Advanced Adventure Diver", "Advanced Diver"],
-    rescue: ["Rescue Diver"],
-  },
+  sdi: SDI_LEVEL_WORDING,
+  // SDI's search lists a diver's SDI and TDI cards together.
+  tdi: SDI_LEVEL_WORDING,
   // "Rec 1" alone is too short to trust: it is also inside "Rec 1 Instructor".
   gue: {
     open_water: ["Recreational Diver 1"],
@@ -224,19 +308,18 @@ export const LEVEL_WORDING: Record<
  */
 export type AgencyListedKind = "nitrox" | DiveSpecialty;
 
+const SDI_LISTED_CARD_WORDING: Partial<Record<AgencyListedKind, readonly string[]>> = {
+  nitrox: ["Computer Nitrox Diver"],
+  deep: ["Deep Diver"],
+  wreck: ["Wreck Diver"],
+  night: ["Night / Limited Visibility Diver"],
+  drysuit: ["Drysuit Diver", "Dry Suit Diver"],
+};
+
 export const LISTED_CARD_WORDING: Record<
-  CheckableAgency,
+  JudgedAgency,
   Partial<Record<AgencyListedKind, readonly string[]>>
 > = {
-  // SSI's nitrox card is "Enriched Air Nitrox"; a mix written after it is a
-  // number on the line, read as one.
-  ssi: {
-    nitrox: ["Enriched Air Nitrox"],
-    deep: ["Deep Diving"],
-    wreck: ["Wreck Diving"],
-    night: ["Night & Limited Visibility Diving", "Night and Limited Visibility Diving"],
-    drysuit: ["Dry Suit Diving"],
-  },
   // "Wreck Penetration" is a technical card and is not here.
   naui: {
     nitrox: ["Enriched Air Nitrox Diver", "Enriched Air Nitrox (EANx) Diver"],
@@ -245,13 +328,8 @@ export const LISTED_CARD_WORDING: Record<
     night: ["Night Diver"],
     drysuit: ["Dry Suit Diver"],
   },
-  sdi: {
-    nitrox: ["Computer Nitrox Diver"],
-    deep: ["Deep Diver"],
-    wreck: ["Wreck Diver"],
-    night: ["Night / Limited Visibility Diver"],
-    drysuit: ["Drysuit Diver", "Dry Suit Diver"],
-  },
+  sdi: SDI_LISTED_CARD_WORDING,
+  tdi: SDI_LISTED_CARD_WORDING,
   gue: {},
   cmas: {
     nitrox: ["Nitrox Diver"],
@@ -273,7 +351,7 @@ export const LISTED_CARD_WORDING: Record<
  * diver holds for it (the ledger's unique indexes are keyed per kind, and
  * `cards_nitrox_shop_agency_identifier_unique` says why that is no collision).
  */
-const BUNDLED_NITROX: Partial<Record<CheckableAgency, readonly string[]>> = {
+const BUNDLED_NITROX: Partial<Record<JudgedAgency, readonly string[]>> = {
   gue: ["Recreational Diver 1"],
 };
 
@@ -282,7 +360,7 @@ const BUNDLED_NITROX: Partial<Record<CheckableAgency, readonly string[]>> = {
  * Specialty"). The word is read as part of the name, so "Deep Diver Specialty
  * Instructor" is still a professional rating.
  */
-const SPECIALTY_SUFFIX: ReadonlySet<CheckableAgency> = new Set(["padi"]);
+const SPECIALTY_SUFFIX: ReadonlySet<JudgedAgency> = new Set(["padi"]);
 
 /**
  * **Recreational cards a record may list that DiveDay holds no kind for, and
@@ -293,17 +371,18 @@ const SPECIALTY_SUFFIX: ReadonlySet<CheckableAgency> = new Set(["padi"]);
  * a word nobody explained. Each agency's own words; a closed list, like the
  * table above.
  */
-const PASS_OVER_WORDING: Record<CheckableAgency, readonly string[]> = {
-  ssi: [
-    "Perfect Buoyancy",
-    "Navigation",
-    "Scuba Diver",
-    "Boat Diving",
-    "Fish Identification",
-    "Skin Diver",
-  ],
+const SDI_PASS_OVER_WORDING = [
+  "Scuba Diver",
+  "Underwater Navigation",
+  "Boat Diver",
+  "Drift Diver",
+  "Skin Diver",
+] as const;
+
+const PASS_OVER_WORDING: Record<JudgedAgency, readonly string[]> = {
   naui: ["Skin Diver", "Underwater Navigation", "Boat Diver", "Drift Diver"],
-  sdi: ["Scuba Diver", "Underwater Navigation", "Boat Diver", "Drift Diver", "Skin Diver"],
+  sdi: SDI_PASS_OVER_WORDING,
+  tdi: SDI_PASS_OVER_WORDING,
   gue: [],
   cmas: [],
   padi: [
@@ -346,7 +425,7 @@ const PASS_OVER_WORDING: Record<CheckableAgency, readonly string[]> = {
  *   a diver 15 or older on the day of the check: PADI's junior ratings become
  *   the full rating at 15. Under 15 it is `junior_under_15`.
  */
-const ONE_RECORD_ONLY: ReadonlySet<CheckableAgency> = new Set(["padi"]);
+const ONE_RECORD_ONLY: ReadonlySet<JudgedAgency> = new Set(["padi"]);
 
 /**
  * A page saying it found more than one diver: "2 divers found". Only divers:
@@ -481,6 +560,47 @@ function hasWords(foldedLine: string, foldedPhrase: string): boolean {
   return foldedPhrase.length > 0 && ` ${foldedLine} `.includes(` ${foldedPhrase} `);
 }
 
+/** One line per judged check in DiveDay's log: agency, verdict code, extension version, shop. */
+export const AGENCY_CHECK_VERDICT_LOG_EVENT = "agency_check.verdict";
+
+/** A verdict short of a match, as a card keeps it (`cards.agency_check_verdict`). */
+export type AgencyCheckKeptVerdict = Exclude<AgencyCheckVerdict["verdict"], "match">;
+
+/**
+ * **The last check a card keeps**, short of a match (extension-certs-12):
+ * the verdict code, when (ISO), and who ran it. Shown beside the card, and a
+ * "Check all" passes over a card checked within {@link AGENCY_CHECK_RECENT_MS}.
+ */
+export type AgencyCheckLast = {
+  verdict: AgencyCheckKeptVerdict;
+  at: string;
+  byName: string | null;
+};
+
+/** A card's kept verdict as a page shows it, from its three columns and the checker's name; null when it has none. */
+export function agencyCheckLast(row: {
+  agencyCheckVerdict: AgencyCheckKeptVerdict | null;
+  agencyCheckVerdictAt: Date | null;
+  agencyCheckVerdictByName: string | null;
+}): AgencyCheckLast | null {
+  if (!row.agencyCheckVerdict || !row.agencyCheckVerdictAt) return null;
+  return {
+    verdict: row.agencyCheckVerdict,
+    at: row.agencyCheckVerdictAt.toISOString(),
+    byName: row.agencyCheckVerdictByName,
+  };
+}
+
+/** How long a kept verdict keeps a card out of a "Check all": a day. */
+export const AGENCY_CHECK_RECENT_MS = 24 * 60 * 60 * 1000;
+
+/** Whether a card's kept verdict is recent enough that a "Check all" passes over it. */
+export function checkedRecently(last: AgencyCheckLast | null | undefined, nowMs: number): boolean {
+  if (!last) return false;
+  const at = Date.parse(last.at);
+  return Number.isFinite(at) && nowMs - at < AGENCY_CHECK_RECENT_MS;
+}
+
 export type AgencyCheckVerdict =
   /** The diver, at this level: certify the card. */
   | { verdict: "match"; evidence: string }
@@ -612,7 +732,7 @@ export function judgeAgencyPage(input: AgencyPageInput): AgencyCheckVerdict {
 
 /** What the judge is given: the card and diver as the shop holds them, and the page. */
 export type AgencyPageInput = {
-  agency: CheckableAgency;
+  agency: JudgedAgency;
   level: CertificationLevel;
   firstName: string;
   lastName: string;
@@ -1040,7 +1160,7 @@ type RecordPhrase = {
  * its levels and its pass-over cards. Longest first, so "Enriched Air Nitrox
  * Diver" is taken whole before "Nitrox Diver".
  */
-function recordPhrases(agency: CheckableAgency): RecordPhrase[] {
+function recordPhrases(agency: JudgedAgency): RecordPhrase[] {
   const offered: RecordPhrase[] = [];
   for (const [kind, words] of Object.entries(LISTED_CARD_WORDING[agency]) as [
     AgencyListedKind,
@@ -1207,6 +1327,7 @@ const RECORD_LINE_WORDS = new Set([
   "ssi",
   "naui",
   "sdi",
+  "tdi",
   "gue",
   "cmas",
   ...MONTH_NAMES,

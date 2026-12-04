@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dcf900ea-ce51-4951-8ba5-9a4d16540989",
+  "prevIds": [
+    "acf0b365-3042-4359-85d1-44164246439e",
+    "c195e235-91f0-4212-8c29-4639417f727a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bookings",
+        "cancellation_refund_owed_at"
+      ],
+      "writes": [
+        "s|col|public.bookings.cancellation_refund_owed_at",
+        "n|col|public.bookings.cancellation_refund_owed_at",
+        "e|col|public.bookings.cancellation_refund_owed_at"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "cancellation_refund_owed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

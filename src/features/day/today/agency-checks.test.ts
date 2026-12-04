@@ -62,12 +62,12 @@ describe("withAgencyChecks", () => {
     const { db, shop } = ctx;
     const checkable = await diver(db, shop.id, "Noa Peleke");
     const pending = await card(db, shop.id, checkable);
-    const tdiOnly = await diver(db, shop.id, "Tomas Reyes");
-    await card(db, shop.id, tdiOnly, { agency: "tdi", identifier: "T-9" });
+    const raidOnly = await diver(db, shop.id, "Tomas Reyes");
+    await card(db, shop.id, raidOnly, { agency: "raid", identifier: "R-9" });
 
     const [withCards, withNone, untouched] = await withAgencyChecks(db, shop.id, [
       row(checkable, "a"),
-      row(tdiOnly, "b"),
+      row(raidOnly, "b"),
       row(null, "c"),
     ]);
 

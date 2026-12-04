@@ -113,6 +113,8 @@
  * and the order it removes them in is `reap-demos.test.ts`'s to prove.
  */
 
+import { CARD_ACTOR_COLUMNS } from "./person-columns-card-actors";
+
 export type PersonColumnKind = "subject" | "actor" | "crew" | "login";
 export type PersonColumnMerge = "move" | "refuse" | "leave" | "delete";
 export type PersonColumnErase = "delete" | "scrub" | "null" | "keep";
@@ -401,6 +403,7 @@ const rows = [
     erase: "scrub",
     eraseIn: "scrubCertificationEvidence",
   },
+  ...CARD_ACTOR_COLUMNS,
   {
     table: "certification_junior_reviews",
     column: "person_id",
@@ -829,13 +832,6 @@ const rows = [
     why: "the staff member who sighted the card",
   },
   {
-    table: "cards",
-    column: "junior_status_verified_by_person_id",
-    kind: "actor",
-    merge: "leave",
-    why: "the staff member who sighted the card",
-  },
-  {
     table: "activity_events",
     column: "actor_person_id",
     kind: "actor",
@@ -1037,34 +1033,6 @@ const rows = [
     kind: "actor",
     merge: "leave",
     why: "who recorded the team change",
-  },
-  {
-    table: "cards",
-    column: "deleted_by_person_id",
-    kind: "actor",
-    merge: "leave",
-    why: "who removed the card",
-  },
-  {
-    table: "cards",
-    column: "issued_by_person_id",
-    kind: "actor",
-    merge: "leave",
-    why: "who entered the card",
-  },
-  {
-    table: "cards",
-    column: "processed_by_person_id",
-    kind: "actor",
-    merge: "leave",
-    why: "who told the agency about the card",
-  },
-  {
-    table: "cards",
-    column: "reviewed_by_person_id",
-    kind: "actor",
-    merge: "leave",
-    why: "who confirmed the card",
   },
   {
     table: "crew_assignment_requests",

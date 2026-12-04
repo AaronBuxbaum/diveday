@@ -9,7 +9,7 @@ import { editTripSection, getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import type { DiveDaySession } from "@/lib/auth";
 import { nowDate } from "@/lib/clock";
-import { ROLL_CALL_WITNESS_HEADERS } from "@/lib/roll-call-protocol";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { buildOfflineManifestCopies } from "./index";
@@ -45,7 +45,7 @@ function post(body: unknown) {
   return POST(
     new Request("http://localhost/api/offline-manifests/sync", {
       method: "POST",
-      headers: { ...ROLL_CALL_WITNESS_HEADERS, "content-type": "application/json" },
+      headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "content-type": "application/json" },
       body: JSON.stringify(body),
     }),
   );

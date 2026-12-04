@@ -1,6 +1,6 @@
 # DiveDay certification check (browser extension)
 
-Opens a prefilled SSI form for the staffer to complete when they press "Check with SSI" on a diver's record, a departure's Divers tab or Today. It never accepts SSI's terms, submits the form or reads the result. Other supported agencies are checked automatically in the staffer's browser. A PADI card is checked on DiveChek, on the PADI Pros' Site the staffer is signed in to. It also checks a course student's PADI eLearning on the PADI Pros' Site when a staffer presses "Check eLearning with PADI" on a course roster. Both PADI checks are a per-shop switch, off by default, which an owner or manager turns on: Settings, Bookings & waivers, "PADI checks (beta)". With it off a PADI card keeps its "(member sign-in)" link. The seeded demo shop has PADI checks on, so a browser signed in to the real PADI Pros' Site would have the demo's made-up divers typed into real DiveChek: try the demo in a browser that is not signed in to PADI. Decisions: H-20261008-cert-check-extension, H-20261008-padi-elearning-check, H-20261014-padi-divechek. Design: [ADR 20261008-cert-check-extension](../docs/architecture/decisions/20261008-cert-check-extension.md).
+Opens a prefilled SSI form for the staffer to complete when they press "Check with SSI" on a diver's record, a departure's Divers tab or Today. It never accepts SSI's terms, submits the form or reads the result. Other supported agencies are checked automatically in the staffer's browser. A PADI card is checked on DiveChek, on the PADI Pros' Site the staffer is signed in to. It also checks a course student's PADI eLearning on the PADI Pros' Site when a staffer presses "Check eLearning with PADI" on a course roster. Both PADI checks are a per-shop switch, "PADI checks (beta)" on Settings, Features, on for every shop unless an owner or manager turns it off. With it off a PADI card keeps its "(member sign-in)" link. The seeded demo shop has PADI checks on, so a browser signed in to the real PADI Pros' Site would have the demo's made-up divers typed into real DiveChek: try the demo in a browser that is not signed in to PADI. Decisions: H-20261008-cert-check-extension, H-20261008-padi-elearning-check, H-20261014-padi-divechek. Design: [ADR 20261008-cert-check-extension](../docs/architecture/decisions/20261008-cert-check-extension.md).
 
 For automatic checks the extension fills in the agency's form and hands the page's text to DiveDay, where `src/lib/agency-check.ts` decides whether the card is certified. SSI is manual and never returns a result. Its fields appear after the staffer accepts SSI's terms; the extension waits up to two minutes for every known field, and fills nothing if existing values conflict or the staffer edits the form first. SSI manual filling requires extension 1.6.0 or newer; older supported copies can still check other agencies and SSI offers an update prompt.
 
@@ -24,9 +24,9 @@ For automatic checks the extension fills in the agency's form and hands the page
 1. Open `chrome://extensions` (or `edge://extensions`) and turn on Developer mode.
 2. To try it against `pnpm dev`, add `"http://localhost/shop/*"` to the content script's `matches` in `manifest.json`, and leave it out of anything you publish. Chrome ignores the port in a match pattern, so a published localhost pattern would let any local web app use the extension.
 3. Choose "Load unpacked" and pick this folder.
-4. Open a diver's record with a pending level card from one of the six agencies. "Check with <agency>" is now a button. A PADI card needs the diver's birth date on file and the shop's "PADI checks (beta)" switch on.
+4. Open a diver's record with a pending level card from one of the seven agencies (a TDI card is searched on SDI's page). "Check with <agency>" is now a button. A PADI card needs the diver's birth date on file and the shop's "PADI checks (beta)" switch on.
 
-Settings, Bookings & waivers, "Certification checks", says whether this browser has it and which version, and its "Try the checks" runs the extension on its own sample pages, asks Chrome whether the extension may go on each agency's site (Extensions, DiveDay certification check, Details, Site access), reads whether a PADI Pros' Site tab is signed in, and gives a report to copy into an email to DiveDay. Run it first, before a real check.
+Settings, Bookings, "Card checks", says whether this browser has it and which version, and its "Try the checks" runs the extension on its own sample pages, asks Chrome whether the extension may go on each agency's site (Extensions, DiveDay certification check, Details, Site access), reads whether a PADI Pros' Site tab is signed in, and gives a report to copy into an email to DiveDay. Run it first, before a real check.
 
 ## Test the PADI eLearning check
 
@@ -46,3 +46,13 @@ Moved to the [cert-check extension runbook](../docs/engineering/cert-check-exten
 Bump `version` in `manifest.json` and `VERSION` in `protocol.js` together; a test holds them equal. When the fix must reach every browser before it checks again, raise `MIN_EXTENSION_VERSION` in `src/lib/cert-check-extension.ts` to it, and the stand-in versions the e2e specs announce.
 
 `node scripts/pack-extension.mjs` writes the zip, leaving out this README and `store/`, and refuses a localhost match or a `manifest.json` version that `protocol.js` does not announce. The listing text is [store/listing.md](store/listing.md); the steps are the runbook's [Publishing](../docs/engineering/cert-check-extension-runbook.md#publishing). Once the listing exists, put its address in `EXTENSION_STORE_URL` (`src/lib/cert-check-extension.ts`), and Settings shows "Add to Chrome".
+
+## When a check cannot run
+
+A check that Chrome stops says so, never that the agency's page could not be read:
+
+- **Chrome updated or removed the extension while DiveDay stayed open.** The old content script can no longer reach the extension, so it answers at once with `extension_reloaded`, takes its marker off the page, and the staffer reads "The extension was updated. Reload this page." A "Check all" stops there.
+- **Chrome's site access keeps the extension off the agency's site** (a managed machine, or "On click"). The check opens nothing and answers `no_access`; the staffer reads where to turn it on: Extensions, DiveDay certification check, Details, Site access.
+
+Every judged check writes one `agency_check.verdict` line to DiveDay's log (agency, verdict code, extension version, shop; never the page's words), and a card keeps its last verdict short of a match, with who ran it and when, so the next staffer sees it was checked and a "Check all" passes over it for a day.
+

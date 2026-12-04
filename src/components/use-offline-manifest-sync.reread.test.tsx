@@ -152,7 +152,7 @@ afterEach(() => {
 });
 
 describe("repeated stale roster reads", () => {
-  const SNAPSHOT_URL = `/api/offline-manifests/${TRIP_ID}/snapshot/v2`;
+  const SNAPSHOT_URL = `/api/offline-manifests/${TRIP_ID}/snapshot`;
   const pagePayload: OfflineManifestPayload = {
     ...payload,
     readAt: { erasureEpoch: 4, snapshotRevision: 9, coherentSchedule: true },

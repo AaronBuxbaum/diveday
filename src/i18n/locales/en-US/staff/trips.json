@@ -151,9 +151,9 @@
     "bookingRemovedRefundManual": "Booking canceled. A refund is owed but must be issued by hand (counter payment, or Stripe isn’t connected). Refund from the diver’s payments.",
     "bookingRemovedRefundFailed": "Booking canceled, but the automatic refund didn’t go through. Issue it from the diver’s payments.",
     "bookingRemovedTurnedAway": "Booking canceled. They were turned away at the desk, so nothing was refunded. If the shop owes them, refund it by hand.",
-    "bookingRemovedRefundReview": "Booking canceled. The payment record and Stripe disagree on what was captured, so review the diver’s payments before issuing any refund.",
+    "bookingRemovedRefundReview": "Booking canceled. Stripe shows a different amount paid than DiveDay does. Check the diver’s payments in Stripe before refunding.",
     "bookingRemovedRefundInProgress": "Booking canceled. A refund for this seat is already going through.",
-    "bookingRemovedRefundReconcile": "Booking canceled. An earlier refund reached Stripe but wasn’t recorded here. Reconcile it in Stripe before issuing another.",
+    "bookingRemovedRefundReconcile": "Booking canceled. Stripe already sent part of this back. Check Stripe before sending more.",
     "bookingRemovedRefundOwner": "Booking canceled and the seat is open. It was paid, so an owner or manager issues the refund from the diver’s payments.",
     "bookingRestored": "Back among the divers",
     "bookingRestoreFull": "Couldn’t undo. The freed seat has been taken and the trip is full again. Add them to the wait list instead.",
@@ -624,7 +624,9 @@
       "stopped": "Stopped at {name}: couldn’t read {agency}’s page. The rest are left for you.",
       "stoppedTransport": "Stopped at {name}: DiveDay didn’t answer. Reload to see where each certification stands.",
       "stoppedSignedOut": "Stopped at {name}: sign in to the PADI Pros’ Site first. The rest are left for you.",
-      "left": "Left {agency}’s other certifications for you: check them on its page."
+      "left": "Left {agency}’s other certifications for you: check them on its page.",
+      "stoppedReloaded": "Stopped at {name}: the extension was updated. Reload this page.",
+      "startDays": "{count, plural, one {Check # pending card for the next 3 days} other {Check # pending cards for the next 3 days}}"
     },
     "certifyConfirm": "Confirm certification",
     "processedMark": "Mark sent to {agency}",
@@ -644,7 +646,14 @@
     "heldContactKeepRecord": "{contactName} ({phone}), on {name}’s record",
     "applyPaidGear": "Add what they paid for to their fit: {pieces}",
     "confirmIdentityMessage": "Confirm this booking is {name}? They’ll board on {name}’s cards and waiver, and this can’t be undone.",
-    "confirmRemoveBooking": "Remove {name} from this trip? If they’re eligible for a refund, it’s issued automatically.",
+    "removeConfirm": {
+      "unpaid": "Remove {name} from this trip?",
+      "refundCard": "Removes {name} and refunds {amount} to their card.",
+      "refundCounter": "Removes {name}. They paid {amount} at the counter, so it goes on Orders for you to give back.",
+      "forfeit": "Removes {name}. Past the refund window, nothing is refunded.",
+      "noWindow": "Removes {name}. This trip has no refund window, so {amount} goes on Orders for you to decide.",
+      "whatTheyPaid": "what they paid"
+    },
     "courseSeatCarriesCharters": "{name} is booked on {trips} because this course gets them to that level. That seat stays booked, and still needs the card to board.",
     "confirmResendWaiver": "Send {name} their waiver link again?",
     "createOrder": "Create order",

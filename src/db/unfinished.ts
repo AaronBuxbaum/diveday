@@ -5,7 +5,8 @@
  * A kind is a filter, not a module: `payment_operation` is the intents still in
  * flight past the payment window, `media_deletion` the deletes that failed or
  * died mid-call, `processor_erasure` the erasure halves still owed,
- * `shop_cancellation_refund` the captured seats on cancelled departures, and
+ * `shop_cancellation_refund` the captured seats on cancelled departures,
+ * `owed_cancellation_refund` the cancelled seats whose money could not go back by itself, and
  * `failed_refund` the refunds Stripe reversed and nobody has made again. The
  * rule for when each is stuck lives in `ATTEMPT_RULES`, once.
  *
@@ -20,14 +21,16 @@
  */
 
 import { and, asc, desc, eq, inArray, isNull, lt, not, or, type SQL, sql } from "drizzle-orm";
-import type { PgColumn } from "drizzle-orm/pg-core";
+import { type PgColumn, unionAll } from "drizzle-orm/pg-core";
 import {
   type LedgerKind,
+  raisedOnTodayBefore,
   stuckBefore,
   type UnfinishedKind,
   unfinishedStatuses,
 } from "@/lib/attempts";
 import { nowDate } from "@/lib/clock";
+import type { CancelledBy, OwedAfterCancelReason } from "@/lib/owed-after-cancel";
 import { capturedPaymentStatuses } from "@/lib/payment-source";
 import type { AppDb } from "./client";
 import { heldUnattributedRefund, immediatePaymentReconciliation } from "./payment-operations";
@@ -75,6 +78,24 @@ export type OwedShopCancellationRefund = {
   since: Date;
 };
 
+/** One cancelled seat whose captured money could not go back by itself. */
+export type OwedCancellationRefund = {
+  bookingId: string;
+  tripId: string;
+  tripTitle: string;
+  tripStartsAt: Date;
+  diverName: string;
+  /** Null for a counter mark that recorded no amount. */
+  amountCents: number | null;
+  currency: string;
+  /** Paid by card through Stripe, so "Refund by card" can send it back. */
+  byCard: boolean;
+  /** Why it is held: money owed back, or a refund-or-keep decision (`src/lib/owed-after-cancel.ts`). */
+  reason: OwedAfterCancelReason;
+  cancelledBy: CancelledBy;
+  since: Date;
+};
+
 export type FailedRefund = {
   id: string;
   orderId: string | null;
@@ -85,6 +106,8 @@ export type FailedRefund = {
   /** Still owed: the failed amount, less whatever has been refunded again since. */
   amountCents: number;
   currency: string;
+  /** Stripe's code for why, narrowed by `refundFailureReasonOf`; null when Stripe gave none. */
+  failureReason: string | null;
   failedAt: Date;
 };
 
@@ -94,6 +117,7 @@ export type UnfinishedRows = {
   media_deletion: MediaDeletionAttempt;
   processor_erasure: ProcessorErasureObligation;
   shop_cancellation_refund: OwedShopCancellationRefund;
+  owed_cancellation_refund: OwedCancellationRefund;
   failed_refund: FailedRefund;
 };
 
@@ -352,65 +376,198 @@ const OWED_REFUND_LIMIT = 50;
  * Newest money first, so the seat a shop is most likely to be asked about is on
  * top.
  */
+/** The captured seats on the shop's cancelled departures, newest money first. */
+function shopCancellationRefundQuery(
+  db: AppDb,
+  shopId: string,
+  olderThan: Date | null,
+  limit: number,
+) {
+  return (
+    db
+      .select({
+        kind: sql<OwedSeatRefundKind>`'shop_cancellation_refund'`.as("kind"),
+        bookingId: bookings.id,
+        tripId: trips.id,
+        tripTitle: trips.title,
+        tripStartsAt: trips.startsAt,
+        diverName: people.fullName,
+        amountCents: bookingPayments.amountCents,
+        currency: bookingPayments.currency,
+        paymentStatus: bookingPayments.status,
+        provider: bookingPayments.provider,
+        providerRef: bookingPayments.providerRef,
+        owedReason: bookings.cancellationRefundOwedReason,
+        owedBy: bookings.cancellationRefundOwedBy,
+        // When the money became owed, which is when the shop called the trip off
+        // -- not when the diver paid. `cancelledAt` is null only for departures
+        // cancelled before that column existed, and those fall back to the
+        // payment stamp so the panel still has a date to show.
+        since: sql<Date>`coalesce(${trips.cancelledAt}, ${bookingPayments.updatedAt})`.as("since"),
+      })
+      .from(bookingPayments)
+      .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
+      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(people, eq(people.id, bookings.personId))
+      .where(
+        and(
+          eq(bookingPayments.shopId, shopId),
+          inArray(bookingPayments.status, [...capturedPaymentStatuses]),
+          eq(trips.status, "cancelled"),
+          // The forfeit carve-out — see the doc comment above.
+          seatNotCancelled,
+          // Bounded on the cancellation, with a NULL treated as **stale**: a trip
+          // cancelled before this column existed has been owed for a while by
+          // definition, and failing toward showing the money is the right
+          // direction to fail.
+          olderThan
+            ? (or(isNull(trips.cancelledAt), lt(trips.cancelledAt, olderThan)) as SQL<unknown>)
+            : undefined,
+        ),
+      )
+      // Refunds owed on one cancelled trip share its cancellation time; the
+      // diver's name, then the id, break that tie so the limit always keeps the
+      // same rows in the same order.
+      .orderBy(
+        desc(sql`coalesce(${trips.cancelledAt}, ${bookingPayments.updatedAt})`),
+        asc(people.fullName),
+        asc(bookingPayments.id),
+      )
+      .limit(limit)
+  );
+}
+
 const shopCancellationRefunds: KindReader<"shop_cancellation_refund"> = async (
   db,
   shopId,
   olderThan,
   options,
-) => {
-  const rows = await db
-    .select({
-      bookingId: bookings.id,
-      tripId: trips.id,
-      tripTitle: trips.title,
-      tripStartsAt: trips.startsAt,
-      diverName: people.fullName,
-      amountCents: bookingPayments.amountCents,
-      currency: bookingPayments.currency,
-      paymentStatus: bookingPayments.status,
-      // When the money became owed, which is when the shop called the trip off
-      // -- not when the diver paid. `cancelledAt` is null only for departures
-      // cancelled before that column existed, and those fall back to the
-      // payment stamp so the panel still has a date to show.
-      since: sql<Date>`coalesce(${trips.cancelledAt}, ${bookingPayments.updatedAt})`,
-    })
-    .from(bookingPayments)
-    .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
-    .where(
-      and(
-        eq(bookingPayments.shopId, shopId),
-        inArray(bookingPayments.status, [...capturedPaymentStatuses]),
-        eq(trips.status, "cancelled"),
-        // The forfeit carve-out — see the doc comment above.
-        seatNotCancelled,
-        // Bounded on the cancellation, with a NULL treated as **stale**: a trip
-        // cancelled before this column existed has been owed for a while by
-        // definition, and failing toward showing the money is the right
-        // direction to fail.
-        olderThan
-          ? (or(isNull(trips.cancelledAt), lt(trips.cancelledAt, olderThan)) as SQL<unknown>)
-          : undefined,
-      ),
-    )
-    // Refunds owed on one cancelled trip share its cancellation time; the
-    // diver's name, then the id, break that tie so the limit always keeps the
-    // same rows in the same order.
-    .orderBy(
-      desc(sql`coalesce(${trips.cancelledAt}, ${bookingPayments.updatedAt})`),
-      asc(people.fullName),
-      asc(bookingPayments.id),
-    )
-    .limit(options.limit ?? OWED_REFUND_LIMIT);
+) =>
+  (
+    await shopCancellationRefundQuery(db, shopId, olderThan, options.limit ?? OWED_REFUND_LIMIT)
+  ).map(toShopCancellationRefund);
 
-  return rows.map(({ paymentStatus, ...row }) => ({
-    ...row,
-    depositOnly: paymentStatus === "deposit_paid",
-  }));
-};
+type OwedSeatRefundKind = "shop_cancellation_refund" | "owed_cancellation_refund";
+type OwedSeatRefundRow = Awaited<ReturnType<typeof shopCancellationRefundQuery>>[number];
+
+function toShopCancellationRefund({
+  kind: _kind,
+  paymentStatus,
+  provider: _provider,
+  providerRef: _providerRef,
+  owedReason: _owedReason,
+  owedBy: _owedBy,
+  ...row
+}: OwedSeatRefundRow): OwedShopCancellationRefund {
+  return { ...row, depositOnly: paymentStatus === "deposit_paid" };
+}
 
 const QUEUE_LIMIT = 50;
+
+/**
+ * Cancelled seats marked as owing money back (`src/features/money/owed-cancellation-refunds.ts`)
+ * that still hold captured money. A seat refunded by any path reads `refunded` and drops out, mark or not.
+ * Its columns match `shopCancellationRefundQuery`'s, so Today reads both in one statement.
+ */
+function owedCancellationRefundQuery(db: AppDb, shopId: string, limit: number) {
+  return (
+    db
+      .select({
+        kind: sql<OwedSeatRefundKind>`'owed_cancellation_refund'`.as("kind"),
+        bookingId: bookings.id,
+        tripId: trips.id,
+        tripTitle: trips.title,
+        tripStartsAt: trips.startsAt,
+        diverName: people.fullName,
+        amountCents: bookingPayments.amountCents,
+        currency: bookingPayments.currency,
+        paymentStatus: bookingPayments.status,
+        provider: bookingPayments.provider,
+        providerRef: bookingPayments.providerRef,
+        owedReason: bookings.cancellationRefundOwedReason,
+        owedBy: bookings.cancellationRefundOwedBy,
+        since: sql<Date>`coalesce(${bookings.cancellationRefundOwedAt}, ${trips.startsAt})`.as(
+          "since",
+        ),
+      })
+      .from(bookings)
+      .innerJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
+      // diveday:allow-deleted-trips: money owed on a deleted departure is still owed
+      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(people, eq(people.id, bookings.personId))
+      .where(
+        and(
+          eq(bookings.shopId, shopId),
+          eq(bookings.status, "cancelled"),
+          not(isNull(bookings.cancellationRefundOwedAt)),
+          inArray(bookingPayments.status, [...capturedPaymentStatuses]),
+        ),
+      )
+      .orderBy(desc(bookings.cancellationRefundOwedAt), asc(people.fullName), asc(bookings.id))
+      .limit(limit)
+  );
+}
+
+function toOwedCancellationRefund({
+  kind: _kind,
+  paymentStatus: _paymentStatus,
+  provider,
+  providerRef,
+  owedReason,
+  owedBy,
+  ...row
+}: OwedSeatRefundRow): OwedCancellationRefund {
+  return {
+    ...row,
+    byCard: provider === "stripe" && providerRef !== null,
+    // The mark is set whole (`bookings_owed_after_cancel_is_whole`), so a listed seat has both.
+    reason: owedReason ?? "refund_failed",
+    cancelledBy: owedBy ?? "diver",
+  };
+}
+
+const owedCancellationRefunds: KindReader<"owed_cancellation_refund"> = async (
+  db,
+  shopId,
+  _olderThan,
+  options,
+) =>
+  (await owedCancellationRefundQuery(db, shopId, options.limit ?? QUEUE_LIMIT)).map(
+    toOwedCancellationRefund,
+  );
+
+/**
+ * **Both kinds of money owed back on a cancelled seat, in one statement**: the shop called the
+ * trip off, or the diver canceled and the refund needed a person. Today's owner wave reads them
+ * together, as of its own `now`; each half keeps its own order and limit, and the shop's
+ * cancellations Today's cutoff (`raisedOnTodayBefore`).
+ */
+export async function listOwedSeatRefunds(
+  db: AppDb,
+  shopId: string,
+  now: Date,
+): Promise<{
+  shopCancellation: OwedShopCancellationRefund[];
+  owedAfterCancel: OwedCancellationRefund[];
+}> {
+  const rows = await unionAll(
+    shopCancellationRefundQuery(
+      db,
+      shopId,
+      raisedOnTodayBefore("shop_cancellation_refund", now),
+      OWED_REFUND_LIMIT,
+    ),
+    owedCancellationRefundQuery(db, shopId, QUEUE_LIMIT),
+  );
+  return {
+    shopCancellation: rows
+      .filter((row) => row.kind === "shop_cancellation_refund")
+      .map(toShopCancellationRefund),
+    owedAfterCancel: rows
+      .filter((row) => row.kind === "owed_cancellation_refund")
+      .map(toOwedCancellationRefund),
+  };
+}
 
 /**
  * The Orders index queue: refunds that failed and have not been made again.
@@ -432,6 +589,7 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
       owedUntil: stripeRefundFailures.owedUntilRefundedCents,
       refundedNow: targetRefunded,
       currency: stripeRefundFailures.currency,
+      failureReason: stripeRefundFailures.failureReason,
       failedAt: stripeRefundFailures.failedAt,
     })
     .from(stripeRefundFailures)
@@ -537,6 +695,7 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
       diverNames,
       amountCents: Math.min(row.amountCents, row.owedUntil - Number(row.refundedNow)),
       currency: row.currency,
+      failureReason: row.failureReason,
       failedAt: row.failedAt,
     };
   });
@@ -551,6 +710,7 @@ const READERS: { [K in UnfinishedKind]: KindReader<K> } = {
   media_deletion: mediaDeletions,
   processor_erasure: processorErasures,
   shop_cancellation_refund: shopCancellationRefunds,
+  owed_cancellation_refund: owedCancellationRefunds,
   failed_refund: failedRefunds,
 };
 

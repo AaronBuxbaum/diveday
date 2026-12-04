@@ -262,7 +262,7 @@ for (const scheme of ["light", "dark"] as const) {
        * (#2817), running the cert-check extension against its own sample
        * pages, after a run. The extension is
        * stood in for at the page's one seam, as the agency-check captures do:
-       * it says hello as 1.5.0, passes every sample but NAUI's, and finds a
+       * it says hello as 1.7.0, passes every sample but NAUI's, and finds a
        * signed-in PADI tab. The report's time is the frozen clock's, and its
        * browser line is pinned here, so a Chromium update moves no pixel.
        */
@@ -276,7 +276,7 @@ for (const scheme of ["light", "dark"] as const) {
             get: () => "Chromium (visual capture)",
           });
           const announce = () => {
-            document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
+            document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
             window.dispatchEvent(new Event("diveday-cert-check-ready"));
           };
           if (document.readyState === "loading") {
@@ -290,7 +290,7 @@ for (const scheme of ["light", "dark"] as const) {
             const answers: Record<string, object> = {
               hello: {
                 ok: true,
-                version: "1.5.0",
+                version: "1.7.0",
                 agencies: ["ssi", "naui", "sdi", "gue", "cmas", "padi"],
                 elearning: ["padi"],
               },
@@ -320,7 +320,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/shop/blue-mantis/settings");
         await openSettingsRow(page, "Card checks");
         await page.getByText("Try the checks", { exact: true }).click();
-        await page.getByText("Added to this browser (1.5.0)").first().waitFor();
+        await page.getByText("Added to this browser (1.7.0)").first().waitFor();
         await page.getByRole("button", { name: "Run the checks" }).click();
         await page.getByText("Signed in", { exact: true }).waitFor();
         await page.getByRole("button", { name: "Copy report" }).waitFor();
@@ -379,6 +379,13 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/shop/blue-mantis/settings/whatsapp");
         await page.getByRole("heading", { name: "No WhatsApp number connected" }).waitFor();
         await capture(page, "settings-whatsapp", scheme);
+      });
+
+      // Every message a diver gets, from sample facts (notifications-15).
+      test(`diver messages render true to the design (${scheme})`, async ({ page }) => {
+        await page.goto("/shop/blue-mantis/settings/diver-messages");
+        await page.getByRole("heading", { level: 1, name: "Messages your divers get" }).waitFor();
+        await capture(page, "settings-diver-messages", scheme);
       });
 
       // Provider connections are disabled in the browser fleet because their

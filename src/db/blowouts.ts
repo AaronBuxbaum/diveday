@@ -6,6 +6,7 @@ import { dayBlowoutCallable, departureUnderway } from "@/lib/day-blowout";
 import type { RecoveryEvent } from "@/lib/disruption-recovery";
 import { log } from "@/lib/log";
 import {
+  departureCallMoney,
   type Notification,
   type NotificationProvider,
   publicAppUrl,
@@ -21,12 +22,14 @@ import {
   scopedNonBoatPreferenceIds,
   scopedWeatherCallTripIds,
 } from "./blowout-alternatives";
+import { textBlowoutSeat } from "./blowout-texts";
 import { bookingRecipient } from "./booking-address";
 import { releasePackageCoverageForBooking } from "./bookings";
 import { readCertificationEvidence } from "./certification-evidence";
 import { listCourseSeatsInTraining } from "./certifications-in-training";
 import type { AppDb, DbExecutor } from "./client";
 import { flushUrgentCrewNotices } from "./crew-notices";
+import { type DepartureCallChannels, departureCallTexter } from "./departure-call-texts";
 import { publishManifestEvent } from "./manifest-events";
 import { sendAndRecordNotification } from "./notifications";
 import { paymentsByBooking } from "./payments";
@@ -98,6 +101,8 @@ export type CallBlowoutOutcome =
       queued: number;
       failed: number;
       noEmail: number;
+      /** Divers who also got the call by text (WhatsApp, else SMS). */
+      texted: number;
     }
   | {
       ok: false;
@@ -138,6 +143,8 @@ export type CallBlowoutInput = {
   provider?: NotificationProvider;
   /** Injectable for tests; defaults to the environment-configured Stripe seam. */
   checkout?: CheckoutProvider;
+  /** Injectable for tests; the text transports default to the environment's. */
+  texts?: DepartureCallChannels;
 };
 
 export async function callTripBlowout(
@@ -331,6 +338,7 @@ async function finishTripBlowout(
     provider: input.provider,
     checkout: input.checkout,
     refunds: input.refunds,
+    texts: input.texts,
     alsoCalled: [...new Set([...setup.sameCallTripIds, ...alsoCalled])],
   });
 
@@ -432,6 +440,7 @@ export async function callDayBlowout(
           queued: 0,
           failed: 0,
           noEmail: 0,
+          texted: 0,
         },
       });
     }
@@ -540,7 +549,13 @@ export async function listDayBlowoutDepartures(
   }));
 }
 
-type SendSummary = { sent: number; queued: number; failed: number; noEmail: number };
+export type SendSummary = {
+  sent: number;
+  queued: number;
+  failed: number;
+  noEmail: number;
+  texted: number;
+};
 
 /**
  * Walk this blow-out's `pending` rows and send each diver their one message.
@@ -559,11 +574,12 @@ async function sendPendingBlowoutMessages(
     provider?: NotificationProvider;
     checkout?: CheckoutProvider;
     refunds?: BlowoutRefundMode;
+    texts?: DepartureCallChannels;
     /** Sister departures canceled by the same day call; never offered. */
     alsoCalled?: readonly string[];
   },
 ): Promise<SendSummary> {
-  const summary: SendSummary = { sent: 0, queued: 0, failed: 0, noEmail: 0 };
+  const summary: SendSummary = { sent: 0, queued: 0, failed: 0, noEmail: 0, texted: 0 };
   const pending = await db
     .select({ diver: tripBlowoutDivers, person: bookingRecipient, booking: bookings })
     .from(tripBlowoutDivers)
@@ -588,6 +604,10 @@ async function sendPendingBlowoutMessages(
     summary.failed = pending.length;
     return summary;
   }
+  // The "wake me" message (notifications-01): an email is not read before the
+  // drive to the dock, so every diver with a phone is texted too, emailed or not.
+  const text = await departureCallTexter(db, shop, input.trip.id, "blowout", input.texts);
+  const scheduleUrl = new URL(publicSchedulePath(shop.slug), `${origin}/`).toString();
 
   for (const row of pending) {
     // Claim the row before doing anything with it: pending → sending,
@@ -651,6 +671,17 @@ async function sendPendingBlowoutMessages(
       });
       const offeredTripIds = offers.map((offer) => offer.id);
 
+      const locale = recipientLocale(row.person.locale, shop.defaultLocale);
+      await textBlowoutSeat(db, text, summary, {
+        shopId: input.shopId,
+        blowoutDiverId: row.diver.id,
+        phone: row.person.phone,
+        locale,
+        trip: input.trip,
+        url: scheduleUrl,
+        money: departureCallMoney(refund),
+        now: input.now,
+      });
       if (!row.person.email) {
         await db
           .update(tripBlowoutDivers)
@@ -668,7 +699,7 @@ async function sendPendingBlowoutMessages(
         to: row.person.email,
         // The diver reads this, so their own recorded locale outranks the
         // shop's default (docs ADR 20260731-per-person-notification-locale).
-        locale: recipientLocale(row.person.locale, shop.defaultLocale),
+        locale,
         diverName: row.person.fullName,
         shopName: shop.name,
         tripTitle: input.trip.title,
@@ -681,7 +712,7 @@ async function sendPendingBlowoutMessages(
           startsAt: offer.startsAt,
           bookingUrl: new URL(publicTripPath(shop.slug, offer.id), `${origin}/`).toString(),
         })),
-        scheduleUrl: new URL(publicSchedulePath(shop.slug), `${origin}/`).toString(),
+        scheduleUrl,
       };
 
       const delivery = await sendAndRecordNotification(db, notification, {
@@ -774,6 +805,8 @@ export type BlowoutDiverState = {
   phone: string | null;
   messageStatus: BlowoutMessageStatus;
   notifiedAt: Date | null;
+  /** When the call also went by text; null when it did not (notifications-01). */
+  textedAt: Date | null;
   paymentStatus: PaymentStatus | null;
   /** The alternatives this diver's message carried, resolved to display facts. */
   offeredTrips: { id: string; title: string; startsAt: Date }[];
@@ -915,6 +948,7 @@ export async function getTripBlowout(
       phone: row.person.phone,
       messageStatus: row.diver.messageStatus,
       notifiedAt: row.diver.notifiedAt,
+      textedAt: row.diver.textedAt,
       paymentStatus: payments.get(row.diver.bookingId)?.status ?? null,
       offeredTrips: row.diver.offeredTripIds.flatMap((id) => {
         const trip = offeredById.get(id);

@@ -7,7 +7,7 @@ import { offlineTripView } from "./trip-view";
 
 afterEach(cleanup);
 
-it.each(["unassigned", "ashore", "legacy"] as const)(
+it.each(["unassigned", "ashore"] as const)(
   "explains the actual %s crew cause when opening attention",
   (cause) => {
     const copy = savedCopy();
@@ -19,7 +19,6 @@ it.each(["unassigned", "ashore", "legacy"] as const)(
         occurredAt: copy.snapshot.savedAt,
         recordedByName: "Dana",
       };
-    if (cause === "legacy") delete manifest.crew[0].id;
     const view = offlineTripView(copy, "departure");
     if (!view) throw new Error("expected saved departure");
     const ctx = controls();
@@ -36,14 +35,11 @@ it.each(["unassigned", "ashore", "legacy"] as const)(
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Needs attention" }));
-    const message =
-      cause === "legacy"
-        ? ctx.t("shared.offlineManifest.single.crewOlderCopy", { count: 1 })
-        : ctx.t(
-            cause === "unassigned"
-              ? "shared.offlineManifest.single.crewNoneAssigned"
-              : "shared.offlineManifest.single.crewNoneAboard",
-          );
+    const message = ctx.t(
+      cause === "unassigned"
+        ? "shared.offlineManifest.single.crewNoneAssigned"
+        : "shared.offlineManifest.single.crewNoneAboard",
+    );
     expect(screen.getByText(message)).toBeVisible();
     expect(ctx.record).not.toHaveBeenCalled();
   },

@@ -292,6 +292,8 @@
     "mediaDeletionDetail": "Eliminada de la aplicación, pero el archivo sigue guardado.",
     "owedRefundDetail": "{amount} de {tripTitle} del {when}. Devuélvelo y luego marca la plaza como reembolsada.",
     "owedRefundDetailNoAmount": "Pendiente de {tripTitle} del {when}. Devuelve lo que pagó y luego marca la plaza como reembolsada.",
+    "owedCancellationRefundDetail": "{by, select, shop {Lo quitaste de {tripTitle} ({when}).} other {Canceló su plaza en {tripTitle} ({when}).}} {decide, select, yes {Decide: reembolsar o quedárnoslo ({amount}).} other {Hay que devolverle {amount}.}}",
+    "owedCancellationRefundDetailNoAmount": "{by, select, shop {Lo quitaste de {tripTitle} ({when}).} other {Canceló su plaza en {tripTitle} ({when}).}} {decide, select, yes {Decide: reembolsar o quedárnoslo (lo que pagó).} other {Hay que devolverle lo que pagó.}}",
     "owedRefundGroupSubject": "{count, plural, one {# reembolso pendiente} other {# reembolsos pendientes}}",
     "owedRefundGroupDetail": "{amount} de {tripTitle} del {when}: {names}. Devuélvelo y luego marca cada plaza como reembolsada.",
     "owedRefundGroupDetailNoAmount": "{tripTitle} del {when}: {names}. Devuélvelo y luego marca cada plaza como reembolsada.",

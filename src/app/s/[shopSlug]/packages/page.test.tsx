@@ -23,6 +23,8 @@ vi.mock("../../../../features/platform/shops-cached", () => ({
           currency: "usd",
           searchListingOptOutAt: null,
           divePackagesEnabled: true,
+          contactEmail: "hello@bluemantis.example",
+          contactPhone: null,
         }
       : slug === "no-packages"
         ? { id: "shop-2", slug: "no-packages", defaultLocale: "en-US", divePackagesEnabled: false }
@@ -33,6 +35,10 @@ vi.mock("@/db/dive-packages", () => ({
   listPackagesOnSale: vi.fn(async () => []),
   singleDivePriceOnSale: vi.fn(async () => null),
 }));
+vi.mock("@/db/stripe-accounts", () => ({
+  shopStripeAccountForRender: vi.fn(async () => ({ id: "acct" })),
+  canAcceptPayments: vi.fn((account: unknown) => account !== null),
+}));
 vi.mock("@/i18n/request", () => ({
   requestTranslator: vi.fn(async () => ({ locale: "en-US", t: diverTranslator("en-US") })),
 }));
@@ -40,6 +46,7 @@ vi.mock("@/i18n/request", () => ({
 vi.mock("./actions", () => ({ buyPackageAction: vi.fn() }));
 
 const { listPackagesOnSale, singleDivePriceOnSale } = await import("@/db/dive-packages");
+const { shopStripeAccountForRender } = await import("@/db/stripe-accounts");
 const { default: PublicPackagesPage } = await import("./page");
 
 afterEach(cleanup);
@@ -172,5 +179,43 @@ describe("the public packages page with a package on sale", () => {
 
     expect(screen.getByText("$80 a dive")).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("Saves");
+  });
+});
+
+/**
+ * **No Buy form the shop cannot take money for** (diver-public-05): without a
+ * connected account, the packages read as a price list and the diver is told
+ * how to buy one, before they type anything.
+ */
+describe("the public packages page when the shop cannot take a card online", () => {
+  const card = {
+    id: "pkg-1",
+    name: "Five-dive card",
+    priceCents: 40_000,
+    diveCount: 5,
+    scope: "fun_dives",
+    validUntil: null,
+  };
+
+  it("lists the packages with a way to ask, and no form", async () => {
+    vi.mocked(shopStripeAccountForRender).mockResolvedValueOnce(null);
+    vi.mocked(listPackagesOnSale).mockResolvedValueOnce([card] as never);
+    render(await PublicPackagesPage({ params: Promise.resolve({ shopSlug: "blue-mantis" }) }));
+
+    expect(screen.getByText("Five-dive card")).toBeInTheDocument();
+    expect(screen.getByText("$400")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Buy/ })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(document.body.textContent).toContain("Blue Mantis Divers sells these directly for now");
+    expect(screen.getByRole("link", { name: "hello@bluemantis.example" })).toHaveAttribute(
+      "href",
+      "mailto:hello@bluemantis.example",
+    );
+  });
+
+  it("offers the Buy form when the shop can take a card", async () => {
+    vi.mocked(listPackagesOnSale).mockResolvedValueOnce([card] as never);
+    render(await PublicPackagesPage({ params: Promise.resolve({ shopSlug: "blue-mantis" }) }));
+    expect(screen.getByRole("button", { name: "Buy for $400" })).toBeInTheDocument();
   });
 });

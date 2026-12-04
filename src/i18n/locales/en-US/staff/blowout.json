@@ -33,6 +33,7 @@
     "messagePending": "Waiting",
     "messageFailed": "Not sent",
     "messageNoEmail": "No email",
+    "messageTexted": "Texted",
     "callThem": "Call {phone}",
     "noOffers": "No qualifying dates, so the schedule was sent instead",
     "rebookedBadge": "Rebooked",

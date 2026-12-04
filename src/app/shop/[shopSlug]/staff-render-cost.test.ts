@@ -7,22 +7,12 @@ import { createBookingParty } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
 import { getCourseFormsForBooking } from "@/db/course-forms";
 import { packageDivesForBooking } from "@/db/dive-packages";
-import { listDiveSiteBriefingExtras } from "@/db/dive-sites";
-import { countGearItems } from "@/db/gear";
 import { getBookingPayment } from "@/db/payments";
-import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import { bookings, interests, people, personRoles, trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shops";
 import { getShopStripeAccount } from "@/db/stripe-accounts";
 import { listTripChangeEvents } from "@/db/trip-change-events";
-import {
-  createTrip,
-  getTripWithBooked,
-  listTripDives,
-  listTripScheduleDays,
-  pagedUpcomingTripsWithCounts,
-  tripCrewSpokenLanguages,
-} from "@/db/trips";
+import { createTrip, getTripWithBooked, listTripDives } from "@/db/trips";
 import { liveTrip } from "@/db/trips-live";
 import {
   countBlockedDiversNextBoatDay,
@@ -32,18 +22,14 @@ import {
 } from "@/features/day/today";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/clock";
-import { perDiverBookingPriceCents } from "@/lib/courses";
 import { queryTimingLogger, withQueryStats } from "@/lib/observability/query-timing";
 import { seededShopContext } from "@/test/db";
 import { phaseCountingDb, report } from "@/test/render-phases";
-import { getShopReviewAggregate } from "../../../features/after-the-dive/reviews/store";
 import { inHorizonReadiness } from "../../../features/boarding/blockers";
 import { getReadyPageData } from "../../../features/boarding/ready";
 import { issuePartySeatClaims } from "../../../features/bookings/seat-claims/store";
 import { diverCrewWithAway } from "../../../features/crew-and-boats/crew-away-diver";
 import { shopClock } from "../../../features/day/shop-clock";
-import { siteSightings } from "../../../features/sites/trip-sightings";
-import { hasActiveCourses } from "../../../features/training/courses/store";
 import { getTripGuests } from "../../../features/trips/trip-guests/store";
 import { getTripOverview } from "../../../features/trips/trip-overview";
 import { loadTripSharedReads } from "../../../features/trips/trip-shared-reads";
@@ -129,11 +115,12 @@ describe("what a staff render sends", () => {
     const { stats } = await withQueryStats(async () => {
       const row = await getShopBySlug(db, shop.slug);
       if (!row) throw new Error("no shop");
+      // The badge streams into its slot and the nav waits only on today's boats; Courses and
+      // Gear stand by Features switch, so the chrome no longer counts courses or gear
+      // (desk-ops-02, -06). The badge's pass is still counted here: it is still sent.
       await Promise.all([
         countBlockedDiversNextBoatDay(db, row.id, shopClock(row, nowDate())),
         todayNextDepartureTripId(db, row.id, shopClock(row)),
-        hasActiveCourses(db, row.id),
-        countGearItems(db, row.id),
       ]);
     });
     expect(report("chrome (ShopChrome)", stats.queries)).toBeLessThanOrEqual(CHROME_CEILING);
@@ -251,34 +238,15 @@ describe("how many round trips a staff render waits for, one after another", () 
 });
 
 /**
- * **The two diver pages a booking lives on**: the public booking page
- * (`src/app/s/[shopSlug]/trips/[id]/page.tsx`) and the readiness thread
- * (`src/app/(token)/ready/[token]/page.tsx`). Their reads sit in the page bodies, so
- * each is replayed here in the page's own shape, for an anonymous visitor on
- * the standalone page and for the night-before visit to `/ready` (no Stripe
- * return, no roll call yet). A change to either page's waves changes the
- * replay beside it. The public schedule and `/ready` after the dive replay
- * readers that live in `src/app`, so they are measured beside them, in
- * `src/app/diver-render-cost.test.ts`.
+ * **The readiness thread a booking lives on**
+ * (`src/app/(token)/ready/[token]/page.tsx`). Its reads sit in the page body, so
+ * they are replayed here in the page's own shape, for the night-before visit
+ * (no Stripe return, no roll call yet). A change to the page's waves changes
+ * the replay beside it. The public trip page and the Book tap are measured
+ * through their own reader and action in
+ * `src/app/s/[shopSlug]/trips/[id]/trip-cost.test.ts`; the public schedule and
+ * `/ready` after the dive in `src/app/diver-render-cost.test.ts`.
  */
-async function upcomingBookableTrip(plain: AppDb, shopId: string) {
-  const [trip] = await plain
-    .select({ id: trips.id })
-    .from(trips)
-    .where(
-      and(
-        eq(trips.shopId, shopId),
-        liveTrip(),
-        eq(trips.status, "scheduled"),
-        gt(trips.startsAt, nowDate()),
-      ),
-    )
-    .orderBy(asc(trips.startsAt))
-    .limit(1);
-  if (!trip) throw new Error("the seeded shop has no upcoming departure");
-  return trip.id;
-}
-
 async function readinessLinkForUpcomingSeat(plain: AppDb, shopId: string) {
   const [seat] = await plain
     .select({ bookingId: bookings.id })
@@ -345,56 +313,6 @@ async function readinessLinkForParty(plain: AppDb, shopId: string, size: number)
 }
 
 /**
- * The public booking page's reads, as the page awaits them: the shop, the
- * fan-out, then one wave of everything else (code review 2026-10-11, item 2).
- */
-async function publicTripPageReads(db: AppDb, shopSlug: string, tripId: string) {
-  const shop = await getShopBySlug(db, shopSlug);
-  if (!shop) throw new Error("no shop");
-  // `readTripPage`'s one wave (issue #2353): a read that needs another's answer
-  // chains off it inside the wave — the briefings off the dives, the Stripe
-  // account and the other boats off the trip.
-  const tripRead = getTripWithBooked(db, shop.id, tripId);
-  const tripDivesRead = listTripDives(db, shop.id, tripId);
-  const [trip] = await Promise.all([
-    tripRead,
-    tripDivesRead,
-    listTripScheduleDays(db, shop.id, tripId),
-    tripCrewSpokenLanguages(db, shop.id, tripId),
-    tripRead.then((found) => (found ? diverCrewWithAway(db, shop.id, found, shop.timezone) : [])),
-    listTripChangeEvents(db, shop.id, tripId),
-    tripDivesRead.then((dives) => {
-      const siteIds = dives
-        .map(({ diveSite }) => diveSite?.id)
-        .filter((id): id is string => Boolean(id));
-      return Promise.all([
-        listDiveSiteBriefingExtras(db, shop.id, siteIds),
-        siteSightings(db, shop.id, siteIds),
-      ]);
-    }),
-    getTripRequirements(db, shop.id, tripId),
-    getTripSiteRequirement(db, shop.id, tripId),
-    tripRead.then((found) =>
-      found && perDiverBookingPriceCents(found, found.course)
-        ? getShopStripeAccount(db, shop.id)
-        : null,
-    ),
-    tripRead.then((found) =>
-      !found || found.conditionsHold
-        ? []
-        : pagedUpcomingTripsWithCounts(db, shop.id, {
-            now: nowDate(),
-            limit: 50,
-            hasSpace: true,
-            publicOnly: true,
-          }).then((page) => page.trips),
-    ),
-    shop.reviewsEnabled ? getShopReviewAggregate(db, shop.id) : null,
-  ]);
-  if (!trip) throw new Error("no trip");
-}
-
-/**
  * `/ready`'s reads on the night-before visit, as the page awaits them: the
  * capability, `getReadyPageData`'s two chains side by side, then the thread's
  * one wave (code review 2026-10-11, item 3).
@@ -423,13 +341,6 @@ async function readyPageReads(db: AppDb, token: string) {
 }
 
 describe("what a diver's page sends", () => {
-  it("reads the public booking page", async () => {
-    const { db, plain, shop } = await timedSeededShop();
-    const tripId = await upcomingBookableTrip(plain, shop.id);
-    const { stats } = await withQueryStats(() => publicTripPageReads(db, shop.slug, tripId));
-    expect(report("public trip", stats.queries)).toBeLessThanOrEqual(PUBLIC_TRIP_CEILING);
-  });
-
   it("reads /ready the night before", async () => {
     const { db, plain, shop } = await timedSeededShop();
     const token = await readinessLinkForUpcomingSeat(plain, shop.id);
@@ -510,14 +421,6 @@ describe("the trip page on a course departure with a held seat and a waitlist", 
 });
 
 describe("how many round trips a diver's page waits for, one after another", () => {
-  it("reads the public booking page in a bounded number of phases", async () => {
-    const { plain, shop } = await timedSeededShop();
-    const { db, phases } = phaseCountingDb(plain.$client as PGlite);
-    const tripId = await upcomingBookableTrip(plain, shop.id);
-    await publicTripPageReads(db, shop.slug, tripId);
-    expect(report("public trip phases", phases())).toBeLessThanOrEqual(PUBLIC_TRIP_PHASE_CEILING);
-  });
-
   it("reads /ready in a bounded number of phases", async () => {
     const { plain, shop } = await timedSeededShop();
     const { db, phases } = phaseCountingDb(plain.$client as PGlite);
@@ -559,7 +462,9 @@ const GATE_CEILING = 4;
 // (`requiredCourseFormsForTrips`, ADR 20261008-course-forms). The seeded shop
 // has course sessions in the horizon, so the read runs; a horizon of fun dives
 // skips it, and the signatures read is skipped while no course asks for a form.
-const CHROME_CEILING = 20;
+// 20 → 18 (desk-ops-02): Courses and Gear stand in the nav by Features switch, so the chrome
+// no longer asks whether the shop teaches or keeps a fleet.
+const CHROME_CEILING = 18;
 // 61 → 62: the bench's two Today rows, late and uncollected work orders, are
 // one statement (`listWorkOrdersNeedingAttention`, ADR 20261008-work-order-follow-up).
 // 62 → 63: a diver first counted aboard at a later checkpoint is on the boat
@@ -686,11 +591,6 @@ const TRIP_WIDE_PHASE_CEILING = 6;
  * reads one after another after its fan-out, and `/ready` its readiness pass,
  * four more steps of `getReadyPageData` and five single awaits in the thread.
  */
-// 18 → 20 (fourth review, item 12; r4-4 reviews N2/N5): both diver doors mark
-// an away crew member "to be confirmed", which reads the departure's schedule
-// days and the crew's days away beside the crew, in the same round trip.
-// 20 → 21 (issue #2678): and who a staffer said is working it anyway, beside them.
-const PUBLIC_TRIP_CEILING = 21;
 // 36 → 38 (fourth review, item 12): the thread names the crew with who is
 // away on the departure's days (`diverCrewWithAway`), which reads the
 // schedule days and the days away beside the crew. Measured 38; the phases
@@ -708,13 +608,6 @@ const PUBLIC_TRIP_CEILING = 21;
 // crew; still one round trip, since the window is passed in.
 // 41 → 42 (issue #2678): and who a staffer said is working it anyway, beside them.
 const READY_CEILING = 42;
-// 10 → 3: the shop, then `readTripPage`'s one wave (issue #2353; code review
-// 2026-10-11, item 2), whose chained reads — the briefings off the dives, the
-// Stripe account and the other boats off the trip — are its third round trip.
-// The live-staff check chains off the session inside the wave, and
-// `generateMetadata` shares the trip row through `publicTripRecord`'s `cache()`:
-// a statement saved in a render, not in this replay, which reads the body alone.
-const PUBLIC_TRIP_PHASE_CEILING = 3;
 // 12 → 5 (item 3): the capability; the readiness detail beside the booking
 // row and its fan-out (`getReadyPageData`); the readiness pass's one wave; and
 // the thread's one wave.

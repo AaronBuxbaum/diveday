@@ -64,6 +64,7 @@ const previewInputSchema = z.object({
     .optional(),
   brandColor: z.string().trim().optional(),
   tagline: line(140).optional(),
+  description: line(600).optional(),
   locality: line(80).optional(),
   region: line(40).optional(),
   latitude: z.number().min(-90).max(90).optional(),
@@ -78,6 +79,8 @@ export type PreviewInput = {
   /** One `#rrggbb`, or null to keep the minted demo's own colour. */
   brandColor: string | null;
   tagline: string | null;
+  /** The prospect's own about line; null leaves the storefront without one. */
+  description: string | null;
   locality: string | null;
   region: string | null;
   /** Both or neither: half a position is no position. */
@@ -118,6 +121,7 @@ export function parsePreviewInput(
       site: data.site ?? null,
       brandColor,
       tagline: data.tagline ?? null,
+      description: data.description ?? null,
       locality: data.locality ?? null,
       region: data.region ?? null,
       position:

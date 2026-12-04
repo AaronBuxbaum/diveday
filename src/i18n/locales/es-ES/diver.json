@@ -962,6 +962,8 @@
     "scopeFunDives": "No incluye cursos",
     "useBy": "Úsalas antes del {date}",
     "noExpiry": "Sin fecha de vencimiento",
+    "buyDirect": "Por ahora {shopName} los vende directamente. Escríbeles para comprar uno:",
+    "buyAtShop": "Por ahora {shopName} los vende en el centro. Pregunta por uno cuando reserves.",
     "buy": "Comprar por {amount}",
     "buying": "Abriendo el pago…",
     "invoiceLine": "{packageName}, {count, plural, one {# inmersión} other {# inmersiones}}",
@@ -4427,6 +4429,11 @@
       "crewNoteLabel": "Nota del equipo:",
       "seeUpdate": "Consulta la actualización en directo de la salida"
     },
+    "tripGoing": {
+      "subject": "Salimos: {tripTitle}",
+      "body": "Se levantó la espera por condiciones y {tripTitle} sigue en pie el {date} a las {time}. Nos vemos allí.",
+      "seeTrip": "Ver la salida"
+    },
     "tripMinimumNotMet": {
       "subject": "Salida cancelada: {tripTitle}",
       "body": "Realizamos {tripTitle} el {date} con un mínimo de {minimum, plural, one {# buceador} other {# buceadores}}, y tenía {booked, plural, one {# reserva} other {# reservas}} cuando dijimos que lo decidiríamos, así que se cancela. Tu plaza queda liberada y no tienes que hacer nada.",
@@ -4713,6 +4720,11 @@
       "expiry": "Este enlace privado caduca el {expiresAt}.",
       "courseBody": "Aquí tienes un enlace nuevo con lo que te falta antes de tu primer día en {tripTitle}. El anterior ha caducado."
     },
+    "cancelByTextLink": {
+      "subject": "Tu plaza en {tripTitle} sigue reservada",
+      "body": "Respondiste CANCEL, así que dejamos de enviarte mensajes de texto. Tu plaza en {tripTitle} sigue reservada. Para cancelarla, abre tu reserva.",
+      "openLink": "Abrir tu reserva"
+    },
     "bookingHandoff": {
       "subject": "Reserva {tripTitle} con tus datos ya puestos",
       "body": "Empezaste a reservar {tripTitle} con nosotros. Abre la página desde este enlace y lo que ya tenemos de ti viene contigo: tu certificación, tu exención, tus tallas.",
@@ -4737,7 +4749,11 @@
       "seated": "{shopName}: tu plaza del {date} queda reservada. Para prepararte: {url}",
       "meetingPointMoved": "{shopName}: cambiamos el punto de encuentro de {tripTitle}, {date}, {time}.",
       "rescheduled": "{shopName}: cambiamos {tripTitle} al {date}, {time}.",
-      "rescheduledSeat": "{shopName}: pasamos tu plaza a {tripTitle}, el {date}, {time}."
+      "rescheduledSeat": "{shopName}: pasamos tu plaza a {tripTitle}, el {date}, {time}.",
+      "blowout": "{shopName}: cancelamos {tripTitle} del {date}.{money, select, refunded { Tu reembolso va en camino.} returned { Tu crédito ya está de vuelta.} owed { Nos ocupamos de tu reembolso.} other {}} Otros días: {url}",
+      "minimumNotMet": "{shopName}: {tripTitle} del {date} no llegó al mínimo, así que se cancela. Otros días: {url}",
+      "conditionsHold": "{shopName}: {tripTitle} del {date}, {time} está en espera por condiciones. Tu plaza sigue reservada mientras el equipo decide: {url}",
+      "going": "{shopName}: se levantó la espera. {tripTitle} sigue en pie el {date}, {time}: {url}"
     },
     "whatsappTemplate": {
       "body": "¡Hola! Un aviso de '{{1}}': '{{2}}'",
@@ -5175,8 +5191,7 @@
     "description": "El nombre y los colores de tu centro, con buzos y barcos de muestra. Vista previa hecha por DiveDay.",
     "submit": "Abrir la vista previa",
     "endedTitle": "Esta vista previa terminó",
-    "ended": "Las vistas previas quedan abiertas una semana. Responde al correo en el que llegó y la abrimos de nuevo.",
-    "home": "Conoce DiveDay"
+    "ended": "Las vistas previas quedan abiertas una semana. Responde al correo en el que llegó y la abrimos de nuevo."
   },
   "diverSignIn": {
     "metaTitle": "Iniciar sesión",
@@ -5204,7 +5219,7 @@
     "seeSchedule": "Ver el calendario",
     "pastHeading": "Buceaste con nosotros",
     "cardsHeading": "Certificaciones",
-    "cardsNone": "Aún no hay certificaciones registradas. Agrega la tuya al reservar.",
+    "cardsNone": "Aún no hay certificaciones registradas. Abre un viaje que hayas reservado para agregar la tuya.",
     "cardVerified": "Verificada",
     "cardPending": "En revisión",
     "nitroxCard": "Nitrox",
