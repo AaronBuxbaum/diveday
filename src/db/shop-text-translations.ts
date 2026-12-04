@@ -4,7 +4,7 @@ import {
   sourceDigest,
   TRANSLATION_MAX_LENGTH,
   type TranslatableKind,
-} from "@/lib/assists/shop-translate";
+} from "@/lib/ai/assists/shop-translate";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { courses, diveSites, shopTextTranslations, trips } from "./schema";

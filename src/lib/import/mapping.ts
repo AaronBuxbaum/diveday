@@ -18,7 +18,7 @@ import type { ColumnMapping } from "./types";
  */
 /**
  * **What a Claude assist added to the header aliases** (ADR
- * 20261018-claude-assists; the `import` assist, `src/lib/assists/import-mapping.ts`):
+ * 20261018-claude-assists; the `import` assist, `src/lib/ai/assists/import-mapping.ts`):
  * a field for a header the aliases did not know, and a ladder rung for a level
  * spelling `normalizeLevel` did not read. It only ever fills a gap: an alias
  * match wins, a medical or payment-method header is never mapped, and a field

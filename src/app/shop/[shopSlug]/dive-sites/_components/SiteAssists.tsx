@@ -2,7 +2,7 @@ import { AssistFillButton } from "@/components/assists/AssistFillButton";
 import type { AppDb } from "@/db/client";
 import { assistsAvailable } from "@/features/ai/assists";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { translationBoxId } from "@/lib/assists/shop-translate";
+import { translationBoxId } from "@/lib/ai/assists/shop-translate";
 import { loadTranslationBox, type TranslationBox } from "../../_components/ShopTextTranslation";
 import { draftSiteBriefAction, draftTranslationAction } from "../../content-assist-actions";
 import { type SpanishBoxCopy, SpanishBoxField } from "./SpanishBoxField";

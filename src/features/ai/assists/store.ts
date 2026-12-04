@@ -16,14 +16,14 @@ import {
   CLAUDE_MODELS,
   type ClaudeModel,
   MODEL_PRICES_MICRO_USD_PER_TOKEN,
-} from "@/lib/claude/models";
-import { type ClaudeProvider, claudeProviderFromEnv } from "@/lib/claude/provider";
+} from "@/lib/ai/claude/models";
+import { type ClaudeProvider, claudeProviderFromEnv } from "@/lib/ai/claude/provider";
 import {
   CLAUDE_CALL_MAX_MS,
   callStructured,
   type StructuredCall,
   type StructuredResult,
-} from "@/lib/claude/structured";
+} from "@/lib/ai/claude/structured";
 import { periodBounds } from "@/lib/platform/cost-guardrails";
 import { log } from "@/lib/platform/log";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";

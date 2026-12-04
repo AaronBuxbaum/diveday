@@ -33,7 +33,7 @@ and the only consequences of crossing one are an email and a Sentry event.
 
 `anthropic_spend` is the one ceiling read from our own database rather than a vendor's API: every
 Claude call records its token counts and its cost at list price, so the reading is as good as the
-price table in `src/lib/claude/models.ts`. Reconcile it against the Anthropic console once a
+price table in `src/lib/ai/claude/models.ts`. Reconcile it against the Anthropic console once a
 month. Separately from this alert-only ceiling, each shop's assists go dark at $15 a month
 (`DIVEDAY_CLAUDE_SHOP_MONTHLY_CAP_USD`, [ADR 20261018-claude-assists](../architecture/decisions/20261018-claude-assists.md)):
 switching off a suggestion costs a shop nothing it relies on, which is why that cap may stop

@@ -1,7 +1,7 @@
 import { and, eq, gt, sql } from "drizzle-orm";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { claudeCallContent, claudeCallContentErasures } from "@/db/schema/index";
-import type { CallTranscript } from "@/lib/claude/transcript";
+import type { CallTranscript } from "@/lib/ai/claude/transcript";
 import { log } from "@/lib/platform/log";
 import { MINUTE_MS } from "@/lib/time/clock";
 

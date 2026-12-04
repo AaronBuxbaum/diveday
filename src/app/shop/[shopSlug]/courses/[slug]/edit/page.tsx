@@ -17,7 +17,7 @@ import { getCourseEditPage } from "@/features/training/course-edit-page";
 import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { translationBoxId } from "@/lib/assists/shop-translate";
+import { translationBoxId } from "@/lib/ai/assists/shop-translate";
 import { toShopCurrency } from "@/lib/money";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";

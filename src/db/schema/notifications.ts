@@ -550,7 +550,7 @@ export const inboundMessages = pgTable(
      * **What Claude read in it** (ADR 20261018-claude-assists; inbox-sort and
      * translate): stored once so a page view never asks again. All five are
      * null until the assist has run, and stay null on a shop with assists
-     * dark. `assist_intent` is an `InboxIntent` code (`src/lib/assists/inbox.ts`)
+     * dark. `assist_intent` is an `InboxIntent` code (`src/lib/ai/assists/inbox.ts`)
      * and only orders and labels the row: a cancellation still goes through
      * the reply-keyword confirm (ADR 20260909-reply-keywords), never this.
      * `assist_language` is the message's language as a two- or three-letter

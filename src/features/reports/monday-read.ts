@@ -8,7 +8,7 @@ import {
   mondayReadCall,
   mondaySectionFacts,
 } from "@/features/reports/monday-summary";
-import { sourceDigest } from "@/lib/assists/shop-translate";
+import { sourceDigest } from "@/lib/ai/assists/shop-translate";
 import type { WeeklyDigestEmailSection } from "@/lib/notifications";
 
 /**

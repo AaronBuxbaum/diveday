@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { reviewFlagsCall, reviewFlagsFor } from "@/features/after-the-dive/review-flags";
 import { reviewThemes, reviewThemesCall } from "@/features/after-the-dive/review-themes";
-import { callStructured } from "@/lib/claude/structured";
+import { callStructured } from "@/lib/ai/claude/structured";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 
 function answering(value: unknown) {

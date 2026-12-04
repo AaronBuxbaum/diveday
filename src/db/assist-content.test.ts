@@ -23,8 +23,8 @@ import {
 } from "@/features/certifications/cert-scan";
 import { mondayReadFor } from "@/features/reports/monday-read";
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
-import { sourceDigest } from "@/lib/assists/shop-translate";
-import type { ClaudeProvider } from "@/lib/claude/provider";
+import { sourceDigest } from "@/lib/ai/assists/shop-translate";
+import type { ClaudeProvider } from "@/lib/ai/claude/provider";
 import type { WeeklyDigestEmailSection } from "@/lib/notifications/kinds-messages";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";

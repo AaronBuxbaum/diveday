@@ -25,7 +25,7 @@ import {
   type TranslatableKind,
   translationBoxId,
   translationSourceId,
-} from "@/lib/assists/shop-translate";
+} from "@/lib/ai/assists/shop-translate";
 import type { CertificationLevel } from "@/lib/certification-levels";
 import { uuidParam } from "@/lib/platform/uuid";
 import { parseRequirement, type Requirement } from "@/lib/requirement";

@@ -2,7 +2,7 @@
 
 import { type ComponentPropsWithoutRef, useEffect, useState } from "react";
 import { textareaClassFor } from "@/components/ui/form";
-import { REPLY_NOTES_MAX_LENGTH } from "@/lib/assists/inbox";
+import { REPLY_NOTES_MAX_LENGTH } from "@/lib/ai/assists/inbox";
 
 /**
  * The notes box itself. React's hydration of a server-drawn textarea can

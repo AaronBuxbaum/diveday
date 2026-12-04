@@ -1,7 +1,7 @@
 // i18n-exempt-file: model instructions, sent to Claude and never shown to a reader
 import { z } from "zod";
 import { webFetchTool } from "@/features/ai/claude";
-import type { StructuredCall } from "@/lib/claude/structured";
+import type { StructuredCall } from "@/lib/ai/claude/structured";
 import { parseDeskHours } from "@/lib/desk-hours";
 
 /**

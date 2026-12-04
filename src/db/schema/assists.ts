@@ -29,7 +29,7 @@ import { shops } from "./core";
  * days only.
  *
  * `cost_micro_usd` is computed at write time from the list price
- * (`costMicroUsd` in `src/lib/claude/models.ts`), so a later price change does
+ * (`costMicroUsd` in `src/lib/ai/claude/models.ts`), so a later price change does
  * not rewrite history. Rows cascade with their shop and age out with H-20260730-evidence-retention-period-deletion's
  * retention prune.
  */
@@ -69,7 +69,7 @@ export const claudeUsage = pgTable(
  * per-request content and the model's answer text, as text.
  *
  * **Never an image or a document**: each is a placeholder such as
- * `[image: image/jpeg, 812 KB, not kept]` (`src/lib/claude/transcript.ts`).
+ * `[image: image/jpeg, 812 KB, not kept]` (`src/lib/ai/claude/transcript.ts`).
  * **Never a fetched page's body**: `fetched_urls` lists what `web_fetch` read,
  * one URL per line.
  *
@@ -180,7 +180,7 @@ export const assistResults = pgTable(
  * matches the original's words; edit the original and the translation stops
  * showing until it is saved again.
  *
- * Only the fields `TRANSLATABLE_FIELDS` lists (`src/lib/assists/shop-translate.ts`)
+ * Only the fields `TRANSLATABLE_FIELDS` lists (`src/lib/ai/assists/shop-translate.ts`)
  * are ever written: never a waiver, a medical question or a course form (H-20260730-jurisdiction-waiver-text-medical,
  * H-20260724-current-typed-name-explicit). An emptied box stores null rather than removing the row.
  */

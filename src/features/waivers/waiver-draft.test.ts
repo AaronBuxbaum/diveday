@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { reservedMicroUsd } from "@/features/ai/assists/store";
-import { buildStructuredRequest, callStructured } from "@/lib/claude/structured";
+import { buildStructuredRequest, callStructured } from "@/lib/ai/claude/structured";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import { looksLikePdf, pdfInputTokens, waiverDraftBody, waiverDraftCall } from "./waiver-draft";
 

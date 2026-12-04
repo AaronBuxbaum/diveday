@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { HEALTH_MESSAGE_NOT_KEPT, keepUnlessHealth } from "@/lib/assists/inbox";
+import { HEALTH_MESSAGE_NOT_KEPT, keepUnlessHealth } from "@/lib/ai/assists/inbox";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import type { ClaudeRequest } from "./provider";
 import { buildStructuredRequest, callStructured, type StructuredCall } from "./structured";

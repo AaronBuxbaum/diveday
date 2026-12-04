@@ -200,7 +200,7 @@ export const COST_CEILINGS: readonly CostCeiling[] = [
     // Claude, every shop's assists together (ADR 20261018-claude-assists).
     // `polled`, but not from Anthropic: every call records its own cost in
     // `claude_usage`, and the probe sums that table, so the reading is as good
-    // as the price list in `src/lib/claude/models.ts`. Each shop is also capped
+    // as the price list in `src/lib/ai/claude/models.ts`. Each shop is also capped
     // at $15 a month (`src/features/ai/claude/dark.ts`), and that cap is the one that
     // switches anything off; this ceiling, like every other here, only emails.
     id: "anthropic_spend",

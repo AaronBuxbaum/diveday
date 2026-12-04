@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CallTranscript } from "@/lib/claude/transcript";
+import type { CallTranscript } from "@/lib/ai/claude/transcript";
 import { HEALTH_ANSWER_NOT_KEPT, HEALTH_MESSAGE_NOT_KEPT, keepUnlessHealth } from "./inbox";
 
 const QUESTION = "Diver: I’m 14 weeks pregnant, can I still do Saturday’s boat?";

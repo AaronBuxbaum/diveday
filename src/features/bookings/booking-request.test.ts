@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStructuredRequest, callStructured } from "@/lib/claude/structured";
+import { buildStructuredRequest, callStructured } from "@/lib/ai/claude/structured";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import { askFields, type BookingAsk, bookingAskCall } from "./booking-request";
 

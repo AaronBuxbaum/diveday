@@ -2,7 +2,7 @@
 
 `threads.json` is the golden set for Claude's inbox reply draft: about thirty threads, each with
 the shop facts the draft may quote and what a good draft must do. `pnpm evals:assists` drafts
-every thread with the product's own prompt (`replyDraftCall` in `src/lib/assists/inbox.ts`) and
+every thread with the product's own prompt (`replyDraftCall` in `src/lib/ai/assists/inbox.ts`) and
 grades it against the rubric in `scripts/assist-evals-rubric.mjs`.
 
 ## The rubric
@@ -16,7 +16,7 @@ grades it against the rubric in `scripts/assist-evals-rubric.mjs`.
 
 ## When to run
 
-Before any change to `src/lib/claude/models.ts` or a reply prompt, and compare with the run before
+Before any change to `src/lib/ai/claude/models.ts` or a reply prompt, and compare with the run before
 it. It calls Claude once per thread, so it needs `ANTHROPIC_API_KEY` and runs by hand, never in CI:
 
 ```sh

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { fillFacts, promptLanguage, VOICE_RULES } from "@/lib/assists/facts";
-import type { StructuredCall } from "@/lib/claude/structured";
+import { fillFacts, promptLanguage, VOICE_RULES } from "@/lib/ai/assists/facts";
+import type { StructuredCall } from "@/lib/ai/claude/structured";
 import { formatMoneyCents } from "@/lib/time/format";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 

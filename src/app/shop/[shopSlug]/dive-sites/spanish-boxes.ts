@@ -4,7 +4,7 @@ import {
   sourceDigest,
   TRANSLATION_MAX_LENGTH,
   type TranslatableKind,
-} from "@/lib/assists/shop-translate";
+} from "@/lib/ai/assists/shop-translate";
 import { spanishFromName, spanishTextName } from "./spanish-box-names";
 
 /**

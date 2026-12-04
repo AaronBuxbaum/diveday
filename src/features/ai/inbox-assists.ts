@@ -21,7 +21,7 @@ import {
   replyTranslationCall,
   storedTriage,
   type ThreadLine,
-} from "@/lib/assists/inbox";
+} from "@/lib/ai/assists/inbox";
 import { deskTimeValue } from "@/lib/desk-hours";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
@@ -30,7 +30,7 @@ import { seatsOnSale, spotsRemaining } from "@/lib/trips";
 
 /**
  * **The inbox assists, run against the database** (ADR 20261018-claude-assists).
- * The prompts are `src/lib/assists/inbox.ts`; this module reads what they
+ * The prompts are `src/lib/ai/assists/inbox.ts`; this module reads what they
  * need inside the caller's shop, runs them through `runAssist`, and stores
  * what is worth keeping. Every function answers null or does nothing when the
  * shop's assists are dark, so each caller reads exactly as it did without

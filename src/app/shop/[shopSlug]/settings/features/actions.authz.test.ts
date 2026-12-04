@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { getShopById } from "@/db/shops";
-import { REPLY_NOTES_MAX_LENGTH } from "@/lib/assists/inbox";
+import { REPLY_NOTES_MAX_LENGTH } from "@/lib/ai/assists/inbox";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

@@ -10,7 +10,7 @@ import {
   TRANSLATION_MAX_LENGTH,
   type TranslatableKind,
   translationBoxId,
-} from "@/lib/assists/shop-translate";
+} from "@/lib/ai/assists/shop-translate";
 import { draftTranslationAction, saveTranslationAction } from "../content-assist-actions";
 
 function translationEditorCopy(t: StaffTranslator): TranslationEditorCopy {

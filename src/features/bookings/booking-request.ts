@@ -1,6 +1,6 @@
 // i18n-exempt-file: model instructions, sent to Claude and never shown to a reader
 import { z } from "zod";
-import type { StructuredCall } from "@/lib/claude/structured";
+import type { StructuredCall } from "@/lib/ai/claude/structured";
 import {
   DIVER_EMAIL_MAX,
   DIVER_NAME_MAX,

@@ -2,7 +2,7 @@
 
 import { AssistFillButton } from "@/components/assists/AssistFillButton";
 import { Field, textareaClassFor } from "@/components/ui/form";
-import { translationSourceId } from "@/lib/assists/shop-translate";
+import { translationSourceId } from "@/lib/ai/assists/shop-translate";
 import { spanishFromName, spanishTextName } from "../spanish-box-names";
 
 export type SpanishBoxCopy = {

@@ -20,7 +20,7 @@
  * ceiling per payment intent (PAY-M3). That is a simulator, not a stub.
  */
 
-import type { ClaudeMessage, ClaudeProvider, ClaudeRequest } from "@/lib/claude/provider";
+import type { ClaudeMessage, ClaudeProvider, ClaudeRequest } from "@/lib/ai/claude/provider";
 import type { Notification, NotificationDelivery, NotificationProvider } from "@/lib/notifications";
 import type {
   CourtesyDelivery,

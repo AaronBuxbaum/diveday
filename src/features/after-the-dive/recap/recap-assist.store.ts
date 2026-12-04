@@ -11,7 +11,7 @@ import {
 import { readAssistResult, recordAssistResult } from "@/features/ai/assist-results";
 import { type AssistOptions, runAssist, runAssistOutcome } from "@/features/ai/assists";
 import { DIVER_LOCALES } from "@/i18n/settings";
-import { sourceDigest } from "@/lib/assists/shop-translate";
+import { sourceDigest } from "@/lib/ai/assists/shop-translate";
 import { temperatureInUnit, temperatureUnitFor } from "@/lib/temperature-units";
 
 /**

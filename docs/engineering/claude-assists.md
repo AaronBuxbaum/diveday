@@ -9,7 +9,7 @@ new assist until a human decision and a scoped issue promote it, with an ADR for
 dependency boundary and the right safety review.
 
 **What shipped (2026-10-18):** the provider boundary exists. Claude is a runtime dependency behind
-`src/lib/claude/` and `runAssist` in `src/features/ai/assists/store.ts`, dark without a key, with the shop's
+`src/lib/ai/claude/` and `runAssist` in `src/features/ai/assists/store.ts`, dark without a key, with the shop's
 "Claude suggestions" switch off, or past the shop's $15 monthly cap, and every call is costed in
 `claude_usage` ([ADR 20261018-claude-assists](../architecture/decisions/20261018-claude-assists.md)).
 The features built on it (inbox drafts and sorting, import mapping, card reading, website setup and
@@ -43,7 +43,7 @@ gear-note fill, a same-person read on merge, review flags and monthly themes, th
 Monday read in the weekly digest, trip and course description drafts, Spanish drafts of shop text
 (`shop_text_translations`, shown on the shop's diver pages), dive-site briefs, the recap line
 (drafted, or filled before send when the shop allows it), sightings matched from what the crew
-said, and bench notes on work orders. Pure prompt and guard code is in `src/lib/assists/`, cached
+said, and bench notes on work orders. Pure prompt and guard code is in `src/lib/ai/assists/`, cached
 reads in `assist_results`. No prompt carries medical or waiver answers; a fact the model must
 repeat is passed as a placeholder, and an answer that invents a number or a species is refused.
 

@@ -1860,7 +1860,7 @@
     "src/lib/certification-levels.ts": 4,
     "src/lib/check-in.ts": 3,
     "src/lib/checkpoint-gaps.ts": 3,
-    "src/lib/claude/transcript.ts": 1,
+    "src/lib/ai/claude/transcript.ts": 1,
     "src/lib/closeout-kinds.ts": 1,
     "src/lib/platform/copy.ts": 1,
     "src/lib/counter-rentals.ts": 9,

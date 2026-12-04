@@ -13,9 +13,9 @@ Detail: [claude-assists.md](../../engineering/claude-assists.md#claude-assists-i
 
 ## Decision
 
-- **Dependency**: `@anthropic-ai/sdk`. Models by role in `src/lib/claude/models.ts`: `quick` is
+- **Dependency**: `@anthropic-ai/sdk`. Models by role in `src/lib/ai/claude/models.ts`: `quick` is
   `claude-haiku-5-5`, `draft` is `claude-sonnet-5-5`.
-- **Seam**: `src/lib/claude/` holds the provider, the dark rules, the price table and
+- **Seam**: `src/lib/ai/claude/` holds the provider, the dark rules, the price table and
   `callStructured`: the answer zod-constrained and validated again. Every failure returns `null`;
   nothing throws.
 - **Running**: every feature calls `runAssist` (`src/features/ai/assists/store.ts`). It is **dark** with no
@@ -43,7 +43,7 @@ Detail: [claude-assists.md](../../engineering/claude-assists.md#claude-assists-i
 Shop data now reaches Anthropic with the switch on by default, so the key is the gate: the
 privacy-policy entry and a confirmed retention setting come before `ANTHROPIC_API_KEY` is set in
 production (issue #2836). Prompt modules never import medical readers (`check:assist-prompts`).
-Leaving: remove the callers and `src/lib/claude/`; every feature already works dark.
+Leaving: remove the callers and `src/lib/ai/claude/`; every feature already works dark.
 
 ## Amendment, 2026-10-22: one diver-facing door and one write without a tap
 

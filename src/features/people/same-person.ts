@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { promptLanguage } from "@/lib/assists/facts";
-import type { StructuredCall } from "@/lib/claude/structured";
+import { promptLanguage } from "@/lib/ai/assists/facts";
+import type { StructuredCall } from "@/lib/ai/claude/structured";
 
 /**
  * **dupes**: for a pair the duplicate check is unsure about (one name, and no

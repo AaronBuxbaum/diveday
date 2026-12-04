@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RENTAL_NOTE_SYSTEM, rentalNoteCall, rentalNoteFields } from "@/features/gear/rental-note";
 import { samePersonCall, samePersonRead } from "@/features/people/same-person";
-import { callStructured } from "@/lib/claude/structured";
+import { callStructured } from "@/lib/ai/claude/structured";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 
 function answering(value: unknown) {

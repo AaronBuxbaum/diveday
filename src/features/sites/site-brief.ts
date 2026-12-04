@@ -6,8 +6,8 @@ import {
   promptLanguage,
   softensTheDive,
   VOICE_RULES,
-} from "@/lib/assists/facts";
-import type { StructuredCall } from "@/lib/claude/structured";
+} from "@/lib/ai/assists/facts";
+import type { StructuredCall } from "@/lib/ai/claude/structured";
 
 /**
  * **site-brief**: from a dive site's structured fields (depth, difficulty,

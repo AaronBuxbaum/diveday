@@ -11,7 +11,7 @@ import {
   importAssistFrom,
   importAssistSample,
   importMappingCall,
-} from "@/lib/assists/import-mapping";
+} from "@/lib/ai/assists/import-mapping";
 import type { ImportAssist } from "@/lib/import";
 
 /**

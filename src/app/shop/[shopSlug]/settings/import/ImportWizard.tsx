@@ -7,7 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
-import { importAssistSample } from "@/lib/assists/import-mapping";
+import { importAssistSample } from "@/lib/ai/assists/import-mapping";
 import {
   type ImportAssist,
   type ImportField,

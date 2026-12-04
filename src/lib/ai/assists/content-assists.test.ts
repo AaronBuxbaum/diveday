@@ -7,7 +7,7 @@ import {
 import { BENCH_NOTE_SYSTEM, benchNote } from "@/features/gear/bench-note";
 import { mondayRead } from "@/features/reports/monday-summary";
 import { SITE_BRIEF_SYSTEM, siteBrief, siteBriefCall } from "@/features/sites/site-brief";
-import { callStructured } from "@/lib/claude/structured";
+import { callStructured } from "@/lib/ai/claude/structured";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import { shopTranslation, sourceDigest } from "./shop-translate";
 

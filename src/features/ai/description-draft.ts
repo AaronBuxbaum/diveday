@@ -5,8 +5,8 @@ import {
   hasNumberWord,
   promptLanguage,
   VOICE_RULES,
-} from "@/lib/assists/facts";
-import type { StructuredCall } from "@/lib/claude/structured";
+} from "@/lib/ai/assists/facts";
+import type { StructuredCall } from "@/lib/ai/claude/structured";
 
 /**
  * **copywriter**: "Draft it" on a trip description or a course summary, in

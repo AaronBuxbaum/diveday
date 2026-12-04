@@ -2,13 +2,13 @@
  * `pnpm evals:assists [--model <role>] [--out <file>]`: draft a reply to every thread in
  * `evals/assists/threads.json` with the product's own reply prompt (`replyDraftCall`) and grade
  * each against the rubric (`scripts/assist-evals-rubric.mjs`). Run by hand before any change to
- * `src/lib/claude/models.ts` or a reply prompt, and compare with the last run; it calls Claude
+ * `src/lib/ai/claude/models.ts` or a reply prompt, and compare with the last run; it calls Claude
  * once per thread, so it needs `ANTHROPIC_API_KEY` and is never part of CI.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { replyDraftCall, type ThreadLine } from "@/lib/assists/inbox";
-import { claudeProviderFromEnv } from "@/lib/claude/provider";
-import { callStructured } from "@/lib/claude/structured";
+import { replyDraftCall, type ThreadLine } from "@/lib/ai/assists/inbox";
+import { claudeProviderFromEnv } from "@/lib/ai/claude/provider";
+import { callStructured } from "@/lib/ai/claude/structured";
 import { gradeReply, rubricReport } from "./assist-evals-rubric.mjs";
 
 type EvalThread = {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { StructuredCall } from "@/lib/claude/structured";
+import type { StructuredCall } from "@/lib/ai/claude/structured";
 import { offeredRentableItems, RENTAL_FIT_TEXT_LIMITS, type RentableItemKind } from "@/lib/rentals";
 
 /**
