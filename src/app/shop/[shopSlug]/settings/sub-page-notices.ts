@@ -11,7 +11,7 @@ import type { ProfileNotice } from "./website-actions";
  * What each settings sub-page says back after a write.
  *
  * The hub's own `noticeMessages()` in `SettingsPage.tsx` holds every code the
- * directory can answer with — seventy of them — and a sub-page that imported it
+ * directory can answer with, and a sub-page that imported it
  * would drag a 3,000-line module into its graph to read four strings. So each
  * page that moved out of the hub takes the four or five codes its own actions
  * emit, and nothing else.
