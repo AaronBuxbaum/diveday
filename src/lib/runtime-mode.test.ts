@@ -73,7 +73,7 @@ describe("runtimeMode", () => {
     }
   });
 
-  it("keeps a demo shop's PADI checks off on a real deployment (extension-certs-17)", () => {
+  it("keeps a demo shop's PADI checks off on a real deployment", () => {
     expect(runtimeMode({ DATABASE_URL: REAL, NODE_ENV: "production" }).demoPadiChecks).toBe(false);
     expect(runtimeMode({ NODE_ENV: "development" }).demoPadiChecks).toBe(true);
   });

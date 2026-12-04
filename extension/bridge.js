@@ -62,7 +62,7 @@
   });
 
   // The SSI tab this page's manual check opened was closed: tell the page,
-  // which brings that card's Mark certified into view (extension-certs-19).
+  // which brings that card's Mark certified into view.
   try {
     chrome.runtime.onMessage.addListener((message, sender) => {
       if (sender.id !== chrome.runtime.id || message?.type !== SSI_RETURNED_TYPE) return;

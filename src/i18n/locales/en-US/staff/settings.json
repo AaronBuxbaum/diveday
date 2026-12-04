@@ -402,7 +402,21 @@
       "added": "Added to this browser ({version})",
       "notAdded": "Not added",
       "outdated": "Update the extension: this browser has {version}, DiveDay needs {minimum}.",
-      "try": "Try the checks",
+      "readyFor": "Ready for {agencies}",
+      "notReady": "Not ready for any agency",
+      "padiLine": "PADI: {state}",
+      "padiStates": {
+        "signedIn": "signed in",
+        "signedOut": "signed out",
+        "noTab": "no Pros’ Site tab open",
+        "noAccess": "not allowed",
+        "off": "off"
+      },
+      "silent": "The extension didn’t answer. Reload this page.",
+      "padiSignIn": "Sign in to the PADI Pros’ Site in this browser to check PADI cards.",
+      "padiOpen": "Open the Pros’ Site",
+      "updateSteps": "To update now, open Extensions and turn on Developer mode. Then press Update.",
+      "details": "Details",
       "install": "Add to Chrome"
     },
     "support": {
@@ -1523,10 +1537,8 @@
     "description": "Sample pages in this browser only: no agency is searched, and no diver’s details leave it.",
     "run": "Run the checks",
     "running": "Running…",
-    "extension": "Extension",
     "samples": "Sample lookups",
     "padi": "PADI Pros’ Site",
-    "report": "Session report",
     "passed": "Passed",
     "failed": "Failed",
     "notListed": "Not in this copy",
@@ -1536,10 +1548,10 @@
     "noAnswer": "No answer",
     "noAccess": "Not allowed on PADI’s site",
     "allowSite": "Chrome keeps the extension off {agency}’s site. Turn it on in Extensions, DiveDay certification check, Details, Site access.",
-    "failedNext": "Send us the report below.",
-    "reportHint": "Copy it, then paste it into an email to us.",
-    "copy": "Copy report",
-    "viewReport": "View report"
+    "failedNext": "Send this to DiveDay below.",
+    "send": "Send to DiveDay",
+    "sent": "Sent. Thanks.",
+    "sendFailed": "Couldn’t send it. Try again."
   },
   "data": {
     "export": "Export",

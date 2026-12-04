@@ -7,7 +7,7 @@ import { judgeElearningPage } from "./elearning-check";
  * What the extension hands back from a page behind the shop's own sign-in
  * (`excerptAround`, `excerptAroundName` in `extension/fill.js`): only the
  * student's or diver's own lines, never another person's. And the sample
- * page "Try the checks" fills (`extension/sample.js`).
+ * page the Card checks Details fills (`extension/sample.js`).
  */
 async function loadExtensionScript(file: string): Promise<void> {
   await import(/* @vite-ignore */ new URL(`../../extension/${file}`, import.meta.url).href);
@@ -522,7 +522,7 @@ describe("excerptAroundName", () => {
   });
 });
 
-/** "Try the checks": the sample page the extension carries, filled by the real filler. */
+/** the Card checks Details: the sample page the extension carries, filled by the real filler. */
 describe("the extension's sample lookup", () => {
   async function sampleRun(agency: string) {
     document.body.innerHTML = `<main id="sample"></main>`;

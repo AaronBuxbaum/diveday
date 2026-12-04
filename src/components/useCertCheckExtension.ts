@@ -140,13 +140,13 @@ export async function requestExtensionHello(): Promise<ExtensionHello | null> {
   return data ? parseExtensionHello(data) : null;
 }
 
-/** "Try the checks": fill one agency's sample page in the extension, sending nothing anywhere. */
+/** the Card checks Details: fill one agency's sample page in the extension, sending nothing anywhere. */
 export async function requestDryRun(agency: string): Promise<ExtensionDryRun> {
   const data = await requestExtension(DRY_RUN_REQUEST_TYPE, { agency }, 15_000);
   return data ? parseExtensionDryRun(data) : { ok: false, reason: "timeout" };
 }
 
-/** "Try the checks": whether a PADI Pros' Site tab in this browser is signed in. */
+/** the Card checks Details: whether a PADI Pros' Site tab in this browser is signed in. */
 export async function requestPadiSession(): Promise<PadiSession | null> {
   const data = await requestExtension(PADI_SESSION_REQUEST_TYPE, {}, 10_000);
   return data ? parsePadiSession(data) : null;

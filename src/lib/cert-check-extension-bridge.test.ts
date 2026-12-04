@@ -70,7 +70,7 @@ describe("the extension's bridge", () => {
     expect(attributes.has(EXTENSION_MARKER_ATTRIBUTE)).toBe(false);
   });
 
-  /** extension-certs-19: the SSI tab's request goes with it, and its closing comes back to the page. */
+  /** The SSI tab's request goes with it, and its closing comes back to the page. */
   it("sends an SSI request's id with it, and tells the page when the staffer is back from SSI", async () => {
     const { readFileSync } = await import("node:fs");
     const vm = await import("node:vm");

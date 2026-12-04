@@ -7,7 +7,6 @@ import { nowDate } from "@/lib/clock";
 import { crewPublicNameToStore } from "@/lib/crew-public-name";
 import { shopDefaults } from "@/lib/curated-defaults";
 import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo-identity";
-import { runtimeMode } from "@/lib/runtime-mode";
 import { demoEmail } from "@/lib/simulator-email";
 import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
 import type { DbExecutor } from "../client";
@@ -152,7 +151,7 @@ import { seedPackages } from "./packages";
 import { seedPreDepartureChecklist } from "./pre-departure-checklist";
 import { dressPreviewShop, undressPreviewBoats } from "./preview-day";
 import { type SeedShape, seedDemoSchedule, shapeHas } from "./schedule";
-import { DEMO_SHOP_BRAND, DEMO_SHOP_DESK } from "./shop-brand";
+import { DEMO_SHOP_BRAND, DEMO_SHOP_DESK, demoShopSwitches } from "./shop-brand";
 import { seedStaffPortraits } from "./staff-portraits";
 import { seedStaffProfiles } from "./staff-profiles";
 
@@ -354,15 +353,11 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
       // "a demo shouting about its own broken setup is a worse demo" the
       // trouble-state facts already avoid (issue #835).
       unitsConfirmedAt: nowDate(),
-      // Its desk hours are its own, saved (the default 08:00 to 18:00), so the
-      // storefront footer prints them. Every switch on the Features page
-      // ("Our year", the crew schedule, recap highlights without a tap, hotel
-      // pickups from the Key Largo resorts) starts on for every shop since
-      // 2026-10-23, so the demo photographs and exercises all of them. The
-      // PADI checks are the exception: off on a real deployment, so a demo
-      // never types a made-up diver into a real PADI Pros' Site.
+      // Its desk hours are its own, saved (the default 08:00 to 18:00), so the storefront footer
+      // prints them. Every Features switch starts on for every shop, so the demo exercises all of
+      // them, but for the PADI checks (`demoShopSwitches`).
       deskHoursConfirmedAt: nowDate(),
-      padiChecksEnabled: runtimeMode().demoPadiChecks,
+      ...demoShopSwitches(),
       // The desk takes cards and cash, and every "due at the shop" says so
       // (fifth-loop ideas, item 21); a new shop says nothing until it chooses.
       deskPayment: "card_and_cash",
@@ -699,8 +694,7 @@ async function insertDemoShop(db: DbExecutor, pinnedSlug?: string, brand = false
             nitroxCents: 1200,
           },
           isDemo,
-          // As the canonical demo: no PADI checks on a real deployment.
-          padiChecksEnabled: runtimeMode().demoPadiChecks,
+          ...demoShopSwitches(),
           hasShoreDiving: true,
           hasPoolDiving: true,
           ...(brand ? MINTED_DEMO_BRAND : {}),

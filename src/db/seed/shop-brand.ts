@@ -1,5 +1,6 @@
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { demoIllustration } from "@/content/demo-illustrations";
+import { runtimeMode } from "@/lib/runtime-mode";
 import type { DbExecutor } from "../client";
 import { DEMO_SHOP_SLUG } from "../demo-shop";
 import { shops } from "../schema";
@@ -158,4 +159,14 @@ export async function syncDemoShopPackingCopy(db: DbExecutor): Promise<void> {
         ),
       ),
     );
+}
+
+/**
+ * The Features switches a demo shop does not take at their default: PADI
+ * checks stay off on a real deployment, whose demo runs on a front-desk
+ * computer that may be signed in to the real PADI Pros' Site
+ * (`runtimeMode().demoPadiChecks`).
+ */
+export function demoShopSwitches() {
+  return { padiChecksEnabled: runtimeMode().demoPadiChecks };
 }

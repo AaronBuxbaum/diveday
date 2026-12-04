@@ -52,7 +52,7 @@ export type RuntimeMode = Readonly<{
   /**
    * A seeded or minted demo shop starts with PADI checks on: everywhere but a real deployment,
    * whose demo runs on a prospect's front-desk computer that may be signed in to the real PADI
-   * Pros' Site, where a check would type a made-up diver (extension-certs-17). Local runs and the
+   * Pros' Site, where a check would type a made-up diver. Local runs and the
    * e2e fleet keep them, and the fleet answers PADI from a stand-in page.
    */
   demoPadiChecks: boolean;

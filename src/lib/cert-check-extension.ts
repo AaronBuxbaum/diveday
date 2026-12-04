@@ -29,9 +29,9 @@ export const SSI_MANUAL_REQUEST_TYPE = "ssi-manual-fill";
 export const ELEARNING_REQUEST_TYPE = "elearning-check";
 /** Which copy is here: its version and the agencies it checks. Answered with `CHECK_RESULT_TYPE`. */
 export const HELLO_REQUEST_TYPE = "hello";
-/** "Try the checks": fill a sample page the extension carries, for one agency. */
+/** the Card checks Details: fill a sample page the extension carries, for one agency. */
 export const DRY_RUN_REQUEST_TYPE = "dry-run";
-/** "Try the checks": whether a PADI Pros' Site tab in this browser is signed in. */
+/** the Card checks Details: whether a PADI Pros' Site tab in this browser is signed in. */
 export const PADI_SESSION_REQUEST_TYPE = "padi-session";
 export const CHECK_RESULT_TYPE = "agency-check-result";
 /** The SSI tab a manual check opened was closed, and this page brought back to the front. */
@@ -127,8 +127,16 @@ export function extensionFailure(
   return pageShape ? { ok: false, reason, pageShape } : { ok: false, reason };
 }
 
-/** The extension's answer to hello: its version and the agencies it checks. */
-export type ExtensionHello = { version: string; agencies: string[]; elearning: string[] };
+/**
+ * The extension's answer to hello: its version, the agencies it checks, and
+ * those whose site Chrome keeps it off in this browser (`blocked`).
+ */
+export type ExtensionHello = {
+  version: string;
+  agencies: string[];
+  elearning: string[];
+  blocked: string[];
+};
 
 const AGENCY_KEY = /^[a-z]{2,10}$/;
 
@@ -142,8 +150,9 @@ export function parseExtensionHello(data: Record<string, unknown>): ExtensionHel
       : null;
   const agencies = keys(data.agencies);
   const elearning = keys(data.elearning);
-  if (!agencies || !elearning) return null;
-  return { version: data.version, agencies, elearning };
+  const blocked = keys(data.blocked ?? []);
+  if (!agencies || !elearning || !blocked) return null;
+  return { version: data.version, agencies, elearning, blocked };
 }
 
 /**

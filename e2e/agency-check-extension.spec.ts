@@ -506,9 +506,8 @@ test("DiveDay sees the installed extension, and settings says this browser has i
   const row = page
     .locator("details")
     .filter({ has: page.getByRole("heading", { name: "Card checks", exact: true }) });
-  await expect(
-    row.getByText(`Added to this browser (${extensionVersion})`, { exact: true }),
-  ).toBeVisible();
+  // Worked out when Settings loads, from the extension's own answer: nothing to press.
+  await expect(row.getByText(/^Ready for SSI, NAUI, SDI, TDI, GUE, CMAS · PADI: /)).toBeVisible();
   await expect(row.getByText("Not added", { exact: true })).toHaveCount(0);
 });
 
@@ -719,7 +718,7 @@ test("SSI's page with its boxes renamed reads as a changed page, and nothing is 
   await expect(cards.getByText(/^Checked with SSI by /)).toHaveCount(0);
 });
 
-test("Try the checks runs every sample lookup in the extension, reads PADI's tab, and reports no person", async ({
+test("the Card checks Details run every sample lookup in the extension, read PADI's tab, and send no person", async ({
   page,
   context,
   extensionId,
@@ -732,13 +731,9 @@ test("Try the checks runs every sample lookup in the extension, reads PADI's tab
     .locator("details")
     .filter({ has: page.getByRole("heading", { name: "Card checks", exact: true }) });
   await expect(row).toHaveAttribute("open", "");
-  // A disclosure on the row, not a page of its own (#2817).
-  await row.getByText("Try the checks", { exact: true }).click();
+  await row.getByText("Details", { exact: true }).click();
   await expect(page).toHaveURL(`/shop/${SHOP}/settings#cert-check`);
-  await expect(row.getByRole("button", { name: "Run the checks" })).toBeVisible();
-  await expect(
-    row.getByText(`Added to this browser (${extensionVersion})`, { exact: true }).first(),
-  ).toBeVisible();
+  await expect(row.getByRole("button", { name: "Run the checks" })).toBeEnabled();
 
   await page.getByRole("button", { name: "Run the checks" }).click();
 
@@ -752,11 +747,8 @@ test("Try the checks runs every sample lookup in the extension, reads PADI's tab
   await expect(page.getByText("No PADI tab open")).toBeVisible();
   // No agency was searched: the samples are the extension's own pages.
   expect(agencyPages.requests).toEqual([]);
-  await row.getByText("View report", { exact: true }).click();
-  const report = page.getByText(/"report": "diveday-cert-check-try"/);
-  await expect(report).toContainText(`"extension": "${extensionVersion}"`);
-  await expect(report).not.toContainText("Alex");
-  await expect(report).not.toContainText("Sample");
+  await row.getByRole("button", { name: "Send to DiveDay" }).click();
+  await expect(row.getByText("Sent. Thanks.", { exact: true })).toBeVisible();
 
   // A signed-in Pros' Site tab is read for that alone: nothing is searched in it.
   agencyPages.padi = "signed-in-on-pros";

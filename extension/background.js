@@ -259,7 +259,7 @@ function tabLoaded(tabId, deadline) {
 }
 
 /**
- * **Lookups run in a window of their own** (extension-certs-24): one
+ * **Lookups run in a window of their own**: one
  * minimized, unfocused window this extension opens on the first lookup and
  * closes once lookups have been idle for a while, so a "Check all" never
  * flashes a tab per card across the staffer's own tab strip. Each lookup is
@@ -468,7 +468,7 @@ async function openSsiManual(query, from) {
 }
 
 /**
- * **Back to DiveDay when the staffer closes SSI** (extension-certs-19). The
+ * **Back to DiveDay when the staffer closes SSI**. The
  * SSI tab a manual check opened is remembered with the DiveDay tab and
  * request that opened it, in session storage, because the staffer may take
  * minutes on SSI and this worker sleeps in between. Only the tab closing is
@@ -512,7 +512,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 });
 
 /**
- * **"Try the checks"**: fill one agency's sample page, which this extension
+ * **The Card checks Details**: fill one agency's sample page, which this extension
  * carries (`sample.html`), with a made-up diver, and say whether every box
  * was found, typed into and sent. No agency is opened and nothing leaves the
  * browser. A lookup behind a member sign-in (PADI) has no dry run: its filler
@@ -597,7 +597,25 @@ function dryRunResult(result) {
 }
 
 /**
- * **Whether a PADI Pros' Site tab is signed in**, for "Try the checks": the
+ * **Which copy this is, and where it may go**: its version, the agencies it
+ * checks, and those whose site Chrome keeps it off (`blocked`), so Settings
+ * can say what is ready the moment it loads. Asks Chrome
+ * only; opens nothing.
+ */
+async function hello() {
+  const agencies = Object.keys(AGENCIES);
+  const allowed = await Promise.all(agencies.map((agency) => hostAccess(AGENCIES[agency])));
+  return {
+    ok: true,
+    version: VERSION,
+    agencies,
+    elearning: Object.keys(ELEARNING),
+    blocked: agencies.filter((_, index) => !allowed[index]),
+  };
+}
+
+/**
+ * **Whether a PADI Pros' Site tab is signed in**, for the Card checks row: the
  * open tabs on PADI's hosts, each read only for a sign-in address or a
  * password box (`pageAsksToSignIn`). No tab is opened, nothing is typed or
  * searched, and nothing of any page comes back but the one word:
@@ -690,13 +708,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const diveDay = from.protocol === "https:" && from.hostname === "www.dive.day";
   if ((!diveDay && !local) || !from.pathname.startsWith("/shop/")) return false;
   if (message?.type === HELLO_REQUEST_TYPE) {
-    sendResponse({
-      ok: true,
-      version: VERSION,
-      agencies: Object.keys(AGENCIES),
-      elearning: Object.keys(ELEARNING),
-    });
-    return false;
+    hello().then(sendResponse);
+    return true;
   }
   if (message?.type === DRY_RUN_REQUEST_TYPE) {
     const agency = typeof message.query?.agency === "string" ? message.query.agency : "";

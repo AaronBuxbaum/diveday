@@ -12,7 +12,7 @@ globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
   ELEARNING_REQUEST_TYPE: "elearning-check",
   // The page asks which copy is here: its version and the agencies it checks.
   HELLO_REQUEST_TYPE: "hello",
-  // Settings' "Try the checks": fill a sample page this extension carries, or
+  // Settings' Card checks Details: fill a sample page this extension carries, or
   // say whether a PADI Pros' Site tab is signed in. Neither opens an agency.
   DRY_RUN_REQUEST_TYPE: "dry-run",
   PADI_SESSION_REQUEST_TYPE: "padi-session",
