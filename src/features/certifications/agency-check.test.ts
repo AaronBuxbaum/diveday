@@ -3,9 +3,13 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "../../db/client";
 import { cards, people, shops } from "../../db/schema/index";
 import { recordSelfDeclaredCards } from "../../db/self-declared-cards";
-import { judgeAgencyPage } from "../../lib/agency-check";
+import { isJudgedAgency } from "../../lib/agency-check";
 import { fileScopedShopContext } from "../../test/db";
-import { certificationForAgencyCheck, listAgencyCheckableCards } from "./agency-check";
+import {
+  certificationForAgencyCheck,
+  listAgencyCheckableCards,
+  recordAgencyCheckVerdict,
+} from "./agency-check";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
@@ -63,10 +67,61 @@ describe("listAgencyCheckableCards", () => {
           firstName: "Lena",
           lastName: "Ortiz",
           birthDate: "1990-04-12",
-          cardNumber: "SSI-4471",
+          cardNumber: null,
         },
+        lastCheck: null,
       },
     ]);
+  });
+
+  /** extension-certs-12: a check short of a match survives a reload, with who ran it when. */
+  it("keeps a card's last verdict short of a match, with who ran it, and a match clears it", async () => {
+    const { db, shop } = ctx;
+    const personId = await diver(db, shop.id, "Lena Ortiz");
+    const staffer = await diver(db, shop.id, "Ana Reyes");
+    const pending = await card(db, shop.id, personId, { agency: "naui", identifier: "N-4471" });
+    const keep = (verdict: "no_record" | "match") =>
+      recordAgencyCheckVerdict(db, {
+        shopId: shop.id,
+        personId,
+        certificationId: pending.id,
+        verdict,
+        byPersonId: staffer,
+      });
+
+    await keep("no_record");
+    const [kept] =
+      (await listAgencyCheckableCards(db, { shopId: shop.id, personIds: [personId] })).get(
+        personId,
+      ) ?? [];
+    expect(kept?.lastCheck).toEqual({
+      verdict: "no_record",
+      at: expect.any(String),
+      byName: "Ana Reyes",
+    });
+
+    await keep("match");
+    const [cleared] =
+      (await listAgencyCheckableCards(db, { shopId: shop.id, personIds: [personId] })).get(
+        personId,
+      ) ?? [];
+    expect(cleared?.lastCheck).toBeNull();
+  });
+
+  it("keeps a verdict only on that diver's card at that shop", async () => {
+    const { db, shop } = ctx;
+    const personId = await diver(db, shop.id, "Lena Ortiz");
+    const other = await diver(db, shop.id, "Sam Ortiz");
+    const pending = await card(db, shop.id, personId, { agency: "naui", identifier: "N-4471" });
+    await recordAgencyCheckVerdict(db, {
+      shopId: shop.id,
+      personId: other,
+      certificationId: pending.id,
+      verdict: "no_record",
+      byPersonId: other,
+    });
+    const [row] = await db.select().from(cards).where(eq(cards.id, pending.id));
+    expect(row?.agencyCheckVerdict).toBeNull();
   });
 
   it("omits ineligible cards while allowing SSI's manual lookup for a one-word name", async () => {
@@ -78,8 +133,8 @@ describe("listAgencyCheckableCards", () => {
         status: "verified",
         reviewedAt: new Date("2026-10-01T00:00:00Z"),
       }),
-      // An agency the extension does not check (TDI's recreational cards are SDI's).
-      await card(db, shop.id, personId, { agency: "tdi", identifier: "T-1" }),
+      // An agency the extension does not check.
+      await card(db, shop.id, personId, { agency: "bsac", identifier: "B-1" }),
       // Deleted.
       await card(db, shop.id, personId, { deletedAt: new Date("2026-10-01T00:00:00Z") }),
       // A professional rating, at any agency: checked on the agency's pro tool.
@@ -120,15 +175,8 @@ describe("listAgencyCheckableCards", () => {
     });
     expect(manual).not.toBeNull();
     if (!manual) throw new Error("manual SSI lookup missing");
-    expect(
-      judgeAgencyPage({
-        ...manual.query,
-        ...manual.identity,
-        level: manual.level,
-        today: "2026-10-26",
-        pageText: `Cher\n${oneNameCard.identifier}\nOpen Water Diver`,
-      }).verdict,
-    ).toBe("unreadable");
+    // SSI is the staffer's to read on its own page: never judged from text.
+    expect(isJudgedAgency(manual.query.agency)).toBe(false);
     for (const [owner, row] of [...[...refused, claim].map((row) => [personId, row] as const)]) {
       if (!row) continue;
       expect(

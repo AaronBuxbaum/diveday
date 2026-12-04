@@ -624,7 +624,9 @@
       "stopped": "Stopped at {name}: couldn’t read {agency}’s page. The rest are left for you.",
       "stoppedTransport": "Stopped at {name}: DiveDay didn’t answer. Reload to see where each certification stands.",
       "stoppedSignedOut": "Stopped at {name}: sign in to the PADI Pros’ Site first. The rest are left for you.",
-      "left": "Left {agency}’s other certifications for you: check them on its page."
+      "left": "Left {agency}’s other certifications for you: check them on its page.",
+      "stoppedReloaded": "Stopped at {name}: the extension was updated. Reload this page.",
+      "startDays": "{count, plural, one {Check # pending card for the next 3 days} other {Check # pending cards for the next 3 days}}"
     },
     "certifyConfirm": "Confirm certification",
     "processedMark": "Mark sent to {agency}",

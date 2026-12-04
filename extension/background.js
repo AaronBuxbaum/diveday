@@ -272,7 +272,11 @@ async function run(tabId, func, args = []) {
 /** The text a check found, or why there is none. */
 async function check(query, pages) {
   const spec = Object.hasOwn(pages, query.agency) ? pages[query.agency] : null;
-  if (!spec) return { ok: false, reason: "unsupported" };
+  if (!spec || spec.manual) return { ok: false, reason: "unsupported" };
+  // Chrome's site access can keep this extension off the agency's site (a
+  // managed machine, "on click"): the staffer is told that, not that the
+  // agency's page could not be read.
+  if (!(await hostAccess(spec))) return { ok: false, reason: "no_access" };
   const deadline = Date.now() + CHECK_DEADLINE_MS;
   phase("check:start");
   let tab;
@@ -365,6 +369,7 @@ async function check(query, pages) {
 /** Open SSI for the staffer. Do not accept terms, submit, or read its result. */
 async function openSsiManual(query) {
   const spec = AGENCIES.ssi;
+  if (!(await hostAccess(spec))) return { ok: false, reason: "no_access" };
   let tab;
   try {
     tab = await chrome.tabs.create({ url: spec.url, active: true });
@@ -621,12 +626,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     cardNumber: message.query.cardNumber,
   };
   const spec = Object.hasOwn(AGENCIES, query.agency) ? AGENCIES[query.agency] : null;
-  // Older app copies may still request an automatic SSI check. It now always
-  // requires the staffer to review the terms and submit on SSI's own page.
-  if (query.agency === "ssi") {
-    openSsiManual(query).then(sendResponse);
-    return true;
-  }
   phase("message:check");
   check(query, AGENCIES)
     .then((reply) => {

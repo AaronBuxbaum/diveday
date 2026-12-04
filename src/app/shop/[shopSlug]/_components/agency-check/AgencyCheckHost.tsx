@@ -21,7 +21,12 @@ import type {
 import { UndoToast } from "@/components/UndoToast";
 import { proseLinkClass } from "@/components/ui/button";
 import { requestAgencyPage, useCertCheckExtension } from "@/components/useCertCheckExtension";
-import type { AgencyListedKind, CheckableAgency } from "@/lib/agency-check";
+import {
+  type AgencyListedKind,
+  alternateNameSplit,
+  type CheckableAgency,
+  checkedRecently,
+} from "@/lib/agency-check";
 import {
   AGENCY_CHECK_QUEUE_PAUSE_MS,
   type AgencyCheckableCard,
@@ -29,6 +34,8 @@ import {
   type AgencyCheckQueueSummary,
   runAgencyCheckQueue,
 } from "@/lib/agency-check-queue";
+import { nowDate } from "@/lib/clock";
+import { formatDateTimeTz } from "@/lib/format";
 import { shopPath } from "@/lib/staff-notices";
 import { AgencyListedOffer, agencyListedForm } from "./AgencyListedOffer";
 import type { AgencyCheckAgencyCopy } from "./agency-check-copy";
@@ -37,6 +44,7 @@ import {
   agencyCheckFailure,
   agencyCheckForm,
   agencyCheckMatchedText,
+  agencyCheckMissedName,
   agencyCheckOutcome,
 } from "./agency-check-outcome";
 import { reportFailedCheck } from "./report-failed-check";
@@ -83,6 +91,8 @@ export type AgencyCheckQueueState =
 
 type HostValue = {
   hasExtension: boolean;
+  /** Writes a card's last check time in the shop's zone (extension-certs-12). */
+  when: (iso: string) => string;
   copies: Record<CheckableAgency, AgencyCheckAgencyCopy>;
   /** Every card this page has checked, by id, so a row keeps its outcome after the card settles. */
   cards: Record<string, AgencyCheckableCard>;
@@ -119,9 +129,12 @@ type HostValue = {
 export function agencyCheckCardsToRun(
   cards: readonly AgencyCheckableCard[],
   states: Record<string, AgencyCheckCardState>,
+  nowMs: number = nowDate().getTime(),
 ): AgencyCheckableCard[] {
   return cards.filter((card) => {
     if (card.agency === "ssi") return false;
+    // Checked in the last day, by anyone: its verdict is on its row (extension-certs-12).
+    if (checkedRecently(card.lastCheck, nowMs)) return false;
     const state = states[card.certificationId];
     return !(state?.phase === "settled" && state.failure === null && state.result !== null);
   });
@@ -182,8 +195,13 @@ export function AgencyCheckHost({
   offersAt = "row",
   copies,
   pauseMs = AGENCY_CHECK_QUEUE_PAUSE_MS,
+  locale,
+  timeZone,
   children,
 }: {
+  /** The shop's language and zone, for the time of a card's last check. */
+  locale: string;
+  timeZone: string;
   action: AgencyCheckHostAction;
   /** Without it, a match's other cards are not offered. */
   addListedAction?: AgencyListedHostAction;
@@ -243,34 +261,44 @@ export function AgencyCheckHost({
           },
         }));
       };
-      const reply = await requestAgencyPage(card.query);
-      if (!reply.ok) {
-        // Signed out of PADI stops a "Check all" at once, and says why: every
-        // PADI card after it would meet the same sign-in. Any other failure is
-        // a page that could not be read, and its shape goes to DiveDay's log.
-        reportFailedCheck(card.agency, reply);
-        const failure = agencyCheckFailure(reply.reason);
-        settle(null, failure);
-        return { outcome: agencyCheckOutcome(null, failure) ?? "unreadable", result: null };
+      // The name as the record's first and last word, then, for a name of
+      // three or more words the page did not find, once more with the rest of
+      // it as the family name (extension-certs-10).
+      const spellings = [null, alternateNameSplit(card.fullName)];
+      let result: AgencyCheckResult = null;
+      let pageText = "";
+      for (const [index, names] of spellings.entries()) {
+        if (index > 0 && (!names || !agencyCheckMissedName(result))) break;
+        const reply = await requestAgencyPage(names ? { ...card.query, ...names } : card.query);
+        if (!reply.ok) {
+          // Signed out of PADI stops a "Check all" at once, and says why: every
+          // PADI card after it would meet the same sign-in. Any other failure is
+          // a page that could not be read, and its shape goes to DiveDay's log.
+          reportFailedCheck(card.agency, reply);
+          const failure = agencyCheckFailure(reply.reason);
+          settle(null, failure);
+          return { outcome: agencyCheckOutcome(null, failure) ?? "unreadable", result: null };
+        }
+        try {
+          result = await action(
+            card.personId,
+            null,
+            // A run repaints the page once, at its end (`runAll`).
+            agencyCheckForm(card.certificationId, reply.pageText, {
+              refreshLater: via === "all",
+              cardType: card.cardType,
+              ...(names ? { names } : {}),
+            }),
+          );
+        } catch {
+          // DiveDay's own server did not answer: the card may or may not have
+          // been written, and the staffer is told to reload and see.
+          settle(null, "transport");
+          return { outcome: "transport", result: null };
+        }
+        pageText = reply.pageText;
       }
-      let result: AgencyCheckResult;
-      try {
-        result = await action(
-          card.personId,
-          null,
-          // A run repaints the page once, at its end (`runAll`).
-          agencyCheckForm(card.certificationId, reply.pageText, {
-            refreshLater: via === "all",
-            cardType: card.cardType,
-          }),
-        );
-      } catch {
-        // DiveDay's own server did not answer: the card may or may not have
-        // been written, and the staffer is told to reload and see.
-        settle(null, "transport");
-        return { outcome: "transport", result: null };
-      }
-      settle(result, null, reply.pageText);
+      settle(result, null, pageText);
       return { outcome: agencyCheckOutcome(result, null) ?? "refused", result };
     },
     [action, addListedAction],
@@ -386,9 +414,14 @@ export function AgencyCheckHost({
   );
 
   const busy = singleBusy || queue.phase === "running";
+  const when = useCallback(
+    (iso: string) => formatDateTimeTz(new Date(iso), locale, timeZone),
+    [locale, timeZone],
+  );
   const value = useMemo<HostValue>(
     () => ({
       hasExtension,
+      when,
       copies,
       cards,
       states,
@@ -403,6 +436,7 @@ export function AgencyCheckHost({
     }),
     [
       hasExtension,
+      when,
       copies,
       cards,
       states,

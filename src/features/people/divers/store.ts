@@ -851,6 +851,7 @@ export async function getDiverProfile(
   const attestedBy = alias(people, "adult_attested_by");
   const drysuitSeenBy = alias(people, "drysuit_experience_seen_by");
   const levelReviewer = alias(people, "level_certification_reviewer");
+  const levelChecker = alias(people, "level_certification_agency_checker");
   const juniorReviewer = alias(people, "junior_card_reviewer");
   const specialtyReviewer = alias(people, "specialty_certification_reviewer");
   const nitroxReviewer = alias(people, "nitrox_certification_reviewer");
@@ -920,8 +921,17 @@ export async function getDiverProfile(
         card: cards,
         reviewedByName: levelReviewer.fullName,
         juniorStatusVerifiedByName: juniorReviewer.fullName,
+        agencyCheckVerdictByName: levelChecker.fullName,
       })
       .from(cards)
+      .leftJoin(
+        levelChecker,
+        and(
+          eq(levelChecker.id, cards.agencyCheckVerdictByPersonId),
+          eq(levelChecker.shopId, shopId),
+          isNull(levelChecker.anonymizedAt),
+        ),
+      )
       .leftJoin(
         levelReviewer,
         and(
@@ -1129,11 +1139,14 @@ export async function getDiverProfile(
     holdsStaffRole: staffRoleRows.length > 0,
     /** Distinct people who booked on a link from one of this diver's recaps. */
     friendsBrought,
-    certifications: levelCards.map(({ card, reviewedByName, juniorStatusVerifiedByName }) => ({
-      ...asLevelCard(card),
-      reviewedByName,
-      juniorStatusVerifiedByName,
-    })),
+    certifications: levelCards.map(
+      ({ card, reviewedByName, juniorStatusVerifiedByName, agencyCheckVerdictByName }) => ({
+        ...asLevelCard(card),
+        reviewedByName,
+        juniorStatusVerifiedByName,
+        agencyCheckVerdictByName,
+      }),
+    ),
     specialtyCertifications: specialtyCards.map(({ card, reviewedByName }) => ({
       ...asSpecialtyCard(card),
       reviewedByName,

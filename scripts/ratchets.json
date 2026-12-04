@@ -2600,12 +2600,6 @@
         }
       },
       {
-        "why": "merge of #2610, whose stricter length ratchet postdates the cert-check extension's Today diver link and agency-check tests",
-        "files": {
-          "src/lib/agency-check.test.ts": "0 -> 930"
-        }
-      },
-      {
         "why": "merge of the stack top into fourth-review layer r4-1: both sides added to these files",
         "files": {
           "src/features/bookings/seat-claims/store.test.ts": "1047 -> 1478"
@@ -2816,7 +2810,7 @@
     "src/app/api/webhooks/stripe/route.replay.test.ts": 1250,
     "src/app/api/webhooks/stripe/route.test.ts": 1695,
     "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.test.tsx": 923,
-    "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": 1056,
+    "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": 1029,
     "src/app/shop/[shopSlug]/orders/page.test.tsx": 926,
     "src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx": 984,
     "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": 1146,
@@ -2924,7 +2918,7 @@
     "src/features/training/courses/store.test.ts": 1676,
     "src/i18n/label-maps.test.ts": 1236,
     "src/i18n/today-labels.ts": 1348,
-    "src/lib/agency-check.test.ts": 930,
+    "src/lib/agency-check.test.ts": 925,
     "src/lib/agency-check.ts": 1436,
     "src/lib/dive-prep.test.ts": 1935,
     "src/lib/dive-prep.ts": 1199,

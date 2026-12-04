@@ -177,7 +177,7 @@ for (const width of [390, 1280]) {
       expect(linkBox.top).toBeGreaterThanOrEqual(linkBox.credentialBottom);
 
       await page.evaluate(() => {
-        document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
+        document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
         window.dispatchEvent(new Event("diveday-cert-check-ready"));
       });
       const action = page.getByRole("button", { name: label, exact: true });

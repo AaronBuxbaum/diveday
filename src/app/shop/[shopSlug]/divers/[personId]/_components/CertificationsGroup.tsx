@@ -490,7 +490,7 @@ export function CertificationsGroup({
               check={{
                 certificationId: card.id,
                 awaiting: awaiting || needsImportConfirm(card),
-                ...levelCardCheck(card, diver.person, shop, selfDeclared),
+                ...levelCardCheck(card, diver.person, { ...shop, locale }, selfDeclared),
                 ...agencyCheck,
               }}
             />

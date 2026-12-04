@@ -64,8 +64,8 @@ export type AgencyVerificationPage = {
 export const AGENCY_VERIFICATION_PAGES: Readonly<
   Partial<Record<CertificationAgency, AgencyVerificationPage>>
 > = {
-  // MySSI "Online Diver Check": the diver's name and certification number, or
-  // the card's QR code. robots.txt keeps crawlers off my.divessi.com, so this
+  // MySSI "Online Diver Check": the diver's name and birth date, typed by the
+  // extension's manual fill, and the staffer reads the answer on SSI's page. robots.txt keeps crawlers off my.divessi.com, so this
   // one was confirmed from three shop guides that link it as public rather
   // than by fetching it directly.
   ssi: {

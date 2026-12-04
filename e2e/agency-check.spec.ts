@@ -16,7 +16,7 @@ const SHOP = "blue-mantis";
  * (`src/lib/cert-check-extension.ts`). The reply is the text an agency's page
  * might show; the verdict, the write and the Undo are the real ones.
  */
-async function installFakeExtension(page: Page, answer: "match" | "captcha", version = "1.6.0") {
+async function installFakeExtension(page: Page, answer: "match" | "captcha", version = "1.7.0") {
   await page.addInitScript(
     ([mode, announced]) => {
       const announce = () => {

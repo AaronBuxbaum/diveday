@@ -286,6 +286,8 @@ export function RosterSection({
       action={actions.agencyCheckAction}
       addListedAction={actions.agencyListedAction}
       copies={agencyCheckCopies(t)}
+      locale={locale}
+      timeZone={shopTimezone}
     >
       {section}
     </AgencyCheckHost>
