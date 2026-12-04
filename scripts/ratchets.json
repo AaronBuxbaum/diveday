@@ -152,18 +152,6 @@
     "//": "Issue numbers, ISO dates and review-item citations inside src comments, per file. Written by `node scripts/check-comment-history.mjs --write`. Each number may only go down — see .claude/rules/comments.md.",
     "//absorbed": [
       {
-        "why": "split of src/db/orders.ts into src/db/orders/: the same comments moved file by file, none added",
-        "files": {
-          "src/db/orders/counter.ts": "0 -> 5",
-          "src/db/orders/customers.ts": "0 -> 2",
-          "src/db/orders/ledger.ts": "0 -> 2",
-          "src/db/orders/list.ts": "0 -> 8",
-          "src/db/orders/packages.ts": "0 -> 1",
-          "src/db/orders/refund.ts": "0 -> 4",
-          "src/db/orders/settle.ts": "0 -> 7"
-        }
-      },
-      {
         "why": "split of src/lib/import.ts into src/lib/import/: the same comments moved file by file, none added",
         "files": {
           "src/lib/import/cards.ts": "0 -> 6",
@@ -252,6 +240,14 @@
         "files": {
           "src/db/blowouts/call.ts": "0 -> 2",
           "src/db/blowouts/reads.ts": "0 -> 3"
+        }
+      },
+      {
+        "why": "split of the public trip page's BookingSections.tsx into its sections: the same comments moved",
+        "files": {
+          "src/app/s/[shopSlug]/trips/[id]/_components/BookSpotSection.tsx": "0 -> 4",
+          "src/app/s/[shopSlug]/trips/[id]/_components/TripFullSection.tsx": "0 -> 6",
+          "src/app/s/[shopSlug]/trips/[id]/_components/TripStateNotices.tsx": "0 -> 1"
         }
       }
     ],
@@ -495,9 +491,9 @@
     "src/app/s/[shopSlug]/register/RegisterForm.tsx": 3,
     "src/app/s/[shopSlug]/sites/[siteSlug]/page.tsx": 4,
     "src/app/s/[shopSlug]/trips/[id]/_components/BookingGearFields.tsx": 4,
-    "src/app/s/[shopSlug]/trips/[id]/_components/BookingSections.tsx": 11,
     "src/app/s/[shopSlug]/trips/[id]/_components/BookingSentLanding.tsx": 2,
     "src/app/s/[shopSlug]/trips/[id]/_components/BookingSubmit.tsx": 1,
+    "src/app/s/[shopSlug]/trips/[id]/_components/BookSpotSection.tsx": 4,
     "src/app/s/[shopSlug]/trips/[id]/_components/ConditionsLine.tsx": 5,
     "src/app/s/[shopSlug]/trips/[id]/_components/EmbedBookedNotice.tsx": 2,
     "src/app/s/[shopSlug]/trips/[id]/_components/FirstBoatAfterwards.tsx": 1,
@@ -512,10 +508,12 @@
     "src/app/s/[shopSlug]/trips/[id]/_components/TripAlternatives.tsx": 2,
     "src/app/s/[shopSlug]/trips/[id]/_components/TripCrewLine.tsx": 1,
     "src/app/s/[shopSlug]/trips/[id]/_components/TripDayPlan.tsx": 8,
+    "src/app/s/[shopSlug]/trips/[id]/_components/TripFullSection.tsx": 6,
     "src/app/s/[shopSlug]/trips/[id]/_components/TripHeader.tsx": 3,
     "src/app/s/[shopSlug]/trips/[id]/_components/TripHero.tsx": 3,
     "src/app/s/[shopSlug]/trips/[id]/_components/TripPaperSheet.tsx": 1,
     "src/app/s/[shopSlug]/trips/[id]/_components/TripPitch.tsx": 5,
+    "src/app/s/[shopSlug]/trips/[id]/_components/TripStateNotices.tsx": 1,
     "src/app/s/[shopSlug]/trips/[id]/_lib/already-held.ts": 2,
     "src/app/s/[shopSlug]/trips/[id]/_lib/booking-form-trip.ts": 1,
     "src/app/s/[shopSlug]/trips/[id]/_lib/checkout-gear.ts": 3,

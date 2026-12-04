@@ -3,7 +3,8 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { EMPTY_RENTAL_PRICING, type RentalPricing } from "@/lib/rentals";
 import { renderDiver } from "@/test/intl";
-import { BookSpotSection, TripFullSection } from "./BookingSections";
+import { BookSpotSection } from "./BookSpotSection";
+import { TripFullSection } from "./TripFullSection";
 import type { Trip } from "./types";
 
 /**

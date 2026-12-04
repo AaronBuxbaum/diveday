@@ -30,14 +30,8 @@ import { shopDayOf } from "@/lib/shop-day";
 import { isFull, schedulePartySize, spotsRemaining } from "@/lib/trips";
 import { uuidParam } from "@/lib/uuid";
 import { BookingFinePrint } from "./_components/BookingFinePrint";
-import {
-  BookSpotSection,
-  ConditionsHoldSection,
-  TripFullSection,
-  TripSailedNotice,
-  WaitlistConfirmation,
-} from "./_components/BookingSections";
 import { BookingSentLanding } from "./_components/BookingSentLanding";
+import { BookSpotSection } from "./_components/BookSpotSection";
 import { CancelledTripLanding } from "./_components/CancelledTripLanding";
 import { ConditionsChangedNotice } from "./_components/ConditionsChangedNotice";
 import { ConditionsLine } from "./_components/ConditionsLine";
@@ -52,10 +46,13 @@ import { TripBookingFacts } from "./_components/TripBookingFacts";
 import { TripContactLine } from "./_components/TripContactLine";
 import { dayCoverPhoto, dayProfileFacts } from "./_components/TripDayPlan";
 import { TripItinerary, TripSupportingDetails } from "./_components/TripDaySections";
+import { TripFullSection } from "./_components/TripFullSection";
 import { TripBoatPhoto, TripHero } from "./_components/TripHero";
 import { TripPaperSheet } from "./_components/TripPaperSheet";
 import { pitchOpensOnDoor } from "./_components/TripPitch";
+import { ConditionsHoldSection, TripSailedNotice } from "./_components/TripStateNotices";
 import { ERROR_MESSAGE_KEYS, isErrorCode, type Shop, type Trip } from "./_components/types";
+import { WaitlistConfirmation } from "./_components/WaitlistConfirmation";
 import { dayBriefings } from "./_lib/day-briefings";
 import { departureJsonLd } from "./_lib/departure-json-ld";
 import { fullFootLabel } from "./_lib/foot-bar-label";

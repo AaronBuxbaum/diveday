@@ -46,7 +46,7 @@ export { WaiverSigningFallback } from "./MarketingWaiverFallback";
 
 /**
  * **A departure's booking card** — `BookSpotSection` on the public trip page
- * (`src/app/s/[shopSlug]/trips/[id]/_components/BookingSections.tsx`): the
+ * (`src/app/s/[shopSlug]/trips/[id]/_components/BookSpotSection.tsx`): the
  * "Grab a spot" heading and the seats left, `BookingPartyFields`' numeral
  * track, `BookingGearFields`' rental pills and nitrox line, and the money
  * block over "Book and pay", with the requirement line as the form's first

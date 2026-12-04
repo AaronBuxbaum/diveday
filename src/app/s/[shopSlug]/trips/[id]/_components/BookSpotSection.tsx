@@ -1,378 +1,39 @@
 "use client";
 
-import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useActionState, useCallback, useEffect, useRef, useState } from "react";
+import { useActionState, useCallback, useState } from "react";
 import { getReturningDiverServerTime } from "@/app/actions/returning-diver-memory";
+import type { BookingFormTrip } from "@/app/s/[shopSlug]/trips/[id]/_lib/booking-form-trip";
+import {
+  type BookingFormState,
+  bookSpot,
+  type TripRef,
+} from "@/app/s/[shopSlug]/trips/[id]/actions";
 import { BookingPartyFields, type JuniorFacts } from "@/components/BookingPartyFields";
-import { SubmitButton } from "@/components/SubmitButton";
-import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceRow, choiceClass, controlClass, Field, FieldGrid } from "@/components/ui/form";
-import { ShopNotice } from "@/components/ui/outcome";
-import { StatusInView } from "@/components/ui/StatusInView";
-import { LEAD_TITLE_CLASS, SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import {
   DIVER_PARTICIPANT_CHOICE_KEYS,
   DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS,
 } from "@/i18n/participant-labels";
 import type { DeskPayment } from "@/lib/desk-payment";
-import { embedCalendarPath } from "@/lib/embed-routes";
 import { formatDateTimeTz, formatMoneyScanned } from "@/lib/format";
 import type { ShopCurrency } from "@/lib/money";
 import { type ParticipantType, rentsGear } from "@/lib/participant-types";
 import type { PassThroughFee } from "@/lib/pass-through-fee";
-import { publicSchedulePath } from "@/lib/public-routes";
 import { hasAnyRentalPricing, type LastGear, type RentalPricing } from "@/lib/rentals";
 import {
   getOrCreateReturningDiverDeviceToken,
   snapshotReturningDiverClearGenerations,
 } from "@/lib/returning-diver";
 import { capacityLabel, initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
-import type { BookingFormTrip } from "../_lib/booking-form-trip";
-import { type BookingFormState, bookSpot, joinWaitlist, type TripRef } from "../actions";
 import { BookingGearFields } from "./BookingGearFields";
+import { ErrorNotice, FieldError, PartySizeNotice } from "./BookingNotices";
 import { BookingSubmit, TripCreditChoice } from "./BookingSubmit";
 import { KnownDiverPanel, type KnownDiverPanelProps } from "./KnownDiverPanel";
 import { MoneyBlock, type MoneyBlockSeatLine } from "./MoneyBlock";
 
-/**
- * Why the booking was refused, rendered inside the form beside the button that
- * was pressed — never above the form, where a party of three's worth of fields
- * puts it off screen. The staff-side equivalent is `FormStatus`
- * (src/components/ui/form.tsx); this one keeps the diver-facing `ShopNotice`
- * box, which is the weight a refused *purchase* deserves.
- */
-function ErrorNotice({ message }: { message?: string }) {
-  if (!message) return null;
-  return (
-    <ShopNotice tone="danger" className="mt-4">
-      {message}
-    </ShopNotice>
-  );
-}
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
-  return (
-    <span id={id} className="text-xs font-normal text-danger">
-      {message}
-    </span>
-  );
-}
-
-function PartySizeNotice({ requested, remaining }: { requested: number; remaining: number }) {
-  const t = useTranslations("booking");
-  return requested > remaining ? (
-    <p role="status" className="text-base text-muted">
-      {t("partyExceedsSeats", { requested, remaining })}
-    </p>
-  ) : null;
-}
-
-export function WaitlistConfirmation({
-  firstName,
-  shopSlug,
-  embed,
-}: {
-  firstName: string;
-  shopSlug: string;
-  embed?: boolean;
-}) {
-  const t = useTranslations();
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    // The submitted form (and its focused button) has gone. Give keyboard
-    // users a place to continue, unless they have already focused elsewhere.
-    // StatusInView owns the minimal reveal after preserved scroll settles.
-    if (document.activeElement === document.body) {
-      heading.current?.focus({ preventScroll: true });
-    }
-  }, []);
-  return (
-    // A wait-list join isn't the earned win the rationed accent is for
-    // (design/principles.md #3) — a seat isn't held yet, so this sits on the
-    // same sunken material as the full-boat state it came from: a place in
-    // line, not a seat on the boat. Only a real confirmed booking gets coral.
-    <>
-      <section role="status" className="rise-in rounded-panel bg-surface-sunken p-6">
-        <h2 ref={heading} tabIndex={-1} className={`${SECTION_TITLE_CLASS} text-balance`}>
-          {t("booking.waitlistConfirmedHeading", { name: firstName })}
-        </h2>
-        <p className="mt-2 text-muted">{t("booking.waitlistConfirmedBody")}</p>
-        <Link
-          href={embed ? embedCalendarPath(shopSlug) : publicSchedulePath(shopSlug)}
-          className="mt-3 inline-flex min-h-11 items-center text-base font-medium text-primary hover:underline"
-        >
-          {t("common.backToSchedule")}
-        </Link>
-      </section>
-      <StatusInView />
-    </>
-  );
-}
-
-export function TripSailedNotice({ shopSlug, embed }: { shopSlug: string; embed?: boolean }) {
-  const t = useTranslations("booking");
-  return (
-    // Type only, no card: a sailed trip has nothing to sell and nothing to do
-    // here, so it must not wear the same box as a live booking form — a state
-    // with no action gets no frame (design/principles.md #10, remove until it
-    // breaks). The one link is the whole surface.
-    <section>
-      <h2 className={`${SECTION_TITLE_CLASS} text-muted`}>{t("sailedHeading")}</h2>
-      <p className="mt-1 text-muted">
-        <Link
-          href={embed ? embedCalendarPath(shopSlug) : publicSchedulePath(shopSlug)}
-          className="font-medium text-primary hover:underline"
-        >
-          {t("sailedCheckSchedule")}
-        </Link>{" "}
-        {t("sailedForNext")}
-      </p>
-    </section>
-  );
-}
-
-/**
- * A cancelled trip's own soft landing (task 13) — before this it fell through
- * to the same `notFound()` as a typo'd URL, a bare 404 with no way back for a
- * diver who followed a saved or shared link. `contactEmail` is optional: a
- * shop that hasn't set one just gets the schedule link.
- */
-export function CancelledTripNotice({
-  shopSlug,
-  embed,
-  contactEmail,
-}: {
-  shopSlug: string;
-  embed?: boolean;
-  contactEmail?: string | null;
-}) {
-  const t = useTranslations("booking");
-  return (
-    // This is very nearly the whole page a saved link lands on, so it speaks
-    // in the masthead's own type rather than from inside a small gray box —
-    // and like the sailed state, a departure with nothing to do gets no frame.
-    <section>
-      <h2 className={`${LEAD_TITLE_CLASS} text-balance`}>{t("cancelledHeading")}</h2>
-      <p className="mt-2 text-muted">
-        <Link
-          href={embed ? embedCalendarPath(shopSlug) : publicSchedulePath(shopSlug)}
-          className="font-medium text-primary hover:underline"
-        >
-          {t("sailedCheckSchedule")}
-        </Link>{" "}
-        {t("cancelledBody")}
-      </p>
-      {contactEmail ? (
-        <p className="mt-2 text-muted">{t("cancelledContact", { contact: contactEmail })}</p>
-      ) : null}
-    </section>
-  );
-}
-
-export function ConditionsHoldSection() {
-  const t = useTranslations("booking");
-  return (
-    // Quiet type, not a second warning box: the conditions-hold banner under
-    // the masthead already carries the warning tone, and `holdBody` points
-    // back up at it. Two amber cards saying adjacent things was the page
-    // warning the diver twice about one fact (design/principles.md #9).
-    <section>
-      <h2 className={SECTION_TITLE_CLASS}>{t("holdHeading")}</h2>
-      <p className="mt-1 text-muted">{t("holdBody")}</p>
-    </section>
-  );
-}
-
-export function TripFullSection({
-  requestedPartySize = 1,
-  shopSlug,
-  trip,
-  tripRef,
-  errorMessage,
-  alternatives = [],
-  terms,
-  offerWaitlist = true,
-  requirement = null,
-  withAnchor = true,
-}: {
-  requestedPartySize?: number;
-  shopSlug: string;
-  trip: BookingFormTrip;
-  tripRef: TripRef;
-  errorMessage?: string;
-  /**
-   * The same money fine print (`TripTerms`) the open form renders beside its
-   * button. A wait-list join commits the diver to these terms the moment a
-   * seat opens, so a full boat states them too — before this they rendered
-   * only on the open state, and a deposit-taking trip's cancellation window
-   * vanished the moment it sold out.
-   */
-  terms?: React.ReactNode;
-  /** Whether the shop keeps a last-minute list to point a diver at. */
-  /** Whether the shop keeps a wait list (the Features page); off, no form to join one. */
-  offerWaitlist?: boolean;
-  /**
-   * Who this trip is for, already worded ("This trip is for divers with
-   * …"), or null. One unboxed line inside the form it governs (UX audit #25).
-   */
-  requirement?: string | null;
-  /** False when the page anchors the conditions and this section together. */
-  withAnchor?: boolean;
-  /**
-   * Up to two departures worth offering instead (issue #1166, D06), already
-   * chosen by `similarDepartures` and dated in the shop's own zone. Empty
-   * whenever nothing is genuinely similar, which is most of the time — the
-   * boundary is "relevant alternatives or none", and the link to the whole
-   * schedule above already covers "show me anything".
-   */
-  alternatives?: readonly {
-    tripId: string;
-    title: string;
-    href: string;
-    when: string;
-    reason: "same_run" | "same_course" | "same_site";
-  }[];
-}) {
-  const waitlistLimit = Math.min(trip.capacity, MAX_PUBLIC_PARTY_SIZE);
-  const waitlistTooSmall = requestedPartySize > waitlistLimit;
-  // A refusal answers in place, so what the diver typed stays (diver-public-12).
-  const [waitlistState, waitlistAction] = useActionState(
-    joinWaitlist.bind(null, tripRef),
-    INITIAL_BOOKING_STATE,
-  );
-  const t = useTranslations("booking");
-  const tTrip = useTranslations("trip");
-  return (
-    // Same `#book` anchor as `BookSpotSection` below — the sticky mobile CTA
-    // (trips/[id]/page.tsx) targets it whether or not the trip is full
-    // (task 12), so a full boat still lands the diver on a real next step
-    // (the wait list) instead of nowhere.
-    //
-    // Sunken material, no border, on purpose: the open state is the page's one
-    // raised card, and a boat with no seats must not wear the same surface —
-    // full *feels* like less is on offer before a word is read. The wait list
-    // is still a real form, so it keeps the full form treatment inside.
-    //
-    // The heading is `text-lg`, the one size `SectionCard` renders, because
-    // this section and the open booking form are alternates in the same slot:
-    // when the open form moved onto the shared card, the four states that
-    // replace it were briefly a size louder — "This trip is full" shouting
-    // over "Grab a spot".
-    <section
-      id={withAnchor ? "book" : undefined}
-      className="scroll-mt-4 rounded-panel bg-surface-sunken p-5 sm:p-6"
-    >
-      {/* The panel leads with the fact, then the alternatives, then the
-          wait list (visual review 2026-10-24, B57). */}
-      <h2 className={SECTION_TITLE_CLASS}>{t("fullHeading")}</h2>
-      {/* With no other boat to name and no list to join, the panel still
-          leaves a way on rather than ending on its heading. */}
-      {alternatives.length === 0 && !offerWaitlist ? (
-        <p className="mt-2">
-          <Link
-            href={tripRef.embed ? embedCalendarPath(shopSlug) : publicSchedulePath(shopSlug)}
-            className="font-medium text-primary hover:underline"
-          >
-            {t("findAnotherTrip")}
-          </Link>
-        </p>
-      ) : null}
-      {/* **The shop's own better answer**, above the wait list rather than
-          under it: a diver who would happily take Thursday should meet
-          Thursday before they queue for a seat that may never open (issue
-          #1166). Two at most, each saying why it is here — an unexplained list
-          of other boats is the schedule page with extra steps. */}
-      {alternatives.length > 0 ? (
-        <ul className="mt-4 flex flex-col gap-2">
-          {alternatives.map((alternative) => (
-            <li key={alternative.tripId} className="text-sm">
-              <Link href={alternative.href} className="font-medium text-primary hover:underline">
-                {alternative.title}
-              </Link>{" "}
-              <span className="text-muted">
-                {t(
-                  alternative.reason === "same_run"
-                    ? "alternativeSameRun"
-                    : alternative.reason === "same_course"
-                      ? "alternativeSameCourse"
-                      : "alternativeSameSite",
-                  { date: alternative.when },
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {offerWaitlist ? (
-        <form
-          action={waitlistAction}
-          className="mt-6 flex flex-col gap-4 border-t border-border pt-6"
-        >
-          <div>
-            <h3 className="font-semibold">{t("waitlistHeading")}</h3>
-            <p className="mt-1 text-sm text-muted">{t("waitlistBody")}</p>
-            {requirement ? <p className="mt-1 text-sm text-muted">{requirement}</p> : null}
-            {/* The open form states the age with its attestation checkbox; the
-              wait list has no such checkbox, so a course's minimum age is said
-              here in plain words — a parent deciding whether to queue their
-              kid needs the answer before a seat opens, not after (task 23). */}
-            {trip.course?.minimumAge ? (
-              <p className="mt-1 text-sm text-muted">
-                {tTrip("minimumAge", { age: trip.course.minimumAge })}
-              </p>
-            ) : null}
-          </div>
-          {/* A party waits together as one lead with a count, invited when that
-            many seats are free (fourth review, item 34). Up to the boat's own
-            seats: a party bigger than the boat is a charter, and the line
-            under the count says to ask the shop. Nobody else's name is asked
-            for a seat that may never open, nor the lead's "Under 18": nothing
-            is signed until a seat is booked. */}
-          {/* Name and email, and the party's count: no phone (and so no
-              texting consent) and no certification question for a seat
-              that may never open (visual review 2026-10-24, B57). Booking
-              asks both when a seat does. */}
-          {waitlistTooSmall ? (
-            <p className="text-base text-muted">
-              {t("waitlistPartyExceedsLimit", {
-                requested: requestedPartySize,
-                limit: waitlistLimit,
-              })}
-            </p>
-          ) : null}
-          <BookingPartyFields
-            maxPartySize={trip.capacity}
-            initialSize={requestedPartySize}
-            leadOnly
-            fieldErrors={waitlistState.fieldErrors}
-          />
-          {/* Two joiners from one couple would each count the couple, so the
-            shop reads demand that is not there (dive-domain review r4-4, N8). */}
-          {trip.capacity > 1 ? (
-            <p className="text-sm text-muted">{t("waitlistPartyHint")}</p>
-          ) : null}
-          <div>
-            <SubmitButton
-              pendingLabel={t("waitlistJoining")}
-              className={buttonClass({ busy: true })}
-            >
-              {t("waitlistHeading")}
-            </SubmitButton>
-            {/* Same placement as the open form: the fine print sits under the
-              button it qualifies. */}
-            {terms}
-            <ErrorNotice message={waitlistState.error ?? errorMessage} />
-          </div>
-        </form>
-      ) : null}
-    </section>
-  );
-}
-
-const INITIAL_BOOKING_STATE: BookingFormState = {};
+export const INITIAL_BOOKING_STATE: BookingFormState = {};
 
 /** Stable per-slot keys for the gear fieldsets — mirrors `BookingPartyFields`'s `diverSlots`. */
 const GEAR_SLOTS = Array.from({ length: MAX_PUBLIC_PARTY_SIZE }, (_, index) => `gear-${index}`);
