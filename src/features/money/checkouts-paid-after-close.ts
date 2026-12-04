@@ -148,7 +148,7 @@ export type PaidAfterCloseRefundOutcome =
 
 /**
  * Refund what a closed checkout still owes, through the shop's own connected
- * account. The same shape as every refund in `src/db/refunds.ts`: the decision
+ * account. The same shape as every refund in `src/db/refunds/`: the decision
  * and the intent (this refund's idempotency key) are made under the checkout's
  * lock and committed **before** the Stripe call; the books move only after
  * Stripe confirms. Touches no seat: nothing was ever marked paid from this

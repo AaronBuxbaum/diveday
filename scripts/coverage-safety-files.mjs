@@ -41,7 +41,9 @@ const EXPLICIT = [
   "src/db/checkouts/reprice.ts",
   "src/db/checkouts/settle.ts",
   "src/db/checkouts/start.ts",
-  "src/db/refunds.ts",
+  "src/db/refunds/cancellation.ts",
+  "src/db/refunds/external.ts",
+  "src/db/refunds/shop-cancellation.ts",
   "src/db/promo-caps.ts",
   "src/db/account-security.ts",
   // Today's roll-call rows moved above the graph into a feature (issue #2756); the

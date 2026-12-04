@@ -111,7 +111,7 @@ export async function recordStripeRefundFailure(
  * has not counted the refund yet, so there is nothing to reverse, but the
  * failure is written down with the refund's own amount, so the refund's own
  * `charge.refunded`, stamped earlier and delivered later, nets it off
- * (`refundedTotalNetOfLaterFailures`, src/db/refunds.ts) instead of putting
+ * (`refundedTotalNetOfLaterFailures`, src/db/refunds/external.ts) instead of putting
  * the failed refund on the books. Owed until the figure already held, so it
  * never shows as money owed back.
  */

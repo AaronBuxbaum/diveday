@@ -148,7 +148,7 @@ export type AnalyticsEvent =
       auto: boolean;
       /**
        * `in_progress` and `needs_reconciliation` are the booking-level refund
-       * lock's two refusals (`claimBookingRefund`, src/db/refunds.ts). Counted
+       * lock's two refusals (`claimBookingRefund`, src/db/refunds/cancellation.ts). Counted
        * rather than folded into `failed` because they mean the opposite of it:
        * money was *not* moved a second time, on purpose.
        */

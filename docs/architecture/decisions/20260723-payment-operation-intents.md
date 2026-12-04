@@ -114,7 +114,7 @@ instead of converging on the first.
 - Every Stripe-mutating call in `src/lib/payments/checkout.ts` and `invoicing.ts` now requires an
   `idempotencyKey` (or, for `refundInvoice`, takes one as a parameter) — a caller that doesn't route
   through `startPaymentOperation`/`idempotencyKeyFor` won't compile.
-- `refundBookingOnCancellation` (`src/db/refunds.ts`) also now writes an intent before calling
+- `refundBookingOnCancellation` (`src/db/refunds/cancellation.ts`) also now writes an intent before calling
   `refundCheckoutSession`, even though that call already had its own deterministic key — the intent
   is what makes an unresolved auto-refund attempt visible to `listStuckPaymentOperations`, not a
   change to how the refund itself is keyed.

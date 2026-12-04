@@ -169,6 +169,13 @@
           "src/db/checkouts/settle.ts": "0 -> 7",
           "src/db/checkouts/start.ts": "0 -> 5"
         }
+      },
+      {
+        "why": "split of src/db/refunds.ts into src/db/refunds/: the same comments and functions moved file by file",
+        "files": {
+          "src/db/refunds/cancellation.ts": "0 -> 3",
+          "src/db/refunds/external.ts": "0 -> 5"
+        }
       }
     ],
     "src/app/_brand/colors.ts": 1,
@@ -1269,7 +1276,8 @@
     "src/db/query-helpers.ts": 3,
     "src/db/readiness.ts": 40,
     "src/db/recap-links.ts": 1,
-    "src/db/refunds.ts": 8,
+    "src/db/refunds/cancellation.ts": 3,
+    "src/db/refunds/external.ts": 5,
     "src/db/reminder-rearm.ts": 4,
     "src/db/rental-fit.ts": 18,
     "src/db/roll-call-subject.ts": 1,
@@ -2579,7 +2587,6 @@
     "src/db/readiness.test.ts": 1323,
     "src/db/readiness.ts": 2149,
     "src/db/refunds.test.ts": 1151,
-    "src/db/refunds.ts": 1213,
     "src/db/rental-fit.test.ts": 1236,
     "src/db/roll-call-causal-store.ts": 954,
     "src/db/schema/bookings.ts": 1012,

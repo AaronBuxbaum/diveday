@@ -25,7 +25,7 @@ import { isUuid } from "@/lib/uuid";
  * A refund made in the Stripe dashboard names an amount, never a seat. On a
  * checkout that paid for one seat the webhook writes it onto that seat; on a
  * party's checkout it counts the money on the checkout and parks the rest here
- * (`parkStripeReversal`, `src/db/refunds.ts`), and no automatic refund of that
+ * (`parkStripeReversal`, `src/db/refunds/cancellation.ts`), and no automatic refund of that
  * checkout's seats runs until it is matched (`checkoutHasUnreconciledReversal`).
  * Aaron, 2026-10-13: staff pick the seat from the Orders index; there is no
  * proportional split and no oldest-first rule.

@@ -119,7 +119,7 @@ export function awaitingStripeReconciliation(): SQL {
 
 /**
  * A dashboard refund on a party checkout that no seat carries yet
- * (`parkStripeReversal` in `src/db/refunds.ts`, issue #2293): a `started`
+ * (`parkStripeReversal` in `src/db/refunds/cancellation.ts`, issue #2293): a `started`
  * refund intent on a checkout, parked with the `unattributed_refund` note and
  * the amount still to match. Status is the caller's to add.
  */
