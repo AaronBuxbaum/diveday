@@ -2461,6 +2461,12 @@
         "files": {
           "src/db/course-forms.test.ts": "1234 -> 1236"
         }
+      },
+      {
+        "why": "waiver-issue.ts: two deep notification imports merged into the door's list, which the formatter breaks one name a line",
+        "files": {
+          "src/db/waiver-issue.ts": "1416 -> 1418"
+        }
       }
     ],
     "e2e/agency-check-extension.spec.ts": 1040,
@@ -2557,12 +2563,12 @@
     "src/db/trips-series.test.ts": 1337,
     "src/db/trips-series.ts": 1872,
     "src/db/waiver-issue.test.ts": 1077,
-    "src/db/waiver-issue.ts": 1416,
+    "src/db/waiver-issue.ts": 1418,
     "src/db/waivers-completion.ts": 1510,
     "src/db/waivers-medical.test.ts": 1001,
     "src/db/waivers-medical.ts": 1219,
     "src/features/after-the-dive/recap/store.test.ts": 2139,
-    "src/features/after-the-dive/recap/store.ts": 2155,
+    "src/features/after-the-dive/recap/store.ts": 2154,
     "src/features/after-the-dive/reviews/store.test.ts": 998,
     "src/features/after-the-dive/reviews/store.ts": 1151,
     "src/features/boarding/check-in/store.test.ts": 1198,
@@ -2583,7 +2589,7 @@
     "src/features/gear/work-order-follow-up/store.ts": 976,
     "src/features/gear/work-orders.test.ts": 1396,
     "src/features/gear/work-orders.ts": 1470,
-    "src/features/messages/reminders.ts": 988,
+    "src/features/messages/reminders.ts": 984,
     "src/features/money/checkout-recovery/store.test.ts": 901,
     "src/features/people/divers/store.test.ts": 2756,
     "src/features/people/divers/store.ts": 1306,
