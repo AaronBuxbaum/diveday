@@ -456,7 +456,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (problems.length > 0) {
     console.error(`Pull request body:\n${problems.map((p) => `- ${p}`).join("\n")}`);
     console.error(
-      "The section is in .github/pull_request_template.md; why: docs/agents/repo-checks.md#pr-body.",
+      "The section is in .github/pull_request_template.md; why: docs/agents/repo-checks/pr-body.md.",
     );
     process.exit(1);
   }

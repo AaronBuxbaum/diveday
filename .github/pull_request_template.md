@@ -1,4 +1,4 @@
-<!-- Fill every section; write "none" where nothing applies. Why each is here: docs/agents/repo-checks.md#pr-body -->
+<!-- Fill every section; write "none" where nothing applies. Why each is here: docs/agents/repo-checks/pr-body.md -->
 
 ## Before
 
