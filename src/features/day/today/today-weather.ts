@@ -1,5 +1,4 @@
 import type { AppDb } from "@/db/client";
-import { trips } from "@/db/schema";
 import type { HorizonReadinessEvidence } from "@/features/boarding/blockers";
 import { plannedSitesByTrip } from "@/features/trips/trip-planned-sites";
 import type { StaffTranslator } from "@/i18n/staff-messages";
