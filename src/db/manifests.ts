@@ -249,7 +249,7 @@ async function listTripCrew(db: DbExecutor, shopId: string, tripId: string) {
  * one per checkpoint (a three-dive day was three round trips).
  */
 async function listLatestRollCallsByCheckpoint(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   tripId: string,
   checkpoints: readonly RollCallCheckpoint[],
@@ -1180,7 +1180,7 @@ function trainingDiveOf(
 }
 
 export async function getTripManifests(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   tripId: string,
 ): Promise<TripManifest[] | null> {

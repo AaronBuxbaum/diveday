@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { ParsedComputerDive } from "@/lib/computer-import/types";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
 
@@ -50,7 +51,7 @@ export const computerDives = pgTable(
       .notNull()
       .references(() => computerImportBatches.id, { onDelete: "cascade" }),
     fingerprint: text("fingerprint").notNull(),
-    record: jsonb("record").$type<Record<string, unknown>>().notNull(),
+    record: jsonb("record").$type<Omit<ParsedComputerDive, "samples">>().notNull(),
     annotation: text("annotation").notNull().default(""),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: appNowTimestamp("created_at").notNull(),

@@ -228,7 +228,7 @@ export async function readOfflineManifestRosterWithWindows(
         .limit(1);
       if (!state) return null;
       await options?.afterScheduleRead?.();
-      const manifests = await getTripManifests(tx as unknown as AppDb, shopId, tripId);
+      const manifests = await getTripManifests(tx, shopId, tripId);
       if (!manifests) return null;
       if (
         offlineRollCallWitnessEnabled() &&

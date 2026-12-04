@@ -286,7 +286,7 @@ export type TripGearAssignment = {
 
 /** Open assignments for one departure's roster, keyed by booking. */
 export async function listTripGearAssignments(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   tripId: string,
 ): Promise<Map<string, TripGearAssignment[]>> {

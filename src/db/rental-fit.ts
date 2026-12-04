@@ -13,7 +13,7 @@ import {
   toRentableKinds,
 } from "@/lib/rentals";
 import { trimmedOrNull } from "@/lib/text";
-import type { AppDb } from "./client";
+import type { AppDb, DbExecutor } from "./client";
 import { verifiedNitroxPersonIds } from "./nitrox";
 import { writeTargetPersonId } from "./people";
 import { bookings, people, type rentalFitItem, rentalFitProfiles, shops } from "./schema";
@@ -675,7 +675,7 @@ export async function applyPaidRentalKindsToFit(
  * A held seat maps to null: the fit on the matched record is somebody's, not
  * provably the seat's (issue #2144).
  */
-export async function rentalFitByBooking(db: AppDb, shopId: string, tripId: string) {
+export async function rentalFitByBooking(db: DbExecutor, shopId: string, tripId: string) {
   const rows = await db
     .select({
       bookingId: bookings.id,

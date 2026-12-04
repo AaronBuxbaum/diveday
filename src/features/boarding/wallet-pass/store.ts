@@ -327,9 +327,9 @@ export async function voidWalletPassesForPerson(
   await tx
     .update(walletPasses)
     .set({
-      contentJson: rewrittenOf("content") as unknown as PassContent,
-      contentHash: rewrittenOf("hash") as unknown as string,
-      updatedAt: rewrittenOf("updated_at") as unknown as Date,
+      contentJson: rewrittenOf("content"),
+      contentHash: rewrittenOf("hash"),
+      updatedAt: rewrittenOf("updated_at"),
       // A pending scrub must be delivered even when the pass is already expired.
       lastPushedAt: null,
       voidedAt: sql`case when ${rewrittenOf("owned")} then ${now} else ${walletPasses.voidedAt} end`,

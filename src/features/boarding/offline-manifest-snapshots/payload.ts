@@ -101,7 +101,7 @@ export async function buildOfflineManifestCopies(
         // PGlite's database type includes its client handle while the
         // transaction executor intentionally does not. The manifest readers
         // use only Drizzle query methods, which both objects implement.
-        const manifests = await getTripManifests(tx as unknown as AppDb, shop.id, tripId);
+        const manifests = await getTripManifests(tx, shop.id, tripId);
         if (!manifests) return null;
         const checklistItems = await listChecklistItems(tx, shop.id);
         const checks = checklistItems.length

@@ -312,7 +312,10 @@ export const authorizesNitroxFill = and(
 );
 
 /** The set of personIds whose nitrox card authorizes a fill — the gate, in bulk. */
-export async function verifiedNitroxPersonIds(db: AppDb, shopId: string): Promise<Set<string>> {
+export async function verifiedNitroxPersonIds(
+  db: DbExecutor,
+  shopId: string,
+): Promise<Set<string>> {
   const rows = await db
     .select({ personId: cards.personId })
     .from(cards)
