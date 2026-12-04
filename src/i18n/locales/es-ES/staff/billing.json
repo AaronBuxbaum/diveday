@@ -15,7 +15,13 @@
     "estimatedFee": "Tarifa antes de créditos",
     "refundCredit": "Ajuste del crédito por reembolsos",
     "creditCarried": "Crédito para el siguiente estado",
-    "collectionBasis": "Cuentan el efectivo y los pagos externos. No cuentan las reservas sin pagar ni el canje de paquetes. Se excluyen las propinas, los impuestos y los cargos de terceros registrados por separado; sin un desglose de impuestos, cuenta el importe completo.",
+    "thisMonthSummary": "Unos {fee} este mes: el {percent} de los {volume} que cobraste.",
+    "whatCounts": "Qué cuenta",
+    "counts": {
+      "recorded": "Cuenta el dinero que registras como recibido: tarjeta, efectivo y pagos externos.",
+      "unpaid": "No cuentan las reservas sin pagar ni el canje de paquetes.",
+      "excluded": "No cuentan las propinas, los impuestos ni los cargos de terceros que registras por separado. Un pago sin desglose de impuestos cuenta completo."
+    },
     "currencyNotConfigured": "El cobro automático en esta moneda no está configurado. No se convierte ni se cobra el importe.",
     "pendingEvidence": "Algunos cobros necesitan importes o impuestos confirmados antes de finalizar su tarifa."
   },

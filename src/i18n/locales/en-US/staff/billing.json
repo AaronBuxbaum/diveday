@@ -15,7 +15,13 @@
     "estimatedFee": "Fee before credits",
     "refundCredit": "Refund credit adjustment",
     "creditCarried": "Credit carried forward",
-    "collectionBasis": "Cash and external payments count. Unpaid bookings and package redemptions do not. Separately recorded tips, tax and pass-through fees are excluded; amounts without a tax breakdown count in full.",
+    "thisMonthSummary": "About {fee} this month: {percent} of the {volume} you’ve collected.",
+    "whatCounts": "What counts",
+    "counts": {
+      "recorded": "Money you record as received counts: card, cash, and outside payments.",
+      "unpaid": "Unpaid bookings and package redemptions don’t.",
+      "excluded": "Tips, tax, and pass-through fees you record separately don’t. A payment with no tax breakdown counts in full."
+    },
     "currencyNotConfigured": "Automatic billing for this currency is not configured. No conversion or charge is made.",
     "pendingEvidence": "Some receipts still need confirmed amounts or tax details before their fee can be finalized."
   },
