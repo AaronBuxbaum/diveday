@@ -2,10 +2,7 @@
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import {
-  fetchOfflineManifestIdentity,
-  isOfflineManifestReturn,
-} from "./offline-manifests";
+import { fetchOfflineManifestIdentity, isOfflineManifestReturn } from "./offline-manifests";
 
 const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
@@ -45,9 +42,7 @@ describe("fetchOfflineManifestIdentity", () => {
       {},
     ]) {
       server.use(
-        http.get("/api/offline-manifests/identity", () =>
-          HttpResponse.json(body, { status: 401 }),
-        ),
+        http.get("/api/offline-manifests/identity", () => HttpResponse.json(body, { status: 401 })),
       );
       await expect(fetchOfflineManifestIdentity()).resolves.toEqual({
         signedOut: true,
@@ -55,10 +50,7 @@ describe("fetchOfflineManifestIdentity", () => {
       });
     }
     server.use(
-      http.get(
-        "/api/offline-manifests/identity",
-        () => new HttpResponse("nope", { status: 401 }),
-      ),
+      http.get("/api/offline-manifests/identity", () => new HttpResponse("nope", { status: 401 })),
     );
     await expect(fetchOfflineManifestIdentity()).resolves.toEqual({
       signedOut: true,
@@ -68,10 +60,7 @@ describe("fetchOfflineManifestIdentity", () => {
 
   it("is null on other failures and a shop on success", async () => {
     server.use(
-      http.get(
-        "/api/offline-manifests/identity",
-        () => new HttpResponse(null, { status: 402 }),
-      ),
+      http.get("/api/offline-manifests/identity", () => new HttpResponse(null, { status: 402 })),
     );
     await expect(fetchOfflineManifestIdentity()).resolves.toBeNull();
     server.use(

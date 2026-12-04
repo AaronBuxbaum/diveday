@@ -5,16 +5,7 @@
 import "fake-indexeddb/auto";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import {
   appendOfflineArrival,
@@ -87,8 +78,7 @@ function indexedDbReset() {
   return new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase("diveday-offline-manifests");
     request.onsuccess = () => resolve();
-    request.onerror = () =>
-      reject(request.error ?? new Error("failed to reset IndexedDB"));
+    request.onerror = () => reject(request.error ?? new Error("failed to reset IndexedDB"));
   });
 }
 
@@ -123,17 +113,11 @@ it("keeps a mixed batch intact during a maintenance pause and resends the same I
         checklistEvents: OfflineChecklistEvent[];
         arrivalEvents: OfflineArrivalEvent[];
       };
-      const ids = [
-        ...body.events,
-        ...body.checklistEvents,
-        ...body.arrivalEvents,
-      ].map((event) => event.clientEventId);
+      const ids = [...body.events, ...body.checklistEvents, ...body.arrivalEvents].map(
+        (event) => event.clientEventId,
+      );
       sent.push(ids);
-      if (paused)
-        return HttpResponse.json(
-          { error: "offline_sync_paused" },
-          { status: 503 },
-        );
+      if (paused) return HttpResponse.json({ error: "offline_sync_paused" }, { status: 503 });
       return HttpResponse.json(
         withRefreshedSyncFrame(
           copy,
@@ -276,9 +260,7 @@ describe("syncOfflineManifest on a network that never answers", () => {
     const attempt = syncOfflineManifest(tripId);
     await giveUpAfter(attempt, 10_000);
     await expect(attempt).rejects.toMatchObject({ code: "sync_unreachable" });
-    expect((await loadOfflineManifest(tripId))?.events[0].syncStatus).toBe(
-      "pending",
-    );
+    expect((await loadOfflineManifest(tripId))?.events[0].syncStatus).toBe("pending");
   });
 
   /**
@@ -398,8 +380,7 @@ describe("syncOfflineManifest on a network that never answers", () => {
           events: OfflineRollCallEvent[];
         };
         const status = pass === 1 ? "rejected" : "applied";
-        if (pass === 1)
-          await new Promise((resolve) => setTimeout(resolve, 10_001));
+        if (pass === 1) await new Promise((resolve) => setTimeout(resolve, 10_001));
         return HttpResponse.json(
           withRefreshedSyncFrame(
             payload,
@@ -407,9 +388,7 @@ describe("syncOfflineManifest on a network that never answers", () => {
               results: body.events.map((event) => ({
                 clientEventId: event.clientEventId,
                 status,
-                ...(status === "rejected"
-                  ? { reason: "newer_event_exists" }
-                  : {}),
+                ...(status === "rejected" ? { reason: "newer_event_exists" } : {}),
               })),
             },
             { events: body.events },
@@ -482,24 +461,17 @@ describe("syncOfflineManifest on a network that never answers", () => {
     const second = during.events[1];
     await vi.advanceTimersByTimeAsync(10_000);
     expect(await gaveUp).toMatchObject({ code: "sync_unreachable" });
-    expect(
-      (await loadOfflineManifest(tripId))?.events.map(
-        (event) => event.syncStatus,
-      ),
-    ).toEqual(["pending", "pending"]);
+    expect((await loadOfflineManifest(tripId))?.events.map((event) => event.syncStatus)).toEqual([
+      "pending",
+      "pending",
+    ]);
 
     answer = true;
     vi.useRealTimers();
     const settled = await syncOfflineManifest(tripId);
 
-    expect(sentIds).toEqual([
-      [first.clientEventId],
-      [first.clientEventId, second.clientEventId],
-    ]);
-    expect(settled?.events.map((event) => event.syncStatus)).toEqual([
-      "applied",
-      "applied",
-    ]);
+    expect(sentIds).toEqual([[first.clientEventId], [first.clientEventId, second.clientEventId]]);
+    expect(settled?.events.map((event) => event.syncStatus)).toEqual(["applied", "applied"]);
   });
 
   /**
@@ -573,12 +545,8 @@ describe("syncOfflineManifest on a network that never answers", () => {
       [ticked.clientEventId, arrived.clientEventId],
       [ticked.clientEventId, arrived.clientEventId],
     ]);
-    expect(settled?.checklistEvents.map((event) => event.syncStatus)).toEqual([
-      "applied",
-    ]);
-    expect(settled?.arrivalEvents?.map((event) => event.syncStatus)).toEqual([
-      "applied",
-    ]);
+    expect(settled?.checklistEvents.map((event) => event.syncStatus)).toEqual(["applied"]);
+    expect(settled?.arrivalEvents?.map((event) => event.syncStatus)).toEqual(["applied"]);
     expect(settled?.snapshot.checklist?.items[0].check?.state).toBe("checked");
     expect(settled?.snapshot.manifests[0].divers[0].checkedIn).toBe(true);
   });
@@ -615,17 +583,11 @@ it("keeps every queued event and retries the same ids after a recovery refusal",
         checklistEvents: OfflineChecklistEvent[];
         arrivalEvents: OfflineArrivalEvent[];
       };
-      const ids = [
-        ...body.events,
-        ...body.checklistEvents,
-        ...body.arrivalEvents,
-      ].map((event) => event.clientEventId);
+      const ids = [...body.events, ...body.checklistEvents, ...body.arrivalEvents].map(
+        (event) => event.clientEventId,
+      );
       sent.push(ids);
-      if (refuse)
-        return HttpResponse.json(
-          { error: "recovery_unavailable" },
-          { status: 503 },
-        );
+      if (refuse) return HttpResponse.json({ error: "recovery_unavailable" }, { status: 503 });
       return HttpResponse.json(
         withRefreshedSyncFrame(
           serverPayload,
@@ -689,10 +651,7 @@ it("retains pending roll call when sync returns 401", async () => {
 describe("syncOfflineManifest and the revision DiveDay answered at", () => {
   const tripId = payload.manifests[0].trip.id;
 
-  async function syncAnswering(
-    status: "applied" | "duplicate" | "rejected",
-    revision?: unknown,
-  ) {
+  async function syncAnswering(status: "applied" | "duplicate" | "rejected", revision?: unknown) {
     server.use(
       http.post("/api/offline-manifests/sync", async ({ request }) => {
         const body = (await request.json()) as {
@@ -706,9 +665,7 @@ describe("syncOfflineManifest and the revision DiveDay answered at", () => {
                 clientEventId: event.clientEventId,
                 status,
               })),
-              ...(revision === undefined
-                ? {}
-                : { snapshotRevisions: { [tripId]: revision } }),
+              ...(revision === undefined ? {} : { snapshotRevisions: { [tripId]: revision } }),
             },
             { events: body.events },
           ),
@@ -741,9 +698,7 @@ describe("syncOfflineManifest and the revision DiveDay answered at", () => {
     expect((await syncAnswering("rejected", 7))[0]).toMatchObject({
       syncStatus: "rejected",
     });
-    expect(
-      (await loadOfflineManifest(tripId))?.events[0]?.syncedAtRevision,
-    ).toBeUndefined();
+    expect((await loadOfflineManifest(tripId))?.events[0]?.syncedAtRevision).toBeUndefined();
     for (const unusable of [undefined, "7", -1, 1.5]) {
       await indexedDbReset();
       await queueOne();
