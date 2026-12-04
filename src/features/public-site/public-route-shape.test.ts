@@ -148,6 +148,13 @@ describe("publicRouteShape", () => {
     expect(publicRouteShape(`/s/${SHOP}/opengraph-image`)).toBeNull();
     expect(publicRouteShape(`/s/${SHOP}/opengraph-image-1a2b3c`)).toBeNull();
     expect(publicRouteShape(`/s/${SHOP}/trips/${TRIP_ID}/opengraph-image`)).toBeNull();
+    expect(publicRouteShape(`/s/${SHOP}/conditions/opengraph-image`)).toBeNull();
+    expect(publicRouteShape(`/s/${SHOP}/conditions/opengraph-image-1a2b3c`)).toBeNull();
+    // Only the conditions page carries its own card at this depth.
+    expect(publicRouteShape(`/s/${SHOP}/reviews/opengraph-image`)).toEqual({
+      kind: "malformed",
+      shopSlug: SHOP,
+    });
   });
 
   it("asks about the shop the page would have rendered, not the bytes in the URL", () => {

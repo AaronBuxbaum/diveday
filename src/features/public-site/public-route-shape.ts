@@ -98,6 +98,7 @@ function shopNamespaceShape(segments: string[]): PublicRouteShape | null {
     return first && SHOP_ONLY_CHILDREN.has(first) ? shop : unrouted;
   }
   if (rest.length === 2 && second) {
+    if (first === "conditions" && isPreviewImage(second)) return null;
     if (first === "courses") return { kind: "course", shopSlug, courseSlug: second };
     if (first === "sites") {
       const siteSlug = parseDiveSiteSlug(second);

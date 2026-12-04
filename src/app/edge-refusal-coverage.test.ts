@@ -93,6 +93,8 @@ const STAFF_PREFIX = "/shop/";
  */
 const EDGE_EXEMPT = new Map<string, string>(
   [
+    "/b/[token]",
+    "/board/[token]",
     "/claim/[token]",
     "/claim/[token]/group",
     "/confirm-contact/[token]",

@@ -84,6 +84,8 @@ export const STAFF_ROUTES = {
   "orders/[id]": {},
   "orders/[id]/print/dispute": {},
   print: {},
+  // The tag sheet is printed from Boats, and goes back there.
+  "print/boat-tags": { parent: "boats" },
   "print/counter-card": { parent: SETTINGS },
   promos: {},
   reports: {},
@@ -105,6 +107,7 @@ export const STAFF_ROUTES = {
   "settings/backups": {},
   "settings/bookkeeper": {},
   "settings/diver-messages": {},
+  "settings/dock-board": {},
   "settings/dock-day": {},
   "settings/embed": {},
   "settings/emergency-reference": {},

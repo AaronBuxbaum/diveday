@@ -4,8 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { setOfflineBlobStore } from "@/lib/offline-blob-store";
 import { memoryBlobStore } from "@/test/offline-memory-blob-store";
-import { OfflineDeckDelivery } from "./DeckNotices";
-import { controls, view } from "./section-fixtures";
+import { OfflineStorageNotice } from "./DeckNotices";
 
 let store: ReturnType<typeof memoryBlobStore>;
 
@@ -25,20 +24,18 @@ for (const locale of ["en-US", "es-ES"] as const) {
 
     it("says the device may clear saved boats when it refused to keep them", async () => {
       await store.writeMeta("storage-persistence", "refused");
-      render(<OfflineDeckDelivery view={view()} controls={{ ...controls(), t, locale }} />);
+      render(<OfflineStorageNotice t={t} />);
       expect(await screen.findByText(words)).toBeVisible();
     });
 
     it("is silent when the device agreed or has not been asked", async () => {
       await store.writeMeta("storage-persistence", "granted");
-      const { unmount } = render(
-        <OfflineDeckDelivery view={view()} controls={{ ...controls(), t, locale }} />,
-      );
+      const { unmount } = render(<OfflineStorageNotice t={t} />);
       await Promise.resolve();
       expect(screen.queryByText(words)).toBeNull();
       unmount();
       await store.writeMeta("storage-persistence", undefined);
-      render(<OfflineDeckDelivery view={view()} controls={{ ...controls(), t, locale }} />);
+      render(<OfflineStorageNotice t={t} />);
       await Promise.resolve();
       expect(screen.queryByText(words)).toBeNull();
     });

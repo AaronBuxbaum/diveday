@@ -10,7 +10,12 @@ import { offlineCausalContext } from "@/lib/roll-call-offline-causality";
 import { OfflineCrewRollCall } from "./CrewRollCall";
 import type { OfflineTripControls } from "./controls";
 import { DeckFlow, type DeckPerson, useDeckMutation } from "./DeckFlow";
-import { OfflineDeckDelivery, OfflineDeckReference, OfflineDeckSafety } from "./DeckNotices";
+import {
+  OfflineDeckDelivery,
+  OfflineDeckReference,
+  OfflineDeckSafety,
+  OfflineStorageNotice,
+} from "./DeckNotices";
 import { OfflineDiverRow } from "./DiverRollCall";
 import { deckCopy } from "./deck-copy";
 import { offlineDiverRowFacts } from "./diver-row-facts";
@@ -383,10 +388,13 @@ export function OfflineDeckRollCall({
       status={<OfflineDeckSafety view={view} controls={controls} />}
       delivery={<OfflineDeckDelivery view={view} controls={controls} />}
       homeNotice={
-        <PendingRollCallWarning
-          t={t}
-          pending={view.envelope.events.some((event) => event.syncStatus === "pending")}
-        />
+        <>
+          <PendingRollCallWarning
+            t={t}
+            pending={view.envelope.events.some((event) => event.syncStatus === "pending")}
+          />
+          <OfflineStorageNotice t={t} />
+        </>
       }
       attention={attention}
       details={

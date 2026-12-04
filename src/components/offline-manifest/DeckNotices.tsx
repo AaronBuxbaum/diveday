@@ -160,7 +160,6 @@ export function OfflineDeckDelivery({
           : t("manifest.deck.copyCaveat")}
       </p>
       {pending ? <p>{pending}</p> : null}
-      <StorageMayClear t={t} />
       {controls.servedWithoutAnswer && controls.liveOffer ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm font-medium">{t("shared.offlineManifest.single.liveAnswering")}</p>
@@ -183,8 +182,12 @@ export function OfflineDeckDelivery({
   );
 }
 
-/** Said only when the device refused to keep the saved boats; storage it cannot read says nothing. */
-function StorageMayClear({ t }: { t: OfflineTripControls["t"] }) {
+/**
+ * Said only when the device refused to keep the saved boats; storage it cannot
+ * read says nothing. It sits on the Deck's home screen alone, so a person's
+ * screen and its receipt still fit one small phone.
+ */
+export function OfflineStorageNotice({ t }: { t: OfflineTripControls["t"] }) {
   const [refused, setRefused] = useState(false);
   useEffect(() => {
     let live = true;
@@ -197,5 +200,7 @@ function StorageMayClear({ t }: { t: OfflineTripControls["t"] }) {
       live = false;
     };
   }, []);
-  return refused ? <p className="text-muted">{t("manifest.deck.storageMayClear")}</p> : null;
+  return refused ? (
+    <p className="mt-1 text-base text-muted">{t("manifest.deck.storageMayClear")}</p>
+  ) : null;
 }

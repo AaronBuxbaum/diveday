@@ -1517,9 +1517,9 @@ describe("sitemap queries (in-memory PGlite)", () => {
     });
 
     const shopRows = await listShopsForSitemap(db);
-    // The name rides along for `/llms.txt` (issue #1427); with no package on sale and no
-    // published review, neither of those pages is listed. The sitemap still reads the slug.
-    const live = { slug: "live-shop-sitemap", name: "Live Shop", packages: false, reviews: false };
+    // `/llms.txt` reads the name; no package, review or Morning Report lists no such page.
+    const off = { packages: false, reviews: false, morningReport: false };
+    const live = { slug: "live-shop-sitemap", name: "Live Shop", ...off };
     expect(shopRows).toContainEqual(live);
     expect(shopRows.map((row) => row.slug)).not.toContain("demo-shop-sitemap");
 

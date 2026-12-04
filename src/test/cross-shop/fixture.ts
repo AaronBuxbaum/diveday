@@ -369,6 +369,8 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     word: "CANCEL",
     receivedAt: nowDate(),
     providerMessageId: "SMswept",
+    // A shop-scoped link's kind: the dock board display is the one a shop holds.
+    purpose: "dock_board",
   };
   return Object.fromEntries(Object.entries(caller).filter(([, value]) => value !== undefined));
 }
@@ -528,4 +530,5 @@ export const FILLABLE_NAMES: ReadonlySet<string> = new Set([
   "word",
   "receivedAt",
   "providerMessageId",
+  "purpose",
 ]);
