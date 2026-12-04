@@ -11,6 +11,7 @@ import {
 
 const SIM = { name: "Simulate a day", path: ".github/workflows/simulate-day.yml" };
 const CI = { name: "CI", path: ".github/workflows/ci.yml" };
+const DRILL = { name: "Restore drill", path: ".github/workflows/restore-drill.yml" };
 
 function run(workflow, day, conclusion) {
   return {
@@ -54,6 +55,21 @@ describe("redScheduledWorkflows", () => {
       run(SIM, 11, "success"),
     ]);
     expect(redScheduledWorkflows(cancelled)).toEqual([]);
+  });
+
+  it("names a run waiting on an approval for over a day, which GitHub expires as cancelled, never red", () => {
+    const runs = slimRuns([
+      { ...run(DRILL, 3, null), status: "waiting" },
+      run(DRILL, 2, "cancelled"),
+      { ...run(CI, 13, null), status: "waiting" },
+    ]);
+    const now = Date.parse("2026-10-13T12:00:00Z");
+    expect(redScheduledWorkflows(runs, now)).toEqual([
+      { ...DRILL, waiting: true, since: "2026-10-03", url: "https://github.com/o/r/actions/runs/3" },
+    ]);
+    expect(redScheduledText(redScheduledWorkflows(runs, now))).toBe(
+      "scheduled Restore drill waiting for approval (since 2026-10-03)",
+    );
   });
 
   it("reads runs in any order, and null as unknown", () => {

@@ -282,20 +282,37 @@ export function checks(facts) {
     });
   }
   if (facts.redScheduled !== undefined) {
-    const red = facts.redScheduled ?? [];
+    const listed = facts.redScheduled ?? [];
+    const red = listed.filter((w) => !w.waiting);
+    const waiting = listed.filter((w) => w.waiting);
+    const fixes = [];
+    if (red.length > 0) {
+      fixes.push(
+        `Nobody else reads these. Fix it like any red test (a failing test is part of the work): ${red.map((w) => `${w.path} (${w.url})`).join(", ")}; \`gh run view <id> --log-failed\` reads the failure, and \`gh api -X POST repos/<owner>/<repo>/actions/workflows/<file>/dispatches -f ref=<branch>\` proves the fix before main's next night.`,
+      );
+    }
+    if (waiting.length > 0) {
+      fixes.push(
+        `Held by the environment's required reviewer; GitHub expires it as cancelled after 30 days. Tell the owner to approve it (${waiting.map((w) => w.url).join(", ")}) or to drop the reviewer in the repository's Environments settings (a human's switch).`,
+      );
+    }
     rows.push({
       name: "scheduled runs",
-      status: facts.redScheduled === null ? "unknown" : red.length > 0 ? "warn" : "ok",
+      status:
+        facts.redScheduled === null
+          ? "unknown"
+          : red.length > 0
+            ? "warn"
+            : waiting.length > 0
+              ? "info"
+              : "ok",
       detail:
         facts.redScheduled === null
           ? "could not read main's scheduled workflow runs"
-          : red.length > 0
-            ? redScheduledText(red)
+          : listed.length > 0
+            ? redScheduledText(listed)
             : "no scheduled workflow is red twice running",
-      fix:
-        red.length > 0
-          ? `Nobody else reads these. Fix it like any red test (a failing test is part of the work): ${red.map((w) => `${w.path} (${w.url})`).join(", ")}; \`gh run view <id> --log-failed\` reads the failure, and \`gh api -X POST repos/<owner>/<repo>/actions/workflows/<file>/dispatches -f ref=<branch>\` proves the fix before main's next night.`
-          : "",
+      fix: fixes.join(" "),
     });
   }
   rows.push({
