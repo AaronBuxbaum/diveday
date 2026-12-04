@@ -4756,7 +4756,7 @@
       "going": "{shopName}: se levantó la espera. {tripTitle} sigue en pie el {date}, {time}: {url}"
     },
     "whatsappTemplate": {
-      "body": "¡Hola! Un aviso de '{{1}}': '{{2}}'",
+      "body": "¡Hola! Un aviso de '{{1}}': '{{2}}' Responde aquí si tienes alguna pregunta.",
       "exampleShopName": "Blue Mantis Divers",
       "exampleMessage": "Reef Runner zarpa el sábado a las 8:00. Presentaos en el muelle 30 minutos antes.",
       "testMessage": "Este es un mensaje de prueba de DiveDay. Tu conexión de WhatsApp funciona."

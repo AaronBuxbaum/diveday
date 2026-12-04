@@ -29,6 +29,7 @@ export type WhatsAppSignupInput = {
   templateName: string;
   templateLanguage: string;
   templateCopy: CourtesyTemplateCopy;
+  otherLanguages?: { language: string; copy: CourtesyTemplateCopy }[];
 };
 
 /** How a Connect ended, as a code; the settings page picks the words. */
@@ -146,6 +147,7 @@ export async function completeWhatsAppSignup(
           templateName: input.templateName,
           templateLanguage: input.templateLanguage,
           templateCopy: input.templateCopy,
+          otherLanguages: input.otherLanguages,
           registrationPin,
           accessToken: exchanged.accessToken,
         },
