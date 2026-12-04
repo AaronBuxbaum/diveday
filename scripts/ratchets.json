@@ -238,6 +238,14 @@
           "src/lib/notifications/kinds-messages.ts": "0 -> 4",
           "src/lib/notifications/kinds-trip.ts": "0 -> 5"
         }
+      },
+      {
+        "why": "split of recap/store.ts into recap-types, recap-photos.store and recap-send.store: the same comments and functions moved",
+        "files": {
+          "src/features/after-the-dive/recap/recap-photos.store.ts": "0 -> 1",
+          "src/features/after-the-dive/recap/recap-send.store.ts": "0 -> 7",
+          "src/features/after-the-dive/recap/recap-types.ts": "0 -> 11"
+        }
       }
     ],
     "src/app/_brand/colors.ts": 1,
@@ -1485,8 +1493,11 @@
     "src/features/after-the-dive/dive-participation.ts": 1,
     "src/features/after-the-dive/dive-record.ts": 3,
     "src/features/after-the-dive/recap-after-state.ts": 17,
+    "src/features/after-the-dive/recap/recap-photos.store.ts": 1,
     "src/features/after-the-dive/recap/recap-pulses.store.ts": 1,
-    "src/features/after-the-dive/recap/store.ts": 41,
+    "src/features/after-the-dive/recap/recap-send.store.ts": 7,
+    "src/features/after-the-dive/recap/recap-types.ts": 11,
+    "src/features/after-the-dive/recap/store.ts": 22,
     "src/features/after-the-dive/reviews/store.ts": 12,
     "src/features/ai/claude/dark.ts": 1,
     "src/features/boarding/blockers.ts": 12,
@@ -2541,7 +2552,6 @@
           "src/db/refunds.test.ts": "1150 -> 1151",
           "src/features/boarding/check-in/store.test.ts": "1197 -> 1198",
           "src/features/money/checkout-recovery/store.test.ts": "0 -> 901",
-          "src/features/after-the-dive/recap/store.test.ts": "2138 -> 2139",
           "src/features/records/retention/store.test.ts": "1024 -> 1025",
           "src/features/after-the-dive/reviews/store.test.ts": "997 -> 998",
           "src/features/bookings/seat-claims/store.test.ts": "1524 -> 1525",
@@ -2696,8 +2706,7 @@
     "src/db/waivers-completion.ts": 1510,
     "src/db/waivers-medical.test.ts": 1001,
     "src/db/waivers-medical.ts": 1219,
-    "src/features/after-the-dive/recap/store.test.ts": 2139,
-    "src/features/after-the-dive/recap/store.ts": 2154,
+    "src/features/after-the-dive/recap/store.test.ts": 2137,
     "src/features/after-the-dive/reviews/store.test.ts": 998,
     "src/features/after-the-dive/reviews/store.ts": 1151,
     "src/features/boarding/check-in/store.test.ts": 1198,

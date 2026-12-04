@@ -20,11 +20,13 @@ vi.mock("@/features/messages/help-requests/store", () => ({
   undoHelpRequestCompletion: vi.fn(),
 }));
 vi.mock("@/db/user-accounts", () => ({ dismissOrientation: vi.fn() }));
-vi.mock("@/features/after-the-dive/recap/store", () => ({
+vi.mock("@/features/after-the-dive/recap/recap-photos.store", () => ({
   addCrewRecapPhoto: vi.fn(),
   canAddCrewRecapPhoto: vi.fn(),
   deleteCrewRecapPhoto: vi.fn(),
   deleteRecapPhoto: vi.fn(),
+}));
+vi.mock("@/features/after-the-dive/recap/recap-send.store", () => ({
   hasSentTripRecap: vi.fn(),
   pauseTripRecapAutoSend: vi.fn(),
   sendTripRecaps: vi.fn(),

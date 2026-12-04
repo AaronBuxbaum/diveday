@@ -19,7 +19,7 @@ The recap must not introduce a second scheduler or a new dedup mechanism.
   one-row-per-`(booking, kind)` unique index makes each booking's recap send at most once with no new
   machinery; it routes through the same `notify()`/`recordNotificationDelivery` path as every other
   message.
-- **A departed-trip scan, not a cadence bucket.** `sendDueRecaps(db, { now })` (`src/features/after-the-dive/recap/store.ts`)
+- **A departed-trip scan, not a cadence bucket.** `sendDueRecaps(db, { now })` (`src/features/after-the-dive/recap/recap-send.store.ts`)
   selects active bookings on scheduled trips whose `endsAt` falls in `(now - 48h, now]` and sends the
   recap to any not already delivered. The 48h lookback is ≥ the daily cron interval with a full
   missed-run of slack; the delivery-row dedup means an overlapping window never double-sends.

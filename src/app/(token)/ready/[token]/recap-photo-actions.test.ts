@@ -23,9 +23,13 @@ vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/db/people", () => ({ recordDiverOwnLocaleForBooking: vi.fn() }));
 vi.mock("@/features/after-the-dive/recap/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/after-the-dive/recap/store")>();
+  return { ...actual, isRecapOpen: vi.fn(async () => true) };
+});
+vi.mock("@/features/after-the-dive/recap/recap-photos.store", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/after-the-dive/recap/recap-photos.store")>();
   return {
     ...actual,
-    isRecapOpen: vi.fn(async () => true),
     canAddRecapPhoto: vi.fn(async () => ({ ok: true })),
     addRecapPhoto: vi.fn(async () => ({ ok: true, photo: { id: "photo" } })),
   };
@@ -51,7 +55,7 @@ vi.mock("./action-helpers", () => ({
     reason === "rate_limited" ? `/ready/${token}?error=rate` : `/ready/${token}`,
 }));
 
-const { addRecapPhoto } = await import("@/features/after-the-dive/recap/store");
+const { addRecapPhoto } = await import("@/features/after-the-dive/recap/recap-photos.store");
 const { storeRecapImage } = await import("@/lib/storage");
 const { uploadRecapPhotoFromReadyAction } = await import("./recap-photo-actions");
 

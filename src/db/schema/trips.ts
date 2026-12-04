@@ -749,7 +749,7 @@ export const trips = pgTable(
     // `sendDueReminders` (src/features/messages/reminders.ts): scheduled trips departing
     // between now and the reminder horizon.
     index("trips_status_starts_idx").on(table.status, table.startsAt),
-    // `sendDueRecaps` (src/features/after-the-dive/recap/store.ts): scheduled trips that came home at
+    // `sendDueRecaps` (src/features/after-the-dive/recap/recap-send.store.ts): scheduled trips that came home at
     // least four hours ago inside the recap lookback — the same shape one
     // column over, on `ends_at`.
     index("trips_status_ends_idx").on(table.status, table.endsAt),

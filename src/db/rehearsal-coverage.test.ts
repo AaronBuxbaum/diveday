@@ -223,7 +223,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "no reminder, by email or text",
   },
   {
-    file: "src/features/after-the-dive/recap/store.ts",
+    file: "src/features/after-the-dive/recap/recap-send.store.ts",
     holds: "notRehearsal()",
     why: "no recap, by email or text",
   },
@@ -298,7 +298,7 @@ const SENDERS: Record<string, string> = {
     "the candidate scan carries `notRehearsal()`, so no email or text",
   "src/db/fly-safe-correction.ts":
     "correction email passes through sendNotification and notificationHeldForRehearsal",
-  "src/features/after-the-dive/recap/store.ts":
+  "src/features/after-the-dive/recap/recap-send.store.ts":
     "the candidate scan carries `notRehearsal()`, so no email or text",
   "src/db/waiver-issue.ts": "a rehearsal's link is hand-over only, never texted or emailed",
   "src/features/bookings/seat-confirmation-text.ts":

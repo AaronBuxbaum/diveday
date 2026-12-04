@@ -34,10 +34,14 @@ vi.mock("@/features/after-the-dive/recap/recap-pulses.store", async (importOrigi
 vi.mock("@/db/people", () => ({ recordDiverOwnLocaleForBooking: vi.fn() }));
 vi.mock("@/features/after-the-dive/recap/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/after-the-dive/recap/store")>();
+  return { ...actual, isRecapOpen: vi.fn(async () => true) };
+});
+vi.mock("@/features/after-the-dive/recap/recap-photos.store", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/after-the-dive/recap/recap-photos.store")>();
   return {
     ...actual,
     retireRejectedRecapPhoto,
-    isRecapOpen: vi.fn(async () => true),
     canAddRecapPhoto: vi.fn(async () => ({ ok: true })),
     addRecapPhoto: vi.fn(async () => ({ ok: true, photo: { id: "photo" } })),
     unshareRecapPhoto: vi.fn(async () => ({ ok: true })),
@@ -74,8 +78,9 @@ const { submitRecapPulse } = await import("@/features/after-the-dive/recap/recap
 const { openRecapLink } = await import("@/db/recap-links");
 const { checkRateLimit } = await import("@/lib/rate-limit");
 const { startTipCheckout } = await import("@/db/tips");
-const { addRecapPhoto, canAddRecapPhoto, isRecapOpen, unshareRecapPhoto } = await import(
-  "@/features/after-the-dive/recap/store"
+const { isRecapOpen } = await import("@/features/after-the-dive/recap/store");
+const { addRecapPhoto, canAddRecapPhoto, unshareRecapPhoto } = await import(
+  "@/features/after-the-dive/recap/recap-photos.store"
 );
 const { recordDiverOwnLocaleForBooking } = await import("@/db/people");
 const { submitTripReview } = await import("@/features/after-the-dive/reviews/store");

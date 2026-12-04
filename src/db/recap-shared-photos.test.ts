@@ -3,11 +3,10 @@ import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import {
   addRecapPhoto,
-  getRecapPageData,
-  getRecapPageState,
   listRecapPhotosForTrips,
   unshareRecapPhoto,
-} from "@/features/after-the-dive/recap/store";
+} from "@/features/after-the-dive/recap/recap-photos.store";
+import { getRecapPageData, getRecapPageState } from "@/features/after-the-dive/recap/store";
 import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createBookingParty } from "./bookings";

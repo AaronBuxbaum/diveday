@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { RecapSite } from "@/features/after-the-dive/recap/store";
+import type { RecapSite } from "@/features/after-the-dive/recap/recap-types";
 import { DIVEDAY_BRAND_COLOR } from "@/lib/brand";
 import { AfterState, type AfterStateProps } from "./AfterState";
 import { props } from "./after-state-test-fixtures";

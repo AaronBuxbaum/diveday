@@ -20,7 +20,8 @@ import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
 import type { ParsedComputerDive } from "@/lib/computer-import";
 import { fileScopedShopContext } from "@/test/db";
-import { getRecapPageData, type RecapPageData } from "./recap/store";
+import type { RecapPageData } from "./recap/recap-types";
+import { getRecapPageData } from "./recap/store";
 import { buildAfterStateProps, recapBuddyLinkUrl } from "./recap-after-state";
 
 const ctx = fileScopedShopContext();
