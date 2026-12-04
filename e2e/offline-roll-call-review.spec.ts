@@ -88,7 +88,15 @@ test("a conflict stays for review while an independent observation syncs", async
     expect(syncBody.results.some((result) => result.reason === "review_required")).toBe(true);
     await page.getByRole("button", { name: staff("manifest.deck.attention"), exact: true }).click();
     const attention = page.locator('[data-deck-screen="attention"]');
-    await expect(attention.getByText(/remains on this device/)).toBeVisible();
+    // The refreshed copy is a newer snapshot than the one the mark was made on, so the notice
+    // names no one until the review loads the current roster.
+    const unsent = attention.getByText(
+      staff("shared.offlineManifest.single.reviewPendingRollCall", {
+        name: staff("shared.offlineManifest.single.unnamedDiver"),
+        checkpoint: staff("shared.rollCallCheckpoint.afterDive", { n: 1 }),
+      }),
+    );
+    await expect(unsent).toBeVisible();
     await attention.getByRole("button", { name: "Review current roster" }).click();
     await expect(
       attention.getByText(
@@ -99,7 +107,7 @@ test("a conflict stays for review while an independent observation syncs", async
     await expect(attention.getByText(/Tom Okafor.*Boarded/)).toBeVisible();
     await attention.getByLabel("Boarded", { exact: true }).check();
     await attention.getByRole("button", { name: "Save mark" }).click();
-    await expect(attention.getByText(/remains on this device/)).toHaveCount(0);
+    await expect(unsent).toHaveCount(0);
     const current = await page.evaluate(async (tripId) => {
       const response = await fetch(`/api/offline-manifests/review?tripId=${tripId}`);
       return (await response.json()).current;

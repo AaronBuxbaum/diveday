@@ -241,11 +241,16 @@ test.describe("touch manifest", () => {
     });
     await offlineCopySaved(page);
     await offlineShellReady(page);
+    // The app is closed before signal drops, so no live manifest refresh can race the launch.
+    await page.goto("about:blank");
     await context.setOffline(true);
     // The manifest's start_url.
     await page.goto("/shop");
     await expect.poll(() => new URL(page.url()).pathname).toBe("/offline-manifest");
-    await expect(page.getByText("Two-Tank Reef — Molasses & French").first()).toBeVisible();
+    // And a tap opens the boat from there, still with no signal.
+    await page.getByRole("link", { name: /Two-Tank Reef — Molasses & French/ }).tap();
+    await expect.poll(() => new URL(page.url()).searchParams.get("trip")).toBe(tripId);
+    await expect(page.getByText(/^Two-Tank Reef — Molasses & French · /)).toBeVisible();
   });
 
   test("a live Deck tap that loses signal is saved on this phone, then sends", async ({
