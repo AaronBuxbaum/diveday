@@ -261,11 +261,13 @@ What a diff runs is decided by reading it, at two places:
 912 images, down from 1,218. The accepted risk is a dark-only defect that shows only at phone
 width.
 
-The mobile behavior lane (`.github/workflows/mobile-behavior.yml`) runs weekly (Mondays) and on manual
-dispatch, outside PR shards. `playwright.mobile.config.ts` runs only `e2e/mobile*.spec.ts` under
-touch Chromium (Pixel 7) and mobile WebKit (iPhone 13). Tests assert the engine and touch/mobile
-context and use real taps for public navigation, booking, guardian signature and offline manifest
-save/reload/reconciliation. The frozen clock, isolated worker databases and provider isolation
+The mobile behavior lane (`.github/workflows/mobile-behavior.yml`) runs weekly (Mondays), on manual
+dispatch, and on a pull request that touches the worker, the offline Deck and store, the tab bar,
+the web app manifest or the live manifest's roll call (the workflow's `paths` list), outside PR
+shards. `playwright.mobile.config.ts` runs only `e2e/mobile*.spec.ts` under touch Chromium (Pixel 7)
+and mobile WebKit (iPhone 13). Tests assert the engine and touch/mobile context and use real taps
+for public navigation, booking, guardian signature, offline manifest save/reload/reconciliation,
+an installed-app launch with no signal, and a live Deck tap that loses signal. The frozen clock, isolated worker databases and provider isolation
 come from the normal fleet. WebKit gets no Chromium launch flags. Failures retain screenshots
 and traces and open a `ci-red` issue; the first green run closes it.
 
