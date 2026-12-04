@@ -105,6 +105,22 @@ describe("liveAbsorbed", () => {
       { why: "still here", files: { "x.test.ts": "1560 -> 1565" } },
     ]);
   });
+
+  it("keeps one copy of a record a merge replayed, and only the newest ten", () => {
+    const merge = { why: "merge of main", files: { "x.ts": "1 -> 2" } };
+    expect(liveAbsorbed([merge, { ...merge }, merge], { "x.ts": 2 })).toEqual([merge]);
+    const many = Array.from({ length: 12 }, (_, i) => ({ why: `r${i}`, files: { "x.ts": "1 -> 2" } }));
+    const kept = liveAbsorbed(many, { "x.ts": 2 });
+    expect(kept.map((entry) => entry.why)).toEqual(many.slice(2).map((entry) => entry.why));
+  });
+
+  it("leaves distinct records alone", () => {
+    const absorbed = [
+      { why: "a", files: { "x.ts": "1 -> 2" } },
+      { why: "b", files: { "x.ts": "1 -> 2" } },
+    ];
+    expect(liveAbsorbed(absorbed, { "x.ts": 2 })).toEqual(absorbed);
+  });
 });
 
 describe("bankCounts", () => {

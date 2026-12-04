@@ -129,260 +129,6 @@
           "src/lib/send-window.ts": "0 -> 1",
           "src/lib/setup-request-receipts.ts": "0 -> 1"
         }
-      },
-      {
-        "why": "Three new seams (lib to db values, app to drizzle-orm, the trips barrel): what was left after draining the 2026-10-10 review's list",
-        "files": {
-          "src/lib/auth.ts": "0 -> 3",
-          "src/lib/dive-declaration.ts": "0 -> 1",
-          "src/lib/dive-site-field-guide.ts": "0 -> 1",
-          "src/features/sites/dive-sites/dive-site-import.rules.ts": "0 -> 1",
-          "src/lib/dive-site-template-sync.ts": "0 -> 1"
-        }
-      },
-      {
-        "why": "Rule 5, an index is a door (issue #2754): every src/lib and src/db directory with an index.ts is a module, and these are the imports that reach past it today; the unwinding is the follow-up waves",
-        "files": {
-          "src/app/(token)/ready/[token]/_components/RecapDoors.tsx": "0 -> 1",
-          "src/app/(token)/waivers/[token]/doctor/doctor-form-upload.ts": "0 -> 1",
-          "src/app/(token)/waivers/[token]/doctor/DoctorFormUpload.tsx": "0 -> 1",
-          "src/app/(token)/waivers/[token]/GuardianCard.tsx": "0 -> 1",
-          "src/app/layout.tsx": "0 -> 1",
-          "src/app/s/[shopSlug]/trips/[id]/arrival-card/route.ts": "0 -> 1",
-          "src/app/s/[shopSlug]/trips/[id]/send-join-mail.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/_components/today/RecapNoteEditor.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/courses/[slug]/edit/_components/CoursePhotosSection.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/courses/[slug]/edit/_components/edit-notices.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/courses/[slug]/edit/actions.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/dive-sites/_components/site-editor-copy.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/dive-sites/_components/SitePhotoFields.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/divers/[personId]/_components/WaiverGroup.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/page.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/settings/_components/editors/ProfileForm.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/settings/_components/groups/WebsiteGroup.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/settings/export/actions.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/settings/website-actions.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/trips/[id]/_components/DetailsSection.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/trips/[id]/course-form-qr-action.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/trips/[id]/party/[leadId]/waivers/actions.ts": "0 -> 1",
-          "src/app/sign-in/page.tsx": "0 -> 1",
-          "src/components/ImageFileInput.tsx": "0 -> 1",
-          "src/features/bookings/booking-cancelled-notice.ts": "0 -> 1",
-          "src/features/bookings/booking-handoff/store.ts": "0 -> 1",
-          "src/features/training/course-certified.ts": "0 -> 3",
-          "src/db/departure-notes.ts": "0 -> 3",
-          "src/db/erasure-coordinated-send.ts": "0 -> 1",
-          "src/features/bookings/find-my-booking.ts": "0 -> 1",
-          "src/features/day/lost-items/store.ts": "0 -> 3",
-          "src/db/missing-diver-alerts.ts": "0 -> 1",
-          "src/features/reports/monday-read.ts": "0 -> 1",
-          "src/db/push-subscriptions.ts": "0 -> 2",
-          "src/features/boarding/readiness-link-rescue.ts": "0 -> 2",
-          "src/features/messages/reminders.ts": "0 -> 3",
-          "src/features/messages/reply-keywords/store.ts": "0 -> 1",
-          "src/features/boarding/roll-call-alerts/store.ts": "0 -> 1",
-          "src/features/people/self-registration.ts": "0 -> 1",
-          "src/db/sms-opt-outs.ts": "0 -> 1",
-          "src/db/staff-reply.ts": "0 -> 1",
-          "src/db/trip-rescheduled.ts": "0 -> 3",
-          "src/features/waivers/waiver-guardian-copy.ts": "0 -> 2",
-          "src/db/waiver-issue.ts": "0 -> 2",
-          "src/db/whatsapp-accounts.ts": "0 -> 2",
-          "src/features/bookings/your-days.ts": "0 -> 2",
-          "src/features/records/backup-export/s3-client.ts": "0 -> 2",
-          "src/lib/auth.ts": "3 -> 4",
-          "src/lib/dive-site-landmarks.ts": "0 -> 1",
-          "src/lib/notifications/sender.ts": "0 -> 1",
-          "src/features/platform/same-origin.ts": "0 -> 1",
-          "src/lib/send-window.ts": "0 -> 1",
-          "src/lib/setup-request-receipts.ts": "0 -> 1"
-        }
-      },
-      {
-        "why": "Rule 5, an index is a door (issue #2754): every src/lib and src/db directory with an index.ts is a module, and these are the imports that reach past it today; the unwinding is the follow-up waves",
-        "files": {
-          "src/app/(token)/ready/[token]/_components/RecapDoors.tsx": "0 -> 1",
-          "src/app/(token)/waivers/[token]/doctor/doctor-form-upload.ts": "0 -> 1",
-          "src/app/(token)/waivers/[token]/doctor/DoctorFormUpload.tsx": "0 -> 1",
-          "src/app/(token)/waivers/[token]/GuardianCard.tsx": "0 -> 1",
-          "src/app/layout.tsx": "0 -> 1",
-          "src/app/s/[shopSlug]/trips/[id]/arrival-card/route.ts": "0 -> 1",
-          "src/app/s/[shopSlug]/trips/[id]/send-join-mail.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/_components/today/RecapNoteEditor.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/courses/[slug]/edit/_components/CoursePhotosSection.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/courses/[slug]/edit/_components/edit-notices.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/courses/[slug]/edit/actions.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/dive-sites/_components/site-editor-copy.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/dive-sites/_components/SitePhotoFields.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/divers/[personId]/_components/WaiverGroup.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/page.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/settings/_components/editors/ProfileForm.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/settings/_components/groups/WebsiteGroup.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/me/email/preview/route.ts": "0 -> 4",
-          "src/app/shop/[shopSlug]/settings/export/actions.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/settings/website-actions.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/trips/[id]/_components/DetailsSection.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/trips/[id]/course-form-qr-action.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/trips/[id]/party/[leadId]/waivers/actions.ts": "0 -> 1",
-          "src/app/sign-in/page.tsx": "0 -> 1",
-          "src/components/ImageFileInput.tsx": "0 -> 1",
-          "src/features/bookings/booking-cancelled-notice.ts": "0 -> 1",
-          "src/features/bookings/booking-handoff/store.ts": "0 -> 1",
-          "src/features/training/course-certified.ts": "0 -> 3",
-          "src/db/departure-notes.ts": "0 -> 3",
-          "src/db/erasure-coordinated-send.ts": "0 -> 1",
-          "src/features/bookings/find-my-booking.ts": "0 -> 1",
-          "src/features/day/lost-items/store.ts": "0 -> 3",
-          "src/db/missing-diver-alerts.ts": "0 -> 1",
-          "src/features/reports/monday-read.ts": "0 -> 1",
-          "src/db/push-subscriptions.ts": "0 -> 2",
-          "src/features/boarding/readiness-link-rescue.ts": "0 -> 2",
-          "src/features/messages/reminders.ts": "0 -> 3",
-          "src/features/messages/reply-keywords/store.ts": "0 -> 1",
-          "src/features/boarding/roll-call-alerts/store.ts": "0 -> 1",
-          "src/features/people/self-registration.ts": "0 -> 1",
-          "src/db/sms-opt-outs.ts": "0 -> 1",
-          "src/db/staff-reply.ts": "0 -> 1",
-          "src/db/trip-rescheduled.ts": "0 -> 3",
-          "src/features/waivers/waiver-guardian-copy.ts": "0 -> 2",
-          "src/db/waiver-issue.ts": "0 -> 2",
-          "src/db/whatsapp-accounts.ts": "0 -> 2",
-          "src/features/bookings/your-days.ts": "0 -> 2",
-          "src/features/records/backup-export/s3-client.ts": "0 -> 2",
-          "src/lib/auth.ts": "3 -> 4",
-          "src/lib/dive-site-landmarks.ts": "0 -> 1",
-          "src/lib/notifications/sender.ts": "0 -> 1",
-          "src/features/platform/same-origin.ts": "0 -> 1",
-          "src/lib/send-window.ts": "0 -> 1",
-          "src/lib/setup-request-receipts.ts": "0 -> 1"
-        }
-      },
-      {
-        "why": "Three new seams (lib to db values, app to drizzle-orm, the trips barrel): what was left after draining the 2026-10-10 review's list",
-        "files": {
-          "src/lib/auth.ts": "0 -> 3",
-          "src/lib/dive-declaration.ts": "0 -> 1",
-          "src/lib/dive-site-field-guide.ts": "0 -> 1",
-          "src/features/sites/dive-sites/dive-site-import.rules.ts": "0 -> 1",
-          "src/lib/dive-site-template-sync.ts": "0 -> 1"
-        }
-      },
-      {
-        "why": "Rule 5, an index is a door (issue #2754): every src/lib and src/db directory with an index.ts is a module, and these are the imports that reach past it today; the unwinding is the follow-up waves",
-        "files": {
-          "src/app/(token)/ready/[token]/_components/RecapDoors.tsx": "0 -> 1",
-          "src/app/(token)/waivers/[token]/doctor/doctor-form-upload.ts": "0 -> 1",
-          "src/app/(token)/waivers/[token]/doctor/DoctorFormUpload.tsx": "0 -> 1",
-          "src/app/(token)/waivers/[token]/GuardianCard.tsx": "0 -> 1",
-          "src/app/layout.tsx": "0 -> 1",
-          "src/app/s/[shopSlug]/trips/[id]/arrival-card/route.ts": "0 -> 1",
-          "src/app/s/[shopSlug]/trips/[id]/send-join-mail.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/_components/today/RecapNoteEditor.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/courses/[slug]/edit/_components/CoursePhotosSection.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/courses/[slug]/edit/_components/edit-notices.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/courses/[slug]/edit/actions.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/dive-sites/_components/site-editor-copy.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/dive-sites/_components/SitePhotoFields.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/divers/[personId]/_components/WaiverGroup.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/page.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/settings/_components/editors/ProfileForm.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/settings/_components/groups/WebsiteGroup.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/settings/export/actions.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/settings/website-actions.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/trips/[id]/_components/DetailsSection.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/trips/[id]/course-form-qr-action.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/trips/[id]/party/[leadId]/waivers/actions.ts": "0 -> 1",
-          "src/app/sign-in/page.tsx": "0 -> 1",
-          "src/components/ImageFileInput.tsx": "0 -> 1",
-          "src/features/bookings/booking-cancelled-notice.ts": "0 -> 1",
-          "src/features/bookings/booking-handoff/store.ts": "0 -> 1",
-          "src/features/training/course-certified.ts": "0 -> 3",
-          "src/db/departure-notes.ts": "0 -> 3",
-          "src/db/erasure-coordinated-send.ts": "0 -> 1",
-          "src/features/bookings/find-my-booking.ts": "0 -> 1",
-          "src/features/day/lost-items/store.ts": "0 -> 3",
-          "src/db/missing-diver-alerts.ts": "0 -> 1",
-          "src/features/reports/monday-read.ts": "0 -> 1",
-          "src/db/push-subscriptions.ts": "0 -> 2",
-          "src/features/boarding/readiness-link-rescue.ts": "0 -> 2",
-          "src/features/messages/reminders.ts": "0 -> 3",
-          "src/features/messages/reply-keywords/store.ts": "0 -> 1",
-          "src/features/boarding/roll-call-alerts/store.ts": "0 -> 1",
-          "src/features/people/self-registration.ts": "0 -> 1",
-          "src/db/sms-opt-outs.ts": "0 -> 1",
-          "src/db/staff-reply.ts": "0 -> 1",
-          "src/db/trip-rescheduled.ts": "0 -> 3",
-          "src/features/waivers/waiver-guardian-copy.ts": "0 -> 2",
-          "src/db/waiver-issue.ts": "0 -> 2",
-          "src/db/whatsapp-accounts.ts": "0 -> 2",
-          "src/features/bookings/your-days.ts": "0 -> 2",
-          "src/features/records/backup-export/s3-client.ts": "0 -> 2",
-          "src/lib/auth.ts": "3 -> 4",
-          "src/lib/dive-site-landmarks.ts": "0 -> 1",
-          "src/lib/notifications/sender.ts": "0 -> 1",
-          "src/features/platform/same-origin.ts": "0 -> 1",
-          "src/lib/send-window.ts": "0 -> 1",
-          "src/lib/setup-request-receipts.ts": "0 -> 1"
-        }
-      },
-      {
-        "why": "Rule 5, an index is a door (issue #2754): every src/lib and src/db directory with an index.ts is a module, and these are the imports that reach past it today; the unwinding is the follow-up waves",
-        "files": {
-          "src/app/(token)/ready/[token]/_components/RecapDoors.tsx": "0 -> 1",
-          "src/app/(token)/waivers/[token]/doctor/doctor-form-upload.ts": "0 -> 1",
-          "src/app/(token)/waivers/[token]/doctor/DoctorFormUpload.tsx": "0 -> 1",
-          "src/app/(token)/waivers/[token]/GuardianCard.tsx": "0 -> 1",
-          "src/app/layout.tsx": "0 -> 1",
-          "src/app/s/[shopSlug]/trips/[id]/arrival-card/route.ts": "0 -> 1",
-          "src/app/s/[shopSlug]/trips/[id]/send-join-mail.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/_components/today/RecapNoteEditor.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/courses/[slug]/edit/_components/CoursePhotosSection.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/courses/[slug]/edit/_components/edit-notices.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/courses/[slug]/edit/actions.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/dive-sites/_components/site-editor-copy.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/dive-sites/_components/SitePhotoFields.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/divers/[personId]/_components/WaiverGroup.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/page.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/settings/_components/editors/ProfileForm.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/settings/_components/groups/WebsiteGroup.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/me/email/preview/route.ts": "0 -> 4",
-          "src/app/shop/[shopSlug]/settings/export/actions.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/settings/website-actions.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/trips/[id]/_components/DetailsSection.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/trips/[id]/course-form-qr-action.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/trips/[id]/party/[leadId]/waivers/actions.ts": "0 -> 1",
-          "src/app/sign-in/page.tsx": "0 -> 1",
-          "src/components/ImageFileInput.tsx": "0 -> 1",
-          "src/features/bookings/booking-cancelled-notice.ts": "0 -> 1",
-          "src/features/bookings/booking-handoff/store.ts": "0 -> 1",
-          "src/features/training/course-certified.ts": "0 -> 3",
-          "src/db/departure-notes.ts": "0 -> 3",
-          "src/db/erasure-coordinated-send.ts": "0 -> 1",
-          "src/features/bookings/find-my-booking.ts": "0 -> 1",
-          "src/features/day/lost-items/store.ts": "0 -> 3",
-          "src/db/missing-diver-alerts.ts": "0 -> 1",
-          "src/features/reports/monday-read.ts": "0 -> 1",
-          "src/db/push-subscriptions.ts": "0 -> 2",
-          "src/features/boarding/readiness-link-rescue.ts": "0 -> 2",
-          "src/features/messages/reminders.ts": "0 -> 3",
-          "src/features/messages/reply-keywords/store.ts": "0 -> 1",
-          "src/features/boarding/roll-call-alerts/store.ts": "0 -> 1",
-          "src/features/people/self-registration.ts": "0 -> 1",
-          "src/db/sms-opt-outs.ts": "0 -> 1",
-          "src/db/staff-reply.ts": "0 -> 1",
-          "src/db/trip-rescheduled.ts": "0 -> 3",
-          "src/features/waivers/waiver-guardian-copy.ts": "0 -> 2",
-          "src/db/waiver-issue.ts": "0 -> 2",
-          "src/db/whatsapp-accounts.ts": "0 -> 2",
-          "src/features/bookings/your-days.ts": "0 -> 2",
-          "src/features/records/backup-export/s3-client.ts": "0 -> 2",
-          "src/lib/auth.ts": "3 -> 4",
-          "src/lib/dive-site-landmarks.ts": "0 -> 1",
-          "src/lib/notifications/sender.ts": "0 -> 1",
-          "src/features/platform/same-origin.ts": "0 -> 1",
-          "src/lib/send-window.ts": "0 -> 1",
-          "src/lib/setup-request-receipts.ts": "0 -> 1"
-        }
       }
     ],
     "src/app/(token)/ready/[token]/_components/RecapDoors.tsx": 1,
@@ -2551,7 +2297,7 @@
     "e2e/work-orders.spec.ts": 4
   },
   "file-length": {
-    "//": "Line counts of the files under src/app, src/components, src/db, src/lib, src/features, src/i18n and the test files under src still over 900 lines, the size scripts/guard-read.mjs refuses to read whole. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
+    "//": "Line counts of the files under src/app, src/components, src/db, src/lib, src/features, src/i18n, src/worker, e2e, scripts and the test files under src, scripts still over 900 lines, the size scripts/guard-read.mjs refuses to read whole. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
     "//absorbed": [
       {
         "why": "Merge of main (#2547, #2575 to #2580) into the test-split layer: the widened guard (test files, code-line limit) meets files that grew on main after this layer forked",
@@ -2587,156 +2333,6 @@
         "why": "merge of batches 1-5 (#2058 #2129 #2145 #2225 #2226 #2265) into the safety stack top: the batch 2 seat, ratio and youth-form work grew these on that side; the three test files that grew most moved their new tests to siblings",
         "files": {
           "src/features/crew-and-boats/staffing-week/rules.test.ts": "1115 -> 1125"
-        }
-      },
-      {
-        "why": "Merge of main (#2547, #2575 to #2580) into the test-split layer: the widened guard (test files, code-line limit) meets files that grew on main after this layer forked",
-        "files": {
-          "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "961 -> 971",
-          "src/db/bookings.test.ts": "3384 -> 3418",
-          "src/db/checkouts.test.ts": "2839 -> 2912",
-          "src/db/orders.test.ts": "3097 -> 3163",
-          "src/features/after-the-dive/recap/store.test.ts": "2114 -> 2138",
-          "src/features/crew-and-boats/staffing-week/rules.test.ts": "979 -> 1115",
-          "src/lib/waivers.test.ts": "1188 -> 1205"
-        }
-      },
-      {
-        "why": "Merge of main (#2547, #2575 to #2580) into the test-split layer: the widened guard (test files, code-line limit) meets files that grew on main after this layer forked",
-        "files": {
-          "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "961 -> 971",
-          "src/db/bookings.test.ts": "3384 -> 3418",
-          "src/db/checkouts.test.ts": "2839 -> 2912",
-          "src/db/orders.test.ts": "3097 -> 3163",
-          "src/features/after-the-dive/recap/store.test.ts": "2114 -> 2138",
-          "src/features/crew-and-boats/staffing-week/rules.test.ts": "979 -> 1115",
-          "src/lib/waivers.test.ts": "1188 -> 1205"
-        }
-      },
-      {
-        "why": "Merge of main (#2547, #2575 to #2580) into the test-split layer: the widened guard (test files, code-line limit) meets files that grew on main after this layer forked",
-        "files": {
-          "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "961 -> 971",
-          "src/db/bookings.test.ts": "3384 -> 3418",
-          "src/db/checkouts.test.ts": "2839 -> 2912",
-          "src/db/orders.test.ts": "3097 -> 3163",
-          "src/features/after-the-dive/recap/store.test.ts": "2114 -> 2138",
-          "src/features/crew-and-boats/staffing-week/rules.test.ts": "979 -> 1115",
-          "src/lib/waivers.test.ts": "1188 -> 1205"
-        }
-      },
-      {
-        "why": "merge of the pre-push-gate branch: the file-length half now counts test files, and the 2026-10-14 test review's safety cases (H-20261006-medical-holds-every-departure, S2, admission/readiness adversarial tests) grew these before it landed",
-        "files": {
-          "src/features/bookings/seat-claims/store.test.ts": "1047 -> 1094"
-        }
-      },
-      {
-        "why": "Merge of main (#2547, #2575 to #2580) into the test-split layer: the widened guard (test files, code-line limit) meets files that grew on main after this layer forked",
-        "files": {
-          "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "961 -> 971",
-          "src/db/bookings.test.ts": "3384 -> 3418",
-          "src/db/checkouts.test.ts": "2839 -> 2912",
-          "src/db/orders.test.ts": "3097 -> 3163",
-          "src/features/after-the-dive/recap/store.test.ts": "2114 -> 2138",
-          "src/features/crew-and-boats/staffing-week/rules.test.ts": "979 -> 1115",
-          "src/lib/waivers.test.ts": "1188 -> 1205"
-        }
-      },
-      {
-        "why": "Merge of main (#2547, #2575 to #2580) into the test-split layer: the widened guard (test files, code-line limit) meets files that grew on main after this layer forked",
-        "files": {
-          "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "961 -> 971",
-          "src/db/bookings.test.ts": "3384 -> 3418",
-          "src/db/checkouts.test.ts": "2839 -> 2912",
-          "src/db/orders.test.ts": "3097 -> 3163",
-          "src/features/after-the-dive/recap/store.test.ts": "2114 -> 2138",
-          "src/features/crew-and-boats/staffing-week/rules.test.ts": "979 -> 1115",
-          "src/lib/waivers.test.ts": "1188 -> 1205"
-        }
-      },
-      {
-        "why": "Merge of main (#2547, #2575 to #2580) into the test-split layer: the widened guard (test files, code-line limit) meets files that grew on main after this layer forked",
-        "files": {
-          "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "961 -> 971",
-          "src/db/bookings.test.ts": "3384 -> 3418",
-          "src/db/checkouts.test.ts": "2839 -> 2912",
-          "src/db/orders.test.ts": "3097 -> 3163",
-          "src/features/after-the-dive/recap/store.test.ts": "2114 -> 2138",
-          "src/features/crew-and-boats/staffing-week/rules.test.ts": "979 -> 1115",
-          "src/lib/waivers.test.ts": "1188 -> 1205"
-        }
-      },
-      {
-        "why": "merge of the pre-push-gate branch: the file-length half now counts test files, and the 2026-10-14 test review's safety cases (H-20261006-medical-holds-every-departure, S2, admission/readiness adversarial tests) grew these before it landed",
-        "files": {
-          "src/features/bookings/seat-claims/store.test.ts": "1047 -> 1094"
-        }
-      },
-      {
-        "why": "Merge of main (#2547, #2575 to #2580) into the test-split layer: the widened guard (test files, code-line limit) meets files that grew on main after this layer forked",
-        "files": {
-          "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "961 -> 971",
-          "src/db/bookings.test.ts": "3384 -> 3418",
-          "src/db/checkouts.test.ts": "2839 -> 2912",
-          "src/db/orders.test.ts": "3097 -> 3163",
-          "src/features/after-the-dive/recap/store.test.ts": "2114 -> 2138",
-          "src/features/crew-and-boats/staffing-week/rules.test.ts": "979 -> 1115",
-          "src/lib/waivers.test.ts": "1188 -> 1205"
-        }
-      },
-      {
-        "why": "Merge of main (#2547, #2575 to #2580) into the test-split layer: the widened guard (test files, code-line limit) meets files that grew on main after this layer forked",
-        "files": {
-          "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "961 -> 971",
-          "src/db/bookings.test.ts": "3384 -> 3418",
-          "src/db/checkouts.test.ts": "2839 -> 2912",
-          "src/db/orders.test.ts": "3097 -> 3163",
-          "src/features/after-the-dive/recap/store.test.ts": "2114 -> 2138",
-          "src/features/crew-and-boats/staffing-week/rules.test.ts": "979 -> 1115",
-          "src/lib/waivers.test.ts": "1188 -> 1205"
-        }
-      },
-      {
-        "why": "Merge of main (#2547, #2575 to #2580) into the test-split layer: the widened guard (test files, code-line limit) meets files that grew on main after this layer forked",
-        "files": {
-          "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "961 -> 971",
-          "src/db/bookings.test.ts": "3384 -> 3418",
-          "src/db/checkouts.test.ts": "2839 -> 2912",
-          "src/db/orders.test.ts": "3097 -> 3163",
-          "src/features/after-the-dive/recap/store.test.ts": "2114 -> 2138",
-          "src/features/crew-and-boats/staffing-week/rules.test.ts": "979 -> 1115",
-          "src/lib/waivers.test.ts": "1188 -> 1205"
-        }
-      },
-      {
-        "why": "merge of the pre-push-gate branch: the file-length half now counts test files, and the 2026-10-14 test review's safety cases (H-20261006-medical-holds-every-departure, S2, admission/readiness adversarial tests) grew these before it landed",
-        "files": {
-          "src/features/bookings/seat-claims/store.test.ts": "1047 -> 1094"
-        }
-      },
-      {
-        "why": "Merge of main (#2547, #2575 to #2580) into the test-split layer: the widened guard (test files, code-line limit) meets files that grew on main after this layer forked",
-        "files": {
-          "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "961 -> 971",
-          "src/db/bookings.test.ts": "3384 -> 3418",
-          "src/db/checkouts.test.ts": "2839 -> 2912",
-          "src/db/orders.test.ts": "3097 -> 3163",
-          "src/features/after-the-dive/recap/store.test.ts": "2114 -> 2138",
-          "src/features/crew-and-boats/staffing-week/rules.test.ts": "979 -> 1115",
-          "src/lib/waivers.test.ts": "1188 -> 1205"
-        }
-      },
-      {
-        "why": "Merge of main (#2547, #2575 to #2580) into the test-split layer: the widened guard (test files, code-line limit) meets files that grew on main after this layer forked",
-        "files": {
-          "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "961 -> 971",
-          "src/db/bookings.test.ts": "3384 -> 3418",
-          "src/db/checkouts.test.ts": "2839 -> 2912",
-          "src/db/orders.test.ts": "3097 -> 3163",
-          "src/features/after-the-dive/recap/store.test.ts": "2114 -> 2138",
-          "src/features/crew-and-boats/staffing-week/rules.test.ts": "979 -> 1115",
-          "src/lib/waivers.test.ts": "1188 -> 1205"
         }
       },
       {
@@ -2782,8 +2378,73 @@
           "src/db/export/shared-files.ts": "2043 -> 2053",
           "src/db/schema/bookings.ts": "996 -> 1012"
         }
+      },
+      {
+        "why": "file-length now also measures e2e/, scripts/ and src/worker: today's sizes banked, each may only shrink",
+        "files": {
+          "e2e/agency-check-extension.spec.ts": "0 -> 1040",
+          "e2e/check-in.spec.ts": "0 -> 1001",
+          "e2e/courses.spec.ts": "0 -> 1619",
+          "e2e/dive-sites.spec.ts": "0 -> 1205",
+          "e2e/fixtures.ts": "0 -> 1088",
+          "e2e/helpers.ts": "0 -> 1509",
+          "e2e/manifest.spec.ts": "0 -> 1605",
+          "e2e/marketing.spec.ts": "0 -> 2278",
+          "e2e/schedule-builder.spec.ts": "0 -> 906",
+          "e2e/staff-nav.spec.ts": "0 -> 1052",
+          "e2e/visual-front-door.spec.ts": "0 -> 1192",
+          "e2e/visual-harness.ts": "0 -> 2715",
+          "e2e/visual-staff-divers.spec.ts": "0 -> 933",
+          "e2e/visual-staff-today.spec.ts": "0 -> 1030",
+          "e2e/visual-staff-trips.spec.ts": "0 -> 1148",
+          "e2e/waivers.spec.ts": "0 -> 1600",
+          "scripts/check-voice.mjs": "0 -> 1645",
+          "scripts/dev-server.mjs": "0 -> 1177",
+          "scripts/e2e-affected.mjs": "0 -> 979",
+          "scripts/migrate-region.mjs": "0 -> 1137",
+          "scripts/migrate-region.test.mjs": "0 -> 1072",
+          "scripts/pixel-probe/analyze.mjs": "0 -> 2042",
+          "scripts/pixel-probe/analyze.test.mjs": "0 -> 1858",
+          "scripts/post-deploy-wizard.test.mjs": "0 -> 1068",
+          "scripts/reg-suit-publish-bundle.mjs": "0 -> 1089",
+          "scripts/reg-suit-publish-bundle.test.mjs": "0 -> 1350",
+          "scripts/verify-push.mjs": "0 -> 925",
+          "scripts/visual-affected.mjs": "0 -> 1270",
+          "scripts/visual-affected.test.mjs": "0 -> 1003",
+          "scripts/visual-report-lib.test.mjs": "0 -> 915"
+        }
       }
     ],
+    "e2e/agency-check-extension.spec.ts": 1040,
+    "e2e/check-in.spec.ts": 1001,
+    "e2e/courses.spec.ts": 1619,
+    "e2e/dive-sites.spec.ts": 1205,
+    "e2e/fixtures.ts": 1088,
+    "e2e/helpers.ts": 1509,
+    "e2e/manifest.spec.ts": 1605,
+    "e2e/marketing.spec.ts": 2278,
+    "e2e/schedule-builder.spec.ts": 906,
+    "e2e/staff-nav.spec.ts": 1052,
+    "e2e/visual-front-door.spec.ts": 1192,
+    "e2e/visual-harness.ts": 2715,
+    "e2e/visual-staff-divers.spec.ts": 933,
+    "e2e/visual-staff-today.spec.ts": 1030,
+    "e2e/visual-staff-trips.spec.ts": 1148,
+    "e2e/waivers.spec.ts": 1600,
+    "scripts/check-voice.mjs": 1645,
+    "scripts/dev-server.mjs": 1177,
+    "scripts/e2e-affected.mjs": 979,
+    "scripts/migrate-region.mjs": 1137,
+    "scripts/migrate-region.test.mjs": 1072,
+    "scripts/pixel-probe/analyze.mjs": 2042,
+    "scripts/pixel-probe/analyze.test.mjs": 1858,
+    "scripts/post-deploy-wizard.test.mjs": 1068,
+    "scripts/reg-suit-publish-bundle.mjs": 1089,
+    "scripts/reg-suit-publish-bundle.test.mjs": 1350,
+    "scripts/verify-push.mjs": 925,
+    "scripts/visual-affected.mjs": 1270,
+    "scripts/visual-affected.test.mjs": 1003,
+    "scripts/visual-report-lib.test.mjs": 915,
     "src/app/api/webhooks/stripe/route.replay.test.ts": 1250,
     "src/app/api/webhooks/stripe/route.test.ts": 1695,
     "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.test.tsx": 923,
@@ -2878,9 +2539,8 @@
     "src/features/gear/gear-counter-rentals.ts": 1122,
     "src/features/gear/work-order-follow-up/store.test.ts": 1177,
     "src/features/gear/work-order-follow-up/store.ts": 983,
-    "src/features/gear/work-orders.test.ts": 1397,
-    "src/features/gear/work-orders.ts": 1640,
-    "src/features/messages/reminders.test.ts": 931,
+    "src/features/gear/work-orders.test.ts": 1396,
+    "src/features/gear/work-orders.ts": 1473,
     "src/features/messages/reminders.ts": 996,
     "src/features/money/checkout-recovery/store.test.ts": 901,
     "src/features/people/divers/store.test.ts": 2759,
@@ -2965,12 +2625,6 @@
   "page-length": {
     "//": "Line counts of the page.tsx files still over 400 lines. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
     "//absorbed": [
-      {
-        "why": "NoticeTone and noticeRole import moves to ui/tone, one import line more",
-        "files": {
-          "src/app/shop/[shopSlug]/gear/[id]/page.tsx": "576 -> 577"
-        }
-      },
       {
         "why": "NoticeTone and noticeRole import moves to ui/tone, one import line more",
         "files": {

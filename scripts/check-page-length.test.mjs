@@ -220,7 +220,15 @@ describe("the file half", () => {
 
   it("holds every folder that holds source, content data left out", () => {
     expect(FILE_ROOTS).toEqual(
-      expect.arrayContaining(["src/db", "src/lib", "src/features", "src/i18n"]),
+      expect.arrayContaining([
+        "src/db",
+        "src/lib",
+        "src/features",
+        "src/i18n",
+        "src/worker",
+        "e2e",
+        "scripts",
+      ]),
     );
     expect(FILE_ROOTS).not.toContain("src/content");
   });
