@@ -5,8 +5,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Course } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
 import type { PaperShop } from "../../../_components/PublicPaperSheet";
+import { CourseAdmission } from "./CourseHero";
 import { CoursePaperSheet } from "./CoursePaperSheet";
-import { CourseAdmission, type CourseSession } from "./CourseSections";
+import type { CourseSession } from "./CourseSessions";
 
 afterEach(cleanup);
 

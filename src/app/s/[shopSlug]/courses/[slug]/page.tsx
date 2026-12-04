@@ -40,19 +40,16 @@ import {
 import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
 import { coursePageJsonLd } from "@/lib/structured-data";
 import { PublicStaffProfiles } from "../../_components/PublicStaffProfiles";
+import { CourseAdmission, CourseHero, courseHeroDate } from "./_components/CourseHero";
 import { CoursePaperSheet } from "./_components/CoursePaperSheet";
 import {
-  CourseAdmission,
   CourseFaqs,
   CourseGallery,
-  CourseHero,
   CourseIncludes,
   CourseOverview,
   CourseSchedule,
-  CourseSessions,
-  courseFootBar,
-  courseHeroDate,
 } from "./_components/CourseSections";
+import { CourseSessions, courseFootBar } from "./_components/CourseSessions";
 
 // `instant = true`: this route has a real static shell. Every request-scoped
 // read below sits inside this segment's `loading.tsx` boundary, so the frame

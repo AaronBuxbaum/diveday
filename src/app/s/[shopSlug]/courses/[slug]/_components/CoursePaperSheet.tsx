@@ -17,7 +17,7 @@ import {
   PublicPaperSheet,
   PaperRule as Rule,
 } from "../../../_components/PublicPaperSheet";
-import { type CourseSession, sessionLead } from "./CourseSections";
+import { type CourseSession, sessionLead } from "./CourseSessions";
 
 /** One date as paper states it: the year and the zone, since paper outlives the week. */
 function paperSessionLine(

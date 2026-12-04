@@ -3,16 +3,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Course } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
-import {
-  CourseAdmission,
-  CourseFaqs,
-  CourseGallery,
-  CourseHero,
-  CourseSchedule,
-  CourseSessions,
-  courseFootBar,
-  courseHeroDate,
-} from "./CourseSections";
+import { CourseAdmission, CourseHero, courseHeroDate } from "./CourseHero";
+import { CourseFaqs, CourseGallery, CourseSchedule } from "./CourseSections";
+import { CourseSessions, courseFootBar } from "./CourseSessions";
 
 /**
  * The course hero's price is a *list* price, so it follows `shops.currency` —

@@ -358,7 +358,7 @@ export function GearRegisterFallback({ locale }: { locale: DiverLocale }) {
 }
 
 /**
- * **A course's public page** — `src/app/s/[shopSlug]/courses/[slug]/_components/CourseSections.tsx`:
+ * **A course's public page** — `src/app/s/[shopSlug]/courses/[slug]/_components/` (`CourseHero.tsx`, `CourseSessions.tsx`, `CourseSections.tsx`):
  * the hero card (`CourseHero`: the agency's eyebrow, the course name, its
  * summary, the price per diver, and the duration and group size under it),
  * the plan by day (`CourseSessions`, from the Open Water template in

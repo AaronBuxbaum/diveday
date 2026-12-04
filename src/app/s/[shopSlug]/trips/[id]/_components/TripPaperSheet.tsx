@@ -15,7 +15,7 @@ import type { MinimumSeatsState } from "@/lib/minimum-seats";
 import { toShopCurrency } from "@/lib/money";
 import { publicTripPath } from "@/lib/public-routes";
 import { PublicPaperSheet, PaperRule as Rule } from "../../../_components/PublicPaperSheet";
-import { CourseAdmission } from "../../../courses/[slug]/_components/CourseSections";
+import { CourseAdmission } from "../../../courses/[slug]/_components/CourseHero";
 import { CoursePlan, courseDayPlan, type DayProfileFacts, dayRhythmLine } from "./TripDayPlan";
 import { otherSeatPriceLines } from "./TripHeader";
 import { TripTerms } from "./TripTerms";
