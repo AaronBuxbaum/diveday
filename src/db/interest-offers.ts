@@ -43,7 +43,7 @@ import {
   listAnytimeInterestsCovering,
 } from "./interests";
 import { sendNotification } from "./notifications";
-import { recordTripActivity } from "./operations";
+import { recordTripActivity } from "./platform/operations";
 import {
   bookings,
   cards,

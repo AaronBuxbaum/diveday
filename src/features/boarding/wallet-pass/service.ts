@@ -1,6 +1,6 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { boundLockWaits } from "@/db/lock-bounds";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { walletPasses, walletPassRegistrations } from "@/db/schema";
 import { uuidParam } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";

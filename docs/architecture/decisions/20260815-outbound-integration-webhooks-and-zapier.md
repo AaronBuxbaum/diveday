@@ -82,7 +82,7 @@ bespoke per-platform connector is built.**
   discipline as `/waivers/[token]`. Read-only REST endpoints mirroring the export CSVs
   (`GET /api/v1/bookings`, `/orders`, `/rental-fit`, `/gear-items` once built), filterable by
   `updated_since`, paginated with the existing `offsetPage` shape
-  (`src/db/paging.ts`) wherever a keyset cursor isn't already the pattern.
+  (`src/db/platform/paging.ts`) wherever a keyset cursor isn't already the pattern.
 
 ### Zapier
 

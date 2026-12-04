@@ -308,8 +308,8 @@ export function readFunctions(
 }
 
 /**
- * The database modules the sweep covers: `src/db/*.ts` and every file of a folder module
- * (`src/db/bookings/`), no tests, no test support, no schema, seed or export.
+ * The database modules the sweep covers: every `src/db` source file, in its area folder or in a
+ * folder module (`src/db/bookings/bookings/`), no tests, no test support, no schema, seed or export.
  */
 export function dbModuleSources(root: string): Record<string, string> {
   const dir = path.join(root, "src/db");
@@ -318,15 +318,22 @@ export function dbModuleSources(root: string): Record<string, string> {
     !file.endsWith(".test.ts") &&
     !file.includes(".test-support.") &&
     file !== "index.ts";
-  const files = readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    if (entry.isFile()) return wanted(entry.name) ? [entry.name] : [];
-    if (!entry.isDirectory() || ["schema", "seed", "export"].includes(entry.name)) return [];
-    return readdirSync(path.join(dir, entry.name))
-      .filter(wanted)
-      .map((file) => `${entry.name}/${file}`);
-  });
+  const walk = (relative: string): string[] =>
+    readdirSync(path.join(dir, relative), { withFileTypes: true }).flatMap((entry) => {
+      const file = relative ? `${relative}/${entry.name}` : entry.name;
+      if (entry.isFile()) return wanted(entry.name) ? [file] : [];
+      if (
+        !entry.isDirectory() ||
+        (!relative && ["schema", "seed", "export"].includes(entry.name))
+      ) {
+        return [];
+      }
+      return walk(file);
+    });
   return Object.fromEntries(
-    files.sort().map((file) => [file, readFileSync(path.join(dir, file), "utf8")]),
+    walk("")
+      .sort()
+      .map((file) => [file, readFileSync(path.join(dir, file), "utf8")]),
   );
 }
 
@@ -335,32 +342,33 @@ export function dbModuleSources(root: string): Record<string, string> {
  * helpers to each other that no caller outside the folder can reach.
  */
 export function publicFolderFunctions(root: string, functions: DbFunction[]): DbFunction[] {
-  const barrels = new Map<string, Set<string>>();
+  const barrels = new Map<string, Set<string> | null>();
   const publicNames = (folder: string) => {
-    let names = barrels.get(folder);
-    if (!names) {
-      const text = readFileSync(path.join(root, "src/db", folder, "index.ts"), "utf8");
-      names = new Set(
-        [...text.matchAll(/export\s*\{([^}]*)\}/g)].flatMap((match) =>
-          match[1]
-            .split(",")
-            .map(
-              (part) =>
-                part
-                  .trim()
-                  .split(/\s+as\s+/)
-                  .pop() ?? "",
-            )
-            .filter((name) => name && !name.startsWith("type ")),
-        ),
-      );
-      barrels.set(folder, names);
-    }
+    if (barrels.has(folder)) return barrels.get(folder) ?? null;
+    const index = path.join(root, "src/db", folder, "index.ts");
+    const names = existsSync(index)
+      ? new Set(
+          [...readFileSync(index, "utf8").matchAll(/export\s*\{([^}]*)\}/g)].flatMap((match) =>
+            match[1]
+              .split(",")
+              .map(
+                (part) =>
+                  part
+                    .trim()
+                    .split(/\s+as\s+/)
+                    .pop() ?? "",
+              )
+              .filter((name) => name && !name.startsWith("type ")),
+          ),
+        )
+      : null;
+    barrels.set(folder, names);
     return names;
   };
-  return functions.filter(
-    (fn) => !fn.file.includes("/") || publicNames(fn.file.split("/")[0]).has(fn.name),
-  );
+  return functions.filter((fn) => {
+    if (!fn.file.includes("/")) return true;
+    return publicNames(path.posix.dirname(fn.file))?.has(fn.name) ?? true;
+  });
 }
 
 /** Reads a module a `src/db` file imports, by `@/` alias or relative path. */

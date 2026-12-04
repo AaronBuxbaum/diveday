@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { canPersonRefund } from "@/db/authz";
 import { callTripBlowout, resumeTripBlowout, tripBlowoutCause } from "@/db/blowouts";
 import { getDb } from "@/db/client";
-import { recordTripActivity } from "@/db/operations";
+import { recordTripActivity } from "@/db/platform/operations";
 import { refundBookingsForShopCancelledTrip } from "@/db/refunds";
 import { getTripWithBooked } from "@/db/trips";
 import { requireShopSurface } from "@/features/accounts/session";

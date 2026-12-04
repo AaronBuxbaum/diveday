@@ -6,7 +6,7 @@ import { addPartySeat, selfCancelBooking } from "@/db/bookings";
 import { startBookingCheckout } from "@/db/checkouts";
 import { getDb } from "@/db/client";
 import { recordMoveAsk } from "@/db/inbound-messages";
-import { isLockWaitRefusal } from "@/db/lock-bounds";
+import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { getShopById } from "@/db/shops";
 import {
   planReadinessLinkRescue,

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { FailedRefund, OwedCancellationRefund } from "@/db/unfinished";
+import type { FailedRefund, OwedCancellationRefund } from "@/db/platform/unfinished";
 import { staffTranslator } from "@/i18n/staff-messages";
 
 vi.mock("../actions", () => ({

@@ -790,7 +790,7 @@ export function activityAudience(code: string): ActivityAudience {
  * record, each named for the catch-up sentence it feeds. They live in
  * `activity_events` beside the trail and are **never trail lines**: no staff
  * trail, log, export or diver surface reads them (`onTheTrail` in
- * `src/db/operations.ts`), they carry no names (the subject is joined live),
+ * `src/db/platform/operations.ts`), they carry no names (the subject is joined live),
  * and they are kept 30 days rather than the trail's years
  * (`DESK_LINE_RETENTION_DAYS`, `src/features/records/retention/rules.ts`).
  *

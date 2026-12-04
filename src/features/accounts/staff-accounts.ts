@@ -4,8 +4,8 @@ import { withdrawAccountTokens } from "@/db/account-tokens";
 import { revokePersonCapabilities } from "@/db/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { lockDemoShopIdentityChanges } from "@/db/demo-account-guard";
-import { boundLockWaits } from "@/db/lock-bounds";
 import { createPerson, selectActivePersonByEmail } from "@/db/people";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   accountSessions,
   accountSignInChallenges,

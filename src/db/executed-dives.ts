@@ -7,7 +7,7 @@ import { PLAN_CHANGE_NOTE_MAX, type PlanChangeReason } from "@/lib/trips/plan-ch
 import type { AppDb, DbExecutor } from "./client";
 import { deskCountsDiveDay, seatCanBeDiveDay } from "./dive-days";
 import { isMarineLifeSlug } from "./marine-life-catalog";
-import { recordDeskLine } from "./operations";
+import { recordDeskLine } from "./platform/operations";
 import { newestMarkFirst } from "./roll-call-order";
 import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "./roll-call-subject";
 import {

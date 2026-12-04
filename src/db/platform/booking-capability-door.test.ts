@@ -18,7 +18,7 @@ import { sourceFiles, stripComments } from "@/test/source";
  * appear in raw SQL. Each remaining use is listed below with its reason (code
  * security review of #2711, finding 5).
  */
-const ROOT = path.resolve(import.meta.dirname, "../..");
+const ROOT = path.resolve(import.meta.dirname, "../../..");
 const DOOR = "src/db/booking-capabilities.ts";
 
 /** Files that name the table's SQL name as a plain identifier, never in a query. */

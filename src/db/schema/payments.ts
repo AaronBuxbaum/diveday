@@ -1442,7 +1442,7 @@ export const paymentOperationKind = pgEnum("payment_operation_kind", [
  * order/checkout/payment row was written" leaves behind. `succeeded`/`failed`
  * mean the Stripe call itself returned; a row still `started` past a short
  * staleness window is exactly the "indeterminate operation" CR-005 exists to
- * surface (`listUnfinished`, src/db/unfinished.ts).
+ * surface (`listUnfinished`, src/db/platform/unfinished.ts).
  */
 export const paymentOperationStatus = pgEnum("payment_operation_status", [
   "started",

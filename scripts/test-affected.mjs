@@ -31,7 +31,7 @@ export function sourceReaders(root = ROOT) {
     // changing any src/test input or migration still forces the full suite.
     const files = [...globSync("{src,infra,scripts}/**/*.{ts,tsx,mjs}", { cwd: root })].filter(
       (file) =>
-        file !== "src/db/data-dir-lock.ts" &&
+        file !== "src/db/platform/data-dir-lock.ts" &&
         !/^src\/test\/(?:db(?:-template(?:-read|-build)?)?|db-timeout|projects|shard-sequencer)\.ts$/.test(
           file,
         ),

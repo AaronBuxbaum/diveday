@@ -41,7 +41,7 @@ import { log } from "@/lib/platform/log";
  *   on that queue, which already says it is owed.
  *
  * Nothing is re-issued: the diver shows as owed on the Orders index
- * (the failed-refund read in `src/db/unfinished.ts`) until a new refund, from DiveDay or the dashboard,
+ * (the failed-refund read in `src/db/platform/unfinished.ts`) until a new refund, from DiveDay or the dashboard,
  * brings `refunded_cents` back to where it stood.
  *
  * Not told to the accounting integrations: an `order.refunded` they received

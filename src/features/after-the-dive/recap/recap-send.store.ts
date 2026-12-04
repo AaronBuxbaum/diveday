@@ -8,7 +8,7 @@ import {
   recordNotificationDelivery,
   sendNotificationBatch,
 } from "@/db/notifications";
-import { queryAll, queryBatches } from "@/db/query-helpers";
+import { queryAll, queryBatches } from "@/db/platform/query-helpers";
 import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
 import { stopListedSmsProvider } from "@/db/sms-opt-outs";
 import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";

@@ -5,9 +5,9 @@ import type { AppDb } from "@/db/client";
 import { markInboundAnswered, recordInboundMessage } from "@/db/inbound-messages";
 import { startIncidentReport } from "@/db/incident-reports";
 import { setDateInterestOutcome } from "@/db/interests";
-import { queueMediaDeletion, resolveMediaDeletion } from "@/db/media-deletions";
 import { startPaymentOperation } from "@/db/payment-operations";
 import { setBookingPayment } from "@/db/payments";
+import { queueMediaDeletion, resolveMediaDeletion } from "@/db/platform/media-deletions";
 import {
   inboundMessages,
   incidentReports,

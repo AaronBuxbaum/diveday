@@ -14,7 +14,7 @@ import { cancelDeparture } from "@/db/aboard-at-sea";
 import { getDb } from "@/db/client";
 import { flushUrgentCrewNotices } from "@/db/crew-notices";
 import { publishManifestEvent } from "@/db/manifest-events";
-import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { getTripRequirements } from "@/db/readiness";
 import { getShopById } from "@/db/shops";
 import { tripDetailsAreEditable } from "@/db/trip-editability";

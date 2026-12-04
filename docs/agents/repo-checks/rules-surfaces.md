@@ -99,9 +99,9 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
   `FieldErrorFocus`, and `StatusInView`, which `FormStatus` carries), `button.ts` (`buttonClass`),
   `card.tsx` (`SectionCard`, `sectionCardClass`), `tone.ts` (`toneMark`). Readiness words: `src/i18n/readiness-labels.ts` — never spell a status
   inline. Heading levels come from `src/components/ui/typography.ts` (`pnpm check:type-ramp`).
-- **Paging a staff list**: `src/components/Pager.tsx` + `offsetPage` in `src/db/paging.ts`. Every
+- **Paging a staff list**: `src/components/Pager.tsx` + `offsetPage` in `src/db/platform/paging.ts`. Every
   paged staff list wears it with `words={staffPagerWords(t)}`, and the public reviews archive with
-  the diver bundle's words (ADR 20260803-one-pagination-model); keyset cursors (`src/db/cursor.ts`)
+  the diver bundle's words (ADR 20260803-one-pagination-model); keyset cursors (`src/db/platform/cursor.ts`)
   are the one earned exception. A list's **count must share the row query's exact scope** (joins,
   `where`, `having`, `now`), or the pager promises pages that render nothing.
 - **Link previews and icons** (`ImageResponse`): every surface that rasterizes at request time —

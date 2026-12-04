@@ -7,10 +7,10 @@ import {
   lockDateRequestOffer,
   recordDateRequestOfferBooking,
 } from "@/db/date-request-offer-bookings";
-import { boundLockWaits } from "@/db/lock-bounds";
 import { nextOfflineGeneration } from "@/db/offline-generation";
 import type { CreatePersonInput } from "@/db/people";
 import { storedPhone } from "@/db/person-phone";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { bookings, people, personRoles, trips } from "@/db/schema";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/trip-credit-release";
 import { liveTrip } from "@/db/trips-live";

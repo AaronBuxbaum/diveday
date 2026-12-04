@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { boats, bookings, people, shops, trips } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
 import { listTripDives, tripPublicCrew } from "@/db/trips";

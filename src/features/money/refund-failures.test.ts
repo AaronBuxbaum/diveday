@@ -10,12 +10,12 @@ import {
 import { createOrder, recordOrderPaymentIntent, refundOrder } from "@/db/orders";
 import { markOrderPaidByInvoiceId } from "@/db/orders.test-support";
 import { getBookingPayment, listBookingPaymentEvents } from "@/db/payments";
+import { listUnfinished } from "@/db/platform/unfinished";
 import { refundBookingOnCancellation } from "@/db/refunds";
 import { bookingCheckouts, orders } from "@/db/schema/index";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { editTrip, getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { listUnfinished } from "@/db/unfinished";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

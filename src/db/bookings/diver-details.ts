@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { recordDeskLine } from "@/db/operations";
+import { recordDeskLine } from "@/db/platform/operations";
 import { bookings, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";

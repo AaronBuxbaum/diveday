@@ -25,7 +25,7 @@ import {
   emergencyMedicalAlertStanding,
 } from "./authz";
 import type { DbExecutor } from "./client";
-import { recordDiverActivity } from "./operations";
+import { recordDiverActivity } from "./platform/operations";
 import { listTripReadiness } from "./readiness";
 import { activityEvents, bookings, people, trips, waiverRecords } from "./schema";
 import { livePerson, liveTrip } from "./trips-live";

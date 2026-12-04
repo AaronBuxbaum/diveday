@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { diveSites, mediaDeletionAttempts, people, shops } from "@/db/schema";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";
 import {
   queueAndAttemptMediaDeletion,
@@ -8,7 +9,6 @@ import {
   retryMediaDeletion,
   retryPendingMediaDeletions,
 } from "./media-deletions";
-import { diveSites, mediaDeletionAttempts, people, shops } from "./schema";
 import { listUnfinished } from "./unfinished";
 
 const ok = async () => ({ ok: true as const });

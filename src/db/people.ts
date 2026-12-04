@@ -4,7 +4,7 @@ import { personNamesMatch } from "@/lib/people/person-name";
 import { log } from "@/lib/platform/log";
 import type { DbExecutor } from "./client";
 import { storedPhone } from "./person-phone";
-import { isUniqueConstraintViolation } from "./query-helpers";
+import { isUniqueConstraintViolation } from "./platform/query-helpers";
 import { bookings, type PersonOrigin, people, personRoles, shops } from "./schema";
 import { livePerson } from "./trips-live";
 

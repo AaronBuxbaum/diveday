@@ -104,7 +104,7 @@ function isRefundableAmount(amountCents: number, remainingCents: number): boolea
  * a database lock across a network round trip. That also keeps
  * `startPaymentOperation`'s durability contract intact (CR-005) — the intent is
  * committed on its own, ahead of the Stripe call it describes, so a crash
- * mid-call still leaves it for the stuck-payment read (`src/db/unfinished.ts`) to surface.
+ * mid-call still leaves it for the stuck-payment read (`src/db/platform/unfinished.ts`) to surface.
  *
  * A claim is a guard for the duration of one Stripe round trip, never a
  * permanent lock: an intent still `started` past `PAYMENT_CLAIM_STALE_AFTER_MS` belonged to a

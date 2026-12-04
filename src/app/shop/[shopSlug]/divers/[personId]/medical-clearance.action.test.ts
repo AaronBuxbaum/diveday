@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { recordDiverActivity } from "@/db/operations";
+import { recordDiverActivity } from "@/db/platform/operations";
 import { waiverRecords } from "@/db/schema";
 import { completeWaiver } from "@/db/waivers-completion";
 import { attachDiverMedicalForm, contactOnFile } from "@/db/waivers-medical";

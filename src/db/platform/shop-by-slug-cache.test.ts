@@ -30,10 +30,10 @@ import { describe, expect, it } from "vitest";
  * which is the half a stand-in cannot cover.
  */
 
-const REPO = path.join(__dirname, "..", "..");
+const REPO = path.join(__dirname, "..", "..", "..");
 const PROBE = path.join(REPO, "src/test/request-cache-scope.probe.mjs");
 const SHOPS = [
-  readFileSync(path.join(__dirname, "shops.ts"), "utf8"),
+  readFileSync(path.join(REPO, "src/db/shops.ts"), "utf8"),
   readFileSync(path.join(REPO, "src/features/platform/shops-cached.ts"), "utf8"),
 ].join("\n");
 

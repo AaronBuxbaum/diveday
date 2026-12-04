@@ -7,7 +7,7 @@ import type { RosterChangeCode } from "@/lib/safety/incident-export";
 import { MINUTE_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { cancelBooking, restoreBooking } from "./bookings";
-import { type RosterTripActivityEntry, recordTripActivity } from "./operations";
+import { type RosterTripActivityEntry, recordTripActivity } from "./platform/operations";
 import { getBookingReadiness } from "./readiness";
 import { activityEvents, bookings, people } from "./schema";
 import { getTripRoster, listStaff } from "./trips";

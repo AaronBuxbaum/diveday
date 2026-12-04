@@ -315,7 +315,7 @@ export type RetryProcessorErasureResult =
 
 /**
  * The owner-visible "Retry" for one obligation, scoped to the shop. Mirrors
- * `retryMediaDeletion` (src/db/media-deletions.ts): re-read the row *under the
+ * `retryMediaDeletion` (src/db/platform/media-deletions.ts): re-read the row *under the
  * shop scope* before doing anything with it, so an id from another tenant
  * resolves to nothing rather than to a delete on somebody else's account.
  */

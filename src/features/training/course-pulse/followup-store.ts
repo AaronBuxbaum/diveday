@@ -1,7 +1,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/authz";
 import type { AppDb } from "@/db/client";
-import { recordActivityRow } from "@/db/operations";
+import { recordActivityRow } from "@/db/platform/operations";
 import {
   bookings,
   people,

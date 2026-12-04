@@ -6,7 +6,7 @@ import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
 import type { AppDb, DbExecutor } from "./client";
 import { numberedDiveDay } from "./dive-days";
-import { queryAll } from "./query-helpers";
+import { queryAll } from "./platform/query-helpers";
 import { bookings, people, priorVisits, shops, trips } from "./schema";
 import { liveTrip } from "./trips-live";
 import { seatNotCancelled } from "./trips-queries";

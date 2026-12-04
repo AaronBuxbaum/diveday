@@ -28,8 +28,8 @@ import { describe, expect, it } from "vitest";
  * Stripe account reads or the trips modules.
  */
 
-const DB_DIR = path.resolve(__dirname);
-const SRC_DIR = path.resolve(__dirname, "..");
+const DB_DIR = path.resolve(__dirname, "..");
+const SRC_DIR = path.resolve(__dirname, "../..");
 
 function listSources(dir: string): string[] {
   const out: string[] = [];
@@ -174,7 +174,7 @@ describe("src/db import graph", () => {
     const graph = buildGraph();
     const closure = closureOf(graph, path.join(DB_DIR, "client.ts"));
     const loaded = [
-      "dev-bootstrap.ts",
+      "platform/dev-bootstrap.ts",
       "demo-refresh.ts",
       "seed/index.ts",
       "stripe-accounts.ts",

@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { boundLockWaits, isLockWaitRefusal } from "@/db/lock-bounds";
-import { isUniqueConstraintViolation } from "@/db/query-helpers";
+import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookings,
   people,

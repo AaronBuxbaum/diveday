@@ -15,10 +15,10 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { requireActiveStaffId } from "./authz";
 import type { AppDb, DbExecutor } from "./client";
-import { isLockWaitRefusal } from "./lock-bounds";
 import { publishManifestEvent } from "./manifest-events";
 import { survivingPersonNames } from "./people";
-import { isUniqueConstraintViolation, queryAll } from "./query-helpers";
+import { isLockWaitRefusal } from "./platform/lock-bounds";
+import { isUniqueConstraintViolation, queryAll } from "./platform/query-helpers";
 import {
   bookings,
   buddyTeamEvents,

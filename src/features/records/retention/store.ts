@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, lt, or, SQL, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
-import { boundLockWaits } from "@/db/lock-bounds";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   accountPasskeyChallenges,
   accountSessions,

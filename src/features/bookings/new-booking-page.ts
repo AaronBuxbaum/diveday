@@ -1,6 +1,6 @@
 import type { AppDb } from "@/db/client";
 import { listDateInterestsByIds, listOpenDateInterestsForDates } from "@/db/interest-dates";
-import { PAGE_SIZE } from "@/db/paging";
+import { PAGE_SIZE } from "@/db/platform/paging";
 import { offsetUpcomingTripsWithCounts } from "@/db/trips";
 import { readFormDraft } from "@/features/platform/form-drafts";
 import { FLEXIBLE_WINDOW_DAYS } from "@/lib/bookings/date-requests";

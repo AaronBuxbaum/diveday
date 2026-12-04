@@ -1,5 +1,5 @@
 import { DEMO_SHOP_SLUG } from "../src/db/demo-shop";
-import { PAGE_SIZE } from "../src/db/paging";
+import { PAGE_SIZE } from "../src/db/platform/paging";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {

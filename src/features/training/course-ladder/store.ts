@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm";
 import { levelCardLevel } from "@/db/card-columns";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, cards, courses, people, trips } from "@/db/schema/index";
 import {
   liveBookingJoin,

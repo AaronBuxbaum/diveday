@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
  * (through `trip-rescheduled.ts`, its notices and the trips barrel), never on
  * the seat's path; that edge is not what this pins.
  */
-const ROOT = path.resolve(import.meta.dirname, "../..");
+const ROOT = path.resolve(import.meta.dirname, "../../..");
 
 const BOOKING_PATH = [
   ...fs

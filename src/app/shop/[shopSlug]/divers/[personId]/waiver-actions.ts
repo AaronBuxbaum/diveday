@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { paperWaiverAttestation, paperWaiverRefused } from "@/app/actions/paper-waiver-fields";
-import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import {
   hasUnansweredMedicalHold,
   type MedicalEvaluationOutcome,

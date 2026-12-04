@@ -8,7 +8,7 @@ import {
 import type { DbExecutor } from "./client";
 import { diveDay } from "./dive-days";
 import { diveDaysBefore } from "./executed-dives";
-import { queryAll } from "./query-helpers";
+import { queryAll } from "./platform/query-helpers";
 import { bookings, trips } from "./schema";
 import { liveTrip } from "./trips-live";
 

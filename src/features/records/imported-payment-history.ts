@@ -7,8 +7,8 @@
 
 import { and, asc, count, desc, eq, gte, lte } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { offsetPage, PAGE_SIZE } from "@/db/paging";
 import { personNameMatch } from "@/db/person-search";
+import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { importedPaymentHistory, people } from "@/db/schema/index";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 

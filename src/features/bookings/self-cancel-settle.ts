@@ -1,6 +1,6 @@
 import type { PartyCancelOutcome } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { recordDiverSelfCancel } from "@/db/operations";
+import { recordDiverSelfCancel } from "@/db/platform/operations";
 import {
   type CancellationRefundSeen,
   sendBookingCancelledNotice,

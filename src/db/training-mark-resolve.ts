@@ -15,7 +15,7 @@ import {
   trainingRoom,
 } from "@/lib/training/training-mark";
 import type { DbExecutor } from "./client";
-import { queryAll } from "./query-helpers";
+import { queryAll } from "./platform/query-helpers";
 import { recountApplies, rollCallProjectionForDb } from "./roll-call-causal-store";
 import { oldestMarkFirst } from "./roll-call-order";
 import { crewMarks } from "./roll-call-subject";

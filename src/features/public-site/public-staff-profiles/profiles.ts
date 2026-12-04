@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
 import type { AppDb } from "@/db/client";
-import { queueMediaDeletion, retryMediaDeletion } from "@/db/media-deletions";
+import { queueMediaDeletion, retryMediaDeletion } from "@/db/platform/media-deletions";
 import { people, personRoles, shops, userAccounts } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import {

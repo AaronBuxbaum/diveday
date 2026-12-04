@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
 import {
   count,
   type ForeignKey,
@@ -9,8 +10,7 @@ import {
   readTables,
   rows,
   type Table,
-} from "@/db/catalog";
-import type { AppDb, DbExecutor } from "@/db/client";
+} from "@/db/platform/catalog";
 import { createDemoShop, DEMO_SHOP_TIMEZONE, enforceMintedDemoCap } from "@/db/seed";
 import { shopDayOf } from "@/lib/day/shop-day";
 import { generateDemoShopIdentity } from "@/lib/demo/demo-identity";

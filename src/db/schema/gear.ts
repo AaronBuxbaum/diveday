@@ -400,7 +400,7 @@ export const gearItems = pgTable(
      * edit: the gear register puts "Ángel" beside "Ana"
      * rather than after "Zoe", on PGlite and on a real server alike.
      * Deterministic, so the per-shop unique index stays byte equality.
-     * `src/db/name-collation.test.ts` proves it.
+     * `src/db/platform/name-collation.test.ts` proves it.
      */
     label: text("label").notNull(),
     /** Optional; mirrors the fit profile's free-text sizes ("M", "10", "3mm L"). */

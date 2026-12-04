@@ -4,7 +4,7 @@ import type { RatingCredential } from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import type { DbExecutor } from "./client";
-import { isUniqueConstraintViolation } from "./query-helpers";
+import { isUniqueConstraintViolation } from "./platform/query-helpers";
 import {
   people,
   personRoles,

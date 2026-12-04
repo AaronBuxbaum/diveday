@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { openLocalDb } from "./client";
+import { openLocalDb } from "@/db/client";
 import { LOCK_PREFIX, lockName, processStartToken } from "./data-dir-lock";
 
 /**

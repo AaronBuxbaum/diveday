@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { canPersonRefund } from "@/db/authz";
 import { getDb } from "@/db/client";
-import { recordTripActivity } from "@/db/operations";
+import { recordTripActivity } from "@/db/platform/operations";
 import {
   applyDetailsToFutureSeries,
   cancelFutureSeriesTrips,

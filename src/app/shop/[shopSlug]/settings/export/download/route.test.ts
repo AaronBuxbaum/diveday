@@ -22,8 +22,8 @@ vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }))
 vi.mock("@/features/accounts/step-up", () => ({
   hasRequiredStepUp: vi.fn(async () => true),
 }));
-vi.mock("@/db/operations", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/operations")>();
+vi.mock("@/db/platform/operations", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/platform/operations")>();
   return { ...actual, recordMedicalAnswersExported: vi.fn(actual.recordMedicalAnswersExported) };
 });
 vi.mock("@/lib/records/export", async (importOriginal) => {
@@ -40,7 +40,7 @@ vi.mock("@/lib/records/export", async (importOriginal) => {
 
 const { getDb } = await import("@/db/client");
 const { requireStaffSession } = await import("@/features/accounts/session");
-const { recordMedicalAnswersExported } = await import("@/db/operations");
+const { recordMedicalAnswersExported } = await import("@/db/platform/operations");
 const { GET } = await import("./route");
 const { zipExportBundle, ExportResourceLimitError } = await import("@/lib/records/export");
 

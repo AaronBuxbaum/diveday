@@ -10,7 +10,6 @@ import { nowDate } from "@/lib/time/clock";
 import { canPersonManageSafetyChecklist, requireActiveStaffId } from "./authz";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "./client";
-import { boundLockWaits } from "./lock-bounds";
 import { publishManifestEvent } from "./manifest-events";
 import {
   answeringReplayAsDuplicate,
@@ -18,7 +17,8 @@ import {
   replayVerdict,
   type StoredOfflineEvent,
 } from "./offline-replay";
-import { violatesUniqueIndex } from "./query-helpers";
+import { boundLockWaits } from "./platform/lock-bounds";
+import { violatesUniqueIndex } from "./platform/query-helpers";
 import { people, preDepartureCheckEvents, preDepartureChecklistItems, trips } from "./schema";
 import { liveTrip } from "./trips-live";
 

@@ -44,8 +44,8 @@ import { loadActiveStaffRoles } from "./authz";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { lockBookingCapabilityForToken, verifyBookingCapability } from "./booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";
-import { boundLockWaits } from "./lock-bounds";
 import { publishManifestEventsForPerson } from "./manifest-events";
+import { boundLockWaits } from "./platform/lock-bounds";
 import {
   activityEvents,
   bookingCapabilities,

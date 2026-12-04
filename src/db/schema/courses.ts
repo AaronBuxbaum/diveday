@@ -51,7 +51,7 @@ export const courses = pgTable(
      * edit: the course roster and the public course list puts "Ángel" beside "Ana"
      * rather than after "Zoe", on PGlite and on a real server alike.
      * Deterministic, so the per-shop unique index stays byte equality.
-     * `src/db/name-collation.test.ts` proves it.
+     * `src/db/platform/name-collation.test.ts` proves it.
      */
     title: text("title").notNull(),
     agency: text("agency").notNull().default("padi"),

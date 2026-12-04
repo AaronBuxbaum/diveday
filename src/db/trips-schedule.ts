@@ -20,7 +20,7 @@ import { flushUrgentCrewNotices, recordCrewTimeMoved } from "./crew-notices";
 import { rewindowTripGearReservations } from "./gear";
 import { publishManifestEvent } from "./manifest-events";
 import { nextOfflineGeneration } from "./offline-generation";
-import { queryAll } from "./query-helpers";
+import { queryAll } from "./platform/query-helpers";
 import { rearmTripReminders } from "./reminder-rearm";
 import { crewMarks, seatMarks } from "./roll-call-subject";
 import type { Trip } from "./schema";

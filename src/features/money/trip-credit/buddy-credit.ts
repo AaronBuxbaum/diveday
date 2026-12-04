@@ -2,7 +2,7 @@ import { and, asc, eq, gt, isNull, ne, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { numberedDiveDay } from "@/db/dive-days";
-import { boundLockWaits, isLockWaitRefusal } from "@/db/lock-bounds";
+import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { isNewerMark } from "@/db/roll-call-order";
 import { seatMarks } from "@/db/roll-call-subject";
 import {

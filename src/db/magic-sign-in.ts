@@ -6,7 +6,7 @@ import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
 import { checkAccountToken, consumeAccountToken, issueAccountToken } from "./account-tokens";
 import type { AppTransaction, DbExecutor } from "./client";
 import type { VerifiedUser } from "./credentials";
-import { boundLockWaits } from "./lock-bounds";
+import { boundLockWaits } from "./platform/lock-bounds";
 import { personRoles, shops, userAccounts } from "./schema";
 import { cancelPendingSignIn, finishFirstFactor, lockAccount } from "./sign-in-challenges";
 import { getAccountContact } from "./user-accounts";

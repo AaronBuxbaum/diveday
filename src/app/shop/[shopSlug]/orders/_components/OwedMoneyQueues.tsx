@@ -6,7 +6,7 @@ import type {
   FailedRefund,
   OwedCancellationRefund,
   OwedShopCancellationRefund,
-} from "@/db/unfinished";
+} from "@/db/platform/unfinished";
 import type { PaidAfterCloseCheckout } from "@/features/money/checkouts-paid-after-close";
 import { refundFailureReasonOf } from "@/features/money/payments";
 import type { UnattributedRefund } from "@/features/money/unattributed-refunds";

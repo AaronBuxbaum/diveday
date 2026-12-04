@@ -91,7 +91,7 @@ export const diveSites = pgTable(
      * edit: the dive-site library and every site picker puts "Ángel" beside "Ana"
      * rather than after "Zoe", on PGlite and on a real server alike.
      * Deterministic, so the per-shop unique index stays byte equality.
-     * `src/db/name-collation.test.ts` proves it.
+     * `src/db/platform/name-collation.test.ts` proves it.
      */
     name: text("name").notNull(),
     /**

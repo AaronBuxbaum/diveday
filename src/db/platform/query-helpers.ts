@@ -1,11 +1,11 @@
 import { PgAsyncTransaction } from "drizzle-orm/pg-core";
-import type { DbExecutor } from "./client";
+import type { DbExecutor } from "@/db/client";
 
 // The query helpers every db module reaches for. They live apart from
 // `client.ts` so that importing them does not import the module that opens,
 // migrates and seeds the database: `client.ts` reaches the whole seed graph
 // through `./dev-bootstrap`, and a db module that took `queryAll` from it put
-// itself, and `client.ts`, in one import cycle (`src/db/import-cycles.test.ts`).
+// itself, and `client.ts`, in one import cycle (`src/db/platform/import-cycles.test.ts`).
 
 /**
  * Run several independent queries, concurrently only where that is real.

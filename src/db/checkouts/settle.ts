@@ -7,8 +7,8 @@ import {
   enqueueCheckoutIntegrationEvent,
   enqueueTipIntegrationEvent,
 } from "@/db/integration-events";
-import { boundLockWaits } from "@/db/lock-bounds";
 import { setBookingPaymentIfNotFinal } from "@/db/payments";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
 import type { BookingCheckout } from "@/db/schema";
 import { bookingCheckoutBookings, bookingCheckouts, bookings } from "@/db/schema";
 import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";

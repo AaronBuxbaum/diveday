@@ -5,7 +5,7 @@ import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { seatCheckedIn } from "./arrival-provenance";
 import type { DbExecutor } from "./client";
-import { recordActivityRow, recordDeskLine } from "./operations";
+import { recordActivityRow, recordDeskLine } from "./platform/operations";
 import {
   activityEvents,
   bookings,

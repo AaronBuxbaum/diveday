@@ -7,12 +7,12 @@ import {
   startBookingCheckout,
 } from "@/db/checkouts";
 import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { listUnfinished } from "@/db/platform/unfinished";
 import { recordStripeChargeRefund } from "@/db/refunds";
 import { activityEvents, paymentOperationIntents } from "@/db/schema/index";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { editTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { listUnfinished } from "@/db/unfinished";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";

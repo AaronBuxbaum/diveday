@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { loadShopExportBundleInput } from "@/db/export";
+import { shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { loadShopExportBundleInput } from "./export";
-import { shops } from "./schema";
 
 const ctx = fileScopedShopContext();
 

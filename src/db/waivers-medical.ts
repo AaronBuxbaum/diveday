@@ -24,8 +24,8 @@ import {
 import { loadActiveStaffRoles } from "./authz";
 import type { AppDb, DbExecutor } from "./client";
 import { publishManifestEventsForPerson } from "./manifest-events";
-import { queueMediaDeletion } from "./media-deletions";
-import { recordDiverActivity } from "./operations";
+import { queueMediaDeletion } from "./platform/media-deletions";
+import { recordDiverActivity } from "./platform/operations";
 import {
   activityEvents,
   bookings,

@@ -42,8 +42,8 @@ import { nowDate } from "@/lib/time/clock";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/trips/service-window";
 import type { AppDb, DbExecutor } from "./client";
 import { isMarineLifeSlug, type MarineLifeSlug } from "./marine-life-catalog";
-import { offsetPage, PAGE_SIZE } from "./paging";
-import { violatesUniqueIndex } from "./query-helpers";
+import { offsetPage, PAGE_SIZE } from "./platform/paging";
+import { violatesUniqueIndex } from "./platform/query-helpers";
 import {
   bookings,
   type DiveSiteFitTone,

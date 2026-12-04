@@ -31,13 +31,13 @@ vi.mock("@/lib/platform/storage", async (importOriginal) => {
   return { ...actual, readS3Object: vi.fn() };
 });
 
-vi.mock("@/db/operations", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/operations")>();
+vi.mock("@/db/platform/operations", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/platform/operations")>();
   return { ...actual, recordDiverActivity: vi.fn(actual.recordDiverActivity) };
 });
 
 const { auth } = await import("@/lib/accounts/auth");
-const { recordDiverActivity } = await import("@/db/operations");
+const { recordDiverActivity } = await import("@/db/platform/operations");
 const { getDb } = await import("@/db/client");
 const { readS3Object } = await import("@/lib/platform/storage");
 const { GET: getDiverForm } = await import("./route");

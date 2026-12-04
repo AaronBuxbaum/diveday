@@ -7,8 +7,8 @@ import {
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { bookingAddress } from "./booking-address";
 import type { DbExecutor } from "./client";
-import { boundLockWaits } from "./lock-bounds";
-import { isTransactionExecutor } from "./query-helpers";
+import { boundLockWaits } from "./platform/lock-bounds";
+import { isTransactionExecutor } from "./platform/query-helpers";
 import { bookings, people, shops } from "./schema";
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
 import { livePerson } from "./trips-live";

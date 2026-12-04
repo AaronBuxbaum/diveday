@@ -7,8 +7,8 @@ import { refuseEncounteredDockSightings } from "@/db/demo-sighting-guard";
 import { deleteHeldSendsAndDeskRows } from "@/db/departure-notes";
 import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
 import { deleteDemoSafetyTrail } from "@/db/incident-reports";
+import { isTransactionExecutor, isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import { clearCompletedDemoPhotoObligations } from "@/db/private-photo-demo-guard";
-import { isTransactionExecutor, isUniqueConstraintViolation } from "@/db/query-helpers";
 import {
   accountSecurity,
   accountSessions,
@@ -1119,7 +1119,7 @@ export async function clearDemoSchedule(
   // **A stuck media deletion is not schedule data, and it still has to go.**
   // The seed creates none, so clearing them restores exactly the seeded state —
   // and leaving them made the reset non-restoring in the one direction that
-  // shows: the media-deletion read (`src/db/unfinished.ts`) feeds Today an `urgency: "now"` row, so
+  // shows: the media-deletion read (`src/db/platform/unfinished.ts`) feeds Today an `urgency: "now"` row, so
   // a test that seeded a stale attempt (a fact through `/api/test/shop`) left a
   // "Recap photo" cleanup card on Today for whichever spec Playwright's
   // sharding ran next in that worker. That surfaced as three visual captures —

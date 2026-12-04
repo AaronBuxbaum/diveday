@@ -12,7 +12,7 @@ import {
   SITE_NAME_TAKEN,
   undoDiveSiteTemplateUpdate,
 } from "@/db/dive-sites";
-import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { getShopById } from "@/db/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

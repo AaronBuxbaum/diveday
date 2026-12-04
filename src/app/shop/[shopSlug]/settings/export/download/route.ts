@@ -1,6 +1,6 @@
 import { getDb } from "@/db/client";
 import { canPersonExportShopData, loadShopExportBundleInput } from "@/db/export";
-import { recordMedicalAnswersExported } from "@/db/operations";
+import { recordMedicalAnswersExported } from "@/db/platform/operations";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";

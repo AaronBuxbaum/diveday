@@ -3,7 +3,6 @@ import { fareCheckout } from "@/db/checkout-purpose";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection } from "@/db/collection-ledger";
 import { checkoutRefundKey, enqueueCheckoutIntegrationEvent } from "@/db/integration-events";
-import { boundLockWaits } from "@/db/lock-bounds";
 import {
   awaitingStripeReconciliation,
   idempotencyKeyFor,
@@ -13,6 +12,7 @@ import {
   startPaymentOperation,
 } from "@/db/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
 import type { BookingPayment, PaymentOperationIntent } from "@/db/schema";
 import { bookingCheckouts, bookings, paymentOperationIntents, trips } from "@/db/schema";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
@@ -126,7 +126,7 @@ type BookingRefundClaim<Outcome> =
  * outside is the Stripe call itself: the transaction commits **before** the
  * network round trip, never around it, which keeps `startPaymentOperation`'s
  * durability contract intact (CR-005) — a crash mid-call still leaves a
- * committed intent for the stuck-payment read (`src/db/unfinished.ts`) to surface.
+ * committed intent for the stuck-payment read (`src/db/platform/unfinished.ts`) to surface.
  *
  * A claim is a guard for the duration of one Stripe round trip, never a
  * permanent lock: an intent still `started` past `PAYMENT_CLAIM_STALE_AFTER_MS` belonged to a
@@ -255,7 +255,7 @@ async function checkoutHasUnreconciledReversal(
 
 /**
  * **Hand a Stripe reversal to a human**, on the queue every stuck Stripe call
- * already uses (the stuck-payment read (`src/db/unfinished.ts`): the Orders index and Today).
+ * already uses (the stuck-payment read (`src/db/platform/unfinished.ts`): the Orders index and Today).
  *
  * Written as a `started` refund intent against the order or checkout, carrying
  * the charge id as its Stripe object so the shop can find it in the dashboard.
@@ -501,7 +501,7 @@ export async function refundBookingOnCancellation(
   }
   // Resolved `failed` only when Stripe answered *and* said no. A call that got
   // no answer stays `started`, marked unanswered, because the reversal may
-  // exist: `claimBookingRefund` refuses on it and the stuck-payment read (`src/db/unfinished.ts`)
+  // exist: `claimBookingRefund` refuses on it and the stuck-payment read (`src/db/platform/unfinished.ts`)
   // shows it to a human. A reversal Stripe confirmed has its id recorded above,
   // and a crash before this line leaves the intent for the same two.
   if (result.status === "unanswered") {

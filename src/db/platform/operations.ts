@@ -1,4 +1,9 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { writeTargetPersonId } from "@/db/people";
+import { activityEvents, bookings, internalNotes, people, trips } from "@/db/schema";
+import { startReadMark } from "@/db/trip-read-marks";
+import { livePerson, liveTrip } from "@/db/trips-live";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import { seatName } from "@/lib/bookings/held-seat";
 import { isUuid } from "@/lib/platform/uuid";
@@ -11,12 +16,7 @@ import {
 } from "@/lib/records/activity";
 import type { RosterChangeCode } from "@/lib/safety/incident-export";
 import { nowDate } from "@/lib/time/clock";
-import type { AppDb, DbExecutor } from "./client";
 import { offsetPage, PAGE_SIZE } from "./paging";
-import { writeTargetPersonId } from "./people";
-import { activityEvents, bookings, internalNotes, people, trips } from "./schema";
-import { startReadMark } from "./trip-read-marks";
-import { livePerson, liveTrip } from "./trips-live";
 
 /**
  * **A line of the shop's trail**, as opposed to a desk-only line (issue

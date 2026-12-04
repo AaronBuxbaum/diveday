@@ -53,7 +53,7 @@ found two related problems in `src/lib/platform/storage/index.ts` and its caller
 
 ### Deletion lifecycle
 
-- **`media_deletion_attempts` (`src/db/schema.ts`, `src/db/media-deletions.ts`) is a new table**,
+- **`media_deletion_attempts` (`src/db/schema.ts`, `src/db/platform/media-deletions.ts`) is a new table**,
   mirroring `payment_operation_intents`' durable-intent shape (CR-005): a row is written and
   committed *before* the provider-delete call (`queueMediaDeletion`), so a crash between "the local
   removal happened" and "the blob is actually gone" leaves a durable record that a delete is still
@@ -140,7 +140,7 @@ found two related problems in `src/lib/platform/storage/index.ts` and its caller
   of what was uploaded — a WebP or HEIC upload's stored filename/extension no longer matches what the
   user picked, which is expected and desired (the stored bytes genuinely are JPEG now).
 - `pnpm check:clock` doesn't apply to `media_deletion_attempts`' staleness math directly, but the
-  same discipline does: every clock read in `src/db/media-deletions.ts` goes through `nowDate()`
+  same discipline does: every clock read in `src/db/platform/media-deletions.ts` goes through `nowDate()`
   (`src/lib/time/clock.ts`), and both cutoff-accepting functions (`listPendingMediaDeletions`,
   `retryPendingMediaDeletions`) take the cutoff as an injectable parameter — mirroring
   `claimBookingsForCheckout`'s `staleBefore` convention (CR-005) — so tests don't depend on real
@@ -151,6 +151,6 @@ found two related problems in `src/lib/platform/storage/index.ts` and its caller
 ## Amendment 2026-11-03: one reader for unfinished work (issue #2703)
 
 The owner-visible list is now the `media_deletion` kind of `listUnfinished`
-(`src/db/unfinished.ts`): a `failed` row at any age and a `pending` row past
+(`src/db/platform/unfinished.ts`): a `failed` row at any age and a `pending` row past
 `ATTEMPT_RULES.media_deletion`'s five minutes (`src/lib/platform/attempts.ts`). `listPendingMediaDeletions`
 and `STALE_PENDING_AFTER_MS` are gone; the scheduled retry reads the same filter.

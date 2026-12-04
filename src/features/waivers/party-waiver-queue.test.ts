@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings";
 import * as capabilitiesDb from "@/db/capabilities";
-import * as operationsDb from "@/db/operations";
+import * as operationsDb from "@/db/platform/operations";
 import * as readinessDb from "@/db/readiness";
 import { listTripReadiness } from "@/db/readiness";
 import {

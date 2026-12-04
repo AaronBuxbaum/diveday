@@ -33,7 +33,7 @@ vi.mock("@/features/crew-and-boats/boats/store", () => ({
   editBoatWithinCertificate: mocks.save,
   replaceBoatPhoto: mocks.replace,
 }));
-vi.mock("@/db/media-deletions", () => ({ queueAndAttemptMediaDeletion: mocks.queue }));
+vi.mock("@/db/platform/media-deletions", () => ({ queueAndAttemptMediaDeletion: mocks.queue }));
 vi.mock("@/lib/platform/storage", () => ({
   MAX_SHOP_HERO_BYTES: 5 * 1024 * 1024,
   storeShopHeroImage: mocks.upload,

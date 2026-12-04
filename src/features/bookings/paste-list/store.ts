@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { busyOnLockWait } from "@/db/lock-bounds";
+import { busyOnLockWait } from "@/db/platform/lock-bounds";
 import { people, personRoles, shops } from "@/db/schema";
 import {
   type SeatDiverChannel,

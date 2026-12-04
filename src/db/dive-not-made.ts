@@ -5,7 +5,7 @@ import { rollCallDayOf, rollCallDayStarts } from "@/lib/trips/trip-days";
 import { boatHasLeft } from "./aboard-at-sea";
 import { loadActiveStaffRoles } from "./authz";
 import type { AppDb, DbExecutor } from "./client";
-import { recordTripActivity } from "./operations";
+import { recordTripActivity } from "./platform/operations";
 import {
   diveNotMadeEvents,
   executedDives,

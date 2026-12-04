@@ -15,7 +15,7 @@ import { flushUrgentCrewNotices } from "@/db/crew-notices";
 import { type DepartureCallChannels, departureCallTexter } from "@/db/departure-call-texts";
 import { publishManifestEvent } from "@/db/manifest-events";
 import { sendAndRecordNotification } from "@/db/notifications";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   queueBookingRefundOnShopCancellation,
   refundBookingOnShopCancellation,

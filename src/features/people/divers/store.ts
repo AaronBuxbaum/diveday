@@ -25,14 +25,14 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { contactReplaced, revokeLinksSentToOldContact } from "@/db/contact-change";
 import { diveDay, numberedDiveDay } from "@/db/dive-days";
 import { listAfterDiveRollCallByTrip, listDepartureRollCallByTrip } from "@/db/manifests";
-import { recordDiverActivity } from "@/db/operations";
 import { listOrdersForPerson } from "@/db/orders";
-import { offsetPage, PAGE_SIZE } from "@/db/paging";
 import { listPersonBookingPayments } from "@/db/payments";
 import { createPerson } from "@/db/people";
 import { storedPhone } from "@/db/person-phone";
 import { personSearchMatch } from "@/db/person-search";
-import { isUniqueConstraintViolation } from "@/db/query-helpers";
+import { recordDiverActivity } from "@/db/platform/operations";
+import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookings,
   cards,

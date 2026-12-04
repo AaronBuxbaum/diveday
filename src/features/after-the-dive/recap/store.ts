@@ -12,7 +12,7 @@ import {
   listAfterDiveRollCallByTrip,
   listDepartureRollCallByTrip,
 } from "@/db/manifests";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, cards, people, priorVisits, shops, trips } from "@/db/schema/index";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { getLatestTipForBooking } from "@/db/tips";

@@ -20,7 +20,7 @@ import {
 } from "@/content/course-templates";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { attachStandardCourseForms, courseFormsAwaitingTextByCourse } from "@/db/course-forms";
-import { offsetPage, PAGE_SIZE } from "@/db/paging";
+import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import type { Course } from "@/db/schema/index";
 import { courses, shops, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";

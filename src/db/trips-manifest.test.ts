@@ -115,7 +115,7 @@ describe("getTripRoster", () => {
    * (the baseline migration's collation block) and *after* it under the
    * byte order PGlite would otherwise default to, so this also pins that the
    * roster inherits the collation without naming it
-   * (`src/db/name-collation.test.ts` owns that property itself).
+   * (`src/db/platform/name-collation.test.ts` owns that property itself).
    */
   /**
    * **Two divers of the same name on one boat** — the case the docblock keeps

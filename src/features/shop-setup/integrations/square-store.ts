@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { canPersonManageShopSettings, loadActiveStaffRoles } from "@/db/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { integrationSyncRecords, orders, shopIntegrations, shops } from "@/db/schema";
 import { isStaff } from "@/lib/accounts/authz";
 import { resolveSecretKey, sealSecret } from "@/lib/platform/secret-box";

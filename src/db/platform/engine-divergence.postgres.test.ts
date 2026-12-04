@@ -159,7 +159,7 @@ const PROBES: readonly Probe[] = [
     id: "trigram_similarity",
     asks: "what pg_trgm scores a near-miss name at",
     matters:
-      "the diver search is trigram-backed (`src/db/search-indexes.ts`). A different score " +
+      "the diver search is trigram-backed (`src/db/platform/search-indexes.ts`). A different score " +
       "means a different cut-off, so a staffer typing a misspelt name finds a different set " +
       "in production than the tests say they will.",
     query: sql`select similarity('adaeze', 'adeaze')::text as v`,
@@ -263,7 +263,7 @@ describe("what PGlite answers", () => {
    * `people.full_name` carries `COLLATE "und-x-icu"` of its own, set by
    * the baseline migration's collation block, so the twenty-one
    * name-ordered reads in `src/db` are the same order on both engines without
-   * naming a collation (`src/db/name-collation.test.ts` and its `.postgres`
+   * naming a collation (`src/db/platform/name-collation.test.ts` and its `.postgres`
    * sibling hold both halves). What stays true is the row below: the
    * *database* default is still `C` here, so any **other** text column ordered
    * without a collation still answers differently on a server, and

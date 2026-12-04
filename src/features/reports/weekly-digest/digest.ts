@@ -12,7 +12,7 @@
 import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/notifications";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   activityEvents,
   bookings,

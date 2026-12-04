@@ -3,7 +3,7 @@ import { arrivalTrailHighWater } from "@/db/arrival-provenance";
 import type { AppDb } from "@/db/client";
 import { dateRequestOfferBookingFor, lockDateRequestOffer } from "@/db/date-request-offer-bookings";
 import { nextOfflineGeneration } from "@/db/offline-generation";
-import { recordSeatChange } from "@/db/operations";
+import { recordSeatChange } from "@/db/platform/operations";
 import { bookings, trips } from "@/db/schema";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/trip-credit-release";
 import { liveTrip } from "@/db/trips-live";

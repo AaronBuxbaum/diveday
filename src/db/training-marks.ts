@@ -9,7 +9,7 @@ import { loadActiveStaffRoles } from "./authz";
 import type { AppDb, DbExecutor } from "./client";
 import { courseFormSignaturesForBookings, requiredCourseFormsForTrips } from "./course-forms";
 import { publishManifestEvent } from "./manifest-events";
-import { queryAll } from "./query-helpers";
+import { queryAll } from "./platform/query-helpers";
 import { activityEvents, bookings, courses, people, shops, tripDives, trips } from "./schema";
 import {
   aboardKey,

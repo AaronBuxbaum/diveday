@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { courses, shops } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
-import type { AppDb } from "./client";
-import { courses, shops } from "./schema";
 
 /**
  * **Deleting a person probes every foreign key that names people**, and a

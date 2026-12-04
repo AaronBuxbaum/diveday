@@ -1,5 +1,5 @@
 import { log } from "@/lib/platform/log";
-import { violatesUniqueIndex } from "./query-helpers";
+import { violatesUniqueIndex } from "./platform/query-helpers";
 
 /**
  * A device sent an offline event under a `clientEventId` this shop already

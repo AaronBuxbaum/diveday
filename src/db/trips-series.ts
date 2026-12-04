@@ -48,7 +48,7 @@ import { tripSiteList, tripSiteListChanged } from "@/lib/trips/trip-revision";
 import { departuresMayBeAtSea } from "./aboard-at-sea";
 import { type BlowoutRefundMode, callDayBlowout } from "./blowouts";
 import type { AppDb, AppTransaction, DbExecutor } from "./client";
-import { queryAll } from "./query-helpers";
+import { queryAll } from "./platform/query-helpers";
 import { recordedRollCallRows } from "./roll-call-history";
 import {
   boats,
@@ -244,7 +244,7 @@ async function spokenForDates(
   range: { from: CalendarDate; through: CalendarDate },
 ): Promise<Set<string>> {
   // `queryAll`, not `Promise.all`: the nightly roll materializes inside a
-  // transaction, which is one pinned client. See `queryAll` in `src/db/query-helpers.ts`.
+  // transaction, which is one pinned client. See `queryAll` in `src/db/platform/query-helpers.ts`.
   const [taken, skipped] = await queryAll(tx, [
     () =>
       tx

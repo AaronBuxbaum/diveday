@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { createNitroxCertification } from "@/db/nitrox";
-import { addDiverNote, listDiverRecordNotes } from "@/db/operations";
+import { addDiverNote, listDiverRecordNotes } from "@/db/platform/operations";
 import { createCertification, createSpecialtyCertification } from "@/db/readiness";
 import { activityEvents, cards, internalNotes, people } from "@/db/schema";
 import { readUndoOffer } from "@/features/platform/undo";

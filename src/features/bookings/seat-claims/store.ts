@@ -12,10 +12,10 @@ import {
 import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { nextOfflineGeneration } from "@/db/offline-generation";
-import { recordTripActivity } from "@/db/operations";
 import { createPerson, findOrCreatePerson } from "@/db/people";
 import { storedPhone } from "@/db/person-phone";
-import { isUniqueConstraintViolation } from "@/db/query-helpers";
+import { recordTripActivity } from "@/db/platform/operations";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import { getBookingReadiness } from "@/db/readiness";
 import {
   bookingPayments,

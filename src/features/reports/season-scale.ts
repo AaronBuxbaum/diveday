@@ -1,6 +1,6 @@
 import { and, asc, countDistinct, eq, gte, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, people, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal, seatHeld } from "@/db/trips";
 

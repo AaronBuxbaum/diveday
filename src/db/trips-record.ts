@@ -46,7 +46,7 @@ import { correctFlySafeForTripChange, type FlySafeCorrectionOutcome } from "./fl
 import { releaseUnclaimedGearReservationsForTrips } from "./gear";
 import { publishManifestEvent } from "./manifest-events";
 import { nextOfflineGeneration } from "./offline-generation";
-import { recordDeskLine } from "./operations";
+import { recordDeskLine } from "./platform/operations";
 import { rearmTripReminders } from "./reminder-rearm";
 import { recordedRollCallRows } from "./roll-call-history";
 import type { Trip } from "./schema";

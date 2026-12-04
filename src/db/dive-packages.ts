@@ -25,7 +25,7 @@ import {
 } from "@/lib/money/dive-packages";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
-import { queryAll } from "./query-helpers";
+import { queryAll } from "./platform/query-helpers";
 import {
   divePackageEntitlements,
   divePackages,

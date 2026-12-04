@@ -8,7 +8,7 @@ import {
 } from "@/lib/bookings/booking-link-token";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import type { DbExecutor } from "./client";
-import { isTransactionExecutor } from "./query-helpers";
+import { isTransactionExecutor } from "./platform/query-helpers";
 import { bookingCapabilities, bookings, people, shops, trips } from "./schema";
 import { seatNotCancelled } from "./trips-queries";
 

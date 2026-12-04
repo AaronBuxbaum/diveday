@@ -2,15 +2,15 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createBookingParty } from "@/db/bookings";
+import { lockSeatsInOrder } from "@/db/checkouts";
+import type { AppDb } from "@/db/client";
+import { setBookingPayment } from "@/db/payments";
+import { lockSeatDeparture } from "@/db/seat-locks";
+import { createTrip } from "@/db/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { createBookingParty } from "./bookings";
-import { lockSeatsInOrder } from "./checkouts";
-import type { AppDb } from "./client";
 import * as bounds from "./lock-bounds";
-import { setBookingPayment } from "./payments";
-import { lockSeatDeparture } from "./seat-locks";
-import { createTrip } from "./trips";
 
 vi.mock("./lock-bounds", async (importOriginal) => {
   const real = await importOriginal<typeof import("./lock-bounds")>();

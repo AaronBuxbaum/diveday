@@ -43,7 +43,7 @@ no service required.
 (`src/test/postgres.ts`), so these stay as isolated as their PGlite siblings while sharing a server,
 and a race test can open several real connections onto the same rows.
 
-**Three proofs**, in `src/db/migrations.postgres.test.ts`, `bookings.postgres.test.ts`, and
+**Three proofs**, in `src/db/platform/migrations.postgres.test.ts`, `bookings.postgres.test.ts`, and
 `payments.postgres.test.ts`: migrations apply from empty; they apply on top of the previous release's
 schema (reconstructed from `git merge-base origin/main HEAD` by
 `scripts/previous-release-migrations.mjs`, streamed out of the object store so no ref moves and no

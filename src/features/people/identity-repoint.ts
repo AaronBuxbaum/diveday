@@ -4,8 +4,8 @@ import { revokeBookingCapabilities } from "@/db/booking-capabilities";
 import { movableSameNameSeats } from "@/db/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { nextOfflineGeneration } from "@/db/offline-generation";
-import { recordDiverActivity, recordTripActivity } from "@/db/operations";
-import { violatesUniqueIndex } from "@/db/query-helpers";
+import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
   gearReservations,

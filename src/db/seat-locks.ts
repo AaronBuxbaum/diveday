@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "./client";
-import { boundLockWaits } from "./lock-bounds";
+import { boundLockWaits } from "./platform/lock-bounds";
 import { bookings, trips } from "./schema";
 
 /**

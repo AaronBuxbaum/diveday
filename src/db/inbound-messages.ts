@@ -12,8 +12,8 @@ import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 import { seatCheckedIn } from "./arrival-provenance";
 import type { AppDb, DbExecutor } from "./client";
-import { offsetPage, PAGE_SIZE } from "./paging";
-import { queryAll } from "./query-helpers";
+import { offsetPage, PAGE_SIZE } from "./platform/paging";
+import { queryAll } from "./platform/query-helpers";
 import {
   bookings,
   inboundMessages,

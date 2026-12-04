@@ -12,7 +12,7 @@ import { nowDate } from "@/lib/time/clock";
 import { softDeleteCard } from "./card-delete";
 import type { AppDb, DbExecutor } from "./client";
 import { publishManifestEventsForPerson } from "./manifest-events";
-import { isUniqueConstraintViolation } from "./query-helpers";
+import { isUniqueConstraintViolation } from "./platform/query-helpers";
 import {
   activeCertificationReviewerId,
   type CardSighting,

@@ -4,7 +4,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { FieldActions } from "@/components/ui/form";
 import { InsetGroup } from "@/components/ui/ledger";
-import type { listDiverRecordNotes } from "@/db/operations";
+import type { listDiverRecordNotes } from "@/db/platform/operations";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { addDiverNoteAction, deleteDiverNoteAction } from "../note-actions";

@@ -2,7 +2,7 @@ import { and, asc, eq, exists, gt, inArray, isNull, ne, or, sql } from "drizzle-
 import { alias } from "drizzle-orm/pg-core";
 import { loadActiveStaffRoles } from "@/db/authz";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
-import { recordDeskLine } from "@/db/operations";
+import { recordDeskLine } from "@/db/platform/operations";
 import {
   bookings,
   people,

@@ -13,7 +13,7 @@ import {
 } from "@/lib/money/promo-codes";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
-import { offsetPage, PAGE_SIZE } from "./paging";
+import { offsetPage, PAGE_SIZE } from "./platform/paging";
 import { bookingCheckouts, type Deal, deals, shops } from "./schema";
 import { canAcceptPayments, getShopCurrency, getShopStripeAccount } from "./stripe-accounts";
 import { promotionProviderFromEnvironment } from "./stripe-providers";

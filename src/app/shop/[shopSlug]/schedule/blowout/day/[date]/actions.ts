@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { canPersonCallDayBlowout, canPersonRefund } from "@/db/authz";
 import { callDayBlowout, listDayBlowoutDepartures } from "@/db/blowouts";
-import { recordTripActivity } from "@/db/operations";
+import { recordTripActivity } from "@/db/platform/operations";
 import { requireShopSurface } from "@/features/accounts/session";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";

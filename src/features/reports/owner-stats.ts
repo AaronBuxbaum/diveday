@@ -15,7 +15,7 @@ import { liveTrip, notRehearsal } from "@/db/trips";
 export { canPersonViewShopReports } from "@/features/reports/reporting";
 
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, cards, courses, interests, trips, waiverRecords } from "@/db/schema/index";
 
 /**

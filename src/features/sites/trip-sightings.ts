@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { isMarineLifeSlug } from "@/db/marine-life-catalog";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   diveSiteCreatures,
   diveSites,

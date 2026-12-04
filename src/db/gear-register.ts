@@ -35,7 +35,7 @@ import {
   listGearServiceEvents,
 } from "./gear-service";
 import { liveGearItem, openGearReservation, reservationHolder } from "./gear-shared";
-import { type OffsetPage, offsetPage } from "./paging";
+import { type OffsetPage, offsetPage } from "./platform/paging";
 import {
   bookings,
   type GearItem,

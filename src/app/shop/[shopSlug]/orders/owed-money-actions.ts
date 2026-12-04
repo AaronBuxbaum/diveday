@@ -4,7 +4,7 @@ import { z } from "zod";
 import { canPersonRefund } from "@/db/authz";
 import { getDb } from "@/db/client";
 import { refundOrder } from "@/db/orders";
-import { listUnfinished } from "@/db/unfinished";
+import { listUnfinished } from "@/db/platform/unfinished";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";

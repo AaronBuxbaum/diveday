@@ -1,7 +1,7 @@
 /**
  * **The database functions that take no shop, and why.**
  *
- * The cross-shop sweep (`src/db/cross-shop.sweep.test.ts`) calls every
+ * The cross-shop sweep (`src/db/platform/cross-shop.sweep.test.ts`) calls every
  * exported `src/db` function that takes a shop as another shop. A function
  * that takes none cannot be swept that way, so it is named here with the reason
  * it needs no shop. A function that is neither swept nor named here fails the
@@ -47,8 +47,8 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "user-accounts.ts:setAccountPassword",
       "user-accounts.ts:activateStaffAccount",
       "user-accounts.ts:claimStaffInvite",
-      "rate-limit-buckets.ts:takeFromBucket",
-      "rate-limit-buckets.ts:refundToBucket",
+      "platform/rate-limit-buckets.ts:takeFromBucket",
+      "platform/rate-limit-buckets.ts:refundToBucket",
     ],
   },
   {
@@ -93,10 +93,10 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "bookings/holds.ts:expireGroupHolds",
       "crew-notices.ts:sendDueCrewNotices",
       "demo-refresh.ts:refreshCanonicalDemoSchedule",
-      "dev-bootstrap.ts:isDemoShopSeeded",
-      "dev-bootstrap.ts:seedProductionDb",
-      "dev-bootstrap.ts:refreshPgliteDemo",
-      "dev-bootstrap.ts:takeSeedLock",
+      "platform/dev-bootstrap.ts:isDemoShopSeeded",
+      "platform/dev-bootstrap.ts:seedProductionDb",
+      "platform/dev-bootstrap.ts:refreshPgliteDemo",
+      "platform/dev-bootstrap.ts:takeSeedLock",
       "fly-safe-correction.ts:retryOwedFlySafeCorrections",
       "held-sends.ts:claimRow",
       "missing-diver-alerts.ts:sendMissingDiverAlerts",
@@ -109,8 +109,8 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "integration-events.ts:claimIntegrationDelivery",
       "integration-events.ts:markIntegrationDeliveryDelivered",
       "integration-events.ts:markIntegrationDeliveryFailed",
-      "media-deletions.ts:resolveMediaDeletion",
-      "media-deletions.ts:retryPendingMediaDeletions",
+      "platform/media-deletions.ts:resolveMediaDeletion",
+      "platform/media-deletions.ts:retryPendingMediaDeletions",
       "notifications/drain.ts:drainNotificationRetries",
       "package-gifts.ts:sendDuePackageGifts",
       "rehearsals.ts:clearFinishedRehearsals",
@@ -176,15 +176,15 @@ const GROUPS: { reason: string; functions: string[] }[] = [
   {
     reason: "Machinery that holds no shop's data: query helpers, the schema catalog, lock settings",
     functions: [
-      "catalog.ts:readTables",
-      "catalog.ts:readForeignKeys",
-      "catalog.ts:rows",
-      "catalog.ts:count",
-      "query-helpers.ts:queryAll",
-      "query-helpers.ts:queryBatches",
-      "query-helpers.ts:isTransactionExecutor",
+      "platform/catalog.ts:readTables",
+      "platform/catalog.ts:readForeignKeys",
+      "platform/catalog.ts:rows",
+      "platform/catalog.ts:count",
+      "platform/query-helpers.ts:queryAll",
+      "platform/query-helpers.ts:queryBatches",
+      "platform/query-helpers.ts:isTransactionExecutor",
       "latest-delivery.ts:latestDeliveryOnly",
-      "lock-bounds.ts:boundLockWaits",
+      "platform/lock-bounds.ts:boundLockWaits",
       "fly-safe-correction.ts:mapFlySafeConcurrent",
       "roll-call-causal-store.ts:effectiveCausalRowsForDb",
       "roll-call-causal-store.ts:rollCallProjectionForDb",
@@ -206,7 +206,7 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "fly-safe-correction.ts:discardRefusedFlySafeExposure",
       "fly-safe-correction.ts:queuedFlySafeCorrectionState",
       "interest-offers.ts:invitableSeats",
-      "operations.ts:recordActivityRow",
+      "platform/operations.ts:recordActivityRow",
       "people.ts:recordDiverOwnLocaleForBooking",
       "readiness.ts:getBookingReadinessDetail",
       "recap-links.ts:recapTokenFor",

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { addDiverNote, deleteDiverNote } from "@/db/operations";
+import { addDiverNote, deleteDiverNote } from "@/db/platform/operations";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { undoParams } from "@/features/platform/undo";

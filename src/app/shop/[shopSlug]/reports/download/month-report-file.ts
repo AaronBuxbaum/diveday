@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { getMonthMoneyDetail } from "@/features/reports/report-lines";
 import {
   crewCountsByTrip,

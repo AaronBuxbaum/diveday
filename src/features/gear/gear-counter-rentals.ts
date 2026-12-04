@@ -11,7 +11,7 @@ import {
 } from "@/db/gear";
 import { peopleMinorDeclared } from "@/db/minor-declared";
 import { authorizesNitroxFill } from "@/db/nitrox";
-import { queryAll, violatesExclusionConstraint } from "@/db/query-helpers";
+import { queryAll, violatesExclusionConstraint } from "@/db/platform/query-helpers";
 import {
   type CertificationReviewRefusal,
   createCertification,

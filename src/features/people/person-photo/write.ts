@@ -3,8 +3,8 @@ import { readActiveStaffRoles } from "@/db/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
 import { verifyBookingCapability } from "@/db/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { isLockWaitRefusal } from "@/db/lock-bounds";
-import { queueMediaDeletion } from "@/db/media-deletions";
+import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
+import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import {
   bookingCapabilities,
   bookings,

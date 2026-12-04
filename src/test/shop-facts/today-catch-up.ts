@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { recordSeatChange } from "@/db/operations";
+import { recordSeatChange } from "@/db/platform/operations";
 import { bookings, people, personRoles, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";

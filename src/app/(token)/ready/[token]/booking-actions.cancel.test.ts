@@ -14,7 +14,9 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/db/bookings", () => ({ addPartySeat: vi.fn(), selfCancelBooking: vi.fn() }));
 vi.mock("@/db/refunds", () => ({ refundBookingOnCancellation: vi.fn() }));
-vi.mock("@/db/operations", () => ({ recordDiverSelfCancel: vi.fn(async () => ({ id: "e1" })) }));
+vi.mock("@/db/platform/operations", () => ({
+  recordDiverSelfCancel: vi.fn(async () => ({ id: "e1" })),
+}));
 vi.mock("@/features/bookings/booking-cancelled-notice", () => ({
   sendBookingCancelledNotice: vi.fn(),
 }));
@@ -31,7 +33,7 @@ vi.mock("./action-helpers", async (importOriginal) => {
 
 const { selfCancelBooking } = await import("@/db/bookings");
 const { refundBookingOnCancellation } = await import("@/db/refunds");
-const { recordDiverSelfCancel } = await import("@/db/operations");
+const { recordDiverSelfCancel } = await import("@/db/platform/operations");
 const { sendBookingCancelledNotice } = await import("@/features/bookings/booking-cancelled-notice");
 const { contextFor } = await import("./action-helpers");
 const { cancelMyBookingAction } = await import("./booking-actions");

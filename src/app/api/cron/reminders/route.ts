@@ -1,6 +1,6 @@
 import { getDb } from "@/db/client";
-import { retryPendingMediaDeletions } from "@/db/media-deletions";
 import { drainNotificationRetries } from "@/db/notifications";
+import { retryPendingMediaDeletions } from "@/db/platform/media-deletions";
 import { reapExpiredDemoShops } from "@/db/seed";
 import { cleanupPrivatePersonPhotos } from "@/features/people/person-photo";
 import { cronRoute } from "@/features/platform/cron-route";

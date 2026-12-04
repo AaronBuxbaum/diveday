@@ -78,7 +78,7 @@ async function advanceReadMark(
  * Give a person their first mark on a departure at their own act, and never
  * move one they already have (issue #3886).
  *
- * Called by the activity recorder (`recordActivityRow`, `src/db/operations.ts`)
+ * Called by the activity recorder (`recordActivityRow`, `src/db/platform/operations.ts`)
  * for every desk line with an actor, in the same executor. Catching up starts
  * once you have acted or acknowledged, so a first act opens the strip. A later
  * act must not carry the mark forward: Ben, read up to 90, who checks in Carlos

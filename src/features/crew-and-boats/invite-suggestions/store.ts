@@ -18,7 +18,7 @@ import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { departureOpenToDiver } from "@/db/interest-offers";
 import { ensureDepartureInterest } from "@/db/interests";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import {
   bookings,

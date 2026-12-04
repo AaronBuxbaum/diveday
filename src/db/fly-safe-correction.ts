@@ -20,7 +20,7 @@ import {
 } from "./fly-safe-exposures";
 import { readReminderFlySafeHours } from "./fly-safe-plan";
 import { notificationProviderForDb, sendNotification } from "./notifications";
-import { isTransactionExecutor, queryAll } from "./query-helpers";
+import { isTransactionExecutor, queryAll } from "./platform/query-helpers";
 import { bookings, notificationSendQueue, people, shops, trips } from "./schema";
 import { livePerson, liveTrip, notRehearsal } from "./trips-live";
 import { seatHeld } from "./trips-queries";

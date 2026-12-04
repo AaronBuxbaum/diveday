@@ -13,7 +13,7 @@ import { people } from "./schema";
  *
  * Keep the digits SQL expression identical to the expression index in
  * `src/db/schema/core.ts` (`people_phone_digits_trgm_idx`); the source check in
- * `src/db/search-indexes.test.ts` enforces that coupling. Shorter phone needles
+ * `src/db/platform/search-indexes.test.ts` enforces that coupling. Shorter phone needles
  * use only the raw match because they cannot use a trigram index and are too
  * broad to return useful phone results.
  *
@@ -40,7 +40,7 @@ export function personSearchMatch(rawQuery: string): SQL | undefined {
 /**
  * Case- and accent-blind substring match on a person's name: "jose" finds José and "munoz"
  * finds Muñoz, whichever side carries the accent. The expression must stay identical to
- * `people_full_name_trgm_idx` in `src/db/schema/core.ts` (`src/db/search-indexes.test.ts`
+ * `people_full_name_trgm_idx` in `src/db/schema/core.ts` (`src/db/platform/search-indexes.test.ts`
  * holds the two together), or Postgres scans every person on each keystroke.
  */
 export function personNameMatch(rawQuery: string): SQL {

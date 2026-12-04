@@ -33,7 +33,7 @@ import { and, asc, count, eq, getTableColumns, inArray, isNotNull, isNull, or } 
 import { readActiveStaffRoles } from "@/db/authz";
 import { sortBuddyMemberRowsByTeam } from "@/db/buddy-teams";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
-import { queryBatches } from "@/db/query-helpers";
+import { queryBatches } from "@/db/platform/query-helpers";
 import { shopRehearsalIds } from "@/db/rehearsals";
 import { countRollCallMarks, splitRollCallRows } from "@/db/roll-call-subject";
 import {
@@ -1615,7 +1615,7 @@ export async function canPersonExportShopData(
 }
 
 /** The backups page's page depth, so that page reads through this one module. */
-export { PAGE_SIZE } from "@/db/paging";
+export { PAGE_SIZE } from "@/db/platform/paging";
 
 /** Public introductions hold personal pictures even when their shop display is off. */
 function profileAndRecapPhotoUrls(

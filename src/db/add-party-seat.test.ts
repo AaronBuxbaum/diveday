@@ -5,7 +5,7 @@ import { nowDate } from "@/lib/time/clock";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { addPartySeat, createBooking, createBookingParty } from "./bookings";
-import { listTripActivity } from "./operations";
+import { listTripActivity } from "./platform/operations";
 import { bookings, tripRequirements, trips } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

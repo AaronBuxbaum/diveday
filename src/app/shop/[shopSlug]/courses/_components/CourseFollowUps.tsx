@@ -1,6 +1,6 @@
 import { EmptyState } from "@/components/EmptyState";
 import type { AppDb } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   listCardsToProcess,
   listCardsToValidate,

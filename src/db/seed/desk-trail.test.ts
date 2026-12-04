@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { listBookingNotes, listTripActivity } from "@/db/operations";
+import { listBookingNotes, listTripActivity } from "@/db/platform/operations";
 import { getBookingReadiness } from "@/db/readiness";
 import { internalNotes } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

@@ -2,15 +2,15 @@ import { sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { unseededTestDb } from "@/test/db";
 
-vi.mock("./seed", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./seed")>();
+vi.mock("@/db/seed", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/seed")>();
   return {
     ...actual,
     seedIfEmpty: vi.fn(actual.seedIfEmpty),
   };
 });
 
-vi.mock("./demo-refresh", () => ({
+vi.mock("@/db/demo-refresh", () => ({
   refreshCanonicalDemoSchedule: vi.fn(async () => ({
     found: true,
     runwayDays: 30,
@@ -22,8 +22,8 @@ vi.mock("./demo-refresh", () => ({
 const { isDemoShopSeeded, refreshPgliteDemo, seedProductionDb, takeSeedLock } = await import(
   "./dev-bootstrap"
 );
-const { seedIfEmpty } = await import("./seed");
-const { refreshCanonicalDemoSchedule } = await import("./demo-refresh");
+const { seedIfEmpty } = await import("@/db/seed");
+const { refreshCanonicalDemoSchedule } = await import("@/db/demo-refresh");
 
 describe("seedProductionDb (cold-start fast path)", () => {
   it("runs the seed on a genuinely fresh database", async () => {

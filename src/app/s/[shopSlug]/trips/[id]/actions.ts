@@ -8,7 +8,7 @@ import { z } from "zod";
 import { createBookingParty, getBookingForTrip } from "@/db/bookings";
 import { getDb } from "@/db/client";
 import { askForDeparture } from "@/db/interests";
-import { busyOnLockWait } from "@/db/lock-bounds";
+import { busyOnLockWait } from "@/db/platform/lock-bounds";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import { getRedeemableShopPromo } from "@/db/shop-promos";
 import { getShopBySlug } from "@/db/shops";

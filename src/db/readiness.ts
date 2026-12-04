@@ -72,7 +72,7 @@ import { courseFormSignaturesForBookings, requiredCourseFormsForTrips } from "./
 import { publishManifestEventsForPerson } from "./manifest-events";
 import { peopleMinorDeclared } from "./minor-declared";
 import { paymentsByBooking } from "./payments";
-import { isUniqueConstraintViolation, queryAll } from "./query-helpers";
+import { isUniqueConstraintViolation, queryAll } from "./platform/query-helpers";
 import type {
   Certification,
   CertificationAgency,

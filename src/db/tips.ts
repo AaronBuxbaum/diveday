@@ -10,13 +10,13 @@ import { nowDate } from "@/lib/time/clock";
 import { bookingAddress } from "./booking-address";
 import { tipCheckout } from "./checkout-purpose";
 import type { AppDb, DbExecutor } from "./client";
-import { boundLockWaits } from "./lock-bounds";
 import {
   idempotencyKeyFor,
   recordPaymentOperationStripeObject,
   resolvePaymentOperation,
   startPaymentOperation,
 } from "./payment-operations";
+import { boundLockWaits } from "./platform/lock-bounds";
 import {
   type BookingCheckout,
   bookingCheckoutBookings,

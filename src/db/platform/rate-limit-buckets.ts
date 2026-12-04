@@ -1,7 +1,7 @@
 import { lt, sql } from "drizzle-orm";
+import { type DbExecutor, getDb } from "@/db/client";
+import { rateLimitBuckets } from "@/db/schema";
 import type { RateLimitStore } from "@/lib/platform/rate-limit";
-import { type DbExecutor, getDb } from "./client";
-import { rateLimitBuckets } from "./schema";
 
 /** A bucket idle this long has refilled past every configured window (15 min to 1 hour). */
 const IDLE_BUCKET_MS = 24 * 60 * 60 * 1000;

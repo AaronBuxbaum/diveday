@@ -6,7 +6,6 @@ import { nowMs } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import type { AppDb } from "./client";
-import { isLockWaitRefusal } from "./lock-bounds";
 import {
   departureRollCallForBooking,
   onTheWaterByRollCall,
@@ -14,6 +13,7 @@ import {
   recordRollCall,
 } from "./manifests";
 import { CLIENT_EVENT_CONFLICT } from "./offline-replay";
+import { isLockWaitRefusal } from "./platform/lock-bounds";
 import { getBookingReadiness } from "./readiness";
 import { bookings, tripAssignments } from "./schema";
 import { seedDemo } from "./seed";

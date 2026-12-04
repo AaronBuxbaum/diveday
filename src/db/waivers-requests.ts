@@ -19,7 +19,7 @@ import {
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { mintCapability } from "./capabilities";
 import type { DbExecutor } from "./client";
-import { isTransactionExecutor } from "./query-helpers";
+import { isTransactionExecutor } from "./platform/query-helpers";
 import { bookings, capabilities, people, trips, waiverRecords } from "./schema";
 import { seatNotCancelled } from "./trips-queries";
 import { WAIVER_STATE_COLUMNS } from "./waiver-record-columns";

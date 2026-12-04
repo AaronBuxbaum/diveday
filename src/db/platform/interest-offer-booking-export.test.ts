@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { loadDiverExportBundleInput, loadShopExportBundleInput } from "@/db/export";
+import { bookings, dateRequestOfferBookings, interests } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { loadDiverExportBundleInput, loadShopExportBundleInput } from "./export";
-import { bookings, dateRequestOfferBookings, interests } from "./schema";
 
 const ctx = fileScopedShopContext();
 

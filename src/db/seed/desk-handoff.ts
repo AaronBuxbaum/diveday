@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, lt, max, ne } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { recordActivityRow, recordDeskLine } from "@/db/operations";
+import { recordActivityRow, recordDeskLine } from "@/db/platform/operations";
 import { getBookingReadiness } from "@/db/readiness";
 import {
   activityEvents,

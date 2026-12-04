@@ -29,7 +29,7 @@ import {
   splitBookingIdentity,
 } from "./bookings";
 import type { AppDb } from "./client";
-import { listTripActivity, pagedDiverActivity } from "./operations";
+import { listTripActivity, pagedDiverActivity } from "./platform/operations";
 import * as readinessModule from "./readiness";
 import { recordRentalFit } from "./rental-fit";
 import {

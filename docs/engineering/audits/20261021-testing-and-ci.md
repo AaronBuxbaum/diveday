@@ -624,7 +624,7 @@ directs authors to `src/test/factories.ts` and named
 says the config uses threads, while actual
 [vitest.config.ts:122](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/vitest.config.ts#L122)
 uses forks and explains why threads crashed V8/PGlite.
-`src/db/engine-divergence.postgres.test.ts:9-12,47` also carries old suite counts.
+`src/db/platform/engine-divergence.postgres.test.ts:9-12,47` also carries old suite counts.
 
 Recommendation: either implement the documented typed row factories, starting with tenant/role
 fixtures that simplify refusal tests, or correct the documentation to the real API immediately.
@@ -702,7 +702,7 @@ genuinely completed run updates the healthy timestamp/closes an operational aler
 ### F22 — migration rehearsal lacks representative data and production deploy serialization
 
 Evidence:
-[src/db/migrations.postgres.test.ts:125–145](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/migrations.postgres.test.ts#L125)
+[src/db/platform/migrations.postgres.test.ts:125–145](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/platform/migrations.postgres.test.ts#L125)
 applies previous schema, then current schema, and compares fingerprints without seeding
 representative previous-release rows.
 [scripts/vercel-build.mjs:14–43](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/scripts/vercel-build.mjs#L14)

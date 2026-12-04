@@ -8,7 +8,7 @@ import {
   now,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { recordDiverActivity } from "./operations";
+import { recordDiverActivity } from "./platform/operations";
 import {
   activityEvents,
   bookings,

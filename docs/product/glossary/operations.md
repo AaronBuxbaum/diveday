@@ -2475,7 +2475,7 @@
   deletes that failed or died mid-call, processor erasures still owed to a diver, a
   shop-cancellation refund (a seat still holding its money on a departure the shop called off,
   except a diver who cancelled and forfeited), and a **failed refund**. One reader,
-  `listUnfinished` / `readUnfinished` in `src/db/unfinished.ts`, answers for all of them; each
+  `listUnfinished` / `readUnfinished` in `src/db/platform/unfinished.ts`, answers for all of them; each
   surface shows its own kinds in its own words (Orders the money, Settings' Data group the erasure
   halves, Today the stuck payments, failed deletes and day-old cancellation refunds). The
   notification send queue is not one of them: its parked rows go to operator logging (#1826).

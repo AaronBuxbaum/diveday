@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { DbExecutor } from "./client";
+import type { DbExecutor } from "@/db/client";
 
 /**
  * **How long a money or seat transaction waits for a row lock before it gives

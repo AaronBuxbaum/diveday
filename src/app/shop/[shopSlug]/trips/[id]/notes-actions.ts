@@ -5,7 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { addInternalNote, deleteInternalNote, restoreInternalNote } from "@/db/operations";
+import { addInternalNote, deleteInternalNote, restoreInternalNote } from "@/db/platform/operations";
 import { requireShopSurface } from "@/features/accounts/session";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

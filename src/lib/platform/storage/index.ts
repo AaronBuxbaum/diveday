@@ -165,7 +165,7 @@ export type DeleteImageResult = { ok: true } | { ok: false; error: string };
 
 /**
  * Delete a stored media object by its URL, reporting whether it actually worked
- * — the primitive `queueAndAttemptMediaDeletion` (src/db/media-deletions.ts)
+ * — the primitive `queueAndAttemptMediaDeletion` (src/db/platform/media-deletions.ts)
  * durably records and retries on top of. With no credentials configured,
  * deleting is trivially "successful": there is nothing stored to leave behind.
  */

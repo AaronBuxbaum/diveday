@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { canPersonErasePersonalData, canPersonManageShopSettings } from "@/db/authz";
 import { getDb } from "@/db/client";
-import { retryMediaDeletion } from "@/db/media-deletions";
+import { retryMediaDeletion } from "@/db/platform/media-deletions";
 import { requireStaffSession } from "@/features/accounts/session";
 import { parseForm, readForm, single, text } from "@/features/platform/form-parse";
 import {

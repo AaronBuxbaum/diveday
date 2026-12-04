@@ -1,6 +1,6 @@
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { boundLockWaits, isLockWaitRefusal } from "@/db/lock-bounds";
+import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { platformBackupProgress, shops } from "@/db/schema";
 import type { FeedLabels } from "@/features/crew-and-boats/calendar-sync";
 import { nowDate } from "@/lib/time/clock";

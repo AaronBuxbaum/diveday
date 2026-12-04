@@ -64,7 +64,7 @@ export async function startPaymentOperation(
  * its own committed write, deliberately *before* the local order/checkout/
  * payment write that follows. That local write can still fail (a crash, a
  * dropped connection); if it does, the intent is left `started` but with
- * `stripeObjectId` already on it, so the stuck-payment read (`src/db/unfinished.ts`) gives an
+ * `stripeObjectId` already on it, so the stuck-payment read (`src/db/platform/unfinished.ts`) gives an
  * operator the one thing they need to find the object in the Stripe
  * dashboard and reconcile it by hand — the reconciliation clue a crash right
  * after this point would otherwise have taken with it (CR-005).
@@ -84,7 +84,7 @@ export async function recordPaymentOperationStripeObject(
  * The mark an intent carries when its Stripe call went out and no answer came
  * back: a timeout, a reset connection, a body that never arrived. Stripe may
  * have done the thing, so the intent is **not** resolved `failed`: it stays
- * `started` with this as its `errorMessage`, which the stuck-payment read (`src/db/unfinished.ts`)
+ * `started` with this as its `errorMessage`, which the stuck-payment read (`src/db/platform/unfinished.ts`)
  * shows a human once it ages, and which every refund claim refuses on
  * ({@link awaitingStripeReconciliation}). Resolving it `failed` was what let a
  * second Refund press mint a fresh idempotency key and reverse the money a

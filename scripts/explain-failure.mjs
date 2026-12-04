@@ -31,7 +31,7 @@ export const SIGNATURES = [
   {
     match: /is already open by process \d+/,
     explain:
-      "PGlite's data directory is held by the named process (src/db/data-dir-lock.ts; ADR 20260903-one-process-per-pglite-directory). Stop that process or point this one at another `PGLITE_DATA_DIR`; two openers would silently fork the database.",
+      "PGlite's data directory is held by the named process (src/db/platform/data-dir-lock.ts; ADR 20260903-one-process-per-pglite-directory). Stop that process or point this one at another `PGLITE_DATA_DIR`; two openers would silently fork the database.",
   },
   {
     match: /blocking-prerender-(?:dynamic|client-hook)/,

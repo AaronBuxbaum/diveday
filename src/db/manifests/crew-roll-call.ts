@@ -3,7 +3,6 @@ import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-s
 import { captureDepartureBoatSafety } from "@/db/boat-safety";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { crewCredentialSnapshot } from "@/db/crew-credential-snapshot";
-import { boundLockWaits } from "@/db/lock-bounds";
 import { publishManifestEvent } from "@/db/manifest-events";
 import {
   liveCrewCaptureValid,
@@ -16,6 +15,7 @@ import {
   replayVerdict,
 } from "@/db/offline-replay";
 import { authorizeCrewRollCallId } from "@/db/offline-review-refusals";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   causalMeetingDay,
   causalRetractionTarget,

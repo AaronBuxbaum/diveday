@@ -1,6 +1,6 @@
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { boundLockWaits } from "@/db/lock-bounds";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { bookings, trips } from "@/db/schema";
 import { seatHeld } from "@/db/trips-queries";
 import { nowDate } from "@/lib/time/clock";

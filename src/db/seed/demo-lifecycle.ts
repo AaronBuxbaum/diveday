@@ -6,11 +6,11 @@ import {
   refuseEncounteredDockSightings,
 } from "@/db/demo-sighting-guard";
 import { deleteHeldSendsAndDeskRows } from "@/db/departure-notes";
+import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import {
   clearCompletedDemoPhotoObligations,
   DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED,
 } from "@/db/private-photo-demo-guard";
-import { isTransactionExecutor } from "@/db/query-helpers";
 import {
   accountSecurity,
   accountSessions,

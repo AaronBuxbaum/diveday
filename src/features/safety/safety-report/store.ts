@@ -1,7 +1,7 @@
 import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { listShopIncidentReports } from "@/db/incident-reports";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { oldestMarkFirst } from "@/db/roll-call-order";
 import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "@/db/roll-call-subject";
 import {

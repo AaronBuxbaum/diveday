@@ -26,7 +26,7 @@ import { type IssuedCapability, issueBookingCapabilities } from "./booking-capab
 import type { AppDb, DbExecutor } from "./client";
 import { heldQueuedOfKind } from "./held-send-rows";
 import { notificationProviderForDb, sendNotificationBatch } from "./notifications";
-import { recordTripActivity } from "./operations";
+import { recordTripActivity } from "./platform/operations";
 import {
   bookings,
   departureNotes,

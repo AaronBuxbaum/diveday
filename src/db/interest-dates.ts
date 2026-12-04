@@ -16,7 +16,7 @@ import {
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import type { CourseInquiryExperience } from "@/lib/training/course-inquiry";
 import type { DbExecutor } from "./client";
-import { type OffsetPage, offsetPage, PAGE_SIZE } from "./paging";
+import { type OffsetPage, offsetPage, PAGE_SIZE } from "./platform/paging";
 import { bookings, courses, interestReplies, interests, people, shops, trips } from "./schema";
 import { liveTrip, notRehearsal } from "./trips-live";
 import {

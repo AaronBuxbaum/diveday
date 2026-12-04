@@ -43,8 +43,8 @@ vi.mock("@/lib/platform/storage", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/storage")>();
   return { ...actual, storeMedicalClearanceDocument: vi.fn() };
 });
-vi.mock("@/db/media-deletions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/media-deletions")>();
+vi.mock("@/db/platform/media-deletions", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/platform/media-deletions")>();
   return { ...actual, queueAndAttemptMediaDeletion: vi.fn(async () => undefined) };
 });
 
@@ -53,7 +53,7 @@ const { checkRateLimit, checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } = 
   "@/lib/platform/rate-limit"
 );
 const { storeMedicalClearanceDocument } = await import("@/lib/platform/storage");
-const { queueAndAttemptMediaDeletion } = await import("@/db/media-deletions");
+const { queueAndAttemptMediaDeletion } = await import("@/db/platform/media-deletions");
 const { sendDoctorFormFromReady } = await import("./waiver-actions");
 
 const STORED = "https://media.example.com/medical-clearances/abc.jpg";

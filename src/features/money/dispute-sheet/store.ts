@@ -1,8 +1,8 @@
 import { and, desc, eq, inArray, isNotNull, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { recordDiverActivity } from "@/db/operations";
-import { queryAll } from "@/db/query-helpers";
+import { recordDiverActivity } from "@/db/platform/operations";
+import { queryAll } from "@/db/platform/query-helpers";
 import { seatMarks } from "@/db/roll-call-subject";
 import {
   activityEvents,

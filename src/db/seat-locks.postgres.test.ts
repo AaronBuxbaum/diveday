@@ -4,7 +4,7 @@ import { HOUR_MS } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { createBookingParty } from "./bookings";
 import type { AppDb } from "./client";
-import { isLockWaitRefusal } from "./lock-bounds";
+import { isLockWaitRefusal } from "./platform/lock-bounds";
 import { bookings, shops } from "./schema";
 import { lockSeatDeparture } from "./seat-locks";
 import { createTrip } from "./trips";

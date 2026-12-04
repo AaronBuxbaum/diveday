@@ -19,6 +19,7 @@ import {
 } from "@/db/manifests";
 import { listNotificationDeliveryIssues } from "@/db/notification-deliveries";
 import { openOrdersForBookings } from "@/db/orders";
+import { listOwedSeatRefunds, listUnfinished } from "@/db/platform/unfinished";
 import { shops, tripAssignments, trips } from "@/db/schema";
 import { listStaffCredentials } from "@/db/staff-credentials";
 import {
@@ -27,7 +28,6 @@ import {
   shopStripeAccountForRender,
 } from "@/db/stripe-accounts";
 import { countShopTrips, listStaff, liveTrip } from "@/db/trips";
-import { listOwedSeatRefunds, listUnfinished } from "@/db/unfinished";
 import { sharedWelcomeSeatsByTrip } from "@/db/welcome-cues";
 import { readReviewsAwaitingModeration } from "@/features/after-the-dive/reviews";
 import { type HorizonReadinessEvidence, inHorizonReadiness } from "@/features/boarding/blockers";

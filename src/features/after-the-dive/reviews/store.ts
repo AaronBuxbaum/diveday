@@ -20,8 +20,8 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { offsetPage, PAGE_SIZE } from "@/db/paging";
-import { queryAll } from "@/db/query-helpers";
+import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
   people,

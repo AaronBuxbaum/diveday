@@ -20,8 +20,8 @@ import { openServiceConcerns } from "./gear-availability";
 import { setGearItemStatus } from "./gear-items";
 import { latestServiceClocks } from "./gear-service";
 import { liveGearItem, openGearReservation } from "./gear-shared";
-import { recordDeskLine } from "./operations";
-import { violatesExclusionConstraint } from "./query-helpers";
+import { recordDeskLine } from "./platform/operations";
+import { violatesExclusionConstraint } from "./platform/query-helpers";
 import { bookings, type GearReservation, gearItems, gearReservations } from "./schema";
 import { seatNotCancelled } from "./trips-queries";
 

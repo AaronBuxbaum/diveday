@@ -1,6 +1,6 @@
 import { and, count, desc, eq, notExists } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { type OffsetPage, offsetPage } from "@/db/paging";
+import { type OffsetPage, offsetPage } from "@/db/platform/paging";
 import type { BackupDeliveryTrigger, ShopBackupDelivery, ShopBackupDestination } from "@/db/schema";
 import { shopBackupDeliveries, shopBackupDestinations, shops } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";

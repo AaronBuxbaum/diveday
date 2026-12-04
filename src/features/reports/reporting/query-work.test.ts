@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import * as queryHelpers from "@/db/query-helpers";
+import * as queryHelpers from "@/db/platform/query-helpers";
 import { fileScopedShopContext } from "@/test/db";
 import { getMonthlyReport } from "./store";
 

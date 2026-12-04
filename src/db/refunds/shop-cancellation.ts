@@ -207,7 +207,7 @@ export async function refundBookingOnShopCancellation(
  * `queued`. Everything else reads exactly as {@link refundBookingOnShopCancellation}
  * would answer it, so the diver's mail is right for an unpaid seat, a package
  * dive and a seat already refunded. The queue itself is the derivable list of
- * captured seats on cancelled departures (the `shop_cancellation_refund` kind of `src/db/unfinished.ts`).
+ * captured seats on cancelled departures (the `shop_cancellation_refund` kind of `src/db/platform/unfinished.ts`).
  */
 export async function queueBookingRefundOnShopCancellation(
   db: AppDb,

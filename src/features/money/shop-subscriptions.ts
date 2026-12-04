@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { isUniqueConstraintViolation } from "@/db/query-helpers";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import { shopSubscriptions, shops } from "@/db/schema/index";
 import type { BillingEventEffect } from "@/features/money/billing";
 import { recordShopMilestone } from "@/features/reports/founder-metrics";

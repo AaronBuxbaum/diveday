@@ -3,7 +3,7 @@ import { hasLiveDeliveredReadinessLink, issueBookingCapability } from "@/db/book
 import type { AppDb } from "@/db/client";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import { sendAndRecordNotification } from "@/db/notifications";
-import { recordTripActivity } from "@/db/operations";
+import { recordTripActivity } from "@/db/platform/operations";
 import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips";
 import {

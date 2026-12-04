@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { recordTripActivity } from "@/db/operations";
 import { createPerson, findOrCreatePerson } from "@/db/people";
+import { recordTripActivity } from "@/db/platform/operations";
 import { bookings, type people, trips } from "@/db/schema";
 import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
 import { liveTrip } from "@/db/trips-live";

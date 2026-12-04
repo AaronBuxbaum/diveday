@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { MAX_SITE_IMAGES } from "@/features/sites/dive-sites";
 import { safeJson } from "@/lib/platform/safe-json";
 import { storeDiveSiteImage } from "@/lib/platform/storage";

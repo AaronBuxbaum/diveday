@@ -24,8 +24,8 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 // The real writer, wrapped so one test can make the trail refuse the line.
-vi.mock("@/db/operations", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/operations")>();
+vi.mock("@/db/platform/operations", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/platform/operations")>();
   return { ...actual, recordDiverActivity: vi.fn(actual.recordDiverActivity) };
 });
 vi.mock("@/features/accounts/session", async () =>
@@ -33,7 +33,7 @@ vi.mock("@/features/accounts/session", async () =>
 );
 const { getDb } = await import("@/db/client");
 const { requireStaffSession } = await import("@/features/accounts/session");
-const { recordDiverActivity } = await import("@/db/operations");
+const { recordDiverActivity } = await import("@/db/platform/operations");
 const { showMedicalAnswersAction, showMedicalAlertOnRecordAction } = await import("./actions");
 
 const ctx = fileScopedShopContext();

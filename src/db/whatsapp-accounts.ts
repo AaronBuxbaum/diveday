@@ -16,7 +16,7 @@ import {
 } from "@/lib/platform/secret-box";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
-import { violatesUniqueIndex } from "./query-helpers";
+import { violatesUniqueIndex } from "./platform/query-helpers";
 import type { ShopWhatsappAccount } from "./schema";
 import { shopWhatsappAccounts } from "./schema";
 

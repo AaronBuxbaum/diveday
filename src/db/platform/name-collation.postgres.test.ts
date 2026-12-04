@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { asc, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { courses, diveSites, gearItems, people, shops } from "@/db/schema";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
-import { courses, diveSites, gearItems, people, shops } from "./schema";
 
 /**
  * **The committed `people.full_name` collation, against a real server.**

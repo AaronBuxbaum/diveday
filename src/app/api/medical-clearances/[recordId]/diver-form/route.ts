@@ -1,6 +1,6 @@
 import { canPersonReadDiverMedicalForm } from "@/db/authz";
 import { getDb } from "@/db/client";
-import { recordDiverActivity } from "@/db/operations";
+import { recordDiverActivity } from "@/db/platform/operations";
 import { getShopById } from "@/db/shops";
 import { getDiverMedicalForm } from "@/db/waivers";
 import { auth } from "@/lib/accounts/auth";

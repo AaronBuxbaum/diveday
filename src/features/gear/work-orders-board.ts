@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, inArray, ne, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
-import { type OffsetPage, offsetPage } from "@/db/paging";
+import { type OffsetPage, offsetPage } from "@/db/platform/paging";
 import { gearItems, people, workOrderItems, workOrderLines, workOrders } from "@/db/schema/index";
 import {
   type WorkOrderOutcome,

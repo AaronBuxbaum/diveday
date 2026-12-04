@@ -12,7 +12,7 @@ import {
   voidOrder,
   voidPaidCounterOrder,
 } from "@/db/orders";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   type CustomerGearNotice,
   type CustomerGearNoticeChannelValue,

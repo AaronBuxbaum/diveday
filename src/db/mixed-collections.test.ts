@@ -8,6 +8,7 @@ import { fakeCheckout } from "@/test/fakes";
 import { markCheckoutPaidBySessionId } from "./checkouts";
 import { recordCheckoutCollection } from "./collection-ledger";
 import { getBookingPayment, setBookingPayment, setBookingPaymentIfNotFinal } from "./payments";
+import { listUnfinished } from "./platform/unfinished";
 import { recordStripeChargeRefund, refundBookingOnShopCancellation } from "./refunds";
 import {
   bookingCheckoutBookings,
@@ -20,7 +21,6 @@ import {
   trips,
 } from "./schema";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
-import { listUnfinished } from "./unfinished";
 
 async function fixture({ onlineSettled = true } = {}) {
   const db = await unseededTestDb();

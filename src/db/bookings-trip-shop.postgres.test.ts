@@ -5,7 +5,7 @@ import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { createBooking } from "./bookings";
 import type { AppDb } from "./client";
-import { sqlStateOf } from "./query-helpers";
+import { sqlStateOf } from "./platform/query-helpers";
 import { bookings, people, shops, trips } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

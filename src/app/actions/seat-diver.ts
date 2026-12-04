@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { busyOnLockWait } from "@/db/lock-bounds";
+import { busyOnLockWait } from "@/db/platform/lock-bounds";
 import { requireShopSurface } from "@/features/accounts/session";
 import { partyReachedParam } from "@/features/bookings/party-reached";
 import {
@@ -205,7 +205,7 @@ async function seat(
   requestId?: string | null,
 ): Promise<void> {
   // A seat transaction waits five seconds for a held departure and then gives
-  // up with `55P03` (`src/db/lock-bounds.ts`). That is a busy boat, not a
+  // up with `55P03` (`src/db/platform/lock-bounds.ts`). That is a busy boat, not a
   // fault: the staffer reads "tap again" on the page they were on, rather than
   // a crash page with the diver still at the counter. Anything else still
   // throws. The redirect is outside the `try`, since `redirect` throws too.

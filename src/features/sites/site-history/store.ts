@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { diveSites, executedDives, people, tripDives, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { observedWords, type SiteHistory, type SiteHistoryRecord, siteHistoryOf } from "./rules";

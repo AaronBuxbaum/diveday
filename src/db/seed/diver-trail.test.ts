@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { DIVER_ACTIVITY_PAGE_SIZE, pagedDiverActivity } from "@/db/operations";
+import { DIVER_ACTIVITY_PAGE_SIZE, pagedDiverActivity } from "@/db/platform/operations";
 import { getBookingReadiness } from "@/db/readiness";
 import { bookings, people } from "@/db/schema";
 import { isActivityCode } from "@/lib/records/activity";

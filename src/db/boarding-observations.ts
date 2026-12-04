@@ -15,9 +15,9 @@ import { hasReturned } from "@/lib/trips/trips";
 import { loadActiveStaffRoles } from "./authz";
 import { courseSeatRefusal } from "./bookings";
 import type { AppDb, DbExecutor } from "./client";
-import { boundLockWaits, isLockWaitRefusal } from "./lock-bounds";
 import { publishManifestEvent } from "./manifest-events";
 import { nextOfflineGeneration } from "./offline-generation";
+import { boundLockWaits, isLockWaitRefusal } from "./platform/lock-bounds";
 import {
   activityEvents,
   type BoardingObservation,

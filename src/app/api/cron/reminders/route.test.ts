@@ -4,7 +4,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/media-deletions", () => ({ retryPendingMediaDeletions: vi.fn() }));
+vi.mock("@/db/platform/media-deletions", () => ({ retryPendingMediaDeletions: vi.fn() }));
 vi.mock("@/db/notifications", () => ({ drainNotificationRetries: vi.fn() }));
 vi.mock("@/features/people/person-photo", () => ({ cleanupPrivatePersonPhotos: vi.fn() }));
 vi.mock("@/features/records/processor-erasure", () => ({
@@ -21,7 +21,7 @@ vi.mock("@sentry/nextjs", () => ({
 }));
 
 const { getDb } = await import("@/db/client");
-const { retryPendingMediaDeletions } = await import("@/db/media-deletions");
+const { retryPendingMediaDeletions } = await import("@/db/platform/media-deletions");
 const { drainNotificationRetries } = await import("@/db/notifications");
 const { cleanupPrivatePersonPhotos } = await import("@/features/people/person-photo");
 const { retryPendingProcessorErasures } = await import("@/features/records/processor-erasure");

@@ -1,6 +1,6 @@
 import type { AppDb } from "@/db/client";
 import { loadShopExportBundleInput } from "@/db/export";
-import { recordMedicalAnswersExported } from "@/db/operations";
+import { recordMedicalAnswersExported } from "@/db/platform/operations";
 import {
   type FeedLabels,
   feedDocument,

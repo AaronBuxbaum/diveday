@@ -22,23 +22,13 @@
 
 import { and, asc, desc, eq, inArray, isNull, lt, not, or, type SQL, sql } from "drizzle-orm";
 import { type PgColumn, unionAll } from "drizzle-orm/pg-core";
-import type { CancelledBy, OwedAfterCancelReason } from "@/lib/money/owed-after-cancel";
-import { capturedPaymentStatuses } from "@/lib/money/payment-source";
-import {
-  type LedgerKind,
-  raisedOnTodayBefore,
-  stuckBefore,
-  type UnfinishedKind,
-  unfinishedStatuses,
-} from "@/lib/platform/attempts";
-import { nowDate } from "@/lib/time/clock";
-import type { AppDb } from "./client";
-import { heldUnattributedRefund, immediatePaymentReconciliation } from "./payment-operations";
+import type { AppDb } from "@/db/client";
+import { heldUnattributedRefund, immediatePaymentReconciliation } from "@/db/payment-operations";
 import type {
   MediaDeletionAttempt,
   PaymentOperationIntent,
   ProcessorErasureObligation,
-} from "./schema";
+} from "@/db/schema";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -51,9 +41,19 @@ import {
   processorErasureObligations,
   stripeRefundFailures,
   trips,
-} from "./schema";
-import { liveTrip } from "./trips-live";
-import { seatNotCancelled } from "./trips-queries";
+} from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
+import type { CancelledBy, OwedAfterCancelReason } from "@/lib/money/owed-after-cancel";
+import { capturedPaymentStatuses } from "@/lib/money/payment-source";
+import {
+  type LedgerKind,
+  raisedOnTodayBefore,
+  stuckBefore,
+  type UnfinishedKind,
+  unfinishedStatuses,
+} from "@/lib/platform/attempts";
+import { nowDate } from "@/lib/time/clock";
 
 export type StuckPaymentOperation = {
   intent: PaymentOperationIntent;

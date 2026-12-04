@@ -8,8 +8,8 @@ import {
   listDepartureBoardedBookingIds,
   type OnTheWater,
 } from "@/db/manifests";
-import { recordActivityRow } from "@/db/operations";
 import { personSearchMatch } from "@/db/person-search";
+import { recordActivityRow } from "@/db/platform/operations";
 import { getBookingReadiness, listTripsReadiness } from "@/db/readiness";
 import {
   activityEvents,

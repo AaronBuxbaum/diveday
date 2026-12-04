@@ -6,7 +6,7 @@ import {
 } from "@/lib/waivers/waiver-integrity";
 import { canPersonManageWaiverTemplates } from "./authz";
 import type { DbExecutor } from "./client";
-import { recordDiverActivity } from "./operations";
+import { recordDiverActivity } from "./platform/operations";
 import {
   MAX_WAIVER_SEAL_ACKNOWLEDGEMENT_NOTE,
   waiverRecords,

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AppDb } from "@/db/client";
-import { recordScheduledBackupMedicalAnswers } from "@/db/operations";
+import { recordScheduledBackupMedicalAnswers } from "@/db/platform/operations";
 import type { BackupDeliveryTrigger } from "@/db/schema";
 import type { FeedLabels } from "@/features/crew-and-boats/calendar-sync";
 import {

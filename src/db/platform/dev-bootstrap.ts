@@ -1,13 +1,13 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { AppDb, AppTransaction, DbExecutor } from "./client";
-import { DEMO_SHOP_SLUG } from "./demo-shop";
-import { shops } from "./schema";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
+import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { shops } from "@/db/schema";
 
 // The demo bootstrap `getDb()` runs on a database's first open: the seeded demo
 // shop, and the local playground's schedule refresh. Apart from `client.ts`
 // because the seed graph reaches most of `src/db`, and those modules import
 // `getDb` and the query helpers; with this in `client.ts` the module that owns
-// boot order sat in a 32-file import cycle (`src/db/import-cycles.test.ts`).
+// boot order sat in a 32-file import cycle (`src/db/platform/import-cycles.test.ts`).
 // `client.ts` loads this file with a dynamic `import()` when it first opens a
 // database, and this file loads the seed and the demo keeper the same way, so
 // no static edge leads from `client.ts` back to itself. `client.ts` still
@@ -81,7 +81,7 @@ export async function seedProductionDb(
     // Deferring it takes that to 16. In `next dev` Turbopack keeps each
     // entrypoint's modules in memory with no eviction, so the shared graph is
     // what the per-route growth is made of.
-    const { seedIfEmpty } = await import("./seed");
+    const { seedIfEmpty } = await import("@/db/seed");
     await seedIfEmpty(tx);
   });
 }
@@ -98,7 +98,7 @@ export async function refreshPgliteDemo(db: AppDb, databaseUrl = process.env.DAT
   // Imported here, not at module scope: the demo keeper reaches the trips
   // modules and the Stripe account reads, and a deployment (which runs
   // `seedProductionDb` from this file on a cold start) never needs them.
-  const { refreshCanonicalDemoSchedule } = await import("./demo-refresh");
+  const { refreshCanonicalDemoSchedule } = await import("@/db/demo-refresh");
   await refreshCanonicalDemoSchedule(db);
 }
 

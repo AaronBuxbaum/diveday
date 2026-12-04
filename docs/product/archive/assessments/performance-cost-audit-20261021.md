@@ -231,20 +231,20 @@ Existing safeguards worth preserving:
   and a Today statement ceiling. `src/app/shop/[shopSlug]/staff-render-cost.test.ts:551-718` additionally pins
   gate/chrome/Today/trip/public-trip/ready counts and phase ceilings. These are ceilings, not
   current measurements; Today is allowed 74 statements in that test and the trip render 68.
-- `src/db/query-helpers.ts:30-37` runs query fan-out concurrently on a pool and sequentially in
+- `src/db/platform/query-helpers.ts:30-37` runs query fan-out concurrently on a pool and sequentially in
   transactions. Do not replace it with indiscriminate `Promise.all`.
 - `src/lib/platform/db-pool-config.ts:36-81` already selects a 10-client Neon pooler pool versus five
   direct clients, with idle/connect timeouts. `src/db/client.ts:39-44,85-118` memoizes startup,
   clears failed initialization, and closes failed production pools.
-- `src/db/dev-bootstrap.ts:33-71` already avoids repeated seeding with one indexed existence
+- `src/db/platform/dev-bootstrap.ts:33-71` already avoids repeated seeding with one indexed existence
   query; the seed graph is dynamically imported. A proposal to eliminate unconditional full
   seeding would be obsolete.
-- `src/db/lock-bounds.ts:28-31` bounds seat/money lock waits to five seconds. Capacity locks and
+- `src/db/platform/lock-bounds.ts:28-31` bounds seat/money lock waits to five seconds. Capacity locks and
   readiness freshness must survive any performance change.
-- `src/db/search-indexes.test.ts:14-100` checks trigram coverage and the phone expression index;
+- `src/db/platform/search-indexes.test.ts:14-100` checks trigram coverage and the phone expression index;
   `src/db/schema/trips.ts:660-695` includes cross-shop cron time-window indexes. Do not call
   wildcard search or reminder windows universally unindexed.
-- `src/db/people-fk-indexes.test.ts:14-69` deliberately indexes high-volume person FKs and
+- `src/db/platform/people-fk-indexes.test.ts:14-69` deliberately indexes high-volume person FKs and
   ratchets others. Its 113 ceiling is a documented write-cost tradeoff, not 113 proven missing
   indexes to add blindly.
 - Export reads use a read-only repeatable-read transaction (`src/db/export/index.ts:114-144`), while
@@ -445,7 +445,7 @@ Consolidated under INF-05 below; this is one recommendation, not a second work i
 
 **Confirmed application config; database role/provider defaults are unknown.**
 `src/lib/platform/db-pool-config.ts:34-81` configures pool size and connection/idle timeouts only;
-`src/db/lock-bounds.ts:31` applies only a lock-wait timeout. An explicit statement timeout
+`src/db/platform/lock-bounds.ts:31` applies only a lock-wait timeout. An explicit statement timeout
 appears in the WhatsApp transaction (`src/db/whatsapp-accounts.ts:322-324`), not as a general
 request-query policy. A connected but expensive query can occupy a backend long after a
 short operation's useful deadline unless provider/role defaults supply a bound.

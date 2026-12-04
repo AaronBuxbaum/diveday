@@ -12,8 +12,8 @@ import {
   sql,
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { offsetPage, PAGE_SIZE } from "@/db/paging";
-import { queryAll } from "@/db/query-helpers";
+import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { queueMediaDeletion } from "@/db/media-deletions";
+import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import {
   cards,
   gearItems,

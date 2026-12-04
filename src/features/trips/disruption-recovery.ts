@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/authz";
 import type { AppDb } from "@/db/client";
-import { boundLockWaits, isLockWaitRefusal } from "@/db/lock-bounds";
+import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import {
   bookings,
   disruptionRecoveryEvents,

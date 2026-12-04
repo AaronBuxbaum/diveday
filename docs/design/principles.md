@@ -197,7 +197,7 @@ capture of its own against a freshly onboarded shop or nobody will ever look at 
 **A long list gets one pager, not a per-surface invention.** Every paged list renders
 `src/components/Pager.tsx` — previous, "Page 3 of 7", next — with its words from one key set per
 audience (`shared.pager.*` through `staffPagerWords` on every staff list, the diver bundle's
-`reviews.*` on the public reviews archive) and its data from `offsetPage` (`src/db/paging.ts`).
+`reviews.*` on the public reviews archive) and its data from `offsetPage` (`src/db/platform/paging.ts`).
 Both directions always work and the reader is always told where they are; the pager draws nothing
 at all when there is only one page. Four grammars for this used to coexist, and the most common of
 them was forward-only — a staffer three pages into the roster could only start over (ADR

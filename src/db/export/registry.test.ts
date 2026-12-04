@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { and, eq, getTableName, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { addDiverNote } from "@/db/operations";
 import {
   assertDiverBookingRead,
   assertDiverExportColumn,
@@ -11,6 +10,7 @@ import {
   type PersonColumn,
   personColumnKey,
 } from "@/db/person-columns";
+import { addDiverNote } from "@/db/platform/operations";
 import * as schema from "@/db/schema";
 import {
   bookings,

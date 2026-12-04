@@ -10,7 +10,7 @@ import {
   loadDiverExportBundleInput,
   loadShopExportBundleInput,
 } from "./export";
-import { addDiverNote } from "./operations";
+import { addDiverNote } from "./platform/operations";
 import {
   bookings,
   orderLineItems,

@@ -15,7 +15,7 @@ import {
 import { fareCheckout } from "@/db/checkout-purpose";
 import type { DbExecutor } from "@/db/client";
 import { packageOrderStillBacks } from "@/db/dive-packages";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,

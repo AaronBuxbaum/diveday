@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { recordDeskLine } from "@/db/operations";
+import { recordDeskLine } from "@/db/platform/operations";
 import { activityEvents, people, todayReadMarkEvents, todayReadMarks } from "@/db/schema/index";
 import { createTrip } from "@/db/trips";
 import { HOUR_MS } from "@/lib/time/clock";

@@ -426,7 +426,7 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
   audit](archive/specialist-optimization-audit-20260731.md))
 - **List pagination and query bounding** (delivered 2026-07-30): **Cursor pagination reaches the
   waiver integrity audit and the staff reviews queue** — both now page with the same opaque keyset
-  cursor (`src/db/cursor.ts`) that the diver roster and schedule board already used, showing a "Show
+  cursor (`src/db/platform/cursor.ts`) that the diver roster and schedule board already used, showing a "Show
   more" link instead of either an …
 - **Calendar subscriptions, feature modules, and the copy ratchet** (delivered 2026-07-30): **Staff
   calendar subscriptions** — a captain or instructor subscribes to their DiveDay departures from

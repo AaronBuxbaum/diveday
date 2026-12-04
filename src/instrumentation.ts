@@ -49,7 +49,7 @@ export async function register() {
   if (runtimeMode().realDatabase) {
     const [{ setDefaultRateLimitStore }, { postgresRateLimitStore }] = await Promise.all([
       import("@/lib/platform/rate-limit"),
-      import("@/db/rate-limit-buckets"),
+      import("@/db/platform/rate-limit-buckets"),
     ]);
     setDefaultRateLimitStore(postgresRateLimitStore(), "postgres");
   }

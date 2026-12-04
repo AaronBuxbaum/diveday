@@ -12,7 +12,7 @@ import {
 // Reached by relative path, not by package name: this is a repo-local script,
 // and the same module is what `.github/workflows/ci.yml` and the CLI entry point
 // use, so the extraction the test rehearses is the extraction CI performs.
-import { extractPreviousReleaseMigrations } from "../../scripts/previous-release-migrations.mjs";
+import { extractPreviousReleaseMigrations } from "../../../scripts/previous-release-migrations.mjs";
 
 /**
  * Do the committed `drizzle/` migrations actually apply to a real Postgres

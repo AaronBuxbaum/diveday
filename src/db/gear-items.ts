@@ -10,7 +10,7 @@ import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { liveGearItem, openGearReservation } from "./gear-shared";
-import { violatesUniqueIndex } from "./query-helpers";
+import { violatesUniqueIndex } from "./platform/query-helpers";
 import { boats, type GearItem, gearItems, gearReservations } from "./schema";
 
 export type GearItemInput = {

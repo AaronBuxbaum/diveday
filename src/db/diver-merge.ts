@@ -2,14 +2,14 @@ import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { canPersonMergeDiver } from "@/db/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { queueMediaDeletion } from "@/db/media-deletions";
 import {
   movedPersonTables,
   refusedPersonOnlyTables,
   refusedPersonTables,
   singletonPersonTables,
 } from "@/db/person-columns";
-import { isUniqueConstraintViolation } from "@/db/query-helpers";
+import { queueMediaDeletion } from "@/db/platform/media-deletions";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   activityEvents,
   bookingCapabilities,

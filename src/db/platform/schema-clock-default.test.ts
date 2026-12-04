@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { people, shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { people, shops } from "./schema";
 
 // A pinned DIVEDAY_CLOCK has to reach the rows a test creates (issue #2538).
 const ctx = fileScopedShopContext();
@@ -43,7 +43,7 @@ describe("created_at takes the application clock", () => {
   });
 
   it("is the only way a schema column defaults to now", () => {
-    const dir = path.join(__dirname, "schema");
+    const dir = path.join(__dirname, "..", "schema");
     const offenders = readdirSync(dir)
       .filter((file) => file.endsWith(".ts") && file !== "columns.ts")
       .filter((file) =>

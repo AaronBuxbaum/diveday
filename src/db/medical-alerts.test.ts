@@ -18,7 +18,7 @@ import {
   readMedicalAlertsForPrint,
   recordMedicalAlertsPrint,
 } from "./medical-alerts";
-import * as operations from "./operations";
+import * as operations from "./platform/operations";
 import {
   activityEvents,
   bookings,

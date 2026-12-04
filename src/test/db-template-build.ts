@@ -4,7 +4,7 @@ import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { closePglite } from "@/db/close-pglite";
+import { closePglite } from "@/db/platform/close-pglite";
 import { seedDemo } from "@/db/seed";
 import type { TemplateVariant } from "./db-template-read";
 

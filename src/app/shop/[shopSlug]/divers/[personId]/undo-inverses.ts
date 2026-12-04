@@ -10,7 +10,7 @@
  * the real re-checks.
  */
 import { canPersonDeleteDiver } from "@/db/authz";
-import { restoreDiverNote as restoreDeletedDiverNote } from "@/db/operations";
+import { restoreDiverNote as restoreDeletedDiverNote } from "@/db/platform/operations";
 import { type CardRestoreOutcome, restoreCard } from "@/features/certifications/card-restore";
 import { restoreDiver } from "@/features/people/divers";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

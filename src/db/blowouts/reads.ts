@@ -4,7 +4,7 @@ import { canPersonCallDayBlowout, canPersonRefund } from "@/db/authz";
 import { listNonBoatOfferOptions } from "@/db/blowout-alternatives";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { paymentsByBooking } from "@/db/payments";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { readRecoveryActivities } from "@/db/recovery-activities";
 import type { BlowoutCause, BlowoutMessageStatus, PaymentStatus } from "@/db/schema";
 import {

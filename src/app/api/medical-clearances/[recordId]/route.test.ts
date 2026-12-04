@@ -18,7 +18,7 @@ vi.mock("@/db/client", () => ({ getDb: vi.fn() }));
 vi.mock("@/db/shops", () => ({ getShopById: vi.fn() }));
 vi.mock("@/db/authz", () => ({ canPersonReadMedicalClearanceDocument: vi.fn() }));
 vi.mock("@/db/waivers", () => ({ getMedicalClearanceDocument: vi.fn() }));
-vi.mock("@/db/operations", () => ({ recordDiverActivity: vi.fn(async () => true) }));
+vi.mock("@/db/platform/operations", () => ({ recordDiverActivity: vi.fn(async () => true) }));
 vi.mock("@/lib/platform/storage", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/storage")>();
   return { ...actual, readS3Object: vi.fn() };
@@ -29,7 +29,7 @@ const { getDb } = await import("@/db/client");
 const { getShopById } = await import("@/db/shops");
 const { canPersonReadMedicalClearanceDocument } = await import("@/db/authz");
 const { getMedicalClearanceDocument } = await import("@/db/waivers");
-const { recordDiverActivity } = await import("@/db/operations");
+const { recordDiverActivity } = await import("@/db/platform/operations");
 const { readS3Object } = await import("@/lib/platform/storage");
 const { GET } = await import("./route");
 

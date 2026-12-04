@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import type { DbExecutor } from "./client";
-import { boundLockWaits } from "./lock-bounds";
 import { getBookingPayment, setBookingPayment } from "./payments";
+import { boundLockWaits } from "./platform/lock-bounds";
 import { bookings, tripCreditEntries, trips } from "./schema";
 import { lockTripCreditPerson } from "./trip-credit-ledger";
 

@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { and, asc, eq, ilike, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { courses, diveSites, gearItems, people } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { courses, diveSites, gearItems, people } from "./schema";
 
 /**
  * **`people.full_name` carries its own ICU collation**, so a name-ordered list
@@ -14,7 +14,7 @@ import { courses, diveSites, gearItems, people } from "./schema";
  * suite and somewhere else entirely in production, and no test could say which
  * order a shop would see. That is not cosmetic: twenty-one
  * `orderBy(asc(people.fullName))` call sites across `src/db` feed `offsetPage`
- * (src/db/paging.ts), which slices exactly that order, so a wrong order is a
+ * (src/db/platform/paging.ts), which slices exactly that order, so a wrong order is a
  * wrong *page one*.
  *
  * The assertion below is a **bare** `orderBy(asc(people.fullName))` on purpose.
@@ -34,7 +34,7 @@ const NAMES = ["Zoe", "Ñuria", "Ana", "Bea", "Ángel"] as const;
 
 /**
  * `db.execute` hands back a bare array on one driver and a `{ rows }` result on
- * another; `src/db/search-indexes.test.ts` normalises the same way.
+ * another; `src/db/platform/search-indexes.test.ts` normalises the same way.
  */
 const resultRows = <Row>(result: Row[] | { rows?: Row[] }): Row[] =>
   Array.isArray(result) ? result : (result.rows ?? []);

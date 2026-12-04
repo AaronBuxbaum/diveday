@@ -4,9 +4,9 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
 import { withdrawCrewAwayAcknowledgement } from "@/db/crew-away-acknowledgements";
-import { recordTripActivity } from "@/db/operations";
 import { getShopPersonName } from "@/db/people";
 import { personClashesAfterMove } from "@/db/person-clashes";
+import { recordTripActivity } from "@/db/platform/operations";
 import { changeTripCrewOutcome, moveTripCrewMember, type TripCrewChange } from "@/db/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

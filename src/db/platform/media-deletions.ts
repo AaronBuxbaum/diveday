@@ -1,4 +1,13 @@
 import { and, eq, sql } from "drizzle-orm";
+import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { diveSitePhotoStillHeld } from "@/db/dive-site-photos";
+import {
+  type MediaDeletionAttempt,
+  type MediaDeletionKind,
+  mediaDeletionAttempts,
+  people,
+} from "@/db/schema";
 import { stuckBefore } from "@/lib/platform/attempts";
 import {
   type DeleteImageResult,
@@ -7,16 +16,7 @@ import {
   purgeStoredImageTracked,
 } from "@/lib/platform/storage";
 import { nowDate } from "@/lib/time/clock";
-import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
-import type { AppDb, DbExecutor } from "./client";
-import { diveSitePhotoStillHeld } from "./dive-site-photos";
 import { boundLockWaits } from "./lock-bounds";
-import {
-  type MediaDeletionAttempt,
-  type MediaDeletionKind,
-  mediaDeletionAttempts,
-  people,
-} from "./schema";
 import { unfinishedMediaDeletionWhere } from "./unfinished";
 
 /** Injectable so tests can assert both delete outcomes without a real Blob token. */

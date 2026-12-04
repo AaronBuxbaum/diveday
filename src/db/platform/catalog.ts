@@ -1,5 +1,5 @@
 import { type SQL, sql } from "drizzle-orm";
-import type { DbExecutor } from "./client";
+import type { DbExecutor } from "@/db/client";
 
 // What the catalog says about the public schema, read by the two modules that
 // copy a seeded demo: `src/features/demo/demo-reset-snapshot.ts` and

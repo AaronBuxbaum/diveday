@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { loadDiverExportBundleInput } from "@/db/export";
+import { bookings, people } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { charterContext } from "@/test/training-mark-context";
-import { loadDiverExportBundleInput } from "./export";
-import { bookings, people } from "./schema";
 
 const ctx = fileScopedShopContext();
 

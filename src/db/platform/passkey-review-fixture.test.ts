@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { accountSessions, people, userAccounts } from "@/db/schema";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { resolveFacts } from "@/test/shop-facts";
 import { pinStaffSessionsSeenNow } from "@/test/shop-facts/settings-states";
-import { accountSessions, people, userAccounts } from "./schema";
 
 const ctx = fileScopedShopContext();
 describe("passkey review's deterministic session display", () => {

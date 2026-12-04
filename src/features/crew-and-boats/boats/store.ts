@@ -1,6 +1,6 @@
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { queueMediaDeletion, retryMediaDeletion } from "@/db/media-deletions";
+import { queueMediaDeletion, retryMediaDeletion } from "@/db/platform/media-deletions";
 import { boats, trips } from "@/db/schema/index";
 import { recordShopActivityWithin } from "@/db/shop-activity";
 import { liveTrip } from "@/db/trips";

@@ -16,13 +16,13 @@ import { createBookingParty } from "./bookings";
 import { recordRollCall } from "./manifests";
 import { drainNotificationRetries } from "./notifications";
 import { setBookingPayment } from "./payments";
+import { listUnfinished } from "./platform/unfinished";
 import { refundBookingsForShopCancelledTrip } from "./refunds";
 import { crewNotices, notificationSendQueue, people, trips as tripsTable } from "./schema";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 import { createTrip } from "./trips";
 import { changeTripCrew, listStaff } from "./trips-crew";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { listUnfinished } from "./unfinished";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

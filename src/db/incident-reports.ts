@@ -52,8 +52,8 @@ import {
   subjectOnDeparture,
   subjectRollCallEvents,
 } from "./missing-subject";
-import { recordTripActivity } from "./operations";
-import { queryAll } from "./query-helpers";
+import { recordTripActivity } from "./platform/operations";
+import { queryAll } from "./platform/query-helpers";
 import {
   bookings,
   diveSites,

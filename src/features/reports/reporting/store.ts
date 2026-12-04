@@ -22,8 +22,8 @@ import { readActiveStaffRoles } from "@/db/authz";
 import { levelCardLevel } from "@/db/card-columns";
 import { fareCheckout, tipCheckout, tipNetCents } from "@/db/checkout-purpose";
 import type { DbExecutor } from "@/db/client";
-import { offsetPage, PAGE_SIZE } from "@/db/paging";
-import { queryAll } from "@/db/query-helpers";
+import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   boats,
   bookingCheckoutBookings,

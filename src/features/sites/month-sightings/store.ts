@@ -1,6 +1,6 @@
 import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { executedDives, tripSightings, trips } from "@/db/schema/index";
 import { livePublicTripForShop, notRehearsal } from "@/db/trips";
 import { nowDate } from "@/lib/time/clock";

@@ -6,7 +6,7 @@ import { getShopBySlug } from "@/db/shops";
 // Apart from `./shops` because this is the one shop reader that opens the
 // database itself: `./shops` is imported across the seed graph, and its
 // reaching for `getDb()` put `client.ts` in an import cycle
-// (`src/db/import-cycles.test.ts`). Only a render imports this.
+// (`src/db/platform/import-cycles.test.ts`). Only a render imports this.
 
 /**
  * **The same row, read once per render** (issue #1737).

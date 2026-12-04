@@ -1026,13 +1026,13 @@ export const people = pgTable(
      *
      * The collation lives on the column so that it lives nowhere else.
      * Twenty-one `orderBy(asc(people.fullName))` call sites across `src/db`
-     * inherit it with no query edit, and `offsetPage` (src/db/paging.ts) slices
+     * inherit it with no query edit, and `offsetPage` (src/db/platform/paging.ts) slices
      * exactly that order — so a name list ordered by the database default is
      * not merely untidy, it is a wrong *page one*, with `Ángel` and `Ñuria`
      * after `Zoe` where a Spanish reader looks for them near the top. The
      * default is `C` (byte order) on PGlite and whatever initdb was handed on a
      * server, which is why the suite and production could not agree until the
-     * column answered for itself. `src/db/name-collation.test.ts` proves it on
+     * column answered for itself. `src/db/platform/name-collation.test.ts` proves it on
      * PGlite and `name-collation.postgres.test.ts` on a real server.
      */
     fullName: text("full_name").notNull(),

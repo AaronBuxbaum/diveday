@@ -73,9 +73,13 @@ import {
   rewriteBoardingSnapshotReviewer,
 } from "@/db/boarding-certification-snapshot";
 import type { AppDb, AppTransaction } from "@/db/client";
-import { boundLockWaits } from "@/db/lock-bounds";
-import { type DeleteFn, queueMediaDeletion, retryMediaDeletion } from "@/db/media-deletions";
 import { erasedPersonRowDeletes } from "@/db/person-columns";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
+import {
+  type DeleteFn,
+  queueMediaDeletion,
+  retryMediaDeletion,
+} from "@/db/platform/media-deletions";
 import { retireRecapLinks } from "@/db/recap-links";
 import { crewMarks, seatMarks } from "@/db/roll-call-subject";
 import type { ProcessorErasureObligation } from "@/db/schema/index";
@@ -1710,7 +1714,7 @@ async function scrubActivityEvents(
   // first sweeps by booking, by actor and by subject: everything attached to a
   // seat, everything this person did themselves, and everything written *about*
   // them on their own record. That third clause is the same one
-  // `pagedDiverActivity` reads under (`src/db/operations.ts`) and the two move
+  // `pagedDiverActivity` reads under (`src/db/platform/operations.ts`) and the two move
   // together or not at all — a reader wider than this sweep would leave lines
   // legible on a record after an erasure had run.
   //

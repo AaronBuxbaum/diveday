@@ -1,6 +1,6 @@
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "./client";
-import { boundLockWaits } from "./lock-bounds";
+import { boundLockWaits } from "./platform/lock-bounds";
 import { seatMarks } from "./roll-call-subject";
 import { cards, people, rollCallEvents } from "./schema";
 

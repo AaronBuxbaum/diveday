@@ -6,7 +6,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
-import { closePglite } from "@/db/close-pglite";
+import { closePglite } from "@/db/platform/close-pglite";
 import { ensureTestDbTemplate, type TemplateTiming } from "./db-template";
 import { templateBytes, VARIANTS } from "./db-template-read";
 import { TEST_FROZEN_CLOCK } from "./frozen-clock";

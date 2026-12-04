@@ -15,7 +15,7 @@ import type { AppDb } from "./client";
 import { recordFlySafeTold } from "./fly-safe-correction";
 import { hasMoveAsk, recordMoveAsk } from "./inbound-messages";
 import { associateDateRequestOfferBooking } from "./interests";
-import { listTripActivity } from "./operations";
+import { listTripActivity } from "./platform/operations";
 import {
   activityEvents,
   bookings,

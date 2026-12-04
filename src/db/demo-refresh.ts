@@ -29,7 +29,7 @@ import { liveTrip } from "./trips-live";
  * about two months out, and the cards and history behind them are dated
  * relative to the same moment. That seed runs **once**, on the first cold start
  * against a fresh database — `isDemoShopSeeded` short-circuits every start after
- * it (`src/db/dev-bootstrap.ts`) — and nothing has ever moved those dates again.
+ * it (`src/db/platform/dev-bootstrap.ts`) — and nothing has ever moved those dates again.
  *
  * So the demo has a shelf life. Roughly two months after a database is created,
  * the last seeded departure sails, `upcomingScheduleRange` comes back empty, and

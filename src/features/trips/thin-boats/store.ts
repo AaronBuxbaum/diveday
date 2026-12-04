@@ -1,6 +1,6 @@
 import { and, asc, count, eq, gt, lte } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, shops, trips } from "@/db/schema/index";
 import { tripPrimarySiteId } from "@/db/trip-primary-site";
 import {

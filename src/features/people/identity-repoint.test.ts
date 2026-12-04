@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createBooking, splitBookingIdentity } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
 import { recordFlySafeTold, sendFlySafeCorrections } from "@/db/fly-safe-correction";
-import { listTripActivity, pagedDiverActivity } from "@/db/operations";
+import { listTripActivity, pagedDiverActivity } from "@/db/platform/operations";
 import { getBookingReadiness } from "@/db/readiness";
 import {
   bookings,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { rateLimitBuckets } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 import { refundToBucket, takeFromBucket } from "./rate-limit-buckets";
-import { rateLimitBuckets } from "./schema";
 
 const config = { capacity: 3, refillPerMs: 1 / 1000 }; // 3 burst, 1 token/sec refill
 const NOW = 1_000_000;

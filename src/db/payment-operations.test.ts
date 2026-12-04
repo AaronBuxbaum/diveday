@@ -10,9 +10,9 @@ import {
   resolvePaymentOperation,
   startPaymentOperation,
 } from "./payment-operations";
+import { listUnfinished } from "./platform/unfinished";
 import { bookings, paymentOperationIntents, shops } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { listUnfinished } from "./unfinished";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

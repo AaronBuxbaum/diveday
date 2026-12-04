@@ -12,6 +12,7 @@ import type { AppDb } from "./client";
 import { askAnytime } from "./interests";
 import { startPaymentOperation } from "./payment-operations";
 import { getBookingPayment, listBookingPaymentEvents, setBookingPayment } from "./payments";
+import { listUnfinished, type UnfinishedOptions } from "./platform/unfinished";
 import {
   refundBookingOnCancellation,
   refundBookingOnShopCancellation,
@@ -25,7 +26,6 @@ import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-ac
 import { editTrip, getTripRoster, setTripStatus } from "./trips";
 import { reinstateTrip } from "./trips-minimum";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { listUnfinished, type UnfinishedOptions } from "./unfinished";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

@@ -1,4 +1,6 @@
 import { getTableName, sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { DemoSightingCleanupBlocked } from "@/db/demo-sighting-guard";
 import {
   count,
   type ForeignKey,
@@ -9,9 +11,7 @@ import {
   readTables,
   rows,
   type Table,
-} from "@/db/catalog";
-import type { AppDb, DbExecutor } from "@/db/client";
-import { DemoSightingCleanupBlocked } from "@/db/demo-sighting-guard";
+} from "@/db/platform/catalog";
 import { DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED } from "@/db/private-photo-demo-guard";
 import {
   clearDemoSchedule,

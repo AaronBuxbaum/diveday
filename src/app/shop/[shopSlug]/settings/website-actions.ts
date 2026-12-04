@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import {
   getShopById,
   replaceShopfrontPhotos,

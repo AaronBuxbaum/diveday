@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { readCertificationEvidence } from "@/db/certification-evidence";
 import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import { cards, courses, people, personRoles, shops, tripAssignments, trips } from "@/db/schema";
 import { markableTrainingDives, trainingDiveReachOn } from "@/db/training-mark-resolve";
@@ -209,7 +209,7 @@ export async function tripAdmissionFor(
   }
   // `queryAll`, not `Promise.all`: every caller of this gate reaches it inside
   // `createBookingRecord`'s transaction, which is one pinned client. See
-  // `queryAll` in `src/db/query-helpers.ts`.
+  // `queryAll` in `src/db/platform/query-helpers.ts`.
   const [requirement, siteRequirement] = await (tripRequirements?.() ??
     readTripRequirements(tx, shopId, tripId));
   const demandsSomething = !requirementDemandsNothing(

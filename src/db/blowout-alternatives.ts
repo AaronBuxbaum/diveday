@@ -9,7 +9,7 @@ import {
 import { departureUnderway } from "@/lib/trips/day-blowout";
 import { departureMayBeAtSea } from "./aboard-at-sea";
 import type { DbExecutor } from "./client";
-import { queryAll } from "./query-helpers";
+import { queryAll } from "./platform/query-helpers";
 import { getTripRequirements, getTripSiteRequirement } from "./readiness";
 import { bookings, trips } from "./schema";
 import { liveTrip } from "./trips-live";

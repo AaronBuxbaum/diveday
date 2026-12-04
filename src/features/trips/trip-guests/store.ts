@@ -9,7 +9,11 @@ import {
   listOpenAnytimeInterests,
   specialtiesForFit,
 } from "@/db/interests";
-import { listBookingNotes, listDiverNotesForTrip, listTripActivity } from "@/db/operations";
+import {
+  listBookingNotes,
+  listDiverNotesForTrip,
+  listTripActivity,
+} from "@/db/platform/operations";
 import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "@/db/readiness";
 import { listTripPrepDivers } from "@/db/rental-fit";
 import type { DiveSpecialty } from "@/db/schema/index";

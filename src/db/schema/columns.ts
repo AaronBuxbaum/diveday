@@ -10,7 +10,7 @@ import { nowDate } from "@/lib/time/clock";
  * `.notNull()` where the column is required. Unpinned, `nowDate()` is
  * `new Date()`, so nothing changes in a real deployment (issue #2538).
  *
- * Use this for every `DEFAULT now()` column; `src/db/schema-clock-default.test.ts`
+ * Use this for every `DEFAULT now()` column; `src/db/platform/schema-clock-default.test.ts`
  * refuses a bare `.defaultNow()` anywhere in the schema.
  */
 export function appNowTimestamp<TName extends string>(name: TName) {

@@ -2,7 +2,7 @@ import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { readCertificationEvidence } from "@/db/certification-evidence";
 import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { tripRequirementSummaries } from "@/db/readiness";
 import { bookings, trips } from "@/db/schema/index";
 import { liveTrip, seatHeld } from "@/db/trips";

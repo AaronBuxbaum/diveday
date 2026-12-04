@@ -10,8 +10,8 @@ import {
 } from "@/db/date-request-offer-bookings";
 import { releaseUnclaimedGearReservations } from "@/db/gear";
 import { nextOfflineGeneration } from "@/db/offline-generation";
-import { recordSeatChange } from "@/db/operations";
 import { getBookingPayment } from "@/db/payments";
+import { recordSeatChange } from "@/db/platform/operations";
 import { rearmTripReminders } from "@/db/reminder-rearm";
 import { seatMarks } from "@/db/roll-call-subject";
 import {

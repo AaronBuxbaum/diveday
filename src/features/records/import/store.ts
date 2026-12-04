@@ -38,7 +38,7 @@ import { specialtyCardSpecialty } from "@/db/card-columns";
 import type { AppDb } from "@/db/client";
 import { contactReplaced, revokeLinksSentToOldContact } from "@/db/contact-change";
 import { createPerson } from "@/db/people";
-import { isUniqueConstraintViolation } from "@/db/query-helpers";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookings,
   cards,

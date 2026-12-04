@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { DbExecutor } from "./client";
-import { isTransactionExecutor } from "./query-helpers";
+import { isTransactionExecutor } from "./platform/query-helpers";
 import { boardingObservations } from "./schema";
 
 export class DemoSightingCleanupBlocked extends Error {

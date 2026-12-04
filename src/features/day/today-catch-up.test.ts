@@ -1,6 +1,6 @@
 import { and, eq, gte, isNull, lt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { recordDeskLine } from "@/db/operations";
+import { recordDeskLine } from "@/db/platform/operations";
 import { people, personRoles, trips } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";

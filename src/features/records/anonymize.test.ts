@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { enqueueOrderIntegrationEvent } from "@/db/integration-events";
 import { recordRollCall } from "@/db/manifests";
 import { paymentEntries } from "@/db/payments";
+import { listUnfinished } from "@/db/platform/unfinished";
 import {
   authProviderAccounts,
   authVerifications,
@@ -35,7 +36,6 @@ import {
   waiverTemplates,
 } from "@/db/schema/index";
 import { upsertShopStripeAccount } from "@/db/stripe-accounts";
-import { listUnfinished } from "@/db/unfinished";
 import { recordShopIntegration } from "@/features/shop-setup/integrations/store";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { DeleteCustomerResult } from "@/lib/money/payments/customers";

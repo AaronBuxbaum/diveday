@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
 import { paymentEntries } from "@/db/payments";
+import { listUnfinished } from "@/db/platform/unfinished";
 import { recordRentalFit } from "@/db/rental-fit";
 import {
   activityEvents,
@@ -39,7 +40,6 @@ import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { clearNoCertificationDeclaration, recordSelfDeclaredCards } from "@/db/self-declared-cards";
 import { upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { listUnfinished } from "@/db/unfinished";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
 import { ANONYMIZED_PERSON_NAME, REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -1249,7 +1249,7 @@ describe("diver erasure", () => {
         occurredAt: erasureNow,
       },
       // A note attached to the *diver* rather than a booking writes an event
-      // with a null booking_id (src/db/operations.ts) — the case a purely
+      // with a null booking_id (src/db/platform/operations.ts) — the case a purely
       // booking-scoped sweep silently misses.
       {
         shopId: shop.id,

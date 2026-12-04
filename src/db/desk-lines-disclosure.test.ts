@@ -10,7 +10,7 @@ import {
   pagedDiverActivity,
   recordActivityRow,
   recordDeskLine,
-} from "./operations";
+} from "./platform/operations";
 import { activityEvents, bookings, people, personRoles, trips } from "./schema";
 import { listTripChangeEvents } from "./trip-change-events";
 import { liveTrip } from "./trips-live";

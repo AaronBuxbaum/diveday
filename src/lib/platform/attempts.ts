@@ -10,7 +10,7 @@
  *
  * Work is **unfinished** when its state is one the kind lists
  * ({@link ATTEMPT_RULES}`.unfinished`) and, for `in_flight`, when the call has
- * been out longer than the kind's window. One reader, `src/db/unfinished.ts`,
+ * been out longer than the kind's window. One reader, `src/db/platform/unfinished.ts`,
  * asks that question for every kind; each surface still shows its own kinds in
  * its own words (Orders for money, Settings' Data group for erasure, Today for
  * what is loud).

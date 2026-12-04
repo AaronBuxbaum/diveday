@@ -4,7 +4,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { listTripGearAssignments } from "@/db/gear";
 import { bookingsWithMedicalAlert, standingReleaseByBooking } from "@/db/medical-alerts";
 import { verifiedNitroxPersonIds } from "@/db/nitrox";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { listTripReadiness } from "@/db/readiness";
 import { rentalFitByBooking } from "@/db/rental-fit";
 import {

@@ -11,7 +11,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { verifyAccountSecondFactor } from "./account-security";
 import type { AppTransaction, DbExecutor } from "./client";
 import { type VerifiedUser, verifyCredentials } from "./credentials";
-import { boundLockWaits } from "./lock-bounds";
+import { boundLockWaits } from "./platform/lock-bounds";
 import {
   accountSecurity,
   accountSignInChallenges,

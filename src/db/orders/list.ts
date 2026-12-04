@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gte, ilike, inArray, lt, or } from "drizzle-orm";
+import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import type { DbExecutor } from "../client";
-import { offsetPage, PAGE_SIZE } from "../paging";
 import { personNameMatch } from "../person-search";
 import type { OrderStatus } from "../schema";
 import { bookings, orderLineItems, orders, people, trips } from "../schema";

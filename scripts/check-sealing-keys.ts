@@ -25,7 +25,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { storedSealings } from "@/db/account-security";
 import type { AppDb } from "@/db/client";
-import { withExplicitSslMode } from "@/db/connection-string";
+import { withExplicitSslMode } from "@/db/platform/connection-string";
 import { sealedSecretSamples } from "@/features/platform/sealed-secret-samples";
 import {
   keyringOpensSamples,

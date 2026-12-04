@@ -11,7 +11,7 @@ import {
 } from "@/lib/shop-setup/shop-activity";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
-import { offsetPage, PAGE_SIZE } from "./paging";
+import { offsetPage, PAGE_SIZE } from "./platform/paging";
 import {
   activityEvents,
   bookingCheckouts,

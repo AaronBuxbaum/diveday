@@ -36,7 +36,7 @@ vi.mock("@/db/authz", () => ({
   canPersonEditCourseTemplates: vi.fn(async () => true),
 }));
 vi.mock("@/db/shops", () => ({ getShopById: vi.fn(async () => ({ currency: "USD" })) }));
-vi.mock("@/db/media-deletions", () => ({ queueAndAttemptMediaDeletion: vi.fn() }));
+vi.mock("@/db/platform/media-deletions", () => ({ queueAndAttemptMediaDeletion: vi.fn() }));
 vi.mock("@/lib/platform/storage", () => ({ storeCourseImage: vi.fn() }));
 vi.mock("@/db/shop-text-translations", () => ({
   readTranslations: vi.fn(async () => new Map()),
@@ -64,7 +64,7 @@ const {
 const { readTranslations, recordTranslation } = await import("@/db/shop-text-translations");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { canPersonEditCourseTemplates } = await import("@/db/authz");
-const { queueAndAttemptMediaDeletion } = await import("@/db/media-deletions");
+const { queueAndAttemptMediaDeletion } = await import("@/db/platform/media-deletions");
 const { storeCourseImage } = await import("@/lib/platform/storage");
 const { courseFormListRefusal, setCourseFormRequirements } = await import("@/db/course-forms");
 const { recordCourseCodes, cancelUnusedCourseCodes } = await import("@/db/course-codes");

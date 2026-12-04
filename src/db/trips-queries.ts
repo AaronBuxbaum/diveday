@@ -43,8 +43,8 @@ import {
   type TripDiveSiteSummary,
 } from "@/lib/trips/trip-dives";
 import type { AppDb, DbExecutor } from "./client";
-import { decodeCursor, encodeCursor } from "./cursor";
-import { offsetPage } from "./paging";
+import { decodeCursor, encodeCursor } from "./platform/cursor";
+import { offsetPage } from "./platform/paging";
 import {
   boardingObservations,
   boats,
@@ -742,7 +742,7 @@ export async function pagedUpcomingTripsWithCounts(
   const order = before
     ? [desc(trips.startsAt), desc(trips.title), desc(trips.id)]
     : [asc(trips.startsAt), asc(trips.title), asc(trips.id)];
-  // The keyset cursor carries all three keys (`src/db/cursor.ts`, issue
+  // The keyset cursor carries all three keys (`src/db/platform/cursor.ts`, issue
   // #2175), so this filter resumes exactly after (or, reading back, exactly
   // before) the row the cursor names.
   const pageScope = and(

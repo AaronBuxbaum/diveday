@@ -8,7 +8,7 @@ import { flushUrgentCrewNotices, recordCrewCalledOff } from "./crew-notices";
 import { releaseUnclaimedGearReservationsForTrips } from "./gear";
 import { publishManifestEvent } from "./manifest-events";
 import { nextOfflineGeneration } from "./offline-generation";
-import { recordSystemTripActivity } from "./operations";
+import { recordSystemTripActivity } from "./platform/operations";
 import { bookings, people, shops, type Trip, tripScheduleDays, trips } from "./schema";
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
 import { liveTrip } from "./trips-live";

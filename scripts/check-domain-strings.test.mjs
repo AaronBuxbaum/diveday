@@ -130,7 +130,7 @@ describe("findDomainStrings — prose with a name dropped into it", () => {
    * `looksLikeCopy` refuses anything containing an interpolation, and every
    * `activity_events` message interpolates a name, so this guard reported zero
    * over nine sentences and its empty baseline read as "clean" rather than as
-   * "not looking" (issue #1655). The literal below is `src/db/operations.ts:59`
+   * "not looking" (issue #1655). The literal below is `src/db/platform/operations.ts:59`
    * as it stood.
    */
   it("catches a sentence a name is interpolated into", () => {

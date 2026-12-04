@@ -130,6 +130,6 @@ instead of converging on the first.
 ## Amendment 2026-11-03: one reader for unfinished work (issue #2703)
 
 The reconciliation read is now the `payment_operation` kind of `listUnfinished`
-(`src/db/unfinished.ts`), and the five-minute window is `ATTEMPT_RULES.payment_operation` in
+(`src/db/platform/unfinished.ts`), and the five-minute window is `ATTEMPT_RULES.payment_operation` in
 `src/lib/platform/attempts.ts` (`PAYMENT_CLAIM_STALE_AFTER_MS` for the claims). `listStuckPaymentOperations`
 and `STALE_AFTER_MS` are gone; what this ADR says of them holds for their replacements.

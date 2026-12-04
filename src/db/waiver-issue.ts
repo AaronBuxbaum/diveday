@@ -34,8 +34,8 @@ import {
   sendAndRecordNotification,
   sendClaimedSeatConfirmation,
 } from "./notifications";
-import { recordDiverActivity } from "./operations";
-import { isTransactionExecutor } from "./query-helpers";
+import { recordDiverActivity } from "./platform/operations";
+import { isTransactionExecutor } from "./platform/query-helpers";
 import { getBookingReadiness } from "./readiness";
 import {
   bookings,

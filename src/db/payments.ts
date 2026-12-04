@@ -5,12 +5,12 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import type { AppTransaction, DbExecutor } from "./client";
 import { recordCollectionBalance } from "./collection-ledger";
-import { boundLockWaits } from "./lock-bounds";
 import {
   SETTLEMENT_AFTER_FINAL_STATE,
   SETTLEMENT_CURRENCY_MISMATCH,
   SETTLEMENT_SOURCE_MISMATCH,
 } from "./payment-operations";
+import { boundLockWaits } from "./platform/lock-bounds";
 import type {
   BookingPayment,
   ManualPaymentMethod,
@@ -455,7 +455,7 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
  * `limit` bounds the read because this is a per-booking trail with no natural
  * ceiling: a long-lived booking can accumulate a deposit, a balance, a partial
  * refund and staff corrections. Callers that need a page beyond the newest
- * `limit` rows should move to the repo's shared paging (`src/db/paging.ts`)
+ * `limit` rows should move to the repo's shared paging (`src/db/platform/paging.ts`)
  * rather than raising it.
  */
 export async function listBookingPaymentEvents(

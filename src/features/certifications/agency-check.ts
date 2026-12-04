@@ -4,7 +4,7 @@ import { levelCardLevel, specialtyCardSpecialty } from "@/db/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { publishManifestEventsForPerson } from "@/db/manifest-events";
 import { reverseNitroxReview } from "@/db/nitrox";
-import { isUniqueConstraintViolation, queryAll } from "@/db/query-helpers";
+import { isUniqueConstraintViolation, queryAll } from "@/db/platform/query-helpers";
 import { reverseCertificationReview, reverseSpecialtyReview } from "@/db/readiness";
 import { type Card, type Certification, cards, people, shops } from "@/db/schema/index";
 import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/boarding/readiness";

@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 /** Operator-only, read-only demo lookup. Never imported by the application. */
 import { Pool, type PoolClient } from "pg";
-import { withExplicitSslMode } from "@/db/connection-string";
+import { withExplicitSslMode } from "@/db/platform/connection-string";
 import { DEMO_BYPASS_PASSWORD, demoBypassEnabled } from "@/lib/demo/demo-bypass";
 import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
 import { publicAppUrl } from "@/lib/messages/notifications/app-url";

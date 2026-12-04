@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { rows } from "@/db/catalog";
+import { rows } from "@/db/platform/catalog";
 import { unseededTestDb } from "@/test/db";
 import { mintDemoShop } from "./demo-template";
 

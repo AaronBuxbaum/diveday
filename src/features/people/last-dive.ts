@@ -1,7 +1,7 @@
 import { and, eq, isNull, lt, max, ne } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { numberedDiveDay } from "@/db/dive-days";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
 import { livePerson } from "@/db/trips";
 import { priorVisitStanding } from "@/lib/people/prior-visits";
