@@ -52,6 +52,8 @@ export async function readDiverProfile(
           eq(bookings.shopId, input.shopId),
           eq(bookings.personId, person.id),
           seatNotCancelled,
+          // A held seat was matched on a guess; it is not this diver's until the desk confirms it.
+          isNull(bookings.identityUnconfirmedAt),
           liveTrip(),
           eq(trips.isRehearsal, false),
           when === "upcoming" ? gt(trips.startsAt, now) : lte(trips.startsAt, now),

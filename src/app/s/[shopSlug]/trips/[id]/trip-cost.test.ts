@@ -170,5 +170,9 @@ describe("what selling and buying a seat sends", () => {
 // replaces in `staff-render-cost.test.ts` measured, which had drifted from it.
 const TRIP_PAGE_CEILING = 24;
 const TRIP_PAGE_PHASE_CEILING = 4;
-const BOOK_CEILING = 28;
-const BOOK_PHASE_CEILING = 6;
+// The Book tap opens the lead's release before the redirect, so the page she
+// lands on can sign it: twenty statements, two of them the light "is one
+// owed?" read (`joinWaiverOwed`), the rest the erasure fence and the record's
+// own locked open, and one phase.
+const BOOK_CEILING = 48;
+const BOOK_PHASE_CEILING = 7;

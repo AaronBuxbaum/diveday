@@ -5,7 +5,7 @@ import { bookings, people } from "../../db/schema/index";
 import { createTrip } from "../../db/trips";
 import { nowDate } from "../../lib/clock";
 import { fileScopedShopContext } from "../../test/db";
-import { openOwnTrip } from "./diver-profile";
+import { openOwnTrip, readDiverProfile } from "./diver-profile";
 
 /**
  * **A signed-in diver's own trip, from My profile** (diver-public-02): the row
@@ -67,5 +67,43 @@ describe("openOwnTrip", () => {
         bookingId: theirs.bookingId,
       }),
     ).toBeNull();
+  });
+});
+
+describe("readDiverProfile", () => {
+  it("lists a held seat in neither upcoming nor past", async () => {
+    const { db, shop } = ctx;
+    const own = await seat(db, shop.id, 48, "nora.held@example.com");
+    const now = nowDate();
+    const at = (hours: number) => new Date(now.getTime() + hours * 60 * 60 * 1000);
+    const held = async (hoursFromNow: number) => {
+      const trip = await createTrip(db, {
+        shopId: shop.id,
+        title: "Held Seat Dive",
+        startsAt: at(hoursFromNow),
+        endsAt: at(hoursFromNow + 4),
+        capacity: 6,
+        plannedDives: 2,
+      });
+      if (!trip) throw new Error("trip not created");
+      await db.insert(bookings).values({
+        shopId: shop.id,
+        tripId: trip.id,
+        personId: own.personId,
+        bookedAs: "diver",
+        identityUnconfirmedAt: now,
+        identityBookedAs: "Tom Quinn",
+      });
+    };
+    await held(72);
+    await held(-24 * 7);
+
+    const profile = await readDiverProfile(db, {
+      shopId: shop.id,
+      personId: own.personId,
+      currency: "USD",
+    });
+    expect(profile?.upcoming.map((row) => row.bookingId)).toEqual([own.bookingId]);
+    expect(profile?.past).toEqual([]);
   });
 });
