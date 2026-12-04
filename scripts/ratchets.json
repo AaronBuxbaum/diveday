@@ -152,13 +152,6 @@
     "//": "Issue numbers, ISO dates and review-item citations inside src comments, per file. Written by `node scripts/check-comment-history.mjs --write`. Each number may only go down — see .claude/rules/comments.md.",
     "//absorbed": [
       {
-        "why": "split of src/db/refunds.ts into src/db/refunds/: the same comments and functions moved file by file",
-        "files": {
-          "src/db/refunds/cancellation.ts": "0 -> 3",
-          "src/db/refunds/external.ts": "0 -> 5"
-        }
-      },
-      {
         "why": "the Stripe webhook's handlers moved from the route into src/features/money/payments: the same comments, none added",
         "files": {
           "src/features/money/payments/payout-event.ts": "0 -> 1",
