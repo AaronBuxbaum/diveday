@@ -67,6 +67,9 @@ export type AgencyListedHostAction = (
   formData: FormData,
 ) => Promise<AgencyListedAddResult>;
 
+/** A given and family name as the agency may hold them. */
+export type AgencyCheckNames = { firstName: string; lastName: string };
+
 /** Where one card's check stands on this page. */
 export type AgencyCheckCardState =
   | { phase: "checking" }
@@ -97,13 +100,15 @@ type HostValue = {
   hasExtension: boolean;
   /** Writes a card's last check time in the shop's zone (extension-certs-12). */
   when: (iso: string) => string;
-  copies: Record<CheckableAgency, AgencyCheckAgencyCopy>;
+  /** The words for each agency this page can check: every one, or the diver record's one card's. */
+  copies: Partial<Record<CheckableAgency, AgencyCheckAgencyCopy>>;
   /** Every card this page has checked, by id, so a row keeps its outcome after the card settles. */
   cards: Record<string, AgencyCheckableCard>;
   states: Record<string, AgencyCheckCardState>;
   /** A check or a run is in flight: every other button waits, one lookup at a time. */
   busy: boolean;
-  checkOne: (card: AgencyCheckableCard) => void;
+  /** One card's check; `typed` is the name the staffer typed for "Try another spelling". */
+  checkOne: (card: AgencyCheckableCard, typed?: AgencyCheckNames) => void;
   undo: (card: AgencyCheckableCard) => Promise<void>;
   queue: AgencyCheckQueueState;
   /** Run these cards one at a time, skipping any this page already settled. */
@@ -160,7 +165,7 @@ export function agencyListedOffers(
 
 const HostContext = createContext<HostValue | null>(null);
 
-/** The page's agency check, or null where no host was drawn (a printed roster, the record). */
+/** The page's agency check, or null where no host was drawn (a printed roster). */
 export function useAgencyCheckHost(): HostValue | null {
   return useContext(HostContext);
 }
@@ -170,8 +175,9 @@ function pause(ms: number): Promise<void> {
 }
 
 /**
- * **The agency check on a page of many divers** (H-20261008-cert-check-extension): a departure's Divers
- * tab, or Today's "Needs you" list.
+ * **The agency check, wherever it is pressed** (H-20261008-cert-check-extension): a departure's
+ * Divers tab, Today's "Needs you" list, and one card on the diver record, so
+ * every surface has one state machine and one outcome view.
  *
  * One card's check is exactly the diver record's: the extension reads the
  * agency's page in the staffer's own browser, and `agencyCheckAction` decides
@@ -210,7 +216,7 @@ export function AgencyCheckHost({
   /** Without it, a match's other cards are not offered. */
   addListedAction?: AgencyListedHostAction;
   offersAt?: "row" | "slot";
-  copies: Record<CheckableAgency, AgencyCheckAgencyCopy>;
+  copies: Partial<Record<CheckableAgency, AgencyCheckAgencyCopy>>;
   /** The pause between two lookups of a "Check all"; a test shortens it. */
   pauseMs?: number;
   children: ReactNode;
@@ -243,6 +249,7 @@ export function AgencyCheckHost({
     async (
       card: AgencyCheckableCard,
       via: "one" | "all",
+      typed?: AgencyCheckNames,
     ): Promise<{ outcome: AgencyCheckOutcome; result: AgencyCheckResult }> => {
       setCards((previous) => ({ ...previous, [card.certificationId]: card }));
       setStates((previous) => ({ ...previous, [card.certificationId]: { phase: "checking" } }));
@@ -265,10 +272,10 @@ export function AgencyCheckHost({
           },
         }));
       };
-      // The name as the record's first and last word, then, for a name of
-      // three or more words the page did not find, once more with the rest of
-      // it as the family name (extension-certs-10).
-      const spellings = [null, alternateNameSplit(card.fullName)];
+      // The name the staffer typed, alone; else the record's first and last
+      // word, then, for a name of three or more words the page did not find,
+      // once more with the rest of it as the family name.
+      const spellings = typed ? [typed] : [null, alternateNameSplit(card.fullName)];
       let result: AgencyCheckResult = null;
       let pageText = "";
       for (const [index, names] of spellings.entries()) {
@@ -312,11 +319,11 @@ export function AgencyCheckHost({
   );
 
   const checkOne = useCallback(
-    (card: AgencyCheckableCard) => {
+    (card: AgencyCheckableCard, typed?: AgencyCheckNames) => {
       if (inFlight.current) return;
       inFlight.current = true;
       setSingleBusy(true);
-      void checkCard(card, "one").then(({ result }) => {
+      void checkCard(card, "one", typed).then(({ result }) => {
         inFlight.current = false;
         if (!alive.current) return;
         setSingleBusy(false);
