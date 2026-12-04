@@ -123,7 +123,7 @@ Renaming a journey's test renames its row in the same change.
 | Journey | Spec | Test |
 | --- | --- | --- |
 | A diver books a seat | `e2e/booking.spec.ts` | full loop: staff schedules, visitor books, staff sees the roster |
-| A diver pays online at booking | `e2e/booking.spec.ts` | a diver's card payment at booking settles their Pay step |
+| A diver pays online at booking | `e2e/booking-shopfront.spec.ts` | a diver's card payment at booking settles their Pay step |
 | A full boat takes a wait list, not a seat | `e2e/booking.spec.ts` | a full boat lets a diver join the wait list without taking a seat |
 | The charter's gate refuses a booking | `e2e/trip-admission.spec.ts` | the public trip page states what the charter requires above the form, and says so again when the booking is refused |
 | A diver signs a waiver with a medical yes | `e2e/waivers.spec.ts` | one waiver button sends a resumable link and a medical yes surfaces follow-up |

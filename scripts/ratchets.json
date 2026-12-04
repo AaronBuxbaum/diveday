@@ -2235,6 +2235,17 @@
         "files": {
           "e2e/agency-check.spec.ts": "0 -> 1"
         }
+      },
+      {
+        "why": "the five slowest specs split by journey; each moved literal is the same one its old file carried",
+        "files": {
+          "e2e/booking-shopfront.spec.ts": "0 -> 1",
+          "e2e/check-in-no-show.spec.ts": "0 -> 3",
+          "e2e/check-in-seating.spec.ts": "0 -> 3",
+          "e2e/courses-staff.spec.ts": "0 -> 3",
+          "e2e/waivers-medical.spec.ts": "0 -> 4",
+          "e2e/waivers-staff.spec.ts": "0 -> 3"
+        }
       }
     ],
     "e2e/add-diver.spec.ts": 6,
@@ -2244,10 +2255,13 @@
     "e2e/agency-check.spec.ts": 1,
     "e2e/backup.spec.ts": 5,
     "e2e/blowout.spec.ts": 2,
-    "e2e/booking.spec.ts": 1,
+    "e2e/booking-shopfront.spec.ts": 1,
     "e2e/certifications.spec.ts": 4,
-    "e2e/check-in.spec.ts": 7,
-    "e2e/courses.spec.ts": 5,
+    "e2e/check-in-no-show.spec.ts": 3,
+    "e2e/check-in-seating.spec.ts": 3,
+    "e2e/check-in.spec.ts": 1,
+    "e2e/courses-staff.spec.ts": 3,
+    "e2e/courses.spec.ts": 2,
     "e2e/crew-clash.spec.ts": 1,
     "e2e/date-requests.spec.ts": 2,
     "e2e/day-spine.spec.ts": 1,
@@ -2293,7 +2307,9 @@
     "e2e/visual-staff-divers.spec.ts": 1,
     "e2e/visual-staff-roll-call.spec.ts": 3,
     "e2e/visual-staff-trips.spec.ts": 1,
-    "e2e/waivers.spec.ts": 14,
+    "e2e/waivers-medical.spec.ts": 4,
+    "e2e/waivers-staff.spec.ts": 3,
+    "e2e/waivers.spec.ts": 7,
     "e2e/whatsapp-settings.spec.ts": 1,
     "e2e/work-orders.spec.ts": 4
   },
@@ -2366,12 +2382,9 @@
         "why": "file-length now also measures e2e/, scripts/ and src/worker: today's sizes banked, each may only shrink",
         "files": {
           "e2e/agency-check-extension.spec.ts": "0 -> 1040",
-          "e2e/check-in.spec.ts": "0 -> 1001",
-          "e2e/courses.spec.ts": "0 -> 1619",
           "e2e/dive-sites.spec.ts": "0 -> 1205",
           "e2e/fixtures.ts": "0 -> 1088",
           "e2e/helpers.ts": "0 -> 1509",
-          "e2e/manifest.spec.ts": "0 -> 1605",
           "e2e/marketing.spec.ts": "0 -> 2278",
           "e2e/schedule-builder.spec.ts": "0 -> 906",
           "e2e/staff-nav.spec.ts": "0 -> 1052",
@@ -2380,7 +2393,6 @@
           "e2e/visual-staff-divers.spec.ts": "0 -> 933",
           "e2e/visual-staff-today.spec.ts": "0 -> 1030",
           "e2e/visual-staff-trips.spec.ts": "0 -> 1148",
-          "e2e/waivers.spec.ts": "0 -> 1600",
           "scripts/check-voice.mjs": "0 -> 1645",
           "scripts/dev-server.mjs": "0 -> 1177",
           "scripts/migrate-region.mjs": "0 -> 1137",
@@ -2397,12 +2409,9 @@
       }
     ],
     "e2e/agency-check-extension.spec.ts": 1040,
-    "e2e/check-in.spec.ts": 1001,
-    "e2e/courses.spec.ts": 1619,
     "e2e/dive-sites.spec.ts": 1205,
     "e2e/fixtures.ts": 1088,
     "e2e/helpers.ts": 1509,
-    "e2e/manifest.spec.ts": 1605,
     "e2e/marketing.spec.ts": 2278,
     "e2e/schedule-builder.spec.ts": 906,
     "e2e/staff-nav.spec.ts": 1052,
@@ -2411,7 +2420,6 @@
     "e2e/visual-staff-divers.spec.ts": 933,
     "e2e/visual-staff-today.spec.ts": 1030,
     "e2e/visual-staff-trips.spec.ts": 1148,
-    "e2e/waivers.spec.ts": 1600,
     "scripts/check-voice.mjs": 1645,
     "scripts/dev-server.mjs": 1177,
     "scripts/e2e-affected.mjs": 954,
