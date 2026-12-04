@@ -21,7 +21,7 @@ vi.mock("@/features/crew-and-boats/staffing/store", () => ({
   })),
 }));
 vi.mock("@/db/trips", () => ({ listStaff: duplicateStaffRead }));
-vi.mock("@/db/crew-requests", () => ({
+vi.mock("@/db/crew-and-boats/crew-requests", () => ({
   listCrewAssignmentRequests: vi.fn(async () => []),
   readStaffingWeekAway: awayRead,
 }));

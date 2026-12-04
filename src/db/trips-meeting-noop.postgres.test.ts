@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
-import { acknowledgeCrewAway } from "./crew-away-acknowledgements";
+import { acknowledgeCrewAway } from "./crew-and-boats/crew-away-acknowledgements";
 import { createPerson } from "./people";
 import { crewAvailabilityBlocks, tripAssignments, tripScheduleDays } from "./schema";
 import { createTrip, editTripSection, listTripScheduleDays } from "./trips";

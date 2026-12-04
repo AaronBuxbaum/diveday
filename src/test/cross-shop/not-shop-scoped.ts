@@ -91,7 +91,7 @@ const GROUPS: { reason: string; functions: string[] }[] = [
     functions: [
       "boarding-observations.ts:settleOpenBoardingObservations",
       "bookings/holds.ts:expireGroupHolds",
-      "crew-notices.ts:sendDueCrewNotices",
+      "crew-and-boats/crew-notices.ts:sendDueCrewNotices",
       "demo/demo-refresh.ts:refreshCanonicalDemoSchedule",
       "platform/dev-bootstrap.ts:isDemoShopSeeded",
       "platform/dev-bootstrap.ts:seedProductionDb",

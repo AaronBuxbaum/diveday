@@ -10,11 +10,14 @@ import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { hasReturned, hasSailed } from "@/lib/trips/trips";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "./client";
-import { clearCrewAwayAcknowledgements } from "./crew-away-acknowledgements";
-import { flushUrgentCrewNotices, recordCrewNotices } from "./crew-notices";
-import { listCrewAvailabilityBlocks } from "./crew-requests";
-import { lockCrewSchedule } from "./crew-schedule-lock";
-import { crewHaveScheduledShifts, crewWithScheduledShifts } from "./crew-shift-scheduling";
+import { clearCrewAwayAcknowledgements } from "./crew-and-boats/crew-away-acknowledgements";
+import { flushUrgentCrewNotices, recordCrewNotices } from "./crew-and-boats/crew-notices";
+import { listCrewAvailabilityBlocks } from "./crew-and-boats/crew-requests";
+import { lockCrewSchedule } from "./crew-and-boats/crew-schedule-lock";
+import {
+  crewHaveScheduledShifts,
+  crewWithScheduledShifts,
+} from "./crew-and-boats/crew-shift-scheduling";
 import { publishManifestEvent } from "./manifest-events";
 import { crewMarks, markCrewPersonId } from "./roll-call-subject";
 import {

@@ -1,13 +1,13 @@
 import { and, desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { changeStaffCredential, createStaffCredential } from "@/db/accounts/staff-credentials";
+import { recordCrewRollCall } from "@/db/manifests";
+import { people, personRoles, rollCallEvents, tripAssignments } from "@/db/schema";
+import { listStaff } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { changeStaffCredential, createStaffCredential } from "./accounts/staff-credentials";
-import { recordCrewRollCall } from "./manifests";
-import { people, personRoles, rollCallEvents, tripAssignments } from "./schema";
-import { listStaff } from "./trips";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 const ctx = fileScopedShopContext();
 

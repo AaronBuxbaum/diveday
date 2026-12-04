@@ -21,7 +21,7 @@ vi.mock("@/features/gear/work-order-follow-up/store", () => ({
 }));
 vi.mock("@/features/after-the-dive/recap/recap-send.store", () => ({ sendDueRecaps: vi.fn() }));
 vi.mock("@/features/day/how-it-went/email", () => ({ sendDueHowItWentEmails: vi.fn() }));
-vi.mock("@/db/crew-notices", () => ({ sendDueCrewNotices: vi.fn() }));
+vi.mock("@/db/crew-and-boats/crew-notices", () => ({ sendDueCrewNotices: vi.fn() }));
 vi.mock("@/features/boarding/roll-call-alerts/store", () => ({
   sendStaleRollCallAlerts: vi.fn(),
 }));
@@ -50,7 +50,7 @@ const { drainNotificationRetries } = await import("@/db/notifications");
 const { sendDueServiceReminders } = await import("@/features/gear/work-order-follow-up/store");
 const { sendDueRecaps } = await import("@/features/after-the-dive/recap/recap-send.store");
 const { sendDueHowItWentEmails } = await import("@/features/day/how-it-went/email");
-const { sendDueCrewNotices } = await import("@/db/crew-notices");
+const { sendDueCrewNotices } = await import("@/db/crew-and-boats/crew-notices");
 const { sendStaleRollCallAlerts } = await import("@/features/boarding/roll-call-alerts/store");
 const { sendMissingDiverAlerts } = await import("@/db/missing-diver-alerts");
 const { sendTrailingDeskPings } = await import("@/features/messages/desk-pings");

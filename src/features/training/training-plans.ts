@@ -2,7 +2,7 @@ import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { lockCrewSchedule } from "@/db/crew-schedule-lock";
+import { lockCrewSchedule } from "@/db/crew-and-boats/crew-schedule-lock";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, people, personRoles, tripAssignments, trips } from "@/db/schema/index";
 import {

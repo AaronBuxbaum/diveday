@@ -1,12 +1,12 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { people, personRoles, shops, staffShifts, tripAssignments } from "@/db/schema";
+import { createTrip } from "@/db/trips-create";
+import { changeTripCrewOutcome } from "@/db/trips-crew";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import type { AppDb } from "./client";
-import { people, personRoles, shops, staffShifts, tripAssignments } from "./schema";
-import { createTrip } from "./trips-create";
-import { changeTripCrewOutcome } from "./trips-crew";
 
 async function fixture() {
   const pg = await postgresTestDb();

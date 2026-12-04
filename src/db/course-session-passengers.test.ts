@@ -9,7 +9,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { createBooking, moveBooking, setBookingParticipantType } from "./bookings";
 import { listCourseSeatsInTraining } from "./certifications-in-training";
 import type { AppDb } from "./client";
-import { tripRatioGapNeedsInstructor } from "./crew-requests";
+import { tripRatioGapNeedsInstructor } from "./crew-and-boats/crew-requests";
 import { departureOpenToDiver, invitableSeats } from "./interest-offers";
 import {
   issueShopCertification,

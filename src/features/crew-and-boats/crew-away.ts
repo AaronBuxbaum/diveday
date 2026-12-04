@@ -1,7 +1,10 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { acknowledgedKey, crewAwayAcknowledgedAt } from "@/db/crew-away-acknowledgements";
-import { listCrewAvailabilityBlocks } from "@/db/crew-requests";
+import {
+  acknowledgedKey,
+  crewAwayAcknowledgedAt,
+} from "@/db/crew-and-boats/crew-away-acknowledgements";
+import { listCrewAvailabilityBlocks } from "@/db/crew-and-boats/crew-requests";
 import { people, tripAssignments, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { tripMeetings } from "@/features/crew-and-boats/staffing";

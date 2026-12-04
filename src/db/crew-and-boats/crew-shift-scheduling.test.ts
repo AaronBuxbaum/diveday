@@ -1,8 +1,14 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { shops, staffShifts } from "@/db/schema";
+import {
+  changeTripCrewOutcome,
+  createTrip,
+  getTripCrewIds,
+  listStaff,
+  setTripCrew,
+} from "@/db/trips";
 import { fileScopedShopContext } from "@/test/db";
-import { shops, staffShifts } from "./schema";
-import { changeTripCrewOutcome, createTrip, getTripCrewIds, listStaff, setTripCrew } from "./trips";
 
 const ctx = fileScopedShopContext();
 async function fixture() {
@@ -78,7 +84,7 @@ it("does not require shifts when the shop explicitly disables shift scheduling",
 
 it("does not auto-seat standing crew until every meeting has shift coverage", async () => {
   const { db, shop, personId, trip } = await fixture();
-  const { seatStandingCrew } = await import("./trips-crew");
+  const { seatStandingCrew } = await import("@/db/trips-crew");
   const days = [
     { startsAt: trip.startsAt, endsAt: trip.endsAt },
     { startsAt: new Date("2031-06-02T12:00:00Z"), endsAt: new Date("2031-06-02T16:00:00Z") },

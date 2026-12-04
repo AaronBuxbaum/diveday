@@ -40,8 +40,12 @@ import {
 } from "./boat-safety";
 import { realignTripLinkExpiry } from "./booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";
-import { clearCrewAwayAcknowledgements } from "./crew-away-acknowledgements";
-import { flushUrgentCrewNotices, recordCrewCalledOff, recordCrewTimeMoved } from "./crew-notices";
+import { clearCrewAwayAcknowledgements } from "./crew-and-boats/crew-away-acknowledgements";
+import {
+  flushUrgentCrewNotices,
+  recordCrewCalledOff,
+  recordCrewTimeMoved,
+} from "./crew-and-boats/crew-notices";
 import { correctFlySafeForTripChange, type FlySafeCorrectionOutcome } from "./fly-safe-correction";
 import { releaseUnclaimedGearReservationsForTrips } from "./gear";
 import { publishManifestEvent } from "./manifest-events";

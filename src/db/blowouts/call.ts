@@ -11,7 +11,7 @@ import { releasePackageCoverageForBooking } from "@/db/bookings";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
 import type { AppDb } from "@/db/client";
-import { flushUrgentCrewNotices } from "@/db/crew-notices";
+import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { type DepartureCallChannels, departureCallTexter } from "@/db/departure-call-texts";
 import { publishManifestEvent } from "@/db/manifest-events";
 import { sendAndRecordNotification } from "@/db/notifications";

@@ -20,7 +20,7 @@ Crew changes reach the database through three functions, and every surface calls
   new departure, a repeating series and the pattern's second boat.
 - `changeTripCrewOutcome` / `changeTripCrew`: one person on or off, used by the departure's Crew panel,
   Today and an approved request.
-- `decideCrewAssignmentRequest` (src/db/crew-requests.ts): an owner's answer to an ask.
+- `decideCrewAssignmentRequest` (src/db/crew-and-boats/crew-requests.ts): an owner's answer to an ask.
 
 ## Decision
 

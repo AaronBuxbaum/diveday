@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { canPersonManageStaffAccounts } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { flushUrgentCrewNotices, recordCrewNotices } from "@/db/crew-notices";
+import { flushUrgentCrewNotices, recordCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import {
   decideCrewAssignmentRequest,
   decideCrewAvailabilityBlock,
@@ -12,7 +12,7 @@ import {
   recordCrewAvailabilityBlock,
   requestCrewAssignment,
   tripRatioGapNeedsInstructor,
-} from "@/db/crew-requests";
+} from "@/db/crew-and-boats/crew-requests";
 import { getShopById } from "@/db/shops";
 import { changeTripCrew } from "@/db/trips";
 import { requireStaffSession } from "@/features/accounts/session";
@@ -302,7 +302,7 @@ export async function decideCrewRequestAction(week: string, formData: FormData) 
   // plain "Approved, and they're on the crew" was the last thing the queue said
   // about it — at 06:40 on a Saturday nobody re-reads the chip afterwards. Why
   // the boat is asked here rather than the requester's roles inferred from is
-  // `tripRatioGapNeedsInstructor`'s own doc (src/db/crew-requests.ts); this
+  // `tripRatioGapNeedsInstructor`'s own doc (src/db/crew-and-boats/crew-requests.ts); this
   // call site only turns its answer into the notice.
   const stillNeedsInstructor = await tripRatioGapNeedsInstructor(
     db,

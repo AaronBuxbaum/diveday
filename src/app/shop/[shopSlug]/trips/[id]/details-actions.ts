@@ -12,7 +12,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { cancelDeparture } from "@/db/aboard-at-sea";
 import { getDb } from "@/db/client";
-import { flushUrgentCrewNotices } from "@/db/crew-notices";
+import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { publishManifestEvent } from "@/db/manifest-events";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { getTripRequirements } from "@/db/readiness";

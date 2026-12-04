@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@/db/client";
-import { listCrewAwayAcknowledgements } from "@/db/crew-away-acknowledgements";
+import { listCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**

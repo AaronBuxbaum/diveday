@@ -29,7 +29,7 @@ export const CALLER_CHECKED_LINKS: ReadonlyMap<string, CallerCheckedLink> = new 
     },
   ],
   [
-    "crew-notices.ts:recordCrewNotices",
+    "crew-and-boats/crew-notices.ts:recordCrewNotices",
     {
       links: ["crew_notices.person_id -> people", "crew_notices.trip_id -> trips"],
       reason:

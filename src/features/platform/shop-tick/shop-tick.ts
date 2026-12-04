@@ -1,7 +1,7 @@
 import { settleOpenBoardingObservations } from "@/db/boarding-observations";
 import { expireGroupHolds } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { sendDueCrewNotices } from "@/db/crew-notices";
+import { sendDueCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { sendMissingDiverAlerts } from "@/db/missing-diver-alerts";
 import { drainNotificationRetries } from "@/db/notifications";
 import { sendDuePackageGifts } from "@/db/package-gifts";

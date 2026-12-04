@@ -1,4 +1,17 @@
 import { and, asc, eq, exists, inArray, isNull, lte, max, or, sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { sendNotification } from "@/db/notifications";
+import {
+  type CrewNoticeOutcomeValue,
+  crewNotices,
+  people,
+  personRoles,
+  shops,
+  tripAssignments,
+  trips,
+  userAccounts,
+} from "@/db/schema";
+import { liveTrip, notRehearsal } from "@/db/trips-live";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import {
   CREW_NOTICE_SETTLE_MS,
@@ -15,19 +28,6 @@ import {
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
-import type { AppDb, DbExecutor } from "./client";
-import { sendNotification } from "./notifications";
-import {
-  type CrewNoticeOutcomeValue,
-  crewNotices,
-  people,
-  personRoles,
-  shops,
-  tripAssignments,
-  trips,
-  userAccounts,
-} from "./schema";
-import { liveTrip, notRehearsal } from "./trips-live";
 
 /**
  * Pending crew news and the hourly pass that tells it (ADR

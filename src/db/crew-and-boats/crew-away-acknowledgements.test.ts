@@ -1,5 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { loadShopExportBundleInput } from "@/db/export";
+import { crewAvailabilityBlocks, crewAwayAcknowledgements } from "@/db/schema";
+import { changeTripCrew, createTrip, editTrip, listStaff, moveTrip, setTripCrew } from "@/db/trips";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -9,9 +12,6 @@ import {
   withdrawCrewAwayAcknowledgement,
 } from "./crew-away-acknowledgements";
 import { recordCrewAvailabilityBlock } from "./crew-requests";
-import { loadShopExportBundleInput } from "./export";
-import { crewAvailabilityBlocks, crewAwayAcknowledgements } from "./schema";
-import { changeTripCrew, createTrip, editTrip, listStaff, moveTrip, setTripCrew } from "./trips";
 
 const ctx = fileScopedShopContext();
 const HOUR = 60 * 60 * 1000;

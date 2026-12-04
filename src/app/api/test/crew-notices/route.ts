@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { countPendingCrewNotices, previewCrewNotices } from "@/db/crew-notices";
+import { countPendingCrewNotices, previewCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { people } from "@/db/schema";
 import { getShopBySlug } from "@/db/shops";
 import {

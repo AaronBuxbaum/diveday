@@ -277,7 +277,7 @@ export const crewAvailabilityBlocks = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    /** The crew member who is away. They own this row; see `src/db/crew-requests.ts`. */
+    /** The crew member who is away. They own this row; see `src/db/crew-and-boats/crew-requests.ts`. */
     personId: uuid("person_id")
       .notNull()
       .references(() => people.id),
@@ -481,7 +481,7 @@ export const crewNoticeOutcome = pgEnum("crew_notice_outcome", [
  *
  * Rows wait until the person's crew has been still for the settle window, then
  * one pass nets them per departure and sends one message
- * (`sendDueCrewNotices`, src/db/crew-notices.ts). `settled_at` is that pass's
+ * (`sendDueCrewNotices`, src/db/crew-and-boats/crew-notices.ts). `settled_at` is that pass's
  * stamp, whether or not anything was left to say after netting.
  */
 export const crewNotices = pgTable(

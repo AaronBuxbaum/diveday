@@ -12,7 +12,7 @@ import {
 } from "./boarding-observations";
 import { createBookingParty } from "./bookings";
 import type { AppDb, DbExecutor } from "./client";
-import { lockCrewSchedule } from "./crew-schedule-lock";
+import { lockCrewSchedule } from "./crew-and-boats/crew-schedule-lock";
 import { recordRollCall } from "./manifests";
 import { personClashesByTrip } from "./person-clashes";
 import { boardingObservations, bookings, trips } from "./schema";

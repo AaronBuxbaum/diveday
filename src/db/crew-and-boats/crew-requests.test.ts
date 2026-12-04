@@ -1,12 +1,23 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-
+import { createStaffCredential } from "@/db/accounts/staff-credentials";
+import { createBooking } from "@/db/bookings";
+import {
+  bookings,
+  courses,
+  crewAssignmentRequests,
+  crewAvailabilityBlocks,
+  people,
+  personRoles,
+  staffCredentials,
+} from "@/db/schema";
+import { createTrip, setTripCrew } from "@/db/trips";
+import { changeTripCrew, getTripCrewIds, listStaff } from "@/db/trips-crew";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { createStaffCredential } from "./accounts/staff-credentials";
-import { createBooking } from "./bookings";
 import {
   decideCrewAssignmentRequest,
   decideCrewAvailabilityBlock,
@@ -18,18 +29,6 @@ import {
   requestCrewAssignment,
   tripRatioGapNeedsInstructor,
 } from "./crew-requests";
-import {
-  bookings,
-  courses,
-  crewAssignmentRequests,
-  crewAvailabilityBlocks,
-  people,
-  personRoles,
-  staffCredentials,
-} from "./schema";
-import { createTrip, setTripCrew } from "./trips";
-import { changeTripCrew, getTripCrewIds, listStaff } from "./trips-crew";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 const now = new Date("2026-07-18T12:00:00.000Z");
 

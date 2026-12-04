@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import type { DbExecutor } from "./client";
-import { boundLockWaits } from "./platform/lock-bounds";
+import type { DbExecutor } from "@/db/client";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
 
 /**
  * **The crew schedule's own lock**, per shop (issue #4474).

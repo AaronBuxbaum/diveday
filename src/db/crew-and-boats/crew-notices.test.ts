@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { crewNotices, people, shops, trips, userAccounts } from "@/db/schema";
+import { createTrip, editTrip } from "@/db/trips";
+import { changeTripCrew, listStaff, setTripCrew } from "@/db/trips-crew";
+import { moveTrip } from "@/db/trips-schedule";
 import { CREW_NOTICE_SETTLE_MS } from "@/lib/crew-and-boats/crew-notices";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
@@ -12,10 +16,6 @@ import {
   sendDueCrewNotices,
 } from "./crew-notices";
 import { decideCrewAssignmentRequest, requestCrewAssignment } from "./crew-requests";
-import { crewNotices, people, shops, trips, userAccounts } from "./schema";
-import { createTrip, editTrip } from "./trips";
-import { changeTripCrew, listStaff, setTripCrew } from "./trips-crew";
-import { moveTrip } from "./trips-schedule";
 
 /**
  * **Crew hear about their boats** (ADR 20261009-crew-hear-about-their-boats):

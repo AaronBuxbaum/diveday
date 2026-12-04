@@ -5,7 +5,7 @@ import { MINUTE_MS } from "@/lib/time/clock";
  *
  * A staffer put on a departure, taken off one, or answered on an ask used to
  * learn it only by opening the calendar feed. The write path now records each
- * real change as a pending notice (src/db/crew-notices.ts), and this module is
+ * real change as a pending notice (src/db/crew-and-boats/crew-notices.ts), and this module is
  * the rule that turns a person's pending notices into the message they get.
  *
  * **The rule, in one place:**

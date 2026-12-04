@@ -4,7 +4,7 @@ import { nowDate } from "@/lib/time/clock";
 import { effectiveMinimum, MINIMUM_SEATS_DECISION_HOURS_DEFAULT } from "@/lib/trips/minimum-seats";
 import { bookingAddress } from "./booking-address";
 import type { AppDb } from "./client";
-import { flushUrgentCrewNotices, recordCrewCalledOff } from "./crew-notices";
+import { flushUrgentCrewNotices, recordCrewCalledOff } from "./crew-and-boats/crew-notices";
 import { releaseUnclaimedGearReservationsForTrips } from "./gear";
 import { publishManifestEvent } from "./manifest-events";
 import { nextOfflineGeneration } from "./offline-generation";

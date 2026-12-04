@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { recordCrewAvailabilityBlock } from "@/db/crew-requests";
+import { recordCrewAvailabilityBlock } from "@/db/crew-and-boats/crew-requests";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { writeOwnStaffProfile } from "./profiles";

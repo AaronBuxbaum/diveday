@@ -1,4 +1,20 @@
 import { and, asc, eq, gte, inArray, isNull, lte, ne, or } from "drizzle-orm";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { courseCrewCountsByTrip } from "@/db/course-crew-counts";
+import {
+  bookings,
+  courses,
+  crewAssignmentRequests,
+  crewAvailabilityBlocks,
+  people,
+  personRoles,
+  shops,
+  trips,
+} from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { bookedDiversCount, seatNotCancelled } from "@/db/trips-queries";
 import { canManageStaffAccounts, canReadCrewAwayNote, STAFF_ROLES } from "@/lib/accounts/authz";
 import {
   type AvailabilityBlock,
@@ -16,23 +32,7 @@ import {
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { courseCrewGap, courseSession } from "@/lib/training/course-ratios";
-import { loadActiveStaffRoles } from "./accounts/authz";
-import { ratingCredentialsByPerson } from "./accounts/staff-credentials";
-import type { AppDb, DbExecutor } from "./client";
-import { courseCrewCountsByTrip } from "./course-crew-counts";
 import { recordCrewNotices } from "./crew-notices";
-import {
-  bookings,
-  courses,
-  crewAssignmentRequests,
-  crewAvailabilityBlocks,
-  people,
-  personRoles,
-  shops,
-  trips,
-} from "./schema";
-import { liveTrip } from "./trips-live";
-import { bookedDiversCount, seatNotCancelled } from "./trips-queries";
 
 /**
  * **The crew's own writes on the staffing week** (issue #1235).

@@ -1,5 +1,5 @@
 import { type SQL, sql } from "drizzle-orm";
-import { staffCredentials } from "./schema";
+import { staffCredentials } from "@/db/schema";
 
 /** Read committed credential facts inside the same statement that appends the crew mark. */
 export function crewCredentialSnapshot(shopId: string, personId: string): SQL {

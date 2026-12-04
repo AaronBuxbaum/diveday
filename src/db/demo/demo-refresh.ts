@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, gte, isNull, lt, sql } from "drizzle-orm";
 import { rebindDepartureBoatSafetyTime } from "@/db/boat-safety";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { clearCrewAwayAcknowledgements } from "@/db/crew-away-acknowledgements";
+import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { nextOfflineGeneration } from "@/db/offline-generation";
 import { shops, trips } from "@/db/schema";
 import {

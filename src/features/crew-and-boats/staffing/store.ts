@@ -5,7 +5,7 @@ import {
   listCrewAssignmentRequests,
   listPendingTimeOff,
   readStaffingWeekAway,
-} from "@/db/crew-requests";
+} from "@/db/crew-and-boats/crew-requests";
 import {
   bookings,
   courses,

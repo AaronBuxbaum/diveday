@@ -1,14 +1,14 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { changeStaffCredential, createStaffCredential } from "@/db/accounts/staff-credentials";
+import { recordCrewRollCall } from "@/db/manifests";
+import { people, personRoles, rollCallEvents, tripAssignments } from "@/db/schema";
+import { seedDemo } from "@/db/seed";
+import { getShopBySlug } from "@/db/shops";
+import { listStaff } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { changeStaffCredential, createStaffCredential } from "./accounts/staff-credentials";
-import { recordCrewRollCall } from "./manifests";
-import { people, personRoles, rollCallEvents, tripAssignments } from "./schema";
-import { seedDemo } from "./seed";
-import { getShopBySlug } from "./shops";
-import { listStaff } from "./trips";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 describePostgres("crew boarding credential observation", () => {
   it("captures only committed credentials when a renewal is blocked, then sees the committed renewal", async () => {

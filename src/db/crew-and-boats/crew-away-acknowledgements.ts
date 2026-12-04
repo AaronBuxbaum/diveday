@@ -1,9 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { overlappingBlocks } from "@/lib/crew-and-boats/crew-requests";
-import { calendarDateInTimezone } from "@/lib/time/calendar-date";
-import { nowDate } from "@/lib/time/clock";
-import type { AppDb, DbExecutor } from "./client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import {
   crewAvailabilityBlocks,
   crewAwayAcknowledgements,
@@ -12,8 +9,11 @@ import {
   tripAssignments,
   tripScheduleDays,
   trips,
-} from "./schema";
-import { liveTrip } from "./trips-live";
+} from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { overlappingBlocks } from "@/lib/crew-and-boats/crew-requests";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **"Working it anyway"** (issue #2678, decided by Aaron 2026-10-17): a staffer

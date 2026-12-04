@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { shops, staffShifts, tripScheduleDays } from "@/db/schema";
 import { shiftsCoverWindow } from "@/lib/crew-and-boats/shift-coverage";
-import type { DbExecutor } from "./client";
-import { shops, staffShifts, tripScheduleDays } from "./schema";
 
 /** Advance planning only. Operational crew/roll-call writes must remain able to
  * record who is actually aboard. Caller holds the trip lock; qualifying shift

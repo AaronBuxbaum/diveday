@@ -3,7 +3,7 @@
 /** Who crews a departure: day-of operating work, open to every staffer. */
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
-import { withdrawCrewAwayAcknowledgement } from "@/db/crew-away-acknowledgements";
+import { withdrawCrewAwayAcknowledgement } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { getShopPersonName } from "@/db/people";
 import { personClashesAfterMove } from "@/db/person-clashes";
 import { recordTripActivity } from "@/db/platform/operations";

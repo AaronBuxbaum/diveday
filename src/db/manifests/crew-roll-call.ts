@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
 import { captureDepartureBoatSafety } from "@/db/boat-safety";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { crewCredentialSnapshot } from "@/db/crew-credential-snapshot";
+import { crewCredentialSnapshot } from "@/db/crew-and-boats/crew-credential-snapshot";
 import { publishManifestEvent } from "@/db/manifest-events";
 import {
   liveCrewCaptureValid,

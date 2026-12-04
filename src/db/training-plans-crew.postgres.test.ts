@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
-import { lockCrewSchedule } from "./crew-schedule-lock";
+import { lockCrewSchedule } from "./crew-and-boats/crew-schedule-lock";
 import { recordCrewRollCall } from "./manifests";
 import { tripAssignments } from "./schema";
 import { seedDemo } from "./seed";

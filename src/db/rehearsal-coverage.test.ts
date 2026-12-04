@@ -228,7 +228,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "no recap, by email or text",
   },
   {
-    file: "src/db/crew-notices.ts",
+    file: "src/db/crew-and-boats/crew-notices.ts",
     holds: "eq(trips.isRehearsal, true)",
     why: "crew news about a rehearsal is never written down to be told",
   },
@@ -305,7 +305,7 @@ const SENDERS: Record<string, string> = {
   "src/db/waiver-issue.ts": "a rehearsal's link is hand-over only, never texted or emailed",
   "src/features/bookings/seat-confirmation-text.ts":
     "holds the text itself, before any send, for a rehearsal departure, a demo shop or a number a party's lead typed",
-  "src/db/crew-notices.ts": "a rehearsal's crew news is never recorded",
+  "src/db/crew-and-boats/crew-notices.ts": "a rehearsal's crew news is never recorded",
   "src/features/bookings/interest-replies.ts":
     "a reply answers a date request, which names no departure, so no rehearsal reaches it",
   "src/db/interest-offers.ts":
