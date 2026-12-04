@@ -6,6 +6,11 @@ import {
 } from "@/lib/messages/held-sends";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
+import {
+  counterPaymentActivity,
+  counterPaymentNotRecordedActivity,
+  recordShopActivity,
+} from "./day/shop-activity";
 import { heldQueuedOfKind, heldSendValues } from "./held-send-rows";
 import { claimHeldSend, executeHeldSend, type HeldSendOutcome } from "./held-sends";
 import {
@@ -15,11 +20,6 @@ import {
   recordPaymentOnOpenOrder,
 } from "./orders";
 import { notificationSendQueue, orders, shops } from "./schema";
-import {
-  counterPaymentActivity,
-  counterPaymentNotRecordedActivity,
-  recordShopActivity,
-} from "./shop-activity";
 
 /**
  * **Record payment: one tap with an eight-second Undo hold** (issue #3030,

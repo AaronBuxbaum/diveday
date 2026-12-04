@@ -62,7 +62,7 @@ export function diveDay(): SQL {
 
 /**
  * **A day on the diver's numbered history with the shop**: the milestone and
- * the welcome cue (`src/db/welcome-cues.ts`), the recap's ordinal
+ * the welcome cue (`src/db/day/welcome-cues.ts`), the recap's ordinal
  * (`getRecapPageData`) and the rows of "Your days" (`src/features/bookings/your-days.ts`)
  * count exactly these, so the three say one number (dive-domain review of
  * layer r5-4, second pass, F1; security review, second pass, N-b). A

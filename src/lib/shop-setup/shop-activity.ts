@@ -2,7 +2,7 @@ import type { ActivityCode } from "@/lib/records/activity";
 
 /**
  * **The shop's activity log, as a domain** — what each line is about, and the
- * filters an owner reads it through (D5, `src/db/shop-activity.ts`).
+ * filters an owner reads it through (D5, `src/db/day/shop-activity.ts`).
  *
  * The log is a read model over the append-only trails the product already
  * keeps, not a trail of its own: `activity_events` (seats, crew, notes,

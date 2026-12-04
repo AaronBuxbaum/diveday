@@ -1,10 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { anonymizeDiver } from "@/features/records/anonymize";
-import { ACTIVITY_REDACTED } from "@/lib/records/activity";
-import { nowDate } from "@/lib/time/clock";
-import { fileScopedShopContext } from "@/test/db";
-import type { AppDb } from "./client";
+import type { AppDb } from "@/db/client";
 import {
   activityEvents,
   orders,
@@ -13,15 +9,19 @@ import {
   tripChangeEvents,
   tripReviews,
   trips,
-} from "./schema";
+} from "@/db/schema";
+import { editTrip, getTripRoster, listStaff } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { ACTIVITY_REDACTED } from "@/lib/records/activity";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import {
   listShopActivityPeople,
   pagedShopActivity,
   recordShopActivity,
   recordShopActivityWithin,
 } from "./shop-activity";
-import { editTrip, getTripRoster, listStaff } from "./trips";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`): every test here writes rows and

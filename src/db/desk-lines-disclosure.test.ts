@@ -144,7 +144,7 @@ describe("diver-facing route modules", () => {
   const STAFF_READERS = [
     "@/db/trip-read-marks",
     "../features/day/today-catch-up.ts",
-    "@/db/shop-activity",
+    "@/db/day/shop-activity",
     "listTripActivity",
     "pagedDiverActivity",
     "activityEvents",

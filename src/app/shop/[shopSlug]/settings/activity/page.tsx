@@ -5,7 +5,7 @@ import { Pager, staffPagerWords } from "@/components/Pager";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { FactLine } from "@/components/ui/FactLine";
-import type { ShopActivityLine } from "@/db/shop-activity";
+import type { ShopActivityLine } from "@/db/day/shop-activity";
 import { requireShopSurface } from "@/features/accounts/session";
 import {
   canPersonViewShopActivity,
@@ -51,7 +51,7 @@ const OBJECT_LINK = `${tapTargetLinkClass} font-medium text-primary hover:underl
  * completion, alone, ahead of the page's own reads, the export page's order.
  * Everyone else lands on Today with the reason.
  *
- * The lines are the trails' own (`src/db/shop-activity.ts`): an erased
+ * The lines are the trails' own (`src/db/day/shop-activity.ts`): an erased
  * diver's lines already read `[redacted]` in the table, and every other name
  * is the people row as it reads today, so nothing here filters or redacts at
  * read time.

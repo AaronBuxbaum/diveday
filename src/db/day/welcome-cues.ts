@@ -1,15 +1,15 @@
 import { and, eq, inArray, isNotNull, lt, max, ne, notInArray, type SQL, sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { numberedDiveDay } from "@/db/dive-days";
+import { queryAll } from "@/db/platform/query-helpers";
+import { bookings, people, priorVisits, shops, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
 import type { WelcomeHello } from "@/lib/day/welcome-cue";
 import { diveDayOrdinal } from "@/lib/people/prior-visits";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
-import type { AppDb, DbExecutor } from "./client";
-import { numberedDiveDay } from "./dive-days";
-import { queryAll } from "./platform/query-helpers";
-import { bookings, people, priorVisits, shops, trips } from "./schema";
-import { liveTrip } from "./trips-live";
-import { seatNotCancelled } from "./trips-queries";
 
 /**
  * The welcome cue's facts (issue #1182, delight report D22).

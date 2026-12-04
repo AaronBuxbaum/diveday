@@ -3,8 +3,8 @@
 import { z } from "zod";
 import { canPersonManageOrders } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
+import { counterPaymentActivity, recordShopActivity } from "@/db/day/shop-activity";
 import type { WorkOrderLine } from "@/db/schema";
-import { counterPaymentActivity, recordShopActivity } from "@/db/shop-activity";
 import { getShopById, shopHasFeatureOn } from "@/db/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {

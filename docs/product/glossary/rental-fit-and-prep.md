@@ -18,7 +18,7 @@
   (D5): every activity event, every review publish or hide, and every meeting-point or conditions
   change a staffer made, newest first, filtered by person, kind (seats, departures, money, cards
   and identity, records, reviews) and date. It is a read model over those append-only trails
-  (`src/db/shop-activity.ts`), not a trail of its own, and keeps nothing they do not: a line leaves
+  (`src/db/day/shop-activity.ts`), not a trail of its own, and keeps nothing they do not: a line leaves
   the log when its row is pruned, and an erased diver's lines read `[redacted]` there as they do
   everywhere. Refunds, write-offs and the schedule builder's acts (add, repeat, move, copy, delete)
   record their actor for it. Owners and managers only (`canViewShopActivity`); reached from

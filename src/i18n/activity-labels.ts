@@ -58,7 +58,7 @@ const TRIP_CHANGE_LINE_KEYS: Record<TripChangeLineCode, StaffMessageKey> = {
 };
 
 /**
- * **A line of the shop's activity log** (`src/db/shop-activity.ts`), in words.
+ * **A line of the shop's activity log** (`src/db/day/shop-activity.ts`), in words.
  *
  * An `activity_events` line is the trail's own sentence, exactly as the
  * departure and the diver record read it. The other two trails store a code

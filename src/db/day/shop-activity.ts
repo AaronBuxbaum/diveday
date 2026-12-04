@@ -1,17 +1,6 @@
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
-import { STAFF_ROLES } from "@/lib/accounts/authz";
-import { log } from "@/lib/platform/log";
-import { isUuid } from "@/lib/platform/uuid";
-import { type ActivityEntry, DESK_ONLY_CODES } from "@/lib/records/activity";
-import type { BoatPaperField } from "@/lib/safety/boat-safety";
-import {
-  activityCodesOfKind,
-  type ShopActivityKind,
-  type ShopActivitySource,
-} from "@/lib/shop-setup/shop-activity";
-import { nowDate } from "@/lib/time/clock";
-import type { AppDb, DbExecutor } from "./client";
-import { offsetPage, PAGE_SIZE } from "./platform/paging";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import {
   activityEvents,
   bookingCheckouts,
@@ -23,8 +12,19 @@ import {
   tripChangeEvents,
   tripReviews,
   trips,
-} from "./schema";
-import { livePerson } from "./trips-live";
+} from "@/db/schema";
+import { livePerson } from "@/db/trips-live";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { log } from "@/lib/platform/log";
+import { isUuid } from "@/lib/platform/uuid";
+import { type ActivityEntry, DESK_ONLY_CODES } from "@/lib/records/activity";
+import type { BoatPaperField } from "@/lib/safety/boat-safety";
+import {
+  activityCodesOfKind,
+  type ShopActivityKind,
+  type ShopActivitySource,
+} from "@/lib/shop-setup/shop-activity";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The shop's activity log** (D5): who refunded, who wrote a seat past a

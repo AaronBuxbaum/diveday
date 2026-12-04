@@ -4,13 +4,13 @@ import type { HeldTicket } from "@/components/SendHold";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { holdCounterPayment, pendingCounterPayment } from "@/db/counter-payment-hold";
+import { counterPaymentActivity, recordShopActivity } from "@/db/day/shop-activity";
 import {
   getOrder,
   type RecordPaymentOnOrderOutcome,
   recordPaymentOnOpenOrder,
   voidCounterOrder,
 } from "@/db/orders";
-import { counterPaymentActivity, recordShopActivity } from "@/db/shop-activity";
 import { getShopById } from "@/db/shops";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";

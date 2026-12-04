@@ -143,7 +143,7 @@ export const activityEvents = pgTable(
      * The order a line is about, for the one kind of act that touches neither
      * a departure nor a seat: a refund of a staff order (`order_refunded`).
      * It is what lets the shop's activity log link the line to the order it
-     * names (`src/db/shop-activity.ts`). An id, never an amount or a name: the
+     * names (`src/db/day/shop-activity.ts`). An id, never an amount or a name: the
      * order row holds those, and an erasure scrubs them there.
      */
     orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),

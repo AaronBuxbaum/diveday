@@ -7,9 +7,9 @@ import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { createBooking } from "./bookings";
 import type { AppDb } from "./client";
+import { diveDayCountForSeat } from "./day/welcome-cues";
 import { bookings } from "./schema";
 import { createTrip } from "./trips";
-import { diveDayCountForSeat } from "./welcome-cues";
 
 /**
  * **One number for every reader of a diver's numbered days** (glossary

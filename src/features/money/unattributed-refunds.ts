@@ -2,6 +2,7 @@ import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import { fareCheckout } from "@/db/checkout-purpose";
 import { lockSeatsInOrder } from "@/db/checkouts";
 import type { AppDb } from "@/db/client";
+import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { heldUnattributedRefund } from "@/db/payment-operations";
 import { setBookingPayment } from "@/db/payments";
 import {
@@ -13,7 +14,6 @@ import {
   people,
   trips,
 } from "@/db/schema/index";
-import { recordShopActivityWithin } from "@/db/shop-activity";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";

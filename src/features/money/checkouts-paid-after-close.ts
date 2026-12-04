@@ -2,6 +2,7 @@ import { and, asc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { fareCheckout } from "@/db/checkout-purpose";
 import type { AppDb } from "@/db/client";
 import { recordCheckoutCollection } from "@/db/collection-ledger";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import {
   awaitingStripeReconciliation,
   idempotencyKeyFor,
@@ -18,7 +19,6 @@ import {
   people,
   trips,
 } from "@/db/schema/index";
-import { recordShopActivity } from "@/db/shop-activity";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";

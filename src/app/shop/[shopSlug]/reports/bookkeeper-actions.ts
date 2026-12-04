@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AppDb } from "@/db/client";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { canPersonExportShopData } from "@/db/export";
 import { sendNotification } from "@/db/notifications";
-import { recordShopActivity } from "@/db/shop-activity";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireShopSurface } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";

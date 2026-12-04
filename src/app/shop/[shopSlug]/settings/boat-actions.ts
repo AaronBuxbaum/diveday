@@ -2,8 +2,8 @@
 
 import { z } from "zod";
 import { getDb } from "@/db/client";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { sendNotification } from "@/db/notifications";
-import { recordShopActivity } from "@/db/shop-activity";
 import { getShopById, setShopEmergencyReference, setShopShoreAlertContact } from "@/db/shops";
 import { confirmContactLinkPath } from "@/features/people/contact-email-confirmation";
 import { checkbox, text } from "@/features/platform/form-parse";

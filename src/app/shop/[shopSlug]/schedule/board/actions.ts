@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { canPersonConfigureTrips } from "@/db/accounts/authz";
 import { type AppDb, getDb } from "@/db/client";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { getDiveSite, listDiveSites } from "@/db/dive-sites";
-import { recordShopActivity } from "@/db/shop-activity";
 import { getShopById } from "@/db/shops";
 import { holdRescheduleNotice } from "@/db/trip-rescheduled";
 import {

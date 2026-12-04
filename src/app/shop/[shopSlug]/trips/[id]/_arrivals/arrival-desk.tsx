@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import { openBoardingObservationsByTrip } from "@/db/boarding-observations";
 import { listCertificationSummaries } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
-import { welcomeCueInputsByBooking } from "@/db/welcome-cues";
+import { welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
 import {
   type CheckInQueueRow,
   counterIsClear,

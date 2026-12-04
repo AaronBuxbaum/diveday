@@ -3,7 +3,7 @@ import {
   listShopActivityPeople,
   pagedShopActivity,
   type ShopActivityFilter,
-} from "@/db/shop-activity";
+} from "@/db/day/shop-activity";
 
 export { canPersonViewShopActivity } from "@/db/accounts/authz";
 

@@ -3,6 +3,7 @@ import { heldAtTheDoor } from "@/db/aboard-at-sea";
 import { seatCheckedIn } from "@/db/arrival-provenance";
 import type { AppDb } from "@/db/client";
 import { courseCodesByBooking } from "@/db/course-codes";
+import { diveDayCountForSeat, welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
 import { getPendingMoveAsk, type PendingMoveAsk } from "@/db/inbound-messages";
 import { peopleMinorDeclared } from "@/db/minor-declared";
 import { nitroxCardOnFilePersonIds, verifiedNitroxPersonIds } from "@/db/nitrox";
@@ -27,7 +28,6 @@ import {
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { getTripWithBookedOnce, listTripDives } from "@/db/trips";
 import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "@/db/waivers";
-import { diveDayCountForSeat, welcomeCueInputsByBooking } from "@/db/welcome-cues";
 import {
   type CarriedPreparation,
   carriedPreparation,

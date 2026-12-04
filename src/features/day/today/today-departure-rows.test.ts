@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings";
+import { setWelcomeConsent } from "@/db/day/welcome-cues";
 import { askAnytime } from "@/db/interests";
 import { setBookingNitrox } from "@/db/nitrox";
 import { boats, bookings, cards, interests, orders, people, shops } from "@/db/schema";
@@ -8,7 +9,6 @@ import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe
 import { getTripRoster } from "@/db/trips";
 import { listStaff } from "@/db/trips-crew";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { setWelcomeConsent } from "@/db/welcome-cues";
 import { shopClock } from "@/features/day/shop-clock";
 import { getTripOverview } from "@/features/trips/trip-overview";
 import { staffTranslator } from "@/i18n/staff-messages";

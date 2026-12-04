@@ -390,7 +390,7 @@ type ActivityParamShapes = {
   running_late_from_message: { actor: string; diver: string };
   /**
    * **Money a staffer decided about**, below — the lines the shop's activity
-   * log (`src/db/shop-activity.ts`) exists to answer "who refunded this?"
+   * log (`src/db/day/shop-activity.ts`) exists to answer "who refunded this?"
    * with. Nothing recorded the person behind any of them before: the payment
    * trail (`booking_payment_events`) and the order row hold what moved, never
    * who moved it.

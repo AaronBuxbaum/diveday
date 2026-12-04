@@ -12,6 +12,7 @@ import {
   setBookingPickupDetails,
 } from "@/db/bookings";
 import { getDb } from "@/db/client";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { deliverSeatOffer, type SeatOfferDelivery } from "@/db/interest-offers";
 import {
   askForDeparture,
@@ -21,7 +22,6 @@ import {
 } from "@/db/interests";
 import { getBookingPayment } from "@/db/payments";
 import { seatClashesAfterMove } from "@/db/person-clashes";
-import { recordShopActivity } from "@/db/shop-activity";
 import { shopHasFeatureOn } from "@/db/shops";
 import { requireShopSurface } from "@/features/accounts/session";
 import { sendBookingCancelledNotice } from "@/features/bookings/booking-cancelled-notice";

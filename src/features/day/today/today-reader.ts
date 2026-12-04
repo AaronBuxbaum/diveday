@@ -3,6 +3,7 @@ import { listStaffCredentials } from "@/db/accounts/staff-credentials";
 import { todayBoatSafety } from "@/db/boat-safety";
 import type { AppDb } from "@/db/client";
 import { courseCrewCountsByTrip } from "@/db/course-crew-counts";
+import { sharedWelcomeSeatsByTrip } from "@/db/day/welcome-cues";
 import {
   listFitAdjustedReturns,
   listGearDueBack,
@@ -28,7 +29,6 @@ import {
   shopStripeAccountForRender,
 } from "@/db/stripe-accounts";
 import { countShopTrips, listStaff, liveTrip } from "@/db/trips";
-import { sharedWelcomeSeatsByTrip } from "@/db/welcome-cues";
 import { readReviewsAwaitingModeration } from "@/features/after-the-dive/reviews";
 import { type HorizonReadinessEvidence, inHorizonReadiness } from "@/features/boarding/blockers";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";

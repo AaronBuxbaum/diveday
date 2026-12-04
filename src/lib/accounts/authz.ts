@@ -141,7 +141,7 @@ export function canBackfillIntegrations(roles: readonly Role[] | undefined): boo
 }
 
 /**
- * Read the shop's activity log (D5, `src/db/shop-activity.ts`): who refunded,
+ * Read the shop's activity log (D5, `src/db/day/shop-activity.ts`): who refunded,
  * who wrote a seat past a missing card, who changed a departure, across the
  * whole team. It is an account of the staff's own work, named person by
  * person, so it is the accountable roles' reading rather than the crew's —

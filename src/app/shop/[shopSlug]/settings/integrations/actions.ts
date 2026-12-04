@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { canPersonBackfillIntegrations, canPersonManageShopSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { recordShopActivity } from "@/db/shop-activity";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { getShopById } from "@/db/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {

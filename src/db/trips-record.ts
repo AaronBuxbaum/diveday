@@ -46,6 +46,7 @@ import {
   recordCrewCalledOff,
   recordCrewTimeMoved,
 } from "./crew-and-boats/crew-notices";
+import { recordShopActivityWithin } from "./day/shop-activity";
 import { correctFlySafeForTripChange, type FlySafeCorrectionOutcome } from "./fly-safe-correction";
 import { releaseUnclaimedGearReservationsForTrips } from "./gear";
 import { publishManifestEvent } from "./manifest-events";
@@ -70,7 +71,6 @@ import {
   trips,
   userAccounts,
 } from "./schema";
-import { recordShopActivityWithin } from "./shop-activity";
 import {
   recordSiteRunChange,
   recordTripChangeEvent,

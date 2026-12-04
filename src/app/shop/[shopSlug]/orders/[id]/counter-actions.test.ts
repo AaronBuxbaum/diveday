@@ -42,8 +42,8 @@ vi.mock("@/features/accounts/security-step-up", () => ({
 vi.mock("@/features/shop-setup/integrations", () => ({
   dispatchIntegrationsAfterResponse: vi.fn(),
 }));
-vi.mock("@/db/shop-activity", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/shop-activity")>();
+vi.mock("@/db/day/shop-activity", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/day/shop-activity")>();
   return { ...actual, recordShopActivity: vi.fn() };
 });
 vi.mock("@/db/orders", async (importOriginal) => {

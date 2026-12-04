@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { listTripBuddyTeams } from "@/db/buddy-teams";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
 import { listTripGearAssignments } from "@/db/gear";
 import { bookingsWithMedicalAlert, standingReleaseByBooking } from "@/db/medical-alerts";
 import { verifiedNitroxPersonIds } from "@/db/nitrox";
@@ -18,7 +19,6 @@ import { resolveTrainingMarks } from "@/db/training-mark-resolve";
 import { crewClashes } from "@/db/trips-crew";
 import { getTripRoster } from "@/db/trips-manifest";
 import { getTripWithBooked } from "@/db/trips-record";
-import { welcomeCueInputsByBooking } from "@/db/welcome-cues";
 import {
   type BuddyTeammate,
   boardedBefore,
