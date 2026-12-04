@@ -48,7 +48,7 @@ function importTab(what: string | undefined): ImportTab {
  * This surface's words for {@link IMPORT_HONESTY_TABLE}'s rows — the staff
  * bundle's map, mirroring the diver-bundle `IMPORT_SCOPE_ROW_KEYS` the
  * /switching pages use (one bundle per surface; the table's rows and buckets
- * stay the single source in src/lib/import.ts).
+ * stay the single source in src/lib/import/).
  */
 const SCOPE_ROW_KEYS: Record<ImportScopeRowId, { what: StaffMessageKey; detail: StaffMessageKey }> =
   {

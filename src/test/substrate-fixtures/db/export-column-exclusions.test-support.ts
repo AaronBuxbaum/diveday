@@ -189,7 +189,7 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
   prior_visits: [
     "shop_id",
     // The re-import idempotency key, derived from the columns that *are*
-    // exported (src/lib/import.ts, `priorVisitDedupeKey`) — a DiveDay-side
+    // exported (src/lib/import/payments.ts, `priorVisitDedupeKey`) — a DiveDay-side
     // implementation detail, not a fact about the shop's history.
     "dedupe_key",
     "created_at", // when the import ran; `imported_at` already carries that

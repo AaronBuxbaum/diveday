@@ -64,7 +64,7 @@ export type CourseTemplate = {
    * Only the courses whose card *is* a rung of DiveDay's ladder. SSI's
    * Advanced Adventurer and SDI's Advanced Adventure Diver are the Advanced
    * rung here because they are everywhere else: the importer maps the card to
-   * `advanced_open_water` (`src/lib/import.ts`), the SSI page quotes its 30 m
+   * `advanced_open_water` (`src/lib/import/`), the SSI page quotes its 30 m
    * limit, and the SDI continuing-education templates name it as their
    * Advanced prerequisite.
    *

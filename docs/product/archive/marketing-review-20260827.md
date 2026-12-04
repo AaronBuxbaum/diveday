@@ -145,7 +145,7 @@ reconciled sentence.
 - **The scope table's nitrox row** reads as one state instead of three: **"Comes across with
   the diver's record, marked imported. Until staff give it a one-tap confirm, that diver gets
   plain air — boarding never waits on it."** Safety-adjacent: verify against
-  `src/lib/import.ts` semantics and take `dive-domain-expert` review before shipping.
+  `src/lib/import/` semantics and take `dive-domain-expert` review before shipping.
 - **`/about`:** the `FunnelCtas` pair lands directly under the four-rules grid (the page
   manufactures the "go check" impulse there and currently spends it on a primary-weight
   mailto); the support email demotes to secondary; `leaveTitle` becomes a heading that matches

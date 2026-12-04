@@ -1,7 +1,7 @@
 /**
  * Applies a prepared contact import to one shop (ADR 20260723-contact-importer,
  * ADR 20260724-import-waiver-acceptance). The safety normalization already
- * happened in src/lib/import.ts — this layer only writes what that plan
+ * happened in src/lib/import/ — this layer only writes what that plan
  * allows, and never more:
  *   - cards insert `verified` and flagged imported (`importedAt`), awaiting a
  *     one-tap staff confirm — DiveDay trusts a card the shop's own system

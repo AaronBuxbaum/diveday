@@ -54,7 +54,7 @@ system is not clearance under this shop's waiver.
   - **People match by email**, so a re-import updates the roster instead of duplicating it; a card
     number already on file is left untouched so an import never disturbs already-verified evidence.
 - Layering mirrors the export: CSV parsing, column mapping, validation, and the honesty table are
-  framework-free and DB-free in `src/lib/import.ts` — the same pure preparation runs in the browser
+  framework-free and DB-free in `src/lib/import/` — the same pure preparation runs in the browser
   for an instant preview and again on the server before any write, so the client is never trusted to
   have enforced the rules. The write is `commitContactImport` in `src/features/records/import/store.ts`, one
   transaction, scoped by the session's shop, never the URL.
@@ -63,7 +63,7 @@ system is not clearance under this shop's waiver.
   (`canPersonImportShopData`) — a bulk write to the whole roster carries the same accountability
   weight as the export, and a demoted or disabled manager must lose it immediately, not at token
   expiry.
-- **No new runtime dependency.** The RFC-4180 reader in `src/lib/import.ts` is symmetric with the
+- **No new runtime dependency.** The RFC-4180 reader in `src/lib/import/` is symmetric with the
   export's writer (quoting, CRLF, the formula-injection apostrophe guard), so the bundle round-trips
   without a CSV library.
   > Superseded by [20261102-papaparse-csv-reader](20261102-papaparse-csv-reader.md): the shared

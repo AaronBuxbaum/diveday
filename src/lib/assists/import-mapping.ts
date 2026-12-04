@@ -19,7 +19,7 @@ import { normalizeImportKey } from "@/lib/import-key";
  * 20261018-claude-assists; the `import` assist). Claude sees the headers the
  * aliases did not know, a few masked sample values from each, and the level
  * spellings `normalizeLevel` could not read. It answers a column-to-field
- * table and a spelling-to-rung table; the importer in `src/lib/import.ts`
+ * table and a spelling-to-rung table; the importer in `src/lib/import/`
  * applies them to every row in code, and the preview and confirm step stays.
  *
  * **What is sent is minimised, not the file.** At most the first

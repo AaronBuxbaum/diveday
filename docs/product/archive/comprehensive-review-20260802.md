@@ -378,7 +378,7 @@ optimism; minors' ages purged from crew phones.
   agency matcher was a **substring** test, so with `gue` in the list an "Agency" column holding a
   booking source ("Guest", "Direct Guest") or a European federation name ("Ligue Francophone", a
   *CMAS* body) resolved to a GUE card — silently, because `agency_unrecognized` is only raised when
-  nothing matched. It now matches whole tokens (`src/lib/import.ts`), with the adversarial cells as
+  nothing matched. It now matches whole tokens (`src/lib/import/`), with the adversarial cells as
   tests. And the same branch added the new agencies to `AGENCY_FULL_NAME_KEYS` in
   `CourseSections.tsx`, which is keyed on the **free-text `courses.agency`**, not on the enum — so
   the product renders a polished full-name expansion on the **public course hero** for a RAID or GUE

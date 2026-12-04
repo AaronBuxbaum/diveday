@@ -6,7 +6,7 @@
 
 ## Context
 
-`parseCsv` in `src/lib/import.ts` was a hand-written state machine, and it now reads every import
+`parseCsv` in `src/lib/import/csv.ts` was a hand-written state machine, and it now reads every import
 family: contacts, dive sites and their creatures, gear, and the assist mapping sample. It runs in
 the browser preview and again on the server, so both must read a file the same way. Issue #3239
 compared Papa Parse 5.7.0 and csv-parse 7.0.3: on a 20,000 × 64 synthetic grid Papa took ~24 ms /

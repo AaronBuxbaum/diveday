@@ -50,7 +50,7 @@ and one more field between a front-desk staffer and a captured card.
   the status quo with better copy. The field's cost is that it exists at the desk at all; a
   clearer caption does not remove the upload path, the blob rows, or the validation surface.
 - **Keep the upload for imported cards only.** Rejected: contact import has never carried a card
-  image (`src/lib/import.ts` has no such column), so there is no import case to serve.
+  image (`src/lib/import/` has no such column), so there is no import case to serve.
 
 ## Consequences
 

@@ -27,7 +27,7 @@ function issueTemplate(template: string | { one: string; other: string }, count?
 /**
  * One issue's placeholder values, with `field` resolved from the `ImportField`
  * code to the column label this staffer is already reading on the mapping
- * table above. `src/lib/import.ts` emits codes and never words, so the label
+ * table above. `src/lib/import/` emits codes and never words, so the label
  * can only be looked up here, where the translated copy is.
  */
 function issueValues(

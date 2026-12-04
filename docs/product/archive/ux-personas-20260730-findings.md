@@ -972,7 +972,7 @@ best asset — is sold as a blind button with no preview of what's inside.
     `MIGRATION_GUIDES` when checked; no diff needed).
 95. **[S] Reconcile the imported-cards claim.** Pricing FAQ says cards arrive "as claims for
     staff to verify"; the import code and guides say "verified and flagged imported"
-    (`src/lib/import.ts`). Fix the FAQ to match the code.
+    (`src/lib/import/`). Fix the FAQ to match the code.
     **Done — already resolved before PR #274** (no "claims to verify" wording found anywhere
     in the codebase; the pricing FAQ has no dedicated imported-cards question and the claim
     doesn't appear elsewhere — no diff needed).
@@ -1242,7 +1242,7 @@ delete*, *reconciliation*, *coupon* — internal, rename.
 
 **Caveat overload:** the import contract ("cards land verified and flagged imported, one-tap
 confirm, specialty waits on the confirm, medical answers never reconstructed") is restated in
-**~19 places** across `diver.json`, `staff.json`, `src/lib/import.ts`, and
+**~19 places** across `diver.json`, `staff.json`, `src/lib/import/`, and
 `src/lib/migration-guides.ts` — including the same 82-word paragraph twice in one file, on
 pages that also render the honesty table saying it a third time. Reassurances that raise the
 fear they answer: "nothing here is private to anyone but you" (×2), "so you're never left
@@ -1256,7 +1256,7 @@ the import wizard shows ~313 words of preamble before a file is chosen; the expo
 ### Tasks
 
 130. **[M] One canonical import contract.** Trim every `IMPORT_HONESTY_TABLE` row
-    (`src/lib/import.ts`) to ≤25 words with a one-line summary (move the 119/125-word rows'
+    (`src/lib/import/`) to ≤25 words with a one-line summary (move the 119/125-word rows'
     nuance behind the table's existing detail affordance or cut it), then delete the ~18
     restatements across `diver.json` (switching pages ×5, FAQ), `staff.json` (import wizard
     ×3, settings), and `migration-guides.ts` (×4), replacing each with one short sentence

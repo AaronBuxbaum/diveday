@@ -185,7 +185,7 @@ type Column = (typeof DIVE_SITE_IMPORT_COLUMNS)[number];
 /**
  * One cell as the shop typed it: our export guards text that would open as a
  * formula with a leading apostrophe, and `parseCsv` turned the carriage return
- * that guard can precede into a line feed (see `src/lib/import.ts`).
+ * that guard can precede into a line feed (see `src/lib/import/`).
  */
 function readCell(value: string | undefined): string | undefined {
   return value === undefined ? undefined : unguardFormula(value.replace(/^'\n/, "'\r"));

@@ -42,7 +42,7 @@ notice short of staff spotting a duplicate on the roster.
   shape.
 - **Application-layer normalization stays**: every insertion path already did
   `.trim().toLowerCase()` before comparing/writing (an audit confirmed all four — booking,
-  wait-list, staff diver creation, CSV import via `src/lib/import.ts`'s `prepare` step — were
+  wait-list, staff diver creation, CSV import via `src/lib/import/`'s `prepare` step — were
   already consistent). The `lower(email)` index is defense-in-depth against a *future* write path
   that forgets to normalize, not a workaround for a currently-inconsistent one.
 

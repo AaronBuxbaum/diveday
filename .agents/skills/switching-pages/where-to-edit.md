@@ -11,7 +11,7 @@ Part of the **switching-pages** skill ([SKILL.md](SKILL.md)). Read it before the
 | Which phases a guide renders, and its own prose sections | `src/app/(marketing)/switching/[competitor]/page.tsx`, `src/app/(marketing)/switching/spreadsheet/page.tsx` |
 | Words every guide shares (the rail, the scope table, the importer walkthrough, the CTAs) | `switching.common.*` in the diver bundles |
 | Hub page (the guide index) | `src/app/(marketing)/switching/page.tsx` |
-| Import scope table (never paraphrase it) | `IMPORT_HONESTY_TABLE` in `src/lib/import.ts` |
+| Import scope table (never paraphrase it) | `IMPORT_HONESTY_TABLE` in `src/lib/import/fields.ts` |
 
 A guide is a **live page only** — registering a `MigrationGuide` entry publishes it immediately,
 there is no draft/planned state. Use sourced export instructions. When an owner requests an incumbent whose export path cannot

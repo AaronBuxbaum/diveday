@@ -78,7 +78,7 @@ export type ImportWizardCopy = {
   submitOne: string;
   submitOther: string;
   submitting: string;
-  /** Every `ImportIssueCode` `src/lib/import.ts` can raise, resolved to its raw ICU
+  /** Every `ImportIssueCode` `src/lib/import/types.ts` can raise, resolved to its raw ICU
    * template — `fill()` interpolates each issue's `params` once the row is known
    * (only client-side, since the CSV preview never touches the server). */
   /**
