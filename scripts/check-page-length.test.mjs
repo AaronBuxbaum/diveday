@@ -7,6 +7,7 @@ import {
   countCodeLines,
   countLines,
   FILE_LINE_LIMIT,
+  FILE_ROOTS,
   FUNCTION_LINE_LIMIT,
   functionCounts,
   measureFunctions,
@@ -216,6 +217,13 @@ describe("counting code lines", () => {
 
 describe("the file half", () => {
   const file = "src/components/Big.tsx";
+
+  it("holds every folder that holds source, content data left out", () => {
+    expect(FILE_ROOTS).toEqual(
+      expect.arrayContaining(["src/db", "src/lib", "src/features", "src/i18n"]),
+    );
+    expect(FILE_ROOTS).not.toContain("src/content");
+  });
 
   it("uses the read guard's own number", () => {
     expect(FILE_LINE_LIMIT).toBe(LARGE_FILE_LINES);

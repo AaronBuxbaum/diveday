@@ -66,7 +66,9 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  * `src/app` and `src/components` stayed over the read guard. So the `file-length` section banks
  * every file under {@link FILE_ROOTS} (and every test file under `src/`) over
  * {@link FILE_LINE_LIMIT} physical lines, the same number `scripts/guard-read.mjs` refuses to
- * hand an agent whole. Same mechanics again: a split moves code into a new file.
+ * hand an agent whole. Same mechanics again: a split moves code into a new file. The roots are
+ * every folder that holds source, so `src/db`, `src/lib`, `src/features` and `src/i18n` are
+ * held too: each file over the line may only shrink until it is split.
  *
  * ### Near the limit
  *
@@ -92,7 +94,14 @@ const FILE_GUARD = "file-length";
 /** The read guard's own number: a file over it is never handed to an agent whole. */
 export const FILE_LINE_LIMIT = LARGE_FILE_LINES;
 /** Source files (tests excluded) measured whole; every test file under {@link TEST_ROOT} too. */
-export const FILE_ROOTS = ["src/app", "src/components"];
+export const FILE_ROOTS = [
+  "src/app",
+  "src/components",
+  "src/db",
+  "src/lib",
+  "src/features",
+  "src/i18n",
+];
 const TEST_ROOT = "src";
 
 /** An unbanked entry this close to its limit is warned about, never refused. */
