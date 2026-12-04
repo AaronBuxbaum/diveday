@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { OFFLINE_EVENT_SKEW_MS } from "@/lib/boarding/offline-events";
 import { seatName } from "@/lib/held-seat";
 import {
   INCIDENT_SHORT_TEXT_MAX,
@@ -33,7 +34,6 @@ import {
   mayWriteIncidentReport,
 } from "@/lib/incident-reports";
 import type { NotificationProvider } from "@/lib/notifications";
-import { OFFLINE_EVENT_SKEW_MS } from "@/lib/offline-events";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { loadActiveStaffRoles } from "./authz";

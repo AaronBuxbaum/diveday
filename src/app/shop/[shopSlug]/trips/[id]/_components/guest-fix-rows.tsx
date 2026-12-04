@@ -21,10 +21,10 @@ import {
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { staffParticipantTypeLabel } from "@/i18n/staff-participant-labels";
 import { helpRequestActionText } from "@/i18n/today-labels";
+import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import { firstNameOf } from "@/lib/person-name";
 import { diverPhotoDisplayPath } from "@/lib/person-photo";
 import { shopPath } from "@/lib/platform/staff-notices";
-import type { ReadinessBlockerCode } from "@/lib/readiness";
 import { rentalFitCompleteness } from "@/lib/rentals";
 import { formatMoneyCents, formatWeekdayTime } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";

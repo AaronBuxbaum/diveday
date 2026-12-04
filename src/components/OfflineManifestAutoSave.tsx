@@ -8,14 +8,14 @@ import {
   purgeOfflineManifestsExceptShop,
   saveOfflineManifest,
   wipeOfflineMedicalAlerts,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import {
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestPayloads,
   offlineManifestShopSlug,
   offlineManifestViewerPersonId,
-} from "@/lib/offline-manifests";
-import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+} from "@/lib/boarding/offline-manifests";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { nowMs } from "@/lib/time/clock";
 
 // Matches the single-trip cadence in OfflineManifestManager (ADR

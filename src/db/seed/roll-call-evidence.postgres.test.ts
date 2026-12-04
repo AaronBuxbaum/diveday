@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import type { DbExecutor } from "@/db/client";
 import { createPerson } from "@/db/people";
 import { rollCallEvents, shops, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
-import { canonicalRollCallEvidenceId } from "@/lib/roll-call-causality";
+import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "./roll-call-evidence";

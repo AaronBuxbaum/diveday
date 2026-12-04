@@ -17,7 +17,7 @@ import { hasReturned } from "@/lib/trips";
  *
  * **Arrival never reads as aboard.** It is the one failure the counter was
  * built to make impossible (ADR 20260907-the-counter-survives-offline,
- * decision 4; `src/lib/arrival.ts`): the desk asks "are you here?", the rail
+ * decision 4; `src/lib/boarding/arrival.ts`): the desk asks "are you here?", the rail
  * asks "are you on the boat?". So the only inputs that can put a seat on
  * `out` are a crew count: the dock's `boarded`, or a result standing at an
  * after-dive checkpoint. A standing arrival lifts a seat to `arrived` and no
@@ -76,7 +76,7 @@ export interface SeatRecords {
   noShow: boolean;
   /**
    * Whether an arrival stands for this booking: `latestArrival` over its
-   * `booking_arrival_events` (src/lib/arrival.ts). Read from the trail, never
+   * `booking_arrival_events` (src/lib/boarding/arrival.ts). Read from the trail, never
    * from `bookings.status`.
    */
   arrived: boolean;
@@ -137,7 +137,7 @@ export function sailingUnsaid(ladder: SeatLadder): boolean {
  * still in sight rather than at close-out, and it still may not carry this: the
  * mark is one staffer's discretionary act on a *seat*, a shop that never works
  * the counter queue writes none at all, its door shuts six hours after the
- * departure (`noShowGate`, src/lib/no-show.ts), and a diver the crew board
+ * departure (`noShowGate`, src/lib/boarding/no-show.ts), and a diver the crew board
  * after it is written has the seat handed straight back (`reclaimReleasedSeat`,
  * src/db/manifests/). A page that opened on it would be reading a shop's desk
  * work as evidence about the water. So the diver who overslept, or who was held

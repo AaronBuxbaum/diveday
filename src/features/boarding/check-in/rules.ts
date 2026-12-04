@@ -1,4 +1,4 @@
-import { type CounterSeat, isNoShowAtCounter, isSettledAtCounter } from "@/lib/check-in";
+import { type CounterSeat, isNoShowAtCounter, isSettledAtCounter } from "@/lib/boarding/check-in";
 
 /** Readiness will not clear this seat right now — whether or not it checked in. */
 export function isBlockedAtCounter(seat: CounterSeat): boolean {

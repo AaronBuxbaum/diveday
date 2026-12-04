@@ -13,7 +13,7 @@ Whether the medical hold is a fact about the diver or about the departure.
 
 ## Outcome
 
-**Decided 2026-10-06, confirmed 2026-10-07 (Aaron Buxbaum, in the project thread):** "2096: yes": medical blockers always apply, whatever the departure's waiver setting. `calculateReadiness` in `src/lib/readiness.ts` raises both medical codes from the diver's governing record on every departure; `waiver_not_sent`, `waiver_pending`, `waiver_expired` and the guardian line still follow the departure's own requirement. H-20261007-after-physician-says-no is unchanged: a clean release signed after a refusal is the governing record, so it clears the diver with its warning. Booking-time admission reads no medical state, so it still never refuses someone readiness would clear.
+**Decided 2026-10-06, confirmed 2026-10-07 (Aaron Buxbaum, in the project thread):** "2096: yes": medical blockers always apply, whatever the departure's waiver setting. `calculateReadiness` in `src/lib/boarding/readiness.ts` raises both medical codes from the diver's governing record on every departure; `waiver_not_sent`, `waiver_pending`, `waiver_expired` and the guardian line still follow the departure's own requirement. H-20261007-after-physician-says-no is unchanged: a clean release signed after a refusal is the governing record, so it clears the diver with its warning. Booking-time admission reads no medical state, so it still never refuses someone readiness would clear.
 
 ## Unblocks / follow-up
 

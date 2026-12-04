@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TripRequirement, WaiverRecord } from "@/db/schema";
+import { aboardBlockerKind, BLOCKER_CATEGORY, calculateReadiness } from "./boarding/readiness";
 import { COURSE_FORMS_BLOCK_BOARDING, type RequiredCourseForm } from "./course-forms";
-import { aboardBlockerKind, BLOCKER_CATEGORY, calculateReadiness } from "./readiness";
 import {
   courseInstructorsAboard,
   mixedTrainingDepthAdvisory,

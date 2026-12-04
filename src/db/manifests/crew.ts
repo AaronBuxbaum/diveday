@@ -4,8 +4,8 @@ import { crewMarks } from "@/db/roll-call-subject";
 import { people, personRoles, rollCallEvents, tripAssignments, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
+import type { ManifestCrewMember } from "@/lib/boarding/manifests";
 import { effectiveCrewRoles, standingRatingsBesideJob } from "@/lib/crew-roles";
-import type { ManifestCrewMember } from "@/lib/manifests";
 
 /**
  * "Is this person on this trip's crew?", as one SQL condition, so the crew

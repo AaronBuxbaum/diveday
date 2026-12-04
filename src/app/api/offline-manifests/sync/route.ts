@@ -17,12 +17,15 @@ import {
 } from "@/features/boarding/offline-manifest-snapshots";
 import { auth } from "@/lib/accounts/auth";
 import { isStaff } from "@/lib/accounts/authz";
-import { ROLL_CALL_NOTE_MAX, type RollCallCheckpoint } from "@/lib/manifests";
-import type { OfflineManifestUpcomingResponse } from "@/lib/offline-manifests";
+import { ROLL_CALL_NOTE_MAX, type RollCallCheckpoint } from "@/lib/boarding/manifests";
+import type { OfflineManifestUpcomingResponse } from "@/lib/boarding/offline-manifests";
+import { ROLL_CALL_EVENT_STATUSES } from "@/lib/boarding/roll-call";
+import {
+  clientRollCallEvidenceId,
+  rollCallEvidenceIdPattern,
+} from "@/lib/boarding/roll-call-causality";
+import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
 import { log } from "@/lib/platform/log";
-import { ROLL_CALL_EVENT_STATUSES } from "@/lib/roll-call";
-import { clientRollCallEvidenceId, rollCallEvidenceIdPattern } from "@/lib/roll-call-causality";
-import { speaksRollCallProtocol } from "@/lib/roll-call-protocol";
 
 /**
  * One event carries **exactly one** subject: a `bookingId` (a diver's paid

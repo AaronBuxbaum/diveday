@@ -1,8 +1,8 @@
 import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/marine-life-catalog";
 import type { DiveSpecialty } from "@/db/schema";
+import type { CertificationLevel } from "./boarding/readiness";
 import type { DiveSiteDifficulty } from "./dive-site-difficulty";
 import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "./dive-site-landmarks";
-import type { CertificationLevel } from "./readiness";
 import { sameTemplateValue } from "./template-value-comparison";
 
 /** Fields a template snapshot can compare. Conservation guidance is compared but stays local. */

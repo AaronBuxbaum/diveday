@@ -1,5 +1,5 @@
 import type { Certification } from "@/db/schema/index";
-import { validVerifiedCertification } from "@/lib/readiness";
+import { validVerifiedCertification } from "@/lib/boarding/readiness";
 import type { ShopWaiverStanding } from "@/lib/waivers";
 
 /**

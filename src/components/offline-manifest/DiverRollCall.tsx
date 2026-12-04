@@ -5,7 +5,7 @@ import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import { ridingOnlyMedicalSentences } from "@/i18n/manifest-labels";
 import { rentalFitLineText } from "@/i18n/rental-labels";
-import type { RollCallRecordedTone } from "@/lib/manifests";
+import type { RollCallRecordedTone } from "@/lib/boarding/manifests";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import type { OfflineTripControls } from "./controls";
 import { offlineDiverRowFacts } from "./diver-row-facts";

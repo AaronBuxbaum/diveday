@@ -386,7 +386,7 @@ export const RELOCATED_TEST_ORIGINS: Readonly<Record<string, string>> = {
     "src/db/facts/merge-candidates-state.test.ts",
   "src/test/shop-facts/operational-trust.test.ts": "src/db/facts/operational-trust.test.ts",
   "src/test/shop-facts/rental-lookup-state.test.ts": "src/db/facts/rental-lookup-state.test.ts",
-  "src/features/boarding/check-in/rules.test.ts": "src/lib/check-in.test.ts",
+  "src/features/boarding/check-in/rules.test.ts": "src/lib/boarding/check-in.test.ts",
   "src/features/training/course-pulse/rules.test.ts": "src/lib/course-pulse.test.ts",
 };
 export const RELOCATED_TEST_PROJECTS: Readonly<Record<string, string>> = {

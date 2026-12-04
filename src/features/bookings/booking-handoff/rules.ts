@@ -1,5 +1,5 @@
+import { certificationRank } from "@/lib/boarding/readiness";
 import type { CertificationLevel } from "@/lib/certification-levels";
-import { certificationRank } from "@/lib/readiness";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent, type WaiverStateFields } from "@/lib/waivers";
 

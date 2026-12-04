@@ -1,5 +1,5 @@
 import type { SpecialtyCertification } from "@/db/schema";
-import { holdsSpecialtyCard } from "./readiness";
+import { holdsSpecialtyCard } from "./boarding/readiness";
 
 /**
  * Whether a diver in a drysuit holds the card for one.

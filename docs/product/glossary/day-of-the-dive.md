@@ -108,7 +108,7 @@
   browser for a marina with no signal. The server builds it from one verified booking, choosing
   each field by name (`src/app/(token)/ready/[token]/offline/`); it is not the `/ready/<token>` page and
   holds no token, link, form or script. The one service-worker script, registered a second time
-  from `/ready/` with that scope (`src/lib/ready-offline.ts`), fetches it each time the page is
+  from `/ready/` with that scope (`src/lib/boarding/ready-offline.ts`), fetches it each time the page is
   kept; the staff registration at `/` never keeps one. One copy under a key that names no token
   (saving one deletes any other; the copy answers a path only by its hash), network-first (served
   only when `fetch` fails, with a policy that allows no script or request), and kept only until the

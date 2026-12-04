@@ -1,13 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-
+import { REQUIRABLE_CERTIFICATION_LEVELS as VIA_READINESS } from "./boarding/readiness";
 import {
   CERTIFICATION_LEVELS,
   REQUIRABLE_CERTIFICATION_LEVELS,
   type RequirableCertificationLevel,
 } from "./certification-levels";
-import { REQUIRABLE_CERTIFICATION_LEVELS as VIA_READINESS } from "./readiness";
 
 /**
  * **This module's job is to import nothing** (issue #1354). A single import

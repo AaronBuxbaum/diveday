@@ -7,7 +7,7 @@ import { readOfflineReviewIdentity } from "@/db/offline-review-identity";
 import {
   offlineRollCallWitnessEnabled,
   verifyRollCallWitness,
-} from "@/lib/offline-roll-call-witness";
+} from "@/lib/boarding/offline-roll-call-witness";
 
 const requestBody = z.object({
   tripId: z.string().uuid(),

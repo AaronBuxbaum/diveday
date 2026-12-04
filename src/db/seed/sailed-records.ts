@@ -11,7 +11,7 @@ import {
   tripDives,
   trips,
 } from "@/db/schema";
-import { rollCallCheckpoints } from "@/lib/roll-call";
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { sailedTripShape } from "./history";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "./roll-call-evidence";
 

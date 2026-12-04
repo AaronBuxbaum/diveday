@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { RollCallCheckpoint, RollCallRecord, TripManifest } from "@/lib/manifests";
+import type { RollCallCheckpoint, RollCallRecord, TripManifest } from "@/lib/boarding/manifests";
 import { formatTime } from "@/lib/time/format";
 import type { PersonTrailEntry } from "./PersonSheet";
 

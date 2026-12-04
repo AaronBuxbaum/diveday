@@ -5,15 +5,15 @@ import type {
   NitroxCertification,
   SpecialtyCertification,
 } from "@/db/schema";
-import { certificationRank } from "./certification-levels";
-import { isDiver, type ParticipantType } from "./participant-types";
 import {
   type CertificationLevel,
   levelStanding,
   type ReadinessBlocker,
   type StandingEvidence,
   standing,
-} from "./readiness";
+} from "./boarding/readiness";
+import { certificationRank } from "./certification-levels";
+import { isDiver, type ParticipantType } from "./participant-types";
 import { type Requirement, requirementDemandsNothing, unionRequirements } from "./requirement";
 import {
   markedTrainingRequirement,
@@ -126,7 +126,7 @@ export type TripAdmissionEvidence = {
 
 /**
  * Why the sale was refused: **the ladder's own blockers at the sale threshold**
- * (`standing(…, "sale")` in src/lib/readiness.ts), never a second shape. Codes,
+ * (`standing(…, "sale")` in src/lib/boarding/readiness.ts), never a second shape. Codes,
  * not sentences (ADR 20260731-domain-layer-copy-leaks), and only four of them
  * can appear, in the ladder's order (level, then each specialty, then nitrox):
  *
@@ -307,7 +307,7 @@ export function decideTripAdmission(input: TripAdmissionInput): TripAdmission {
   // fail-open on absence of evidence, not an exemption from the gate.
   //
   // What re-decides: `calculateReadiness` raises `identity_unconfirmed` for
-  // the same booking (src/lib/readiness.ts) and fails closed on it, so the
+  // the same booking (src/lib/boarding/readiness.ts) and fails closed on it, so the
   // seat cannot board until a staffer confirms it is the same human — and
   // once they do, the cards are read here on the claimant's own record
   // (src/features/bookings/seat-claims/store.ts) or by readiness at the rail. The roster withholds
@@ -338,7 +338,7 @@ export function decideTripAdmission(input: TripAdmissionInput): TripAdmission {
   // words like anyone else.
   if (!shopHasAdjudicated(certifications) && !declaredLevel && !declaredNitrox) return ADMITTED;
 
-  // The ladder at the sale threshold (`standing` in src/lib/readiness.ts): the
+  // The ladder at the sale threshold (`standing` in src/lib/boarding/readiness.ts): the
   // same reading of the same rows that decides boarding, with the bar at "a
   // row in any state, or the sentence they just typed". The strongest thing said
   // about this diver, from any direction, is what stops a stale Open Water row

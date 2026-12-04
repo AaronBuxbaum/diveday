@@ -99,7 +99,7 @@ export type DiverStatusRow = {
 };
 export function buildDiverStatus(
   profile: DiverProfile /* existing */,
-  nextBookingReadiness: ReadinessResult | null,  // src/lib/readiness.ts; null = no upcoming booking
+  nextBookingReadiness: ReadinessResult | null,  // src/lib/boarding/readiness.ts; null = no upcoming booking
 ): DiverStatusRow[];
 // The page evaluates readiness for the next booking through the existing entry
 // (`calculateReadiness` composed with `getTripSiteRequirement`, src/db/readiness.ts), as the

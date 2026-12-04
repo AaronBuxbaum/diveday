@@ -13,7 +13,7 @@
  * the ones a dive shop reaches for.
  *
  * **It advises, it never gates.** A diver is admitted to a trip by
- * `src/lib/trip-admission.ts` and cleared to board by `src/lib/readiness.ts`,
+ * `src/lib/trip-admission.ts` and cleared to board by `src/lib/boarding/readiness.ts`,
  * both of which read certification levels and specialties. This is a word on a
  * briefing, and a site with no difficulty set is the ordinary case.
  */

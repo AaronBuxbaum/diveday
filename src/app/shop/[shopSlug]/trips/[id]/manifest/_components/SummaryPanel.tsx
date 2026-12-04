@@ -5,8 +5,8 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { rollCallCheckpointText } from "@/i18n/manifest-labels";
 import { staffPassengerSplit } from "@/i18n/participant-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
 import { scopedId } from "@/lib/element-id";
-import type { RollCallCheckpoint, TripManifest } from "@/lib/manifests";
 import { hasNonDivers } from "@/lib/participant-types";
 import { HeadCount } from "./HeadCount";
 import { PanelHeight } from "./PanelHeight";
@@ -60,7 +60,7 @@ export function SummaryPanel({
   /**
    * "Not boarded" is the dock's word for *never left*; after a dive the same
    * number means "not back aboard" (DOM-H3, `isNotBackAboard` in
-   * src/lib/manifests.ts). The page resolves which checkpoint this is — the
+   * src/lib/boarding/manifests.ts). The page resolves which checkpoint this is — the
    * count row and the blocked sentence both follow it, so no surface can put a
    * dock word beside a diver who is unaccounted for in the water.
    */
@@ -70,7 +70,7 @@ export function SummaryPanel({
   summary: TripManifest["summary"];
   /**
    * A count of split *teams*, not of rows wearing an alert (`splitBuddyTeamIds`,
-   * src/lib/manifests.ts) — the page derives it, this only says it.
+   * src/lib/boarding/manifests.ts) — the page derives it, this only says it.
    */
   separatedTeams: number;
   /**
@@ -93,7 +93,7 @@ export function SummaryPanel({
   notBackAboardCrew: ReadonlyArray<{ id: string; fullName: string }>;
   /**
    * The blocked divers the head count speaks of (`blockedAtDock` in
-   * src/lib/manifests.ts): still to decide about, and marked aboard anyway.
+   * src/lib/boarding/manifests.ts): still to decide about, and marked aboard anyway.
    * Read at the departure checkpoint only.
    */
   blockedAtDock?: { undecided: number; aboard: number };

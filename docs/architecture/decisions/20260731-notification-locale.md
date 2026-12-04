@@ -12,7 +12,7 @@ in messages coming from the backend and displayed to the user?", the honest answ
 transactional email `src/lib/notifications/email.ts` sends (13 templates — booking confirmation,
 waiver request, trip reminders, recap, account lifecycle, staff invite, …) and the pre-trip SMS
 `src/features/messages/reminders.ts` composes are hardcoded English, with every date/time formatted against a
-literal `"en-US"`. `src/lib/readiness-summary.ts`'s `REMINDER_ACTION` map already carried an
+literal `"en-US"`. `src/lib/boarding/readiness-summary.ts`'s `REMINDER_ACTION` map already carried an
 honest comment flagging this as deferred, separate work — this ADR is that work.
 
 The reason it was deferred rather than swept in with the page-level work: **there is no

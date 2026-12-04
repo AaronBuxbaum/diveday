@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { shops, trips } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { noShowClaim, noShowGate } from "@/lib/no-show";
+import { noShowClaim, noShowGate } from "@/lib/boarding/no-show";
 import { HOUR_MS, MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 

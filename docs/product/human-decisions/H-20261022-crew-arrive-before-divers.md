@@ -13,7 +13,7 @@
 
 ## What shipped
 
-`shops.crew_lead_minutes` (nullable, default 30, 5 to 180), set on Settings › Dock-day rhythm as "Crew arrive before divers". `crewCallAt` (`src/lib/dock-call.ts`) reads the crew minutes before the divers' call (or the divers' call when none is set), and an earlier shift of their own still running at that call wins; crew "Your week" on Today says "At the dock 6:00 AM" from it.
+`shops.crew_lead_minutes` (nullable, default 30, 5 to 180), set on Settings › Dock-day rhythm as "Crew arrive before divers". `crewCallAt` (`src/lib/boarding/dock-call.ts`) reads the crew minutes before the divers' call (or the divers' call when none is set), and an earlier shift of their own still running at that call wins; crew "Your week" on Today says "At the dock 6:00 AM" from it.
 
 ## Unblocks / follow-up
 

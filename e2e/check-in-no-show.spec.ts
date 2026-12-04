@@ -90,7 +90,7 @@ test("a dropped signal at the counter fails on the row, not on the page", async 
  * list, the boat sells it again) and the setup is most of the cost.
  *
  * **The seat is never released by arithmetic.** The mark changes one booking's
- * status, `seatHeld` (`src/lib/no-show.ts`) stops counting it toward capacity,
+ * status, `seatHeld` (`src/lib/boarding/no-show.ts`) stops counting it toward capacity,
  * and the next diver claims the seat through `createBooking`'s own capacity
  * transaction, the one every door that sells a seat lands on. The walk-in at
  * the end is that claim, not an assertion about a number on a page.

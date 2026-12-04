@@ -1,10 +1,10 @@
 // The real worker event surface in a node environment, isolated to diver readiness copies.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { READY_CACHE_NAME } from "@/lib/ready-offline";
+import { READY_CACHE_NAME } from "@/lib/boarding/ready-offline";
 import { advanceClock } from "@/test/clock";
 import { snapshotOf } from "./ready-test-support";
 
-vi.mock("@/lib/offline-manifest-store", () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", () => ({
   listOfflineManifests: vi.fn(),
   purgeOfflineManifestsExceptShop: vi.fn(),
   saveOfflineManifest: vi.fn(),

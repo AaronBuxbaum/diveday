@@ -6,7 +6,7 @@ import {
   rollCallLabel,
   rollCallRowState,
   type TripManifest,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
 
 /**
  * The small buddy section in a person sheet. Teammates are resolved by their

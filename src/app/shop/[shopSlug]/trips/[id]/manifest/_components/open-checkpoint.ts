@@ -1,10 +1,10 @@
-import { withholdHeldSeatParticulars } from "@/lib/held-seat";
 import {
   isRollCallCheckpoint,
   manifestAtCheckpoint,
   type RollCallCheckpoint,
   type TripManifest,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
+import { withholdHeldSeatParticulars } from "@/lib/held-seat";
 
 /**
  * **The checkpoint this page opens on, and its manifest**: the one the URL

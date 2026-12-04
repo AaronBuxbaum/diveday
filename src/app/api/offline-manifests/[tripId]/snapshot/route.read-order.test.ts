@@ -11,18 +11,18 @@ import {
   readOfflineManifestRoster,
 } from "@/features/boarding/offline-manifest-snapshots";
 import type { DiveDaySession } from "@/lib/accounts/auth";
-import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
+import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import {
   appendOfflineRollCall,
   loadOfflineManifest,
   saveOfflineManifest,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import {
   claimOfflineManifestSnapshot,
   OFFLINE_MANIFEST_STALE_READ,
   type OfflineManifestPayload,
   serializeManifests,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 

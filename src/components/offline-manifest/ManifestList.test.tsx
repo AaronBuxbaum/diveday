@@ -7,8 +7,8 @@ import { savedCopy } from "./section-fixtures";
 
 // The version banner asks the store for the worker's build on mount; jsdom has
 // no worker, so "nothing to warn about" is the answer.
-vi.mock("@/lib/offline-manifest-store", async (original) => ({
-  ...(await original<typeof import("@/lib/offline-manifest-store")>()),
+vi.mock("@/lib/boarding/offline-manifest-store", async (original) => ({
+  ...(await original<typeof import("@/lib/boarding/offline-manifest-store")>()),
   getActiveOfflineShellVersion: vi.fn().mockResolvedValue(null),
 }));
 

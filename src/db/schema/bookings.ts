@@ -16,9 +16,9 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { TURN_AWAY_REASONS } from "@/lib/boarding/turn-away";
 import { CANCELLED_BY, OWED_AFTER_CANCEL_REASONS } from "@/lib/owed-after-cancel";
 import { PARTICIPANT_TYPES } from "@/lib/participant-types";
-import { TURN_AWAY_REASONS } from "@/lib/turn-away";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
 import { trips } from "./trips";
@@ -43,7 +43,7 @@ export const bookingStatus = pgEnum("booking_status", ["booked", "cancelled", "n
  * **Why the desk turned a diver away** (safety sheet 2026-10-15, item 6;
  * H-20261015-who-may-turn-someone): one category from that seat's own readiness blockers, never the
  * evidence behind it. Kept in step with `TURN_AWAY_REASONS` in
- * `src/lib/turn-away.ts`.
+ * `src/lib/boarding/turn-away.ts`.
  */
 export const turnAwayReason = pgEnum("turn_away_reason", TURN_AWAY_REASONS);
 
@@ -308,7 +308,7 @@ export const bookings = pgTable(
     seatReopenedAt: timestamp("seat_reopened_at", { withTimezone: true }),
     /**
      * **The desk saw this diver and turned them away**, and why: one category
-     * from the seat's own blockers (`turnAwayReasons`, src/lib/turn-away.ts).
+     * from the seat's own blockers (`turnAwayReasons`, src/lib/boarding/turn-away.ts).
      * Set with `status = 'no_show'` by `turnBookingAway` (src/features/boarding/turn-away.ts),
      * which frees the seat exactly as a no-show does; null on a plain "Not
      * here", which records that the diver did not arrive.

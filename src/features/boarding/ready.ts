@@ -36,6 +36,9 @@ import { getHelpRequestForBooking, type HelpRequest } from "@/features/messages/
 import { siteSightings } from "@/features/sites/trip-sightings";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 import { firstActiveIntroCourse, hasActiveRefresherCourse } from "@/features/training/courses";
+import { seatIsHeld } from "@/lib/boarding/no-show";
+import { noCertificationStands } from "@/lib/boarding/readiness";
+import { canSayRunningLate, runningLateShown } from "@/lib/boarding/running-late";
 import { asLevelCard } from "@/lib/card-ledger";
 import type { CoursePersonalGear } from "@/lib/course-personal-gear";
 import {
@@ -48,15 +51,12 @@ import { seatListPriceCents, withinCancellationWindow } from "@/lib/deposits";
 import type { DeskPayment } from "@/lib/desk-payment";
 import type { DiveIntent } from "@/lib/dive-intent";
 import type { DiveRecencyBand } from "@/lib/dive-recency";
-import { seatIsHeld } from "@/lib/no-show";
 import { publicAppUrl } from "@/lib/notifications/index";
 import type { ParticipantType } from "@/lib/participant-types";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { publicCoursePath } from "@/lib/public-routes";
 import { type ReEntryAsk, reEntryWindowOpen } from "@/lib/re-entry";
-import { noCertificationStands } from "@/lib/readiness";
 import type { RentableItemKind, RentalPricing } from "@/lib/rentals";
-import { canSayRunningLate, runningLateShown } from "@/lib/running-late";
 import { type TicketSighting, ticketSighting } from "@/lib/sightings";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-
+import type { TripManifest } from "./boarding/manifests";
+import {
+  BLOCKER_CATEGORY,
+  type ReadinessBlocker,
+  type ReadinessBlockerCode,
+} from "./boarding/readiness";
 import {
   isHeldSeat,
   SEAT_OWN_BLOCKER_CODES,
@@ -7,8 +12,6 @@ import {
   withholdHeldSeatParticulars,
 } from "./held-seat";
 import { heldSeatBlockers } from "./identity-match";
-import type { TripManifest } from "./manifests";
-import { BLOCKER_CATEGORY, type ReadinessBlocker, type ReadinessBlockerCode } from "./readiness";
 
 type ManifestDiver = TripManifest["divers"][number];
 

@@ -1,10 +1,10 @@
 import { and, asc, eq, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { reviewManifestChange } from "@/lib/boarding/manifest-change-review";
 import { blockCoversMeetings } from "@/lib/crew-requests";
 import { countInWaterCrew, type TripCrewRole } from "@/lib/crew-roles";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
-import { reviewManifestChange } from "@/lib/manifest-change-review";
 import { shopDayOf } from "@/lib/shop-day";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned, hasSailed } from "@/lib/trips";

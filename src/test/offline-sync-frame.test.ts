@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { offlineSnapshotTokenClaims } from "@/lib/offline-manifests";
+import { offlineSnapshotTokenClaims } from "@/lib/boarding/offline-manifests";
 import { refreshedSyncFrame } from "./offline-sync-frame";
 import { snapshot } from "./substrate-fixtures/lib/offline-manifests-fixtures";
 

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
+import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

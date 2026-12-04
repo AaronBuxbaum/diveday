@@ -18,7 +18,7 @@ import { listStaff } from "@/db/trips";
 import { addCrewRecapPhoto } from "@/features/after-the-dive/recap/recap-photos.store";
 import { markBookingNoShow } from "@/features/boarding/no-show";
 import { getTripOpenSeatsDebrief } from "@/features/bookings/open-seats/store";
-import { rollCallCheckpoints } from "@/lib/roll-call";
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";

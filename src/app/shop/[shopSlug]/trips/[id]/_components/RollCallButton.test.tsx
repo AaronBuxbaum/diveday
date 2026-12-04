@@ -10,7 +10,10 @@ import {
   TOUCH_REFUSED_CUE_MS,
   TOUCH_REFUSED_EVENT,
 } from "@/components/roll-call-touch-guard";
-import { clientRollCallEvidenceId, type RollCallCausalContext } from "@/lib/roll-call-causality";
+import {
+  clientRollCallEvidenceId,
+  type RollCallCausalContext,
+} from "@/lib/boarding/roll-call-causality";
 import type { RollCallAction, RollCallButtonCopy, RollCallResult } from "./RollCallButton";
 import { RollCallButton } from "./RollCallButton";
 import { RollCallCausalProvider } from "./roll-call-causal-context";

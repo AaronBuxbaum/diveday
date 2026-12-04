@@ -74,7 +74,7 @@ describe("modules still mint and verify the tokens they always did", () => {
   });
 
   it("offline erasure epoch", async () => {
-    const m = await import("@/lib/offline-erasure-epoch");
+    const m = await import("@/lib/boarding/offline-erasure-epoch");
     const input = { shopId: "s", tripId: "t", snapshotId: BOOKING, epoch: 3, snapshotRevision: 2 };
     expect(m.signOfflineErasureEpoch(input)).toBe(MINTED.epoch);
     expect(m.verifyOfflineErasureEpoch({ token: MINTED.epoch, ...input })).toBe(3);

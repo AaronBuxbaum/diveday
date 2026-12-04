@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { rowCanBeReactivated } from "@/lib/boarding/no-show";
 import { courseRatioRefusal } from "@/lib/course-admission";
 import type { CourseInquiryExperience } from "@/lib/course-inquiry";
 import type { DateRequestOutcome } from "@/lib/date-requests";
@@ -13,7 +14,6 @@ import {
   orderLastMinuteRecipients,
   reviewLastMinuteRecipients,
 } from "@/lib/interests";
-import { rowCanBeReactivated } from "@/lib/no-show";
 import { seatRefusal } from "@/lib/participant-types";
 import { unionRequirements } from "@/lib/requirement";
 import type { CalendarDate } from "@/lib/time/calendar-date";

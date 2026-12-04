@@ -12,8 +12,8 @@ import {
   DIVER_CERTIFICATION_LEVEL_KEYS,
   DIVER_SPECIALTY_KEYS,
 } from "@/i18n/readiness-labels";
-import type { ReadinessBlockerCode } from "@/lib/readiness";
-import type { DiverChecklistItem } from "@/lib/readiness-summary";
+import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import type { DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import {
   declareNoCertificationFromReady,
   saveCertificationFromReady,
@@ -492,7 +492,7 @@ function SpecialtyEntry({
 /**
  * A nitrox card, typed in. No level and no expiry — a nitrox card is a yes/no
  * qualification and a nitrox card has no expiry state at all
- * (`src/lib/readiness.ts` raises no `nitrox_expired`).
+ * (`src/lib/boarding/readiness.ts` raises no `nitrox_expired`).
  *
  * `optional` is when the trip does not require nitrox but the shop fills it.
  * The card can make the gear-row request box available; it is not fill

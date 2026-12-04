@@ -8,7 +8,7 @@ import type { ImportAgency, ImportField, ImportLevel } from "./fields";
  * code up in the staff bundle (`settings.import.issues.*`) and interpolates
  * `ImportIssue.params` — this file never renders English, only says which
  * situation happened and with what values (same pattern as
- * `ReadinessBlockerCode` in `src/lib/readiness.ts`).
+ * `ReadinessBlockerCode` in `src/lib/boarding/readiness.ts`).
  */
 export type ImportIssueCode =
   | "manual_identity_conflict"
@@ -102,7 +102,7 @@ export type PreparedCert = {
 /**
  * A migrated specialty card (ADR 20260725-import-specialty-cards). Lands
  * `verified` and flagged imported like a level card, but its *gate* stays shut
- * until a staffer confirms it — see `specialtyBlocker` in src/lib/readiness.ts.
+ * until a staffer confirms it — see `specialtyBlocker` in src/lib/boarding/readiness.ts.
  */
 export type PreparedSpecialty = {
   agency: ImportAgency;

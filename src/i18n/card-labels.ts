@@ -40,7 +40,7 @@ export function heldCardStatusTone(status: HeldCardDisplayStatus): "success" | "
  * verified is silent; pending and self-declared are warning; imported,
  * unconfirmed cards prompt with a neutral tone. Held summaries use warning for
  * that same confirmation blocker. Badges describe card state; readiness decides
- * boarding eligibility (`src/lib/readiness.ts`).
+ * boarding eligibility (`src/lib/boarding/readiness.ts`).
  */
 export const CERTIFICATION_ROW_STATE_BADGE: Record<
   CertificationCardRowState,

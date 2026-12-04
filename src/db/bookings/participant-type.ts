@@ -24,6 +24,7 @@ import { currentTripCreditCoverage } from "@/db/trip-credit-ledger";
 import { rollCallDayIndex } from "@/db/trip-meeting-windows";
 import { liveTrip } from "@/db/trips-live";
 import { heldSeatCounts } from "@/db/trips-queries";
+import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
 import { participantTypeRefusal } from "@/lib/booking-gates";
 import { seatListPriceCents } from "@/lib/deposits";
 import {
@@ -33,7 +34,6 @@ import {
   typeChangeRefusal,
 } from "@/lib/participant-types";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
-import { BLOCKER_CATEGORY } from "@/lib/readiness";
 import { nowDate } from "@/lib/time/clock";
 import type { TripAdmissionRefusal } from "@/lib/trip-admission";
 import { hasReturned } from "@/lib/trips";

@@ -1,4 +1,4 @@
-import type { RollCallCheckpoint } from "@/lib/manifests";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /** The trip phases that build buddy teams, beside Roll call itself. */

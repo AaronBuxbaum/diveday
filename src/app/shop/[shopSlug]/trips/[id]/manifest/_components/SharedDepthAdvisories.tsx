@@ -1,8 +1,8 @@
 import { StatusMark } from "@/components/ui/StatusMark";
 import { depthWarningText } from "@/i18n/depth-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { TripManifest } from "@/lib/boarding/manifests";
 import { depthAdvisoryIn } from "@/lib/findings";
-import type { TripManifest } from "@/lib/manifests";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { SHARED_FACT_MIN } from "../../_components/shared-facts";
 

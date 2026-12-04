@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { OFFLINE_NOTICE_CLASS } from "@/components/offline-notice";
 import { buttonClass } from "@/components/ui/button";
-import { getActiveOfflineShellVersion } from "@/lib/offline-manifest-store";
-import { OFFLINE_MANIFEST_SHELL_VERSION } from "@/lib/offline-manifests";
+import { getActiveOfflineShellVersion } from "@/lib/boarding/offline-manifest-store";
+import { OFFLINE_MANIFEST_SHELL_VERSION } from "@/lib/boarding/offline-manifests";
 
 export type OfflineShellVersionBannerCopy = {
   staleBanner: string;

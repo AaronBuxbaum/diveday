@@ -1,5 +1,5 @@
-import { wipeOfflineMedicalAlerts } from "@/lib/offline-manifest-store";
-import { forgetReadyPageCopy } from "@/lib/ready-offline";
+import { wipeOfflineMedicalAlerts } from "@/lib/boarding/offline-manifest-store";
+import { forgetReadyPageCopy } from "@/lib/boarding/ready-offline";
 import { forgetAllKeptTyped } from "./KeepTypedOnRefusal";
 import { forgetRevealedMedicalAlerts } from "./MedicalAlertReveal";
 import { forgetAllRecents } from "./search/palette-recents";

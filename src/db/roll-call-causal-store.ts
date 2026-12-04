@@ -3,16 +3,16 @@ import {
   effectiveRollCallKey,
   foldEffectiveRollCallEvidence,
   projectEffectiveRollCalls,
-} from "@/lib/effective-roll-call";
-import { offlineRollCallWitnessEnabled } from "@/lib/offline-roll-call-witness";
-import { compareMarkOrder, type RollCallRecord } from "@/lib/roll-call";
+} from "@/lib/boarding/effective-roll-call";
+import { offlineRollCallWitnessEnabled } from "@/lib/boarding/offline-roll-call-witness";
+import { compareMarkOrder, type RollCallRecord } from "@/lib/boarding/roll-call";
 import {
   canonicalRollCallEvidenceId,
   causalScopeAllowsObservation,
   type RollCallCausalContext,
   type RollCallEvidence,
-} from "@/lib/roll-call-causality";
-import { carriedMissing, manifestRollCallView, standingByDay } from "@/lib/roll-call-days";
+} from "@/lib/boarding/roll-call-causality";
+import { carriedMissing, manifestRollCallView, standingByDay } from "@/lib/boarding/roll-call-days";
 import { nowDate } from "@/lib/time/clock";
 import { rollCallDayOf, rollCallDayStarts } from "@/lib/trip-days";
 import type { DbExecutor } from "./client";

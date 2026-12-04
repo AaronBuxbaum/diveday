@@ -6,7 +6,7 @@ import { OfflineManifestSheet } from "./ManifestSheet";
 import { controls, savedCopy } from "./section-fixtures";
 import { offlineTripView } from "./trip-view";
 
-vi.mock("@/lib/offline-manifest-store", () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", () => ({
   getActiveOfflineShellVersion: vi.fn().mockResolvedValue(null),
 }));
 afterEach(cleanup);

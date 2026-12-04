@@ -9,7 +9,10 @@ import { oldestMarkFirst } from "@/db/roll-call-order";
 import { crewMarks, seatMarks } from "@/db/roll-call-subject";
 import { rollCallEvents, tripScheduleDays, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
-import { canonicalRollCallEvidenceId, foldRollCallEvidence } from "@/lib/roll-call-causality";
+import {
+  canonicalRollCallEvidenceId,
+  foldRollCallEvidence,
+} from "@/lib/boarding/roll-call-causality";
 import type { SeedRollCallEvidenceInput } from "./roll-call-evidence";
 
 type EvidenceRow = Parameters<typeof scopedCausalEvidence>[0][number] & { seq: number };

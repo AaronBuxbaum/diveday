@@ -164,7 +164,7 @@
   result and appends an `arrived` **arrival event**; the seat's own status stays `booked`, because
   arrival is not a seat word (issue #2702). A diver is checked in while their seat is `booked` and the
   newest arrival event is `arrived` (`seatCheckedIn`, `src/db/arrival-provenance.ts`; `isCheckedIn`,
-  `src/lib/presence.ts`). It is not boarding, which remains a separate
+  `src/lib/boarding/presence.ts`). It is not boarding, which remains a separate
   departure-time manifest decision. A staffer's tap at the counter (the departure's guest list, inside the arrivals window) writes it. Readiness is confirmed **wherever the tap is applied**, which
   since the counter went offline-capable is at the desk for a live tap and at reconciliation —
   minutes or hours later, against readiness as it stands *then* — for a queued one.
@@ -230,7 +230,7 @@
   (`already_boarded` / `already_missing_after_dive`). One reader answers both
   (`onTheWaterByRollCall`, `src/db/manifests/`), over the diver roll call *and* the crew roll
   call — a staffer can hold a seat on a trip they crew, and **missing crew** outranks a missing
-  diver — and it applies `standingResultMeansSailed` (`src/lib/roll-call.ts`), the one predicate
+  diver — and it applies `standingResultMeansSailed` (`src/lib/boarding/roll-call.ts`), the one predicate
   every reader of this question shares rather than inventing a second definition of who is on the
   water. The same word at the **departure** checkpoint is the benign half and stays markable,
   because "never left the dock" is the ordinary absence this mark exists to record. When the crew
@@ -255,7 +255,7 @@
   `booking_turned_away`, the departure log's seat line, and the crew's catch-up strip when Remove
   takes the seat off), reading `turned_away_at`. **Any active staff member, on a blocked row
   only**: the reason is one category from that row's own readiness blockers (`turnAwayReasons`,
-  `src/lib/turn-away.ts`: medical, waiver, card, age, identity, payment), re-read under the seat's
+  `src/lib/boarding/turn-away.ts`: medical, waiver, card, age, identity, payment), re-read under the seat's
   lock, and never the evidence: no medical answer or card detail is stored. The desk's door and the
   writer read one predicate (`turnAwayOffer` / `turnAwayGate`). Open before the boat leaves, unlike
   "Not here", inside the **arrivals window**; **an arrived (checked-in) diver cannot be turned away
@@ -292,7 +292,7 @@
   [20260911-the-confirm-tap-is-the-release](../../architecture/decisions/20260911-the-confirm-tap-is-the-release.md).
 - **Salvage offer** — what the counter offers in the seconds after a seat is released, as a
   precedence rather than a list: the **wait list** first, a rebooking for the diver who missed
-  second, nothing third (`salvageOffer`, `src/lib/no-show.ts`). The wait list leads because those
+  second, nothing third (`salvageOffer`, `src/lib/boarding/no-show.ts`). The wait list leads because those
   divers asked for this exact boat — the offer and the empty seat are the same object — and the
   counter points at the departure's own invite control rather than growing a second sender beside
   it. The second offer is about the **diver**, not the seat: a departure cannot take a seat on
@@ -568,7 +568,7 @@
   original, still-unexpired link reads only the ledger and authorizes no booking actions. This
   is the existing booking/payment path, not a separate split-payment or charter concept.
 - **Seat held** — the booking status that counts against a departure's capacity: `booked`, checked
-  in or not, and nothing else (`seatIsHeld`, `src/lib/no-show.ts`,
+  in or not, and nothing else (`seatIsHeld`, `src/lib/boarding/no-show.ts`,
   spelled once as a `where` clause in `seatHeld`, `src/db/trips-queries.ts`). `cancelled` never held
   a seat, and `no_show` stopped holding one when the counter gained the power to release it (**seat
   release**). Every seat *count* reads that one predicate — the booking transaction, the restore,
@@ -672,7 +672,7 @@
   confirmations, the diver's dock-day rhythm, and every pre-trip reminder, so no surface hardcodes
   "30 minutes".
 - **Crew dock time** — when a crew member should be at the dock for a departure (`crewCallAt`,
-  `src/lib/dock-call.ts`): the shop's crew lead ("Crew arrive N minutes before divers",
+  `src/lib/boarding/dock-call.ts`): the shop's crew lead ("Crew arrive N minutes before divers",
   `shops.crew_lead_minutes`, default 30, H-20261022-crew-arrive-before-divers) before the divers' dock call time, or with none set
   the divers' dock call time, which the line names as the divers'. A shift of their own that starts
   before the departure and is still running at that call wins only when it starts earlier, so the
@@ -1247,7 +1247,7 @@
   actually recorded.
   **Roll-call closure** is the same rule read once per departure that is home, on the Reports
   **Safety** tab (`rollCallClosure`, `src/features/safety/safety-report/rules.ts`; the population predicate is
-  `src/lib/roll-call-population.ts`): **closed** when every seat has a dock result and everybody in
+  `src/lib/boarding/roll-call-population.ts`): **closed** when every seat has a dock result and everybody in
   each after-dive count, divers and crew alike, is recorded back aboard; **open** when any of that
   is missing; **none** when the departure has no roll-call event of either kind. A date nobody
   booked and nobody counted is an empty occurrence and is left out.
@@ -1303,7 +1303,7 @@
   short note** (up to `ROLL_CALL_NOTE_MAX`, 300 characters) when the mark raises a "not back
   aboard" or unsays one that stands, so the shop can record *what happened* to a diver who did not
   come back, not only *that* they did not; an ordinary "came back" tap and every mark at the dock
-  carry none (`rollCallNoteAllowed` in `src/lib/roll-call.ts`;
+  carry none (`rollCallNoteAllowed` in `src/lib/boarding/roll-call.ts`;
   [20260828-a-missing-diver-gets-a-sentence](../../architecture/decisions/20260828-a-missing-diver-gets-a-sentence.md)).
   The printed manifest and the saved offline copy carry the note. Its newest event is the current state;
   older events remain evidence of what the crew recorded. **Cleared** is an undo: staff tapped the
@@ -1437,7 +1437,7 @@
   tick box, "… are all 18 or over", and is teamed only when the staffer ticks it; the tick names
   that party's exact seats (`partyConfirmKey`), and the sale still asks no age (issue 2808, H-20261013-under-18-on-party,
   H-20260724-minimum-age-gate-fail). Ages are taken on the departure's own local date; the bands are PADI's and SSI's, kept once in
-  `src/lib/age.ts` (`partyLeftReason` in `src/lib/party-teams.ts`, read against **Junior
+  `src/lib/age.ts` (`partyLeftReason` in `src/lib/boarding/party-teams.ts`, read against **Junior
   certification**). Only booked and checked-in diver seats that are not held count, and every line
   on the panel and the button's number are drawn from that one plan. A team built by hand carries
   the same age and course reason as a caution, including when crew are deliberately accompanying
@@ -1585,7 +1585,7 @@
   one direction that takes an alarm off the screen — while it still may never resurrect a superseded
   "aboard", which is the stale optimism reconciliation exists to overrule.
 - **Boat mode** — the high-contrast palette (navy and safety yellow, Atkinson Hyperlegible) for reading a screen on deck (ADR 20261001-logbook, decision 6). By day it is light, white ground and navy ink, because sun washes a dark screen out; with the device in its dark scheme it is Night Dive, navy ground and white ink (H-20261006-boat-mode-dark-sun). The roll call always wears it; anyone can put the rest of a device in it from the staff identity menu (`src/lib/platform/boat-mode.ts`). A manual switch only: there is no light sensor, water lock or glare skin. The roll call's **touch guard** is separate from it and always on.
-- **Boarding observation** — the desk's "They're here" for a diver whose seat was released as not here (issue #4474): a `boarding_observations` row, written first in a short transaction that takes no departure, seat or schedule lock and is keyed by the tap's own key, so a retry, a double tap or an offline replay writes one row. The seat comes back in a second step under the departure's lock, measured like any seat (both capacity limits and the course gates): at once with a one-second wait, again after the response, and by the hourly `dock-observations` scan, so a busy departure or a stopped worker leaves a pending row the next pass applies. While open it counts as a held seat, so nobody can sell the place meanwhile. Sightings are measured against the seats actually held, earliest first, so two waiting sightings never hold places from each other. When the boat has no room or the session has no instructor to spare, it stays open as a **conflict** with its reason, shown on the departure's guest list and as a flag on the Trips board, and it takes the next seat to open; a missing course card or an age under the course's, a seat moved, removed or erased, or a called-off boat closes the wait but keeps the row. The automatic passes never seat a diver once the boat has sailed (`boat_left`); a staffer's Try again still may. Every new reason and every dismissal writes a trail line. `src/db/boarding-observations.ts`, `src/lib/boarding-observations.ts`.
+- **Boarding observation** — the desk's "They're here" for a diver whose seat was released as not here (issue #4474): a `boarding_observations` row, written first in a short transaction that takes no departure, seat or schedule lock and is keyed by the tap's own key, so a retry, a double tap or an offline replay writes one row. The seat comes back in a second step under the departure's lock, measured like any seat (both capacity limits and the course gates): at once with a one-second wait, again after the response, and by the hourly `dock-observations` scan, so a busy departure or a stopped worker leaves a pending row the next pass applies. While open it counts as a held seat, so nobody can sell the place meanwhile. Sightings are measured against the seats actually held, earliest first, so two waiting sightings never hold places from each other. When the boat has no room or the session has no instructor to spare, it stays open as a **conflict** with its reason, shown on the departure's guest list and as a flag on the Trips board, and it takes the next seat to open; a missing course card or an age under the course's, a seat moved, removed or erased, or a called-off boat closes the wait but keeps the row. The automatic passes never seat a diver once the boat has sailed (`boat_left`); a staffer's Try again still may. Every new reason and every dismissal writes a trail line. `src/db/boarding-observations.ts`, `src/lib/boarding/boarding-observations.ts`.
 - **Booked twice** — one person on two departures whose hours overlap, with a seat on at least one side (a divemaster booked as a diver on the other boat, or one diver holding two seats): a warning on both departures and on the Trips board, read from committed rows after every move, never a refusal. Crew on two overlapping boats is still refused at the write (**Crew clash**). `personClashesByTrip`, `src/db/person-clashes.ts`.
 - **Boarding** — the fast pre-departure pass: get every ready diver aboard before the boat leaves,
   waiver/cert/payment confirmed at a glance. It is not a separate surface — it is the **Manifest's**
@@ -2411,7 +2411,7 @@
   (`getStaffingView`'s `gapTrips`). When reads "At the dock 6:00 AM · leaves 7:00 AM" from the
   crew dock time (the shop's crew lead, or an earlier shift of their own still running at it); with
   no crew lead set and no earlier shift it reads "Divers at the dock 6:30 AM · leaves 7:00 AM",
-  because the divers' call is not the crew's (`crewCallAt` in `src/lib/dock-call.ts`). A call on
+  because the divers' call is not the crew's (`crewCallAt` in `src/lib/boarding/dock-call.ts`). A call on
   an earlier day than the departure names its own weekday. The window is tomorrow and the six days after it in the shop's zone;
   today's boat is already badged on the spine, including one that has already sailed. Shown to any
   reader with a crew assignment, whatever their role, at a shop that plans its crew

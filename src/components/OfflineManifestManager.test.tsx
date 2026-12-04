@@ -7,8 +7,11 @@ import {
   primeOfflineManifestShell,
   saveOfflineManifest,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestEnvelope, OfflineManifestPayload } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type {
+  OfflineManifestEnvelope,
+  OfflineManifestPayload,
+} from "@/lib/boarding/offline-manifests";
 import { nowMs } from "@/lib/time/clock";
 import { OfflineManifestManager, type OfflineManifestManagerCopy } from "./OfflineManifestManager";
 import { identityResponse } from "./offline-manifest/view-fixtures";
@@ -70,7 +73,7 @@ const copy: OfflineManifestManagerCopy = {
 // dependency).
 const mockRouter = { refresh: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
-vi.mock("@/lib/offline-manifest-store", () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", () => ({
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
   loadOfflineManifest: vi.fn(),
   primeOfflineManifestShell: vi.fn(),

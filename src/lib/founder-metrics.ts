@@ -1,4 +1,4 @@
-import { compareMarkOrder } from "./roll-call";
+import { compareMarkOrder } from "./boarding/roll-call";
 import {
   type CalendarDate,
   calendarDateInTimezone,

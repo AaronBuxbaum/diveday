@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { ReadinessBlocker } from "@/lib/readiness";
+import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import { diverBlockerAction, filterActionsForRoles } from "./today";
 
 const EN = staffTranslator("en-US");

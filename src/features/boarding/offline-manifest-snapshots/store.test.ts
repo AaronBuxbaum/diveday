@@ -8,7 +8,7 @@ import { createTrip } from "@/db/trips-create";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { seatDiver } from "@/features/bookings/seat-diver";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { verifyOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
+import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import { fileScopedShopContext } from "@/test/db";
 import {
   issueOfflineManifestSnapshot,

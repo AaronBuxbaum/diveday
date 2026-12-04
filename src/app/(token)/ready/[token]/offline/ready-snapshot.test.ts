@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import { readyCopyKeepUntil } from "@/lib/ready-offline";
+import { readyCopyKeepUntil } from "@/lib/boarding/ready-offline";
 import { buildReadySnapshot, type ReadySnapshotFacts } from "./ready-snapshot";
 
 const GENERATED_AT = Date.UTC(2026, 10, 1, 12, 0);

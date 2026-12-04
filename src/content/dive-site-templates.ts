@@ -43,7 +43,7 @@
  * depth demands of a diver in open water — never because penetration is
  * implied, which is a different card and a different dive. A shop that runs a
  * site differently edits the gate; nothing here is the last word, and the trip
- * composes the stricter of the two anyway (`src/lib/readiness.ts`).
+ * composes the stricter of the two anyway (`src/lib/boarding/readiness.ts`).
  */
 export type { DiveSiteTemplate } from "./dive-sites/types";
 

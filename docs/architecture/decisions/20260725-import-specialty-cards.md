@@ -42,7 +42,7 @@ DiveDay's own export did not round-trip.
   `commitContactImport` writes them exactly like a level card, and a specialty card already live on
   that diver is never touched (`specialtySkippedExisting`).
 - **The specialty gate holds until the one-tap confirm.** This is the one place a specialty is
-  stricter than the ladder. `specialtyBlocker` (`src/lib/readiness.ts`) clears a requirement only on a
+  stricter than the ladder. `specialtyBlocker` (`src/lib/boarding/readiness.ts`) clears a requirement only on a
   verified, unexpired card that is either hand-entered (`importedAt` null) or confirmed
   (`reviewedAt` set); an imported-unconfirmed card reports the new
   `specialty_import_unconfirmed` blocker, ranked ahead of `pending`/`missing` because the diver is one

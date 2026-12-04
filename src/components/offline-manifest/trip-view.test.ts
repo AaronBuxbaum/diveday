@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { canRecordOfflineCrewStatus, type OfflineRollCallEvent } from "@/lib/offline-manifests";
+import {
+  canRecordOfflineCrewStatus,
+  type OfflineRollCallEvent,
+} from "@/lib/boarding/offline-manifests";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
 import { diver, savedCopy, view } from "./section-fixtures";
 import { offlineTripView } from "./trip-view";

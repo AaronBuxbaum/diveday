@@ -33,9 +33,9 @@ import {
   RETRACTION_SUPERSEDED,
   type RollCallCheckpoint,
   standingResultMeansSailed,
-} from "@/lib/manifests";
-import { offlineRollCallWitnessEnabled } from "@/lib/offline-roll-call-witness";
-import type { RollCallEventStatus } from "@/lib/roll-call";
+} from "@/lib/boarding/manifests";
+import { offlineRollCallWitnessEnabled } from "@/lib/boarding/offline-roll-call-witness";
+import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
 import { nowDate } from "@/lib/time/clock";
 import { logOfflineRetractionSignals } from "./build";
 import { isOnTripCrew } from "./crew";
@@ -76,7 +76,7 @@ export type RecordCrewRollCallOutcome =
          * {@link causalRetractionTarget}. Spelled through
          * {@link RETRACTION_SUPERSEDED} at the two `return`s, because the
          * device reads this exact code back and reads a row down to awaiting
-         * on it (`explicitResultAt`, src/lib/offline-manifests.ts).
+         * on it (`explicitResultAt`, src/lib/boarding/offline-manifests.ts).
          */
         | typeof RETRACTION_SUPERSEDED
         | typeof CLIENT_EVENT_CONFLICT

@@ -15,12 +15,12 @@ import { bookings, people, personRoles, trips } from "@/db/schema";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/trip-credit-release";
 import { liveTrip } from "@/db/trips-live";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips-queries";
+import { rowCanBeReactivated } from "@/lib/boarding/no-show";
 import {
   bookingIdentityColumns,
   type IdentityClaim,
   participantTypeRefusal,
 } from "@/lib/booking-gates";
-import { rowCanBeReactivated } from "@/lib/no-show";
 import {
   isDiver,
   type ParticipantType,

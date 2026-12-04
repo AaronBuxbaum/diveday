@@ -1,5 +1,10 @@
 import type { CertificationAgency, DiveSpecialty } from "@/db/schema";
-// **The leaf, not `@/lib/readiness`.** This is the only *value* this module
+import type {
+  ReadinessBlocker,
+  ReadinessBlockerCode,
+  ReadinessStatus,
+} from "@/lib/boarding/readiness";
+// **The leaf, not `@/lib/boarding/readiness`.** This is the only *value* this module
 // takes from that side of the app, and taking it from the barrel held the
 // waiver and medical copy in the first load of both public diver pages
 // (issue #1354). The types below erase, so they cost nothing wherever they
@@ -12,7 +17,6 @@ import {
 import type { DiveRecencyBand } from "@/lib/dive-recency";
 import { firstNameOf } from "@/lib/person-name";
 import type { Copy } from "@/lib/platform/copy";
-import type { ReadinessBlocker, ReadinessBlockerCode, ReadinessStatus } from "@/lib/readiness";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { TripAdmissionRefusal } from "@/lib/trip-admission";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
@@ -75,7 +79,7 @@ export const CERTIFICATION_LEVEL_KEYS: Record<CertificationLevel, StaffMessageKe
  *
  * Built from `REQUIRABLE_CERTIFICATION_LEVELS` rather than by filtering
  * `CERTIFICATION_LEVEL_KEYS` at the two `<select>`s, so "what a shop may demand"
- * has one answer and it is the domain layer's (`src/lib/readiness.ts`). The map
+ * has one answer and it is the domain layer's (`src/lib/boarding/readiness.ts`). The map
  * above stays whole because a *held* Divemaster card still has to render.
  */
 export const REQUIRABLE_CERTIFICATION_LEVEL_KEYS: readonly (readonly [

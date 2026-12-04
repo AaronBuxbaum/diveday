@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
-import { appendOfflineRollCall, OfflineManifestError } from "@/lib/offline-manifest-store";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+import { appendOfflineRollCall, OfflineManifestError } from "@/lib/boarding/offline-manifest-store";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { offlineRecorders } from "./recorders";
 import { savedCopy } from "./section-fixtures";
 
-vi.mock("@/lib/offline-manifest-store", async (original) => ({
-  ...(await original<typeof import("@/lib/offline-manifest-store")>()),
+vi.mock("@/lib/boarding/offline-manifest-store", async (original) => ({
+  ...(await original<typeof import("@/lib/boarding/offline-manifest-store")>()),
   appendOfflineRollCall: vi.fn(),
   appendOfflineChecklistCheck: vi.fn(),
   appendOfflineArrival: vi.fn(),

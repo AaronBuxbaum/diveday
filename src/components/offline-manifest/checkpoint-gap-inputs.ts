@@ -1,14 +1,14 @@
-import { type CheckpointGap, previousCheckpointGaps } from "@/lib/checkpoint-gaps";
-import { isNotBackAboard, type RollCallCheckpoint } from "@/lib/manifests";
+import { type CheckpointGap, previousCheckpointGaps } from "@/lib/boarding/checkpoint-gaps";
+import { isNotBackAboard, type RollCallCheckpoint } from "@/lib/boarding/manifests";
 import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
   type OfflineManifestEnvelope,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
 
 /**
  * **The saved copy, read the way `checkpointGap` wants it**
- * (`src/lib/checkpoint-gaps.ts`): per checkpoint, how many divers have no
+ * (`src/lib/boarding/checkpoint-gaps.ts`): per checkpoint, how many divers have no
  * result or are recorded not back aboard, and each crew member's result. Both
  * halves read this device's own taps ahead of the saved copy
  * (`latestOfflineRollCall`, `latestOfflineCrewRollCall`), so a count taken

@@ -5,9 +5,12 @@ import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
 import { nextOfflineManifestSnapshotRevision } from "@/features/boarding/offline-manifest-snapshots";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";
-import { verifyOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
-import type { OfflineManifestSnapshotResponse } from "@/lib/offline-manifests";
-import { ROLL_CALL_PROTOCOL_HEADER, ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
+import type { OfflineManifestSnapshotResponse } from "@/lib/boarding/offline-manifests";
+import {
+  ROLL_CALL_PROTOCOL_HEADER,
+  ROLL_CALL_PROTOCOL_HEADERS,
+} from "@/lib/boarding/roll-call-protocol";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 

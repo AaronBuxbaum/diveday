@@ -7,7 +7,7 @@ import { z } from "zod";
 import { isBoatTagReturn } from "@/features/crew-and-boats/boat-tag";
 import { parseForm } from "@/features/platform/form-parse";
 import { getAuth } from "@/lib/accounts/auth";
-import { isOfflineManifestReturn } from "@/lib/offline-manifests";
+import { isOfflineManifestReturn } from "@/lib/boarding/offline-manifests";
 import { safeShopReturnPath, shopPath } from "@/lib/platform/staff-notices";
 
 // Rate limiting lives in the custom credentials plugin's endpoint handler

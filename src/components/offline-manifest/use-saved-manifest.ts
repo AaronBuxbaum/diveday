@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
-import type { RollCallCheckpoint } from "@/lib/manifests";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import {
   acknowledgeDiscardedOfflineRecords,
   type DiscardedOfflineRecord,
@@ -19,14 +19,14 @@ import {
   loadOfflineManifest,
   readDiscardedOfflineRecords,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
-import type { OfflineChecklistEvent, OfflineRollCallEvent } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type { OfflineChecklistEvent, OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import {
   type OfflineManifestEnvelope,
   offlineArrivalEvents,
   pendingOfflineEventCount,
   rejectedOfflineEventCount,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
 import { offlineReviewControls, useCopyCaveat, useFreshnessTick } from "./review-controls";
 import { savedCopyReducer } from "./saved-copy";
 import { useSelectedTripEnvelopeHandler } from "./selected-trip-envelope";

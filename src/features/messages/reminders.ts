@@ -26,6 +26,8 @@ import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import { shopClock } from "@/features/day/shop-clock";
 import { type ReminderLink, ReminderLinks } from "@/features/messages/reminder-links";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
+import type { ReadinessResult } from "@/lib/boarding/readiness";
+import { buildDiverChecklist, reminderReadiness } from "@/lib/boarding/readiness-summary";
 import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/booking-capabilities";
 import { readLearningMaterials } from "@/lib/courses";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
@@ -48,8 +50,6 @@ import {
 } from "@/lib/notifications";
 import { isDiver, type ParticipantType } from "@/lib/participant-types";
 import { log } from "@/lib/platform/log";
-import type { ReadinessResult } from "@/lib/readiness";
-import { buildDiverChecklist, reminderReadiness } from "@/lib/readiness-summary";
 import {
   dueReminder,
   MAX_REMINDER_LEAD_HOURS,

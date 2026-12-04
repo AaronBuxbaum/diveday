@@ -1,4 +1,4 @@
-import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { eq } from "drizzle-orm";
@@ -15,8 +15,8 @@ import {
   loadOfflineManifest,
   saveOfflineManifest,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestPayload } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { fileScopedShopContext } from "@/test/db";
 import { purgeAsVerifiedShop } from "@/test/offline-manifest-purge";
 import { POST } from "./route";

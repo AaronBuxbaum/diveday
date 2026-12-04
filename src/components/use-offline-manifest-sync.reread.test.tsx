@@ -14,12 +14,12 @@ import {
   loadOfflineManifest,
   primeOfflineManifestShell,
   saveOfflineManifest,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import {
   fetchOfflineManifestShopSlug,
   type OfflineManifestEnvelope,
   type OfflineManifestPayload,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
 import {
   __resetForTests as forgetSavedOfflineReads,
   type OfflineManifestSyncCopy,
@@ -28,8 +28,8 @@ import {
 
 const mockRouter = { refresh: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
-vi.mock("@/lib/offline-manifest-store", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/offline-manifest-store")>();
+vi.mock("@/lib/boarding/offline-manifest-store", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/boarding/offline-manifest-store")>();
   return {
     OfflineManifestError: actual.OfflineManifestError,
     subscribeOfflineManifestChanges: actual.subscribeOfflineManifestChanges,
@@ -41,8 +41,8 @@ vi.mock("@/lib/offline-manifest-store", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/offline-manifests", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/offline-manifests")>();
+vi.mock("@/lib/boarding/offline-manifests", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/boarding/offline-manifests")>();
   const fetchOfflineManifestShopSlug = vi.fn().mockResolvedValue("blue-mantis");
   return {
     ...actual,

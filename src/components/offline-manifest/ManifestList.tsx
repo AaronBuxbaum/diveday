@@ -15,7 +15,7 @@ import {
   type OfflineManifestEnvelope,
   offlineManifestFreshness,
   offlineTripHref,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { PendingRollCallWarning } from "./PendingRollCallWarning";
 import { StatusMessage } from "./StatusMessage";

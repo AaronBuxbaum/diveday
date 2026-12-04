@@ -10,9 +10,9 @@ import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trip-meeting-win
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { rosterRowIsBlocked } from "@/features/boarding/roster-filters";
 import { seatSailed } from "@/features/bookings/seat-sailed";
-import { seatIsHeld } from "@/lib/no-show";
-import type { ReadinessResult } from "@/lib/readiness";
-import { type RollCallCheckpoint, rollCallCheckpointOrdinal } from "@/lib/roll-call";
+import { seatIsHeld } from "@/lib/boarding/no-show";
+import type { ReadinessResult } from "@/lib/boarding/readiness";
+import { type RollCallCheckpoint, rollCallCheckpointOrdinal } from "@/lib/boarding/roll-call";
 import { nowDate } from "@/lib/time/clock";
 
 /**

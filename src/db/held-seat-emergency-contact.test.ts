@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import { withholdHeldSeatParticulars } from "@/lib/held-seat";
-import { serializeManifests } from "@/lib/offline-manifests";
 import { fileScopedShopContext } from "@/test/db";
 import { confirmBookingIdentity, createBooking, splitBookingIdentity } from "./bookings";
 import { getTripManifest } from "./manifests";

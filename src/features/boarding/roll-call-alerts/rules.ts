@@ -1,5 +1,5 @@
-import type { RollCallGapReason } from "@/lib/roll-call-gaps";
-import { AFTER_DIVE_GAP_REASONS } from "@/lib/roll-call-gaps";
+import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
+import { AFTER_DIVE_GAP_REASONS } from "@/lib/boarding/roll-call-gaps";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
 
 /**

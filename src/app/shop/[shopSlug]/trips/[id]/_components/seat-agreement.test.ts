@@ -6,7 +6,7 @@ import {
   type SeatRung,
 } from "@/features/bookings/seat-ladder";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { CountedAboardBlocked } from "@/lib/roll-call-readiness";
+import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
 import { groupRoster, waiverControls } from "./roster-model";
 import type { ReadinessByBooking, RosterEntry, WaiverByBooking } from "./types";
 

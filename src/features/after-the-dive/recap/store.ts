@@ -288,7 +288,7 @@ export async function isRecapOpen(
  * `/ready` asks the same question through this function, so the readiness link
  * and the recap link never disagree about whether there was a day.
  *
- * At the dock `not_boarded` means "never left" (`src/lib/roll-call.ts`), so
+ * At the dock `not_boarded` means "never left" (`src/lib/boarding/roll-call.ts`), so
  * there was no day to look back on and the recap would thank them for one
  * (issue #2105). It is read through the manifest's own readers rather than a
  * query of its own, so the standing result agrees with the boat's causal

@@ -41,7 +41,7 @@ Constraints a lower-context agent must not miss:
 - **A shop has exactly one waiver, versioned shop-wide** (`waiver_templates`'s unique index,
   CR-015) — a distinct per-course waiver is a separate, bigger decision this ADR does not make.
 - This is bookkeeping, not a safety gate: nothing here may touch admission
-  (`src/lib/trip-admission.ts`), readiness (`src/lib/readiness.ts`), or the manifest/roll-call
+  (`src/lib/trip-admission.ts`), readiness (`src/lib/boarding/readiness.ts`), or the manifest/roll-call
   spine, per AGENTS.md's safety-critical rule.
 
 ## Decision

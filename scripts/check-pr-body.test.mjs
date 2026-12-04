@@ -31,9 +31,9 @@ const filled = ({ dock = "", security = "" }) =>
 describe("which reviewer a diff needs", () => {
   it("asks dive-domain-expert for manifests, roll call, readiness, certs, medical and erasure", () => {
     for (const file of [
-      "src/lib/manifests.ts",
+      "src/lib/boarding/manifests.ts",
       "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/DiverRollCall.tsx",
-      "src/lib/readiness.ts",
+      "src/lib/boarding/readiness.ts",
       "src/lib/trip-admission.ts",
       "src/db/schema/certifications.ts",
       "src/components/MedicalClearanceControl.tsx",
@@ -109,7 +109,7 @@ describe("which reviewer a diff needs", () => {
 
   // Reviews 1 (2026-11-01): modules that decide what a diver signed or may board matched nothing.
   it.each([
-    "src/lib/check-in.ts",
+    "src/lib/boarding/check-in.ts",
     "src/features/boarding/check-in/store.ts",
     "src/db/aboard-at-sea.ts",
     "src/lib/booking-gates.ts",
@@ -136,14 +136,17 @@ describe("which reviewer a diff needs", () => {
     git("config", "user.email", "t@example.com");
     git("config", "user.name", "t");
     mkdirSync(path.join(dir, "src/lib"), { recursive: true });
-    writeFileSync(path.join(dir, "src/lib/manifests.ts"), "export const a = 1;\n".repeat(20));
+    writeFileSync(
+      path.join(dir, "src/lib/boarding/manifests.ts"),
+      "export const a = 1;\n".repeat(20),
+    );
     git("add", ".");
     git("commit", "-q", "-m", "base");
     git("checkout", "-q", "-b", "topic");
-    git("mv", "src/lib/manifests.ts", "src/lib/boat-list.ts");
+    git("mv", "src/lib/boarding/manifests.ts", "src/lib/boat-list.ts");
     git("commit", "-q", "-am", "rename");
     const listed = git(...changedFilesArgs("main")).split("\n");
-    expect(listed).toContain("src/lib/manifests.ts");
+    expect(listed).toContain("src/lib/boarding/manifests.ts");
     expect(listed).toContain("src/lib/boat-list.ts");
   });
 
@@ -251,8 +254,8 @@ describe("reading the body", () => {
 });
 
 describe("the whole check", () => {
-  const manifest = ["src/lib/manifests.ts"];
-  const both = ["src/lib/manifests.ts", "src/lib/accounts/authz.ts"];
+  const manifest = ["src/lib/boarding/manifests.ts"];
+  const both = ["src/lib/boarding/manifests.ts", "src/lib/accounts/authz.ts"];
 
   it("passes a diff that needs no reviewer whatever the body says", () => {
     expect(bodyProblems({ body: "", files: ["src/app/page.tsx"] })).toEqual([]);
@@ -260,7 +263,7 @@ describe("the whole check", () => {
 
   it("fails an empty body or the untouched template on a safety path, naming the path", () => {
     const [problem] = bodyProblems({ body: "", files: manifest });
-    expect(problem).toContain("src/lib/manifests.ts");
+    expect(problem).toContain("src/lib/boarding/manifests.ts");
     expect(problem).toContain("dive-domain-expert");
     expect(bodyProblems({ body: TEMPLATE, files: both })).toHaveLength(2);
   });

@@ -25,7 +25,7 @@ vi.mock("@/db/trips", () => ({
 }));
 vi.mock("@/db/trip-change-events", () => ({ listTripChangeEvents: async () => [] }));
 vi.mock("@/db/fly-safe-plan", () => ({ readPlannedFlySafe: async () => null }));
-vi.mock("@/lib/readiness-summary", () => ({
+vi.mock("@/lib/boarding/readiness-summary", () => ({
   buildDiverChecklist: () => [
     { state: "done", detailCode: "waiver_done" },
     { state: "action", detailCode: "certification_missing" },

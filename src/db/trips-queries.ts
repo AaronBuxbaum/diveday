@@ -19,7 +19,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { SEAT_WAITING_CONFLICTS } from "@/lib/boarding-observations";
+import { SEAT_WAITING_CONFLICTS } from "@/lib/boarding/boarding-observations";
 import { sellableSeats } from "@/lib/boat-safety";
 import { perDiverBookingPriceCents } from "@/lib/courses";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
@@ -427,7 +427,7 @@ export function withSellableCapacity<T extends { capacity: number }>(
 /**
  * **A booking that still holds a seat**, as a SQL predicate.
  *
- * The boundary is `seatIsHeld` in `src/lib/no-show.ts`, where it is argued
+ * The boundary is `seatIsHeld` in `src/lib/boarding/no-show.ts`, where it is argued
  * and why it moved is written down: only `booked` holds a seat, and a diver
  * the desk has seen holds the same `booked` seat (issue #2702). This is the
  * one place it is spelled as a `where` clause, so no capacity count has to
@@ -479,7 +479,7 @@ export const seatNotCancelled = ne(bookings.status, "cancelled");
  * A released seat (`no_show`) whose diver the desk has since seen at the dock,
  * with that observation still waiting for this departure's seat (issue #4474):
  * pending, or in conflict only because the boat or the session has no room
- * (`SEAT_WAITING_CONFLICTS`, src/lib/boarding-observations.ts). Occupancy
+ * (`SEAT_WAITING_CONFLICTS`, src/lib/boarding/boarding-observations.ts). Occupancy
  * only: such a seat is not on the expected list until the observation is
  * applied.
  */

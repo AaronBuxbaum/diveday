@@ -4,9 +4,9 @@ import { isCrossSiteHeaders } from "@/features/platform/same-origin";
 import type {
   OfflineManifestSnapshotRequest,
   OfflineManifestSnapshotResponse,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
+import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
 import { uuidParam } from "@/lib/platform/uuid";
-import { speaksRollCallProtocol } from "@/lib/roll-call-protocol";
 import { authorizeOfflineManifestStaff, OFFLINE_MANIFEST_NO_STORE } from "../../staff-context";
 
 const counter = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);

@@ -28,7 +28,7 @@ const BOOKING_PATH = [
   "src/db/trips-queries.ts",
   "src/db/readiness.ts",
   "src/lib/trip-admission.ts",
-  "src/lib/readiness.ts",
+  "src/lib/boarding/readiness.ts",
 ];
 
 /** `src/db/interests.ts`, `src/db/interest-*.ts`, `src/lib/interests.ts`, `src/db/schema/interests.ts`. */

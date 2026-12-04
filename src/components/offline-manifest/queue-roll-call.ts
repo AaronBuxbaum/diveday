@@ -1,11 +1,14 @@
-import type { RollCallCheckpoint } from "@/lib/manifests";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import {
   appendOfflineRollCall,
   loadOfflineManifest,
   OfflineManifestError,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestEnvelope, OfflineRollCallEvent } from "@/lib/offline-manifests";
-import { offlineCausalContext } from "@/lib/roll-call-offline-causality";
+} from "@/lib/boarding/offline-manifest-store";
+import type {
+  OfflineManifestEnvelope,
+  OfflineRollCallEvent,
+} from "@/lib/boarding/offline-manifests";
+import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
 import type { OfflineStatement } from "./shared";
 
 type Subject = { bookingId: string } | { crewPersonId: string };

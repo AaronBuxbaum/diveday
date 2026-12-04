@@ -15,6 +15,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { sellableSeats } from "@/lib/boat-safety";
 import type { DepthUnit } from "@/lib/depth-units";
 import {
@@ -35,7 +36,6 @@ import {
 } from "@/lib/dive-site-template-sync";
 import type { DiveMode } from "@/lib/diver-planning";
 import { containsPattern } from "@/lib/platform/like-pattern";
-import type { CertificationLevel } from "@/lib/readiness";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
 import { briefingInUnit, SITE_PROSE_FIELDS, siteProseInUnit } from "@/lib/site-prose-units";
 import type { TidePreference } from "@/lib/tides";

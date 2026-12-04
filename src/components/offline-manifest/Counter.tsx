@@ -1,6 +1,6 @@
 import { sectionCardClass } from "@/components/ui/card";
 import { StatusMark } from "@/components/ui/StatusMark";
-import { offlineTrainingReadinessStale } from "@/lib/offline-manifests";
+import { offlineTrainingReadinessStale } from "@/lib/boarding/offline-manifests";
 import type { OfflineTripControls } from "./controls";
 import type { OfflineTripView } from "./trip-view";
 

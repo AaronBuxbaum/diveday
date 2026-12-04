@@ -10,10 +10,10 @@ import { activityEvents, bookings, people, trips } from "@/db/schema/index";
 import { lockSeatDeparture } from "@/db/seat-locks";
 import { liveTrip, seatHeld, seatNotCancelled } from "@/db/trips";
 import { activeStaffRecorderId } from "@/features/boarding/no-show";
+import { isCheckedIn } from "@/lib/boarding/presence";
+import { type TurnAwayGate, type TurnAwayReason, turnAwayGate } from "@/lib/boarding/turn-away";
 import { seatName } from "@/lib/held-seat";
-import { isCheckedIn } from "@/lib/presence";
 import { nowDate } from "@/lib/time/clock";
-import { type TurnAwayGate, type TurnAwayReason, turnAwayGate } from "@/lib/turn-away";
 
 /**
  * **"Turned away" at the desk** (safety sheet 2026-10-15, item 6; H-20261015-who-may-turn-someone): the

@@ -6,13 +6,13 @@
       "files": {
         "src/features/records/anonymize.ts": "91.79 -> 91.77",
         "src/db/waivers-requests.ts": "92.7 -> 92.3",
-        "src/lib/offline-manifest-store.ts": "74.57 -> 73.31"
+        "src/lib/boarding/offline-manifest-store.ts": "74.57 -> 73.31"
       }
     },
     {
       "why": "Both files changed on main after the floors were set (6a45b105, shared evidence ladder); this stack touches neither. Measured by CI on #3700; the coverage artifact cannot be downloaded from an agent session, so the two values are copied from the job log",
       "files": {
-        "src/lib/readiness.ts": "99.47 -> 99.06",
+        "src/lib/boarding/readiness.ts": "99.47 -> 99.06",
         "src/lib/trip-admission.ts": "98.71 -> 98.64"
       }
     },
@@ -22,7 +22,7 @@
         "src/features/records/anonymize.ts": "91.77 -> 91.55",
         "src/db/promo-caps.ts": "75 -> 73.33",
         "src/db/refunds.ts": "84.18 -> 83.76",
-        "src/lib/readiness.ts": "99.06 -> 99.05"
+        "src/lib/boarding/readiness.ts": "99.06 -> 99.05"
       }
     },
     {
@@ -53,7 +53,7 @@
       }
     },
     {
-      "why": "Roll call by meeting day (#2557): manifests.ts and roll-call-alerts.ts now fold marks per meeting day, and the single-day path skips the later-day branches (an earlier day's missing diver held past the cut, a claim compared to a later day's end). Those branches are tested where the fold lives, in src/lib/roll-call-days.test.ts and the two-Saturday suites.",
+      "why": "Roll call by meeting day (#2557): manifests.ts and roll-call-alerts.ts now fold marks per meeting day, and the single-day path skips the later-day branches (an earlier day's missing diver held past the cut, a claim compared to a later day's end). Those branches are tested where the fold lives, in src/lib/boarding/roll-call-days.test.ts and the two-Saturday suites.",
       "files": {
         "src/db/manifests.ts": "88.88 -> 87.91",
         "src/features/boarding/roll-call-alerts/store.ts": "90.47 -> 89.02"
@@ -76,7 +76,7 @@
       "files": {
         "src/db/aboard-at-sea.ts": "96.66 -> 93.93",
         "src/lib/cert-check-extension.ts": "87.69 -> 82.25",
-        "src/lib/manifests.ts": "97.29 -> 97.22"
+        "src/lib/boarding/manifests.ts": "97.29 -> 97.22"
       }
     },
     {
@@ -199,37 +199,37 @@
   "src/lib/certification-cards.ts": 100,
   "src/lib/certification-levels.ts": 100,
   "src/lib/certification-options.ts": 100,
-  "src/lib/check-in.ts": 100,
+  "src/lib/boarding/check-in.ts": 100,
   "src/lib/course-admission.ts": 100,
   "src/lib/depth-ceiling.ts": 100,
-  "src/lib/effective-roll-call.ts": 91.66,
+  "src/lib/boarding/effective-roll-call.ts": 91.66,
   "src/lib/guardian.ts": 100,
-  "src/lib/manifest-change-review.ts": 96.42,
-  "src/lib/manifest-person-counts.ts": 100,
-  "src/lib/manifests.ts": 97.26,
+  "src/lib/boarding/manifest-change-review.ts": 96.42,
+  "src/lib/boarding/manifest-person-counts.ts": 100,
+  "src/lib/boarding/manifests.ts": 97.26,
   "src/lib/medical-alert.ts": 100,
   "src/lib/medical.ts": 90,
   "src/lib/nitrox-fill.ts": 100,
   "src/lib/notifications/roll-call-emails.ts": 100,
   "src/lib/notifications/waiver-text.ts": 100,
-  "src/lib/offline-erasure-epoch.ts": 88.23,
-  "src/lib/offline-manifest-store.ts": 80,
-  "src/lib/offline-manifests.ts": 97.98,
-  "src/lib/offline-roll-call-witness.ts": 90.32,
+  "src/lib/boarding/offline-erasure-epoch.ts": 88.23,
+  "src/lib/boarding/offline-manifest-store.ts": 80,
+  "src/lib/boarding/offline-manifests.ts": 97.98,
+  "src/lib/boarding/offline-roll-call-witness.ts": 90.32,
   "src/lib/paper-waiver-form.ts": 100,
   "src/lib/payments/erasure-failure.ts": 100,
-  "src/lib/pre-departure-check.ts": 100,
-  "src/lib/readiness-summary.ts": 96.22,
-  "src/lib/readiness.ts": 100,
+  "src/lib/boarding/pre-departure-check.ts": 100,
+  "src/lib/boarding/readiness-summary.ts": 96.22,
+  "src/lib/boarding/readiness.ts": 100,
   "src/lib/requirement.ts": 91.66,
-  "src/lib/roll-call-causality.ts": 94.94,
-  "src/lib/roll-call-days.ts": 98.83,
-  "src/lib/roll-call-gaps.ts": 100,
-  "src/lib/roll-call-offline-causality.ts": 90.22,
-  "src/lib/roll-call-population.ts": 100,
-  "src/lib/roll-call-protocol.ts": 100,
-  "src/lib/roll-call-readiness.ts": 100,
-  "src/lib/roll-call.ts": 100,
+  "src/lib/boarding/roll-call-causality.ts": 94.94,
+  "src/lib/boarding/roll-call-days.ts": 98.83,
+  "src/lib/boarding/roll-call-gaps.ts": 100,
+  "src/lib/boarding/roll-call-offline-causality.ts": 90.22,
+  "src/lib/boarding/roll-call-population.ts": 100,
+  "src/lib/boarding/roll-call-protocol.ts": 100,
+  "src/lib/boarding/roll-call-readiness.ts": 100,
+  "src/lib/boarding/roll-call.ts": 100,
   "src/lib/signatures.ts": 100,
   "src/lib/trip-admission-gate.ts": 95.65,
   "src/lib/trip-admission.ts": 100,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { forgetThisReadyPage } from "@/lib/ready-offline";
+import { forgetThisReadyPage } from "@/lib/boarding/ready-offline";
 
 /**
  * **The cancelled card forgets the phone's saved copy** (issue #2979). The

@@ -2,7 +2,7 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createDiver } from "@/features/people/divers/store";
-import type { CertificationLevel } from "@/lib/readiness";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import {
   computeWaiverIntegrityHash,

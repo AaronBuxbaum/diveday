@@ -9,7 +9,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import type {
   OfflineManifestIdentityResponse,
   OfflineManifestSignedOutResponse,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
 
 /**
  * The reader's language off the request itself: their chosen cookie, else

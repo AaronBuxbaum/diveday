@@ -9,8 +9,8 @@ import {
   listOfflineManifests,
   loadOfflineManifest,
   purgeOfflineManifestsExceptShop,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import type { SavedCopyAction } from "./saved-copy";
 
 /**

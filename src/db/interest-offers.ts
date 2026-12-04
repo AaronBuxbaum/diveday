@@ -14,6 +14,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { hasVerifiedCertificationAtLeast } from "@/lib/boarding/readiness";
 import { asLevelCard } from "@/lib/card-ledger";
 import { courseSeatCapacity, courseSession } from "@/lib/course-ratios";
 import { offerMailClass } from "@/lib/interests";
@@ -29,7 +30,6 @@ import { diverSeatLimit, seatRefusal } from "@/lib/participant-types";
 import type { PromotionProvider } from "@/lib/payments/promotions";
 import { type PromoDiscount, promoDiscountColumns } from "@/lib/promo-codes";
 import { publicTripPath } from "@/lib/public-routes";
-import { hasVerifiedCertificationAtLeast } from "@/lib/readiness";
 import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-features";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed, spotsRemaining } from "@/lib/trips";

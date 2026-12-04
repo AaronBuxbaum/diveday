@@ -692,7 +692,7 @@ export const shops = pgTable(
      * default 30). Crew who arrive with the customers leave tanks unloaded and
      * the O2 unchecked. A crew member's own shift covering the departure still
      * wins; null means the shop set none, and crew read the divers' time,
-     * named as theirs (`crewCallAt`, src/lib/dock-call.ts).
+     * named as theirs (`crewCallAt`, src/lib/boarding/dock-call.ts).
      */
     crewLeadMinutes: integer("crew_lead_minutes").default(30),
     /**
@@ -934,7 +934,7 @@ export const shops = pgTable(
       "shops_min_turnaround_minutes_range",
       sql`${table.minTurnaroundMinutes} >= 0 and ${table.minTurnaroundMinutes} <= 240`,
     ),
-    // The same bounds as `CREW_LEAD_LIMITS` (src/lib/dock-call.ts) and the form.
+    // The same bounds as `CREW_LEAD_LIMITS` (src/lib/boarding/dock-call.ts) and the form.
     check(
       "shops_crew_lead_minutes_range",
       sql`${table.crewLeadMinutes} IS NULL OR (${table.crewLeadMinutes} >= 5 and ${table.crewLeadMinutes} <= 180)`,
@@ -1438,7 +1438,7 @@ export const personRoles = pgTable(
 /**
  * The agencies a diver's card can be recorded under.
  *
- * Advisory and recording only, never gating: nothing in `src/lib/readiness.ts`,
+ * Advisory and recording only, never gating: nothing in `src/lib/boarding/readiness.ts`,
  * `trip-admission.ts`, or the nitrox gate reads the agency — a card clears on
  * its *level* and its verification state, both of which are agency-independent
  * by design, because a CMAS two-star and a PADI Advanced Open Water diver are
@@ -1484,7 +1484,7 @@ export const certificationAgency = pgEnum("certification_agency", CERTIFICATION_
  */
 export type CertificationAgency = (typeof certificationAgency.enumValues)[number];
 
-/** Ordered in src/lib/readiness.ts — extend deliberately with the rank map. */
+/** Ordered in src/lib/boarding/readiness.ts — extend deliberately with the rank map. */
 export const certificationLevel = pgEnum("certification_level", [
   "open_water",
   "advanced_open_water",

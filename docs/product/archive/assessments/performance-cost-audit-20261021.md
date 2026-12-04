@@ -472,7 +472,7 @@ Each read calls `/api/offline-manifests/upcoming`; that handler constructs all t
 window using `Promise.all(tripIds.map(...))` at `src/app/api/offline-manifests/upcoming/route.ts:100-159`,
 including `getTripManifests`, checklist checks and boat safety. At the client, it decrypts existing
 records to purge other tenants and re-encrypts current snapshots:
-`src/lib/offline-manifest-store.ts:475-488,552-588,591-617`.
+`src/lib/boarding/offline-manifest-store.ts:475-488,552-588,591-617`.
 
 **Cost model:** while timers run, `tabs × 12` full-board requests/hour, plus visibility/reconnect
 triggers. Three tabs per staff member over eight hours imply 288 interval requests per device-day,

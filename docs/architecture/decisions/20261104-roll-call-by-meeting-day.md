@@ -21,7 +21,7 @@ the first Saturday's "back aboard" closed the second's count (#2557). It amends
   and somebody was counted on it. A later day whose first count is at a later checkpoint numbers
   its dives on from the days before, so the checkpoints below it keep the earlier days' results.
   The board badges the newest day; the close-out reads one row per half (`oneRowPerHalf`).
-- **Missing stays missing across days.** One fold (`src/lib/roll-call-days.ts`) serves the
+- **Missing stays missing across days.** One fold (`src/lib/boarding/roll-call-days.ts`) serves the
   detector, the manifest and `listUnaccountedForByTrip`, which compares dive numbers within a day.
   An earlier day's stated missing person stays on the manifest past the boundary until counted
   again at the dock or at that checkpoint or later (#4056). A later `cleared` takes back an earlier day's "not back" only by naming it

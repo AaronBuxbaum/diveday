@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { OfflineManifestSheet, SHEET_EXPIRY_CHECK_MS } from "./ManifestSheet";
 import { controls, diver, savedCopy } from "./section-fixtures";
 import { OfflineTripScreen } from "./TripScreen";
 import { offlineTripView } from "./trip-view";
 
-vi.mock("@/lib/offline-manifest-store", () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", () => ({
   getActiveOfflineShellVersion: vi.fn().mockResolvedValue(null),
 }));
 

@@ -22,7 +22,7 @@ the same tired human at the next checkpoint repeats the same undetectable mistak
 The constraints that shape this are the ones 20260802 already established. `roll_call_events`
 carries a `notNull` `booking_id` as its only subject column, and widening it — making that column
 nullable — would weaken a NOT NULL invariant on the safety spine so that a *diver* event could be
-written with no subject at all. `rollCallCompleteness` in `src/lib/manifests.ts` is the single
+written with no subject at all. `rollCallCompleteness` in `src/lib/boarding/manifests.ts` is the single
 definition of "this checkpoint is closed", consumed by the live manifest and the offline copy, and
 must stay single. Offline recording of crew is a bigger change than 20260802's cost estimate
 assumed: `OfflineRollCallEvent.bookingId` is a required string and the offline idempotency unique
@@ -79,7 +79,7 @@ key carries no subject kind.
    figures, and it returned `complete: true` with nobody named (D7). It also returns `crewReason`
    — the crew half's own reason, independent of the divers' — because a crew panel keyed off the
    single top `reason` shows "nobody has attested" on a boat where a named crew member is missing. "Accounted for" is the *same* predicate a diver's result goes through
-   (`isNotBackAboard`, `src/lib/roll-call.ts`), and crew results carry forward from the dock the
+   (`isNotBackAboard`, `src/lib/boarding/roll-call.ts`), and crew results carry forward from the dock the
    same way — so a crew member marked not boarded at departure is ashore at every later checkpoint,
    while an after-dive `not_boarded` means *did not come back* and never carries (DOM-H3).
 

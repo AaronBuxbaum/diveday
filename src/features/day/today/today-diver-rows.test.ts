@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { urgencyFor } from "@/features/day/today-urgency";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { ReadinessBlocker } from "@/lib/readiness";
+import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import {
   blockedDiverActions,
   filterActionsForRoles,

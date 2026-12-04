@@ -8,9 +8,9 @@ import {
   beginOfflineTenantVerificationRound,
   loadOfflineManifest,
   saveOfflineMedicalAlerts,
-} from "@/lib/offline-manifest-store";
-import type { OfflineMedicalAlertsResponse } from "@/lib/offline-manifests";
-import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+} from "@/lib/boarding/offline-manifest-store";
+import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 
 export type MedicalAlertOfflineSaveCopy = {
   heading: string;

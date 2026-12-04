@@ -1,5 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { canonicalRollCallEvidenceId, foldRollCallEvidence } from "@/lib/roll-call-causality";
+import {
+  canonicalRollCallEvidenceId,
+  foldRollCallEvidence,
+} from "@/lib/boarding/roll-call-causality";
 import type { DbExecutor } from "./client";
 import { scopedCausalEvidence } from "./roll-call-causal-store";
 import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "./roll-call-subject";
@@ -8,7 +11,7 @@ import { rollCallDayIndex } from "./trip-meeting-windows";
 
 /**
  * **Unwithdrawn original roll-call statements on these departures, both roles,**
- * in the shape `maxRecordedDiveNumber` (src/lib/manifests.ts) reads: the floor
+ * in the shape `maxRecordedDiveNumber` (src/lib/boarding/manifests.ts) reads: the floor
  * under a departure's planned dives (CR-006), which a single edit
  * (`editTrip`) and a series apply both hold.
  *

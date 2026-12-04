@@ -1,6 +1,6 @@
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CancelledRollCall } from "@/lib/roll-call";
+import type { CancelledRollCall } from "@/lib/boarding/roll-call";
 
 /**
  * **A cancelled departure says so above its head count** (#2285), and says

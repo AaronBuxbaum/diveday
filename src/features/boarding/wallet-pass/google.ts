@@ -1,6 +1,6 @@
 import { createSign } from "node:crypto";
+import type { PassContent } from "@/lib/boarding/wallet-passes";
 import { nowDate } from "@/lib/time/clock";
-import type { PassContent } from "@/lib/wallet-passes";
 import { googleCredentials } from "./config";
 
 function signWalletJwt(payload: object, key: string): string {

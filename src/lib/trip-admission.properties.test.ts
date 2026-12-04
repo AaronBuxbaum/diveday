@@ -1,6 +1,6 @@
 /**
  * Properties of `decideTripAdmission` (src/lib/trip-admission.ts) against
- * `calculateReadiness` (src/lib/readiness.ts): the booking-time gate is weaker
+ * `calculateReadiness` (src/lib/boarding/readiness.ts): the booking-time gate is weaker
  * than the boarding-time one. Example tests: trip-admission.test.ts.
  */
 import fc from "fast-check";
@@ -17,8 +17,8 @@ import {
   PROPERTY_NOW,
   property,
 } from "@/test/property";
+import { calculateReadiness, type ReadinessBlocker } from "./boarding/readiness";
 import { PARTICIPANT_TYPES } from "./participant-types";
-import { calculateReadiness, type ReadinessBlocker } from "./readiness";
 import { decideTripAdmission } from "./trip-admission";
 
 /** The demanded item a blocker is about: the level, one specialty, or nitrox. */

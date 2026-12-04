@@ -1,5 +1,5 @@
 import type { Certification } from "@/db/schema";
-import type { SiteCertRequirement } from "@/lib/readiness";
+import type { SiteCertRequirement } from "@/lib/boarding/readiness";
 import type { TripLevelRequirement } from "@/lib/training-mark";
 import type { TripAdmissionEvidence } from "@/lib/trip-admission";
 

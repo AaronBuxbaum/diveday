@@ -4,7 +4,7 @@
  * the close-out, the schedule board, the stale-count alert
  * (`src/features/boarding/roll-call-alerts/store.ts`) and the post-trip recap (`src/features/after-the-dive/recap/store.ts`)
  * ask the same question and cannot disagree. The words are
- * `src/i18n/today-labels.ts`'s; the codes are `src/lib/roll-call-gaps.ts`.
+ * `src/i18n/today-labels.ts`'s; the codes are `src/lib/boarding/roll-call-gaps.ts`.
  *
  * It sits below Today (`src/features/day/today`) because those substrate callers
  * need it, and nothing in `src/db` may import a feature.
@@ -25,11 +25,18 @@ import {
 } from "@/db/schema/index";
 import { rollCallDayIndex } from "@/db/trip-meeting-windows";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
+import {
+  isTurnedAwayOffBoat,
+  isTurnedAwaySeat,
+  rollCallCheckpoints,
+} from "@/lib/boarding/manifests";
+import { type DayMark, seenAfter, standingByDay } from "@/lib/boarding/roll-call-days";
+import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
+import {
+  inAfterDivePopulation,
+  isAccountedForAfterDive,
+} from "@/lib/boarding/roll-call-population";
 import { perDiverBookingPriceCents } from "@/lib/courses";
-import { isTurnedAwayOffBoat, isTurnedAwaySeat, rollCallCheckpoints } from "@/lib/manifests";
-import { type DayMark, seenAfter, standingByDay } from "@/lib/roll-call-days";
-import type { RollCallGapReason } from "@/lib/roll-call-gaps";
-import { inAfterDivePopulation, isAccountedForAfterDive } from "@/lib/roll-call-population";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { meetingDayWindows, rollCallDayStarts } from "@/lib/trip-days";
 import { hasReturned } from "@/lib/trips";
@@ -158,8 +165,8 @@ export type OpenRollCall = {
  *   is saying "not back yet, check again", and the checkpoint must open, not
  *   close.
  *
- * So this module does not ask `carryForwardNotBoarded` (src/lib/roll-call.ts,
- * re-exported from src/lib/manifests.ts) what a diver's effective state is —
+ * So this module does not ask `carryForwardNotBoarded` (src/lib/boarding/roll-call.ts,
+ * re-exported from src/lib/boarding/manifests.ts) what a diver's effective state is —
  * that helper carries *any* `not_boarded` forward as an accounted-for record,
  * which closes every later checkpoint too. The rule here is the boring one
  * instead: **at an after-dive checkpoint a diver is accounted for only if their
@@ -194,7 +201,7 @@ export type OpenRollCall = {
  * all is a *departure*-count problem and gets its own, quieter row.
  *
  * Both rules are `isAccountedForAfterDive` and `inAfterDivePopulation` in
- * `src/lib/roll-call-population.ts`, imported here rather than copied, so the
+ * `src/lib/boarding/roll-call-population.ts`, imported here rather than copied, so the
  * Today queue and every other head count read one predicate.
  */
 
@@ -478,7 +485,7 @@ export async function listRollCallGaps(
   const tripOfBooking = new Map(roster.map((row) => [row.bookingId, row.tripId] as const));
 
   // Each trip's results filed by meeting day, oldest first, folded by the one
-  // rule every roll-call reader shares (`standingByDay`, src/lib/roll-call-days.ts):
+  // rule every roll-call reader shares (`standingByDay`, src/lib/boarding/roll-call-days.ts):
   // the newest word per person, checkpoint and day stands, and a later day's
   // `cleared` that names an earlier day's "not back" takes it back.
   type DiverMark = (typeof events)[number] & DayMark;

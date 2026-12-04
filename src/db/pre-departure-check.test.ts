@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { PRE_DEPARTURE_CHECK_RETRACTION_SUPERSEDED } from "@/lib/pre-departure-check";
+import { PRE_DEPARTURE_CHECK_RETRACTION_SUPERSEDED } from "@/lib/boarding/pre-departure-check";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

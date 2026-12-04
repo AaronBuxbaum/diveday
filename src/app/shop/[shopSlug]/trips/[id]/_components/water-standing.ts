@@ -4,7 +4,7 @@ import {
   type RollCallCheckpoint,
   type RollCallRecord,
   rollCallCheckpointOrdinal,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
 import type { TripStage } from "@/lib/trip-stages";
 
 /**

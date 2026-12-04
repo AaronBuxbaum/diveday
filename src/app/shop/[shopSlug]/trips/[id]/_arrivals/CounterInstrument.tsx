@@ -11,7 +11,7 @@ import { CounterClearedLine } from "./CounterClearedLine";
  * **The three counts are disjoint and sum to `expected`**: `here` is through
  * the counter and cleared, `cantBoard` is everyone readiness refuses (checked
  * in or not), and the remainder is who has yet to walk up. The page owns that
- * arithmetic (`src/lib/check-in.ts`); this draws it.
+ * arithmetic (`src/lib/boarding/check-in.ts`); this draws it.
  *
  * **Exactly one earned moment**: when the last guest is through, the cleared
  * line (decision 11's table, row "The counter"). The meter is decorative and
@@ -32,7 +32,7 @@ export function CounterInstrument({
   cantBoard: number;
   /**
    * Everyone expected is here and nobody is blocked, decided by
-   * `counterIsClear` (`src/lib/check-in.ts`); this draws the moment.
+   * `counterIsClear` (`src/lib/boarding/check-in.ts`); this draws the moment.
    */
   cleared: boolean;
   /** The earned line's words — rendered only when everyone expected is here. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateReadiness } from "@/lib/readiness";
+import { calculateReadiness } from "@/lib/boarding/readiness";
 import { DIVER_LOCALES } from "./settings";
 import { STAFF_MESSAGES } from "./staff-messages";
 
@@ -15,7 +15,7 @@ import { STAFF_MESSAGES } from "./staff-messages";
  * (issue #1556). The flag makes the seat identity-unconfirmed, and such a
  * booking reads none of the matched person's evidence and spends none of their
  * package (`src/db/bookings/`), and fails closed at the boarding gate
- * (`src/lib/readiness.ts`). The cards arrive only after a separate confirm.
+ * (`src/lib/boarding/readiness.ts`). The cards arrive only after a separate confirm.
  *
  * So the prompt owes one thing in every locale: where it names the cards, it
  * names the confirmation that releases them. A sentence that names the cards
@@ -43,7 +43,7 @@ describe("the counter's name-match prompt", () => {
     // The anchor for the sentence above: the day this blocker stops being
     // raised, the copy is wrong again and this test says so. The fuller case —
     // every other piece of evidence satisfied and still blocked — is in
-    // `src/lib/readiness.test.ts`.
+    // `src/lib/boarding/readiness.test.ts`.
     const result = calculateReadiness({
       timezone: "UTC",
       requirement: null,

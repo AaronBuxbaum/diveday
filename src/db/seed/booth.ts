@@ -34,7 +34,7 @@ import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
-import { rollCallCheckpoints } from "@/lib/roll-call";
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds, utcToWallTime } from "@/lib/time/zoned";
 import { seedArrivals } from "./arrivals";

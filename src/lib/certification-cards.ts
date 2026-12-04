@@ -1,4 +1,4 @@
-import { isUnsightedSelfDeclaration } from "./readiness";
+import { isUnsightedSelfDeclaration } from "./boarding/readiness";
 
 /**
  * **What a certification card's row says about itself** — the predicates every

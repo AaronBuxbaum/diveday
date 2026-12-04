@@ -20,9 +20,9 @@ import { bringDemoBoatsAtSeaHome } from "@/db/seed/boat-at-sea";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff, liveTrip, seatNotCancelled } from "@/db/trips";
 import { recordTripStage } from "@/features/trips/trip-stages";
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { tripReservationWindow } from "@/lib/gear";
 import { SIZED_RENTAL_FIT_COLUMN, sizedRentalKindOfGearKind } from "@/lib/rentals";
-import { rollCallCheckpoints } from "@/lib/roll-call";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { FactRefused } from "./refusal";
@@ -270,7 +270,7 @@ type CloseOutcome =
  * seed in the repository writes a crew mark (`roll_call_events`, `subject_kind = 'crew'`), so "whoever has
  * a result" was empty on every departure, no crew rows were written, and the
  * day reached `allHome` on the shop home while every one of its manifests
- * still read `crew_awaiting`. `rollCallCompleteness` (`src/lib/manifests.ts`)
+ * still read `crew_awaiting`. `rollCallCompleteness` (`src/lib/boarding/manifests.ts`)
  * counts the *assigned* crew and says why: a checkpoint satisfied without them
  * "hands back exactly the silent pass this whole check exists to remove". The
  * people most reliably still in the water at the end of a day are the crew.

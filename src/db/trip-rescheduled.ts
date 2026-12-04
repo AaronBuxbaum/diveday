@@ -1,4 +1,5 @@
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { seatIsHeld } from "@/lib/boarding/no-show";
 import { readinessLinkPath } from "@/lib/booking-capabilities";
 import {
   heldSendPayloadSchema,
@@ -7,7 +8,6 @@ import {
   type TripRescheduledPayload,
 } from "@/lib/held-sends";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
-import { seatIsHeld } from "@/lib/no-show";
 import {
   type CourtesyProvider,
   type NotificationDelivery,

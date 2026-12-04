@@ -1,6 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import { type AnyColumn, and, count, eq, sql } from "drizzle-orm";
-import type { RollCallSubjectKind } from "@/lib/roll-call";
+import type { RollCallSubjectKind } from "@/lib/boarding/roll-call";
 import type { DbExecutor } from "./client";
 import { rollCallEvents } from "./schema";
 

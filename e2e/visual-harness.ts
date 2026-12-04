@@ -20,11 +20,11 @@ import { DIVE_SITE_TEMPLATES } from "../src/content/dive-site-templates";
 import { DEMO_SHOP_BRAND } from "../src/db/seed/shop-brand";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { OFFLINE_MANIFEST_PENDING_GRACE_MS } from "../src/lib/offline-manifest-store";
+import { OFFLINE_MANIFEST_PENDING_GRACE_MS } from "../src/lib/boarding/offline-manifest-store";
 import {
   OFFLINE_MANIFEST_AGING_MS,
   OFFLINE_MANIFEST_RECORD_VERSION,
-} from "../src/lib/offline-manifests";
+} from "../src/lib/boarding/offline-manifests";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import {
   choosePartySize,
@@ -2460,7 +2460,7 @@ export async function bookAVisualRegressionSeat(page: Page, scheme: "light" | "d
   await expect(page).toHaveURL(/\/ready\//);
 }
 
-/** The IndexedDB names `src/lib/offline-manifest-store.ts` writes under. */
+/** The IndexedDB names `src/lib/boarding/offline-manifest-store.ts` writes under. */
 const OFFLINE_DB = "diveday-offline-manifests";
 const OFFLINE_KEY_STORE = "keys";
 const OFFLINE_MANIFEST_STORE = "manifests";

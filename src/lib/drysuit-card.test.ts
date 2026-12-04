@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SpecialtyCertification, TripRequirement, WaiverRecord } from "@/db/schema";
+import { calculateReadiness } from "./boarding/readiness";
 import { checkDrysuitCard } from "./drysuit-card";
-import { calculateReadiness } from "./readiness";
 
 function specialty(overrides: Partial<SpecialtyCertification> = {}): SpecialtyCertification {
   return {

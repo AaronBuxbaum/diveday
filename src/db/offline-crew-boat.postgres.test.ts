@@ -3,7 +3,7 @@ import {
   buildOfflineManifestCopies,
   readOfflineManifestRosterWithWindows,
 } from "@/features/boarding/offline-manifest-snapshots";
-import { clientRollCallEvidenceId } from "@/lib/roll-call-causality";
+import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import type { AppDb } from "./client";

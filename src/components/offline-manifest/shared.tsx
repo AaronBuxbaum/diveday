@@ -9,14 +9,14 @@ import {
   offlineManifestTranslator,
 } from "@/i18n/offline-manifest-messages";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
-import { ROLL_CALL_NOTE_MAX } from "@/lib/manifests";
-import type { DiscardedOfflineRecord } from "@/lib/offline-manifest-store";
+import { ROLL_CALL_NOTE_MAX } from "@/lib/boarding/manifests";
+import type { DiscardedOfflineRecord } from "@/lib/boarding/offline-manifest-store";
 import {
   OFFLINE_MANIFEST_SIGN_IN_PATH,
   type OfflineRollCallEvent,
   type OfflineRollCallResult,
   offlineManifestAge,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
 import { cachedFormatter, cachedListFormat } from "@/lib/time/intl-cache";
 
 /**

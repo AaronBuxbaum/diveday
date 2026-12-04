@@ -3,7 +3,7 @@ import {
   type CertificationLevel,
   type CertRequirementSource,
   certificationRank,
-} from "./readiness";
+} from "./boarding/readiness";
 import { requirementDemandsNothing } from "./requirement";
 
 /**

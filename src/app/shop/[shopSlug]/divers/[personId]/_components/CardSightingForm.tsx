@@ -5,7 +5,7 @@ import { FieldErrorFocus } from "@/components/ui/FieldErrorFocus";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CertificationLevel } from "@/lib/readiness";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { AGENCY_KEYS } from "./shared";
 
 /**

@@ -62,10 +62,10 @@ describe("substrate leaves", () => {
     const result = await leaves(
       {
         "src/db/schema/columns.ts": "export const column = 1;",
-        "src/lib/check-in.ts": "export const isSettledAtCounter = () => false;",
+        "src/lib/boarding/check-in.ts": "export const isSettledAtCounter = () => false;",
         "src/lib/check-in-report.ts": "export const report = () => [];",
       },
-      { "src/lib/check-in.ts": "Counter predicates are shared by the offline dock UI." },
+      { "src/lib/boarding/check-in.ts": "Counter predicates are shared by the offline dock UI." },
     );
     expect([...result.keys()]).toEqual(["src/lib/check-in-report.ts"]);
   });

@@ -10,7 +10,7 @@ import {
 } from "@/features/bookings/seat-diver";
 import { latestTripStage } from "@/features/trips/trip-stages";
 import { isPlausibleDateOfBirth } from "@/lib/age";
-import { BLOCKER_CATEGORY } from "@/lib/readiness";
+import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**

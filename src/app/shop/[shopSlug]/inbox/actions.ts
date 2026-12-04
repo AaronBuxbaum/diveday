@@ -130,7 +130,7 @@ export async function setInboxMessageDoneAction(formData: FormData): Promise<voi
  * re-derives the seats the message could be about and refuses any other
  * booking id, so a hand-built form can name neither somebody else's seat nor a
  * boat the message was not about. The message text is never read (ADR
- * 20260909-reply-keywords). The mark gates nothing (src/lib/running-late.ts),
+ * 20260909-reply-keywords). The mark gates nothing (src/lib/boarding/running-late.ts),
  * which is why any live staff role may set it.
  */
 export async function markInboxSenderLateAction(formData: FormData): Promise<void> {

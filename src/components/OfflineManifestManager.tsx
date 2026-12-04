@@ -9,7 +9,6 @@ import { cardSummaryClass, sectionCardClass } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { GroupLabel } from "@/components/ui/group-label";
 import { fill, pluralForm } from "@/i18n/fill";
-import { scopedId } from "@/lib/element-id";
 import {
   type OfflineChecklistEvent,
   type OfflineManifestPayload,
@@ -17,7 +16,8 @@ import {
   offlineManifestFreshness,
   rejectedOfflineEventCount,
   sendableOfflineEventCount,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
+import { scopedId } from "@/lib/element-id";
 import { nowMs } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { type OfflineManifestSyncCopy, useOfflineManifestSync } from "./use-offline-manifest-sync";

@@ -1,6 +1,6 @@
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
-import type { RollCallRowState } from "@/lib/manifests";
-import type { OfflineRollCallResult } from "@/lib/offline-manifests";
+import type { RollCallRowState } from "@/lib/boarding/manifests";
+import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifests";
 import type { OfflineTripControls } from "./controls";
 import {
   OFFLINE_BOAT_TARGET_CLASS,

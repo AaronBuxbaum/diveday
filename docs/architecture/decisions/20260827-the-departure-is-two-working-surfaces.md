@@ -137,7 +137,7 @@ warning-toned medical capsule at every after-dive checkpoint, ranked where a rid
 chip sits: below a split team after a dive and the not-back alarm, above minor, depth and birthday.
 It is a recorded fact (a physician's answer), never red, and it gates nothing: the after-dive mark
 stays a head count. The live roll call and the offline copy read one predicate,
-`medicalHoldAfterDive` in `src/lib/roll-call.ts`.
+`medicalHoldAfterDive` in `src/lib/boarding/roll-call.ts`.
 
 ### 5. Status is drawn, never typed as emoji
 

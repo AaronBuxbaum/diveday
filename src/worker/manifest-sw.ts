@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { MANIFEST_SYNC_TAG } from "@/lib/background-flush";
+import { MANIFEST_SYNC_TAG } from "@/lib/boarding/background-flush";
 import {
   beginOfflineTenantVerificationRound,
   listOfflineManifests,
@@ -7,7 +7,7 @@ import {
   saveOfflineManifest,
   syncOfflineManifest,
   wipeOfflineMedicalAlerts,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import {
   fetchOfflineManifestIdentity,
   OFFLINE_FALLBACK_PARAM,
@@ -19,8 +19,8 @@ import {
   offlineManifestShopSlug,
   offlineManifestViewerPersonId,
   offlineNetworkWorkCount,
-} from "@/lib/offline-manifests";
-import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+} from "@/lib/boarding/offline-manifests";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { nowMs } from "@/lib/time/clock";
 import { cacheOfflineShell as cacheShell } from "./offline-shell-cache";
 import {
@@ -51,7 +51,7 @@ import {
  * returns (`sync`, below). Neither was possible before; the worker could only
  * show a notification and hope somebody opened the app.
  *
- * Bump `OFFLINE_MANIFEST_SHELL_VERSION` in src/lib/offline-manifests.ts when a
+ * Bump `OFFLINE_MANIFEST_SHELL_VERSION` in src/lib/boarding/offline-manifests.ts when a
  * deploy changes this shell. The cache key and the version sent to pages both
  * derive from that one value, while encrypted manifest records keep their own
  * independent version.

@@ -72,7 +72,7 @@ describe("counter check-in", () => {
    * between the counter and the dock it really does change: a refund lands, a
    * card is corrected, the captain moves the second tank to a deeper site. The
    * counter's own composition is built on this pair being possible
-   * (`isSettledAtCounter`, `src/lib/check-in.ts`), so it is pinned here rather
+   * (`isSettledAtCounter`, `src/lib/boarding/check-in.ts`), so it is pinned here rather
    * than assumed.
    */
   it("carries a live blocker on a booking that has already checked in", async () => {

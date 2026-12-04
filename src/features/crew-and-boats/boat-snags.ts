@@ -6,7 +6,7 @@ import { publishManifestEvent } from "@/db/manifest-events";
 import { boatSnags, boats, people, preDepartureChecklistItems, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { isStaff } from "@/lib/accounts/authz";
-import { SNAG_NOTE_MAX } from "@/lib/pre-departure-check";
+import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import { nowDate } from "@/lib/time/clock";
 
 /**

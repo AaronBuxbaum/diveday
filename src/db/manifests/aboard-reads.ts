@@ -11,10 +11,10 @@ import {
   rollCallCheckpointOrdinal,
   standingResultMeansSailed,
   type TripManifest,
-} from "@/lib/manifests";
-import type { RollCallEventStatus } from "@/lib/roll-call";
-import { type DayMark, unaccountedSubjects } from "@/lib/roll-call-days";
-import type { CountedAboardBlocked } from "@/lib/roll-call-readiness";
+} from "@/lib/boarding/manifests";
+import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
+import { type DayMark, unaccountedSubjects } from "@/lib/boarding/roll-call-days";
+import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
 import type { TrainingMarkState } from "@/lib/training-mark";
 import {
   type AfterDiveRow,
@@ -218,7 +218,7 @@ export async function departureRollCallForBooking(
  * results through that helper first would carry the dock's `not_boarded` onto
  * every later checkpoint and refuse the mark for the exact case it must allow.
  *
- * The counter's own refusal (`noShowGate`, src/lib/no-show.ts) asked
+ * The counter's own refusal (`noShowGate`, src/lib/boarding/no-show.ts) asked
  * {@link departureRollCallForBooking} for one slice, which is pinned to the
  * dock and so said nothing at all about either half above. Neither has a
  * departure `boarded`, so "nobody has boarded them" read true and the desk

@@ -1,6 +1,6 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type CheckpointGap, plannedDivesWithout } from "@/lib/checkpoint-gaps";
-import { rollCallCheckpointOrdinal } from "@/lib/manifests";
+import { type CheckpointGap, plannedDivesWithout } from "@/lib/boarding/checkpoint-gaps";
+import { rollCallCheckpointOrdinal } from "@/lib/boarding/manifests";
 
 /**
  * The one line both roll-call warnings say (batch 6, items 3 and 4): the

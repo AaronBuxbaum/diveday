@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { listChecklistItems } from "@/db/pre-departure-check";
 import { boatSnags, boats, preDepartureChecklistItems, shops, trips } from "@/db/schema/index";
 import { listStaff } from "@/db/trips";
-import { SNAG_NOTE_MAX } from "@/lib/pre-departure-check";
+import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

@@ -33,7 +33,7 @@ describe("coverage-floors", () => {
     { covered: 1e308, total: 1e308 },
     { covered: 1, total: 0 },
   ])("rejects malformed branch counts %j", (branches) => {
-    expect(() => branchCoverage({ "src/lib/readiness.ts": { branches } })).toThrow(
+    expect(() => branchCoverage({ "src/lib/boarding/readiness.ts": { branches } })).toThrow(
       /invalid branch counts/,
     );
   });
@@ -46,13 +46,13 @@ describe("coverage-floors", () => {
     "refuses malformed current and saved values in check and write mode: %s",
     (bad) => {
       const floors = all(80);
-      const current = { ...all(90), "src/lib/readiness.ts": bad };
+      const current = { ...all(90), "src/lib/boarding/readiness.ts": bad };
       const before = { ...floors };
       expect(compareFloors(floors, current).failures.join(" ")).toContain("invalid current");
       expect(nextFloors(floors, current, "approved fall").refused.join(" ")).toContain(
         "invalid current",
       );
-      const malformed = { ...floors, "src/lib/readiness.ts": bad };
+      const malformed = { ...floors, "src/lib/boarding/readiness.ts": bad };
       expect(compareFloors(malformed, all(90)).failures.join(" ")).toContain("invalid saved");
       expect(nextFloors(malformed, all(90), "approved fall").refused.join(" ")).toContain(
         "invalid saved",
@@ -64,12 +64,12 @@ describe("coverage-floors", () => {
   it("keys the summary by repository path, whatever checkout the shard ran in", () => {
     const current = branchCoverage({
       total: summaryEntry(1, 2),
-      "/home/runner/work/diveday/diveday/src/lib/readiness.ts": summaryEntry(166, 171),
+      "/home/runner/work/diveday/diveday/src/lib/boarding/readiness.ts": summaryEntry(166, 171),
       "/Users/ci/actions-runner/_work/diveday/diveday/src/db/bookings.ts": summaryEntry(3, 4),
       "src/lib/trips.ts": summaryEntry(0, 0),
     });
     expect(current).toEqual({
-      "src/lib/readiness.ts": 97.07,
+      "src/lib/boarding/readiness.ts": 97.07,
       "src/db/bookings.ts": 75,
       "src/lib/trips.ts": 100,
     });
@@ -81,9 +81,12 @@ describe("coverage-floors", () => {
 
   it("passes at the floor and reports a rise without failing", () => {
     const floors = all(90);
-    const { failures, rises } = compareFloors(floors, { ...all(90), "src/lib/readiness.ts": 95 });
+    const { failures, rises } = compareFloors(floors, {
+      ...all(90),
+      "src/lib/boarding/readiness.ts": 95,
+    });
     expect(failures).toEqual([]);
-    expect(rises).toEqual(["src/lib/readiness.ts: 90% → 95%"]);
+    expect(rises).toEqual(["src/lib/boarding/readiness.ts: 90% → 95%"]);
   });
 
   it("fails a fall, a file with no coverage and a safety file with no floor", () => {

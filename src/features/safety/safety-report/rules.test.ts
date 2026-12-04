@@ -128,7 +128,7 @@ describe("summarizeSafetyMonth: roll calls", () => {
       // b2 met the boat at the second site and was counted back after it.
       diver("b2", "after_dive_2"),
     ];
-    // The shared population rule (src/lib/roll-call-population.ts) has no
+    // The shared population rule (src/lib/boarding/roll-call-population.ts) has no
     // "joined at" mark, so dive 1's count waits on b2 until somebody marks it.
     expect(summarizeSafetyMonth(month({ diverEvents: joined })).openRollCalls).toMatchObject([
       { closure: "open" },

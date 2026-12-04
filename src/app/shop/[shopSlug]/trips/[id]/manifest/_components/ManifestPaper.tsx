@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { BoatSafetyNotices } from "@/components/BoatSafetyNotices";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { TripManifest } from "@/lib/manifests";
+import type { TripManifest } from "@/lib/boarding/manifests";
 import { CancelledRollCallBanner } from "./CancelledRollCallBanner";
 import { CrewRollCall } from "./CrewRollCall";
 import { DiverRollCall } from "./DiverRollCall";

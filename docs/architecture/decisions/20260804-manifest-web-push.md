@@ -59,7 +59,7 @@ subscribe.
 This is the sharpest constraint and the least obvious, so it is recorded rather than left to be
 rediscovered.
 
-`src/lib/offline-manifest-store.ts` encrypts every snapshot under a **non-extractable AES-GCM
+`src/lib/boarding/offline-manifest-store.ts` encrypts every snapshot under a **non-extractable AES-GCM
 `CryptoKey` held in IndexedDB**. A service worker shares the origin, so it *could* fetch that key and
 use it — the mechanism is not the obstacle. The obstacle is that `public/manifest-sw.js` is a static
 file outside the Next.js build and cannot import the store module. Writing snapshots from the worker
@@ -148,7 +148,7 @@ problem; unflushed roll-call events are *the record of who came back aboard* sit
 Background Sync is the API built for exactly this: register a tag when a write fails offline, and the
 browser fires `sync` when connectivity returns, page or no page.
 
-This is now fixed, by the same build change. `requestBackgroundFlush()` (`src/lib/background-flush.ts`)
+This is now fixed, by the same build change. `requestBackgroundFlush()` (`src/lib/boarding/background-flush.ts`)
 registers a tag whenever a reconcile is offline or fails, and the worker's `sync` handler drains every
 saved trip through the real `syncOfflineManifest` when connectivity returns — with no page open. A
 partial failure rethrows, which is what asks the browser to retry the tag rather than treating an

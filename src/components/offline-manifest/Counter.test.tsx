@@ -7,7 +7,7 @@ import {
   appendOfflineRollCall,
   loadOfflineManifest,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
 
 let searchParams = new URLSearchParams();
@@ -15,14 +15,14 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/offline-manifest",
   useSearchParams: () => searchParams,
 }));
-vi.mock("@/lib/offline-manifest-store", async () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", async () => ({
   // The real class, not a stand-in: the view branches on
   // `error instanceof OfflineManifestError` and then on `error.code`, so a
   // duplicate declared here would make every refusal fall through to the
   // generic message and the copy tests below would assert nothing.
   OfflineManifestError: (
-    await vi.importActual<typeof import("@/lib/offline-manifest-store")>(
-      "@/lib/offline-manifest-store",
+    await vi.importActual<typeof import("@/lib/boarding/offline-manifest-store")>(
+      "@/lib/boarding/offline-manifest-store",
     )
   ).OfflineManifestError,
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),

@@ -28,9 +28,13 @@ import { seatSailed } from "@/features/bookings/seat-sailed";
 import { settleWithLimit } from "@/features/platform/settle-with-limit";
 import { getTripPrep, type TripPrepShop } from "@/features/trips/trip-prep";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
+import { type CrewRollCallSubject, isRecordedAshore } from "@/lib/boarding/manifests";
+import {
+  carryForwardNotBoarded,
+  compareMarkOrder,
+  rollCallCheckpoints,
+} from "@/lib/boarding/roll-call";
 import type { DayLoadOut } from "@/lib/closeout-kinds";
-import { type CrewRollCallSubject, isRecordedAshore } from "@/lib/manifests";
-import { carryForwardNotBoarded, compareMarkOrder, rollCallCheckpoints } from "@/lib/roll-call";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds, shopDaysBounds } from "@/lib/time/zoned";
@@ -61,7 +65,7 @@ import { closeoutRoleOverlap } from "./closeout-role-overlap";
  *
  * Carry-forward is the reason this is a function rather than a lookup: a crew
  * member marked ashore at the dock with nothing after it is *accounted for* at
- * every later checkpoint (`carryForwardNotBoarded`, src/lib/roll-call.ts), and
+ * every later checkpoint (`carryForwardNotBoarded`, src/lib/boarding/roll-call.ts), and
  * reading only the last checkpoint's own row would call them awaiting and hold
  * the evening open over somebody who never left the dock. The same walk the
  * manifest makes, on the same function.

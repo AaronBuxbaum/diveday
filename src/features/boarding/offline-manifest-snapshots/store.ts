@@ -13,11 +13,11 @@ import {
 } from "@/db/schema/index";
 import { getShopOfflineErasureEpoch } from "@/db/shops";
 import { liveTrip } from "@/db/trips";
-import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
+import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import {
   offlineRollCallWitnessEnabled,
   signRollCallWitness,
-} from "@/lib/offline-roll-call-witness";
+} from "@/lib/boarding/offline-roll-call-witness";
 
 /**
  * Validate and lock the tenant-owned trip before touching its snapshot
@@ -113,7 +113,7 @@ async function currentOfflineManifestSnapshotRevision(
  * **Each departure's latest issued revision, for the sync route's answer**
  * (0 before any). A device keeps it on every tap that answer settles, and
  * reads a tap as already in its saved copy once the copy's own revision is two
- * or more past it (`offlineEventInCopy`, `src/lib/offline-manifests.ts`).
+ * or more past it (`offlineEventInCopy`, `src/lib/boarding/offline-manifests.ts`).
  *
  * Why two: this is read after the tap committed. A copy one revision on may
  * have read its rows before that (the page reads its revision, then its rows,

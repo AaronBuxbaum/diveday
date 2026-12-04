@@ -6,7 +6,7 @@ import {
   readDockEvidence,
 } from "@/features/after-the-dive/recap";
 import { isAfterTheDive } from "@/features/bookings/seat-ladder";
-import { theBoatIsHome } from "@/lib/thread-steps";
+import { theBoatIsHome } from "@/lib/boarding/thread-steps";
 
 /**
  * **Whether `/ready` turns to the afterglow, and the recap it would show**

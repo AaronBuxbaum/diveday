@@ -1,4 +1,4 @@
-import { BLOCKER_CATEGORY, type ReadinessBlockerCode } from "@/lib/readiness";
+import { BLOCKER_CATEGORY, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
 
 /**
  * **The fix list** (ADR 20261117-trip-page-clock): what stands between a

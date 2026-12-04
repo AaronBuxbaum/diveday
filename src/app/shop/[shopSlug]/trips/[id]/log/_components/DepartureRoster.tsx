@@ -1,7 +1,7 @@
 import { Table, TBody, Td, THead, Th } from "@/components/ui/table";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type { IncidentExportDocument } from "@/lib/incident-export";
-import type { RollCallCheckpoint } from "@/lib/roll-call";
 import { RollCallCell } from "./CrewAtDeparture";
 import { NumberedName } from "./NumberedName";
 

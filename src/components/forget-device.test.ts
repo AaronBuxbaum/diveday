@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/ready-offline", () => ({ forgetReadyPageCopy: vi.fn(async () => true) }));
+vi.mock("@/lib/boarding/ready-offline", () => ({ forgetReadyPageCopy: vi.fn(async () => true) }));
 
-const { forgetReadyPageCopy } = await import("@/lib/ready-offline");
+const { forgetReadyPageCopy } = await import("@/lib/boarding/ready-offline");
 const { forgetThisDevice } = await import("./forget-device");
 
 /**

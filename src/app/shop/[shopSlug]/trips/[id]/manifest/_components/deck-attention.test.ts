@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TripManifest } from "@/lib/manifests";
+import type { TripManifest } from "@/lib/boarding/manifests";
 import { deckAttentionNeeded } from "./deck-attention";
 import { diver } from "./diver-roll-call-test-fixtures";
 import { headCountView } from "./head-count-view";

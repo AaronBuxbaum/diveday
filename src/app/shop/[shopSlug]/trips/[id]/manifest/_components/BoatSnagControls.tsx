@@ -5,7 +5,7 @@ import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { controlClass, textareaClassFor } from "@/components/ui/form";
-import { SNAG_NOTE_MAX } from "@/lib/pre-departure-check";
+import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import type { SnagResult } from "../actions";
 
 export type SnagAction = (prev: SnagResult, formData: FormData) => Promise<SnagResult>;

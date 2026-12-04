@@ -12,7 +12,7 @@ import { boats, people, shops, tripAssignments, trips } from "@/db/schema";
 import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trip-meeting-windows";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
-import { isTurnedAwaySeat } from "@/lib/manifests";
+import { isTurnedAwaySeat } from "@/lib/boarding/manifests";
 import { firstNameOf } from "@/lib/person-name";
 import { shopDayBounds } from "@/lib/time/zoned";
 import {

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
-import { seatIsHeld } from "@/lib/no-show";
+import { seatIsHeld } from "@/lib/boarding/no-show";
 import {
   type Notification,
   type NotificationDelivery,

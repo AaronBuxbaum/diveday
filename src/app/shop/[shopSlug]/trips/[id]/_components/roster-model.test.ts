@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { CountedAboardBlocked } from "@/lib/roll-call-readiness";
+import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
 import {
   groupRoster,
   PAYMENT_STATUSES_ALL,

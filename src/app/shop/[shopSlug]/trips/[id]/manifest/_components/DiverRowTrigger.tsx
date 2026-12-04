@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { welcomeCueText } from "@/i18n/welcome-cue-labels";
-import type { TripManifest } from "@/lib/manifests";
+import type { TripManifest } from "@/lib/boarding/manifests";
 import { formatTime } from "@/lib/time/format";
 
 /**

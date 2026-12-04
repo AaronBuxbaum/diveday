@@ -6,7 +6,7 @@
 // manifests, roll call, readiness, cert gating, medical flags and erasure; `security-reviewer`
 // for auth, tokens, personal or medical data, and export/import. Nothing checked it. Between
 // 2026-10-07 and 2026-10-10, 17 of 85 merged pull requests mentioned a reviewer anywhere, while
-// `src/lib/manifests.ts`, `src/features/bookings/seat-diver.ts` and the course-form seal all changed. A launch
+// `src/lib/boarding/manifests.ts`, `src/features/bookings/seat-diver.ts` and the course-form seal all changed. A launch
 // that is not written down cannot be told from one that never happened, so the body is where
 // it is recorded (`.github/pull_request_template.md`), and this reads it.
 //

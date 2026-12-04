@@ -1,13 +1,17 @@
 import type { MonthlyReport } from "@/features/reports/reporting";
+import {
+  type CrewRollCallSubject,
+  crewIsAccountedFor,
+  crewRollCallCounts,
+} from "@/lib/boarding/manifests";
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
+import { AFTER_DIVE_GAP_REASONS, type RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import type {
   CloseoutDepartureStatus,
   CloseoutPlanChange,
   DayLoadOut,
   OpenCount,
 } from "@/lib/closeout-kinds";
-import { type CrewRollCallSubject, crewIsAccountedFor, crewRollCallCounts } from "@/lib/manifests";
-import { rollCallCheckpoints } from "@/lib/roll-call";
-import { AFTER_DIVE_GAP_REASONS, type RollCallGapReason } from "@/lib/roll-call-gaps";
 import { shopDayOf } from "@/lib/shop-day";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
@@ -573,7 +577,7 @@ export type StationClose = {
   back: number;
   /**
    * **Crew this station sent out** — the trip's assigned crew less the ones a
-   * human recorded ashore at the dock (`crewAshore`, src/lib/manifests.ts;
+   * human recorded ashore at the dock (`crewAshore`, src/lib/boarding/manifests.ts;
    * issue #1689).
    *
    * Assigned was the wrong number for a sentence about who came home, and the
@@ -715,7 +719,7 @@ export function assembleEveningClose(
           : 0;
       // The last checkpoint of the trip's own plan — never a hand-built
       // `after_dive_N`, so a four-dive day and a one-dive day are read by the
-      // same rule (`rollCallCheckpoints`, src/lib/roll-call.ts).
+      // same rule (`rollCallCheckpoints`, src/lib/boarding/roll-call.ts).
       const closingCheckpoint = rollCallCheckpoints(departure.plannedDives).at(-1) ?? "departure";
       const crewCounts = crewRollCallCounts(closingCheckpoint, departure.crew);
       // **Both halves of the sentence count who was carried** (issue #1689). A

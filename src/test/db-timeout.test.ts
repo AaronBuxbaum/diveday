@@ -18,7 +18,7 @@ describe("needsDatabaseTimeout", () => {
   });
 
   it.each([
-    "/home/runner/work/diveday/src/lib/readiness.test.ts",
+    "/home/runner/work/diveday/src/lib/boarding/readiness.test.ts",
     "/home/runner/work/diveday/src/components/Pager.test.tsx",
     // Named for the subject, not the layer: a pure test *about* the db layer
     // is still pure, and the path is all this predicate has to go on.

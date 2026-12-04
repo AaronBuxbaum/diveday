@@ -10,7 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { PassContent, WalletPlatform } from "@/lib/wallet-passes";
+import type { PassContent, WalletPlatform } from "@/lib/boarding/wallet-passes";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { shops } from "./core";

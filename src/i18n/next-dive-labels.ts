@@ -1,4 +1,4 @@
-// **The leaf, not `@/lib/readiness`** — the same bundle rule
+// **The leaf, not `@/lib/boarding/readiness`** — the same bundle rule
 // `src/i18n/readiness-labels.ts` states at its own first import. This module is
 // read by the recap, one of the pages a diver opens on a boat.
 

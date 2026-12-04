@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
-import { setOfflineBlobStore } from "@/lib/offline-blob-store";
+import { setOfflineBlobStore } from "@/lib/boarding/offline-blob-store";
 import { memoryBlobStore } from "@/test/offline-memory-blob-store";
 import { OfflineStorageNotice } from "./DeckNotices";
 

@@ -58,7 +58,7 @@ import process from "node:process";
  *
  * Put `diveday:allow-departure-offset: <why>` in a comment on the line or
  * just above it. There is one such case today and it is the honest kind: the
- * recap's own delay (`src/lib/thread-steps.ts`) waits its scheduled hours
+ * recap's own delay (`src/lib/boarding/thread-steps.ts`) waits its scheduled hours
  * after a boat this rule has already counted as home, so it is a different
  * clock that happens to be measured from the same column.
  */

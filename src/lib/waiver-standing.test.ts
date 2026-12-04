@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TripRequirement, WaiverRecord } from "@/db/schema";
-import { calculateReadiness, type ReadinessBlockerCode } from "./readiness";
+import { calculateReadiness, type ReadinessBlockerCode } from "./boarding/readiness";
 import {
   effectiveWaiverForBooking,
   isCleanCompletion,

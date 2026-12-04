@@ -1,5 +1,5 @@
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import { BLOCKER_CATEGORY, type ReadinessBlocker } from "@/lib/readiness";
+import { BLOCKER_CATEGORY, type ReadinessBlocker } from "@/lib/boarding/readiness";
 
 /**
  * **What a held seat says about itself** (dive-domain review 2026-10-05).

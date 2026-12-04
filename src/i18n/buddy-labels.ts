@@ -1,5 +1,5 @@
-import type { BuddyAlert } from "@/lib/manifests";
-import type { PartyLeftReason } from "@/lib/party-teams";
+import type { BuddyAlert } from "@/lib/boarding/manifests";
+import type { PartyLeftReason } from "@/lib/boarding/party-teams";
 import { firstNameOf } from "@/lib/person-name";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 

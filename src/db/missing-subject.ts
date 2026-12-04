@@ -1,5 +1,9 @@
 import { and, eq } from "drizzle-orm";
-import { backAboardNow, notBackAboardSince, type TimedDayMark } from "@/lib/roll-call-days";
+import {
+  backAboardNow,
+  notBackAboardSince,
+  type TimedDayMark,
+} from "@/lib/boarding/roll-call-days";
 import type { DbExecutor } from "./client";
 import { effectiveCausalRowsForDb } from "./roll-call-causal-store";
 import { oldestMarkFirst } from "./roll-call-order";

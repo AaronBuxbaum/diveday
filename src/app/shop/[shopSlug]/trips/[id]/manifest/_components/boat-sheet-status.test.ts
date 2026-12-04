@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RollCallCheckpoint } from "@/lib/manifests";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { boatSheetStatus } from "./boat-sheet-status";
 import { t } from "./diver-roll-call-test-fixtures";
 

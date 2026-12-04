@@ -1,8 +1,8 @@
-import type { RollCallCheckpoint } from "@/lib/manifests";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import {
   offlineRollCallWitnessEnabled,
   verifyRollCallWitness,
-} from "@/lib/offline-roll-call-witness";
+} from "@/lib/boarding/offline-roll-call-witness";
 import type { DbExecutor } from "./client";
 import { reviewPersonIsCurrent } from "./offline-review-identity";
 import { offlineFrontierMatches } from "./offline-roll-call-frontier";

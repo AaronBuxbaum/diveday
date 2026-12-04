@@ -6,9 +6,9 @@ import {
   manifestsFor,
   TRIP,
 } from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
-import { checkpointGap } from "./checkpoint-gaps";
+import { checkpointGap } from "./boarding/checkpoint-gaps";
+import { buildTripManifest, rollCallCheckpoints } from "./boarding/manifests";
 import { buildIncidentExport, incidentExportContentHash } from "./incident-export";
-import { buildTripManifest, rollCallCheckpoints } from "./manifests";
 
 /**
  * **A turned-away seat on the checkpoint warning and the departure log**

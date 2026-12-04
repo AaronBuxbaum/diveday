@@ -19,8 +19,8 @@ import {
   isCheckableAgency,
 } from "@/lib/agency-check";
 import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
+import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/boarding/readiness";
 import { needsImportConfirm } from "@/lib/certification-cards";
-import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/readiness";
 import { nowDate } from "@/lib/time/clock";
 
 /**

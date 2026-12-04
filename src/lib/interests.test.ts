@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DiveSpecialty } from "@/db/schema";
+import type { CertificationLevel } from "./boarding/readiness";
 import {
   filterEligibleLastMinuteRecipients,
   isRecipientEligibleForDeal,
@@ -9,7 +10,6 @@ import {
   orderLastMinuteRecipients,
   reviewLastMinuteRecipients,
 } from "./interests";
-import type { CertificationLevel } from "./readiness";
 
 function match(personId: string) {
   return { person: { id: personId } };

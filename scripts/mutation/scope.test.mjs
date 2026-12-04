@@ -27,7 +27,7 @@ describe("classifyScope", () => {
   });
   it("names safety files from the coverage list", () => {
     for (const file of [
-      "src/lib/readiness.ts",
+      "src/lib/boarding/readiness.ts",
       "src/lib/trip-admission.ts",
       "src/lib/accounts/authz.ts",
     ])
@@ -35,7 +35,7 @@ describe("classifyScope", () => {
   });
   it("leaves tests, seed data, other areas and look-alike names alone", () => {
     for (const file of [
-      "src/lib/readiness.test.ts",
+      "src/lib/boarding/readiness.test.ts",
       "src/db/seed/payments.ts",
       "src/lib/recurrence.ts",
       "src/features/crew-and-boats/calendar-sync/feed-store.ts",
@@ -46,9 +46,9 @@ describe("classifyScope", () => {
       expect(classifyScope(file), file).toBeNull();
   });
   it("filters a changed-path list", () => {
-    expect(scopeFiles(["docs/x.md", "src/lib/readiness.ts", "src/lib/money.ts"])).toEqual([
+    expect(scopeFiles(["docs/x.md", "src/lib/boarding/readiness.ts", "src/lib/money.ts"])).toEqual([
       "src/lib/money.ts",
-      "src/lib/readiness.ts",
+      "src/lib/boarding/readiness.ts",
     ]);
   });
 });
@@ -60,11 +60,11 @@ describe("test selection", () => {
     expect(runtimeSpecifiers(source)).toEqual(["@/lib/b", "./c", "../d", "./e"]);
   });
   it("resolves the alias and relative paths with or without an extension", () => {
-    expect(resolveSpecifier(ROOT, "src/lib/x.test.ts", "@/lib/readiness")).toBe(
-      "src/lib/readiness.ts",
+    expect(resolveSpecifier(ROOT, "src/lib/x.test.ts", "@/lib/boarding/readiness")).toBe(
+      "src/lib/boarding/readiness.ts",
     );
     expect(resolveSpecifier(ROOT, "src/lib/x.test.ts", "./readiness.ts")).toBe(
-      "src/lib/readiness.ts",
+      "src/lib/boarding/readiness.ts",
     );
     expect(resolveSpecifier(ROOT, "src/lib/x.test.ts", "vitest")).toBeNull();
   });

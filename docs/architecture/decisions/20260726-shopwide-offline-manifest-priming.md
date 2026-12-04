@@ -99,7 +99,7 @@ trip — not "saves while the browser or tab is fully closed." A shop where no s
 today's single-trip design already depends on someone having the manifest open at some point.
 
 **A device that changes shops gets its previous shop's copies purged, not just outgrown.** The
-encrypted IndexedDB store (`src/lib/offline-manifest-store.ts`) has never been shop-scoped — it is
+encrypted IndexedDB store (`src/lib/boarding/offline-manifest-store.ts`) has never been shop-scoped — it is
 keyed purely by trip id, per browser origin, with no notion of which shop saved a given record. Before
 this change that was a narrow gap (reaching another shop's cached roster required already knowing its
 trip's UUID); the list view turns that into a zero-knowledge, zero-auth browse of every record on the
@@ -295,7 +295,7 @@ lives in the store, at the chokepoint, rather than at either call site: a caller
 the callers that remember to write one, and putting it in the one function every path must go through
 means every present and future caller inherits it. The parameter stays typed `string`, so a caller that
 *knows* it may be holding `undefined` is still a typecheck failure rather than a silent no-op. The
-callers were fixed too — one shared parser (`offlineManifestShopSlug`, in `src/lib/offline-manifests.ts`)
+callers were fixed too — one shared parser (`offlineManifestShopSlug`, in `src/lib/boarding/offline-manifests.ts`)
 reads the tenant out of either route's body, destructuring the route's own declared response type so a
 rename is a build failure rather than a parser that quietly answers null forever, and a round that cannot
 establish its tenant now abandons itself rather than saving a board without purging first.
@@ -333,7 +333,7 @@ contacts and readiness/medical blockers, with no session, indefinitely. An unbou
 retention rule is not a retention rule, and this one sat on the largest personal-data body in the
 product.
 
-`OFFLINE_MANIFEST_PENDING_GRACE_MS` (`src/lib/offline-manifest-store.ts`) is the ceiling: **twice
+`OFFLINE_MANIFEST_PENDING_GRACE_MS` (`src/lib/boarding/offline-manifest-store.ts`) is the ceiling: **twice
 `OFFLINE_MANIFEST_MAX_RETENTION_MS`, so 28 days past the record's own `expiresAt`**, after which it is
 deleted whatever is queued on it. Expressed as a multiple of the retention constant rather than as a
 new number, so shortening retention shortens this with it. It is long enough that a real trip's events

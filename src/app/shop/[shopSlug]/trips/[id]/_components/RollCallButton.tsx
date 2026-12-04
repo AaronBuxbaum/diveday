@@ -11,8 +11,8 @@ import {
 } from "@/components/roll-call-touch-guard";
 import { ErrorToast, SAFETY_TOAST_MS, Toast } from "@/components/Toast";
 import { textareaClassFor } from "@/components/ui/form";
-import { rollCallNoteAllowed } from "@/lib/manifests";
-import { canonicalRollCallEvidenceId } from "@/lib/roll-call-causality";
+import { rollCallNoteAllowed } from "@/lib/boarding/manifests";
+import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { useLiveRollCallTrip, useRollCallCausalContext } from "./roll-call-causal-context";
 
 /**

@@ -1,8 +1,8 @@
 import type { Page, Route } from "@playwright/test";
 import { CAPTAIN_NAME } from "../src/db/seed/cast";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { OFFLINE_MANIFEST_SHELL_VERSION } from "../src/lib/offline-manifests";
-import { ROLL_CALL_PROTOCOL_HEADERS } from "../src/lib/roll-call-protocol";
+import { OFFLINE_MANIFEST_SHELL_VERSION } from "../src/lib/boarding/offline-manifests";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "../src/lib/boarding/roll-call-protocol";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   counterPath,

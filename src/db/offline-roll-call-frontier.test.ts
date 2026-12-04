@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { clientRollCallEvidenceId } from "@/lib/roll-call-causality";
+import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import type { DbExecutor } from "./client";
 import { offlineFrontierMatches } from "./offline-roll-call-frontier";
 

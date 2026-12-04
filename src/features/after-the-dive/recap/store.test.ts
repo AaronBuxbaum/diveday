@@ -585,7 +585,7 @@ describe("getRecapPageState", () => {
 
 /**
  * A diver the crew marked **not boarded at departure** never left the dock
- * (`src/lib/roll-call.ts`): they turned up, so nobody marks a no-show, and the
+ * (`src/lib/boarding/roll-call.ts`): they turned up, so nobody marks a no-show, and the
  * boat left without them. "Here's what you dived" that evening would thank them
  * for a day they did not have (issue #2105). The departure result is the test,
  * read the way the manifest reads it — newest event wins, `cleared` drops out —

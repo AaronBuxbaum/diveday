@@ -7,6 +7,7 @@ import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import { cards, courses, people, personRoles, shops, tripAssignments, trips } from "@/db/schema";
 import { markableTrainingDives, trainingDiveReachOn } from "@/db/training-mark-resolve";
 import { liveTrip } from "@/db/trips-live";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
 import type { BookingActor } from "@/lib/booking-gates";
 import { asLevelCard } from "@/lib/card-ledger";
 import {
@@ -20,7 +21,6 @@ import {
 import { countInWaterCrew, groupCrewAssignments } from "@/lib/crew-roles";
 import { inTrainingBefore } from "@/lib/in-training";
 import { isDiver, type ParticipantType } from "@/lib/participant-types";
-import type { CertificationLevel } from "@/lib/readiness";
 import { requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

@@ -8,7 +8,7 @@ import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest
 import {
   offlineRollCallWitnessEnabled,
   verifyRollCallWitness,
-} from "@/lib/offline-roll-call-witness";
+} from "@/lib/boarding/offline-roll-call-witness";
 
 const checkpoint = z.union([z.literal("departure"), z.string().regex(/^after_dive_[1-6]$/)]);
 const confirmation = z.object({

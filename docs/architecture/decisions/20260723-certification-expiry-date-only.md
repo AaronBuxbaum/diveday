@@ -28,7 +28,7 @@ impossible dates like `2026-02-31`.
   `src/app/shop/[shopSlug]/divers/[personId]/details-actions.ts`) uses it instead of a bare regex.
 - **`calendarDateInTimezone(now, timezone)`** converts an instant to the shop's own local calendar
   date (reusing `src/lib/time/zoned.ts`'s `utcToWallTime`), and every expiry comparison —
-  `src/lib/readiness.ts`'s readiness gate, the diver-detail card badges, the CSV export's
+  `src/lib/boarding/readiness.ts`'s readiness gate, the diver-detail card badges, the CSV export's
   "best card" ranking — compares against that shop-local `todayLocal`, never a raw `Date`. A card
   is valid through the end of its own local day and expires only once the shop's local calendar
   rolls past it, in either UTC-offset direction.

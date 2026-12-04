@@ -4,8 +4,8 @@ import {
   diver,
   TRIP,
 } from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
+import { buildTripManifest, rollCallCheckpoints } from "./boarding/manifests";
 import { buildIncidentExport } from "./incident-export";
-import { buildTripManifest, rollCallCheckpoints } from "./manifests";
 
 describe("a five-dive departure log", () => {
   it("preserves the fifth after-dive head count and its missing-diver status", () => {

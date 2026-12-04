@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import { beginOfflineTenantVerificationRound } from "@/lib/offline-manifest-store";
-import { fetchOfflineManifestIdentity } from "@/lib/offline-manifests";
+import { beginOfflineTenantVerificationRound } from "@/lib/boarding/offline-manifest-store";
+import { fetchOfflineManifestIdentity } from "@/lib/boarding/offline-manifests";
 
 /**
  * **Which shop this browser is signed in as**, asked of the server once per
@@ -24,7 +24,7 @@ export function useOfflineTenant() {
    * of them can disagree, which would have the purge and the reconcile pass
    * acting on two different answers to "which shop is this".
    *
-   * The lookup itself now lives in `src/lib/offline-manifests.ts`
+   * The lookup itself now lives in `src/lib/boarding/offline-manifests.ts`
    * (`fetchOfflineManifestIdentity`), shared with the service worker's own
    * flush pass — it asks the same tenant question for the same reason and must
    * not answer it differently (security review, 2026-08-06).

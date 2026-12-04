@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadOfflineManifest } from "@/lib/offline-manifest-store";
+import { loadOfflineManifest } from "@/lib/boarding/offline-manifest-store";
 import { OnThisPhoneChip } from "./OnThisPhoneChip";
 import { envelope, FROZEN_MS } from "./view-fixtures";
 
-vi.mock("@/lib/offline-manifest-store", () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", () => ({
   loadOfflineManifest: vi.fn(),
   subscribeOfflineManifestChanges: vi.fn(() => () => {}),
 }));

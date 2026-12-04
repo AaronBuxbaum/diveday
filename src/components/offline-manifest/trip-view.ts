@@ -1,6 +1,5 @@
-import { personsAboveTotalPersonsAboard } from "@/lib/boat-safety";
-import { counterIsDone, isSettledAtCounter } from "@/lib/check-in";
-import { physicalPeople } from "@/lib/manifest-person-counts";
+import { counterIsDone, isSettledAtCounter } from "@/lib/boarding/check-in";
+import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
 import {
   boardedBefore,
   isNotBackAboard,
@@ -10,7 +9,7 @@ import {
   rollCallCheckpointOrdinal,
   rollCallCompleteness,
   blockedAtRail as rowBlockedAtRail,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
 import {
   isOfflineManifestExpired,
   latestOfflineArrival,
@@ -24,7 +23,8 @@ import {
   refusedOfflineArrival,
   rejectedOfflineEventCount,
   sendableOfflineEventCount,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
+import { personsAboveTotalPersonsAboard } from "@/lib/boat-safety";
 import { keepUnitsWhole } from "@/lib/time/date-parts";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { offlinePreviousGaps } from "./checkpoint-gap-inputs";
@@ -64,7 +64,7 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
    * What the counter is finished with sinks to the bottom, which is the
    * live desk's composition (the Trip page's Checked in group) and the same
    * shared predicates
-   * (`isSettledAtCounter` and `counterIsDone`, `src/lib/check-in.ts`) —
+   * (`isSettledAtCounter` and `counterIsDone`, `src/lib/boarding/check-in.ts`) —
    * "settled" is checked in *and still cleared*, so a diver who came through
    * the door and has gone blocked since stays up in the working list wearing
    * their reasons, while a seat the desk released sinks because there is no tap
@@ -193,7 +193,7 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
       (!state || (checkpoint === "departure" && state.evidenceConflict)) && !offBoat[index],
   ).length;
   // The dock copy splits `not_boarded` exactly the way the live manifest does
-  // (`isNotBackAboard`, src/lib/manifests.ts): at departure it means the diver
+  // (`isNotBackAboard`, src/lib/boarding/manifests.ts): at departure it means the diver
   // never left, after a dive it means they have not come back. Offline and
   // online disagreeing about whether everyone is out of the water is worse than
   // either being wrong on its own, so both read the same predicate (DOM-H3).

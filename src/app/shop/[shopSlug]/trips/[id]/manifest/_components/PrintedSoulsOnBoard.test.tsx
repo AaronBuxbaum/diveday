@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildTripManifest } from "@/lib/manifests";
+import { buildTripManifest } from "@/lib/boarding/manifests";
 import { diver, t } from "./diver-roll-call-test-fixtures";
 import { crewMember, tripManifest } from "./manifest-page-test-fixtures";
 import { PrintedSoulsOnBoard } from "./PrintedSoulsOnBoard";

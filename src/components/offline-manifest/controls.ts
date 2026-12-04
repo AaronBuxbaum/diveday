@@ -1,10 +1,13 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type { DiverLocale } from "@/i18n/settings";
-import type { ArrivalStatus } from "@/lib/arrival";
-import type { RollCallCheckpoint } from "@/lib/manifests";
-import type { OfflineManifestEnvelope, OfflineRollCallResult } from "@/lib/offline-manifests";
-import type { PreDepartureCheckStatus } from "@/lib/pre-departure-check";
+import type { ArrivalStatus } from "@/lib/boarding/arrival";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
+import type {
+  OfflineManifestEnvelope,
+  OfflineRollCallResult,
+} from "@/lib/boarding/offline-manifests";
+import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
 import type { OfflineStatement } from "./shared";
 
 export type OfflineRecordReceipt =

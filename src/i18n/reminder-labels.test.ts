@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REMINDER_ACTION_CODES } from "@/lib/readiness-summary";
+import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
 import { diverTranslator } from "./messages";
 import { reminderActionText } from "./reminder-labels";
 

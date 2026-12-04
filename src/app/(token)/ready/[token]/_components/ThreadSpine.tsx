@@ -10,7 +10,7 @@ import type {
   ThreadStep,
   ThreadStepId,
   ThreadStepState,
-} from "@/lib/thread-steps";
+} from "@/lib/boarding/thread-steps";
 
 /**
  * **The thread page's step spine** — ADR 20260827-the-divers-thread, decision

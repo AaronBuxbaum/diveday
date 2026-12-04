@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type {
   IncidentCrewEntry,
   IncidentRollCallResult,
   IncidentRosterEntry,
   IncidentWaiverStatus,
 } from "@/lib/incident-export";
-import type { RollCallCheckpoint } from "@/lib/roll-call";
 import { type HowItWentInput, howItWent, seatsTurnedAway } from "./rules";
 
 // A Saturday in Key Largo in November (EST): the shop's date runs 05:00Z to 05:00Z.

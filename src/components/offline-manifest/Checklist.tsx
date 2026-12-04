@@ -1,8 +1,8 @@
 import { sectionCardClass } from "@/components/ui/card";
 import { StatusMark } from "@/components/ui/StatusMark";
 import { useClearConfirmation } from "@/components/useClearConfirmation";
-import { latestOfflineChecklistCheck } from "@/lib/offline-manifests";
-import type { PreDepartureCheckStatus } from "@/lib/pre-departure-check";
+import { latestOfflineChecklistCheck } from "@/lib/boarding/offline-manifests";
+import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
 import type { OfflineTripControls } from "./controls";
 import type { OfflineTripView } from "./trip-view";
 

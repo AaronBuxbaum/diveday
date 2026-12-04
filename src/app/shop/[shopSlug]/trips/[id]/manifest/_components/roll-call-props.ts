@@ -1,6 +1,6 @@
 import type { DiveParticipation } from "@/lib/after-the-dive/dive-participation";
-import type { RollCallCheckpoint, TripManifest } from "@/lib/manifests";
-import { rollCallCheckpointOrdinal } from "@/lib/roll-call";
+import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
+import { rollCallCheckpointOrdinal } from "@/lib/boarding/roll-call";
 import type { bindManifestActions } from "./bound-actions";
 import type { CrewRollCall } from "./CrewRollCall";
 import type { DiverRollCallContext } from "./diver-roll-call-context";

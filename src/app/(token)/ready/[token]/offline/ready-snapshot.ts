@@ -9,10 +9,10 @@ import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { PERSONAL_GEAR_KEYS } from "@/i18n/packing-labels";
 import { CHECKLIST_DETAIL_KEYS } from "@/i18n/readiness-summary-labels";
 import { tripChangeEntries } from "@/i18n/trip-change-entries";
+import type { ChecklistDetailCode } from "@/lib/boarding/readiness-summary";
+import { type ReadySnapshot, readyCopyKeepUntil } from "@/lib/boarding/ready-offline";
 import type { PersonalGearCode } from "@/lib/diver-planning";
 import { type PlannedFlySafe, plannedFlySafeMessageKey } from "@/lib/fly-safe";
-import type { ChecklistDetailCode } from "@/lib/readiness-summary";
-import { type ReadySnapshot, readyCopyKeepUntil } from "@/lib/ready-offline";
 import type { ShopAddressParts } from "@/lib/shop-address";
 import { siteRunsLine } from "@/lib/site-runs";
 import {

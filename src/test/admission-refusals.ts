@@ -1,5 +1,5 @@
 import type { DiveSpecialty } from "@/db/schema";
-import type { CertificationLevel, ReadinessBlocker } from "@/lib/readiness";
+import type { CertificationLevel, ReadinessBlocker } from "@/lib/boarding/readiness";
 import type { Requirement } from "@/lib/requirement";
 import type { TripLevelRequirement } from "@/lib/training-mark";
 

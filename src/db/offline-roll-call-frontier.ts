@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { canonicalRollCallEvidenceId } from "@/lib/roll-call-causality";
+import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import type { DbExecutor } from "./client";
 import { crewMarks, seatMarks } from "./roll-call-subject";
 import { rollCallEvents } from "./schema";

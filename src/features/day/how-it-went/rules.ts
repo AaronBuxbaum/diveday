@@ -1,3 +1,7 @@
+import type { ReadinessBlocker } from "@/lib/boarding/readiness";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
+import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
+import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import type {
   IncidentCrewEntry,
   IncidentExecutedDive,
@@ -5,10 +9,6 @@ import type {
   IncidentTimelineEntry,
   IncidentTurnedAwayEntry,
 } from "@/lib/incident-export";
-import type { ReadinessBlocker } from "@/lib/readiness";
-import type { RollCallCheckpoint } from "@/lib/roll-call";
-import type { CountedAboardBlocked } from "@/lib/roll-call-readiness";
-import type { TurnAwayReason } from "@/lib/turn-away";
 
 /**
  * **How it went** (glossary): the owner's short account of one departure,

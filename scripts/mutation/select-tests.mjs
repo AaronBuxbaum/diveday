@@ -9,7 +9,7 @@
 // break run against all of them would hit the per-break ceiling and be counted as caught without
 // one assertion failing. Past `HUB_TEST_LIMIT` importers, the tests named after the module
 // (`bookings.test.ts`, `bookings-capacity.test.ts`) are the whole selection, when it has any.
-// `src/lib/readiness.ts` sits nearest the limit (about 40 importers, about 15 named tests); the
+// `src/lib/boarding/readiness.ts` sits nearest the limit (about 40 importers, about 15 named tests); the
 // run prints a line whenever a module is narrowed, so the day it crosses is seen.
 //
 // Never selected: `*.postgres.test.*` (they need a server), the source-text `guards` project

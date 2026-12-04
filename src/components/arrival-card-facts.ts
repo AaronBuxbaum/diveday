@@ -1,5 +1,5 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import { dockCallAt } from "@/lib/dock-call";
+import { dockCallAt } from "@/lib/boarding/dock-call";
 import { meetingPointOf } from "@/lib/meeting-point";
 import { trimmedOrNull } from "@/lib/platform/text";
 import type { ShopAddressParts } from "@/lib/shop-address";

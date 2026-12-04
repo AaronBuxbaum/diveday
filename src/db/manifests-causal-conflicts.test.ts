@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/emergency-reference";
 import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
@@ -8,8 +7,9 @@ import {
   type OfflineManifestSnapshot,
   type OfflineRollCallEvent,
   serializeManifests,
-} from "@/lib/offline-manifests";
-import { clientRollCallEvidenceId } from "@/lib/roll-call-causality";
+} from "@/lib/boarding/offline-manifests";
+import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
+import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/emergency-reference";
 import { nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";

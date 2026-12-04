@@ -6,7 +6,7 @@ import { BOAT_SEGMENT_TRACK_CLASS, boatSegmentClass } from "@/components/boat-se
 import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { groupLabelClass } from "@/components/ui/group-label";
-import { isHomewardStage } from "@/lib/checkpoint-gaps";
+import { isHomewardStage } from "@/lib/boarding/checkpoint-gaps";
 import type { TripStage } from "@/lib/trip-stages";
 import type { TripStageResult } from "../actions";
 

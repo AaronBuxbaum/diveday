@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { buildTripManifest } from "./boarding/manifests";
 import {
   buildIncidentExport,
   type IncidentExportInput,
   incidentExportContentHash,
 } from "./incident-export";
-import { buildTripManifest } from "./manifests";
 
 /** A departure with nobody aboard: enough document to hash. */
 function input(overrides: Partial<IncidentExportInput> = {}): IncidentExportInput {

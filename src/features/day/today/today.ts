@@ -20,12 +20,17 @@ import {
 } from "@/i18n/today-labels";
 import type { Role } from "@/lib/accounts/authz";
 import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
-import { BLOCKER_ACTIONS, blockerDestination, isWaiverCode, primaryBlocker } from "@/lib/blockers";
+import {
+  BLOCKER_ACTIONS,
+  blockerDestination,
+  isWaiverCode,
+  primaryBlocker,
+} from "@/lib/boarding/blockers";
+import type { CrewIncompleteReason } from "@/lib/boarding/manifests";
+import type { ReadinessBlocker } from "@/lib/boarding/readiness";
+import { ROLL_CALL_GAP_KINDS, type RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import type { DiveIntentCount } from "@/lib/dive-intent";
-import type { CrewIncompleteReason } from "@/lib/manifests";
 import { resolveCopy } from "@/lib/platform/copy";
-import type { ReadinessBlocker } from "@/lib/readiness";
-import { ROLL_CALL_GAP_KINDS, type RollCallGapReason } from "@/lib/roll-call-gaps";
 import type { SeasonStart } from "@/lib/season";
 import { formatMoneyCents } from "@/lib/time/format";
 import { cachedCollator } from "@/lib/time/intl-cache";
@@ -401,7 +406,7 @@ export type TodayAction = {
  * a crew told only "Not certified" plans a shallower dive for somebody who has
  * never answered a medical question (`dive-domain-expert`, 2026-10-05). The
  * same order the departure card's aboard line used (`aboardBlockerKind`,
- * `src/lib/readiness.ts`), with payment last.
+ * `src/lib/boarding/readiness.ts`), with payment last.
  */
 const ABOARD_HEADLINE_RANK: Partial<Record<TodayActionKind, number>> = {
   medical_review: 0,

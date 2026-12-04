@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getIncidentExport } from "@/features/safety/incident-export";
-import { rollCallRowState } from "@/lib/manifests";
-import { serializeManifests } from "@/lib/offline-manifests";
+import { rollCallRowState } from "@/lib/boarding/manifests";
+import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { formBuddyTeam, listTripBuddyTeams } from "./buddy-teams";

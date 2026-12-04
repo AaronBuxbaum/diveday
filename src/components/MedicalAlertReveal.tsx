@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { fill } from "@/i18n/fill";
-import { loadOfflineManifest } from "@/lib/offline-manifest-store";
+import { loadOfflineManifest } from "@/lib/boarding/offline-manifest-store";
 
 export type MedicalAlertResult =
   | { ok: true; text: string }

@@ -3,7 +3,7 @@ import { RollCallMarkTap, rollCallMarkState } from "@/components/RollCallMarkTap
 import { ROLL_CALL_ROW_TONE } from "@/components/row-tones";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
-import { rollCallLabel, rollCallRecordedTone, rollCallRowState } from "@/lib/manifests";
+import { rollCallLabel, rollCallRecordedTone, rollCallRowState } from "@/lib/boarding/manifests";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { OfflineTripControls } from "./controls";
 import { OfflineRollCallException } from "./RollCallException";

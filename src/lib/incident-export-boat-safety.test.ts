@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { buildTripManifest, rollCallCheckpoints } from "./boarding/manifests";
 import {
   buildIncidentExport,
   type IncidentExportInput,
   incidentExportContentHash,
 } from "./incident-export";
-import { buildTripManifest, rollCallCheckpoints } from "./manifests";
 
 /**
  * **The boat at the departure checkpoint** (issue 2300): the departure log

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { proseLinkClass } from "@/components/ui/button";
-import type { OfflineManifestPayload, OfflineRollCallEvent } from "@/lib/offline-manifests";
+import type {
+  OfflineManifestPayload,
+  OfflineRollCallEvent,
+} from "@/lib/boarding/offline-manifests";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz } from "@/lib/time/format";
 import type { OfflineTripControls } from "./controls";

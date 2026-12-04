@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { primaryBlocker } from "@/lib/blockers";
-import type { ReadinessBlocker } from "@/lib/readiness";
+import { primaryBlocker } from "@/lib/boarding/blockers";
+import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import { KIND_AUDIENCE } from "@/lib/today-kinds";
 import {
   ACTION_KIND_META,

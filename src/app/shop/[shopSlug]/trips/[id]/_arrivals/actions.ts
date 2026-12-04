@@ -16,9 +16,9 @@ import {
 import { turnBookingAway } from "@/features/boarding/turn-away";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { TURN_AWAY_REASONS } from "@/lib/boarding/turn-away";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
-import { TURN_AWAY_REASONS } from "@/lib/turn-away";
 import { requireRosterBooking } from "../roster-booking";
 import { counterQueuePath } from "./focus";
 

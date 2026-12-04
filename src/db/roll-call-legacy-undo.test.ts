@@ -4,8 +4,8 @@ import {
   issueOfflineManifestSnapshot,
   readOfflineManifestRoster,
 } from "@/features/boarding/offline-manifest-snapshots";
-import { maxRecordedDiveNumber } from "@/lib/manifests";
-import { canonicalRollCallEvidenceId } from "@/lib/roll-call-causality";
+import { maxRecordedDiveNumber } from "@/lib/boarding/manifests";
+import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { aboardAtSeaBookingIds } from "./aboard-at-sea";

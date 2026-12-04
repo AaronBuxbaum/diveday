@@ -187,7 +187,7 @@ export const cards = pgTable(
      * with `reviewedAt` still null, so `importedAt IS NOT NULL AND reviewedAt IS
      * NULL` is exactly the "verified, awaiting a staff confirm" set. A level
      * card clears boarding on arrival; a **specialty** card does not, because
-     * `specialtyBlocker` (src/lib/readiness.ts) holds a specialty gate until the
+     * `specialtyBlocker` (src/lib/boarding/readiness.ts) holds a specialty gate until the
      * confirm stamps `reviewedAt` — a spreadsheet cell is not a card sighting
      * (ADR 20260725-import-specialty-cards). The stamp stays forever.
      */

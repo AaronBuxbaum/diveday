@@ -1,4 +1,4 @@
-import type { PresenceState } from "@/lib/presence";
+import type { PresenceState } from "@/lib/boarding/presence";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**

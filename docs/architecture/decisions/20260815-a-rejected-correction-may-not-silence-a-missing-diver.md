@@ -27,7 +27,7 @@ FU-20260815-a-rejected-correction-can-silence-a-missing-diver.
 
 On a rejected latest attempt, the reader takes the **strongest** of {snapshot value, latest
 non-rejected local event}, where only a stated *not back aboard* is eligible to win. Concretely, in
-`explicitResultAt` (`src/lib/offline-manifests.ts`), shared by the diver and crew readers:
+`explicitResultAt` (`src/lib/boarding/offline-manifests.ts`), shared by the diver and crew readers:
 
 1. The snapshot is still the default on a rejection.
 2. A local non-rejected event survives it **only** when `isNotBackAboard(checkpoint, …)` is true of

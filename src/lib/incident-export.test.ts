@@ -10,13 +10,13 @@ import {
   TRIP,
   verifiedCard,
 } from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
+import { buildTripManifest, rollCallCheckpoints } from "./boarding/manifests";
 import {
   buildIncidentExport,
   type IncidentBuddyTeamInput,
   type IncidentExportInput,
   incidentExportContentHash,
 } from "./incident-export";
-import { buildTripManifest, rollCallCheckpoints } from "./manifests";
 
 describe("buildIncidentExport", () => {
   it("assembles the recorded facts: roster, crew, timeline, and generation metadata", () => {

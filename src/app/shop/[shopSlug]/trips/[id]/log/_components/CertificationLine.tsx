@@ -1,7 +1,7 @@
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
 import type { IncidentCertificationEvidence } from "@/lib/incident-export";
-import type { CertificationLevel } from "@/lib/readiness";
 
 /**
  * Stands in for the card number while the line is translated, so the result

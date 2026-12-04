@@ -6,7 +6,11 @@ import { diveSites, people, tripDives, tripStageEvents, trips } from "@/db/schem
 import { liveTrip } from "@/db/trips";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { isStaff } from "@/lib/accounts/authz";
-import { type CheckpointGap, homewardCheckpointGap, isHomewardStage } from "@/lib/checkpoint-gaps";
+import {
+  type CheckpointGap,
+  homewardCheckpointGap,
+  isHomewardStage,
+} from "@/lib/boarding/checkpoint-gaps";
 import { nowDate } from "@/lib/time/clock";
 import { departureStage } from "@/lib/trip-phase";
 import type { TripStage, TripStageReading } from "@/lib/trip-stages";

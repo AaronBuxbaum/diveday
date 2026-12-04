@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Certification, SpecialtyCertification } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
+import type { CertificationLevel } from "./boarding/readiness";
 import { checkDepthCeiling, diverDepthLimit, juniorAgeCeiling } from "./depth-ceiling";
 import { feetToMeters } from "./depth-units";
-import type { CertificationLevel } from "./readiness";
 
 const TODAY = "2026-07-24";
 

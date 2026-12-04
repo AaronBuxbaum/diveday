@@ -10,6 +10,14 @@ import {
   STAFF_RE_ENTRY_KEYS,
   staffDiveIntentLine,
 } from "@/features/trips/dive-intent/labels";
+import type { RollCallLabel } from "@/lib/boarding/manifests";
+import {
+  BLOCKER_CATEGORY,
+  type ReadinessBlockerCode,
+  type ReadinessBlockerParams,
+} from "@/lib/boarding/readiness";
+import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
+import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
 import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/boat-safety";
 import type { CertificationCardRowState } from "@/lib/certification-cards";
 import type { DepthUnit } from "@/lib/depth-units";
@@ -25,17 +33,9 @@ import {
 } from "@/lib/gear";
 import { GUARDIAN_RELATIONSHIPS } from "@/lib/guardian";
 import { INCIDENT_KINDS, INCIDENT_SEVERITIES } from "@/lib/incident-reports";
-import type { RollCallLabel } from "@/lib/manifests";
 import { CARDINAL_DIRECTIONS, SEA_STATES, WIND_STATES } from "@/lib/marine-forecast";
 import { PLAN_CHANGE_REASONS } from "@/lib/plan-change";
-import {
-  BLOCKER_CATEGORY,
-  type ReadinessBlockerCode,
-  type ReadinessBlockerParams,
-} from "@/lib/readiness";
-import { REMINDER_ACTION_CODES } from "@/lib/readiness-summary";
 import { type RentableItemKind, SUIT_CHOICES } from "@/lib/rentals";
-import { ROLL_CALL_GAP_KINDS } from "@/lib/roll-call-gaps";
 import {
   type ReviewModerationLineCode,
   SHOP_ACTIVITY_KINDS,

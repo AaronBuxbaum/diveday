@@ -15,7 +15,7 @@ import {
   type RollCallRecord,
   type RollCallRecordedTone,
   rollCallRowState,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
 
 /**
  * **The manifest's two roll-call gestures, and why they are two components.**
@@ -90,7 +90,7 @@ export {
   type RollCallRowState,
   rollCallRecordedTone,
   rollCallRowState,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
 /**
  * The fills themselves live in the shared row-tone vocabulary
  * (`src/components/row-tones.ts`), which the offline manifest's diver and crew

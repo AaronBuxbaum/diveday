@@ -10,7 +10,7 @@ import type { CalendarDate } from "./time/calendar-date";
  * statement. This module decides, from rows the caller has already read,
  * which of a booking's required forms are still unsigned. It reads nothing and
  * writes nothing; `src/db/course-forms.ts` does both, and the readiness engine
- * (`src/lib/readiness.ts`) turns the answer into blockers.
+ * (`src/lib/boarding/readiness.ts`) turns the answer into blockers.
  */
 
 /**
@@ -18,7 +18,7 @@ import type { CalendarDate } from "./time/calendar-date";
  *
  * `true`: an unsigned required form makes the student Blocked for boarding,
  * exactly like a missing release (`course_form_unsigned` in
- * `src/lib/readiness.ts`). `false`: the form is still owed and still shown on
+ * `src/lib/boarding/readiness.ts`). `false`: the form is still owed and still shown on
  * the course roster and the trip's Trip page, but as a warning that never
  * flips a student to Blocked.
  *

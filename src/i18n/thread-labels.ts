@@ -1,11 +1,11 @@
-import type { ReadinessBlockerCode } from "@/lib/readiness";
-import type { ThreadStep, ThreadStepId, ThreadStepState } from "@/lib/thread-steps";
+import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import type { ThreadStep, ThreadStepId, ThreadStepState } from "@/lib/boarding/thread-steps";
 import type { DiverMessageKey } from "./messages";
 
 /**
  * The diver's thread, in words (ADR 20260827-the-divers-thread, decision 3).
  *
- * `src/lib/thread-steps.ts` returns ids and states and no copy at all, exactly
+ * `src/lib/boarding/thread-steps.ts` returns ids and states and no copy at all, exactly
  * as `readiness-summary.ts` returns codes — this is the one place either
  * becomes a sentence, so a step cannot be named two ways on two surfaces.
  *

@@ -24,7 +24,7 @@ import { getWaiverSignerOnFile } from "@/db/waiver-signing";
 import { issueWaiverRequest, recordWaiverTemplate } from "@/db/waivers";
 import { getWaiverForToken } from "@/db/waivers-completion";
 import { createDiver } from "@/features/people/divers/store";
-import type { CertificationLevel } from "@/lib/readiness";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { nowMs } from "@/lib/time/clock";
 import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers";
 import { fileScopedShopContext } from "@/test/db";

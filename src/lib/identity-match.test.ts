@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { ReadinessBlocker } from "./boarding/readiness";
 import { heldSeatBlockers } from "./identity-match";
-import type { ReadinessBlocker } from "./readiness";
 
 describe("heldSeatBlockers", () => {
   it("leaves an unheld seat's blockers alone", () => {

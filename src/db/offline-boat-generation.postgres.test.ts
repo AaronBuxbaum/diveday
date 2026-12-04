@@ -6,7 +6,7 @@ import {
 } from "@/features/boarding/offline-manifest-snapshots";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { departureCounts } from "@/features/trips/departure-counts";
-import { clientRollCallEvidenceId } from "@/lib/roll-call-causality";
+import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import {

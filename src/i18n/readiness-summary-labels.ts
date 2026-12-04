@@ -1,4 +1,4 @@
-import type { ChecklistDetailCode, DiverChecklistItem } from "@/lib/readiness-summary";
+import type { ChecklistDetailCode, DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 
 /**

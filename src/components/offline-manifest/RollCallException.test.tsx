@@ -7,8 +7,8 @@ import {
   appendOfflineRollCall,
   loadOfflineManifest,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
 
@@ -32,14 +32,14 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/offline-manifest",
   useSearchParams: () => searchParams,
 }));
-vi.mock("@/lib/offline-manifest-store", async () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", async () => ({
   // The real class, not a stand-in: the view branches on
   // `error instanceof OfflineManifestError` and then on `error.code`, so a
   // duplicate declared here would make every refusal fall through to the
   // generic message and the copy tests below would assert nothing.
   OfflineManifestError: (
-    await vi.importActual<typeof import("@/lib/offline-manifest-store")>(
-      "@/lib/offline-manifest-store",
+    await vi.importActual<typeof import("@/lib/boarding/offline-manifest-store")>(
+      "@/lib/boarding/offline-manifest-store",
     )
   ).OfflineManifestError,
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
@@ -111,7 +111,7 @@ function openDeckDetails() {
 // Task 72 — dive-domain-expert review invariants (persona 10 Sal,
 // docs/product/archive/ux-personas-20260730-findings.md), exercised at the UI
 // level. The pure-function guarantees these depend on are covered directly
-// in src/lib/offline-manifests.test.ts and src/lib/offline-manifest-store.test.ts;
+// in src/lib/boarding/offline-manifests.test.ts and src/lib/boarding/offline-manifest-store.test.ts;
 // these confirm the ported UI honors them rather than adding its own gate.
 describe("OfflineManifestView — ported boat affordances (task 72)", () => {
   beforeEach(() => {

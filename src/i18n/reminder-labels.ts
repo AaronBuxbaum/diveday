@@ -1,8 +1,8 @@
-import type { ReminderActionCode } from "@/lib/readiness-summary";
+import type { ReminderActionCode } from "@/lib/boarding/readiness-summary";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 
 /**
- * Every `ReminderActionCode` `reminderReadiness()` (src/lib/readiness-summary.ts)
+ * Every `ReminderActionCode` `reminderReadiness()` (src/lib/boarding/readiness-summary.ts)
  * can name as a diver's outstanding to-do before the dock, resolved here —
  * never earlier. Consumed by both the reminder email
  * (`src/lib/notifications/email.ts`) and the reminder SMS (`src/features/messages/reminders.ts`),

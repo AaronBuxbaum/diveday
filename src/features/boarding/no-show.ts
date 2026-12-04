@@ -20,9 +20,14 @@ import { tripPrimarySiteId } from "@/db/trip-primary-site";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips";
 
 import { isStaff } from "@/lib/accounts/authz";
-import type { BoardingObservationConflict } from "@/lib/boarding-observations";
+import type { BoardingObservationConflict } from "@/lib/boarding/boarding-observations";
+import {
+  type NoShowGate,
+  noShowGate,
+  type SalvageOffer,
+  salvageOffer,
+} from "@/lib/boarding/no-show";
 import { seatName } from "@/lib/held-seat";
-import { type NoShowGate, noShowGate, type SalvageOffer, salvageOffer } from "@/lib/no-show";
 import { type SimilarDeparture, similarDepartures } from "@/lib/similar-departures";
 import { nowDate } from "@/lib/time/clock";
 
@@ -36,7 +41,7 @@ import { nowDate } from "@/lib/time/clock";
  *
  * **The staffer's confirm tap is the seat release.** There is no
  * `seat_released_at` column and no second tap: the mark is the human act, and
- * the seat becoming sellable is its consequence (`src/lib/no-show.ts` carries
+ * the seat becoming sellable is its consequence (`src/lib/boarding/no-show.ts` carries
  * the reasoning, and ADR 20260911-the-confirm-tap-is-the-release records it).
  * Which makes the one thing this module must not do worth stating in a docblock
  * and then proving in a test rather than trusting a comment:

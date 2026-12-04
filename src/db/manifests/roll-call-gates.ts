@@ -11,10 +11,10 @@ import {
   type RollCallCheckpoint,
   type RollCallRecord,
   rollCallNoteAllowed,
-} from "@/lib/manifests";
-import { verifyOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
+} from "@/lib/boarding/manifests";
+import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
+import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
 import { log } from "@/lib/platform/log";
-import type { RollCallEventStatus } from "@/lib/roll-call";
 
 export type RecordRollCallOutcome =
   | {
@@ -45,7 +45,7 @@ export type RecordRollCallOutcome =
          * {@link causalRetractionTarget}. Spelled through
          * {@link RETRACTION_SUPERSEDED} at the two `return`s, because the
          * device reads this exact code back and reads a row down to awaiting
-         * on it (`explicitResultAt`, src/lib/offline-manifests.ts).
+         * on it (`explicitResultAt`, src/lib/boarding/offline-manifests.ts).
          */
         | typeof RETRACTION_SUPERSEDED
         | typeof CLIENT_EVENT_CONFLICT
@@ -274,7 +274,7 @@ export async function gateOfflineRollCallNote(
  * the manifest says when the trip's passenger limit is exceeded
  * (`summary.overCapacity`) and when passengers plus crew exceed the assigned
  * boat's total-occupant capacity (`summary.overBoatCapacity`,
- * src/lib/manifests.ts). Refusing here would leave a person aboard whom the
+ * src/lib/boarding/manifests.ts). Refusing here would leave a person aboard whom the
  * manifest does not carry, which is the worse of the two states by a distance.
  *
  * **Two halves of the head count reach here, not one.** `recordRollCall`
@@ -369,7 +369,7 @@ export async function reclaimReleasedSeat(
  * after it is corrected. A person counted back an hour later may still have
  * been an incident, and "welcome back" is not the cron's call to make then —
  * a staffer releases it from the close-out. Never written at the dock, where
- * `not_boarded` means "never left" (`src/lib/roll-call.ts`).
+ * `not_boarded` means "never left" (`src/lib/boarding/roll-call.ts`).
  */
 export async function pauseRecapOnMissingAfterDive(
   tx: AppTransaction,

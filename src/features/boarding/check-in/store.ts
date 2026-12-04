@@ -22,20 +22,20 @@ import {
 import { lockSeatDeparture } from "@/db/seat-locks";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 
-import { ARRIVAL_RETRACTION_SUPERSEDED } from "@/lib/arrival";
-import { arrivalsWindow } from "@/lib/departure-clock";
+import { ARRIVAL_RETRACTION_SUPERSEDED } from "@/lib/boarding/arrival";
 import {
   OFFLINE_EVENT_SKEW_MS,
   offlineEventInstant,
   offlineEventOutOfBounds,
-} from "@/lib/offline-events";
+} from "@/lib/boarding/offline-events";
+import { hasArrived, type StandingArrival } from "@/lib/boarding/presence";
+import type { ReadinessResult } from "@/lib/boarding/readiness";
+import { runningLateShown } from "@/lib/boarding/running-late";
+import type { TurnAwayReason } from "@/lib/boarding/turn-away";
+import { arrivalsWindow } from "@/lib/departure-clock";
 import { isUuid } from "@/lib/platform/uuid";
-import { hasArrived, type StandingArrival } from "@/lib/presence";
 import { priorVisitStanding } from "@/lib/prior-visits";
-import type { ReadinessResult } from "@/lib/readiness";
-import { runningLateShown } from "@/lib/running-late";
 import { nowDate } from "@/lib/time/clock";
-import type { TurnAwayReason } from "@/lib/turn-away";
 
 export type CheckInQueueRow = {
   bookingId: string;
@@ -104,7 +104,7 @@ export type CheckInQueueRow = {
   /**
    * **The crew's own roll call puts this diver on the water**, which is a wider
    * question than the badge above and is asked for a different reason: it is
-   * what `noShowGate` refuses on (src/lib/no-show.ts). True on a `boarded`
+   * what `noShowGate` refuses on (src/lib/boarding/no-show.ts). True on a `boarded`
    * standing at **any** checkpoint, and on a `not_boarded` standing at an
    * **after-dive** one — "did not come back from the dive" rather than "never
    * came", which is the manifest holding them as missing.

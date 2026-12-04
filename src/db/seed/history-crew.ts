@@ -12,7 +12,7 @@ import {
 } from "@/db/schema";
 import { crewBusyElsewhere } from "@/db/trips-crew";
 import { liveTrip } from "@/db/trips-live";
-import { rollCallCheckpoints } from "@/lib/manifests";
+import { rollCallCheckpoints } from "@/lib/boarding/manifests";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";

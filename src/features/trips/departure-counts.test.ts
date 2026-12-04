@@ -4,7 +4,7 @@ import { listDepartureBoardedByTrip, listUnaccountedForByTrip } from "@/db/manif
 import { listTripsReadiness } from "@/db/readiness";
 import { bookings as bookingsTable, trips as tripsTable } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import type { ReadinessResult } from "@/lib/readiness";
+import type { ReadinessResult } from "@/lib/boarding/readiness";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { HOUR, returnedTrip } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";

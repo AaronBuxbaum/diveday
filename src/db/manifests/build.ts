@@ -20,8 +20,6 @@ import { getTripRoster } from "@/db/trips-manifest";
 import { getTripWithBooked } from "@/db/trips-record";
 import { welcomeCueInputsByBooking } from "@/db/welcome-cues";
 import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/age";
-import { rentalFitLine } from "@/lib/dive-prep";
-import { seatName } from "@/lib/held-seat";
 import {
   type BuddyTeammate,
   boardedBefore,
@@ -35,12 +33,14 @@ import {
   type RollCallRecord,
   rollCallCheckpoints,
   type TripManifest,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
+import { foldRollCallEvidence } from "@/lib/boarding/roll-call-causality";
+import { runningLateShown } from "@/lib/boarding/running-late";
+import { rentalFitLine } from "@/lib/dive-prep";
+import { seatName } from "@/lib/held-seat";
 import type { ParticipantType } from "@/lib/participant-types";
 import { diverPhotoDisplayPath } from "@/lib/person-photo";
 import { log } from "@/lib/platform/log";
-import { foldRollCallEvidence } from "@/lib/roll-call-causality";
-import { runningLateShown } from "@/lib/running-late";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { medicalWaiverMark } from "@/lib/waivers";
 import { welcomeCueFor } from "@/lib/welcome-cue";
@@ -503,7 +503,7 @@ export function logOfflineRetractionSignals(
 
 function emptyCausalContext(
   meetingDay: number,
-): import("@/lib/roll-call-causality").RollCallCausalContext {
+): import("@/lib/boarding/roll-call-causality").RollCallCausalContext {
   return {
     meetingDay,
     observedEvidenceIds: [],
@@ -516,7 +516,7 @@ function emptyCausalContext(
 
 function causalRecord(
   record: RollCallRecord | undefined,
-  context: import("@/lib/roll-call-causality").RollCallCausalContext | undefined,
+  context: import("@/lib/boarding/roll-call-causality").RollCallCausalContext | undefined,
   checkpoint: string,
 ): RollCallRecord | undefined {
   if (!context) return record;

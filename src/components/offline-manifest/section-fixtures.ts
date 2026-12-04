@@ -1,7 +1,10 @@
 import { vi } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-import type { OfflineManifestEnvelope, OfflineManifestPayload } from "@/lib/offline-manifests";
+import type {
+  OfflineManifestEnvelope,
+  OfflineManifestPayload,
+} from "@/lib/boarding/offline-manifests";
 import type { OfflineTripControls } from "./controls";
 import { type OfflineTripView, offlineTripView } from "./trip-view";
 

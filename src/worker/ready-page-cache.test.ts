@@ -6,7 +6,7 @@ import {
   READY_FORGOTTEN_CACHE_NAME,
   readyCopyKey,
   readyPathHash,
-} from "@/lib/ready-offline";
+} from "@/lib/boarding/ready-offline";
 import {
   beginReadyPageRequest,
   forgetReadyPage,

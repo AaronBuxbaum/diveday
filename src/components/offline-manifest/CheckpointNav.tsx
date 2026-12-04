@@ -10,7 +10,7 @@ import {
   type RollCallCheckpoint,
   rollCallCheckpointOrdinal,
   rollCallCheckpoints,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
 import type { OfflineTripControls } from "./controls";
 import type { OfflineTripView } from "./trip-view";
 

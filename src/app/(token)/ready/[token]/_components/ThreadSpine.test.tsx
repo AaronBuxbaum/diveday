@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { SETTLED_CHECK_TEXT_INSET } from "@/components/ui/settled-mark";
 import { diverTranslator } from "@/i18n/messages";
-import { buildThreadSteps } from "@/lib/thread-steps";
+import { buildThreadSteps } from "@/lib/boarding/thread-steps";
 import {
   THREAD_STATUS_TEST_ID,
   ThreadSpine,

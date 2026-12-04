@@ -7,7 +7,7 @@ import {
   type BlowoutDiverContext,
   qualifyingAlternatives,
 } from "./blowout";
-import type { CertRequirementSource } from "./readiness";
+import type { CertRequirementSource } from "./boarding/readiness";
 import type { TripAdmissionEvidence } from "./trip-admission";
 
 const NOW = new Date("2026-08-04T12:00:00.000Z");

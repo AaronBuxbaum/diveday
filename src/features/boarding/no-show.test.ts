@@ -469,7 +469,7 @@ describe("markBookingNoShow", () => {
    * saying so too must still release the seat.
    *
    * The second case is the one that fails if the refusal is built on
-   * `carryForwardNotBoarded` (src/lib/roll-call.ts) rather than on persisted
+   * `carryForwardNotBoarded` (src/lib/boarding/roll-call.ts) rather than on persisted
    * rows. That helper carries the dock's `not_boarded` onto every later
    * checkpoint, so a reader composed on it sees a standing after-dive result
    * here — on a seat the crew touched exactly once, at the dock — and makes

@@ -5,7 +5,7 @@ import { createCertification, reviewCertification } from "@/db/readiness";
 import { bookings, cards, people, trips } from "@/db/schema";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { firstActiveIntroCourse } from "@/features/training/courses/store";
-import { buildDiverChecklist } from "@/lib/readiness-summary";
+import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 

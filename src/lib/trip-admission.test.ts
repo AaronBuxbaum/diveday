@@ -13,7 +13,7 @@ import {
   calculateReadiness,
   type ReadinessBlocker,
   type SiteCertRequirement,
-} from "./readiness";
+} from "./boarding/readiness";
 import {
   decideTripAdmission,
   type SelfDeclaration,

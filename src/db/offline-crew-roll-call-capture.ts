@@ -1,7 +1,7 @@
 import {
   offlineRollCallWitnessEnabled,
   verifyRollCallWitness,
-} from "@/lib/offline-roll-call-witness";
+} from "@/lib/boarding/offline-roll-call-witness";
 import type { DbExecutor } from "./client";
 import { offlineFrontierMatches } from "./offline-roll-call-frontier";
 import {

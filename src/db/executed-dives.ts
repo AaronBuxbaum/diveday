@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { standingResultMeansSailed } from "@/lib/boarding/roll-call";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/fly-safe";
 import { PLAN_CHANGE_NOTE_MAX, type PlanChangeReason } from "@/lib/plan-change";
-import { standingResultMeansSailed } from "@/lib/roll-call";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
@@ -124,7 +124,7 @@ export async function listExecutedDives(db: DbExecutor, shopId: string, tripId: 
  * re-papered charter, or "Remove from trip" used to tidy yesterday's boat once
  * the no-show tap has expired. Neither says anything about the water. A
  * standing roll-call result meaning the person sailed
- * (`standingResultMeansSailed`, src/lib/roll-call.ts) is a crew member's
+ * (`standingResultMeansSailed`, src/lib/boarding/roll-call.ts) is a crew member's
  * statement at the rail, and both roll-call writers refuse a cancelled seat or
  * a cancelled departure, so such a result is always older than the
  * cancellation and was true when it was made. Being wrong this way costs a

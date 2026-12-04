@@ -1,8 +1,12 @@
 import type { Certification, SpecialtyCertification } from "@/db/schema";
+import {
+  certificationRank,
+  holdsSpecialtyCard,
+  validVerifiedCertification,
+} from "./boarding/readiness";
 import type { CertificationLevel } from "./certification-levels";
 import type { GearItemKind, O2CleanStanding } from "./gear";
 import type { NitroxFillMethod } from "./nitrox-fill";
-import { certificationRank, holdsSpecialtyCard, validVerifiedCertification } from "./readiness";
 import {
   CORE_RENTAL_KINDS,
   offeredRentableItems,

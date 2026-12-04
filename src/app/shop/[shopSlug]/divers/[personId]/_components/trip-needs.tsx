@@ -6,7 +6,7 @@ import {
   SPECIALTY_KEYS,
 } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { ReadinessBlocker } from "@/lib/readiness";
+import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 
 /**
  * The blockers that mean the diver does not hold a card the trip asks for, as

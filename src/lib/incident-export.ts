@@ -2,6 +2,15 @@ import { createHash } from "node:crypto";
 import type { Certification, NitroxCertification, SpecialtyCertification } from "@/db/schema";
 import { type ActivityCode, activityParams } from "./activity";
 import {
+  isTurnedAwayOffBoat,
+  type RollCallCheckpoint,
+  type RollCallLabel,
+  rollCallLabel,
+  type TripManifest,
+} from "./boarding/manifests";
+import { isUnsightedSelfDeclaration } from "./boarding/readiness";
+import { isTurnAwayReason, type TurnAwayReason } from "./boarding/turn-away";
+import {
   type BoatChecklistAnswer,
   type BoatPaperRecord,
   type BoatRadioRecord,
@@ -11,16 +20,7 @@ import {
 import type { DepthUnit } from "./depth-units";
 import { withholdHeldSeatParticulars } from "./held-seat";
 import type { IncidentKind, IncidentSeverity } from "./incident-reports";
-import {
-  isTurnedAwayOffBoat,
-  type RollCallCheckpoint,
-  type RollCallLabel,
-  rollCallLabel,
-  type TripManifest,
-} from "./manifests";
 import { countParticipants, type ParticipantCounts } from "./participant-types";
-import { isUnsightedSelfDeclaration } from "./readiness";
-import { isTurnAwayReason, type TurnAwayReason } from "./turn-away";
 import {
   isUnclearedReferral,
   type RecordWaiverStanding,

@@ -1,15 +1,15 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { ageOnDate } from "@/lib/age";
-import { seatName } from "@/lib/held-seat";
-import { isDiver } from "@/lib/participant-types";
 import {
   type PartyDeparture,
   type PartyLeftReason,
   type PartyMember,
   partyAgesUnconfirmed,
   partyLeftReason,
-} from "@/lib/party-teams";
+} from "@/lib/boarding/party-teams";
+import { seatName } from "@/lib/held-seat";
+import { isDiver } from "@/lib/participant-types";
 import { isUuid } from "@/lib/platform/uuid";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -571,7 +571,7 @@ export type PartyTeamPlan = {
  * 20260804-seat-claim-links) and are still to team: booked or checked in, not
  * held, not on a team. Snorkelers and riders are not in it, so a parent who
  * rides is no adult for the juniors. Whether a party may be teamed is
- * `partyLeftReason` (`src/lib/party-teams.ts`), from each diver's age on the
+ * `partyLeftReason` (`src/lib/boarding/party-teams.ts`), from each diver's age on the
  * departure's own local date, the "Under 18" box, and a verified card with
  * this shop.
  */

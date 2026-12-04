@@ -1,7 +1,7 @@
 import type { listTripDives } from "@/db/trips";
 import type { listShopPickedSpecies, listTripSightings } from "@/features/sites/trip-sightings";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { RollCallCheckpoint } from "@/lib/manifests";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { seenChipSlugs, seenSiteFor } from "@/lib/sightings";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";

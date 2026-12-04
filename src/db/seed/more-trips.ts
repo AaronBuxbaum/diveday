@@ -27,7 +27,7 @@ import {
 import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { seatHeld } from "@/db/trips-queries";
-import { rollCallCheckpoints } from "@/lib/roll-call";
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { seedArrivals } from "./arrivals";
 import { seedDepartureBoatSafetySnapshot } from "./boat-safety-snapshot";
 import { at, DEMO_DAWN_BOAT, nextCreatedAt } from "./clock";

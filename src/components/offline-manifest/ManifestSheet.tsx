@@ -8,9 +8,16 @@ import { buttonClass } from "@/components/ui/button";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import { rollCallCheckpointText, rollCallLabelText } from "@/i18n/manifest-labels";
 import { staffSoulsOnBoardLine } from "@/i18n/staff-participant-labels";
+import {
+  rollCallCheckpointOrdinal,
+  rollCallLabel,
+  rollCallRowState,
+} from "@/lib/boarding/manifests";
+import {
+  isOfflineManifestExpired,
+  type OfflineRollCallResult,
+} from "@/lib/boarding/offline-manifests";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/emergency-reference";
-import { rollCallCheckpointOrdinal, rollCallLabel, rollCallRowState } from "@/lib/manifests";
-import { isOfflineManifestExpired, type OfflineRollCallResult } from "@/lib/offline-manifests";
 import { PACKET_PAPER, storefrontAddress } from "@/lib/print-sheets";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";

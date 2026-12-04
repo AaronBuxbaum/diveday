@@ -1,8 +1,8 @@
 import { staffSoulsOnBoardLine } from "@/i18n/participant-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { physicalPeople } from "@/lib/manifest-person-counts";
-import type { TripManifest } from "@/lib/manifests";
-import { isTurnedAwayOffBoat } from "@/lib/manifests";
+import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
+import type { TripManifest } from "@/lib/boarding/manifests";
+import { isTurnedAwayOffBoat } from "@/lib/boarding/manifests";
 
 /**
  * The souls-on-board line the printed manifest opens with — divers carried,

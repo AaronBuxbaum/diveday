@@ -7,8 +7,8 @@ import {
   purgeOfflineManifestsExceptShop,
   saveOfflineManifest,
   wipeOfflineMedicalAlerts,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestPayload } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { nowMs } from "@/lib/time/clock";
 import { MIN_TRIGGERED_GAP_MS, OfflineManifestAutoSave } from "./OfflineManifestAutoSave";
 
@@ -17,7 +17,7 @@ vi.mock("@/lib/time/clock", async (importOriginal) => ({
   nowMs: vi.fn(() => Date.now()),
 }));
 
-vi.mock("@/lib/offline-manifest-store", () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", () => ({
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
   primeOfflineManifestShell: vi.fn(),
   purgeOfflineManifestsExceptShop: vi.fn(),

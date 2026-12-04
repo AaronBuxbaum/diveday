@@ -25,7 +25,7 @@
  *   Storage is origin-wide and any same-origin script can list its keys, so
  *   each copy lives at `readyCopyKey(<SHA-256 of its path>)`.
  * - **The diver can remove them**: "Remove saved copy" on the page, and every
- *   staff sign-out, run `forgetReadyPageCopy` (`src/lib/ready-offline.ts`).
+ *   staff sign-out, run `forgetReadyPageCopy` (`src/lib/boarding/ready-offline.ts`).
  * - **Expiry follows a trusted server time**: the snapshot carries the server's
  *   clock when it was built, which calibrates the device clock offset used to
  *   estimate expiry. A backward jump, or no clock history to compare with,
@@ -44,7 +44,6 @@
  * the copy's own date is the bound.
  */
 
-import { looksLikeBookingLinkToken } from "@/lib/booking-link-shape";
 import {
   parseReadySnapshot,
   READY_CACHE_NAME,
@@ -53,7 +52,8 @@ import {
   readyCopyKey,
   readyPathHash,
   readySnapshotPath,
-} from "@/lib/ready-offline";
+} from "@/lib/boarding/ready-offline";
+import { looksLikeBookingLinkToken } from "@/lib/booking-link-shape";
 
 /** A readiness link and nothing else: `/ready/` and one booking-link token. */
 function isReadyPagePath(pathname: string): boolean {

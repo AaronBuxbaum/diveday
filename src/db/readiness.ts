@@ -1,5 +1,22 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { isStaff } from "@/lib/accounts/authz";
+import type {
+  CardUnreviewRefusal,
+  CertificationLevel,
+  ReadinessResult,
+  SiteCertRequirement,
+} from "@/lib/boarding/readiness";
+import {
+  BLOCKER_CATEGORY,
+  calculateReadiness,
+  cardUndoRefusal,
+  combineSiteRequirements,
+  isUnsightedSelfDeclaration,
+  needsCardSighting,
+  noCertificationStands,
+  unavailableReadiness,
+  unreviewedCardState,
+} from "@/lib/boarding/readiness";
 import { asLevelCard, asNitroxCard, asSpecialtyCard, splitCardsByKind } from "@/lib/card-ledger";
 import { outstandingCourseForms } from "@/lib/course-forms";
 import { checkDepthCeiling, diverDepthLimit } from "@/lib/depth-ceiling";
@@ -13,23 +30,6 @@ import {
   participantPriceCents,
 } from "@/lib/participant-types";
 import { isUuid } from "@/lib/platform/uuid";
-import type {
-  CardUnreviewRefusal,
-  CertificationLevel,
-  ReadinessResult,
-  SiteCertRequirement,
-} from "@/lib/readiness";
-import {
-  BLOCKER_CATEGORY,
-  calculateReadiness,
-  cardUndoRefusal,
-  combineSiteRequirements,
-  isUnsightedSelfDeclaration,
-  needsCardSighting,
-  noCertificationStands,
-  unavailableReadiness,
-  unreviewedCardState,
-} from "@/lib/readiness";
 import { parseRequirement, requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -808,7 +808,7 @@ export async function reviewCertification(
  * for the one-tap path, driving the land-then-undo toast that replaced the
  * "Certification marked verified" banner.
  *
- * `unreviewedCardState` (src/lib/readiness.ts) owns the decision — including
+ * `unreviewedCardState` (src/lib/boarding/readiness.ts) owns the decision — including
  * the refusal on a card that needed a sighting, whose review rewrote the row
  * from the card in the staffer's hand and cannot be put back. Shop-scoped and
  * live-rows-only like every other write in this file, so a replayed submit can

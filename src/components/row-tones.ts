@@ -1,4 +1,4 @@
-import type { RollCallRecordedTone } from "@/lib/manifests";
+import type { RollCallRecordedTone } from "@/lib/boarding/manifests";
 
 /**
  * The person-row state tones — one vocabulary for the surfaces that render
@@ -16,7 +16,7 @@ import type { RollCallRecordedTone } from "@/lib/manifests";
  * may not reach) so it kept a copy, and the copy drifted into painting an
  * *awaiting* diver amber with a ring — the two marks this module reserves for
  * "left ashore" and "did not come back". The derivation now lives in
- * `src/lib/manifests.ts`, where every surface can reach it.
+ * `src/lib/boarding/manifests.ts`, where every surface can reach it.
  *
  * **The counter's map is gone, and its absence is the point.** The check-in
  * queue used to carry a third, quieter set of the same fills; slice 6h of ADR
@@ -74,7 +74,7 @@ export const ROLL_CALL_ROW_TONE = {
   /** Awaiting *and* blocked: readiness is the thing to fix before boarding. */
   blocked: "border-danger bg-danger-tint",
   // Pinned against the domain type so the two halves cannot drift: a recorded
-  // tone named in `src/lib/manifests.ts` with no fill here, or a fill renamed
+  // tone named in `src/lib/boarding/manifests.ts` with no fill here, or a fill renamed
   // here while a surface still asks for it, is a compile error rather than a
   // roll-call row that silently renders unstyled.
 } as const satisfies Record<RollCallRecordedTone | "awaiting" | "blocked", string>;

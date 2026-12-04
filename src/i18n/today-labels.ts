@@ -1,9 +1,9 @@
 import type { MediaDeletionKind, PaymentOperationKind } from "@/db/schema";
-import type { BlockerLabelRef } from "@/lib/blockers";
+import type { BlockerLabelRef } from "@/lib/boarding/blockers";
+import type { ReadinessBlocker, ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import type { DepthUnit } from "@/lib/depth-units";
 import { type Copy, resolveCopy } from "@/lib/platform/copy";
-import type { ReadinessBlocker, ReadinessBlockerCode } from "@/lib/readiness";
-import type { RollCallGapReason } from "@/lib/roll-call-gaps";
 import type { TemperatureUnit } from "@/lib/temperature-units";
 import { calendarDateInTimezone, calendarDaysBetween } from "@/lib/time/calendar-date";
 import {
@@ -133,7 +133,7 @@ export function blockerActionLabelText(t: StaffTranslator, code: ReadinessBlocke
   return resolveCopy(t, blockerActionLabelCopy(code));
 }
 
-/** A blocked row's action word from the reference `src/lib/blockers.ts` decided on. */
+/** A blocked row's action word from the reference `src/lib/boarding/blockers.ts` decided on. */
 export function blockerLabelCopy(ref: BlockerLabelRef): Copy {
   return ref.how === "send"
     ? blockerActionLabelCopy(ref.code)

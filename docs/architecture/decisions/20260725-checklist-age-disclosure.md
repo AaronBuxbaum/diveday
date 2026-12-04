@@ -23,7 +23,7 @@ disclose more.
 
 ## Decision
 
-`DIVER_VOICE.under_minimum_age` (`src/lib/readiness-summary.ts`) now names the real reason: *"This
+`DIVER_VOICE.under_minimum_age` (`src/lib/boarding/readiness-summary.ts`) now names the real reason: *"This
 course has a minimum age that the date of birth on file doesn't meet for this session. If that's
 wrong, give the shop a call and they'll sort it out."*
 
@@ -33,7 +33,7 @@ on file (`!nameMatches`) — it existed to catch a shared inbox, not to prove th
 the account holder; since 2026-11-06 such a submission gets a record of its own instead, which
 holds no date of birth to disclose. `buildDiverChecklist` always shows `identity_unconfirmed`'s generic line ahead
 of `under_minimum_age`'s specific one when both apply, because `calculateReadiness` pushes the
-identity blocker first (`src/lib/readiness.ts`). So the specific age copy is only ever shown when
+identity blocker first (`src/lib/boarding/readiness.ts`). So the specific age copy is only ever shown when
 **no name mismatch was detected** — which protects the shared-inbox / random-guessing case, but
 not an attacker who already knows the exact name tied to a specific email they're targeting: that
 submission gets `nameMatches: true` on its very first request and never trips the identity flag at

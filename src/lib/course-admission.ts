@@ -1,9 +1,9 @@
 import type { Certification } from "@/db/schema";
 import { checkMinimumAge } from "./age";
+import { hasVerifiedCertificationAtLeast } from "./boarding/readiness";
 import type { BookingActor } from "./booking-gates";
 import type { CertificationLevel } from "./certification-levels";
 import { courseSeatCapacity } from "./course-ratios";
-import { hasVerifiedCertificationAtLeast } from "./readiness";
 import type { CalendarDate } from "./time/calendar-date";
 
 /**

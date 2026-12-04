@@ -20,9 +20,9 @@ import { lastAtSites } from "@/features/sites/site-history";
 import { listShopPickedSpecies, listTripSightings } from "@/features/sites/trip-sightings";
 import { diveIntentTallyForTrip } from "@/features/trips/dive-intent";
 import { latestTripStage } from "@/features/trips/trip-stages";
+import { manifestPhysicalCounts } from "@/lib/boarding/manifests";
+import { cancelledRollCall } from "@/lib/boarding/roll-call";
 import { departureCrewCount } from "@/lib/boat-safety";
-import { manifestPhysicalCounts } from "@/lib/manifests";
-import { cancelledRollCall } from "@/lib/roll-call";
 import { nowDate, nowMs } from "@/lib/time/clock";
 
 /**

@@ -1,11 +1,11 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { dockCallAt } from "@/lib/dock-call";
+import { dockCallAt } from "@/lib/boarding/dock-call";
+import type { ReadinessResult } from "@/lib/boarding/readiness";
 import {
   type MeetingPointShopRow,
   type MeetingPointTripRow,
   meetingPointOfRows,
 } from "@/lib/meeting-point";
-import type { ReadinessResult } from "@/lib/readiness";
 import { isSameCalendarDay } from "@/lib/time/format";
 import {
   CLOCK_PHASES,

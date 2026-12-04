@@ -1,4 +1,4 @@
-import type { RollCallRowState } from "@/lib/manifests";
+import type { RollCallRowState } from "@/lib/boarding/manifests";
 
 export type PersonStatusTone = "danger" | "success" | "warning" | "neutral";
 

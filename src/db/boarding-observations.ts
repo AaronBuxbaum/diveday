@@ -6,7 +6,7 @@ import {
   isBoardingObservationConflict,
   observationPrecheck,
   SEAT_WAITING_CONFLICTS,
-} from "@/lib/boarding-observations";
+} from "@/lib/boarding/boarding-observations";
 import type { CourseAdmissionRefusal } from "@/lib/course-admission";
 import { isDiver, seatRefusal } from "@/lib/participant-types";
 import { log } from "@/lib/platform/log";

@@ -1,3 +1,9 @@
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
+import {
+  inAfterDivePopulation,
+  isAccountedForAfterDive,
+  type RollCallState,
+} from "@/lib/boarding/roll-call-population";
 import type { CrewCredentialSnapshot } from "@/lib/crew-credential-snapshot";
 import {
   isCredentialedRole,
@@ -5,12 +11,6 @@ import {
   rolesMissingCredential,
   type TripCrewRole,
 } from "@/lib/crew-roles";
-import { rollCallCheckpoints } from "@/lib/roll-call";
-import {
-  inAfterDivePopulation,
-  isAccountedForAfterDive,
-  type RollCallState,
-} from "@/lib/roll-call-population";
 import {
   type CalendarDate,
   calendarDateInTimezone,

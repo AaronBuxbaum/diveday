@@ -12,16 +12,16 @@ import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { checklistDetailText } from "@/i18n/readiness-summary-labels";
 import { requestLocale } from "@/i18n/request";
 import { threadNextKey } from "@/i18n/thread-labels";
-import { seatRentalItems } from "@/lib/participant-types";
-import { noticeFromParam } from "@/lib/platform/staff-notices";
-import { nitroxAvailableOn } from "@/lib/rentals";
 import {
   buildThreadSteps,
   isDiveDay,
   partyIsAllSet,
   type ThreadStep,
   theBoatIsHome,
-} from "@/lib/thread-steps";
+} from "@/lib/boarding/thread-steps";
+import { seatRentalItems } from "@/lib/participant-types";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
+import { nitroxAvailableOn } from "@/lib/rentals";
 import { formatMoneyCents } from "@/lib/time/format";
 import { releasedSeat } from "./_components/AfterDiveDoors";
 import { afterTheDive } from "./_components/AfterTheDive";

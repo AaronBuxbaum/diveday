@@ -2,8 +2,8 @@ import { StatusMarkColumn } from "@/components/ui/StatusMark";
 import { rollCallCheckpointText } from "@/i18n/manifest-labels";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { RollCallCheckpoint } from "@/lib/roll-call";
-import type { CountedAboardBlocked } from "@/lib/roll-call-readiness";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
+import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
 
 /**
  * **A record row's one line about a seat counted aboard while blocked** (issue

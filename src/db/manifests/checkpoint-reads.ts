@@ -10,8 +10,8 @@ import { asSeatMark, seatMarks } from "@/db/roll-call-subject";
 import { bookings, people, rollCallEvents } from "@/db/schema";
 import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trip-meeting-windows";
 import { seatNotCancelled } from "@/db/trips-queries";
-import { type RollCallCheckpoint, standingResultMeansSailed } from "@/lib/manifests";
-import { manifestRollCallView } from "@/lib/roll-call-days";
+import { type RollCallCheckpoint, standingResultMeansSailed } from "@/lib/boarding/manifests";
+import { manifestRollCallView } from "@/lib/boarding/roll-call-days";
 import { foldUnaccountedByTrip } from "./aboard-reads";
 
 /**

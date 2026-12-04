@@ -32,15 +32,15 @@ import {
   RETRACTION_SUPERSEDED,
   type RollCallCheckpoint,
   standingResultMeansSailed,
-} from "@/lib/manifests";
-import { seatIsHeld } from "@/lib/no-show";
-import { offlineEventInstant } from "@/lib/offline-events";
-import { offlineRollCallWitnessEnabled } from "@/lib/offline-roll-call-witness";
+} from "@/lib/boarding/manifests";
+import { seatIsHeld } from "@/lib/boarding/no-show";
+import { offlineEventInstant } from "@/lib/boarding/offline-events";
+import { offlineRollCallWitnessEnabled } from "@/lib/boarding/offline-roll-call-witness";
+import type { RollCallEventStatus, RollCallSubjectKind } from "@/lib/boarding/roll-call";
+import { type RollCallIntent, rollCallIntentKey } from "@/lib/boarding/roll-call-causality";
+import { type ReadinessSnapshot, readinessSnapshotOf } from "@/lib/boarding/roll-call-readiness";
 import { seatRefusal } from "@/lib/participant-types";
 import { log } from "@/lib/platform/log";
-import type { RollCallEventStatus, RollCallSubjectKind } from "@/lib/roll-call";
-import { type RollCallIntent, rollCallIntentKey } from "@/lib/roll-call-causality";
-import { type ReadinessSnapshot, readinessSnapshotOf } from "@/lib/roll-call-readiness";
 import { nowDate } from "@/lib/time/clock";
 import { logOfflineRetractionSignals } from "./build";
 import {

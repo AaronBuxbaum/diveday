@@ -1,6 +1,6 @@
 import { RollCallMark, type RollCallMarkState } from "@/components/RollCallMark";
 import { buttonClass } from "@/components/ui/button";
-import type { RollCallRowState } from "@/lib/manifests";
+import type { RollCallRowState } from "@/lib/boarding/manifests";
 
 /**
  * **The roll call's one tap, shared by both manifests** (#1840). The live

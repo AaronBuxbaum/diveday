@@ -1,7 +1,7 @@
-import type { BoardingObservationConflict } from "./boarding-observations";
+import type { BoardingObservationConflict } from "./boarding/boarding-observations";
+import type { TurnAwayReason } from "./boarding/turn-away";
 import type { CatchUpKind } from "./catch-up";
 import type { CourseAdmissionRefusal } from "./course-admission";
-import type { TurnAwayReason } from "./turn-away";
 
 /**
  * **What the shop's trail can say** — the closed set of things an

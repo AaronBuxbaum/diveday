@@ -1,12 +1,12 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { asNitroxCard } from "@/lib/card-ledger";
-import { isDiver } from "@/lib/participant-types";
 import {
   type CardUnreviewRefusal,
   cardUndoRefusal,
   needsCardSighting,
   unreviewedCardState,
-} from "@/lib/readiness";
+} from "@/lib/boarding/readiness";
+import { asNitroxCard } from "@/lib/card-ledger";
+import { isDiver } from "@/lib/participant-types";
 import { shopOffersNitrox } from "@/lib/rentals";
 import { nowDate } from "@/lib/time/clock";
 import { softDeleteCard } from "./card-delete";

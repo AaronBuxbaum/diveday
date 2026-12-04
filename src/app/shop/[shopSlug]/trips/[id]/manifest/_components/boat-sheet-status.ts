@@ -1,11 +1,11 @@
 import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { laterCheckpointMissing, previousCheckpointGaps } from "@/lib/checkpoint-gaps";
+import { laterCheckpointMissing, previousCheckpointGaps } from "@/lib/boarding/checkpoint-gaps";
 import {
   type RollCallCheckpoint,
   rollCallCheckpointOrdinal,
   type TripManifest,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
 
 /**
  * **What the Boat tab's sheet says that its rows cannot** (issue #4067): the

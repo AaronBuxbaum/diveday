@@ -1,4 +1,7 @@
-import type { OfflineManifestEnvelope, OfflineManifestPayload } from "@/lib/offline-manifests";
+import type {
+  OfflineManifestEnvelope,
+  OfflineManifestPayload,
+} from "@/lib/boarding/offline-manifests";
 import { TEST_FROZEN_CLOCK } from "@/test/frozen-clock";
 
 /**

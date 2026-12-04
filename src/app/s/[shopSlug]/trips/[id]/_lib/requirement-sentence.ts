@@ -1,7 +1,7 @@
 import type { KnownDiverFact } from "@/features/bookings/booking-handoff";
 import type { DiverTranslator } from "@/i18n/messages";
 import { tripRequirementList } from "@/i18n/readiness-labels";
-import { certificationRank } from "@/lib/readiness";
+import { certificationRank } from "@/lib/boarding/readiness";
 
 /**
  * **Who this trip is for**: one line, no box, and the form's own first line

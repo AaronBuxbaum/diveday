@@ -126,7 +126,7 @@ describe("a terminal card under the booked header", () => {
  * folded in, and Budget rule 5 for the provenance chip.
  *
  * The panel's own behaviour is pinned in `_components/ChangedFacts.test.tsx`
- * and the step's switch in `src/lib/thread-steps.test.ts`. What only the route
+ * and the step's switch in `src/lib/boarding/thread-steps.test.ts`. What only the route
  * can say is *where it sits*, *which actions its doors are bound to*, and what
  * it deliberately did not bring with it.
  */
@@ -155,7 +155,7 @@ describe("anything changed", () => {
  * **The thread's third state** — ADR 20260827-the-divers-thread, decision 4
  * (slice 7d). The behavioural rules are pinned where they can be rendered
  * (`_components/AfterState.test.tsx`) and where the switch itself lives
- * (`src/lib/thread-steps.test.ts`); what only the route can say is *where the
+ * (`src/lib/boarding/thread-steps.test.ts`); what only the route can say is *where the
  * branch sits* and *which token the recap actions are handed*.
  */
 describe("after the dive", () => {
@@ -272,7 +272,7 @@ describe("after the dive", () => {
  * **Every "action" blocker on the sign step has something to tap** — ADR
  * 20260907-guardian-co-signature.
  *
- * `BLOCKER_CATEGORY` (src/lib/readiness-summary.ts) files a code as `"action"`
+ * `BLOCKER_CATEGORY` (src/lib/boarding/readiness-summary.ts) files a code as `"action"`
  * to say the reader can fix it *here*; the sign step then renders a button
  * only for codes it names. `guardian_signature_missing` was filed as "action"
  * and left out of that list, so a parent read "grab a fresh link and sign it

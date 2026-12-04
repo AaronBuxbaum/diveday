@@ -10,9 +10,9 @@ import { describe, expect, it } from "vitest";
  * catch a gate only if it fires on the fixture's text; this catches any read.
  */
 const GATES = [
-  "src/lib/readiness.ts",
-  "src/lib/readiness-summary.ts",
-  "src/lib/roll-call-readiness.ts",
+  "src/lib/boarding/readiness.ts",
+  "src/lib/boarding/readiness-summary.ts",
+  "src/lib/boarding/roll-call-readiness.ts",
   "src/lib/trip-admission.ts",
   "src/lib/trip-admission-gate.ts",
   "src/lib/medical.ts",

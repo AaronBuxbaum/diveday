@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { headCountView } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/head-count-view";
 import { readManifestPage } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-reads";
 import { getTripManifest } from "@/db/manifests";
-import { manifestPhysicalCounts } from "@/lib/manifests";
+import { manifestPhysicalCounts } from "@/lib/boarding/manifests";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";

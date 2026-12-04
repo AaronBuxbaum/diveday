@@ -7,8 +7,12 @@ import { medicalWarningChips, rollCallLabelText } from "@/i18n/manifest-labels";
 import { presenceText } from "@/i18n/presence-labels";
 import { readinessStatusText, readinessStatusTone } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import {
+  type RollCallCheckpoint,
+  rollCallLabel,
+  type TripManifest,
+} from "@/lib/boarding/manifests";
 import { depthAdvisoryIn } from "@/lib/findings";
-import { type RollCallCheckpoint, rollCallLabel, type TripManifest } from "@/lib/manifests";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { DiverFacts, diverBlockerText } from "./DiverFacts";
 import type { DiverRowState } from "./diver-row-state";

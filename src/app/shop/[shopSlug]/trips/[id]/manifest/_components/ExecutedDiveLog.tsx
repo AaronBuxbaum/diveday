@@ -9,9 +9,9 @@ import { SummaryCaret } from "@/components/ui/disclosure";
 import { controlClass, Field, FieldGrid, FormStatus, textareaClassFor } from "@/components/ui/form";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { ExecutedDive } from "@/db/schema";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { type DepthUnit, maxEnteredDepth, metersToFeet } from "@/lib/depth-units";
 import { scopedId } from "@/lib/element-id";
-import type { RollCallCheckpoint } from "@/lib/manifests";
 import {
   PLAN_CHANGE_NOTE_MAX,
   PLAN_CHANGE_REASONS,

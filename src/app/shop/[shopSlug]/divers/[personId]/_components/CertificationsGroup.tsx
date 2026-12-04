@@ -6,6 +6,7 @@ import { InsetGroup } from "@/components/ui/ledger";
 import type { DiverStatusRow } from "@/features/people/diver-status";
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/boarding/readiness";
 import {
   type CertificationCardKind,
   certificationCardRowState,
@@ -13,7 +14,6 @@ import {
   isShopIssuedCard,
   needsImportConfirm,
 } from "@/lib/certification-cards";
-import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/readiness";
 import { formatShortDate } from "@/lib/time/format";
 import {
   deleteCertificationAction,

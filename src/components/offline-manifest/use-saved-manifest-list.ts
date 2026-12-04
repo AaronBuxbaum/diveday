@@ -3,9 +3,9 @@ import {
   listOfflineManifests,
   subscribeOfflineManifestChanges,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
-import { pendingOfflineEventCount } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { pendingOfflineEventCount } from "@/lib/boarding/offline-manifests";
 
 function isShopChanged(error: unknown): boolean {
   return (

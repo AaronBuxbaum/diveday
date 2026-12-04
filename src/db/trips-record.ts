@@ -14,10 +14,10 @@ import {
 } from "drizzle-orm";
 import { cache } from "react";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { maxRecordedDiveNumber } from "@/lib/boarding/manifests";
 import { sellableSeats } from "@/lib/boat-safety";
 import type { TripCrewRole } from "@/lib/crew-roles";
 import type { DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
-import { maxRecordedDiveNumber } from "@/lib/manifests";
 import type { ParticipantTermsPatch } from "@/lib/participant-terms";
 import { log } from "@/lib/platform/log";
 import type { SpokenLanguageTag } from "@/lib/spoken-languages";

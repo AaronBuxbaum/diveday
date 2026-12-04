@@ -7,10 +7,14 @@ import type {
   TripRequirement,
 } from "@/db/schema";
 import { asksNoMoreThan } from "@/features/bookings/worth-a-look";
+import {
+  type CertificationLevel,
+  calculateReadiness,
+  combineSiteRequirements,
+} from "./boarding/readiness";
+import { buildDiverChecklist } from "./boarding/readiness-summary";
 import { ranksBelow } from "./interests";
 import { PARTICIPANT_TYPES, type ParticipantType } from "./participant-types";
-import { type CertificationLevel, calculateReadiness, combineSiteRequirements } from "./readiness";
-import { buildDiverChecklist } from "./readiness-summary";
 import {
   NO_REQUIREMENT,
   parseRequirement,

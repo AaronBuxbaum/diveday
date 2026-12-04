@@ -12,7 +12,7 @@ import { getTripLogPage } from "@/features/safety/incident-export";
 import { rollCallCheckpointText } from "@/i18n/manifest-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { RollCallCheckpoint } from "@/lib/manifests";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { PACKET_PAPER } from "@/lib/print-sheets";
 import { formatEvidenceDateTimeTz } from "@/lib/time/format";

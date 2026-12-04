@@ -20,7 +20,7 @@ The invariant it must keep is decision 4 of the counter ADR: an arrival is never
    `SEAT_HELD_STATUSES` is gone.
 2. **Checked in is two records read together**: the seat is `booked` and the newest arrival event is
    `arrived`. `seatCheckedIn` (`src/db/arrival-provenance.ts`) is the SQL, correlated on the seat's
-   shop, departure and id; `isCheckedIn` (`src/lib/presence.ts`) is the same rule over values read.
+   shop, departure and id; `isCheckedIn` (`src/lib/boarding/presence.ts`) is the same rule over values read.
    A released or cancelled seat is never checked in, whatever its trail says.
 3. **Only `checkInBooking` and `undoCheckInBooking` write arrival**, and they write only the trail
    (and clear `running_late_at`). A release and its undo touch only the seat word, so a seat the

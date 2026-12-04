@@ -173,7 +173,7 @@ export function MoneyBlock(props: {
 signatures; this is assembly + render.
 
 ```ts
-// src/lib/thread-steps.ts — NEW, framework-free.
+// src/lib/boarding/thread-steps.ts — NEW, framework-free.
 export type ThreadStepId = "sign" | "certification" | "pay" | "gear" | "dayof";
 export type ThreadStepState = "done" | "your_turn" | "with_shop" | "upcoming";
 export type ThreadStep = {

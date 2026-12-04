@@ -15,20 +15,20 @@ import { depthWarningText } from "@/i18n/depth-labels";
 import { crewBlockerText } from "@/i18n/identity-check-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { departureCrewCount } from "@/lib/boat-safety";
-import { emergencyReferenceForDeparture } from "@/lib/emergency-reference";
-import { manifestPhysicalCounts } from "@/lib/manifests";
-import { mapWithLimit } from "@/lib/map-limit";
-import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
+import { manifestPhysicalCounts } from "@/lib/boarding/manifests";
+import { mapWithLimit } from "@/lib/boarding/map-limit";
+import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import type {
   OfflineManifestPayload,
   OfflineManifestUpcomingResponse,
-} from "@/lib/offline-manifests";
-import { serializeManifests } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
+import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import {
   offlineRollCallWitnessEnabled,
   signRollCallWitness,
-} from "@/lib/offline-roll-call-witness";
+} from "@/lib/boarding/offline-roll-call-witness";
+import { departureCrewCount } from "@/lib/boat-safety";
+import { emergencyReferenceForDeparture } from "@/lib/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import { rollCallDayBoundariesOf } from "@/lib/trip-days";
 import { nextOfflineManifestSnapshotWithWindows } from "./store";

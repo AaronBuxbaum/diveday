@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import type { DiverChecklistItem } from "@/lib/readiness-summary";
+import type { DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import { SignStepActions } from "./SignStepActions";
 
 vi.mock("../waiver-actions", () => ({ openWaiverFromReady: async () => {} }));

@@ -3,13 +3,13 @@ import type {
   RollCallCheckpoint,
   RollCallLabel,
   TrainingMarkCleared,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
 import type { MedicalWarningDays } from "@/lib/waivers";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**
  * A roll-call checkpoint's staff-facing word ("Before departure" / "After
- * dive N"). `RollCallCheckpoint` (src/lib/manifests.ts) is already the code —
+ * dive N"). `RollCallCheckpoint` (src/lib/boarding/manifests.ts) is already the code —
  * `"departure"` or `` `after_dive_${number}` `` — so there is nothing for the
  * lib layer to hand back beyond that value itself; this is the staff-bundle
  * resolver every staff surface renders it through (manifest/page.tsx,
@@ -56,7 +56,7 @@ const ROLL_CALL_STATE_KEYS: Record<RollCallLabel, StaffMessageKey> = {
 
 /**
  * The words beside a diver's name for their roll-call state at a checkpoint.
- * `rollCallLabel` (src/lib/manifests.ts) resolves the code — including the
+ * `rollCallLabel` (src/lib/boarding/manifests.ts) resolves the code — including the
  * `not_back_aboard` case an after-dive checkpoint carries — and this is the one
  * resolver both the live manifest and the offline copy render it through, so
  * the two surfaces cannot describe the same diver differently.

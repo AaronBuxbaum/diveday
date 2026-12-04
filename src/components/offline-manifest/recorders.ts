@@ -1,21 +1,21 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
-import type { ArrivalStatus } from "@/lib/arrival";
-import { type RollCallCheckpoint, rollCallNoteAllowed } from "@/lib/manifests";
+import type { ArrivalStatus } from "@/lib/boarding/arrival";
+import { type RollCallCheckpoint, rollCallNoteAllowed } from "@/lib/boarding/manifests";
 import {
   appendOfflineArrival,
   appendOfflineChecklistCheck,
   appendOfflineRollCall,
   OfflineManifestError,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import {
   latestOfflineArrival,
   latestOfflineChecklistCheck,
   type OfflineManifestEnvelope,
   type OfflineRollCallResult,
   offlineArrivalEvents,
-} from "@/lib/offline-manifests";
-import type { PreDepartureCheckStatus } from "@/lib/pre-departure-check";
+} from "@/lib/boarding/offline-manifests";
+import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
 import { offlineRollCallInput } from "./queue-roll-call";
 import type { SavedCopyAction } from "./saved-copy";
 import type { OfflineStatement } from "./shared";

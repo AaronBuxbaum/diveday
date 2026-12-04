@@ -3,7 +3,7 @@ import { requireActiveStaffId } from "@/db/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { rollCallDeckCounts, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips";
-import { isRollCallCheckpoint, type RollCallCheckpoint } from "@/lib/roll-call";
+import { isRollCallCheckpoint, type RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { DECK_COUNT_MAX } from "./rules";
 
 /**

@@ -1,4 +1,4 @@
-import type { ReadinessStatus } from "@/lib/readiness";
+import type { ReadinessStatus } from "@/lib/boarding/readiness";
 import { boatStageOf, departureSailed, type MeetingWindow, tripPhaseOf } from "@/lib/trip-phase";
 import type { TripStage } from "@/lib/trip-stages";
 import { hasReturned } from "@/lib/trips";

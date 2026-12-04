@@ -13,7 +13,7 @@ import {
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { getCurrentWaiverTemplate } from "@/db/waivers";
-import { rollCallCheckpoints } from "@/lib/roll-call";
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { DAY_MS } from "@/lib/time/clock";
 import { seedArrivals } from "./arrivals";
 import { at, withinDeskHours } from "./clock";

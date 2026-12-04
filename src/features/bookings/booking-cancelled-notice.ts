@@ -8,6 +8,7 @@ import { getBookingPayment } from "@/db/payments";
 import type { CancellationRefundOutcome } from "@/db/refunds";
 import type { Booking } from "@/db/schema/index";
 import { bookings, people, shops, trips } from "@/db/schema/index";
+import { hasArrived } from "@/lib/boarding/presence";
 import {
   type Notification,
   type NotificationProvider,
@@ -17,7 +18,6 @@ import {
 } from "@/lib/notifications";
 import { isCapturedPaymentStatus, type PaymentStatusValue } from "@/lib/payment-source";
 import { log } from "@/lib/platform/log";
-import { hasArrived } from "@/lib/presence";
 import { publicSchedulePath } from "@/lib/public-routes";
 import { nowDate } from "@/lib/time/clock";
 

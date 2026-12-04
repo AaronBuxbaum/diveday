@@ -791,7 +791,7 @@ note on the next tap (never cleared). The offline manager's "Saved …" timestam
     only renders when `ready || !isDeparture`; after any numbered dive, roll call is a pure
     headcount regardless of saved readiness. Don't let the ported celebration/haptics code add a
     readiness check to post-dive checkpoints or hide "Board" for unready divers anywhere but
-    departure. (2) `canRecordOfflineStatus` (`src/lib/offline-manifests.ts`) is the real
+    departure. (2) `canRecordOfflineStatus` (`src/lib/boarding/offline-manifests.ts`) is the real
     enforcement, independent of the UI — it refuses a `"boarded"` event unless the saved
     readiness snapshot says `"ready"`; `"not_boarded"` is always allowed, and it does **not**
     vary by checkpoint the way the UI's `isDeparture` logic does. Add an explicit failure-path

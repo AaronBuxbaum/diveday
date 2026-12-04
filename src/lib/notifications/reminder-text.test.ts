@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import type { ReminderActionCode } from "@/lib/readiness-summary";
+import type { ReminderActionCode } from "@/lib/boarding/readiness-summary";
 import { reminderSmsBody } from "./reminder-text";
 import { smsPlainText, smsSegments } from "./sms";
 

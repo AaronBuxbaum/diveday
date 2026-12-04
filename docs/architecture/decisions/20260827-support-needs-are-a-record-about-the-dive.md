@@ -143,7 +143,7 @@ departure's total in-water support requirement is stated on prep beside nothing 
 `src/lib/support-needs.ts` holds the codes, `src/i18n/support-needs-labels.ts` the words, both
 locales the copy.
 
-**All four refusals hold.** Nothing in `src/lib/readiness.ts`, `src/lib/trip-admission.ts`, or
+**All four refusals hold.** Nothing in `src/lib/boarding/readiness.ts`, `src/lib/trip-admission.ts`, or
 `src/lib/course-ratios.ts` reads this record or imports its module; nothing about it appears on the
 public booking form; every column asks about the dive; nothing went in `src/lib/marketing.ts`.
 

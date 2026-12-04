@@ -6,15 +6,15 @@ import {
   trainingDiveLines,
 } from "@/i18n/manifest-labels";
 import { rentalFitLineText } from "@/i18n/rental-labels";
-import { isHeldSeat } from "@/lib/held-seat";
-import { rollCallLabel, rollCallRecordedTone, rollCallRowState } from "@/lib/manifests";
+import { rollCallLabel, rollCallRecordedTone, rollCallRowState } from "@/lib/boarding/manifests";
 import {
   latestOfflineArrival,
   offlineArrivalEvents,
   offlineTrainingReadinessStale,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
+import { runningLateOnManifest } from "@/lib/boarding/running-late";
+import { isHeldSeat } from "@/lib/held-seat";
 import { joinedDiving, leftDiving } from "@/lib/participant-types";
-import { runningLateOnManifest } from "@/lib/running-late";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatTime } from "@/lib/time/format";
 import type { OfflineTripControls } from "./controls";
@@ -43,7 +43,7 @@ export function offlineDiverRowFacts(
   const staleTrainingReadiness = offlineTrainingReadinessStale(view.envelope.snapshot, diver);
   const ready = diver.readiness.status === "ready" && !staleTrainingReadiness;
   // The live manifest's own derivation, not a second copy of it
-  // (`src/lib/manifests.ts`). The copy this replaces got two things
+  // (`src/lib/boarding/manifests.ts`). The copy this replaces got two things
   // wrong that only showed on the water: it keyed the *boarded* fill
   // off "any result exists", so a diver recorded **not boarded** at
   // the dock rendered in the aboard colour, and it painted a diver

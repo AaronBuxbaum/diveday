@@ -1,4 +1,4 @@
-import type { OfflineManifestFreshness } from "@/lib/offline-manifests";
+import type { OfflineManifestFreshness } from "@/lib/boarding/offline-manifests";
 
 /**
  * **The saved copy's one chip** (visual review 2026-10-24, B51). "Online"

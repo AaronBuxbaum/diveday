@@ -8,7 +8,7 @@ import { rollCallEvents, trips } from "@/db/schema/index";
 /**
  * Whether the trip in the outer query has any **standing** roll-call result
  * that says someone sailed. This mirrors `standingResultMeansSailed` in
- * `src/lib/roll-call.ts`: `boarded` means sailed at any checkpoint, and
+ * `src/lib/boarding/roll-call.ts`: `boarded` means sailed at any checkpoint, and
  * `not_boarded` means sailed only after a dive. A newer result at the same
  * subject/checkpoint supersedes the old one, including `cleared`.
  *

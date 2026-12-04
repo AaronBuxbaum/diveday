@@ -4,8 +4,8 @@ import {
 } from "@/app/api/offline-manifests/staff-context";
 import { listTripIdsInOfflineManifestWindow } from "@/db/trips";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
+import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
 import { withE2EApiTiming } from "@/lib/platform/observability/query-timing";
-import { speaksRollCallProtocol } from "@/lib/roll-call-protocol";
 import { nowDate } from "@/lib/time/clock";
 
 // See ADR 20260726-shopwide-offline-manifest-priming: 48 hours covers "today

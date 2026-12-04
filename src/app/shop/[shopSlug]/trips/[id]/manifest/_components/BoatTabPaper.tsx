@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import type { RollCallCheckpoint } from "@/lib/manifests";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { BoatTabSheet } from "./BoatTabSheet";
 import { boatSheetStatus } from "./boat-sheet-status";
 import type { executedDiveLogView } from "./executed-dive-copy";

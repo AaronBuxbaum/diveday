@@ -34,7 +34,7 @@ Constraints a lower-context agent must not miss:
 
 - "Charter" in the glossary and code already means an ordinary scheduled trip; the new concept is
   a **buyout** — do not rename the old one.
-- Admission (`src/lib/trip-admission.ts`), readiness (`src/lib/readiness.ts`), manifests, and roll
+- Admission (`src/lib/trip-admission.ts`), readiness (`src/lib/boarding/readiness.ts`), manifests, and roll
   call are the safety spine; no boat or buyout concept may weaken or even touch them.
 - Capacity already has two sources — stated `trips.capacity` and the crew-derived course ratio
   (`src/lib/course-ratios.ts`, effective = min of both). Precedent, not a blank slate.
@@ -101,7 +101,7 @@ optional picker.
 
 **Slice 2 — the board sees boats (roadmap §4's ask).** Boat chip on schedule-board cards
 (`ScheduleBuilder.tsx`), Today's by-departure headers (`BlockerGroups.tsx`), calendar-feed event
-titles (`src/features/crew-and-boats/calendar-sync`), offline-manifest header (`src/lib/offline-manifests.ts`),
+titles (`src/features/crew-and-boats/calendar-sync`), offline-manifest header (`src/lib/boarding/offline-manifests.ts`),
 trips CSV export column (`src/db/export/index.ts` — added here, *before* the read-API ADR freezes the
 export schema). Soft same-boat overlap warning on add/move/copy (`src/db/trips-schedule.ts`
 returns a warning code; the board renders it) — warning, never refusal, because deliberate

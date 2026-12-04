@@ -8,10 +8,10 @@ import {
   readinessStatusText,
 } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type BlockerFix, blockerFixFor } from "@/lib/blockers";
+import { type BlockerFix, blockerFixFor } from "@/lib/boarding/blockers";
+import type { ReadinessBlocker, ReadinessStatus } from "@/lib/boarding/readiness";
 import { formatTypedDate, readTypedDate } from "@/lib/forgiving-fields";
 import { resolveCopy } from "@/lib/platform/copy";
-import type { ReadinessBlocker, ReadinessStatus } from "@/lib/readiness";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { formatShortDate, formatTime } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";

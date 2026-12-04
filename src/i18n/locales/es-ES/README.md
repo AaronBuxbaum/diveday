@@ -409,7 +409,7 @@ catalog dropped, or ends up with a description identical to the English one.
 Settled 2026-09-11 (dive-domain-expert review of the counter's no-show door). English already keeps
 the two apart — a seat "given up" by the diver against a seat the shop "freed" — and the counter can
 show both sentences minutes apart on the same screen, so Spanish may not answer both with *liberar*.
-`checkIn.notice.noShowNotBooked` fires only on a cancellation, and `src/lib/no-show.ts` argues that
+`checkIn.notice.noShowNotBooked` fires only on a cancellation, and `src/lib/boarding/no-show.ts` argues that
 distinction is the whole difference between a courtesy and an accusation: somebody who told the shop
 they were not coming is not a no-show.
 

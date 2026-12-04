@@ -24,12 +24,12 @@ import {
   welcomeDockLine,
   welcomeDockLineUnchecked,
 } from "@/i18n/welcome-cue-labels";
-import { isNoShowAtCounter } from "@/lib/check-in";
+import { isNoShowAtCounter } from "@/lib/boarding/check-in";
+import { type NoShowClaim, noShowClaim, noShowGate } from "@/lib/boarding/no-show";
+import { turnAwayOffer } from "@/lib/boarding/turn-away";
 import { arrivalsWindow } from "@/lib/departure-clock";
-import { type NoShowClaim, noShowClaim, noShowGate } from "@/lib/no-show";
 import { paperPassPath } from "@/lib/print-sheets";
 import { formatTime, formatWeekdayTime } from "@/lib/time/format";
-import { turnAwayOffer } from "@/lib/turn-away";
 import { welcomeCueFor } from "@/lib/welcome-cue";
 import { GuestActionDismiss } from "../_components/guest-actions";
 import type { RosterArrival } from "../_components/RosterSection";
@@ -468,7 +468,7 @@ export async function buildArrivalDesk({
     );
   }
 
-  // **The bar** reads off one tally (`src/lib/check-in.ts`), so nobody has to
+  // **The bar** reads off one tally (`src/lib/boarding/check-in.ts`), so nobody has to
   // subtract. "Here" is arrival: checked in and cleared to board. Whether the
   // desk is *finished* is the guest list's question (a contact number, a
   // balance), so the list says whether the cleared line may show.

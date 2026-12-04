@@ -4,7 +4,7 @@ import { boats, shops, staffShifts, tripAssignments, trips } from "@/db/schema/i
 import { liveTrip } from "@/db/trips";
 import { getStaffingView } from "@/features/crew-and-boats/staffing";
 import type { StaffGapCode } from "@/features/crew-and-boats/staffing-week";
-import { type CrewCall, crewCallAt } from "@/lib/dock-call";
+import { type CrewCall, crewCallAt } from "@/lib/boarding/dock-call";
 
 /** How many departures "Your week" names: the next three, never a list. */
 export const CREW_WEEK_LINES = 3;

@@ -6,7 +6,7 @@ import {
   type CertRequirementSource,
   calculateReadiness,
   type SiteCertRequirement,
-} from "./readiness";
+} from "./boarding/readiness";
 import {
   type TrainingDiveCourse,
   type TrainingDiveReach,

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { RollCallCheckpoint, TripManifest } from "@/lib/manifests";
+import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
 import {
   boardedAt,
   dangerToned,

@@ -1,11 +1,11 @@
 import { and, asc, eq, exists, gt, isNull, lte, or, sql } from "drizzle-orm";
-import { verifyOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
-import { offlineEventInstant, offlineEventOutOfBounds } from "@/lib/offline-events";
-import { log } from "@/lib/platform/log";
+import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
+import { offlineEventInstant, offlineEventOutOfBounds } from "@/lib/boarding/offline-events";
 import {
   PRE_DEPARTURE_CHECK_RETRACTION_SUPERSEDED,
   type PreDepartureCheckStatus,
-} from "@/lib/pre-departure-check";
+} from "@/lib/boarding/pre-departure-check";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { canPersonManageSafetyChecklist, requireActiveStaffId } from "./authz";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";

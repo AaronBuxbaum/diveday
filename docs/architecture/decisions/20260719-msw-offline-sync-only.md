@@ -45,9 +45,9 @@ Next's own guidance recommends for this shape of app. Fix the suite instead of r
 - **CI**: `.github/workflows/ci.yml` triggers on `pull_request` only — dropped `push: branches:
   [main]`, since main only advances through a passing PR and the two triggers were testing the same
   commit content twice.
-- **MSW, scoped to the one real fetch boundary**: `src/lib/offline-manifest-store.ts`'s
+- **MSW, scoped to the one real fetch boundary**: `src/lib/boarding/offline-manifest-store.ts`'s
   `syncOfflineManifest()` is a client component calling `fetch("/api/offline-manifests/sync")` — a
-  genuine network boundary MSW is built for. `src/lib/offline-manifest-store.test.ts` uses `msw/node`
+  genuine network boundary MSW is built for. `src/lib/boarding/offline-manifest-store.test.ts` uses `msw/node`
   to cover the applied/rejected/server-error response paths (including that a 500 leaves events
   `pending` rather than silently dropping them) with `fake-indexeddb/auto` standing in for the
   browser's IndexedDB. `src/app/api/offline-manifests/sync/route.test.ts` covers the route handler

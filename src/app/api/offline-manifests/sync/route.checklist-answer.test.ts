@@ -10,8 +10,8 @@ import {
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { getIncidentExport } from "@/features/safety/incident-export";
 import type { DiveDaySession } from "@/lib/accounts/auth";
-import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
-import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";

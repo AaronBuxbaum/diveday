@@ -6,12 +6,12 @@ import { markBookingNoShow } from "@/features/boarding/no-show";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { ageOnDate, birthdayCallout } from "@/lib/age";
-import { isWaiverCode } from "@/lib/blockers";
+import { isWaiverCode } from "@/lib/boarding/blockers";
+import { type RollCallCheckpoint, rollCallCompleteness } from "@/lib/boarding/manifests";
+import { serializeManifests } from "@/lib/boarding/offline-manifests";
+import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 import { tripReservationWindow } from "@/lib/gear";
-import { type RollCallCheckpoint, rollCallCompleteness } from "@/lib/manifests";
-import { serializeManifests } from "@/lib/offline-manifests";
 import { log } from "@/lib/platform/log";
-import type { RollCallCausalContext } from "@/lib/roll-call-causality";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
@@ -669,7 +669,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
 
     // That dock result is the only row this seat has, and it stays false: the
     // trap this reader is built to avoid is composing on
-    // `carryForwardNotBoarded` (src/lib/roll-call.ts), which reports the
+    // `carryForwardNotBoarded` (src/lib/boarding/roll-call.ts), which reports the
     // carried default as a result at `after_dive_1` and would make every
     // walk-away permanently un-markable. Persisted rows only — `implied` is
     // never stored.

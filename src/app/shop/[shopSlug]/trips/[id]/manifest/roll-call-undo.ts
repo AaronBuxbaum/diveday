@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { RollCallResult } from "@/app/shop/[shopSlug]/trips/[id]/_components/RollCallButton";
-import { RETRACTION_SUPERSEDED } from "@/lib/roll-call";
+import { RETRACTION_SUPERSEDED } from "@/lib/boarding/roll-call";
 
 /**
  * The stored event a roll-call undo takes back (#3995): the row id the

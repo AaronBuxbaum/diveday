@@ -17,13 +17,13 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { DIVE_PARTICIPATIONS } from "@/lib/after-the-dive/dive-participation";
+import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
+import type { ReadinessBlocker } from "@/lib/boarding/readiness";
+import { ROLL_CALL_EVENT_STATUSES, ROLL_CALL_SUBJECT_KINDS } from "@/lib/boarding/roll-call";
 import type { BoatPaperRecord, BoatRadioRecord, BoatSafetyNotice } from "@/lib/boat-safety";
 import type { CrewCredentialSnapshot } from "@/lib/crew-credential-snapshot";
 import type { RecoveryOutcome } from "@/lib/disruption-recovery";
 import type { IncidentCertificationEvidence } from "@/lib/incident-export";
-import { SNAG_NOTE_MAX } from "@/lib/pre-departure-check";
-import type { ReadinessBlocker } from "@/lib/readiness";
-import { ROLL_CALL_EVENT_STATUSES, ROLL_CALL_SUBJECT_KINDS } from "@/lib/roll-call";
 import { DRILL_KINDS } from "@/lib/safety-drills";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
@@ -42,7 +42,7 @@ export const rollCallStatus = pgEnum("roll_call_status", ROLL_CALL_EVENT_STATUSE
 
 export const rollCallSource = pgEnum("roll_call_source", ["live", "offline"]);
 
-/** Seat or crew: see `ROLL_CALL_SUBJECT_KINDS` (src/lib/roll-call.ts). */
+/** Seat or crew: see `ROLL_CALL_SUBJECT_KINDS` (src/lib/boarding/roll-call.ts). */
 export const rollCallSubjectKind = pgEnum("roll_call_subject_kind", ROLL_CALL_SUBJECT_KINDS);
 
 /**
@@ -151,7 +151,7 @@ export const rollCallEvents = pgTable(
     /**
      * What a crew member observed about a person who is unaccounted for
      * (ADR 20260828-a-missing-diver-gets-a-sentence). **After-dive checkpoints
-     * only** — `rollCallNoteAllowed` in src/lib/roll-call.ts is the rule, and
+     * only** — `rollCallNoteAllowed` in src/lib/boarding/roll-call.ts is the rule, and
      * both writers apply it, so a note arriving on a departure event is
      * dropped rather than written. At the dock `not_boarded` means "never
      * left", which is clerical and has never needed a sentence.

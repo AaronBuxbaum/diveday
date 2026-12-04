@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { RollCallRecord } from "@/lib/manifests";
+import type { RollCallRecord } from "@/lib/boarding/manifests";
 import { loggableDives } from "./phases/water-reading";
 import type { TripSentence } from "./trip-sentence";
 import { waterPersonStatus, waterSentence } from "./water-copy";

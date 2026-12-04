@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LostItemRow } from "@/components/lost-found/LostItemRow";
 import { lostItemRowCopy } from "@/components/lost-found/lost-found-copy";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { RollCallRecord, TripManifest } from "@/lib/manifests";
+import type { RollCallRecord, TripManifest } from "@/lib/boarding/manifests";
 import { CrewRollCall } from "./CrewRollCall";
 import { DiverRollCall } from "./DiverRollCall";
 import { diver, diverContext } from "./diver-roll-call-test-fixtures";

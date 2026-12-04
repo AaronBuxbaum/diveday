@@ -1,7 +1,7 @@
 import { createPrivateKey, X509Certificate } from "node:crypto";
 import { authSecret } from "@/lib/accounts/auth-secret";
+import type { WalletPlatform } from "@/lib/boarding/wallet-passes";
 import { publicAppUrl } from "@/lib/notifications";
-import type { WalletPlatform } from "@/lib/wallet-passes";
 
 export function appleCredentials(env: Partial<NodeJS.ProcessEnv> = process.env) {
   const passTypeIdentifier = env.APPLE_PASS_TYPE_ID?.trim();

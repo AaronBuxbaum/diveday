@@ -3,7 +3,7 @@ import type { DateInterestInReach } from "@/db/interest-dates";
 import type { AnytimeRecipient } from "@/db/interests";
 import type { CertificationSummary } from "@/db/self-declared-cards";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { CertificationLevel, CertRequirementSource } from "@/lib/readiness";
+import type { CertificationLevel, CertRequirementSource } from "@/lib/boarding/readiness";
 import type { Waitlist } from "./types";
 import {
   anytimeInterestRows,

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { forgetReadyPageCopy, keepReadyPageOnDevice } from "@/lib/ready-offline";
+import { forgetReadyPageCopy, keepReadyPageOnDevice } from "@/lib/boarding/ready-offline";
 
 /**
  * Keeps this page's snapshot on the diver's phone for the marina with no

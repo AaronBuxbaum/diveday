@@ -3,7 +3,7 @@ import {
   type CertificationLevel,
   certificationRank,
   isUnsightedSelfDeclaration,
-} from "@/lib/readiness";
+} from "@/lib/boarding/readiness";
 import { nowDate } from "@/lib/time/clock";
 import { levelCardLevel } from "./card-columns";
 import type { DbExecutor } from "./client";

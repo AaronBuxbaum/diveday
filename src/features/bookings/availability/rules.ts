@@ -1,6 +1,6 @@
+import type { CertificationLevel, CertRequirementSource } from "@/lib/boarding/readiness";
 import { currencyFractionDigits, minorToMajor } from "@/lib/money";
 import { publicSchedulePath, publicTripPath } from "@/lib/public-routes";
-import type { CertificationLevel, CertRequirementSource } from "@/lib/readiness";
 import { absoluteUrl } from "@/lib/structured-data";
 import { nowDate } from "@/lib/time/clock";
 import { shiftInstantByCalendarDays, zonedIsoString } from "@/lib/time/zoned";

@@ -69,13 +69,13 @@ import {
 } from "@/db/schema";
 import { fieldGuideCardsIn } from "@/i18n/marine-life-labels";
 import { canExportShopData, STAFF_ROLES } from "@/lib/accounts/authz";
+import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { splitCardsByKind } from "@/lib/card-ledger";
 import {
   type DiverExportBundleInput,
   EXPORT_FILE_NOTES,
   type ExportBundleInput,
 } from "@/lib/export";
-import { isUnsightedSelfDeclaration } from "@/lib/readiness";
 import { withoutRehearsals } from "@/lib/rehearsal-export";
 import { nowDate } from "@/lib/time/clock";
 import { exportCountScope } from "./count-scope";

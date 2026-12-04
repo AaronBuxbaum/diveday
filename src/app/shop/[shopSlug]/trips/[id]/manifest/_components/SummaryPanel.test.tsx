@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeckFlow } from "@/components/offline-manifest/DeckFlow";
 import { deckCopy } from "@/components/offline-manifest/deck-copy";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { TripManifest } from "@/lib/manifests";
+import type { TripManifest } from "@/lib/boarding/manifests";
 import { DiverRollCall } from "./DiverRollCall";
 import { rollCallScrollMargin } from "./RollCallControls";
 import { SummaryPanel } from "./SummaryPanel";
@@ -269,7 +269,7 @@ describe("a boat carrying more than its certificate allows says so on the count"
  * `dive-domain-expert` review 20260911).
  *
  * The counter's own figures already leave a released seat out of every count
- * that means people (`isNoShowAtCounter`, src/lib/check-in.ts). The head count
+ * that means people (`isNoShowAtCounter`, src/lib/boarding/check-in.ts). The head count
  * at the rail is the same kind of figure and was the one that still asked the
  * crew for a head the shop had been told was not coming.
  */

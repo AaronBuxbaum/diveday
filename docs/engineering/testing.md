@@ -72,7 +72,7 @@ fail against a broken copy of that rule; one that cannot fail is deleted.
 | Rule | File |
 | --- | --- |
 | Admission never refuses an item readiness would clear | `src/lib/trip-admission.properties.test.ts` |
-| Readiness fails closed: no configuration blocks; only a verified card at the level clears; only a verified, confirmed specialty card and a verified nitrox card clear their gates; adding a card never blocks; an uncleared medical blocks; a minor's solo release blocks (by date of birth or the booker's "Under 18"); the guardian rule changes exactly on the 18th birthday on the shop's calendar day; a training mark never lowers a level the trip set; courses in training or ended never clear; under the course minimum age blocks; every blocker is a typed code | `src/lib/readiness.properties.test.ts` |
+| Readiness fails closed: no configuration blocks; only a verified card at the level clears; only a verified, confirmed specialty card and a verified nitrox card clear their gates; adding a card never blocks; an uncleared medical blocks; a minor's solo release blocks (by date of birth or the booker's "Under 18"); the guardian rule changes exactly on the 18th birthday on the shop's calendar day; a training mark never lowers a level the trip set; courses in training or ended never clear; under the course minimum age blocks; every blocker is a typed code | `src/lib/boarding/readiness.properties.test.ts` |
 | A zero-decimal currency is never divided by 100; minor units round-trip | `src/lib/money.properties.test.ts` |
 | A discount stays between 0 and the price and never rises with the discount; 100% is free; a settled total splits to exactly itself with no share above its ask | `src/lib/payments/settlement.properties.test.ts` |
 | The percent fee is between 0 and the volume and monotonic in it | `src/lib/billing/pricing-plans.properties.test.ts`, `src/features/money/fee-comparison.properties.test.ts` |
@@ -80,8 +80,8 @@ fail against a broken copy of that rule; one that cannot fail is deleted.
 | A part's net of refund is between 0 and the part and the parts never sum above what was kept | `src/features/money/trip-money/rules.properties.test.ts` |
 | A trip-credit balance parses only to a safe integer | `src/lib/trip-credit.properties.test.ts` |
 | A payment status only moves forward under provider reconciliation: nothing non-final follows refunded or waived, a provider payment that gave money back is not put back, and a refund or waive is allowed from anywhere; the locked writer agrees for every pair | `src/lib/payment-transition.properties.test.ts`, `src/db/payments.test.ts` |
-| Seating counts everyone against the boat and only divers against the divers-only limit; the manifest's over-capacity counts every boarded passenger and its boat over-capacity boarded crew too; after a dive anyone unanswered or not back is unaccounted for; the divemaster gap is right for a given diver count (that callers pass divers only is their SQL, not pinned); a full boat shows no open seats | `src/lib/participant-types.properties.test.ts`, `src/lib/manifests.properties.test.ts`, `src/lib/trips.properties.test.ts` |
-| Roll call converges in any order and with repeats; a conflict stays one until reconciled; accounted for means unconflicted, stated, and aboard after a dive; agreeing statements merge; replay puts dependencies first; a retry has the same intent key | `src/lib/roll-call-causality.properties.test.ts` |
+| Seating counts everyone against the boat and only divers against the divers-only limit; the manifest's over-capacity counts every boarded passenger and its boat over-capacity boarded crew too; after a dive anyone unanswered or not back is unaccounted for; the divemaster gap is right for a given diver count (that callers pass divers only is their SQL, not pinned); a full boat shows no open seats | `src/lib/participant-types.properties.test.ts`, `src/lib/boarding/manifests.properties.test.ts`, `src/lib/trips.properties.test.ts` |
+| Roll call converges in any order and with repeats; a conflict stays one until reconciled; accounted for means unconflicted, stated, and aboard after a dive; agreeing statements merge; replay puts dependencies first; a retry has the same intent key | `src/lib/boarding/roll-call-causality.properties.test.ts` |
 | Only 22 to 40% O2 has a MOD, which is the deepest whole metre and foot within the ppO2 ceiling and never deepens as O2 rises; a typed fill is air or a whole 21 to 40, never rounded | `src/features/safety/nitrox-mod.properties.test.ts` |
 | The departure phase never moves backward; `hasSailed`/`hasReturned` are monotonic; occurrence dates are strictly increasing, complete, and two rolls equal one | `src/lib/departure-clock.properties.test.ts`, `src/lib/trips.properties.test.ts`, `src/lib/recurrence.properties.test.ts` |
 
@@ -909,7 +909,7 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
 
 Unit: create `thing.test.ts` next to `thing.ts` — Vitest picks it up. Component: same, `.tsx`,
 setup already imports jest-dom matchers. Fetch boundary: same, using `msw/node`'s `setupServer` —
-see `src/lib/offline-manifest-store.test.ts`. E2E: add `e2e/<flow>.spec.ts`, importing `test`/`expect`
+see `src/lib/boarding/offline-manifest-store.test.ts`. E2E: add `e2e/<flow>.spec.ts`, importing `test`/`expect`
 from `./fixtures` (not `@playwright/test`) so it gets the per-worker server and per-test reset; the
 config builds and boots the server fleet itself. Request-level: a test in the spec that owns the route, taking
 the `request` fixture instead of `page` (`e2e/seo.spec.ts`), with `maxRedirects: 0` to read a

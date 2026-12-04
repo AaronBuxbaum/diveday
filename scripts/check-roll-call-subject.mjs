@@ -37,7 +37,7 @@ import { filesUnder } from "./files-under.mjs";
  * `seq`; the rule was written by hand 39 times, and forgetting `seq` once
  * left every test green and a diver reading as back aboard (ADR
  * 20260815-roll-call-order-is-a-property-of-the-data). Projecting `seq` to
- * sort in memory is fine; `compareMarkOrder` (src/lib/roll-call.ts) sorts it.
+ * sort in memory is fine; `compareMarkOrder` (src/lib/boarding/roll-call.ts) sorts it.
  */
 
 const ROOT = process.cwd();
@@ -157,7 +157,7 @@ async function main() {
       `Roll-call marks ordered by hand:\n${orderings.map((line) => `- ${line}`).join("\n")}`,
     );
     console.error(
-      "Use `newestMarkFirst()`, `oldestMarkFirst()` or `isNewerMark()` from src/db/roll-call-order.ts, or `compareMarkOrder` from src/lib/roll-call.ts in memory: the order is occurred_at, created_at, seq, and a hand-written copy is how one of them goes missing.",
+      "Use `newestMarkFirst()`, `oldestMarkFirst()` or `isNewerMark()` from src/db/roll-call-order.ts, or `compareMarkOrder` from src/lib/boarding/roll-call.ts in memory: the order is occurred_at, created_at, seq, and a hand-written copy is how one of them goes missing.",
     );
   }
   if (violations.length > 0) {

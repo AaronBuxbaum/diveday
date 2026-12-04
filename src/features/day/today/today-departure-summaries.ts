@@ -30,12 +30,12 @@ import { diveIntentTallyForTrips } from "@/features/trips/dive-intent";
 import { plannedSitesByTrip } from "@/features/trips/trip-planned-sites";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { type CrewIncompleteReason, rollCallCompleteness } from "@/lib/boarding/manifests";
 import { perDiverBookingPriceCents } from "@/lib/courses";
 import type { AvailabilityBlock } from "@/lib/crew-requests";
 import { effectiveCrewRoles, groupCrewAssignments } from "@/lib/crew-roles";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import type { DiveIntentCount } from "@/lib/dive-intent";
-import { type CrewIncompleteReason, rollCallCompleteness } from "@/lib/manifests";
 import { HOUR_MS } from "@/lib/time/clock";
 import { boatStageOf, tripPhaseOf } from "@/lib/trip-phase";
 import type { TripStageReading } from "@/lib/trip-stages";
@@ -124,7 +124,7 @@ export type DepartureSummary = {
    * `docs/product/glossary.md` is explicit that "divers alone were never the
    * whole boat".
    *
-   * Computed by `rollCallCompleteness` in `src/lib/manifests.ts` — the same
+   * Computed by `rollCallCompleteness` in `src/lib/boarding/manifests.ts` — the same
    * call the live manifest and the offline copy make — rather than by a second
    * rule written here, which is how the two came to disagree in the first
    * place.

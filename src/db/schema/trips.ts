@@ -1042,7 +1042,7 @@ export type TripRequirement = typeof tripRequirements.$inferSelect;
  * record time so a shop that renames or deletes a site later still has a legible
  * log; the id is what the monthly read groups by.
  *
- * **It informs and gates nothing.** Nothing in `src/lib/readiness.ts` or
+ * **It informs and gates nothing.** Nothing in `src/lib/boarding/readiness.ts` or
  * `src/lib/trip-admission.ts` reads this table, it sits nowhere near the roll
  * call's commit path or the manifest's head count, and a shop that never taps a
  * chip has a product that looks exactly as it did.

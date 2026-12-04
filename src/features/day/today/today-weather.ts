@@ -4,13 +4,13 @@ import { plannedSitesByTrip } from "@/features/trips/trip-planned-sites";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { highWindAlertDetailText, openTripActionText } from "@/i18n/today-labels";
 import type { Role } from "@/lib/accounts/authz";
+import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
 import {
   type AutomatedMarineForecast,
   fetchAutomatedMarineForecast,
   isHighWind,
   shouldShowAutomatedForecast,
 } from "@/lib/marine-forecast";
-import { BLOCKER_CATEGORY } from "@/lib/readiness";
 import { filterActionsForRoles, type TodayAction } from "./today";
 import type { DepartureTrip } from "./today-departure-summaries";
 import { at } from "./today-shared";

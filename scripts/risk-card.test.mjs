@@ -168,13 +168,16 @@ describe("risk card verdict", () => {
 
   it("names a surviving break by file and line, and says whether CI blocks it", () => {
     const card = buildRiskCard({
-      changes: [change("src/lib/readiness.ts"), change("src/lib/readiness.test.ts")],
+      changes: [
+        change("src/lib/boarding/readiness.ts"),
+        change("src/lib/boarding/readiness.test.ts"),
+      ],
       body: "",
       mutation: drills({
         totals: { killed: 3, survived: 1, uncompilable: 0, accepted: 1, notTried: 0 },
         files: [
           {
-            path: "src/lib/readiness.ts",
+            path: "src/lib/boarding/readiness.ts",
             class: "safety",
             survivors: [
               {
@@ -193,21 +196,24 @@ describe("risk card verdict", () => {
       referee: referee(),
     });
     expect(card.verdict).toBe("eyes");
-    expect(card.markdown).toContain("src/lib/readiness.ts:123");
+    expect(card.markdown).toContain("src/lib/boarding/readiness.ts:123");
     expect(card.markdown).toContain("CI blocks this");
     expect(card.markdown).toContain("excused from the breakage drills: log text only");
   });
 
   it("does not say CI blocks a class set to warn", () => {
     const card = buildRiskCard({
-      changes: [change("src/lib/readiness.ts"), change("src/lib/readiness.test.ts")],
+      changes: [
+        change("src/lib/boarding/readiness.ts"),
+        change("src/lib/boarding/readiness.test.ts"),
+      ],
       body: "",
       mutation: drills({
         policy: { money: "block", safety: "warn" },
         totals: { killed: 0, survived: 1, uncompilable: 0, accepted: 0, notTried: 0 },
         files: [
           {
-            path: "src/lib/readiness.ts",
+            path: "src/lib/boarding/readiness.ts",
             class: "safety",
             survivors: [{ line: 5, operator: "negate a check", was: "!x", became: "x" }],
           },
@@ -220,7 +226,10 @@ describe("risk card verdict", () => {
 
   it("owns up to every guard that did not report", () => {
     const card = buildRiskCard({
-      changes: [change("src/lib/readiness.ts"), change("src/lib/readiness.test.ts")],
+      changes: [
+        change("src/lib/boarding/readiness.ts"),
+        change("src/lib/boarding/readiness.test.ts"),
+      ],
       body: "",
     });
     expect(card.gaps.join("\n")).toContain("breakage drills did not run");
@@ -251,7 +260,10 @@ describe("risk card verdict", () => {
 
   it("says the drills were capped rather than claiming all of them ran", () => {
     const card = buildRiskCard({
-      changes: [change("src/lib/readiness.ts"), change("src/lib/readiness.test.ts")],
+      changes: [
+        change("src/lib/boarding/readiness.ts"),
+        change("src/lib/boarding/readiness.test.ts"),
+      ],
       body: "",
       mutation: drills({
         capped: true,

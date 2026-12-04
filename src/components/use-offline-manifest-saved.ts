@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadOfflineManifest, subscribeOfflineManifestChanges } from "@/lib/offline-manifest-store";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+import {
+  loadOfflineManifest,
+  subscribeOfflineManifestChanges,
+} from "@/lib/boarding/offline-manifest-store";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 
 /** Keep the device summary responsive to worker writes without blocking sync. */
 export function useOfflineManifestSaved(

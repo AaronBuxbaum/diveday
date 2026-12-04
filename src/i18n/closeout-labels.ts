@@ -1,6 +1,6 @@
+import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import type { CloseoutDepartureStatus, CloseoutPlanChange, OpenCount } from "@/lib/closeout-kinds";
 import type { PlanChangeReason } from "@/lib/plan-change";
-import type { RollCallGapReason } from "@/lib/roll-call-gaps";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 

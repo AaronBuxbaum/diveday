@@ -1,4 +1,4 @@
-import { buildTripManifest } from "@/lib/manifests";
+import { buildTripManifest } from "@/lib/boarding/manifests";
 import {
   type OfflineArrivalEvent,
   type OfflineChecklistEvent,
@@ -6,14 +6,14 @@ import {
   type OfflineManifestUpcomingResponse,
   type OfflineRollCallEvent,
   offlineSnapshotTokenClaims,
-} from "@/lib/offline-manifests";
-import { unavailableReadiness } from "@/lib/readiness";
-import type { RollCallRecord } from "@/lib/roll-call";
+} from "@/lib/boarding/offline-manifests";
+import { unavailableReadiness } from "@/lib/boarding/readiness";
+import type { RollCallRecord } from "@/lib/boarding/roll-call";
 import {
   clientRollCallEvidenceId,
   foldRollCallEvidence,
   type RollCallCausalContext,
-} from "@/lib/roll-call-causality";
+} from "@/lib/boarding/roll-call-causality";
 
 /** Author a server frame from declared retained state and accepted posted evidence.
  * No clock or receipt order supplies an observation; opaque statements stay opaque.

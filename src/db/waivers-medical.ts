@@ -312,7 +312,7 @@ function physicianFlaggedPrompts(record: WaiverRecord): Set<string> | null {
  * **A staff member records what a physician said about this diver.**
  *
  * The questionnaire refers a diver, the release parks in `medical_review`, and
- * readiness refuses to board them (`src/lib/readiness.ts`). Then the diver comes
+ * readiness refuses to board them (`src/lib/boarding/readiness.ts`). Then the diver comes
  * back holding a signed physician evaluation — and until this existed the only
  * lift was `recordInPersonWaiver`'s attestation, whose staff-facing words are
  * "no answer needs physician sign-off": the opposite of what the diver is

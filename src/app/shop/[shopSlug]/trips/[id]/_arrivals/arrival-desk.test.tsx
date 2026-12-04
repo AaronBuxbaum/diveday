@@ -9,8 +9,8 @@ import { bookings, cards, lostItems, people, trips } from "@/db/schema";
 import { welcomeCueInputsByBooking } from "@/db/welcome-cues";
 import { listCheckInQueue } from "@/features/boarding/check-in/store";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { turnAwayReasons } from "@/lib/boarding/turn-away";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
-import { turnAwayReasons } from "@/lib/turn-away";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 

@@ -6,8 +6,8 @@ import {
   useRef,
 } from "react";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
-import { isRollCallCheckpoint, type RollCallCheckpoint } from "@/lib/manifests";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+import { isRollCallCheckpoint, type RollCallCheckpoint } from "@/lib/boarding/manifests";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { type ObservedTripShop, observeTripShopChange, type SavedCopyAction } from "./saved-copy";
 import { initialTripStatusMessage } from "./trip-status";
 

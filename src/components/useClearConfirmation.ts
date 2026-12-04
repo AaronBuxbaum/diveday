@@ -1,6 +1,9 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 import { useEffect, useState } from "react";
-import { CLEAR_CONFIRM_MIN_GAP_MS, CLEAR_CONFIRM_TIMEOUT_MS } from "@/lib/pre-departure-check";
+import {
+  CLEAR_CONFIRM_MIN_GAP_MS,
+  CLEAR_CONFIRM_TIMEOUT_MS,
+} from "@/lib/boarding/pre-departure-check";
 
 /**
  * Shared confirmation mechanics for clearing a checked pre-departure item.

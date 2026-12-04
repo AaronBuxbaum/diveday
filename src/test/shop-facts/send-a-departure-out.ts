@@ -20,7 +20,7 @@ export const departTripArgs = z
  *
  * The counter's "Not here" door opens when the boat leaves without the diver
  * and says a different thing once it is really gone (`noShowGate` and
- * `noShowClaim`, src/lib/no-show.ts). Neither state can be built inside a spec
+ * `noShowClaim`, src/lib/boarding/no-show.ts). Neither state can be built inside a spec
  * otherwise: the fleet's clock is frozen and process-wide per worker, a seat
  * cannot be *sold* onto a departure that has sailed (`createBooking` refuses
  * `trip_unavailable`), and nobody can join a wait list for one that has left.

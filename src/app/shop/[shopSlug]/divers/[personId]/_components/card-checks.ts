@@ -6,8 +6,8 @@ import {
   agencyCheckOffered,
   agencyCheckQuery,
 } from "@/lib/agency-check";
+import { needsCardSighting } from "@/lib/boarding/readiness";
 import { needsImportConfirm } from "@/lib/certification-cards";
-import { needsCardSighting } from "@/lib/readiness";
 import { addAgencyListedCardsAction, agencyCheckAction } from "../agency-check-actions";
 import type { Shop } from "./shared";
 

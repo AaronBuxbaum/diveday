@@ -5,7 +5,10 @@ import { getTripManifest } from "@/db/manifests";
 import { createPerson } from "@/db/people";
 import { scopedCausalEvidence } from "@/db/roll-call-causal-store";
 import { bookings, rollCallEvents, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
-import { canonicalRollCallEvidenceId, foldRollCallEvidence } from "@/lib/roll-call-causality";
+import {
+  canonicalRollCallEvidenceId,
+  foldRollCallEvidence,
+} from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";
 import { countingShopContext } from "@/test/query-count";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";

@@ -1,6 +1,6 @@
+import type { SiteCertRequirement } from "./boarding/readiness";
 import { type CourseSeatInTraining, inTrainingBefore } from "./in-training";
 import { offeredParticipantTypes, type ParticipantType, seatRefusal } from "./participant-types";
-import type { SiteCertRequirement } from "./readiness";
 import type { TripLevelRequirement } from "./training-mark";
 import { decideTripAdmission, type TripAdmissionEvidence } from "./trip-admission";
 

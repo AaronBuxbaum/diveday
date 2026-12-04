@@ -28,8 +28,8 @@ may import a feature:
 
 - **Which head counts are open**: `src/features/boarding/roll-call-gaps.ts` (`listRollCallGaps`), read by Today,
   the close-out, the schedule board, the stale-count alert and the post-trip recap. One detector,
-  so they cannot disagree. Its codes are `src/lib/roll-call-gaps.ts`.
-- **The blocker-to-fix rule**: `blockerDestination` in `src/lib/blockers.ts`, shared with the
+  so they cannot disagree. Its codes are `src/lib/boarding/roll-call-gaps.ts`.
+- **The blocker-to-fix rule**: `blockerDestination` in `src/lib/boarding/blockers.ts`, shared with the
   counter and the palette. The shared readiness pass is `src/features/boarding/blockers.ts`.
 - **Small primitives**: `src/lib/today-kinds.ts` (kinds, audience, severity), `src/features/day/today-urgency.ts`,
   `src/features/day/today-job.ts`, `src/features/bookings/seat-sailed.ts`, `src/lib/shop-day.ts`, `src/lib/closeout-kinds.ts`.

@@ -1,4 +1,7 @@
-import type { OfflineManifestPayload, OfflineRollCallEvent } from "@/lib/offline-manifests";
+import type {
+  OfflineManifestPayload,
+  OfflineRollCallEvent,
+} from "@/lib/boarding/offline-manifests";
 
 type Tenant = { shopSlug: string; round: number };
 

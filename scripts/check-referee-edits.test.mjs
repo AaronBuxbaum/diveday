@@ -255,7 +255,7 @@ describe("the referee's report", () => {
 
   it("raises a lowered coverage floor and lists a recorded fall", () => {
     const floors = (value, absorbed = []) =>
-      JSON.stringify({ "//absorbed": absorbed, "src/lib/readiness.ts": value });
+      JSON.stringify({ "//absorbed": absorbed, "src/lib/boarding/readiness.ts": value });
     const result = report({
       changes: [change("scripts/coverage-floors.json")],
       before: () => floors(99),
@@ -266,7 +266,8 @@ describe("the referee's report", () => {
   });
 
   it("raises a lowered breakage-drill floor and a rise in what the sweep cannot check", () => {
-    const drillFloors = (value) => JSON.stringify({ "//": "x", "src/lib/readiness.ts": value });
+    const drillFloors = (value) =>
+      JSON.stringify({ "//": "x", "src/lib/boarding/readiness.ts": value });
     const lowered = report({
       changes: [change("scripts/mutation/floors.json")],
       before: () => drillFloors(93),

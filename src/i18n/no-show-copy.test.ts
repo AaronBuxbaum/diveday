@@ -30,7 +30,7 @@ const UNDO = {
 /**
  * The two states the counter refuses in, which English keeps apart and Spanish
  * had collapsed: a seat the *diver* gave up (cancelled — the `not_booked`
- * gate) against a seat the *shop* freed (the no-show mark). `src/lib/no-show.ts`
+ * gate) against a seat the *shop* freed (the no-show mark). `src/lib/boarding/no-show.ts`
  * argues that distinction is the whole difference between a courtesy and an
  * accusation, and both sentences can land on the same screen minutes apart, so
  * they may not share a verb.

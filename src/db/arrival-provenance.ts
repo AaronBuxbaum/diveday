@@ -1,5 +1,5 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import type { StandingArrival } from "@/lib/presence";
+import type { StandingArrival } from "@/lib/boarding/presence";
 import type { DbExecutor } from "./client";
 import { bookingArrivalEvents, bookings } from "./schema";
 
@@ -101,7 +101,7 @@ export const deskTrailSaysArrived = sql<boolean>`coalesce((
  * **Checked in**, as SQL over the surrounding query's `bookings` row: the seat
  * is still held (`booked`) and the desk's trail has the person seen. A
  * released or cancelled seat keeps its `arrived` row standing and is not
- * checked in. `isCheckedIn` (src/lib/presence.ts) is the same rule over values
+ * checked in. `isCheckedIn` (src/lib/boarding/presence.ts) is the same rule over values
  * already read; the two must agree.
  *
  * Usable as a selected column or a `where` clause.

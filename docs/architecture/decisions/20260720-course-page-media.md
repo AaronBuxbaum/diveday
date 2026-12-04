@@ -72,7 +72,7 @@ A `dive-domain-expert` review of the shipped template copy found two modelling g
 rather than quietly working around:
 
 - **No `adventure_diver` rung.** PADI's own Rescue Diver floor is Adventure Diver with the
-  Underwater Navigation Adventure Dive; `CERTIFICATION_LEVEL_LABELS` (`src/lib/readiness.ts`) jumps
+  Underwater Navigation Adventure Dive; `CERTIFICATION_LEVEL_LABELS` (`src/lib/boarding/readiness.ts`) jumps
   Open Water → Advanced Open Water, so the gate is forced one level up. The template copy now says
   plainly that this is *our* setting, not the agency's, so a diver holding a valid Adventure Diver
   card is invited to talk to the shop instead of being told they are ineligible. Adding the rung is

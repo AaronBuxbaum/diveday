@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { watchRollCallTouches } from "@/components/roll-call-touch-guard";
-import { selectOfflineRollCallDay } from "@/lib/offline-manifest-store";
-import { pendingOfflineEventCount } from "@/lib/offline-manifests";
+import { selectOfflineRollCallDay } from "@/lib/boarding/offline-manifest-store";
+import { pendingOfflineEventCount } from "@/lib/boarding/offline-manifests";
 import type { OfflineTripControls } from "./offline-manifest/controls";
 import { OfflineManifestList } from "./offline-manifest/ManifestList";
 import { offlineRecorders } from "./offline-manifest/recorders";

@@ -11,7 +11,7 @@ guardian's copy, and the signed record.
 ## Does not own
 
 The waiver records and their integrity (`src/db/waivers.ts`, `src/lib/waiver-integrity.ts`), the
-readiness gate that reads them (`src/lib/readiness.ts`), and erasure (`records`).
+readiness gate that reads them (`src/lib/boarding/readiness.ts`), and erasure (`records`).
 
 ## Invariants
 

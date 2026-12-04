@@ -44,7 +44,7 @@ checkpoint from reading complete. Not a per-person crew roll call.
    is the only number that comes from looking at people. Same tenancy, staff-role, trip-status and
    checkpoint gates `recordRollCall` applies, plus a `0..99` integer bound.
 
-3. **One definition of complete**, `rollCallCompleteness` in `src/lib/manifests.ts`, consumed by
+3. **One definition of complete**, `rollCallCompleteness` in `src/lib/boarding/manifests.ts`, consumed by
    both surfaces. Divers first (unchanged: an empty roster never completes; every booked diver needs
    a result), then crew: an attestation must exist and must cover at least as many crew as the trip
    has assigned **now** — not the denominator stored on the attestation, so assigning another crew
