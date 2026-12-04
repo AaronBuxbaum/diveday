@@ -6,9 +6,9 @@ import type {
   SpecialtyCertification,
   TripRequirement,
 } from "@/db/schema";
+import { findingsStatus } from "@/lib/boarding/findings";
 import { isDiver, isHeldToMedical, type ParticipantType } from "@/lib/bookings/participant-types";
 import { AGENCY_CHECKS, isCheckableAgency } from "@/lib/certifications/agency-check";
-import { findingsStatus } from "@/lib/findings";
 import { checkMinimumAge } from "@/lib/people/age";
 import { guardianSignatureMissing } from "@/lib/people/guardian";
 import type { CalendarDate } from "@/lib/time/calendar-date";
@@ -1346,7 +1346,7 @@ export function calculateReadiness(input: ReadinessInput): ReadinessResult {
       blockers.push({ code: status === "refunded" ? "payment_refunded" : "payment_due" });
     }
   }
-  // By the strictness table (`src/lib/findings.ts`), which fails closed. Every
+  // By the strictness table (`src/lib/boarding/findings.ts`), which fails closed. Every
   // code `blockers` can hold is tabled "blocks", so this is `blockers.length`
   // spelled through the one place strictness is recorded.
   return { status: findingsStatus(blockers), blockers };

@@ -2791,7 +2791,7 @@
         "src/lib/records/export.test.ts": 148,
         "src/lib/shop-setup/feature-coverage.test.ts": 10,
         "src/lib/public-site/feature-pages.test.ts": 19,
-        "src/lib/findings.test.ts": 26,
+        "src/lib/boarding/findings.test.ts": 26,
         "src/lib/safety/fly-safe.test.ts": 25,
         "src/lib/people/forgiving-fields.never-list.test.ts": 52,
         "src/lib/people/forgiving-fields.test.ts": 93,

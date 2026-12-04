@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { isStaff } from "@/lib/accounts/authz";
+import { type BookingAdvisory, depthFinding } from "@/lib/boarding/findings";
 import type {
   CardUnreviewRefusal,
   CertificationLevel,
@@ -30,7 +31,6 @@ import {
   splitCardsByKind,
 } from "@/lib/certifications/card-ledger";
 import { checkDepthCeiling, diverDepthLimit } from "@/lib/certifications/depth-ceiling";
-import { type BookingAdvisory, depthFinding } from "@/lib/findings";
 import { guardianSignatureMissing } from "@/lib/people/guardian";
 import { isUuid } from "@/lib/platform/uuid";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -1509,7 +1509,7 @@ export async function listTripReadiness(
       ...row,
       /**
        * What this seat's readiness does not say: findings at strictness zero
-       * (`src/lib/findings.ts`). Today, whether the deepest site on this trip
+       * (`src/lib/boarding/findings.ts`). Today, whether the deepest site on this trip
        * goes past what this diver's card (and junior age band) is trained for
        * (H-20260724-certification-levels-agency-rules, a **warning, not a
        * block**). A sibling list of `readiness`, never inside it, so nothing

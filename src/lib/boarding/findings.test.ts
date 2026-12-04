@@ -1,18 +1,13 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { Certification, TripRequirement, WaiverRecord } from "@/db/schema";
 import {
-  BLOCKER_CATEGORY,
-  calculateReadiness,
-  type ReadinessBlockerCode,
-  type ReadinessInput,
-  type ReadinessResult,
-} from "./boarding/readiness";
-import {
   checkDepthCeiling,
   type DepthCeilingCheck,
   diverDepthLimit,
-} from "./certifications/depth-ceiling";
-import { divemasterRatioGap } from "./crew-and-boats/divemaster-ratio";
+} from "@/lib/certifications/depth-ceiling";
+import { divemasterRatioGap } from "@/lib/crew-and-boats/divemaster-ratio";
+import { courseCrewGap } from "@/lib/training/course-ratios";
+import { minimumSeatsState } from "@/lib/trips/minimum-seats";
 import {
   ADVISORY_CODES,
   type Advisory,
@@ -28,8 +23,13 @@ import {
   minimumSeatsFinding,
   preDepartureFinding,
 } from "./findings";
-import { courseCrewGap } from "./training/course-ratios";
-import { minimumSeatsState } from "./trips/minimum-seats";
+import {
+  BLOCKER_CATEGORY,
+  calculateReadiness,
+  type ReadinessBlockerCode,
+  type ReadinessInput,
+  type ReadinessResult,
+} from "./readiness";
 
 const BLOCKER_CODES = Object.keys(BLOCKER_CATEGORY) as ReadinessBlockerCode[];
 

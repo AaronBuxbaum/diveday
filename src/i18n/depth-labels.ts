@@ -1,11 +1,11 @@
-import type { DepthAdvisory } from "@/lib/findings";
+import type { DepthAdvisory } from "@/lib/boarding/findings";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { siteDepthInUnit } from "@/lib/sites/dive-site-depth";
 import type { StaffTranslator } from "./staff-messages";
 
 /**
  * The staff-facing sentence for a depth advisory, a finding at strictness zero
- * (`src/lib/findings.ts`). Its params carry numbers, a unit code, and which rule
+ * (`src/lib/boarding/findings.ts`). Its params carry numbers, a unit code, and which rule
  * set the ceiling; the words are chosen here (AGENTS.md — domain returns codes, the UI picks the copy).
  *
  * Both numbers arrive already converted to the shop's unit, so this only has to

@@ -1,15 +1,19 @@
-import type { ReadinessBlocker, ReadinessBlockerCode, ReadinessStatus } from "./boarding/readiness";
-import type { CertificationLevel } from "./certifications/certification-levels";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import type {
   DepthCeilingCheck,
   DepthLimitBasis,
   JuniorVerificationReason,
-} from "./certifications/depth-ceiling";
-import type { DiveRecencyBand } from "./certifications/dive-recency";
-import type { DivemasterRatioGap } from "./crew-and-boats/divemaster-ratio";
-import type { DepthUnit } from "./sites/depth-units";
-import type { CourseCrewGap, CourseCrewRemedy, CourseRatioKind } from "./training/course-ratios";
-import type { MinimumSeatsState } from "./trips/minimum-seats";
+} from "@/lib/certifications/depth-ceiling";
+import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
+import type { DivemasterRatioGap } from "@/lib/crew-and-boats/divemaster-ratio";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type {
+  CourseCrewGap,
+  CourseCrewRemedy,
+  CourseRatioKind,
+} from "@/lib/training/course-ratios";
+import type { MinimumSeatsState } from "@/lib/trips/minimum-seats";
+import type { ReadinessBlocker, ReadinessBlockerCode, ReadinessStatus } from "./readiness";
 
 /**
  * **One vocabulary for everything DiveDay says about a seat or a departure.**

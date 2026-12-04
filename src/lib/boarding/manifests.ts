@@ -1,10 +1,10 @@
+import type { BookingAdvisory } from "@/lib/boarding/findings";
 import {
   countParticipants,
   type ParticipantCounts,
   type ParticipantType,
 } from "@/lib/bookings/participant-types";
 import type { WelcomeCue } from "@/lib/day/welcome-cue";
-import type { BookingAdvisory } from "@/lib/findings";
 import type { BirthdayCallout } from "@/lib/people/age";
 import type { RentalFitLine } from "@/lib/trips/dive-prep";
 import type { MedicalWaiverMark, RiderMedicalHold } from "@/lib/waivers/waivers";
@@ -228,7 +228,7 @@ export type ManifestDiverInput = {
    * Carried here and not only on the roster because the plan for dive two is
    * made on the boat during the surface interval, from this list — which is
    * exactly when a depth advisory is actionable. Findings at strictness zero
-   * (`src/lib/findings.ts`): never a gate.
+   * (`src/lib/boarding/findings.ts`): never a gate.
    */
   advisories?: readonly BookingAdvisory[];
   /**

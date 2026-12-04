@@ -16,7 +16,7 @@ makes a diver `blocked`** (H-20260724-certification-levels-agency-rules; ADRs 20
 
 ## Decision
 
-`src/lib/findings.ts` holds one vocabulary. A finding is `{ code, params }`; its code is a
+`src/lib/boarding/findings.ts` holds one vocabulary. A finding is `{ code, params }`; its code is a
 `ReadinessBlockerCode` or an `AdvisoryCode`, and `FINDING_STRICTNESS` gives every code one row,
 `blocks` or `informs`. The guarantee is held three ways:
 

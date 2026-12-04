@@ -2,7 +2,7 @@ import type { PaymentMarkFacts } from "@/features/money/payment-marks";
 import { depthWarningOrNull } from "@/i18n/depth-labels";
 import { identityReasonText } from "@/i18n/identity-check-labels";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
-import { depthAdvisoryIn } from "@/lib/findings";
+import { depthAdvisoryIn } from "@/lib/boarding/findings";
 import {
   isCapturedPaymentStatus,
   type PaymentStatusValue,
@@ -348,7 +348,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   const requiresGuardian = guardianSignatureRequired(dateOfBirth, signedToday, minorDeclared);
   const birthday = showsPersonDetail ? birthdayCallout(dateOfBirth, tripDate) : null;
   const hasEmergencyContact = Boolean(person.emergencyContactName && person.emergencyContactPhone);
-  // An advisory, never a gate (`src/lib/findings.ts`): an instructor may plan around a deep site.
+  // An advisory, never a gate (`src/lib/boarding/findings.ts`): an instructor may plan around a deep site.
   // Withheld on a held seat, as everything measured against the matched person is.
   const depth = showsPersonDetail ? depthAdvisoryIn(seatRow?.advisories) : undefined;
   const notes = notesByBooking.get(booking.id) ?? [];

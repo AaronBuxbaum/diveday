@@ -1,7 +1,8 @@
 // Dependency-free too (type-only imports), for the same reason.
-import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+
 // Its one runtime import, `./dive-recency`, imports nothing at runtime.
-import { type DepthAdvisory, depthAdvisoryIn } from "@/lib/findings";
+import { type DepthAdvisory, depthAdvisoryIn } from "@/lib/boarding/findings";
+import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 import type { BoatSafetySection } from "@/lib/safety/boat-safety";
 import type { DepartureEmergencyReference } from "@/lib/safety/emergency-reference";
 import type { CalendarDate } from "@/lib/time/calendar-date";

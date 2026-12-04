@@ -422,7 +422,7 @@
   blockers from the trip’s requirements and the diver’s waiver/cert evidence. Unknown,
   unconfigured, pending, expired, or insufficient evidence is never “ready.”
 - **Finding** — one thing DiveDay says about a seat or a departure, as a code and its values
-  (`src/lib/findings.ts`). Each code has one **strictness**: `blocks` (a readiness blocker) or
+  (`src/lib/boarding/findings.ts`). Each code has one **strictness**: `blocks` (a readiness blocker) or
   `informs` (an **advisory**). One table records it, and a code it does not know blocks. A finding is
   about a **booking** or a **departure**; a departure finding (crew, ratio, minimum seats,
   pre-departure check) is meant for the trip's own row, never beside a diver.
