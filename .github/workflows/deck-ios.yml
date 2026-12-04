@@ -3,18 +3,12 @@
 # Builds the shell for the simulator with signing off, so no Apple account is
 # needed, then photographs it on an iPhone and an iPad: Today and the Deck with
 # signal, then the Deck and Today with the app server stopped. The PNGs and a
-# summary are the run's artifact. Runs only when the shell or the storage port
-# under it changes, or by hand.
+# summary are the run's artifact. Runs by hand only until the simulator
+# accessibility read (idb on iOS 26.5) is fixed; then restore the pull_request paths.
 
 name: Deck iOS
 
 on:
-  pull_request:
-    paths:
-      - "native/**"
-      - "src/lib/offline-blob-store/**"
-      - "src/lib/offline-manifest-store.ts"
-      - ".github/workflows/deck-ios.yml"
   workflow_dispatch:
 
 concurrency:
