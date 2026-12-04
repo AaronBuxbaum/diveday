@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AppDb } from "@/db/client";
+import { courses, shops } from "@/db/schema";
 import {
   __resetForTests as forgetPublicRouteLookups,
   PUBLIC_ROUTE_LOOKUP_TTL_MS,
   rememberedPublicRouteLookup,
 } from "@/features/public-site/public-route-existence";
 import { seededShopContext } from "@/test/db";
-import type { AppDb } from "./client";
-import { courses, shops } from "./schema";
 
 /**
  * The proxy's memory of public URLs that exist (app audit 2026-10-07, item

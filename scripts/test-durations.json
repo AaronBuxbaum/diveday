@@ -1756,7 +1756,7 @@
   "src/db/promo-caps.postgres.test.ts": 36,
   "src/db/promo-caps.test.ts": 993,
   "src/db/promo-outcomes.test.ts": 4152,
-  "src/db/public-route-memory.test.ts": 7723,
+  "src/db/public-site/public-route-memory.test.ts": 7723,
   "src/db/public-schedule-regression.test.ts": 1203,
   "src/db/push-manifest-changed.test.ts": 2990,
   "src/db/push-subscriptions.test.ts": 2597,
