@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { createBoat } from "../features/crew-and-boats/boats/store";
 import { boats } from "./schema";
 import {
   createTrip,

@@ -1,21 +1,20 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import {
   cancelBooking,
   confirmCarriedFacts,
   createBooking,
   setBookingLastDived,
-} from "../../db/bookings";
-import { recordMoveAsk } from "../../db/inbound-messages";
-import { setBookingPayment } from "../../db/payments";
+} from "@/db/bookings";
+import { recordMoveAsk } from "@/db/inbound-messages";
+import { setBookingPayment } from "@/db/payments";
 import {
   createCertification,
   getBookingReadiness,
   reviewCertification,
   upsertTripRequirements,
-} from "../../db/readiness";
-import { getRentalFit, toDiverRentalFit } from "../../db/rental-fit";
+} from "@/db/readiness";
+import { getRentalFit, toDiverRentalFit } from "@/db/rental-fit";
 import {
   bookings,
   cards,
@@ -25,18 +24,19 @@ import {
   shops,
   trips as tripTable,
   waiverRecords,
-} from "../../db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../db/stripe-accounts";
-import { getTripRoster, listStaff, setTripStatus } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { completeWaiver } from "../../db/waivers";
-import { issueWaiverRequest } from "../../db/waivers-requests";
-import { diverTranslator } from "../../i18n/messages";
-import { DIVER_LOCALES } from "../../i18n/settings";
-import { nowDate } from "../../lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
-import { markArrived } from "../../test/arrivals";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
+import { getTripRoster, listStaff, setTripStatus } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { completeWaiver } from "@/db/waivers";
+import { issueWaiverRequest } from "@/db/waivers-requests";
+import { diverTranslator } from "@/i18n/messages";
+import { DIVER_LOCALES } from "@/i18n/settings";
+import { nowDate } from "@/lib/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { markArrived } from "@/test/arrivals";
+import { fileScopedShopContext } from "@/test/db";
 import { carriedPreparationForDiver, getBookedCard, getReadyPageData } from "./ready";
 
 // One seeded database for the file and a rolled-back transaction per test

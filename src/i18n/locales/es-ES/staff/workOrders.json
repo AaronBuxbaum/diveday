@@ -33,6 +33,8 @@
     "ownUnit": "Equipo del centro",
     "with": "Con {name}",
     "unassigned": "Sin asignar",
+    "collectedFilter": "Entregadas ({count})",
+    "collectedTitle": "Entregadas",
     "deletedFilter": "Eliminadas ({count})",
     "deletedTitle": "Eliminadas",
     "deletedOn": "Eliminada el {date}",

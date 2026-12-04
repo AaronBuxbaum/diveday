@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { recordLostItem, tellLostItemOwner } from "@/features/day/lost-items/store";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
-import { recordLostItem, tellLostItemOwner } from "../features/day/lost-items/store";
 import { createBooking, splitBookingIdentity } from "./bookings";
 import { lostItems } from "./schema";
 import { listStaff } from "./trips";

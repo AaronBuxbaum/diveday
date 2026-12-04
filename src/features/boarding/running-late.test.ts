@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking, createBookingParty } from "../../db/bookings";
-import { activityEvents, bookings, people, shops, trips } from "../../db/schema/index";
-import { createTrip, listStaff } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { HOUR_MS, MINUTE_MS } from "../../lib/clock";
-import { markArrived } from "../../test/arrivals";
-import { fileScopedShopContext } from "../../test/db";
-import { initializeTodayCatchUp, readTodayCatchUp } from "../day/today-catch-up";
+import { createBooking, createBookingParty } from "@/db/bookings";
+import { activityEvents, bookings, people, shops, trips } from "@/db/schema/index";
+import { createTrip, listStaff } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { initializeTodayCatchUp, readTodayCatchUp } from "@/features/day/today-catch-up";
+import { HOUR_MS, MINUTE_MS } from "@/lib/clock";
+import { markArrived } from "@/test/arrivals";
+import { fileScopedShopContext } from "@/test/db";
 import { listCheckInQueue } from "./check-in/store";
 import {
   clearBookingRunningLate,

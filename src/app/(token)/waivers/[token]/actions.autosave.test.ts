@@ -12,7 +12,7 @@ import {
   draftsOf,
   issueCounterLink,
   openOnDevice,
-} from "../../../../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 
 const ctx = fileScopedShopContext();
 

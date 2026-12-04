@@ -2,6 +2,7 @@ import { and, eq, gt, isNull, notExists } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { activityEvents, bookings, trips } from "@/db/schema";
+import { verifyScheduleMoveResult } from "@/features/trips/schedule-move-result";
 import { nowDate } from "@/lib/clock";
 import { utcToWallTime } from "@/lib/zoned";
 import { fileScopedShopContext } from "@/test/db";
@@ -12,7 +13,6 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import { verifyScheduleMoveResult } from "../../../../../features/trips/schedule-move-result";
 
 const ctx = fileScopedShopContext();
 

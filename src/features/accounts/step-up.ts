@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
+import { getAccountSecurity, hasStepUp } from "@/db/account-security";
+import type { AppDb } from "@/db/client";
+import { listAccountPasskeys } from "@/db/passkeys";
+import { userAccounts } from "@/db/schema/index";
 import type { StepUpPurpose } from "@/features/accounts/security-step-up";
-import { getAccountSecurity, hasStepUp } from "../../db/account-security";
-import type { AppDb } from "../../db/client";
-import { listAccountPasskeys } from "../../db/passkeys";
-import { userAccounts } from "../../db/schema/index";
-import type { DiveDaySession } from "../../lib/auth";
+import type { DiveDaySession } from "@/lib/auth";
 
 /**
  * TOTP and passkeys are optional. With either enrolled, every sensitive operation needs a

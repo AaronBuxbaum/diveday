@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/db/bookings", () => ({ addPartySeat: vi.fn(), selfCancelBooking: vi.fn() }));
 vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("../../../../features/platform/navigation", () => ({
+vi.mock("@/features/platform/navigation", () => ({
   revalidateAndRedirect: vi.fn((_path: string, target: string) => {
     throw new Error(`REDIRECT:${target}`);
   }),

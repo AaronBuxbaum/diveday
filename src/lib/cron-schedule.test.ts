@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { BOOKKEEPER_CRON_CRONTAB } from "../features/money/bookkeeper/rules";
-import { DIETARY_RETENTION_CRONTAB } from "../features/records/retention/rules";
+import { BOOKKEEPER_CRON_CRONTAB } from "@/features/money/bookkeeper/rules";
+import { DIETARY_RETENTION_CRONTAB } from "@/features/records/retention/rules";
 import { PRICING_CLOSE_CRONTAB } from "./billing/pricing-plans";
 import {
   DAILY_TICK_CRONTAB,
@@ -11,7 +11,8 @@ import {
   nextDailyTickAtOrAfter,
   SHOP_TICK_CRONTAB,
 } from "./cron-schedule";
-import { type Notification, notificationIsQueueable } from "./notifications/kinds";
+import { notificationIsQueueable } from "./notifications/kind-policy";
+import type { Notification } from "./notifications/kinds";
 import { WAIVER_SEAL_CHECK_CRONTAB } from "./waiver-integrity";
 import { WEEKLY_DIGEST_CRON_CRONTAB } from "./weekly-digest";
 

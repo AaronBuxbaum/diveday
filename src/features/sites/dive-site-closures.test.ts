@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createDiveSite, getDiveSite, listDiveSitesForSitemap } from "../../db/dive-sites";
-import { fileScopedShopContext } from "../../test/db";
+import { createDiveSite, getDiveSite, listDiveSitesForSitemap } from "@/db/dive-sites";
+import { fileScopedShopContext } from "@/test/db";
 import { recordDiveSiteClosure } from "./dive-site-closures";
 
 // One seeded database for the file and a rolled-back transaction per test.

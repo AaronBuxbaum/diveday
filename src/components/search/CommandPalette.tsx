@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import { forgetThisDevice } from "@/components/forget-device";
 import type { LanguageChoice } from "@/components/LanguageChoices";
 import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import { GroupLabel } from "@/components/ui/group-label";
@@ -10,6 +11,7 @@ import { LayerScrim } from "@/components/ui/layer";
 import { useDialogBehaviour } from "@/components/ui/useDialogBehaviour";
 import type { GearItemStatus } from "@/lib/gear";
 import { motionMs } from "@/lib/motion";
+import type { SearchResults } from "@/lib/search-results";
 import {
   type StaffDestinationGates,
   type StaffDestinationLabels,
@@ -17,8 +19,6 @@ import {
   staffDestinationHref,
   staffPaletteDestinations,
 } from "@/lib/staff-destinations";
-import type { SearchResults } from "../../lib/search-results";
-import { forgetThisDevice } from "../forget-device";
 import { PaletteGlyph } from "./PaletteGlyph";
 import { hintKeyClass, PaletteLegend } from "./PaletteLegend";
 import { PaletteSearchField } from "./PaletteSearchField";
@@ -35,6 +35,7 @@ import {
   type PaletteTodayBoat,
   startGroups,
   tripItem,
+  workOrderItem,
 } from "./palette-start-rows";
 
 /**
@@ -113,6 +114,7 @@ export type CommandPaletteCopy = {
   groupCourses: string;
   groupOrders: string;
   groupGear: string;
+  groupWorkOrders: string;
   /** Every gear status, worded — the palette has the translator, `src/db` does not. */
   gearStatuses: Record<GearItemStatus, string>;
   groupGoTo: string;
@@ -297,17 +299,14 @@ function paletteGroups({
       })),
     });
   }
-  // **The tag is the point.** `gear_items.label` carries a schema comment
-  // saying it is "how a wet hand finds the row", and it was the one
-  // identifier the palette could not find (issue #719). The status rides
-  // along because finding "BCD #14" and learning it is out for service in the
-  // same glance is the whole value.
+  // A unit by the tag on it, with its status: "BCD #14" and "out for service" in one glance.
   if (results.gear.length > 0) {
-    out.push({
-      id: "gear",
-      heading: copy.groupGear,
-      items: results.gear.map((unit) => gearItem(unit, root, copy.gearStatuses)),
-    });
+    const items = results.gear.map((unit) => gearItem(unit, root, copy.gearStatuses));
+    out.push({ id: "gear", heading: copy.groupGear, items });
+  }
+  if (results.workOrders.length > 0) {
+    const items = results.workOrders.map((ticket) => workOrderItem(ticket, root));
+    out.push({ id: "work-orders", heading: copy.groupWorkOrders, items });
   }
   if (results.orders.length > 0) {
     out.push({

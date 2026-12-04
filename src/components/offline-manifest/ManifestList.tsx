@@ -84,10 +84,7 @@ export function OfflineManifestList({
   ).length;
   // Roster freshness is separate from event delivery, but this line sits
   // beside the durable note-loss notice and can read as if omitted notes sent.
-  const noteLossVisible = [
-    t("shared.offlineManifest.reconcile.noteDiscardedList"),
-    t("shared.offlineManifest.reconcile.noteUnverifiedList"),
-  ].some((notice) => message.includes(notice));
+  const noteLossVisible = message.includes(t("shared.offlineManifest.reconcile.noteRemovedList"));
   // The shop belongs to the page, not to the row: this viewer is single-shop
   // by construction, because the shell purges the store when a different
   // shop signs in on the device. `null` is the window where that has not run

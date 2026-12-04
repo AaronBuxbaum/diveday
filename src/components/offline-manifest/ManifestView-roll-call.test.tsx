@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OfflineManifestView } from "@/components/OfflineManifestView";
 import { staffTranslator } from "@/i18n/staff-messages";
 import {
   appendOfflineRollCall,
@@ -9,7 +10,6 @@ import {
   syncOfflineManifest,
 } from "@/lib/offline-manifest-store";
 import type { OfflineManifestEnvelope, OfflineManifestPayload } from "@/lib/offline-manifests";
-import { OfflineManifestView } from "../OfflineManifestView";
 import {
   borderUtilities,
   FROZEN_MS,

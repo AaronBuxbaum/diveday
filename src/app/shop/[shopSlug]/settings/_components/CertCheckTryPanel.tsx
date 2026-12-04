@@ -2,39 +2,75 @@ import { AGENCY_KEYS } from "@/app/shop/[shopSlug]/divers/[personId]/_components
 import { agencyVerificationPage } from "@/features/certifications/agency-verification";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { AGENCY_CHECKS, type CheckableAgency } from "@/lib/agency-check";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { CertCheckReadinessProvider } from "./CertCheckReadiness";
 import { CertCheckTry } from "./CertCheckTry";
 
-/**
- * **Try the checks** (H-20261008-cert-check-extension, ADR 20261008-cert-check-extension), as the
- * disclosure inside the Card checks row (#2817): the extension's own steps in
- * this browser, against sample pages only, and a report to send back. It was a
- * page of its own; it is a part of the row that says whether the extension is
- * here. The words are resolved here, on the server, because `CertCheckTry` is a
- * Client Component that takes its copy as props.
- */
-export function CertCheckTryPanel({ t, padiOn }: { t: StaffTranslator; padiOn: boolean }) {
-  // Every agency with a sample page: a lookup behind a member sign-in (PADI)
-  // has none, since its filler types only on the agency's own page.
-  const agencies = (Object.keys(AGENCY_CHECKS) as CheckableAgency[])
+/** Every agency the extension checks on its own, by key and name: PADI, behind a member sign-in, aside. */
+function publicAgencies(t: StaffTranslator) {
+  return (Object.keys(AGENCY_CHECKS) as CheckableAgency[])
     .filter((agency) => agencyVerificationPage(agency)?.kind !== "member_sign_in")
     .map((agency) => ({ key: agency, name: t(AGENCY_KEYS[agency]) }));
+}
+
+/**
+ * **The Card checks row's words** (H-20261008-cert-check-extension), resolved
+ * here on the server for the Client Components that ask the extension: the
+ * line the row states at rest and the step it asks for, around the row.
+ */
+export function CertCheckReadinessFrame({
+  t,
+  padiOn,
+  children,
+}: {
+  t: StaffTranslator;
+  padiOn: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <CertCheckTry
-      agencies={agencies}
+    <CertCheckReadinessProvider
+      agencies={publicAgencies(t)}
       padiOn={padiOn}
-      supportEmail={SUPPORT_EMAIL}
       copy={{
-        run: t("settings.certChecks.run"),
-        running: t("settings.certChecks.running"),
-        extension: t("settings.certChecks.extension"),
-        samples: t("settings.certChecks.samples"),
-        padi: t("settings.certChecks.padi"),
-        report: t("settings.certChecks.report"),
-        viewReport: t("settings.certChecks.viewReport"),
         added: t.raw("settings.main.certCheck.added"),
         notAdded: t("settings.main.certCheck.notAdded"),
         outdated: t.raw("settings.main.certCheck.outdated"),
+        readyFor: t.raw("settings.main.certCheck.readyFor"),
+        notReady: t("settings.main.certCheck.notReady"),
+        padiLine: t.raw("settings.main.certCheck.padiLine"),
+        padiStates: {
+          signed_in: t("settings.main.certCheck.padiStates.signedIn"),
+          signed_out: t("settings.main.certCheck.padiStates.signedOut"),
+          no_tab: t("settings.main.certCheck.padiStates.noTab"),
+          no_access: t("settings.main.certCheck.padiStates.noAccess"),
+          off: t("settings.main.certCheck.padiStates.off"),
+        },
+        silent: t("settings.main.certCheck.silent"),
+        allowSite: t.raw("settings.certChecks.allowSite"),
+        padiSignIn: t("settings.main.certCheck.padiSignIn"),
+        padiOpen: t("settings.main.certCheck.padiOpen"),
+        updateSteps: t("settings.main.certCheck.updateSteps"),
+        install: t("settings.main.certCheck.install"),
+      }}
+    >
+      {children}
+    </CertCheckReadinessProvider>
+  );
+}
+
+/**
+ * The steps behind the line, inside the row's Details: sample lookups only,
+ * run in this browser, and one tap to send what they came to.
+ */
+export function CertCheckTryPanel({ t, padiOn }: { t: StaffTranslator; padiOn: boolean }) {
+  return (
+    <CertCheckTry
+      agencies={publicAgencies(t)}
+      padiOn={padiOn}
+      copy={{
+        run: t("settings.certChecks.run"),
+        running: t("settings.certChecks.running"),
+        samples: t("settings.certChecks.samples"),
+        padi: t("settings.certChecks.padi"),
         passed: t("settings.certChecks.passed"),
         failed: t("settings.certChecks.failed"),
         notListed: t("settings.certChecks.notListed"),
@@ -46,11 +82,10 @@ export function CertCheckTryPanel({ t, padiOn }: { t: StaffTranslator; padiOn: b
         allowSite: t.raw("settings.certChecks.allowSite"),
         failedNext: t("settings.certChecks.failedNext"),
         padiOff: t("shared.padiChecksOff"),
-        reportHint: t("settings.certChecks.reportHint"),
-        email: t("settings.main.support.emailCta", { email: SUPPORT_EMAIL }),
-        copy: t("settings.certChecks.copy"),
-        copied: t("words.did.copied"),
-        copyFailed: t("shared.waiverSend.copyFailed"),
+        send: t("settings.certChecks.send"),
+        sending: t("words.busy.sending"),
+        sent: t("settings.certChecks.sent"),
+        sendFailed: t("settings.certChecks.sendFailed"),
       }}
     />
   );

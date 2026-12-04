@@ -1,0 +1,1 @@
+ALTER TABLE "user_accounts" ADD COLUMN "seat_sold_email" boolean;

@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, isNull, not } from "drizzle-orm";
-import { seatCheckedIn } from "../../db/arrival-provenance";
-import type { AppDb } from "../../db/client";
+import { seatCheckedIn } from "@/db/arrival-provenance";
+import type { AppDb } from "@/db/client";
 import {
   bookings,
   gearItems,
@@ -8,10 +8,10 @@ import {
   gearServiceEvents,
   people,
   trips,
-} from "../../db/schema/index";
-import { calendarDateInTimezone, shiftCalendarDate } from "../../lib/calendar-date";
-import { HOUR_MS } from "../../lib/clock";
-import { tripReservationWindow } from "../../lib/gear";
+} from "@/db/schema/index";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
+import { HOUR_MS } from "@/lib/clock";
+import { tripReservationWindow } from "@/lib/gear";
 import { REEF_TRIP_TITLE } from "./reef-trip-title";
 
 /**

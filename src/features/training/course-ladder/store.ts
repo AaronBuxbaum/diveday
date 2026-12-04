@@ -11,6 +11,10 @@ import {
   lt,
   notInArray,
 } from "drizzle-orm";
+import { levelCardLevel } from "@/db/card-columns";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/query-helpers";
+import { bookings, cards, courses, people, trips } from "@/db/schema/index";
 import {
   liveBookingJoin,
   livePerson,
@@ -25,15 +29,11 @@ import {
   recentlyInvitedPeople,
 } from "@/features/crew-and-boats/invite-suggestions";
 import { listCatalogInProgressionOrder } from "@/features/training/courses";
-import { levelCardLevel } from "../../../db/card-columns";
-import type { DbExecutor } from "../../../db/client";
-import { queryAll } from "../../../db/query-helpers";
-import { bookings, cards, courses, people, trips } from "../../../db/schema/index";
 
-import { sellableSeats } from "../../../lib/boat-safety";
-import { type CalendarDate, calendarDateInTimezone } from "../../../lib/calendar-date";
-import { type CertificationLevel, certificationRank } from "../../../lib/certification-levels";
-import { DEPARTURE_BUFFER_MS } from "../../../lib/departure-clock";
+import { sellableSeats } from "@/lib/boat-safety";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
+import { type CertificationLevel, certificationRank } from "@/lib/certification-levels";
+import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { courseLadderSince, ladderExclusion, nextCourseFor } from "./rules";
 
 /** One person who finished a course here and has not booked its next step. */

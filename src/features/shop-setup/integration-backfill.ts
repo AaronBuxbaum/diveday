@@ -1,6 +1,5 @@
 import { and, eq, gte, inArray, isNull } from "drizzle-orm";
-import { notRehearsal } from "@/db/trips";
-import type { AppDb, DbExecutor } from "../../db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import {
   checkoutPaidKey,
   checkoutRefundKey,
@@ -8,7 +7,7 @@ import {
   enqueueTipIntegrationEvent,
   eventIsSubscribed,
   tipPaidKey,
-} from "../../db/integration-events";
+} from "@/db/integration-events";
 import {
   bookingCheckouts,
   integrationDeliveries,
@@ -16,8 +15,9 @@ import {
   type ShopIntegration,
   shopIntegrations,
   trips,
-} from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
+} from "@/db/schema/index";
+import { notRehearsal } from "@/db/trips";
+import { nowDate } from "@/lib/clock";
 
 /**
  * **"Send earlier checkouts"** (issue #2606, ADR

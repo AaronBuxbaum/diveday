@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { DIVER_ACTIVITY_PAGE_SIZE, pagedDiverActivity } from "@/db/operations";
+import { getBookingReadiness } from "@/db/readiness";
+import { bookings, people } from "@/db/schema";
 import { isActivityCode } from "@/lib/activity";
 import { nowMs } from "@/lib/clock";
 import { seededShopContext } from "@/test/db";
-import { DIVER_ACTIVITY_PAGE_SIZE, pagedDiverActivity } from "../operations";
-import { getBookingReadiness } from "../readiness";
-import { bookings, people } from "../schema";
 
 /**
  * The desk trail seeded **per diver** (src/db/seed/diver-trail.ts). Two

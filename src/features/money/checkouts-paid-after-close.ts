@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import { fareCheckout } from "@/db/checkout-purpose";
+import type { AppDb } from "@/db/client";
 import { recordCheckoutCollection } from "@/db/collection-ledger";
-import { fareCheckout } from "../../db/checkout-purpose";
-import type { AppDb } from "../../db/client";
 import {
   awaitingStripeReconciliation,
   idempotencyKeyFor,
@@ -9,7 +9,7 @@ import {
   recordPaymentOperationStripeObject,
   resolvePaymentOperation,
   startPaymentOperation,
-} from "../../db/payment-operations";
+} from "@/db/payment-operations";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -17,14 +17,14 @@ import {
   paymentOperationIntents,
   people,
   trips,
-} from "../../db/schema/index";
-import { recordShopActivity } from "../../db/shop-activity";
-import { canAcceptPayments, getShopStripeAccount } from "../../db/stripe-accounts";
-import { checkoutProviderFromEnvironment } from "../../db/stripe-providers";
-import { PAYMENT_CLAIM_STALE_AFTER_MS } from "../../lib/attempts";
-import { nowDate } from "../../lib/clock";
-import { log } from "../../lib/log";
-import type { CheckoutProvider } from "../../lib/payments/checkout";
+} from "@/db/schema/index";
+import { recordShopActivity } from "@/db/shop-activity";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
+import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
+import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/attempts";
+import { nowDate } from "@/lib/clock";
+import { log } from "@/lib/log";
+import type { CheckoutProvider } from "@/lib/payments/checkout";
 
 /**
  * **Money Stripe captured on a session DiveDay had already closed** (issue

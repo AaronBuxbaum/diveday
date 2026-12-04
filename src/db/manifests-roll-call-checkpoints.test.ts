@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   clearAnswers,
   manifestContext,
-} from "../test/substrate-fixtures/db/manifests-test-fixtures";
+} from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifests, recordRollCall } from "./manifests";
 import { completeWaiver, issueWaiverRequest } from "./waivers";
 

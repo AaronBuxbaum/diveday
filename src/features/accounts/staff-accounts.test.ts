@@ -1,9 +1,9 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { consumeAccountToken, issueAccountToken } from "../../db/account-tokens";
-import { issueCapability } from "../../db/capabilities";
-import type { AppDb } from "../../db/client";
-import { recordPushSubscription } from "../../db/push-subscriptions";
+import { consumeAccountToken, issueAccountToken } from "@/db/account-tokens";
+import { issueCapability } from "@/db/capabilities";
+import type { AppDb } from "@/db/client";
+import { recordPushDevice } from "@/db/push-subscriptions";
 import {
   capabilities,
   people,
@@ -11,10 +11,9 @@ import {
   pushSubscriptions,
   shops,
   userAccounts,
-} from "../../db/schema/index";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import type { Role } from "../../lib/authz";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import type { Role } from "@/lib/authz";
+import { fileScopedShopContext } from "@/test/db";
 import {
   inviteStaffMember,
   listShopSpokenLanguages,
@@ -433,12 +432,8 @@ describe("removeStaffMember", () => {
     // after their login stopped working (ADR 20260804-manifest-web-push).
     const { db, shop } = ctx;
     const staff = await makeStaff(db, shop.id, ["crew"]);
-    const trips = await upcomingTripsWithCounts(db, shop.id);
-    const trip = trips[0];
-    if (!trip) throw new Error("expected a seeded trip");
-    await recordPushSubscription(db, {
+    await recordPushDevice(db, {
       shopId: shop.id,
-      tripId: trip.id,
       personId: staff.personId,
       endpoint: "https://fcm.googleapis.com/fcm/send/leaver-device",
       p256dh: "p",

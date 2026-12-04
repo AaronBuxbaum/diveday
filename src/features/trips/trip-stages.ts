@@ -1,19 +1,15 @@
 import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
+import { loadActiveStaffRoles } from "@/db/authz";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { getTripManifests, listUnaccountedForByTrip } from "@/db/manifests";
+import { diveSites, people, tripDives, tripStageEvents, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
-import { loadActiveStaffRoles } from "../../db/authz";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { getTripManifests, listUnaccountedForByTrip } from "../../db/manifests";
-import { diveSites, people, tripDives, tripStageEvents, trips } from "../../db/schema/index";
-import { isStaff } from "../../lib/authz";
-import {
-  type CheckpointGap,
-  homewardCheckpointGap,
-  isHomewardStage,
-} from "../../lib/checkpoint-gaps";
-import { nowDate } from "../../lib/clock";
-import { departureStage } from "../../lib/trip-phase";
-import type { TripStage, TripStageReading } from "../../lib/trip-stages";
+import { isStaff } from "@/lib/authz";
+import { type CheckpointGap, homewardCheckpointGap, isHomewardStage } from "@/lib/checkpoint-gaps";
+import { nowDate } from "@/lib/clock";
+import { departureStage } from "@/lib/trip-phase";
+import type { TripStage, TripStageReading } from "@/lib/trip-stages";
 
 /**
  * **The stage ledger's one writer and its three readers** — ADR

@@ -1,16 +1,16 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { mergeDiverRecords } from "../../db/diver-merge";
+import type { AppDb } from "@/db/client";
+import { mergeDiverRecords } from "@/db/diver-merge";
 import {
   createCertification,
   createSpecialtyCertification,
   deleteCertification,
   deleteSpecialtyCertification,
-} from "../../db/readiness";
-import { cards, people, personRoles, shops } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
-import { readinessFixturesFor } from "../../test/substrate-fixtures/db/readiness-test-fixtures";
+} from "@/db/readiness";
+import { cards, people, personRoles, shops } from "@/db/schema/index";
+import { fileScopedShopContext } from "@/test/db";
+import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
 import { restoreCard } from "./card-restore";
 
 /**

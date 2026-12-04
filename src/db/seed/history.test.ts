@@ -1,11 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
-import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { getMonthlyReport, getShopYear } from "../../features/reports/reporting/store";
-import { getTripManifest } from "../manifests";
+import { getTripManifest } from "@/db/manifests";
 import {
   bookings,
   cards,
@@ -16,8 +11,13 @@ import {
   tripDives,
   tripRequirements,
   trips as tripsTable,
-} from "../schema";
-import { tripPrimarySiteId } from "../trip-primary-site";
+} from "@/db/schema";
+import { tripPrimarySiteId } from "@/db/trip-primary-site";
+import { getMonthlyReport, getShopYear } from "@/features/reports/reporting/store";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { DAY_MS, nowDate } from "@/lib/clock";
+import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { resetDemoSchedule } from ".";
 import { staffDefs } from "./cast";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
@@ -297,7 +297,7 @@ describe("seeded history crew", () => {
     );
     expect(current.crewCredentialStates.every(({ credentialed }) => credentialed)).toBe(true);
 
-    const { crewBusyElsewhere } = await import("../trips-crew");
+    const { crewBusyElsewhere } = await import("@/db/trips-crew");
     const extras = await db
       .select({
         tripId: tripsTable.id,

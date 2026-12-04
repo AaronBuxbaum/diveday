@@ -11,20 +11,44 @@ import { fillField } from "./AssistDraftButton";
  * `name`, so the form around it never submits the file: the bytes go only to
  * `draft`, and the text it answers fills the field for the owner to read and
  * edit. Nothing is saved or published by this control.
+ *
+ * Every paragraph the draft left out is listed under the button with its
+ * reason, so the owner can hold each one against the PDF: the draft may drop
+ * the signature blanks and a medical questionnaire, and nothing else.
  */
+export type PdfDraftAnswer =
+  | {
+      status: "drafted";
+      body: string;
+      leftOut: { reason: "signature" | "medical"; excerpt: string }[];
+    }
+  | { status: "too_long" }
+  | { status: "failed" };
 export function PdfDraftButton({
   draft,
   fieldId,
   words,
 }: {
-  /** A server action answering the drafted text, or null. */
-  draft: (formData: FormData) => Promise<string | null>;
+  /** A server action answering the drafted text and what it left out. */
+  draft: (formData: FormData) => Promise<PdfDraftAnswer>;
   fieldId: string;
-  words: { label: string; hint: string; draft: string; drafting: string; failed: string };
+  words: {
+    label: string;
+    hint: string;
+    draft: string;
+    drafting: string;
+    failed: string;
+    tooLong: string;
+    leftOutHeading: string;
+    leftOutReason: { signature: string; medical: string };
+  };
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [leftOut, setLeftOut] = useState<Extract<PdfDraftAnswer, { status: "drafted" }>["leftOut"]>(
+    [],
+  );
 
   function run() {
     const file = input.current?.files?.[0];
@@ -34,19 +58,21 @@ export function PdfDraftButton({
     }
     const body = new FormData();
     body.set("pdf", file);
-    setFailed(false);
+    setFailed(null);
+    setLeftOut([]);
     startTransition(async () => {
-      let text: string | null = null;
+      let answer: PdfDraftAnswer = { status: "failed" };
       try {
-        text = await draft(body);
+        answer = await draft(body);
       } catch {
-        text = null;
+        // A failed action is a draft that did not come back.
       }
-      if (!text?.trim()) {
-        setFailed(true);
+      if (answer.status !== "drafted" || !answer.body.trim()) {
+        setFailed(answer.status === "too_long" ? words.tooLong : words.failed);
         return;
       }
-      fillField(fieldId, text);
+      fillField(fieldId, answer.body);
+      setLeftOut(answer.leftOut);
     });
   }
 
@@ -61,7 +87,7 @@ export function PdfDraftButton({
           accept="application/pdf,.pdf"
           aria-label={words.label}
           className="text-sm"
-          onChange={() => setFailed(false)}
+          onChange={() => setFailed(null)}
         />
         <button
           type="button"
@@ -73,7 +99,20 @@ export function PdfDraftButton({
           {pending ? words.drafting : words.draft}
         </button>
       </div>
-      {failed ? <ErrorToast message={words.failed} /> : null}
+      {leftOut.length > 0 ? (
+        <div className="text-sm">
+          <p className="font-medium text-foreground">{words.leftOutHeading}</p>
+          <ul className="mt-1 list-disc space-y-1 ps-5 text-muted">
+            {leftOut.map((paragraph, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: one draft's list, never reordered
+              <li key={index}>
+                {words.leftOutReason[paragraph.reason]}: “{paragraph.excerpt}”
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {failed ? <ErrorToast message={failed} /> : null}
     </div>
   );
 }

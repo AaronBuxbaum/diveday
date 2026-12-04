@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import type { AppDb } from "../../db/client";
-import { trips } from "../../db/schema/index";
-import { liveTrip } from "../../db/trips";
-import { MINUTE_MS } from "../../lib/clock";
+import type { AppDb } from "@/db/client";
+import { trips } from "@/db/schema/index";
+import { liveTrip } from "@/db/trips";
+import { MINUTE_MS } from "@/lib/clock";
 import { FactRefused } from "./refusal";
 
 export const departTripArgs = z

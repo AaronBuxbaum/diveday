@@ -49,4 +49,4 @@ references instead of keeping a second checklist here.
    newest open branch across threads; open the draft PR at the first commit and register it then.
    Keep it draft until CI is green and applicable review obligations are met. Follow
    [stacked-prs](../stacked-prs/SKILL.md) for the chain, push, CI, and landing mechanics. Remove
-   leftover debug code; give every `biome-ignore` a reason ([repo-checks](../../../docs/agents/repo-checks.md#now-biome-rules)).
+   leftover debug code; give every `biome-ignore` a reason ([repo-checks](../../../docs/agents/repo-checks/biome.md)).

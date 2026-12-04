@@ -2,8 +2,8 @@ import {
   DEFAULT_PRICING_CONFIG,
   PRICING_BOUNDS,
   type PricingConfig,
-} from "../../lib/billing/pricing-plans";
-import { log } from "../../lib/log";
+} from "@/lib/billing/pricing-plans";
+import { log } from "@/lib/log";
 
 /**
  * PRICING_MONTHLY_CENTS (0–100000) and PRICING_BASIS_POINTS (0–1000).

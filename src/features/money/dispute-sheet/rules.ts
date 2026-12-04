@@ -3,7 +3,7 @@ import {
   compareMarkOrder,
   type RollCallCheckpoint,
   rollCallCheckpoints,
-} from "../../../lib/roll-call";
+} from "@/lib/roll-call";
 
 /**
  * **The per-seat dispute sheet** (issue #2390, opportunities B6): what a shop

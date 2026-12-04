@@ -295,15 +295,59 @@ export function readFunctions(
   });
 }
 
-/** The database modules the sweep covers: `src/db/*.ts`, no tests, no test support. */
+/**
+ * The database modules the sweep covers: `src/db/*.ts` and every file of a folder module
+ * (`src/db/bookings/`), no tests, no test support, no schema, seed or export.
+ */
 export function dbModuleSources(root: string): Record<string, string> {
   const dir = path.join(root, "src/db");
-  const files = readdirSync(dir).filter(
-    (file) =>
-      file.endsWith(".ts") && !file.endsWith(".test.ts") && !file.includes(".test-support."),
-  );
+  const wanted = (file: string) =>
+    file.endsWith(".ts") &&
+    !file.endsWith(".test.ts") &&
+    !file.includes(".test-support.") &&
+    file !== "index.ts";
+  const files = readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isFile()) return wanted(entry.name) ? [entry.name] : [];
+    if (!entry.isDirectory() || ["schema", "seed", "export"].includes(entry.name)) return [];
+    return readdirSync(path.join(dir, entry.name))
+      .filter(wanted)
+      .map((file) => `${entry.name}/${file}`);
+  });
   return Object.fromEntries(
     files.sort().map((file) => [file, readFileSync(path.join(dir, file), "utf8")]),
+  );
+}
+
+/**
+ * A folder module's public functions only: the names its `index.ts` re-exports. Siblings export
+ * helpers to each other that no caller outside the folder can reach.
+ */
+export function publicFolderFunctions(root: string, functions: DbFunction[]): DbFunction[] {
+  const barrels = new Map<string, Set<string>>();
+  const publicNames = (folder: string) => {
+    let names = barrels.get(folder);
+    if (!names) {
+      const text = readFileSync(path.join(root, "src/db", folder, "index.ts"), "utf8");
+      names = new Set(
+        [...text.matchAll(/export\s*\{([^}]*)\}/g)].flatMap((match) =>
+          match[1]
+            .split(",")
+            .map(
+              (part) =>
+                part
+                  .trim()
+                  .split(/\s+as\s+/)
+                  .pop() ?? "",
+            )
+            .filter((name) => name && !name.startsWith("type ")),
+        ),
+      );
+      barrels.set(folder, names);
+    }
+    return names;
+  };
+  return functions.filter(
+    (fn) => !fn.file.includes("/") || publicNames(fn.file.split("/")[0]).has(fn.name),
   );
 }
 

@@ -1,7 +1,7 @@
-import { auth } from "../../lib/auth";
-import { isStaff } from "../../lib/authz";
-import { shopSlugFromStaffUrl } from "../../lib/public-routes";
-import { shopPath } from "../../lib/staff-notices";
+import { auth } from "@/lib/auth";
+import { isStaff } from "@/lib/authz";
+import { shopSlugFromStaffUrl } from "@/lib/public-routes";
+import { shopPath } from "@/lib/staff-notices";
 
 /**
  * **A staffer who misses inside `/shop/**` goes back to their day, never to

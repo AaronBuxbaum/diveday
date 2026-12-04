@@ -52,7 +52,7 @@ export function seatIsHeld(status: string): status is "booked" {
  *   recorded onto the boat at the dock or at any later head count, or recorded
  *   at an after-dive checkpoint as not back aboard, which is the manifest
  *   holding them as *missing* rather than absent (`onTheWaterByRollCall`,
- *   src/db/manifests.ts). Marking either one absent takes a person the manifest
+ *   src/db/manifests/). Marking either one absent takes a person the manifest
  *   is holding off the expected list while somebody may already be counting
  *   heads at the rail. A statement the crew made at the boat outranks one made
  *   at a desk, the same way `undoCheckInBooking` already lets an aboard record
@@ -60,7 +60,7 @@ export function seatIsHeld(status: string): status is "booked" {
  *   same ordering holds without a refusal: boarding a diver already marked
  *   absent takes the released seat back rather than being turned away, because
  *   nothing at the rail may refuse a body somebody is looking at
- *   (`reclaimReleasedSeat`, src/db/manifests.ts).
+ *   (`reclaimReleasedSeat`, src/db/manifests/).
  *
  *   This is the half where the crew counted the diver **onto** the boat.
  * - `already_missing_after_dive` — the same refusal, for the other statement:
@@ -106,7 +106,7 @@ export type NoShowGateInput = {
    * `not_boarded` standing at an **after-dive** checkpoint, which says "did not
    * come back from the dive" rather than "never came".
    * `standingResultMeansSailed` (src/lib/roll-call.ts) is the one predicate, and
-   * `onTheWaterByRollCall` (src/db/manifests.ts) is the reader that applies it
+   * `onTheWaterByRollCall` (src/db/manifests/) is the reader that applies it
    * over both the diver and the crew roll call. It says *which* statement
    * stands, because the two refusals say different sentences; null is neither.
    *

@@ -19,13 +19,13 @@
  * snapshot cannot establish live staff for this shop.
  */
 
+import type { AppDb } from "@/db/client";
+import { getDiveSiteBySlug } from "@/db/dive-sites";
+import { shopIdBySlug } from "@/db/shops";
 import { tripExistsForShop } from "@/db/trips";
 import type { PublicRouteQuery } from "@/features/public-site/public-route-shape";
 import { getCourseBySlug } from "@/features/training/courses";
-import type { AppDb } from "../../db/client";
-import { getDiveSiteBySlug } from "../../db/dive-sites";
-import { shopIdBySlug } from "../../db/shops";
-import { TtlLru } from "../../lib/ttl-lru";
+import { TtlLru } from "@/lib/ttl-lru";
 
 export type PublicRouteLookup = {
   /** Does the URL name a row? `false` is the refusal. */

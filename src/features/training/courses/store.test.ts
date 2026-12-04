@@ -6,9 +6,9 @@ import {
   COURSE_TEMPLATES,
   courseTemplateSnapshot,
   getCourseTemplate,
-} from "../../../content/course-templates";
-import { createBooking } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
+} from "@/content/course-templates";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
 import {
   cards,
   courses,
@@ -16,9 +16,9 @@ import {
   shops,
   tripAssignments,
   tripRequirements,
-} from "../../../db/schema/index";
-import { courseTemplateDisplayTitle } from "../../../db/seed/catalog";
-import { listShopsForSitemap } from "../../../db/shops";
+} from "@/db/schema/index";
+import { courseTemplateDisplayTitle } from "@/db/seed/catalog";
+import { listShopsForSitemap } from "@/db/shops";
 import {
   createTrip,
   getTripWithBooked,
@@ -26,11 +26,11 @@ import {
   listUpcomingSessionsForCourse,
   nextSessionStartByCourse,
   setTripCrew,
-} from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { nowDate, nowMs } from "../../../lib/clock";
-import { canonicalAgency } from "../../../lib/courses";
-import { fileScopedShopContext, unseededTestDb } from "../../../test/db";
+} from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { nowDate, nowMs } from "@/lib/clock";
+import { canonicalAgency } from "@/lib/courses";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import {
   courseIdsEverOnBoard,
   editCourse,

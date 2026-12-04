@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { people, tripAssignments, tripStageEvents, trips } from "@/db/schema";
+import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { HOUR_MS, MINUTE_MS } from "@/lib/clock";
 import { seededShopContext } from "@/test/db";
-import { listRollCallGaps } from "../../features/boarding/roll-call-gaps";
-import { people, tripAssignments, tripStageEvents, trips } from "../schema";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
 import { demoStageTaps } from "./trip-stage";
 

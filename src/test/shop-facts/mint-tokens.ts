@@ -1,19 +1,19 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { issueAccountToken } from "../../db/account-tokens";
-import type { AppDb } from "../../db/client";
-import { issuePersonCourtesyEmailUnsubscribeToken } from "../../db/courtesy-email";
-import { issueDiverSignIn } from "../../db/diver-sign-in";
-import { issueInterestUnsubscribeToken } from "../../db/interests";
-import { issueMagicSignIn } from "../../db/magic-sign-in";
-import { interests, people, setupRequests, shops, userAccounts } from "../../db/schema/index";
-import { PREVIEW_TTL_MS } from "../../features/demo/demo-preview/rules";
-import { issuePreview } from "../../features/demo/demo-preview/store";
-import { issueSetupLink } from "../../features/shop-setup/setup-links";
-import { issueShopContactEmailConfirmation } from "../../features/shop-setup/shop-contact-email";
-import { DEFAULT_DIVER_LOCALE } from "../../i18n/settings";
-import { setupLinkPath } from "../../lib/setup-links";
-import { holdOnboardFixture } from "../onboard-fixture";
+import { issueAccountToken } from "@/db/account-tokens";
+import type { AppDb } from "@/db/client";
+import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/courtesy-email";
+import { issueDiverSignIn } from "@/db/diver-sign-in";
+import { issueInterestUnsubscribeToken } from "@/db/interests";
+import { issueMagicSignIn } from "@/db/magic-sign-in";
+import { interests, people, setupRequests, shops, userAccounts } from "@/db/schema/index";
+import { PREVIEW_TTL_MS } from "@/features/demo/demo-preview/rules";
+import { issuePreview } from "@/features/demo/demo-preview/store";
+import { issueSetupLink } from "@/features/shop-setup/setup-links";
+import { issueShopContactEmailConfirmation } from "@/features/shop-setup/shop-contact-email";
+import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
+import { setupLinkPath } from "@/lib/setup-links";
+import { holdOnboardFixture } from "@/test/onboard-fixture";
 import { FactRefused } from "./refusal";
 
 /**
@@ -212,6 +212,7 @@ export async function buildADemoPreview(
       position: null,
       departureTimes: [],
       boatNames: [],
+      logoUrl: null,
     },
     builtAt,
   );

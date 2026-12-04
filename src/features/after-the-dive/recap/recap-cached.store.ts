@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { getDb } from "../../../db/client";
+import { getDb } from "@/db/client";
 import { getRecapPageState } from "./store";
 
 /**

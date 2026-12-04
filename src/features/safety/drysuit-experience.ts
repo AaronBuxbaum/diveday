@@ -1,16 +1,16 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { loadActiveStaffRoles } from "@/db/authz";
+import { specialtyCardSpecialty } from "@/db/card-columns";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { activityEvents, cards, people, rentalFitProfiles } from "@/db/schema/index";
 import { livePerson } from "@/db/trips";
-import { loadActiveStaffRoles } from "../../db/authz";
-import { specialtyCardSpecialty } from "../../db/card-columns";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { activityEvents, cards, people, rentalFitProfiles } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
+import { nowDate } from "@/lib/clock";
 import {
   canClearDrysuitExperience,
   canRecordDrysuitExperience,
   DRYSUIT_EXPERIENCE_NOTE_MAX,
   drysuitExperienceRecordable,
-} from "../../lib/drysuit-card";
+} from "@/lib/drysuit-card";
 
 /**
  * **A staffer's "I have seen this diver dive dry"** (issue #2136, Aaron

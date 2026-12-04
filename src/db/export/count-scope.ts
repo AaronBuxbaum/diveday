@@ -1,8 +1,8 @@
 import { and, eq, getTableColumns, inArray, isNull, isTable, notInArray, or } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
+import type { DbExecutor } from "@/db/client";
+import { bookings, trips } from "@/db/schema";
 import { rehearsalExportColumns } from "@/lib/rehearsal-export";
-import type { DbExecutor } from "../client";
-import { bookings, trips } from "../schema";
 
 /** SQL counterpart of withoutRehearsals, driven by its same file/header policy. */
 export function exportCountScope(

@@ -2,12 +2,12 @@ import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setupRequests } from "@/db/schema";
+import { recordSetupRequest } from "@/features/reports/funnel";
 import { nowDate } from "@/lib/clock";
 import { ONBOARDING_EMAIL } from "@/lib/platform-mail";
 import { SETUP_REQUESTS_PER_HOUR } from "@/lib/setup-requests";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
-import { recordSetupRequest } from "../../features/reports/funnel";
 
 const ctx = fileScopedShopContext();
 
@@ -218,7 +218,7 @@ describe("submitSetupRequestAction", () => {
    * request's answers. The reader of the thank-you page is never handed it.
    */
   it("mails onboarding a setup link that opens the form for this request, once", async () => {
-    const { openSetupLink, spendSetupLink } = await import("../../features/shop-setup/setup-links");
+    const { openSetupLink, spendSetupLink } = await import("@/features/shop-setup/setup-links");
     expect(await submit(setUpForm())).toEqual({ redirect: "/get-set-up/sent?uses=booking_system" });
     const sent = vi
       .mocked(notify)

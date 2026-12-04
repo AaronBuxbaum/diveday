@@ -1,10 +1,10 @@
 import { and, eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { boats, shops, tripScheduleDays, trips } from "@/db/schema";
 import { issuePreview } from "@/features/demo/demo-preview";
 import { nowDate } from "@/lib/clock";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
 import { unseededTestDb } from "@/test/db";
-import { boats, shops, tripScheduleDays, trips } from "../schema";
 import { DEMO_SHOP_TIMEZONE } from "./clock";
 import { resetDemoSchedule } from "./index";
 import { PREVIEW_SAMPLE_BOATS, type PreviewDayTrip, planPreviewDay } from "./preview-day";
@@ -115,6 +115,7 @@ describe("a preview shop's day", () => {
         position: null,
         departureTimes: ["08:30", "13:00"],
         boatNames: ["Reef Runner", "Sea Hunter"],
+        logoUrl: null,
       },
       now,
     );
@@ -187,6 +188,7 @@ describe("a preview shop's day", () => {
         position: null,
         departureTimes: [],
         boatNames: [],
+        logoUrl: null,
       },
       nowDate(),
     );

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { fileScopedShopContext } from "../../../test/db";
-import { disconnectShopIntegration, recordShopIntegration } from "../integrations/store";
+import {
+  disconnectShopIntegration,
+  recordShopIntegration,
+} from "@/features/shop-setup/integrations/store";
+import { fileScopedShopContext } from "@/test/db";
 import { CONNECTION_PROVIDERS } from "./rules";
 import { readShopConnections } from "./store";
 

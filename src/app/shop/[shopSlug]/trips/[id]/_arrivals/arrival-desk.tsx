@@ -24,13 +24,13 @@ import {
   welcomeDockLine,
   welcomeDockLineUnchecked,
 } from "@/i18n/welcome-cue-labels";
+import { isNoShowAtCounter } from "@/lib/check-in";
 import { arrivalsWindow } from "@/lib/departure-clock";
 import { formatTime, formatWeekdayTime } from "@/lib/format";
 import { type NoShowClaim, noShowClaim, noShowGate } from "@/lib/no-show";
 import { paperPassPath } from "@/lib/print-sheets";
 import { turnAwayOffer } from "@/lib/turn-away";
 import { welcomeCueFor } from "@/lib/welcome-cue";
-import { isNoShowAtCounter } from "../../../../../../lib/check-in";
 import { GuestActionDismiss } from "../_components/guest-actions";
 import type { RosterArrival } from "../_components/RosterSection";
 import type { ArrivalAct } from "../_components/roster-model";

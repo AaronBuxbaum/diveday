@@ -30,7 +30,7 @@ import {
   listDepartureCrewRollCallByTrip,
   listDepartureRollCallByTrip,
 } from "@/db/manifests";
-import { listNotificationDeliveryIssues } from "@/db/notifications";
+import { listNotificationDeliveryIssues } from "@/db/notification-deliveries";
 import { openOrdersForBookings } from "@/db/orders";
 import { listTripsReadiness } from "@/db/readiness";
 import { effectiveCausalRowsForDb } from "@/db/roll-call-causal-store";
@@ -1279,7 +1279,7 @@ async function readTodayWave(
     // Each booking's latest departure result, not just a head count. The card
     // needs to tell "already aboard" from "still ashore" from "never left the
     // dock", and one number cannot (issue #698). Read through the one reader
-    // that owns the question (`src/db/manifests.ts`) — a second hand-written
+    // that owns the question (`src/db/manifests/`) — a second hand-written
     // copy of this query used to live here, and only one of the two carried the
     // cancelled-booking guard.
     listDepartureRollCallByTrip(

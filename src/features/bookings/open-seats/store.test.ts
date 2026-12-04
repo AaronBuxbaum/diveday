@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../../db/client";
-import { bookings, people, shops, trips } from "../../../db/schema/index";
-import { createTrip } from "../../../db/trips";
-import { DAY_MS, HOUR_MS } from "../../../lib/clock";
-import { fileScopedShopContext } from "../../../test/db";
+import type { AppDb } from "@/db/client";
+import { bookings, people, shops, trips } from "@/db/schema/index";
+import { createTrip } from "@/db/trips";
+import { DAY_MS, HOUR_MS } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import {
   comparableDepartures,
   getMonthDeparturesWithEmptySeats,

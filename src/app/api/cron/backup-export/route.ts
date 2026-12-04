@@ -9,6 +9,7 @@ import {
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/clock";
+import { log } from "@/lib/log";
 import { publicAppUrl } from "@/lib/notifications/app-url";
 
 /**
@@ -80,6 +81,12 @@ export const GET = cronRoute({
       if (result.status === "delivered") delivered += 1;
       if (result.status === "failed") {
         failed += 1;
+        // Counted by CloudWatch's CronPassFailures: the pass still answers 200,
+        // so without this line one shop's failing week reaches only Sentry.
+        log("cron_backup_export.delivery_failed", "error", {
+          shopId: entry.destination.shopId,
+          errorCode: result.errorCode,
+        });
         await sentry.captureMessage("backup export delivery failed", {
           level: "error",
           tags: { backup_shop: entry.shopSlug, backup_error: result.errorCode },

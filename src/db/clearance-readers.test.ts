@@ -1,18 +1,18 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { physicianReferrals } from "@/features/crew-and-boats/invite-suggestions/store";
+import { repointHeldBooking } from "@/features/people/identity-repoint";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import { commitContactImport } from "@/test/words-wiring";
-import { physicianReferrals } from "../features/crew-and-boats/invite-suggestions/store";
-import { repointHeldBooking } from "../features/people/identity-repoint";
 import {
   medicalReferralAnswers,
   recordMedicalEvaluationForShop,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import { commitContactImport } from "@/test/words-wiring";
 import { splitBookingIdentity } from "./bookings";
 import { createPerson } from "./people";
 import { bookings, waiverRecords } from "./schema";

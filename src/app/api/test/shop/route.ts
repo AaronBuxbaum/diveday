@@ -6,6 +6,7 @@ import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
 import { people } from "@/db/schema";
 import { createDemoShop, deleteDemoShopCascade } from "@/db/seed";
 import { getShopBySlug } from "@/db/shops";
+import { armClaudeFixtures, claudeFixturesArmed } from "@/features/ai/assists/e2e-fixtures";
 import {
   e2eTestRouteAuthorized,
   holdNonDemoFixture,
@@ -17,16 +18,7 @@ import { expireShopRowsCaches } from "@/features/platform/runtime-cache";
 import { nowDate } from "@/lib/clock";
 import { DEMO_BYPASS_PASSWORD } from "@/lib/demo-bypass";
 import { dropOnboardFixture } from "@/test/onboard-fixture";
-import {
-  armClaudeFixtures,
-  claudeFixturesArmed,
-} from "../../../../features/ai/assists/e2e-fixtures";
-import {
-  applyFacts,
-  FactRefused,
-  knownFactNames,
-  resolveFacts,
-} from "../../../../test/shop-facts/index";
+import { applyFacts, FactRefused, knownFactNames, resolveFacts } from "@/test/shop-facts/index";
 
 /**
  * **The one test door: a shop's state is a list of named facts** (issue #2759).

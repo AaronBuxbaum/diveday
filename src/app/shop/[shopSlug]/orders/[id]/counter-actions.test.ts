@@ -32,11 +32,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("../../../../../features/accounts/step-up", () => ({
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/step-up", () => ({
   hasRequiredStepUp: vi.fn(async () => true),
 }));
-vi.mock("../../../../../features/accounts/security-step-up", () => ({
+vi.mock("@/features/accounts/security-step-up", () => ({
   stepUpChallengeUrl: vi.fn(() => "/step-up"),
 }));
 vi.mock("@/features/shop-setup/integrations", () => ({
@@ -56,8 +56,8 @@ vi.mock("@/db/orders", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const { hasRequiredStepUp } = await import("../../../../../features/accounts/step-up");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { recordDemoPaymentOnOpenOrder, recordPaymentOnOpenOrder } = await import("@/db/orders");
 const { holdCounterPaymentAction, recordRoomChargeAction, settledCounterPaymentHrefAction } =
   await import("./counter-actions");

@@ -7,6 +7,7 @@ import {
   judgeAgencyPage,
   LEVEL_WORDING,
 } from "./agency-check";
+import { certificationRank } from "./certification-levels";
 
 /**
  * **The judge, fuzzed against the promises the ADR makes** (round 3, idea 6;
@@ -330,7 +331,10 @@ function generate(agency: JudgedAgency, seed: number): Case {
   const plainLevel = levelLine(r);
   const limited = r.chance(0.15);
   const targetLevel = limited ? r.pick(LIMITED)(plainLevel) : plainLevel;
-  const levelHolds = (wording[level] ?? []).some((phrase) => hasWords(plainLevel, phrase));
+  // The claimed rung, or one above it: a higher rung is only issued over the lower one.
+  const levelHolds = levels
+    .filter((each) => certificationRank(each) >= certificationRank(level))
+    .some((each) => (wording[each] ?? []).some((phrase) => hasWords(plainLevel, phrase)));
   const identified =
     agency === "padi"
       ? withBirthDate && (cardNumber === null || withNumber)

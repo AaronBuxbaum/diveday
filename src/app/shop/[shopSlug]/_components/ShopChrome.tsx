@@ -339,7 +339,11 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
           20260726-shopwide-offline-manifest-priming. `ownShop` (the tenant
           invariant above) keeps staff of a *different* shop from silently
           saving their own shop's roster while the visible page is this one. */}
-      {ownShop && session?.user && isStaff(session.user.roles) ? <OfflineManifestAutoSave /> : null}
+      {ownShop && session?.user && isStaff(session.user.roles) ? (
+        <OfflineManifestAutoSave
+          copy={{ savingToApp: staffT("shared.offlineManifest.savingToApp") }}
+        />
+      ) : null}
     </>
   );
 }

@@ -3,8 +3,8 @@ import "fake-indexeddb/auto";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
-import { ANONYMIZED_PERSON_NAME } from "../features/records/anonymization";
 import {
   appendOfflineArrival,
   appendOfflineChecklistCheck,

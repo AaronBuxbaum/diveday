@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../../db/client";
-import { type PaymentEntrySeed, paymentEntries } from "../../../db/payments";
+import type { AppDb } from "@/db/client";
+import { type PaymentEntrySeed, paymentEntries } from "@/db/payments";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -19,8 +19,8 @@ import {
   trips,
   workOrderBills,
   workOrders,
-} from "../../../db/schema/index";
-import { fileScopedEmptyContext } from "../../../test/db";
+} from "@/db/schema/index";
+import { fileScopedEmptyContext } from "@/test/db";
 import { getMonthMoneyDetail } from "./store";
 
 /**

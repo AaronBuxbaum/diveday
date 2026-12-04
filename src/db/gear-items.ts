@@ -7,8 +7,9 @@ import { isSafetyKitKind } from "@/lib/boat-safety";
 import { type CalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
 import type { GearItemKind, GearItemStatus } from "@/lib/gear";
+import { trimmedOrNull } from "@/lib/text";
 import type { AppDb, DbExecutor } from "./client";
-import { liveGearItem, openGearReservation, optional } from "./gear-shared";
+import { liveGearItem, openGearReservation } from "./gear-shared";
 import { violatesUniqueIndex } from "./query-helpers";
 import { boats, type GearItem, gearItems, gearReservations } from "./schema";
 
@@ -96,7 +97,7 @@ export async function createGearItem(
 ): Promise<CreateGearItemOutcome> {
   const label = input.label.trim();
   if (!label) return { ok: false, reason: "empty_label" };
-  const purchasedOn = optional(input.purchasedOn);
+  const purchasedOn = trimmedOrNull(input.purchasedOn);
   if (purchasedOn && !isValidCalendarDate(purchasedOn))
     return { ok: false, reason: "invalid_date" };
   const aboardBoatId = await aboardBoatFor(db, input.shopId, input.kind, input.aboardBoatId);
@@ -108,9 +109,9 @@ export async function createGearItem(
         shopId: input.shopId,
         kind: input.kind,
         label,
-        size: optional(input.size),
-        serialNumber: optional(input.serialNumber),
-        brandModel: optional(input.brandModel),
+        size: trimmedOrNull(input.size),
+        serialNumber: trimmedOrNull(input.serialNumber),
+        brandModel: trimmedOrNull(input.brandModel),
         purchasedOn,
         aboardBoatId: aboardBoatId ?? null,
         nitroxDesignated: nitroxDesignatedFor(input.kind, input.nitroxDesignated) ?? null,
@@ -140,7 +141,7 @@ export async function editGearItem(
 ): Promise<UpdateGearItemOutcome> {
   const label = input.label.trim();
   if (!label) return { ok: false, reason: "empty_label" };
-  const purchasedOn = optional(input.purchasedOn);
+  const purchasedOn = trimmedOrNull(input.purchasedOn);
   if (purchasedOn && !isValidCalendarDate(purchasedOn))
     return { ok: false, reason: "invalid_date" };
   const aboardBoatId = await aboardBoatFor(db, input.shopId, input.kind, input.aboardBoatId);
@@ -153,9 +154,9 @@ export async function editGearItem(
       .set({
         kind: input.kind,
         label,
-        size: optional(input.size),
-        serialNumber: optional(input.serialNumber),
-        brandModel: optional(input.brandModel),
+        size: trimmedOrNull(input.size),
+        serialNumber: trimmedOrNull(input.serialNumber),
+        brandModel: trimmedOrNull(input.brandModel),
         purchasedOn,
         // Left out of the write when the form did not carry it, so a unit's
         // hull survives an edit from a form that never showed the select.
@@ -194,7 +195,7 @@ export async function setGearItemStatus(
     .update(gearItems)
     .set({
       status: input.status,
-      serviceNote: input.status === "in_service" ? null : optional(input.serviceNote),
+      serviceNote: input.status === "in_service" ? null : trimmedOrNull(input.serviceNote),
       updatedAt: nowDate(),
     })
     .where(

@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import type { AppDb } from "../../db/client";
-import { upsertExecutedDive } from "../../db/executed-dives";
-import { shops, trips } from "../../db/schema/index";
-import { DEMO_TODAY_TRIP_TITLE } from "../../db/seed/trips";
-import { listStaff } from "../../db/trips";
+import type { AppDb } from "@/db/client";
+import { upsertExecutedDive } from "@/db/executed-dives";
+import { shops, trips } from "@/db/schema/index";
+import { DEMO_TODAY_TRIP_TITLE } from "@/db/seed/trips";
+import { listStaff } from "@/db/trips";
 import { FactRefused } from "./refusal";
 
 export const executedDepthArgs = z.object({

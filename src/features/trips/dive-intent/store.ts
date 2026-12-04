@@ -1,13 +1,9 @@
 import { and, count, eq, inArray, isNotNull } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { bookings, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
-import type { AppDb } from "../../../db/client";
-import { bookings, trips } from "../../../db/schema/index";
 
-import {
-  type DiveIntent,
-  type DiveIntentCount,
-  orderedDiveIntentCounts,
-} from "../../../lib/dive-intent";
+import { type DiveIntent, type DiveIntentCount, orderedDiveIntentCounts } from "@/lib/dive-intent";
 
 /**
  * **What the divers aboard came for, as counts** (ADR

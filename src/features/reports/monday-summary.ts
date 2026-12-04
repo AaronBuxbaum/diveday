@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { fillFacts, promptLanguage, VOICE_RULES } from "../../lib/assists/facts";
-import type { StructuredCall } from "../../lib/claude/structured";
-import { formatMoneyCents } from "../../lib/format";
-import { cachedFormatter } from "../../lib/intl-cache";
+import { fillFacts, promptLanguage, VOICE_RULES } from "@/lib/assists/facts";
+import type { StructuredCall } from "@/lib/claude/structured";
+import { formatMoneyCents } from "@/lib/format";
+import { cachedFormatter } from "@/lib/intl-cache";
 
 /**
  * **monday**: three sentences above the Monday numbers (what changed, what is

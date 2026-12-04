@@ -50,7 +50,7 @@ CR-002 and CR-003 need the same primitive, so this is one decision, not two.
 - **Fail-closed on cancellation without depending on proactive revocation.**
   `verifyBookingCapability` re-checks the booking's live status on every verify, so a since-cancelled
   booking's outstanding links stop working immediately even if nothing ever wrote `revoked_at`.
-  `cancelBooking` also revokes outright (`src/db/bookings.ts`) so the capability table's own audit
+  `cancelBooking` also revokes outright (`src/db/bookings/`) so the capability table's own audit
   trail stays honest — belt-and-suspenders, not the only guard.
 - **One purpose, one lifetime — not split read/write tokens.** Both `readiness` and `confirm`
   authorize read and write together: neither purpose's read and write authority has a different

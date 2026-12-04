@@ -1,5 +1,5 @@
 import { and, asc, count, eq, isNull, ne, sql } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   capabilities,
   people,
@@ -8,9 +8,9 @@ import {
   shops,
   trips,
   userAccounts,
-} from "../../db/schema/index";
-import { liveTrip, notRehearsal } from "../../db/trips";
-import { nowDate } from "../../lib/clock";
+} from "@/db/schema/index";
+import { liveTrip, notRehearsal } from "@/db/trips";
+import { nowDate } from "@/lib/clock";
 
 /**
  * **The setup facts only the first-run checklist asks** (desk-ops-01 and -03): whether a departure

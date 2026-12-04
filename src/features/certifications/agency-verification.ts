@@ -1,4 +1,4 @@
-import type { CERTIFICATION_AGENCIES } from "../../lib/certification-options";
+import type { CERTIFICATION_AGENCIES } from "@/lib/certification-options";
 
 type CertificationAgency = (typeof CERTIFICATION_AGENCIES)[number];
 
@@ -13,7 +13,7 @@ type CertificationAgency = (typeof CERTIFICATION_AGENCIES)[number];
  * any of these addresses, which is what keeps it inside H-20261007-request-supported-c-card (market audit
  * 2026-10-07, item 30). Since H-20261008-cert-check-extension the DiveDay browser extension may open the
  * same page from the staffer's own browser and fill it in for them
- * (`src/lib/agency-check.ts`, `extension/agencies.js`, which must name the same
+ * (`src/lib/agency-check/`, `extension/agencies.js`, which must name the same
  * addresses).
  *
  * **Public pages, and one sign-in said out loud.** Every URL below answers

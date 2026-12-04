@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   bookings,
   people,
@@ -8,19 +8,19 @@ import {
   tripHelpRequests,
   trips,
   userAccounts,
-} from "../../../db/schema/index";
+} from "@/db/schema/index";
 import {
   changeTripCrew,
   getTripCrewAssignments,
   getTripRoster,
   listStaff,
   setTripCrew,
-} from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../../test/db";
-import { removeStaffMember, setStaffRoles } from "../../accounts/staff-accounts";
-import { getReadyPageData } from "../../boarding/ready";
-import { deleteDiver } from "../../people/divers/store";
+} from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { removeStaffMember, setStaffRoles } from "@/features/accounts/staff-accounts";
+import { getReadyPageData } from "@/features/boarding/ready";
+import { deleteDiver } from "@/features/people/divers/store";
+import { fileScopedShopContext } from "@/test/db";
 import {
   assignHelpRequestHelper,
   completeHelpRequest,

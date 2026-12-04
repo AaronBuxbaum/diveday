@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { signPayload, tagMatches } from "../../lib/signed-token";
+import { signPayload, tagMatches } from "@/lib/signed-token";
 
 /**
  * **A browser the founder has marked as his own, so his demo tries stay out

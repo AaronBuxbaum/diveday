@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { bookingReferrals, bookings, people, shops } from "../../db/schema/index";
-import { createTrip } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { bookingReferrals, bookings, people, shops } from "@/db/schema/index";
+import { createTrip } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import {
   buddyReferredSeatsForWindow,
   buddyReferrersForWindow,

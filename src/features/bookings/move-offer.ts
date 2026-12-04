@@ -1,4 +1,9 @@
 import { and, asc, eq, gt, isNull, lte, ne, notExists, sql } from "drizzle-orm";
+import { seatCheckedIn } from "@/db/arrival-provenance";
+import { tripAdmissionFor, tripCourseCrewCounts } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { hasMoveAsk } from "@/db/inbound-messages";
+import { bookings, courses, trips } from "@/db/schema/index";
 import {
   heldSeatCounts,
   liveTrip,
@@ -6,15 +11,10 @@ import {
   sellableCapacity,
   tripSellableSeatsSql,
 } from "@/db/trips";
-import { seatCheckedIn } from "../../db/arrival-provenance";
-import { tripAdmissionFor, tripCourseCrewCounts } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { hasMoveAsk } from "../../db/inbound-messages";
-import { bookings, courses, trips } from "../../db/schema/index";
 
-import { courseSeatCapacity, courseSession } from "../../lib/course-ratios";
-import { seatListPriceCents } from "../../lib/deposits";
-import { isDiver, seatRefusal } from "../../lib/participant-types";
+import { courseSeatCapacity, courseSession } from "@/lib/course-ratios";
+import { seatListPriceCents } from "@/lib/deposits";
+import { isDiver, seatRefusal } from "@/lib/participant-types";
 
 /**
  * **How many departures one cancelled card weighs**, soonest first. The card

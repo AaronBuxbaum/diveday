@@ -1,26 +1,26 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking, createBookingParty } from "../../db/bookings";
+import { cancelBooking, createBookingParty } from "@/db/bookings";
 import {
   markCheckoutExpiredBySessionId,
   markCheckoutPaidBySessionId,
   recordCheckoutPaymentIntent,
   startBookingCheckout,
-} from "../../db/checkouts";
-import { createOrder, recordOrderPaymentIntent, refundOrder } from "../../db/orders";
-import { markOrderPaidByInvoiceId } from "../../db/orders.test-support";
-import { getBookingPayment, listBookingPaymentEvents } from "../../db/payments";
-import { refundBookingOnCancellation } from "../../db/refunds";
-import { bookingCheckouts, orders } from "../../db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../db/stripe-accounts";
-import { editTrip, getTripRoster } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { listUnfinished } from "../../db/unfinished";
-import { nowDate } from "../../lib/clock";
-import type { InvoicingProvider } from "../../lib/payments/invoicing";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeCheckout } from "../../test/fakes";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "../../test/staff-session";
+} from "@/db/checkouts";
+import { createOrder, recordOrderPaymentIntent, refundOrder } from "@/db/orders";
+import { markOrderPaidByInvoiceId } from "@/db/orders.test-support";
+import { getBookingPayment, listBookingPaymentEvents } from "@/db/payments";
+import { refundBookingOnCancellation } from "@/db/refunds";
+import { bookingCheckouts, orders } from "@/db/schema/index";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
+import { editTrip, getTripRoster } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listUnfinished } from "@/db/unfinished";
+import { nowDate } from "@/lib/clock";
+import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeCheckout } from "@/test/fakes";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   listPaidAfterCloseCheckouts,
   refundPaidAfterCloseCheckout,

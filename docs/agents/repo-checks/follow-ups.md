@@ -1,0 +1,7 @@
+# follow-ups, outside `check:repo`
+
+The follow-ups guard (`scripts/check-follow-ups.mjs`) is the one guard that makes a **network call** — it lists every open `needs-triage` issue for the format check, and every open `ready-for-agent` issue for the `**Touches:**` existence check alone, through `scripts/tracker.mjs` — and it is deliberately **not** in this table. What it reads is the tracker, not the branch: while it ran here, one malformed issue (#2036, and #1097, #1526, #1555 before it) turned every open pull request red at once, for a problem none of them contained and none could fix. Since 2026-10-07 it runs daily in `.github/workflows/follow-ups.yml` with the repository token, and on demand as `pnpm check:follow-ups`; [issue-tracker.md](../issue-tracker.md)'s "Filing a follow-up" says when a session runs it.
+
+It keeps its three outcomes. Exit 0 is clean, exit 1 is a malformed issue, and exit **2** is `SKIPPED`: GitHub could not answer, so nothing was validated.
+
+The `ready-for-agent` half exists because triage relabels a follow-up and the format check stops applying, while a path that no longer exists still sends the next session to read nothing: on 2026-10-11, 7 of 70 `ready-for-agent` issues named a path missing on main, among them follow-ups filed from an unmerged branch that triage had moved on. Only existence is checked there, since a triaged body may be rewritten as an agent brief.

@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { importedPaymentHistory, people, shops } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
+import type { AppDb } from "@/db/client";
+import { importedPaymentHistory, people, shops } from "@/db/schema/index";
+import { fileScopedShopContext } from "@/test/db";
 import { listImportedPaymentHistory } from "./imported-payment-history";
 
 const ctx = fileScopedShopContext();

@@ -1,23 +1,22 @@
 import { and, asc, desc, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { nextOfflineGeneration } from "@/db/offline-generation";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
-import { type AboardHold, heldAtTheDoor } from "../../../db/aboard-at-sea";
-import { seatCheckedIn, standingArrivalStatus } from "../../../db/arrival-provenance";
+import { type AboardHold, heldAtTheDoor } from "@/db/aboard-at-sea";
+import { seatCheckedIn, standingArrivalStatus } from "@/db/arrival-provenance";
 import {
   type IssuedCapability,
   mintBookingCapabilities,
   revokeBookingCapabilities,
   staleClaimSeat,
   verifyBookingCapability,
-} from "../../../db/booking-capabilities";
-import { partySeatGoesWithLead, tripAdmissionFor } from "../../../db/bookings";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { recordTripActivity } from "../../../db/operations";
-import { createPerson, findOrCreatePerson } from "../../../db/people";
-import { storedPhone } from "../../../db/person-phone";
-import { isUniqueConstraintViolation } from "../../../db/query-helpers";
-import { getBookingReadiness } from "../../../db/readiness";
+} from "@/db/booking-capabilities";
+import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { nextOfflineGeneration } from "@/db/offline-generation";
+import { recordTripActivity } from "@/db/operations";
+import { createPerson, findOrCreatePerson } from "@/db/people";
+import { storedPhone } from "@/db/person-phone";
+import { isUniqueConstraintViolation } from "@/db/query-helpers";
+import { getBookingReadiness } from "@/db/readiness";
 import {
   bookingPayments,
   bookings,
@@ -30,27 +29,28 @@ import {
   trips,
   waiverRecords,
   waiverTemplates,
-} from "../../../db/schema/index";
+} from "@/db/schema/index";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
 
-import { confirmClaimedSeat } from "../../../db/waiver-issue";
-import { WAIVER_STATE_COLUMNS } from "../../../db/waiver-record-columns";
-import { type ThreadWaiverKey, threadWaiverKey } from "../../../db/waivers-completion";
-import { openWaiverInThread } from "../../../db/waivers-requests";
-import { trackEvent } from "../../../lib/analytics";
-import { asLevelCard } from "../../../lib/card-ledger";
-import { nowDate } from "../../../lib/clock";
-import { seatListPriceCents } from "../../../lib/deposits";
-import { guardianSignatureRequired, signingDate } from "../../../lib/guardian";
-import { seatName } from "../../../lib/held-seat";
-import { log } from "../../../lib/log";
-import { seatIsHeld } from "../../../lib/no-show";
-import type { ParticipantType } from "../../../lib/participant-types";
-import { isCapturedPaymentStatus } from "../../../lib/payment-source";
-import { personNamesMatch } from "../../../lib/person-name";
-import { hasArrived } from "../../../lib/presence";
-import { hasVerifiedCertificationAtLeast } from "../../../lib/readiness";
-import type { TripAdmissionRefusal } from "../../../lib/trip-admission";
-import { isCompletedWaiverCurrent, waiverClockInstant } from "../../../lib/waivers";
+import { confirmClaimedSeat } from "@/db/waiver-issue";
+import { WAIVER_STATE_COLUMNS } from "@/db/waiver-record-columns";
+import { type ThreadWaiverKey, threadWaiverKey } from "@/db/waivers-completion";
+import { openWaiverInThread } from "@/db/waivers-requests";
+import { trackEvent } from "@/lib/analytics";
+import { asLevelCard } from "@/lib/card-ledger";
+import { nowDate } from "@/lib/clock";
+import { seatListPriceCents } from "@/lib/deposits";
+import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
+import { seatName } from "@/lib/held-seat";
+import { log } from "@/lib/log";
+import { seatIsHeld } from "@/lib/no-show";
+import type { ParticipantType } from "@/lib/participant-types";
+import { isCapturedPaymentStatus } from "@/lib/payment-source";
+import { personNamesMatch } from "@/lib/person-name";
+import { hasArrived } from "@/lib/presence";
+import { hasVerifiedCertificationAtLeast } from "@/lib/readiness";
+import type { TripAdmissionRefusal } from "@/lib/trip-admission";
+import { isCompletedWaiverCurrent, waiverClockInstant } from "@/lib/waivers";
 
 /**
  * Seat claims (docs ADR 20260804-seat-claim-links): one organizer books a

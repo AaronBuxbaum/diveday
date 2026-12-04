@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createDiver, listDiverSummaries, notBackCutoff } from "@/features/people/divers/store";
 import { unseededTestDb } from "@/test/db";
-import { createDiver, listDiverSummaries, notBackCutoff } from "../features/people/divers/store";
 import type { AppDb } from "./client";
 import { bookings, priorVisits, shops, trips } from "./schema";
 

@@ -1,8 +1,8 @@
 import { inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { RETENTION_DAYS } from "@/features/records/retention/rules";
+import { pruneExpiredRecords } from "@/features/records/retention/store";
 import { fileScopedShopContext } from "@/test/db";
-import { RETENTION_DAYS } from "../features/records/retention/rules";
-import { pruneExpiredRecords } from "../features/records/retention/store";
 import { findOrCreatePerson } from "./people";
 import { capabilities } from "./schema";
 

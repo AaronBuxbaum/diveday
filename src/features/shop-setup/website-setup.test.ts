@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { courses, people, shops, websiteSetupDrafts } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeClaude, fakeClaudeMessage } from "../../test/fakes";
-import { readFormDraft } from "../platform/form-drafts";
-import { listActiveCourses } from "../training/courses/store";
+import { courses, people, shops, websiteSetupDrafts } from "@/db/schema/index";
+import { readFormDraft } from "@/features/platform/form-drafts";
+import { listActiveCourses } from "@/features/training/courses/store";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import {
   acceptSetupLine,
   dismissSetupLine,

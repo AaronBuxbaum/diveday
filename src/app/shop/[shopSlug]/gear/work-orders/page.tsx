@@ -5,6 +5,7 @@ import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
 import { AddPanel } from "@/components/AddPanel";
 import { EmptyState } from "@/components/EmptyState";
 import { FlashParams } from "@/components/FlashParams";
+import { Pager, staffPagerWords } from "@/components/Pager";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -14,7 +15,11 @@ import { type FilterChip, FilterChips } from "@/components/ui/FilterChips";
 import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import type { NoticeTone } from "@/components/ui/tone";
 import { requireShopSurface } from "@/features/accounts/session";
-import { listDeletedWorkOrders, workOrderBoard } from "@/features/gear/work-orders";
+import {
+  collectedWorkOrdersPage,
+  listDeletedWorkOrders,
+  workOrderBoard,
+} from "@/features/gear/work-orders-board";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { addPanelCloseHref, addPanelHref, addPanelOpen } from "@/lib/add-panel";
@@ -62,7 +67,13 @@ export default async function WorkOrdersPage({
 }: {
   params: Promise<{ shopSlug: string }>;
   searchParams: Promise<
-    { notice?: string; view?: string; undoId?: string; add?: string } & NewWorkOrderSearch
+    {
+      notice?: string;
+      view?: string;
+      undoId?: string;
+      add?: string;
+      page?: string;
+    } & NewWorkOrderSearch
   >;
 }) {
   const { shopSlug } = await params;
@@ -76,14 +87,23 @@ export default async function WorkOrdersPage({
   const t = staffTranslator(locale);
   const todayLocal = calendarDateInTimezone(nowDate(), shop.timezone);
 
-  const [board, deleted] = await Promise.all([
+  const requestedPage = Number.parseInt(search.page ?? "", 10);
+  const [board, deleted, collectedPage] = await Promise.all([
     workOrderBoard(db, shop.id, { todayLocal }),
     listDeletedWorkOrders(db, shop.id),
+    search.view === "collected"
+      ? collectedWorkOrdersPage(db, shop.id, {
+          todayLocal,
+          page: Number.isFinite(requestedPage) ? requestedPage : 1,
+        })
+      : Promise.resolve(null),
   ]);
   const total = board.groups.reduce((sum, group) => sum + group.rows.length, 0);
   // A view with nothing in it is not a view, the call the register makes: a
   // hand-typed `?view=deleted` with nothing deleted lands on the bench.
   const showDeleted = deleted.length > 0 && (search.view === "deleted" || total === 0);
+  // Every picked-up ticket, paged: the board keeps only the latest few under the open work.
+  const showCollected = !showDeleted && collectedPage !== null && collectedPage.total > 0;
   const benchPath = shopPath(shopSlug, "gear", "work-orders");
   // Opening a ticket is the bench's own panel (`?add=1`); what it says about
   // its form, it says beside the form, so the page banner stands down.
@@ -92,13 +112,23 @@ export default async function WorkOrdersPage({
   const newOrderHref = addPanelHref(benchPath);
 
   const chips: FilterChip[] = [];
-  if (deleted.length > 0 && total > 0) {
+  if ((deleted.length > 0 || board.collectedCount > 0) && total > 0) {
     chips.push({
       key: "open",
       href: `/shop/${shopSlug}/gear/work-orders`,
-      active: !showDeleted,
+      active: !showDeleted && !showCollected,
       label: t("workOrders.title"),
     });
+  }
+  if (board.collectedCount > 0 && total > 0) {
+    chips.push({
+      key: "collected",
+      href: `/shop/${shopSlug}/gear/work-orders?view=collected`,
+      active: showCollected,
+      label: t("workOrders.board.collectedFilter", { count: board.collectedCount }),
+    });
+  }
+  if (deleted.length > 0 && total > 0) {
     chips.push({
       key: "deleted",
       href: `/shop/${shopSlug}/gear/work-orders?view=deleted`,
@@ -159,7 +189,11 @@ export default async function WorkOrdersPage({
 
       <section
         aria-label={
-          showDeleted ? t("workOrders.board.deletedTitle") : t("workOrders.board.ariaLabel")
+          showDeleted
+            ? t("workOrders.board.deletedTitle")
+            : showCollected
+              ? t("workOrders.board.collectedTitle")
+              : t("workOrders.board.ariaLabel")
         }
       >
         {chips.length > 0 ? <FilterChips label={t("workOrders.title")} chips={chips} /> : null}
@@ -203,6 +237,24 @@ export default async function WorkOrdersPage({
               </ul>
             </LedgerGroup>
           </div>
+        ) : showCollected && collectedPage ? (
+          <>
+            <WorkOrderBoard
+              groups={[{ status: "picked_up", rows: collectedPage.rows }]}
+              shopSlug={shopSlug}
+              t={t}
+              locale={locale}
+              currency={toShopCurrency(shop.currency)}
+            />
+            <Pager
+              page={collectedPage.page}
+              pageCount={collectedPage.pageCount}
+              href={(target) =>
+                `/shop/${shopSlug}/gear/work-orders?view=collected${target > 1 ? `&page=${target}` : ""}`
+              }
+              words={staffPagerWords(t)}
+            />
+          </>
         ) : total === 0 ? (
           <EmptyState
             title={t("workOrders.empty.heading")}

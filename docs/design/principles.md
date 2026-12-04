@@ -190,7 +190,7 @@ rule ("an otherwise-populated page") is simply false there. So render the page's
 sentence carrying whatever the removed boxes were carrying, and the one act still available;
 drop the sections entirely. Close-out is the worked example: three sections, three empty states,
 a heading reading "A quiet day at the dock" and 900px of boxes disagreeing with it
-(`src/app/shop/[shopSlug]/close-out/page.tsx`'s `quietDay`). Note what makes this catchable —
+(Today's quiet-day note, `quietDay` in `src/app/shop/[shopSlug]/_components/today/TodayHeaderNotes.tsx`). Note what makes this catchable —
 the state exists only on a shop with no departures, which a seeded demo never is, so it needs a
 capture of its own against a freshly onboarded shop or nobody will ever look at it.
 

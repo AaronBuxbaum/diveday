@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { calendarDateInTimezone } from "../../../lib/calendar-date";
-import { nowDate } from "../../../lib/clock";
-import { periodBounds, type UsageSample } from "../../../lib/cost-guardrails";
-import { type Environment, externalHttpBlocked, type Fetch } from "../../../lib/seam";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import { periodBounds, type UsageSample } from "@/lib/cost-guardrails";
+import { type Environment, externalHttpBlocked, type Fetch } from "@/lib/seam";
 import {
   httpFailureReason,
   MAX_RESPONSE_ROWS,

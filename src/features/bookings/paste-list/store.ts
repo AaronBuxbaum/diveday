@@ -2,10 +2,14 @@ import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { busyOnLockWait } from "@/db/lock-bounds";
 import { people, personRoles, shops } from "@/db/schema";
+import {
+  type SeatDiverChannel,
+  type SeatDiverRefusal,
+  seatDiver,
+} from "@/features/bookings/seat-diver";
 import { findSimilarDivers } from "@/features/people/divers";
 import { personNamesMatch } from "@/lib/person-name";
 import { phoneForStorage } from "@/lib/phone";
-import { type SeatDiverChannel, type SeatDiverRefusal, seatDiver } from "../seat-diver";
 import type { PastedPerson } from "./read";
 
 /**

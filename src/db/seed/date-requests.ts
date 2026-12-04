@@ -1,6 +1,6 @@
+import type { DbExecutor } from "@/db/client";
+import { interests } from "@/db/schema";
 import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
-import { interests } from "../schema";
 import { at, dateAt } from "./clock";
 
 /**

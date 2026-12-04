@@ -113,19 +113,15 @@ function discardedNoteMessage(
   t: OfflineManifestTranslator,
   includeTripReference = false,
 ) {
-  const cutoff = events.filter((event) => event.noteDisposition === "discarded_erasure_cutoff");
-  const unverified = events.filter(
-    (event) => event.noteDisposition === "discarded_unverified_snapshot",
-  );
-  const describe = (event: OfflineRollCallEvent | OfflineChecklistEvent) =>
-    describeDiscardedNoteEvent(event, t, includeTripReference);
+  const removed = events.filter((event) => event.noteDisposition !== undefined);
+  if (!removed.length) return "";
   return [
-    ...(cutoff.length
-      ? [t("shared.offlineManifest.reconcile.noteDiscarded"), ...cutoff.map(describe)]
-      : []),
-    ...(unverified.length
-      ? [t("shared.offlineManifest.reconcile.noteUnverified"), ...unverified.map(describe)]
-      : []),
+    t(
+      includeTripReference
+        ? "shared.offlineManifest.reconcile.noteRemovedList"
+        : "shared.offlineManifest.reconcile.noteRemoved",
+    ),
+    ...removed.map((event) => describeDiscardedNoteEvent(event, t, includeTripReference)),
   ].join("\n");
 }
 
@@ -151,21 +147,7 @@ function listNoteLossMessage(
     ? envelopes.filter((saved) => saved.snapshot.shop.slug === currentShopSlug)
     : envelopes;
   const events = scopedEnvelopes.flatMap((saved) => [...saved.events, ...saved.checklistEvents]);
-  if (events.length === 0) return "";
-  const cutoff = events.filter((event) => event.noteDisposition === "discarded_erasure_cutoff");
-  const unverified = events.filter(
-    (event) => event.noteDisposition === "discarded_unverified_snapshot",
-  );
-  const describe = (event: OfflineRollCallEvent | OfflineChecklistEvent) =>
-    describeDiscardedNoteEvent(event, t, true);
-  return [
-    ...(cutoff.length
-      ? [t("shared.offlineManifest.reconcile.noteDiscardedList"), ...cutoff.map(describe)]
-      : []),
-    ...(unverified.length
-      ? [t("shared.offlineManifest.reconcile.noteUnverifiedList"), ...unverified.map(describe)]
-      : []),
-  ].join("\n");
+  return discardedNoteMessage(events, t, true);
 }
 
 function isShopChangedError(error: unknown): boolean {

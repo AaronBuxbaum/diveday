@@ -9,7 +9,7 @@ import {
   missingSeat,
   recorder,
   stateOf,
-} from "../test/substrate-fixtures/db/missing-diver-test-fixtures";
+} from "@/test/substrate-fixtures/db/missing-diver-test-fixtures";
 import type { AppDb } from "./client";
 import { markMissingDiverFound, raiseMissingDiverAlert } from "./incident-reports";
 import { sendMissingDiverAlerts, sendMissingDiverAllClear } from "./missing-diver-alerts";
@@ -307,30 +307,6 @@ async function columnsOf(db: AppDb, reportId: string) {
 }
 
 describe("the edges the adversarial review found (#2828)", () => {
-  it("falls back to the active owners for an alarm told by an older build", async () => {
-    // A rolling deploy: an old instance sent the alarm after the migration,
-    // so the report is told and nobody is written down.
-    const { db, f, input } = await missingSeat(ctx.db, ctx.shop.id);
-    const ownerEmail = await emailOf(db, f.owner.id);
-    const reportId = await raise(db, input, f.crew.id, recorder().provider);
-    await db
-      .update(incidentReports)
-      .set({ missingAlertReachedPersonIds: [] })
-      .where(eq(incidentReports.id, reportId));
-    await mark(db, ctx.shop.id, f, f.seat.booking.id, "boarded", backAt, "live", {
-      observesPrevious: true,
-    });
-    const clear = recorder();
-    const found = await markMissingDiverFound(db, {
-      ...input,
-      reportId,
-      actorPersonId: f.crew.id,
-      provider: clear.provider,
-    });
-    expect(found).toMatchObject({ allClear: "sent" });
-    expect(to(clear.sent, "incident_missing_diver_found")).toEqual([ownerEmail]);
-  });
-
   it("leaves nobody written down as attempting after an ordinary send", async () => {
     const { db, f, input, secondEmail } = await twoOwners();
     const reportId = await raise(db, input, f.crew.id, failingFor([secondEmail]).provider);

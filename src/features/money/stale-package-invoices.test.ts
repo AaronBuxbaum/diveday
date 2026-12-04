@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { orderLineItems, orders, people, shops } from "../../db/schema/index";
-import { DAY_MS } from "../../lib/clock";
-import type { InvoicingProvider } from "../../lib/payments/invoicing";
-import { fileScopedShopContext } from "../../test/db";
+import type { AppDb } from "@/db/client";
+import { orderLineItems, orders, people, shops } from "@/db/schema/index";
+import { DAY_MS } from "@/lib/clock";
+import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import { fileScopedShopContext } from "@/test/db";
 import {
   PUBLIC_PACKAGE_INVOICE_DAYS,
   STALE_VOID_ALERT_AFTER,

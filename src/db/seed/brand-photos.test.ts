@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { courses, diveSites, shops } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
-import { courses, diveSites, shops } from "../schema";
 import { DEMO_SHOP_BRAND, MINTED_DEMO_BRAND } from ".";
 import { seedCoursePhotos } from "./course-photos";
 import { syncDemoShopBrand } from "./shop-brand";

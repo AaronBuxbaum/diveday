@@ -3,8 +3,8 @@ import {
   calendarDateInTimezone,
   isValidCalendarDate,
   shiftCalendarDate,
-} from "../../lib/calendar-date";
-import { wallTimeToUtc } from "../../lib/zoned";
+} from "@/lib/calendar-date";
+import { wallTimeToUtc } from "@/lib/zoned";
 
 /**
  * How many shop days the Add-a-booking picker shows at once: today and

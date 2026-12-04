@@ -1,14 +1,14 @@
+import type { PartyCancelOutcome } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { recordDiverSelfCancel } from "@/db/operations";
 import {
   type CancellationRefundSeen,
   sendBookingCancelledNotice,
 } from "@/features/bookings/booking-cancelled-notice";
 import { refundCancelledSeat } from "@/features/money/owed-cancellation-refunds";
-import type { PartyCancelOutcome } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { recordDiverSelfCancel } from "../../db/operations";
-import { trackEvent } from "../../lib/analytics";
-import { log } from "../../lib/log";
-import type { NotificationProvider } from "../../lib/notifications/index";
+import { trackEvent } from "@/lib/analytics";
+import { log } from "@/lib/log";
+import type { NotificationProvider } from "@/lib/notifications/index";
 
 type NoticeOptions = { provider?: NotificationProvider; now?: Date };
 

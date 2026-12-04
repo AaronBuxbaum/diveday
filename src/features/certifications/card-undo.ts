@@ -1,4 +1,4 @@
-import { MINUTE_MS } from "../../lib/clock";
+import { MINUTE_MS } from "@/lib/clock";
 
 /**
  * **How long a card a staffer deleted stays undoable** (issue #3701; Aaron,

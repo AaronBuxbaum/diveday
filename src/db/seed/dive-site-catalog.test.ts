@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { DiveSiteTemplate } from "@/content/dive-site-templates";
+import { globalDiveSites, globalDiveSiteVersions } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
-import { globalDiveSites, globalDiveSiteVersions } from "../schema";
 import { seedDiveSiteCatalog } from "./dive-site-catalog";
 
 function template(version: number, description: string): DiveSiteTemplate {

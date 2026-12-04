@@ -1,6 +1,5 @@
 {
-  "figuresLabel": "Los últimos 12 meses",
-  "basis": "Salidas que ya han zarpado en los últimos 12 meses.",
+  "figuresLabel": "Buceadores y exenciones",
   "none": "—",
   "repeat": {
     "label": "Buceadores que repiten",
@@ -24,11 +23,6 @@
     "title": "Cursos",
     "asked": "{count, plural, one {# consulta} other {# consultas}}",
     "booked": "{count, plural, one {# con plaza} other {# con plaza}}",
-    "certified": "{count, plural, one {# certificado} other {# certificados}}",
-    "empty": "Sin actividad de cursos en los últimos 12 meses."
-  },
-  "empty": {
-    "title": "Todavía no hay nada que contar",
-    "body": "Se rellena a medida que zarpan las salidas."
+    "certified": "{count, plural, one {# certificado} other {# certificados}}"
   }
 }

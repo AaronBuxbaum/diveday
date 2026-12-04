@@ -28,7 +28,7 @@ count.
 | `node` | everything else | forks, isolated | `vitest run --project node` |
 
 A project shortcut is for a sweep after a change to a shared helper (`src/test/db.ts` →
-`pnpm test:db`), not a substitute for `pnpm verify:push`; `test:db` is the expensive one, minutes
+`pnpm test:db`), not a substitute for `pnpm verify --push`; `test:db` is the expensive one, minutes
 on a quiet box. A `src/lib` file that starts calling `vi.mock`, `vi.stubEnv` or `vi.resetModules` moves
 itself to `node` on the next run; a `lib` file that leaks state another way shows up as an
 order-dependent failure, which `pnpm test:lib --sequence.shuffle` reproduces.
@@ -59,7 +59,7 @@ any schema module at all — 16j-B added only columns and tripped two guards.
 ## The pre-push gate
 
 **Removed 2026-10-25** (Aaron: "remove the push guard and the verify:push requirement"). Nothing
-refuses a `git push` now; CI is the gate and a red run is fixed forward. `pnpm verify:push` stays as
+refuses a `git push` now; CI is the gate and a red run is fixed forward. `pnpm verify --push` stays as
 an optional local run. What follows is why it was built and what it measured.
 
 Measured on the open stack between 2026-10-09 and 2026-10-12: 169 CI runs, 18 failed and 128
@@ -77,7 +77,7 @@ cancelled, and 90 failed jobs inside them. Classified from their annotations and
 So the problem was never flakiness. A stacked change that breaks a spec breaks it on every layer
 above it, which is how one deleted sentence became twelve red Playwright shards.
 
-`pnpm verify:push` (`scripts/verify-push.mjs`) runs the local half of every row above against
+`pnpm verify --push` (`scripts/verify-push.mjs`) runs the local half of every row above against
 the layer below (`resolveVerificationBase` in `scripts/verification-base.mjs`: the open PR's base;
 else `--base <ref>` or `git config branch.<branch>.divedayBase origin/<parent>`; else the nearest
 remote layer HEAD contains; else `origin/main`), stops at
@@ -91,7 +91,7 @@ common git dir too, so a push from any worktree finds it):
    Until 2026-10-15 this was every `src/` test that reads files from disk plus `vitest related`
    over the changed code, and every other unit test was CI's first run; Aaron chose "run
    everything" over that saving. The CI job deadline stays at 15 minutes per shard.
-4. The Playwright specs `pnpm e2e:affected` selects, after an `e2e:build` it reuses while
+4. The Playwright specs `pnpm verify --plan` selects, after an `e2e:build` it reuses while
    nothing the build reads has changed (`.next/diveday-build-evidence.json`, a content
    fingerprint without tests, written by `scripts/e2e-build-evidence.mjs`, so a commit that only
    fixes a spec reuses it). *Strong*: specs the diff edits or whose helper it edits, specs
@@ -115,7 +115,7 @@ common git dir too, so a push from any worktree finds it):
    19 with the name walk.
 
 A green run ends with **"Not run here"**, also recorded as `notRunHere` in the stamp: the
-Playwright specs the diff neither names nor reaches, and the visual captures it does not name (the ones it names run, in light mode, after the specs; dark mode and the reg-suit comparison stay CI's). CI runs those first, so a report says "verify:push green",
+Playwright specs the diff neither names nor reaches, and the visual captures it does not name (the ones it names run, in light mode, after the specs; dark mode and the reg-suit comparison stay CI's). CI runs those first, so a report says "verify --push green",
 never "all tests pass locally".
 
 Replayed against the commits that broke specs on 2026-10-11 and 2026-10-12, the selection ran
@@ -134,7 +134,7 @@ the full validations on these, just batch up work into single large PRs and stac
 when CI fails". On a four-core cloud container the full run took most of an hour for a change
 that reached many routes, and every thread behind it in the stack queue waited too.
 
-So `pnpm verify:push --quick` is the run a push expects. It keeps steps 1 and 2 above (regen and
+So `pnpm verify --push --quick` is the run a push expects. It keeps steps 1 and 2 above (regen and
 check the tree is clean, lint, typecheck, `check:repo`, the whole `guards` project). Unit selection
 uses native `vitest related` for production imports and aliases, augmented conservatively with
 source-reading tests and their filesystem-reading helpers. This includes mixed behavior/source
@@ -152,9 +152,9 @@ had their own CI. The quick run then checks the merge result statically and runs
 this branch's own red CI. Without this, any merged schema or migration file pulled in the whole
 unit suite, and the cascade after #2932 merged main waited 20 to 30 minutes on it.
 
-`pnpm test:affected --plan` shows this local selection against the nearest contained remote
-branch below HEAD; `--base <ref>` selects an explicit base. Without `--plan`, it runs the whole
-guards project and selected units. This developer command includes working changes and untracked
+`pnpm verify --plan` shows this local selection against the nearest contained remote
+branch below HEAD; `--base <ref>` selects an explicit base. Without `--plan`, it runs the static
+checks, the guards project, selected units and the affected browser specs. This developer command includes working changes and untracked
 files; the push gate measures committed HEAD. Quick mode discovers only the diff, without
 building browser dependency graphs. It builds and runs browser specs only when this branch's
 own last CI run names failed specs. Those targeted replays run after selected
@@ -219,12 +219,12 @@ Measured again on 2026-10-18 for #2624, at load averages of 10 to 14 from other 
 ### A red run on this branch
 
 Fixing forward had a hole of its own. A push meant to fix a red run went out behind
-`verify:push --quick`, which runs no browser, so the next CI run, about 22 minutes later, was the
+`verify --push --quick`, which runs no browser, so the next CI run, about 22 minutes later, was the
 first to say whether the fix worked. In the week from 2026-10-16 to 10-22, 37 pushes followed a
 red run on the same PR; 18 came back red again, and 14 of those were still red on a test the run
 before had already named (the review is in the PR that added this section).
 
-So `verify:push`, in both modes, also reads this branch's own latest finished CI run
+So `verify --push`, in both modes, also reads this branch's own latest finished CI run
 (`scripts/own-ci.mjs`). When it is red, what it names runs here:
 
 - **Unit shards**: the files `src/test/failed-files-reporter.ts` annotated.
@@ -252,7 +252,7 @@ red, on that layer and on every layer above it, and each of those layers then pu
 merge the fix. Since 19:49 that day, eight CI runs started across six open PRs, most of them
 merges from below.
 
-So `verify:push` reads the layer below's latest CI before anything else (`scripts/base-ci.mjs`):
+So `verify --push` reads the layer below's latest CI before anything else (`scripts/base-ci.mjs`):
 
 - **Green**: one line, and on.
 - **Still running**: a note. If it goes red, this layer is red with it; read it again before
@@ -262,7 +262,7 @@ So `verify:push` reads the layer below's latest CI before anything else (`script
   annotations name to this run (the unit shards annotate each failed file through
   `src/test/failed-files-reporter.ts`; Playwright annotates each failed spec), and the stamp
   means they passed here. A red job that names no file is refused until the author reads its log
-  and names the files: `pnpm verify:push --base-red <file…>`, which then run here too. Visual
+  and names the files: `pnpm verify --push --base-red <file…>`, which then run here too. Visual
   capture and reg-suit are left out: a push approves those (**visual-triage**). So is every run
   the base got from an event a PR never runs on (a schedule or the Run workflow button: CodeQL,
   Simulate a day, Follow-ups): its red is not something this layer inherits or can fix.
@@ -311,7 +311,7 @@ one) and run `node scripts/merge-test-durations.mjs <logs…>` or
 **So the PR is the instrument, not the trophy.** Open it before it is green when that is the
 fastest way to learn what is broken; say so in the body, name what you have and have not run, and
 work what comes back. This does not license pushing carelessly: a push that turns CI red costs a
-cycle and reviewers' trust, so `pnpm verify:push` still runs first, and a push past it carries
+cycle and reviewers' trust, so `pnpm verify --push` still runs first, and a push past it carries
 its reason in front of the command and in the body.
 
 **And a red PR is a PR you are still driving.** The licence to push before green is a licence to
@@ -323,7 +323,7 @@ the moment it is open.
 
 On a pull request, CI's `Fast lane` job starts when the build's artifact exists and runs, on one
 runner, what is most likely to be red: the spec files and capture titles the branch's latest
-finished red CI run named (`scripts/own-ci.mjs`, the reading `verify:push` replays), then the
+finished red CI run named (`scripts/own-ci.mjs`, the reading `verify --push` replays), then the
 `strong` tier of `scripts/e2e-affected.mjs` against the pull request's base, capped at about four
 recorded CI-minutes, and what those leave of the four minutes filled with the repository's
 recent-failure specs (newest first, at most eight) and then the tests main's last run measured over
@@ -448,45 +448,19 @@ back: it is a convention nothing enforces, and it does not survive the failure i
 
 ## Local incremental unit loop
 
-Use `pnpm test:incremental <file>` for repeated feedback on the unit tests you are editing.
-It runs `vitest run --since-last-run --reporter=dot`; pass file filters and Vitest options directly,
-without a literal `--` separator:
-
-```sh
-pnpm test:incremental src/lib/public-routes.test.ts
-# Edit an imported module, then repeat the same command.
-pnpm test:incremental src/lib/public-routes.test.ts
-# Unconditional focused verification, including each attempt to validate a flake fix:
-pnpm test src/lib/public-routes.test.ts --reporter=dot
-```
-
-The first incremental run with a cold cache runs every test in the requested scope and records
-its dependencies. Later runs select changed recorded dependencies and previously failed tests;
-an unchanged warm run can select zero tests. `pnpm test:incremental` without a filter considers
-all projects and can run the whole unit suite on a cold cache, so agents should name their files
-for the local loop. Do not assume a cache seeded for one scope covers another.
-
-Keep Vitest's cache enabled and local to the checkout; do not share an incremental cache between
-worktrees or copy it from CI. A removed cache costs a cold run. After a branch switch, dependency
-or configuration change, use an unconditional focused run (or the conservative selector for a
-broader change) before relying on warm feedback again.
-
-This mode can miss raw filesystem reads and edits that preserve modification times. Run the
-known dependent tests unconditionally when changing those inputs; use `pnpm test:affected` or
-`pnpm verify:agent` for broader Git-derived selection with source-reader expansion and conservative
-fallbacks. Environment-variable changes are an accepted limitation of this local shortcut;
-external environment or database changes still need unconditional tests when verifying behavior.
-The [evaluation](../engineering/test-incremental-evaluation.md) records the observed gaps.
-
-Report "incremental feedback passed; N files ran" (including zero), never "fully verified".
-Never use incremental runs for repeated flake validation: a passing cached test may not execute
-on the next attempt. Keep the verify skill's unconditional focused checks, the optional
-`pnpm verify:push --quick` / `pnpm verify:push` conservative verification and full CI unchanged.
-Incremental cache results do not produce a verification receipt or justify skipping CI.
+For repeated feedback on the unit tests you are editing, `pnpm test <file> --since-last-run`
+reruns only the tests whose recorded dependencies changed since the last run in this checkout
+(pass Vitest options directly, never after a literal `--`). The first run with a cold cache runs
+the whole requested scope; an unchanged warm run can select nothing. It misses raw filesystem
+reads, edits that preserve modification times, and environment or database changes, so it is
+iteration feedback, never verification: run the focused test unconditionally to validate a fix
+or a flake, and `pnpm verify` for the Git-derived selection with source-reader expansion and
+conservative fallbacks. Keep the Vitest cache local to the checkout. The
+[evaluation](../engineering/test-incremental-evaluation.md) records the observed gaps.
 
 ## Fast feedback during editing
 
-`pnpm verify:agent --plan` explains selection for committed and uncommitted work.
-`pnpm verify:agent` runs it without requiring a clean tree or regenerating files. See
+`pnpm verify --plan` explains selection for committed and uncommitted work.
+`pnpm verify` runs it without requiring a clean tree or regenerating files. See
 [test-impact verification](../engineering/test-impact-verification.md) for budgets, conservative
 fallbacks, shadow evidence and the incremental-mode evaluation. The selected result is not full CI.

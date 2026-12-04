@@ -253,20 +253,29 @@ export function agencyCheckCopy(
   };
 }
 
+/** One agency's words with its name and page, or null for an agency with no page. */
+export function agencyCheckAgencyCopy(
+  t: StaffTranslator,
+  agency: CertificationAgency,
+): AgencyCheckAgencyCopy | null {
+  const link = agencyLinkLabel(t, agency);
+  if (!link) return null;
+  return {
+    ...agencyCheckCopy(t, agency, link.label),
+    agency: t(AGENCY_KEYS[agency]),
+    href: link.href,
+  };
+}
+
 /** Every agency the extension checks, with its words: what a page of many divers' cards hands down. */
 export function agencyCheckCopies(
   t: StaffTranslator,
 ): Record<CheckableAgency, AgencyCheckAgencyCopy> {
   const copies = {} as Record<CheckableAgency, AgencyCheckAgencyCopy>;
   for (const agency of Object.keys(AGENCY_CHECKS) as CheckableAgency[]) {
-    const link = agencyLinkLabel(t, agency);
+    const copy = agencyCheckAgencyCopy(t, agency);
     // Every checkable agency has a page; the guard is for the type.
-    if (!link) continue;
-    copies[agency] = {
-      ...agencyCheckCopy(t, agency, link.label),
-      agency: t(AGENCY_KEYS[agency]),
-      href: link.href,
-    };
+    if (copy) copies[agency] = copy;
   }
   return copies;
 }

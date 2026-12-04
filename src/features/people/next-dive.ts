@@ -1,18 +1,18 @@
 import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
+import { readCertificationEvidence } from "@/db/certification-evidence";
+import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
+import type { AppDb } from "@/db/client";
+import { tripRequirementSummaries } from "@/db/readiness";
+import { bookings, trips as tripTable } from "@/db/schema/index";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatNotCancelled } from "@/db/trips";
 import { getTripLens } from "@/features/trips/trip-lenses";
-import { readCertificationEvidence } from "../../db/certification-evidence";
-import { listCourseSeatsInTraining } from "../../db/certifications-in-training";
-import type { AppDb } from "../../db/client";
-import { tripRequirementSummaries } from "../../db/readiness";
-import { bookings, trips as tripTable } from "../../db/schema/index";
 
-import { nowDate } from "../../lib/clock";
-import { DEPARTURE_BUFFER_MS } from "../../lib/departure-clock";
-import { inTrainingBefore } from "../../lib/in-training";
-import type { NextDiveCandidate, NextDivePick } from "../../lib/next-dive";
-import { pickNextDive } from "../../lib/next-dive";
-import { decideTripAdmission } from "../../lib/trip-admission";
+import { nowDate } from "@/lib/clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { inTrainingBefore } from "@/lib/in-training";
+import type { NextDiveCandidate, NextDivePick } from "@/lib/next-dive";
+import { pickNextDive } from "@/lib/next-dive";
+import { decideTripAdmission } from "@/lib/trip-admission";
 
 /** A departure this diver already holds a seat on, soonest first. */
 export type BookedDeparture = { tripId: string; title: string; startsAt: Date };

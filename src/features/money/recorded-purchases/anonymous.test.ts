@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { count, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { loadDiverExportBundleInput, loadShopExportBundleInput } from "../../../db/export";
-import { countShopOrders, getOrder, listShopOrders, pagedOrdersByDay } from "../../../db/orders";
+import { loadDiverExportBundleInput, loadShopExportBundleInput } from "@/db/export";
+import { countShopOrders, getOrder, listShopOrders, pagedOrdersByDay } from "@/db/orders";
 import {
   bookings,
   collectionEntries,
@@ -11,16 +11,16 @@ import {
   integrationEvents,
   orders,
   people,
-} from "../../../db/schema";
-import { fileScopedShopContext } from "../../../test/db";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "../../../test/staff-session";
+} from "@/db/schema";
+import { linkCounterRentalOrder } from "@/features/gear/gear-counter-rentals";
+import { listOrderLinesForExport } from "@/features/money/order-export";
+import { fileScopedShopContext } from "@/test/db";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   lend,
   rented,
   unit,
-} from "../../../test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
-import { linkCounterRentalOrder } from "../../gear/gear-counter-rentals";
-import { listOrderLinesForExport } from "../order-export";
+} from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import { recordPurchase, recordPurchaseRefund } from "./store";
 
 const context = fileScopedShopContext();

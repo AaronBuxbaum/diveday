@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { recordRollCall } from "../../db/manifests";
-import { bookings, trips } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { recordRollCall } from "@/db/manifests";
+import { bookings, trips } from "@/db/schema/index";
 import { anActiveStaffPerson } from "./active-staff";
 
 /**

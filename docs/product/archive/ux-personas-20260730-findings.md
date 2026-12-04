@@ -277,7 +277,7 @@ Books herself plus two kids, 9 and 11, for a Discover Scuba session, on a phone.
 addresses for children or type her own three times, with autofill deliberately disabled for
 divers 2–6 (`BookingPartyFields.tsx`, `autoComplete="off"`). Party size caps at 6 with no "bigger
 group? call us" escape. Course minimum age is displayed only on the course page — never on the
-trip/booking page — and is **not enforced for public bookings** (`src/db/bookings.ts` gates
+trip/booking page — and is **not enforced for public bookings** (`src/db/bookings/` gates
 `course_min_age` on `req.actor !== "public"`), so she can pay for an 8-year-old on a 12+ course
 and discover it at the dock.
 
@@ -288,7 +288,7 @@ and discover it at the dock.
     (`schedule/[id]/actions.ts`), allow "use the lead booker's email" per member (checkbox that
     disables the field) or make additional-member email optional; server-side, fall back to the
     lead's contact for notifications. Check the booking transaction's duplicate-email guard in
-    `src/db/bookings.ts` first (its tests are the contract) — dedupe logic must not collapse
+    `src/db/bookings/` first (its tests are the contract) — dedupe logic must not collapse
     two members sharing an email into "already booked." Failure-path tests required.
     **Done — this PR.**
 22. **[S] Re-enable autofill for extra party members.** Remove the `autoComplete="off"` overrides
@@ -296,7 +296,7 @@ and discover it at the dock.
     it was off if a reason surfaces in git blame.
     **Done — this PR.**
 23. **[M] Enforce and surface course minimum age for public bookings.** Safety-adjacent: in
-    `src/db/bookings.ts`, evaluate `course_min_age` for public actors too (collect birth year or
+    `src/db/bookings/`, evaluate `course_min_age` for public actors too (collect birth year or
     an "all divers meet the minimum age of {n}" attestation checkbox in the booking form), and
     render the course's `minimumAge` on the trip page for course sessions. Needs
     `dive-domain-expert` review per AGENTS.md (cert/admission gating). Begin with a failing
@@ -738,7 +738,7 @@ bullets silently truncate at three. The roster's per-diver cards are ~200px tall
 67. **[L] Build a fast walk-in flow.** Add a "Walk-in" action on the Check-in page (and the
     command palette) that: picks today's departure, searches existing people, or takes
     name-only for a new diver (email optional at the counter — the crew can collect it later;
-    check what `src/db/bookings.ts` minimally requires and relax the form, not the
+    check what `src/db/bookings/` minimally requires and relax the form, not the
     transaction). Books as staff actor with counter payment deferred. This is the single
     highest-friction common task on the staff side. E2e spec required (booking flow).
     **Done** — shipped in an earlier commit this session (`5c82a84`, security-reviewer reviewed,
@@ -1408,7 +1408,7 @@ direction.
 147. **[M] Reconcile wait list and last-minute list.** Make the deal send offer wait-listed
     divers first (they hold "a place in line" the deal can currently sell out from under),
     and cross-reference the two diver forms ("Want any-trip deal alerts instead?"). Read
-    `src/features/money/trip-promos.ts` + waitlist logic in `src/db/bookings.ts` first; tests on the
+    `src/features/money/trip-promos.ts` + waitlist logic in `src/db/bookings/` first; tests on the
     ordering.
     **Done — PR #270.**
 148. **[S] One page listing every live discount.** Add a read-only "Trip deals" section to

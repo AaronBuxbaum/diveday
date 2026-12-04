@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issueCapability, verifyCapability } from "../../db/capabilities";
-import { capabilities, people, shops, userAccounts } from "../../db/schema/index";
-import { hashBearerToken } from "../../lib/bearer-tokens";
-import { SETUP_LINK_TTL_MS, setupLinkPath } from "../../lib/setup-links";
-import { unseededTestDb } from "../../test/db";
-import { deleteSetupRequestsByEmail, recordSetupRequest } from "../reports/funnel";
+import { issueCapability, verifyCapability } from "@/db/capabilities";
+import { capabilities, people, shops, userAccounts } from "@/db/schema/index";
+import { deleteSetupRequestsByEmail, recordSetupRequest } from "@/features/reports/funnel";
+import { hashBearerToken } from "@/lib/bearer-tokens";
+import { SETUP_LINK_TTL_MS, setupLinkPath } from "@/lib/setup-links";
+import { unseededTestDb } from "@/test/db";
 import { issueSetupLink, openSetupLink, recordSetupLinkShop, spendSetupLink } from "./setup-links";
 
 const NOW = new Date("2026-10-09T12:00:00Z");

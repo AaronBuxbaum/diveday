@@ -51,8 +51,8 @@ class name, a marker order or a JSX count pinned in a unit test is a change dete
 refactor and passes on a broken render. **A geometry fix is proven by a capture**, not a class
 assertion: the screenshot shows the overlap gone.
 
-**No automated accessibility scans in the suite.** The axe scans (`e2e/a11y.spec.ts`,
-`e2e/a11y-map.spec.ts`, `e2e/a11y-scan.ts`) were removed 2026-10-24: the scans were the week's top
+**No automated accessibility scans in the suite.** The axe scans were removed
+2026-10-24: the scans were the week's top
 failure site and the product does not prioritize automated a11y (Aaron, 2026-10-24). Markup fixes
 that are free still land: a name on a control, a label on an input, a real heading. The weekly
 persona walk's axe probe went the same day, and `@axe-core/playwright` with it.
@@ -153,7 +153,7 @@ coverage report. A behavior change edits its story in the same PR.
 | When | What runs |
 | --- | --- |
 | Before a commit | the guard you touched, `pnpm lint`, `pnpm typecheck`, `pnpm test <file>`; a changed flow's specs; a changed surface's captures in light (the **verify** skill) |
-| Before a push, optional (CI is the gate) | `pnpm verify:push`: regen and a clean tree, check:repo and `guards`, every source-reading test, `vitest related`, and the specs `pnpm e2e:affected` names ([verifying.md](../agents/verifying.md#the-pre-push-gate)) |
+| Before a push, optional (CI is the gate) | `pnpm verify --push`: regen and a clean tree, check:repo and `guards`, every source-reading test, `vitest related`, and the specs `pnpm verify --plan` names ([verifying.md](../agents/verifying.md#the-pre-push-gate)) |
 | Every pull request | repo checks, lint, typecheck (one job), all unit tests (6 shards) with the coverage floors, the breakage drills when a money or safety file changed, the build, every Playwright spec (6 shards), the light-mode captures `visual-affected` selects (up to 8 shards, 7 for every light capture), the fast lane; real Postgres when `src/db/**`, `src/features/**`, `drizzle/**`, the Postgres test harness or `ci.yml` changed |
 | Push to `main` | all of the above with every capture, light and dark: the next baseline |
 | Nightly | real Postgres (ci.yml's schedule), the one-day simulation, quarantined tests and the flake hunt (`e2e-nightly.yml`), the follow-up scan |
@@ -246,7 +246,7 @@ What a diff runs is decided by reading it, at two places:
   run. The `visual-all` label forces everything, dark included; every surface not captured is
   copied from the baseline before the compare. Locally, `--grep <file>` writes the light-mode
   Playwright grep for the same selection.
-- **Specs before a push**: `scripts/e2e-affected.mjs`, run by `verify:push`. *Strong*: a spec or
+- **Specs before a push**: `scripts/e2e-affected.mjs`, run by `verify --push`. *Strong*: a spec or
   helper the diff edits, a spec quoting text the diff removed (a seeded name included), a spec
   reading an en-US key whose value changed by its full dotted key, a spec naming a seeded record
   or seed constant on a changed seed line when at most three specs name it, a spec visiting a
@@ -261,11 +261,13 @@ What a diff runs is decided by reading it, at two places:
 912 images, down from 1,218. The accepted risk is a dark-only defect that shows only at phone
 width.
 
-The mobile behavior lane (`.github/workflows/mobile-behavior.yml`) runs weekly (Mondays) and on manual
-dispatch, outside PR shards. `playwright.mobile.config.ts` runs only `e2e/mobile*.spec.ts` under
-touch Chromium (Pixel 7) and mobile WebKit (iPhone 13). Tests assert the engine and touch/mobile
-context and use real taps for public navigation, booking, guardian signature and offline manifest
-save/reload/reconciliation. The frozen clock, isolated worker databases and provider isolation
+The mobile behavior lane (`.github/workflows/mobile-behavior.yml`) runs weekly (Mondays), on manual
+dispatch, and on a pull request that touches the worker, the offline Deck and store, the tab bar,
+the web app manifest or the live manifest's roll call (the workflow's `paths` list), outside PR
+shards. `playwright.mobile.config.ts` runs only `e2e/mobile*.spec.ts` under touch Chromium (Pixel 7)
+and mobile WebKit (iPhone 13). Tests assert the engine and touch/mobile context and use real taps
+for public navigation, booking, guardian signature, offline manifest save/reload/reconciliation,
+an installed-app launch with no signal, and a live Deck tap that loses signal. The frozen clock, isolated worker databases and provider isolation
 come from the normal fleet. WebKit gets no Chromium launch flags. Failures retain screenshots
 and traces and open a `ci-red` issue; the first green run closes it.
 
@@ -477,7 +479,7 @@ safety files plus payments, billing, refunds, checkouts, trip credit, promo code
 deposits and payouts), ci.yml's `mutation-diff` job runs `pnpm mutate --diff <base>`: it breaks
 each changed line a few small ways (flip a comparison, swap and/or, drop a condition, skip a call,
 change a number, negate a check, return nothing) and reruns the tests that import the file for
-each break. A hub that more than 40 test files import (`src/db/bookings.ts`) is run against the
+each break. A hub that more than 40 test files import (`src/db/bookings/`) is run against the
 tests named after it, since hundreds of database files per break cannot finish. A break no test notices is a survivor, printed as `path:line  <what>: <was> -> <became>  | <line>`.
 While `scripts/mutation/policy.json` sets the file's class to `"block"`, a survivor fails the job.
 
@@ -907,7 +909,7 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
 
 Unit: create `thing.test.ts` next to `thing.ts` — Vitest picks it up. Component: same, `.tsx`,
 setup already imports jest-dom matchers. Fetch boundary: same, using `msw/node`'s `setupServer` —
-see `src/lib/offline-manifest-store.test.ts`. E2E: add `e2e/flow.spec.ts`, importing `test`/`expect`
+see `src/lib/offline-manifest-store.test.ts`. E2E: add `e2e/<flow>.spec.ts`, importing `test`/`expect`
 from `./fixtures` (not `@playwright/test`) so it gets the per-worker server and per-test reset; the
 config builds and boots the server fleet itself. Request-level: a test in the spec that owns the route, taking
 the `request` fixture instead of `page` (`e2e/seo.spec.ts`), with `maxRedirects: 0` to read a
@@ -930,8 +932,8 @@ and machine before narrowing the conservative fixture fingerprint.
 Form source-policy sweeps live in `src/components/ui/form-source.test.ts`, selected by the
 existing `guards` project. `form.test.tsx` holds the rendered behavior tests. The existing
 `check-form-controls.mjs` guard still owns placeholder labels and action-submit rules, once in
-`check:repo`. Booking diver-detail queries live in `src/db/bookings-diver-details.ts`; callers
-continue importing the stable public exports from `src/db/bookings.ts`.
+`check:repo`. Booking diver-detail queries live in `src/db/bookings/diver-details.ts`; callers
+continue importing the stable public exports from `src/db/bookings/`.
 
 ### Request-only browser fixtures
 

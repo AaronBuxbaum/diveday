@@ -12,7 +12,7 @@ import {
   parseCsv,
   unclaimedImportHeaders,
 } from "@/lib/import";
-import { normalizeImportKey } from "../import-key";
+import { normalizeImportKey } from "@/lib/import-key";
 
 /**
  * **Matching an old system's export to DiveDay's import** (ADR

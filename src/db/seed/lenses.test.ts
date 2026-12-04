@@ -1,8 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { tripLenses, trips } from "@/db/schema";
+import { listTripLenses } from "@/features/trips/trip-lenses";
 import { fileScopedShopContext } from "@/test/db";
-import { listTripLenses } from "../../features/trips/trip-lenses";
-import { tripLenses, trips } from "../schema";
 import { seedLenses } from "./lenses";
 
 const ctx = fileScopedShopContext();

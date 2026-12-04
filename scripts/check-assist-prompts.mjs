@@ -113,6 +113,65 @@ for (const file of await walk("src")) {
   });
 }
 
+/**
+ * **The index of everything DiveDay sends Claude** (`src/features/ai/README.md`):
+ * every feature key a sender or a `*_FEATURE` constant names has one row, every
+ * row names a key something sends, and every prompt file a row names exists.
+ * A key is a snake_case literal on a line that names `feature` in a module that
+ * sends (not one a comparison tests), or a `*_FEATURE = "…"` constant anywhere.
+ */
+const INDEX_FILE = "src/features/ai/README.md";
+const INDEX = /<!-- assist-index:start -->([\s\S]*?)<!-- assist-index:end -->/;
+const KEY_LITERAL = /["']([a-z][a-z0-9_]{1,47})["']/g;
+const indexText = await readFile(path.join(ROOT, INDEX_FILE), "utf8").catch(() => null);
+const indexProblems = [];
+if (indexText !== null) {
+  const sentKeys = new Map();
+  for (const file of await walk("src")) {
+    const text = await readFile(path.join(ROOT, file), "utf8");
+    const sends =
+      SENDS.test(text) &&
+      file !== "src/features/ai/assists/store.ts" &&
+      !file.startsWith("src/db/schema/");
+    text.split("\n").forEach((line) => {
+      const constant = /\b[A-Z][A-Z0-9_]*_FEATURE\s*=/.test(line);
+      if (!constant && !(sends && /\bfeature\s*:/.test(line))) return;
+      if (/^\s*(?:\*|\/\/)/.test(line)) return;
+      for (const match of line.matchAll(KEY_LITERAL)) {
+        // The value a ternary compares, not a key it chooses.
+        if (/[!=]==?\s*$/.test(line.slice(0, match.index))) continue;
+        if (!sentKeys.has(match[1])) sentKeys.set(match[1], file);
+      }
+    });
+  }
+  const rows = new Map();
+  for (const row of INDEX.exec(indexText)?.[1].split("\n") ?? []) {
+    const cells = /^\|\s*`([a-z0-9_]+)`\s*\|\s*`([^`]+)`\s*\|/.exec(row.trim());
+    if (cells) rows.set(cells[1], cells[2]);
+  }
+  for (const [key, file] of sentKeys) {
+    if (!rows.has(key))
+      indexProblems.push(`${file}: sends "${key}", which has no row in ${INDEX_FILE}`);
+  }
+  for (const [key, prompt] of rows) {
+    if (!sentKeys.has(key))
+      indexProblems.push(`${INDEX_FILE}: "${key}" has a row, but nothing sends it`);
+    const exists = await readFile(path.join(ROOT, prompt), "utf8").then(
+      () => true,
+      () => false,
+    );
+    if (!exists)
+      indexProblems.push(`${INDEX_FILE}: "${key}" names ${prompt}, which does not exist`);
+  }
+}
+
+if (indexProblems.length > 0) {
+  console.error(
+    `assist-prompts: the index of what DiveDay sends Claude is out of date:\n${indexProblems.map((v) => `- ${v}`).join("\n")}`,
+  );
+  process.exit(1);
+}
+
 if (violations.length > 0) {
   console.error(
     `assist-prompts: ${violations.length} way(s) a medical answer could reach a Claude prompt. A module that builds or sends a prompt (under ${PROMPTS}, a src/db/*assist* module, or calling runAssist or runAssistOutcome) must not read medical data:\n${violations.map((v) => `- ${v}`).join("\n")}`,
@@ -120,4 +179,6 @@ if (violations.length > 0) {
   process.exit(1);
 }
 
-console.log(`assist-prompts: ${scanned} prompt module(s), none reads medical data`);
+console.log(
+  `assist-prompts: ${scanned} prompt module(s), none reads medical data${indexText === null ? "" : "; every assist key is in the index"}`,
+);

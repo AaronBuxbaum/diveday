@@ -665,6 +665,44 @@ export async function collectViolations(root = ROOT) {
  * file whose count rose, and every file whose count fell without the baseline
  * being lowered in the same change. Identical semantics to `check-copy.mjs`.
  */
+/**
+ * The banked violations split by rule, largest first, so a wave of fixes can be planned: each
+ * entry is `{ rule, count, modules }`, `rule` the message's reason with its paths left out and
+ * `modules` (door violations only) the module folders most often reached past, with counts.
+ */
+export function ruleSplit(violations) {
+  const rules = new Map();
+  for (const message of [...violations.values()].flat()) {
+    const reason = message.split(" — ").slice(1).join(" — ");
+    const door = reason.match(/^(\S+) is a module, reach it through/);
+    const rule = door
+      ? "past a module's door instead of through its index.ts"
+      : reason.replace(/"?@\/[^\s",;]+"?/g, "<import>");
+    const entry = rules.get(rule) ?? { rule, count: 0, modules: new Map() };
+    entry.count += 1;
+    if (door) entry.modules.set(door[1], (entry.modules.get(door[1]) ?? 0) + 1);
+    rules.set(rule, entry);
+  }
+  return [...rules.values()]
+    .sort((a, b) => b.count - a.count)
+    .map(({ rule, count, modules }) => ({
+      rule,
+      count,
+      modules: [...modules].sort((a, b) => b[1] - a[1]),
+    }));
+}
+
+/** `ruleSplit` as lines for the guard's output; the five most-reached modules per door rule. */
+export function renderRuleSplit(split) {
+  return split.map(({ rule, count, modules }) => {
+    const top = modules
+      .slice(0, 5)
+      .map(([module, n]) => `${module} ${n}`)
+      .join(", ");
+    return `- ${count}: ${rule}${top ? ` (most reached: ${top})` : ""}`;
+  });
+}
+
 export function auditBaseline(violations, baselineCounts) {
   const failures = [];
   for (const [file, messages] of violations) {
@@ -737,6 +775,7 @@ async function main() {
         ? `${guard}: no new violations — ${total} pre-existing across ${violations.size} files still to unwind`
         : `${guard}: valid`,
     );
+    if (total > 0) console.log(renderRuleSplit(ruleSplit(violations)).join("\n"));
   }
   if (failed) process.exitCode = 1;
 }

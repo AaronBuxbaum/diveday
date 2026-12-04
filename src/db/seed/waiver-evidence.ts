@@ -1,14 +1,14 @@
 import { and, asc, eq, gte, inArray, min, sql } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { bookings, trips, type WaiverRecord, waiverRecords, waiverTemplates } from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
 import { nowMs } from "@/lib/clock";
 import {
   computeWaiverIntegrityHash,
   WAIVER_INTEGRITY_VERSION_SIGNED,
   waiverIntegrityVerdict,
 } from "@/lib/waiver-integrity";
-import type { DbExecutor } from "../client";
-import { bookings, trips, type WaiverRecord, waiverRecords, waiverTemplates } from "../schema";
-import { liveTrip } from "../trips-live";
-import { seatNotCancelled } from "../trips-queries";
 import { at, withinDeskHours } from "./clock";
 
 /**

@@ -132,8 +132,7 @@ describe("the mark's geometry has one home", () => {
  * that already walks the route tree for cards.
  *
  * The right shape for a card DiveDay owns app-wide is a **route handler**,
- * which is its own closure and is attached to nothing — `link-card/route.tsx`
- * and `pwa-icon-maskable/route.tsx`. A deeper `opengraph-image.tsx` is fine
+ * which is its own closure and is attached to nothing — `link-card/route.tsx`. A deeper `opengraph-image.tsx` is fine
  * and stays: its reach is its own subtree, which is the cost of the card that
  * subtree actually renders.
  */

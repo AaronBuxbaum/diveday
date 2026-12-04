@@ -1,9 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { rollCallCheckpoints } from "@/lib/roll-call";
-import { canonicalRollCallEvidenceId } from "@/lib/roll-call-causality";
-import { seededShopContext } from "@/test/db";
 import {
   boats,
   bookings,
@@ -16,7 +12,11 @@ import {
   rollCallEvents,
   tripAssignments,
   trips,
-} from "../schema";
+} from "@/db/schema";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { rollCallCheckpoints } from "@/lib/roll-call";
+import { canonicalRollCallEvidenceId } from "@/lib/roll-call-causality";
+import { seededShopContext } from "@/test/db";
 import { seedDawnBuddyTeams } from "./buddy-teams";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
 

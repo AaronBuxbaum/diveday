@@ -1,0 +1,3 @@
+# critical-journeys
+
+`scripts/check-critical-journeys.mjs` reads the "Critical journeys" table in [docs/engineering/testing.md](../../engineering/testing.md#critical-journeys) and fails when a row's spec is gone, or no `test(…)` in it carries the row's title, or that test is `.skip`/`.fixme`. The table replaced the AGENTS.md rule "every important flow gets an `e2e/` spec, every important surface a capture" (test review decision 2, 2026-10-14): that rule grew ten-plus "add captures" issues by rule while naming no walk that mattered more than another. A `test.describe` of the same name does not count. Renaming a journey's test renames its row in the same change.

@@ -1,8 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, cards, trips } from "../../db/schema";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../db";
+import { bookings, cards, trips } from "@/db/schema";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { prepareWeatherAlternatives } from "./prepare-weather-alternatives";
 
 const context = fileScopedShopContext();

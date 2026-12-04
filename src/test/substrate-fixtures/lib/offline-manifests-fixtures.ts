@@ -1,9 +1,9 @@
 // i18n-exempt-file: test fixture; the readiness text is a stand-in for the resolved copy
-import { EMPTY_EMERGENCY_REFERENCE } from "../../../lib/emergency-reference";
+import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/emergency-reference";
 import {
   OFFLINE_MANIFEST_RECORD_VERSION,
   type OfflineManifestSnapshot,
-} from "../../../lib/offline-manifests";
+} from "@/lib/offline-manifests";
 
 /** A copy with two crew on it, each recordable by person id. */
 export function crewSnapshot(): OfflineManifestSnapshot {

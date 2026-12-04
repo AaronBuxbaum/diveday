@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENCY_PAGE_FIXTURES } from "../test/substrate-fixtures/lib/__fixtures__/agency-pages";
+import { AGENCY_PAGE_FIXTURES } from "@/test/substrate-fixtures/lib/__fixtures__/agency-pages";
 import { judgeAgencyPage } from "./agency-check";
 
 /**

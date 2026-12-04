@@ -2,11 +2,11 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { courses, diveSites, shops, trips } from "../../db/schema/index";
-import { createTrip, setTripStatus } from "../../db/trips";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+import type { AppDb } from "@/db/client";
+import { courses, diveSites, shops, trips } from "@/db/schema/index";
+import { createTrip, setTripStatus } from "@/db/trips";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { publicRouteLookup } from "./public-route-existence";
 import type { PublicRouteQuery } from "./public-route-shape";
 

@@ -1,26 +1,23 @@
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { hasLiveDeliveredReadinessLink, issueBookingCapability } from "@/db/booking-capabilities";
+import type { AppDb } from "@/db/client";
+import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
+import { sendAndRecordNotification } from "@/db/notifications";
+import { recordTripActivity } from "@/db/operations";
+import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips";
 import {
   latestDiveDayBooking,
   planLogEntryLink,
   sendYourDayLink,
 } from "@/features/bookings/your-days";
-import {
-  hasLiveDeliveredReadinessLink,
-  issueBookingCapability,
-} from "../../db/booking-capabilities";
-import type { AppDb } from "../../db/client";
-import { withErasureCoordinatedBookingSend } from "../../db/erasure-coordinated-send";
-import { sendAndRecordNotification } from "../../db/notifications";
-import { recordTripActivity } from "../../db/operations";
-import { bookings, notificationDeliveries, people, shops, trips } from "../../db/schema/index";
-import { readinessLinkPath, seatAddressIsLeadTyped } from "../../lib/booking-capabilities";
-import { nowDate } from "../../lib/clock";
-import { DEPARTURE_BUFFER_MS } from "../../lib/departure-clock";
-import { log } from "../../lib/log";
-import { notificationProviderSignal } from "../../lib/notifications/index";
-import { recipientLocale } from "../../lib/notifications/kinds";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "../../lib/rate-limit";
+import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/booking-capabilities";
+import { nowDate } from "@/lib/clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { log } from "@/lib/log";
+import { notificationProviderSignal } from "@/lib/notifications/index";
+import { recipientLocale } from "@/lib/notifications/kinds";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
 
 /**
  * The "Can't find your link?" rescue (issue #723) — the same shape as

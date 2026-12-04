@@ -4,10 +4,10 @@ import { shops } from "@/db/schema";
 import { DEMO_TODAY_TRIP_TITLE } from "@/db/seed/trips";
 import { getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { shopClock } from "@/features/day/shop-clock";
+import { recordHelpRequest } from "@/features/messages/help-requests";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
-import { recordHelpRequest } from "../../messages/help-requests";
-import { shopClock } from "../shop-clock";
 import { getTodayWork } from "./today-reader";
 
 const ctx = fileScopedShopContext();

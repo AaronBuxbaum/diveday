@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { createPerson } from "../../../db/people";
+import { createPerson } from "@/db/people";
 import {
   activityEvents,
   collectionEntries,
@@ -9,8 +9,8 @@ import {
   orders,
   shops,
   userAccounts,
-} from "../../../db/schema";
-import { describePostgres, postgresTestDb } from "../../../test/postgres";
+} from "@/db/schema";
+import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { recordPurchase, recordPurchaseRefund } from "./store";
 
 async function fixture() {

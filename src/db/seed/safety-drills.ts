@@ -1,10 +1,10 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { people, personRoles, safetyDrillParticipants, safetyDrills, shops } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/authz";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
 import type { DrillKind } from "@/lib/safety-drills";
-import type { DbExecutor } from "../client";
-import { people, personRoles, safetyDrillParticipants, safetyDrills, shops } from "../schema";
 
 const PRACTICES = [
   {

@@ -5,6 +5,8 @@ import { listTripReadiness } from "@/db/readiness";
 import { bookings as bookingsTable, rollCallEvents, trips as tripsTable } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips";
+import { shopClock } from "@/features/day/shop-clock";
+import { recordTripStage } from "@/features/trips/trip-stages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate, nowMs } from "@/lib/clock";
 import { formatDateTimeTz } from "@/lib/format";
@@ -14,9 +16,7 @@ import {
   boardAtDeparture,
   HOUR,
   returnedTrip,
-} from "../../../test/substrate-fixtures/db/roll-call-test-fixtures";
-import { recordTripStage } from "../../trips/trip-stages";
-import { shopClock } from "../shop-clock";
+} from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import { sortStationRows } from "./today";
 import { countBlockedDiversNextBoatDay, getTodayWork } from "./today-reader";
 import { afterDiveRow, rollCallRow, rollCallRows } from "./today-roll-call-test-fixtures";

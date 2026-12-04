@@ -1,22 +1,22 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "../../db/bookings";
+import { createBookingParty } from "@/db/bookings";
 import {
   markCheckoutPaidBySessionId,
   recordCheckoutPaymentIntent,
   startBookingCheckout,
-} from "../../db/checkouts";
-import { getBookingPayment, setBookingPayment } from "../../db/payments";
-import { recordStripeChargeRefund } from "../../db/refunds";
-import { activityEvents, paymentOperationIntents } from "../../db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../db/stripe-accounts";
-import { editTrip } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { listUnfinished } from "../../db/unfinished";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeCheckout } from "../../test/fakes";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "../../test/staff-session";
+} from "@/db/checkouts";
+import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { recordStripeChargeRefund } from "@/db/refunds";
+import { activityEvents, paymentOperationIntents } from "@/db/schema/index";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
+import { editTrip } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listUnfinished } from "@/db/unfinished";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeCheckout } from "@/test/fakes";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { recordStripeRefundFailure } from "./refund-failures";
 import { attributeUnattributedRefund, listUnattributedRefunds } from "./unattributed-refunds";
 

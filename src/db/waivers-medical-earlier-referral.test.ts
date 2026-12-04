@@ -7,7 +7,7 @@ import {
   clearAnswers,
   now,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { createBooking } from "./bookings";
 import { getBookingReadiness, upsertTripRequirements } from "./readiness";
 import { activityEvents, bookings, people, shops, waiverRecords } from "./schema";

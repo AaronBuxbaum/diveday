@@ -112,10 +112,10 @@ describe("diverTranslator", () => {
     // register in English while `templateLanguage` claimed otherwise. The
     // apostrophes are load-bearing; this is what says so.
     expect(diverTranslator("en-US")("notifications.whatsappTemplate.body")).toBe(
-      "Hi! An update from {{1}}: {{2}}",
+      "Hi! An update from {{1}}: {{2}} Reply here with any questions.",
     );
     expect(diverTranslator("es-ES")("notifications.whatsappTemplate.body")).toBe(
-      "¡Hola! Un aviso de {{1}}: {{2}}",
+      "¡Hola! Un aviso de {{1}}: {{2}} Responde aquí si tienes alguna pregunta.",
     );
   });
 

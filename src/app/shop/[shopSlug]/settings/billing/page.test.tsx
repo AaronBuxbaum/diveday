@@ -72,7 +72,12 @@ async function render(
   const [card] = findElements<{ description?: unknown; actions?: unknown }>(tree, SectionCard);
   const forms = findElements<{ action?: unknown }>(tree, "form");
   const lines = findElements<{ children?: unknown }>(tree, "p").map((p) => p.props.children);
-  return { card: card as ReactElement<{ description?: unknown; actions?: unknown }>, forms, lines };
+  return {
+    card: card as ReactElement<{ description?: unknown; actions?: unknown }>,
+    forms,
+    lines,
+    tree,
+  };
 }
 
 const notDemo = async (db: AppDb, shopId: string) => {
@@ -226,6 +231,23 @@ describe("the Billing page's plan (ADR 20261022-pricing-ab-test)", () => {
     configurePercent();
     const { lines } = await render(subscribedPercentShop);
     expect(lines.some((line) => String(line).includes(COPY.plan.thisMonth))).toBe(true);
+  });
+
+  it("leads the running month with one number, and keeps the rules behind What counts", async () => {
+    configurePercent();
+    const { lines, tree } = await render(subscribedPercentShop);
+    expect(lines).toContain("About $0.00 this month: 3% of the $0.00 you’ve collected.");
+    expect(lines.some((line) => String(line).includes("Cash and external payments count"))).toBe(
+      false,
+    );
+    const [summary] = findElements<{ children?: unknown }>(tree, "summary");
+    expect(summary?.props.children).toBe(COPY.plan.whatCounts);
+    const bullets = findElements<{ children?: unknown }>(tree, "li").map((li) => li.props.children);
+    expect(bullets).toEqual([
+      COPY.plan.counts.recorded,
+      COPY.plan.counts.unpaid,
+      COPY.plan.counts.excluded,
+    ]);
   });
 
   it("states a base fee when the percent plan carries one", async () => {

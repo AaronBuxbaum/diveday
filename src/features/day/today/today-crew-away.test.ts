@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { acknowledgeCrewAway } from "@/db/crew-away-acknowledgements";
 import { recordCrewAvailabilityBlock } from "@/db/crew-requests";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips";
+import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { nowMs } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { shopClock } from "../shop-clock";
 import { getTodayWork } from "./today-reader";
 
 /** Today's `crew_away` row (fourth review, item 12; issue #2678), apart from `today.test.ts`. */

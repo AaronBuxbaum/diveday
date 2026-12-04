@@ -27,7 +27,7 @@ trip fills, or was never actually available, between page load and submit.
   the same `"readiness"`-purpose token every other action on that page already uses. A bearer of the
   link can only ever touch the one booking the token resolves to.
 - **Reschedule is atomic book-then-cancel, not cancel-then-rebook.** `rescheduleBooking`
-  (`src/db/bookings.ts`) runs inside one `db.transaction`: it books the destination trip first —
+  (`src/db/bookings/`) runs inside one `db.transaction`: it books the destination trip first —
   reusing every existing capacity/course/ratio gate via the same private booking-creation path a
   staff or public booking goes through — and only cancels the source booking once that succeeds. A
   full or newly-unavailable destination trip leaves the original booking completely untouched; the

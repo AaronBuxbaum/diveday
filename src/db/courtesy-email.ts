@@ -45,9 +45,9 @@ export async function issuePersonCourtesyEmailUnsubscribeToken(
 export async function findCourtesyEmailRecipientByAddress(
   db: DbExecutor,
   input: { shopId: string; email: string },
-): Promise<{ personId: string; optedOut: boolean } | null> {
+): Promise<{ personId: string; optedOut: boolean; locale: string | null } | null> {
   const [row] = await db
-    .select({ id: people.id, optOutAt: people.courtesyEmailOptOutAt })
+    .select({ id: people.id, optOutAt: people.courtesyEmailOptOutAt, locale: people.locale })
     .from(people)
     .where(
       and(
@@ -57,7 +57,7 @@ export async function findCourtesyEmailRecipientByAddress(
       ),
     )
     .limit(1);
-  return row ? { personId: row.id, optedOut: row.optOutAt !== null } : null;
+  return row ? { personId: row.id, optedOut: row.optOutAt !== null, locale: row.locale } : null;
 }
 
 export type CourtesyEmailUnsubscribeContext = {

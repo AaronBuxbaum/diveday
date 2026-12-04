@@ -90,7 +90,7 @@ const GROUPS: { reason: string; functions: string[] }[] = [
     reason: "A scheduled job or development tool that walks every shop; no person calls it",
     functions: [
       "boarding-observations.ts:settleOpenBoardingObservations",
-      "bookings.ts:expireGroupHolds",
+      "bookings/holds.ts:expireGroupHolds",
       "crew-notices.ts:sendDueCrewNotices",
       "demo-refresh.ts:refreshCanonicalDemoSchedule",
       "dev-bootstrap.ts:isDemoShopSeeded",
@@ -195,8 +195,8 @@ const GROUPS: { reason: string; functions: string[] }[] = [
     reason:
       "Reads or writes by an id or a row its caller has already matched to the signed-in shop; the caller is what keeps shops apart",
     functions: [
-      "bookings.ts:tripCourseCrewCounts",
-      "bookings.ts:courseSeatRefusal",
+      "bookings/course-seats.ts:tripCourseCrewCounts",
+      "bookings/course-seats.ts:courseSeatRefusal",
       "checkouts.ts:lockSeatsInOrder",
       "departure-notes.ts:lastDayStartsAt",
       "dive-site-photos.ts:diveSitePhotosNoOtherSiteHolds",

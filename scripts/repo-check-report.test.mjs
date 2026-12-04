@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkRepoRecord, checkRepoSummary } from "./repo-check-report.mjs";
+import { checkRepoRecord, checkRepoSummary, guardDocLine } from "./repo-check-report.mjs";
 
 const results = [
   { label: "tokens", scriptFile: "check-tokens.mjs", code: 0, stdout: "ok", stderr: "" },
@@ -31,5 +31,17 @@ describe("what check:repo leaves on CI", () => {
       failed: ["voice"],
       passed: ["tokens"],
     });
+  });
+});
+
+describe("guardDocLine", () => {
+  it("points a failing guard at its own write-up", () => {
+    expect(guardDocLine("voice", (doc) => doc === "docs/agents/repo-checks/voice.md")).toBe(
+      "why: docs/agents/repo-checks/voice.md",
+    );
+  });
+
+  it("says nothing for a guard whose message is the whole story", () => {
+    expect(guardDocLine("tokens", () => false)).toBe("");
   });
 });

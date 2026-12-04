@@ -1,0 +1,3 @@
+# person-door
+
+The person-door one (`scripts/check-person-door.mjs`) refuses an `.insert(people)` anywhere but `createPerson` in `src/db/people.ts` (issue #2726). Nine places used to mint a person by hand, each choosing its own columns and role rows, and nothing recorded how the person came to be. `createPerson` writes `people.origin` (`public_booking`, `waitlist`, `last_minute`, `self_registration`, `counter`, `import`, `invite`, `onboard`, `public_order`, `identity_split`) and the roles with the row; the column defaults to `seed`, which means nobody's door wrote it. Seeds, fixtures, `src/test/` and the `/api/test` routes are exempt; a write that is not a new person says `diveday:allow-person-insert: <why>`.

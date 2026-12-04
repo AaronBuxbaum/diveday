@@ -1,15 +1,15 @@
-import { listBoats } from "@/features/crew-and-boats/boats";
-import { type CrewAway, crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
-import { canPersonConfigureTrips } from "../../../db/authz";
-import type { AppDb } from "../../../db/client";
+import { canPersonConfigureTrips } from "@/db/authz";
+import type { AppDb } from "@/db/client";
 import {
   countWaitingDateInterests,
   type DepartureOnTheBoard,
   listClosedDateInterests,
   listDeparturesOnDates,
   listOpenDateInterests,
-} from "../../../db/interest-dates";
-import { groupDateRequests } from "../../../lib/date-requests";
+} from "@/db/interest-dates";
+import { listBoats } from "@/features/crew-and-boats/boats";
+import { type CrewAway, crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
+import { groupDateRequests } from "@/lib/date-requests";
 
 /**
  * The date requests page's question in one call. With date requests switched

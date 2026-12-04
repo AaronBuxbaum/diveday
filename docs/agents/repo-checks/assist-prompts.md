@@ -1,0 +1,3 @@
+# assist-prompts
+
+The assist-prompts one (`scripts/check-assist-prompts.mjs`) holds the Claude assists' rule that a medical answer never reaches a prompt (ADR 20261018-claude-assists). Nothing in the seam can enforce it, because `runAssist` sends whatever its caller built, so the guard is on what a prompt-building module can reach: every module under src/lib/assists, and every module that imports `@/db/assists`, may not import a module whose path names `medical`, `questionnaire` or `waiver-records`, nor `@/lib/waivers` or `@/db/waivers`, and may not name `medicalAnswers` at all. Tests and `src/features/ai/assists/store.ts` itself pass. It came from the L1 security review (note N2): the rule was in the plan and nowhere else.

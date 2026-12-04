@@ -1,7 +1,5 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { fileScopedShopContext } from "@/test/db";
-import { fakeEmail } from "@/test/fakes";
 import {
   addCrewRecapPhoto,
   addRecapPhoto,
@@ -10,9 +8,11 @@ import {
   deleteRecapPhoto,
   getRecapPageData,
   listRecapPhotosForTrips,
-} from "../features/after-the-dive/recap/store";
-import { getMonthlyReport } from "../features/reports/reporting/store";
-import { getTripGuests } from "../features/trips/trip-guests/store";
+} from "@/features/after-the-dive/recap/store";
+import { getMonthlyReport } from "@/features/reports/reporting/store";
+import { getTripGuests } from "@/features/trips/trip-guests/store";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail } from "@/test/fakes";
 import { createBookingParty } from "./bookings";
 import {
   createDiveSite,

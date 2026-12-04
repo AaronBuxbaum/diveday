@@ -1,14 +1,14 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courseTemplateSnapshot, getCourseTemplate } from "@/content/course-templates";
-import { calendarDateInTimezone, shiftCalendarDateMonths } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { fileScopedShopContext } from "@/test/db";
 import {
   getCourseBySlug,
   getCourseTemplateUpdate,
   pullCourseTemplateUpdates,
-} from "../features/training/courses/store";
+} from "@/features/training/courses/store";
+import { calendarDateInTimezone, shiftCalendarDateMonths } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import {
   createCourseForm,
   getCourseFormsForBooking,

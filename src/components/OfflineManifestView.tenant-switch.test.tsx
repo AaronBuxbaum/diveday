@@ -618,7 +618,7 @@ it("keeps the sync disposition when a pre-sync inventory read resolves late", as
   render(<OfflineManifestView />);
 
   expect(
-    await screen.findByText(/Older offline note text was removed after a data erasure/),
+    await screen.findByText(/Notes typed offline were taken off these marks/),
   ).toBeInTheDocument();
   expect(await screen.findByText(/Diver record 12345678.*mark kept/)).toBeInTheDocument();
   expect(screen.queryByText("Sensitive note text")).not.toBeInTheDocument();
@@ -628,9 +628,7 @@ it("keeps the sync disposition when a pre-sync inventory read resolves late", as
 
   await act(async () => resolveCapturedInventory([savedBeforeSync]));
 
-  expect(
-    screen.getByText(/Older offline note text was removed after a data erasure/),
-  ).toBeInTheDocument();
+  expect(screen.getByText(/Notes typed offline were taken off these marks/)).toBeInTheDocument();
   expect(screen.getByText(/Diver record 12345678.*mark kept/)).toBeInTheDocument();
   expect(screen.queryByText("Everything’s sent.")).not.toBeInTheDocument();
   expect(screen.queryByText("Sensitive note text")).not.toBeInTheDocument();
@@ -649,10 +647,10 @@ it("keeps the actionable note-loss notice beside retry feedback when identity lo
 
   render(<OfflineManifestView />);
 
-  expect(await (await routineStatus()).findByText(/Couldn’t reach DiveDay just now/)).toBeVisible();
+  expect(await (await routineStatus()).findByText(/Couldn’t reach DiveDay/)).toBeVisible();
   await openDetails();
   expect(
-    await screen.findByText(/Older offline note text was removed after a data erasure/),
+    await screen.findByText(/Notes typed offline were taken off these marks/),
   ).toBeInTheDocument();
   expect(await screen.findByText(/Diver record 12345678.*mark kept/)).toBeInTheDocument();
   expect(screen.queryByText("Everything’s sent.")).not.toBeInTheDocument();
@@ -678,10 +676,10 @@ it("keeps the actionable note-loss notice beside retry feedback when sync fails"
 
   render(<OfflineManifestView />);
 
-  expect(await (await routineStatus()).findByText(/Couldn’t reach DiveDay just now/)).toBeVisible();
+  expect(await (await routineStatus()).findByText(/Couldn’t reach DiveDay/)).toBeVisible();
   await openDetails();
   expect(
-    await screen.findByText(/Older offline note text was removed after a data erasure/),
+    await screen.findByText(/Notes typed offline were taken off these marks/),
   ).toBeInTheDocument();
   expect(await screen.findByText(/Diver record 12345678.*mark kept/)).toBeInTheDocument();
   expect(screen.queryByText("Everything’s sent.")).not.toBeInTheDocument();
@@ -738,13 +736,13 @@ it("keeps a newer sync failure authoritative over inventory captured before it",
 
   await act(async () => window.dispatchEvent(new Event("online")));
   await waitFor(() => expect(vi.mocked(syncOfflineManifest).mock.calls.length).toBeGreaterThan(1));
-  expect(await (await routineStatus()).findByText(/Couldn’t reach DiveDay just now/)).toBeVisible();
+  expect(await (await routineStatus()).findByText(/Couldn’t reach DiveDay/)).toBeVisible();
 
   // This inventory was captured before either sync and still says pending.
   // It is evidence for foreign pending work, not the selected trip's outcome.
   await act(async () => inventoryReads[0]?.([saved]));
 
-  expect((await routineStatus()).getByText(/Couldn’t reach DiveDay just now/)).toBeVisible();
+  expect((await routineStatus()).getByText(/Couldn’t reach DiveDay/)).toBeVisible();
   expect(screen.queryByText("Saved copies are recent.")).not.toBeInTheDocument();
   expect(screen.queryByText("Everything’s sent.")).not.toBeInTheDocument();
   expect(saved.events[0]?.syncStatus).toBe("pending");
@@ -829,7 +827,7 @@ it("quarantines a selected roster through failed verification, then scopes it af
   ).toBeInTheDocument();
   expect(screen.queryByText("Dana Divemaster")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /board/i })).not.toBeInTheDocument();
-  expect(screen.getByRole("status").textContent).toContain("Pending changes remain saved");
+  expect(screen.getByRole("status").textContent).toContain("unsent marks stay saved here");
   expect(saved.events[0]?.syncStatus).toBe("pending");
 
   // The pre-mismatch lookup resolves with stale Shop A after invalidation; it

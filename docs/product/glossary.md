@@ -52,6 +52,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Assistant Instructor (AI)
 - Bundled nitrox
 - C-card
+- Card checks readiness
 - Card ledger
 - Card sighting
 - Card undo window
@@ -103,7 +104,6 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Target diver:divemaster ratio
 - Temperature unit
 - Trip admission
-- Try the checks
 - Verified certification
 
 ## Day of the dive
@@ -207,6 +207,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - 30-day invite cooldown
 - Activation milestone
 - After-state
+- Alerts on this phone
 - Arrival event
 - Arrival lookup
 - Arrivals window

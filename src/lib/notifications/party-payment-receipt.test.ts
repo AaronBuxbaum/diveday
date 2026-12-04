@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { notificationIdempotencyKey } from "./kinds";
+import { notificationIdempotencyKey } from "./kind-policy";
 import { partyPaymentReceiptEmail } from "./party-payment-receipt";
 
 const base = {

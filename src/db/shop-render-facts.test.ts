@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { fileScopedShopContext, unseededTestDb } from "../test/db";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { countGearItems } from "./gear";
 import { orders, people, shops } from "./schema";
 import { shopRenderFacts } from "./shop-render-facts";

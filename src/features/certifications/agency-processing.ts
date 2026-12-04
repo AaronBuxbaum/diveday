@@ -1,8 +1,7 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
-import { livePerson } from "@/db/trips";
-import { levelCardLevel, specialtyCardSpecialty } from "../../db/card-columns";
-import type { DbExecutor } from "../../db/client";
-import { queryAll } from "../../db/query-helpers";
+import { levelCardLevel, specialtyCardSpecialty } from "@/db/card-columns";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/query-helpers";
 import {
   type Card,
   type Certification,
@@ -10,8 +9,9 @@ import {
   people,
   type SpecialtyCertification,
   trips,
-} from "../../db/schema/index";
-import { DAY_MS } from "../../lib/clock";
+} from "@/db/schema/index";
+import { livePerson } from "@/db/trips";
+import { DAY_MS } from "@/lib/clock";
 
 /**
  * **"Processed with PADI"** (fifth-loop ideas, item 46): whether the shop has
@@ -161,8 +161,7 @@ const sessionJoin = (shopId: string) =>
  * however old, oldest first: the instructor's list of students still to submit
  * to their agency. There is no lookback: a card gets more urgent with age, so
  * an old one is called out (`CARD_TO_PROCESS_LATE_DAYS`), never dropped
- * (dive-domain review F5). A card from before the stamp existed is listed
- * too; the page shows those apart ({@link splitCardsToProcess}).
+ * (dive-domain review F5).
  */
 export async function listCardsToProcess(db: DbExecutor, shopId: string): Promise<CardToProcess[]> {
   const [levelRows, nitroxRows, specialtyRows] = await queryAll(db, [
@@ -254,56 +253,9 @@ export async function listCardsToProcess(db: DbExecutor, shopId: string): Promis
   );
 }
 
-/**
- * When the processed stamp began: the moment of the migration that added it
- * (`20261017180605_processed-cards-lunch-aboard-and-room-charge`). A card the
- * shop issued before it has no stamp only because there was nowhere to put
- * one, and most were sent to the agency long ago. Without a cut every one of
- * them would land on the list at once, all "Waiting over 30 days", and an
- * instructor facing hundreds of false late rows learns to ignore the list
- * (dive-domain second pass, X2). Nothing is backfilled, since that could hide
- * a card that really was never sent: they stay listed, in their own collapsed
- * line, and none is called late.
- */
-export const CARD_PROCESSING_SINCE = new Date("2026-10-16T23:42:42Z");
-
-/**
- * The cut, read against the clock (visual triage of PR #2918, item 1d): the
- * migration instant once the clock has passed it, and none under a clock from
- * before it. Such a clock is a fixture's (the e2e fleet freezes Jul 21) whose
- * database already has the stamp, so every card's wait is known; a cut ahead
- * of the clock named a day nobody had reached ("certified before Fri, Oct 16").
- */
-export function cardProcessingSince(now: Date): Date | null {
-  return now.getTime() >= CARD_PROCESSING_SINCE.getTime() ? CARD_PROCESSING_SINCE : null;
-}
-
-/** Whether a card was issued before the cut {@link cardProcessingSince} reads at `now`. */
-export function cardPredatesProcessing(issuedAt: Date, now: Date): boolean {
-  const since = cardProcessingSince(now);
-  return since !== null && issuedAt.getTime() < since.getTime();
-}
-
-/**
- * Whether a card has waited past {@link CARD_TO_PROCESS_LATE_DAYS}. A card
- * from before the stamp existed is never late: its wait is not known.
- */
+/** Whether a card has waited past {@link CARD_TO_PROCESS_LATE_DAYS}. */
 export function cardIsLate(issuedAt: Date, now: Date): boolean {
-  if (cardPredatesProcessing(issuedAt, now)) return false;
   return now.getTime() - issuedAt.getTime() > CARD_TO_PROCESS_LATE_DAYS * DAY_MS;
-}
-
-/** The list split at {@link cardProcessingSince}, each part still oldest first. */
-export function splitCardsToProcess<T extends { issuedAt: Date }>(
-  cards: readonly T[],
-  now: Date,
-): { current: T[]; earlier: T[] } {
-  const current: T[] = [];
-  const earlier: T[] = [];
-  for (const card of cards) {
-    (cardPredatesProcessing(card.issuedAt, now) ? earlier : current).push(card);
-  }
-  return { current, earlier };
 }
 
 /**

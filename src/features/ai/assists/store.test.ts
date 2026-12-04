@@ -2,13 +2,15 @@ import Anthropic from "@anthropic-ai/sdk";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { claudeDemoSpend, claudeUsage, shops } from "../../../db/schema/index";
-import { setShopFeature } from "../../../db/shops.test-support";
-import type { StructuredCall } from "../../../lib/claude/structured";
-import { fileScopedShopContext } from "../../../test/db";
-import { fakeClaude, fakeClaudeMessage } from "../../../test/fakes";
+import { claudeDemoSpend, claudeUsage, shops } from "@/db/schema/index";
+import { setShopFeature } from "@/db/shops.test-support";
+import type { StructuredCall } from "@/lib/claude/structured";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import {
+  assistAllowanceFor,
   assistDarkReasonFor,
+  assistGate,
   assistsAvailable,
   claudeSpendUsdBetween,
   demoClaudeSpendMicroUsd,
@@ -395,18 +397,79 @@ describe("assistsAvailable", () => {
 });
 
 describe("shopClaudeSpendMicroUsd", () => {
-  it("sums this UTC month for one shop only", async () => {
+  it("sums the shop's own calendar month for one shop only", async () => {
     const other = await otherShop();
     await spend(ctx.shop.id, 100, new Date("2026-09-30T23:59:59.999Z")); // last month
     await spend(ctx.shop.id, 200, new Date("2026-10-01T00:00:00.000Z")); // first instant
     await spend(ctx.shop.id, 300, now);
     await spend(other.id, 9_999, now);
-    expect(await shopClaudeSpendMicroUsd(ctx.db, ctx.shop.id, now)).toBe(500);
-    expect(await shopClaudeSpendMicroUsd(ctx.db, other.id, now)).toBe(9_999);
+    expect(await shopClaudeSpendMicroUsd(ctx.db, ctx.shop.id, now, "UTC")).toBe(500);
+    expect(await shopClaudeSpendMicroUsd(ctx.db, other.id, now, "UTC")).toBe(9_999);
+  });
+
+  it("opens and closes the month at the shop's own midnight, not UTC's", async () => {
+    // Key Largo: October opens at 04:00Z on the 1st and closes at 04:00Z on 1 November.
+    await spend(ctx.shop.id, 100, new Date("2026-10-01T02:00:00.000Z")); // 30 Sept, 22:00
+    await spend(ctx.shop.id, 200, new Date("2026-11-01T02:00:00.000Z")); // 31 Oct, 22:00
+    expect(await shopClaudeSpendMicroUsd(ctx.db, ctx.shop.id, now, "America/New_York")).toBe(200);
   });
 
   it("is zero for a shop with no calls", async () => {
-    expect(await shopClaudeSpendMicroUsd(ctx.db, ctx.shop.id, now)).toBe(0);
+    expect(await shopClaudeSpendMicroUsd(ctx.db, ctx.shop.id, now, "UTC")).toBe(0);
+  });
+});
+
+describe("assistAllowanceFor", () => {
+  it("says what the shop spent of its cap, and the shop's day it starts over", async () => {
+    await ctx.db
+      .update(shops)
+      .set({ timezone: "America/New_York" })
+      .where(eq(shops.id, ctx.shop.id));
+    await spend(ctx.shop.id, 4_100_000, now);
+    expect(await assistAllowanceFor(ctx.db, ctx.shop.id, { env: keyed, now })).toEqual({
+      spentMicroUsd: 4_100_000,
+      capMicroUsd: 15_000_000,
+      resetsOn: "2026-11-01",
+    });
+  });
+
+  it("has no allowance to show for a minted demo, which shares the demos' pool", async () => {
+    const demo = await mintedDemo();
+    expect(await assistAllowanceFor(ctx.db, demo.id, { env: keyed, now })).toBeNull();
+  });
+});
+
+describe("assistGate", () => {
+  it("is lit for a lit shop", async () => {
+    expect(await assistGate(ctx.db, ctx.shop.id, { env: keyed, now })).toEqual({ lit: true });
+  });
+
+  it("names the shop's day the assists come back once its month is spent", async () => {
+    await spend(ctx.shop.id, 15_000_000, now);
+    expect(await assistGate(ctx.db, ctx.shop.id, { env: keyed, now })).toEqual({
+      lit: false,
+      backOn: expect.stringMatching(/^2026-11-01$/),
+    });
+  });
+
+  it("names no day when the assists are off for any other reason", async () => {
+    await setShopFeature(ctx.db, ctx.shop.id, "claudeSuggestions", false);
+    expect(await assistGate(ctx.db, ctx.shop.id, { env: keyed, now })).toEqual({
+      lit: false,
+      backOn: null,
+    });
+  });
+
+  it("reads as off, with no day, when the read throws", async () => {
+    const broken = {
+      select: () => {
+        throw new Error("down");
+      },
+    } as never;
+    expect(await assistGate(broken, ctx.shop.id, { env: keyed, now })).toEqual({
+      lit: false,
+      backOn: null,
+    });
   });
 });
 

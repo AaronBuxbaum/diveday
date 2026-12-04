@@ -76,9 +76,8 @@ const metadataFileNames = new Set(["opengraph-image.tsx", "twitter-image.tsx", "
  *
  * `src/app/_brand/colors.ts` is the same arrangement for two things a token
  * genuinely cannot reach: the bubble-trail mark's fills, which
- * `pwa-icon-maskable/route.tsx` renders through at request time and
- * `scripts/render-brand-icons.tsx` renders through into the four committed
- * PNGs, rather than each hand-placing them at one size; and the `<meta
+ * `scripts/render-brand-icons.tsx` renders through into the committed PNGs,
+ * rather than each hand-placing them at one size; and the `<meta
  * name="theme-color">` pair — an HTML attribute, where a custom property has
  * nothing to resolve against (issue #794).
  *

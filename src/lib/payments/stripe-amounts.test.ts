@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currencyFractionDigits, SHOP_CURRENCIES } from "../money";
+import { currencyFractionDigits, SHOP_CURRENCIES } from "@/lib/money";
 import {
   fromStripeAmount,
   fromStripeAmountOrNull,

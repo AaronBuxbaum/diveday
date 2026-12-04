@@ -1,10 +1,9 @@
 import { and, eq, isNull, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createBooking } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
-import { paymentEntries } from "../../../db/payments";
-import { recordRentalFit } from "../../../db/rental-fit";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { paymentEntries } from "@/db/payments";
+import { recordRentalFit } from "@/db/rental-fit";
 import {
   activityEvents,
   bookingCapabilities,
@@ -35,25 +34,23 @@ import {
   trips,
   userAccounts,
   waiverRecords,
-} from "../../../db/schema/index";
-import {
-  clearNoCertificationDeclaration,
-  recordSelfDeclaredCards,
-} from "../../../db/self-declared-cards";
-import { upsertShopStripeAccount } from "../../../db/stripe-accounts";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { listUnfinished } from "../../../db/unfinished";
-import { completeWaiver, issueWaiverRequest } from "../../../db/waivers";
-import { ACTIVITY_REDACTED } from "../../../lib/activity";
-import { nowDate, nowMs } from "../../../lib/clock";
-import { displayStoredPhone } from "../../../lib/forgiving-fields";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../../lib/medical";
-import type { DeleteCustomerResult } from "../../../lib/payments/customers";
-import { computeWaiverIntegrityHash, verifyWaiverIntegrity } from "../../../lib/waiver-integrity";
-import { fileScopedShopContext, seededShopContext } from "../../../test/db";
-import { departureInterest } from "../../../test/interests";
-import { ANONYMIZED_PERSON_NAME, REDACTED_TEXT } from "../../records/anonymization";
-import { anonymizeDiver } from "../../records/anonymize";
+} from "@/db/schema/index";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { clearNoCertificationDeclaration, recordSelfDeclaredCards } from "@/db/self-declared-cards";
+import { upsertShopStripeAccount } from "@/db/stripe-accounts";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listUnfinished } from "@/db/unfinished";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { ANONYMIZED_PERSON_NAME, REDACTED_TEXT } from "@/features/records/anonymization";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { ACTIVITY_REDACTED } from "@/lib/activity";
+import { nowDate, nowMs } from "@/lib/clock";
+import { displayStoredPhone } from "@/lib/forgiving-fields";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import type { DeleteCustomerResult } from "@/lib/payments/customers";
+import { computeWaiverIntegrityHash, verifyWaiverIntegrity } from "@/lib/waiver-integrity";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { departureInterest } from "@/test/interests";
 import {
   createDiver,
   deleteDiver,

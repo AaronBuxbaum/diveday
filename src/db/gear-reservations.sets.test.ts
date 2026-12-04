@@ -7,7 +7,7 @@ import {
   mustCreate,
   SETUP_PICK,
   shopBooking,
-} from "../test/substrate-fixtures/db/gear-test-fixtures";
+} from "@/test/substrate-fixtures/db/gear-test-fixtures";
 import { cancelBooking } from "./bookings";
 import type { AppDb } from "./client";
 import { listAvailableGearUnits } from "./gear-availability";

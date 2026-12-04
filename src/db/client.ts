@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { drizzle as drizzleNodePostgres } from "drizzle-orm/node-postgres";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
@@ -157,15 +158,16 @@ export async function openLocalDb(
   // process refused to open the database it had locked against itself.
   let client: PGlite | undefined;
   try {
-    // pg_trgm backs the trigram GIN search indexes (CR-018) and btree_gist the
+    // pg_trgm backs the trigram GIN search indexes (CR-018), unaccent the accent-blind name
+    // search over them, and btree_gist the
     // gear-reservation exclusion constraint (ADR 20260815-minimal-gear-register)
     // — PGlite bundles each extension's wasm but only loads it when explicitly
     // requested here, unlike Neon/real Postgres where CREATE EXTENSION alone is
     // enough.
     client =
       dataDir === "memory"
-        ? new PGlite({ extensions: { pg_trgm, btree_gist } })
-        : new PGlite(dataDir, { extensions: { pg_trgm, btree_gist } });
+        ? new PGlite({ extensions: { pg_trgm, btree_gist, unaccent } })
+        : new PGlite(dataDir, { extensions: { pg_trgm, btree_gist, unaccent } });
     const db = drizzle({ client: withStatementTiming(client), logger: queryTimingLogger });
     await runMigrate(db);
     // No advisory lock here, because a Postgres advisory lock is a *database*
@@ -192,7 +194,7 @@ export async function openLocalDb(
 
 /** Fresh in-memory database for tests: migrated, unseeded, isolated per call. */
 export async function createTestDb(): Promise<AppDb> {
-  const db = drizzle({ client: new PGlite({ extensions: { pg_trgm, btree_gist } }) });
+  const db = drizzle({ client: new PGlite({ extensions: { pg_trgm, btree_gist, unaccent } }) });
   await migrate(db, { migrationsFolder: "drizzle" });
   return db;
 }

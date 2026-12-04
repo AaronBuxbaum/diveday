@@ -1,11 +1,11 @@
 import { and, asc, eq, inArray, isNull, max, min } from "drizzle-orm";
+import { levelCardLevel } from "@/db/card-columns";
+import type { AppDb } from "@/db/client";
+import { bookings, cards, people, rentalFitProfiles, shops, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import type { SamePersonRecord } from "@/features/people/same-person";
-import { levelCardLevel } from "../../db/card-columns";
-import type { AppDb } from "../../db/client";
-import { bookings, cards, people, rentalFitProfiles, shops, trips } from "../../db/schema/index";
 
-import { matchRestsOnNameAlone } from "../../lib/diver-duplicates";
+import { matchRestsOnNameAlone } from "@/lib/diver-duplicates";
 
 /**
  * The reads behind the desk assists (`gear-text`, `dupes`). Each reads only

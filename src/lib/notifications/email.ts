@@ -18,10 +18,10 @@ import {
 } from "@/lib/format";
 import type { ShopMilestone } from "@/lib/founder-metrics";
 import { escapeHtml } from "@/lib/html";
+import { cachedListFormat } from "@/lib/intl-cache";
 import { openMapsUrl } from "@/lib/maps";
 import { getMigrationGuide } from "@/lib/migration-guides";
 import type { SetupCurrentSystem } from "@/lib/setup-requests";
-import { cachedListFormat } from "../intl-cache";
 import { notificationGreeting } from "./greeting";
 
 // i18n-exempt-file: the terminal renderer for outbound email — no downstream

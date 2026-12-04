@@ -1,14 +1,14 @@
 import { count, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { VerifiedUser } from "@/db/credentials";
+import { removeStaffMember, setStaffAccountStatus } from "@/features/accounts/staff-accounts";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { createAuth } from "@/lib/auth";
 import { nowDate, nowMs } from "@/lib/clock";
 import { hashPassword } from "@/lib/password-hashing";
 import { createPendingHandle, hashPendingHandle } from "@/lib/pending-sign-in";
 import { totpCode } from "@/lib/totp";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { removeStaffMember, setStaffAccountStatus } from "../features/accounts/staff-accounts";
-import { anonymizeDiver } from "../features/records/anonymize";
 import { beginTotpEnrollment, disableTotp, enableTotp } from "./account-security";
 import type { AppDb, AppTransaction } from "./client";
 import {

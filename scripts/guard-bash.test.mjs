@@ -118,7 +118,7 @@ describe("the whole suite, locally", () => {
   it("leaves a focused run alone", () => {
     expect(refuses("pnpm test src/db/bookings.test.ts --reporter=dot")).toBe(false);
     expect(refuses("pnpm test scripts/guard-bash.test.mjs")).toBe(false);
-    expect(refuses("pnpm verify:push")).toBe(false);
+    expect(refuses("pnpm verify --push")).toBe(false);
     expect(refuses("pnpm test --changed origin/main")).toBe(false);
     expect(refuses("pnpm test -t 'refuses a bare'")).toBe(false);
     expect(refuses("pnpm e2e e2e/booking.spec.ts --reporter=line")).toBe(false);
@@ -360,7 +360,7 @@ describe("the quiet reporter, written in", () => {
     expect(quiet("pnpm test src/foo.test.ts; echo done")).toBeNull();
     expect(quiet("pnpm test src/foo.test.ts | grep --line-buffered FAIL")).toBeNull();
     expect(quiet("pnpm test:watch src/foo.test.ts")).toBeNull();
-    expect(quiet("pnpm verify:push")).toBeNull();
+    expect(quiet("pnpm verify --push")).toBeNull();
     expect(quiet("pnpm exec vitest run src/foo.test.ts")).toBeNull();
     expect(quiet(`git commit -m "pnpm test src/foo.test.ts"`)).toBeNull();
     expect(quiet("pnpm test src/foo.test.ts &")).toBeNull();

@@ -105,7 +105,15 @@ async function makeStaff(
   return person.id;
 }
 
-const EMPTY_RESULTS = { divers: [], trips: [], diveSites: [], courses: [], orders: [], gear: [] };
+const EMPTY_RESULTS = {
+  divers: [],
+  trips: [],
+  diveSites: [],
+  courses: [],
+  orders: [],
+  gear: [],
+  workOrders: [],
+};
 
 beforeEach(() => {
   vi.mocked(auth).mockReset();

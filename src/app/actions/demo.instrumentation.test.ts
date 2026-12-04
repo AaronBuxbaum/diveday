@@ -3,10 +3,10 @@ import { demoEntries } from "@/db/schema";
 import { resetDemoSchedule } from "@/db/seed";
 import { DEMO_SHOP_BRAND } from "@/db/seed/shop-brand";
 import { getShopBySlug } from "@/db/shops";
+import { QUIET_DEMO_COOKIE, quietDemoToken } from "@/features/demo/quiet-demo-device";
 import { ALERT_EMAIL } from "@/lib/platform-mail";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
-import { QUIET_DEMO_COOKIE, quietDemoToken } from "../../features/demo/quiet-demo-device";
 
 const ctx = fileScopedShopContext();
 

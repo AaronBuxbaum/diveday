@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { inviteStaffMember, listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -7,7 +8,6 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import { inviteStaffMember, listShopStaff } from "../../../../../features/accounts/staff-accounts";
 
 // Withdrawing a pending invite, issue #4013.
 const ctx = fileScopedShopContext();
@@ -22,10 +22,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { cancelInviteAction } = await import("./actions");
 
 async function pendingInvite(signInAs: "owner" | "captain") {

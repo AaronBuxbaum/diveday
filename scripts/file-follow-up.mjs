@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -402,23 +402,23 @@ async function readSection(root, spec) {
 }
 
 /**
- * **`--papercut <slug>`: the other door, into the repo instead of the tracker.** A papercut is
- * friction with the tooling, not work for the product (docs/agents/papercuts.md), and it is four
- * lines in `docs/agents/papercuts/<date>-<slug>.md`. The per-prompt line asks for one when a hook
- * has refused the same rule three times (`scripts/session-context.mjs`); this writes it, so the
- * ask is one command rather than a file to shape by hand. Through the week of 2026-10-09 the log
- * recorded nothing while 90 CI jobs failed.
+ * **`--papercut <slug>`: friction with the tooling, filed as a follow-up.** A papercut is a guard,
+ * hook or command that cost a session time (docs/agents/papercuts.md). It becomes a
+ * `needs-triage` issue labelled {@link PAPERCUT_LABEL}, composed here from four short values so
+ * the ask on the prompt line (`scripts/session-context.mjs`, after three refusals of one rule in
+ * a week) is one command, and so papercuts are counted with the rest of the inbox rather than
+ * sitting in a folder nobody reads.
  *
- *   node scripts/file-follow-up.mjs --papercut <slug> --project <area> --symptom "<text>" --fix "<text>"
+ *   node scripts/file-follow-up.mjs --papercut <slug> --touches <path> --symptom "<text>" --fix "<text>"
  */
 const PAPERCUT_FLAGS = {
   "--papercut": "slug",
-  "--project": "project",
+  "--touches": "touches",
   "--symptom": "symptom",
   "--fix": "fix",
 };
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-export const PAPERCUT_DIR = "docs/agents/papercuts";
+export const PAPERCUT_LABEL = "papercut";
 
 export function parsePapercutArgs(argv) {
   const values = {};
@@ -431,7 +431,7 @@ export function parsePapercutArgs(argv) {
     }
     if (!(name in PAPERCUT_FLAGS)) {
       return {
-        error: `file-follow-up --papercut: unrecognised argument \`${name}\` — it takes --papercut <slug> --project <area> --symptom "<text>" --fix "<text>"`,
+        error: `file-follow-up --papercut: unrecognised argument \`${name}\` — it takes --papercut <slug> --touches <path> --symptom "<text>" --fix "<text>"`,
       };
     }
     if (values[PAPERCUT_FLAGS[name]] !== undefined) {
@@ -458,52 +458,37 @@ export function parsePapercutArgs(argv) {
   return { ...values, dryRun };
 }
 
-/** The four lines docs/agents/papercuts.md asks for, each on one line however long. */
-export function renderPapercut({ date, project, symptom, fix }) {
+/** The follow-up a papercut files: the same fields `parseFileArgs` returns, prose inline. */
+export function papercutFollowUp({ slug, touches, symptom, fix, dryRun }) {
   const line = (text) => String(text).replace(/\s+/g, " ").trim();
-  return `Date: ${date}\nProject: ${line(project)}\nSymptom: ${line(symptom)}\nFix: ${line(fix)}\n`;
-}
-
-function papercutMain(argv) {
-  const parsed = parsePapercutArgs(argv);
-  if (parsed.error) {
-    console.error(parsed.error);
-    process.exit(1);
-  }
-  const date = new Date().toISOString().slice(0, 10);
-  const text = renderPapercut({ ...parsed, date });
-  if (SECRET_SHAPED_TEXT.some((pattern) => pattern.test(text))) {
-    console.error(
-      "file-follow-up --papercut: DID NOT WRITE — the text looks like it carries a credential, and the repository is public.",
-    );
-    process.exit(1);
-  }
-  const relative = `${PAPERCUT_DIR}/${date}-${parsed.slug}.md`;
-  if (parsed.dryRun) {
-    console.log(`${relative}\n${text}`);
-    return;
-  }
-  try {
-    // `wx`: an existing entry is never overwritten. Two sessions hitting the same papercut on
-    // one day is the signal the papercuts doc asks for: pick another slug.
-    writeFileSync(path.join(process.cwd(), relative), text, { flag: "wx" });
-  } catch (error) {
-    console.error(
-      error.code === "EEXIST"
-        ? `file-follow-up --papercut: ${relative} exists — someone hit this today too; read it, and pick another slug if yours is different`
-        : `file-follow-up --papercut: could not write ${relative} — ${error.message}`,
-    );
-    process.exit(1);
-  }
-  console.log(`file-follow-up: wrote ${relative}; commit it with your change.`);
+  const paths = touches
+    .split(",")
+    .map((token) => token.trim())
+    .filter(Boolean);
+  return {
+    title: `Papercut: ${slug.replaceAll("-", " ")}`,
+    kind: "improvement",
+    effort: "S",
+    touches: paths,
+    noticed: `A session lost time to this: ${line(symptom)}`,
+    why: "Friction met mid-session with the tooling, filed so the session could finish its own work.",
+    proposed: `${line(fix)} A test beside the guard or hook shows the old refusal and the new answer.`,
+    prompt: `Remove the papercut \`${slug}\`: ${line(symptom)} Proposed fix: ${line(fix)} Read ${paths.join(", ")} first. A papercut is a guard, hook or command that cost a session time; the fix makes the tool name the correct form or stop refusing it, and a rule loosened says so in the pull request (docs/agents/papercuts.md). Close this issue when the fix lands.`,
+    labels: [LABEL, PAPERCUT_LABEL],
+    idea: false,
+    dryRun,
+    inline: true,
+  };
 }
 
 async function main() {
-  if (process.argv.includes("--papercut")) {
-    papercutMain(process.argv.slice(2));
-    return;
+  const argv = process.argv.slice(2);
+  const papercut = argv.includes("--papercut") ? parsePapercutArgs(argv) : null;
+  if (papercut?.error) {
+    console.error(papercut.error);
+    process.exit(1);
   }
-  const parsed = parseFileArgs(process.argv.slice(2));
+  const parsed = papercut ? papercutFollowUp(papercut) : parseFileArgs(argv);
   if (parsed.error) {
     console.error(parsed.error);
     process.exit(1);
@@ -513,6 +498,10 @@ async function main() {
   const sections = {};
   for (const flag of FILE_FLAGS) {
     const field = VALUE_FLAGS[flag];
+    if (parsed.inline) {
+      sections[field] = parsed[field];
+      continue;
+    }
     try {
       sections[field] = await readSection(root, parsed[field]);
     } catch (error) {
@@ -601,6 +590,13 @@ async function main() {
   if (open) {
     // A warning, not a refusal: word overlap cannot tell three different capture requests from
     // one item filed twice, and the triage routine folds true twins (check-follow-ups.mjs).
+    const same = papercut && open.find((issue) => issue.title === parsed.title);
+    if (same) {
+      console.error(
+        `file-follow-up: DID NOT FILE — #${same.number} “${same.title}” is open: add what you met as a comment there.`,
+      );
+      process.exit(1);
+    }
     const twin = nearDuplicate(parsed.title, open);
     if (twin) {
       console.error(

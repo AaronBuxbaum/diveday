@@ -1,8 +1,8 @@
 import { eq, getTableName, sql } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
+import { capturedDemoResetPlan, resetDemoFromSnapshot } from "@/features/demo/demo-reset-snapshot";
 import { seededTestDb } from "@/test/db";
-import { capturedDemoResetPlan, resetDemoFromSnapshot } from "../features/demo/demo-reset-snapshot";
 import type { AppDb, DbExecutor } from "./client";
 import { PERSON_COLUMNS } from "./person-columns";
 import * as schema from "./schema";

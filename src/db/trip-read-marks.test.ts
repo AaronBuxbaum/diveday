@@ -1,8 +1,8 @@
 import { and, eq, isNotNull, isNull, ne, notExists } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { anonymizeDiver } from "../features/records/anonymize";
 import { seatCheckedIn } from "./arrival-provenance";
 import type { DbExecutor } from "./client";
 import { recordActivityRow, recordDeskLine } from "./operations";

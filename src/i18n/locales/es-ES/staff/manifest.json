@@ -388,6 +388,12 @@
     "pushTitle": "Buceador desaparecido",
     "pushBody": "{title}: el equipo presentó un reporte de buceador desaparecido."
   },
+  "diverPing": {
+    "lateTitle": "Llega tarde",
+    "lateBody": "{name} llega tarde a {title}.",
+    "helpTitle": "Pidió ayuda",
+    "helpBody": "{name} pidió ayuda para {help} en {title}."
+  },
   "conflicts": {
     "heading": "Resolver marcas contradictorias de {name}",
     "unknownOrder": "Se desconoce el orden de estas marcas.",
@@ -418,7 +424,7 @@
     "details": "Más",
     "exception": "No está a bordo…",
     "receipt": "Registrado",
-    "pendingReceipt": "Guardado aquí · Pendiente de envío",
+    "pendingReceipt": "Guardado aquí · se envía con señal",
     "complete": "Todas las personas localizadas",
     "attention": "Requiere atención",
     "review": "Revisar avisos",

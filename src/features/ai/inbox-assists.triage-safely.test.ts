@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
-import { recordInboundMessage } from "../../db/inbound-messages";
-import { inboundMessages, shops } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeClaude, fakeClaudeMessage } from "../../test/fakes";
+import { recordInboundMessage } from "@/db/inbound-messages";
+import { inboundMessages, shops } from "@/db/schema/index";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import { triageInboundMessagesSafely } from "./inbox-assists";
 
 const ctx = fileScopedShopContext();

@@ -27,28 +27,26 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("../../../../features/accounts/step-up", () => ({
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/step-up", () => ({
   hasRequiredStepUp: vi.fn(async () => true),
 }));
-vi.mock("../../../../features/accounts/security-step-up", () => ({
+vi.mock("@/features/accounts/security-step-up", () => ({
   stepUpChallengeUrl: vi.fn(() => "/step-up"),
 }));
-vi.mock("../../../../features/money/unattributed-refunds", () => ({
+vi.mock("@/features/money/unattributed-refunds", () => ({
   attributeUnattributedRefund: vi.fn(async () => ({ status: "attributed", remainingCents: 0 })),
 }));
-vi.mock("../../../../features/money/checkouts-paid-after-close", () => ({
+vi.mock("@/features/money/checkouts-paid-after-close", () => ({
   refundPaidAfterCloseCheckout: vi.fn(async () => ({ status: "refunded", amountCents: 100 })),
 }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { refundPaidAfterCloseCheckout } = await import(
-  "../../../../features/money/checkouts-paid-after-close"
+  "@/features/money/checkouts-paid-after-close"
 );
-const { attributeUnattributedRefund } = await import(
-  "../../../../features/money/unattributed-refunds"
-);
+const { attributeUnattributedRefund } = await import("@/features/money/unattributed-refunds");
 const { matchStripeRefundAction, refundPaidAfterCloseAction } = await import("./actions");
 
 const CHECKOUT_ID = "00000000-0000-4000-8000-000000000002";

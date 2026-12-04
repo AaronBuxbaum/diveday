@@ -19,7 +19,7 @@ import {
   draftsOf,
   issueCounterLink,
   openOnDevice,
-} from "../../../../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 
 const ctx = fileScopedShopContext();
 
@@ -57,7 +57,7 @@ vi.mock("@/i18n/request", async (importOriginal) => {
     requestLocale: vi.fn(async () => "en-US"),
   };
 });
-vi.mock("../../../../features/platform/render-connection", () => ({
+vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));

@@ -1,6 +1,6 @@
 import { and, asc, eq, isNotNull } from "drizzle-orm";
-import type { AppDb } from "../../../db/client";
-import { tripDives } from "../../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { tripDives } from "@/db/schema/index";
 
 /** The first site any of a departure's dives names. */
 export async function siteOfTrip(db: AppDb, tripId: string) {

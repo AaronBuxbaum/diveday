@@ -6,7 +6,7 @@ import {
   complete,
   OTHER_SHOP,
   OTHER_TRIP,
-} from "../test/substrate-fixtures/db/incident-reports-test-fixtures";
+} from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
 import {
   MARKED_AT,
   mark,
@@ -14,7 +14,7 @@ import {
   recorder,
   secondSeat,
   stateOf,
-} from "../test/substrate-fixtures/db/missing-diver-test-fixtures";
+} from "@/test/substrate-fixtures/db/missing-diver-test-fixtures";
 import {
   addIncidentAddendum,
   fileIncidentReport,

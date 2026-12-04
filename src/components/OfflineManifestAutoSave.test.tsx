@@ -414,4 +414,105 @@ describe("OfflineManifestAutoSave", () => {
     // Taken off the boat (false), or not named at all: the words go.
     expect(Object.fromEntries(keep)).toEqual({ "trip-1": true, "trip-2": false, "trip-3": false });
   });
+
+  describe("hidden tabs and other tabs", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+      Object.defineProperty(navigator, "locks", { configurable: true, value: undefined });
+    });
+
+    function captureInterval() {
+      const ticks: Array<() => void> = [];
+      const original = globalThis.setInterval;
+      vi.spyOn(globalThis, "setInterval").mockImplementation(((fn: () => void, ms?: number) => {
+        if (ms !== 5 * 60 * 1000) return original(fn, ms);
+        ticks.push(fn);
+        return 0;
+      }) as unknown as typeof setInterval);
+      return ticks;
+    }
+
+    it("skips the five-minute run while the tab is hidden", async () => {
+      setOnline(true);
+      vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
+      vi.mocked(fetch).mockImplementation(async () => upcomingResponse([]));
+      const ticks = captureInterval();
+
+      render(<OfflineManifestAutoSave />);
+      await waitFor(() => expect(purgeOfflineManifestsExceptShop).toHaveBeenCalledTimes(1));
+
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+      for (const tick of ticks) tick();
+      await Promise.resolve();
+      expect(fetch).toHaveBeenCalledTimes(1);
+
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+      for (const tick of ticks) tick();
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    });
+
+    it("leaves the save to another tab that is already running it", async () => {
+      setOnline(true);
+      vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
+      vi.mocked(fetch).mockImplementation(async () => upcomingResponse([]));
+      const request = vi.fn(
+        async (_name: string, _options: unknown, callback: (lock: unknown) => Promise<void>) =>
+          callback(null),
+      );
+      Object.defineProperty(navigator, "locks", { configurable: true, value: { request } });
+
+      render(<OfflineManifestAutoSave />);
+      await waitFor(() => expect(request).toHaveBeenCalled());
+      expect(request.mock.calls[0]?.[1]).toEqual({ ifAvailable: true });
+      expect(fetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the first launch of the installed app", () => {
+    const copy = { savingToApp: "Saving today’s boats to this app…" };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      window.localStorage.clear();
+    });
+
+    function installed(standalone: boolean) {
+      vi.stubGlobal(
+        "matchMedia",
+        vi.fn((query: string) => ({ matches: standalone && query.includes("standalone") })),
+      );
+    }
+
+    it("says it is saving today's boats to the app, once", async () => {
+      setOnline(true);
+      installed(true);
+      vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
+      const first = deferred<Response>();
+      vi.mocked(fetch).mockReturnValueOnce(first.promise);
+
+      const { findByText, queryByText, unmount } = render(<OfflineManifestAutoSave copy={copy} />);
+      expect(await findByText(copy.savingToApp)).toBeTruthy();
+
+      first.resolve(upcomingResponse([]));
+      await waitFor(() => expect(queryByText(copy.savingToApp)).toBeNull());
+      unmount();
+
+      vi.mocked(fetch).mockImplementation(async () => upcomingResponse([]));
+      const again = render(<OfflineManifestAutoSave copy={copy} />);
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+      expect(again.queryByText(copy.savingToApp)).toBeNull();
+    });
+
+    it("says nothing in a browser tab", async () => {
+      setOnline(true);
+      installed(false);
+      vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
+      vi.mocked(fetch).mockImplementation(async () => upcomingResponse([]));
+
+      const { queryByText } = render(<OfflineManifestAutoSave copy={copy} />);
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+      expect(queryByText(copy.savingToApp)).toBeNull();
+    });
+  });
 });

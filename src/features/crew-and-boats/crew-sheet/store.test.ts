@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   bookings,
   people,
@@ -9,9 +9,9 @@ import {
   tripAssignments,
   tripScheduleDays,
   trips,
-} from "../../../db/schema/index";
-import { unseededTestDb } from "../../../test/db";
-import { insertTip } from "../../../test/tips";
+} from "@/db/schema/index";
+import { unseededTestDb } from "@/test/db";
+import { insertTip } from "@/test/tips";
 import { assembleCrewSheet } from "./rules";
 import { crewSheetForMonth } from "./store";
 

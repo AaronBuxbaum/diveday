@@ -1,4 +1,4 @@
-import { publicAppUrl } from "../../lib/notifications/app-url";
+import { publicAppUrl } from "@/lib/notifications/app-url";
 
 /**
  * **Whether a cookie-authenticated route handler, server action or page render

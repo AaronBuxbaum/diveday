@@ -557,14 +557,11 @@ export async function sendMissingDiverAllClear(
 
 /**
  * The owners still owed this report's all-clear, among those the shop still
- * lets it reach: reached or attempting, minus those already sent theirs. The
- * legacy fallback (told, nobody written down) is written back as the reached
- * set, so it is decided once.
+ * lets it reach: reached or attempting, minus those already sent theirs.
  */
 async function owedAllClear(db: AppDb, report: { id: string; shopId: string }): Promise<string[]> {
   const [row] = await db
     .select({
-      sentAt: incidentReports.missingAlertSentAt,
       reached: incidentReports.missingAlertReachedPersonIds,
       attempting: incidentReports.missingAlertAttemptingPersonIds,
       cleared: incidentReports.missingAllClearSentPersonIds,
@@ -573,18 +570,7 @@ async function owedAllClear(db: AppDb, report: { id: string; shopId: string }): 
     .where(and(eq(incidentReports.id, report.id), eq(incidentReports.shopId, report.shopId)))
     .limit(1);
   if (!row) return [];
-  let told = [...new Set([...row.reached, ...row.attempting])];
-  if (told.length === 0 && row.sentAt !== null) {
-    told = (await ownerLogins(db, report.shopId)).map((owner) => owner.personId);
-    log("incident.missing_diver_all_clear_legacy_set", "warn", {
-      reportId: report.id,
-      owners: told.length,
-    });
-    await db
-      .update(incidentReports)
-      .set({ missingAlertReachedPersonIds: told })
-      .where(and(eq(incidentReports.id, report.id), eq(incidentReports.shopId, report.shopId)));
-  }
+  const told = [...new Set([...row.reached, ...row.attempting])];
   const cleared = new Set(row.cleared);
   const owed = told.filter((personId) => !cleared.has(personId));
   if (owed.length === 0) return [];

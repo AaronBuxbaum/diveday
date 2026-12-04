@@ -11,9 +11,10 @@ import {
   type SizedRentalKind,
   sizedRentalKindOfGearKind,
 } from "@/lib/rentals";
+import { trimmedOrNull } from "@/lib/text";
 import type { AppDb } from "./client";
 import { type GearSetReturnOutcome, pullReturnedUnitsForService } from "./gear-reservations";
-import { liveGearItem, openGearReservation, optional, reservationHolder } from "./gear-shared";
+import { liveGearItem, openGearReservation, reservationHolder } from "./gear-shared";
 import { bookings, gearItems, gearReservations, people, rentalFitProfiles, trips } from "./schema";
 import { liveTrip } from "./trips-live";
 
@@ -351,7 +352,7 @@ export async function returnTripGearUnit(
     pullGearItemIds?: readonly string[];
   },
 ): Promise<GearSetReturnOutcome> {
-  const note = optional(input.note);
+  const note = trimmedOrNull(input.note);
   if (input.outcome === "service_concern" && !note) {
     return { ok: false, reason: "concern_needs_words" };
   }

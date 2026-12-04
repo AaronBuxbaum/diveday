@@ -1,16 +1,9 @@
 import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
-import { hasReturned } from "@/lib/trips";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { listShopIncidentReports } from "../../../db/incident-reports";
-import { queryAll } from "../../../db/query-helpers";
-import { oldestMarkFirst } from "../../../db/roll-call-order";
-import {
-  crewMarks,
-  markBookingId,
-  markCrewPersonId,
-  seatMarks,
-} from "../../../db/roll-call-subject";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { listShopIncidentReports } from "@/db/incident-reports";
+import { queryAll } from "@/db/query-helpers";
+import { oldestMarkFirst } from "@/db/roll-call-order";
+import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "@/db/roll-call-subject";
 import {
   activityEvents,
   bookings,
@@ -19,11 +12,12 @@ import {
   rollCallEvents,
   tripAssignments,
   trips,
-} from "../../../db/schema/index";
+} from "@/db/schema/index";
+import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { nowDate } from "@/lib/clock";
+import { hasReturned } from "@/lib/trips";
 
-import { nowDate } from "../../../lib/clock";
-
-import { shopMonthBounds } from "../../../lib/zoned";
+import { shopMonthBounds } from "@/lib/zoned";
 import {
   type SafetyCrewMember,
   type SafetyMonth,
@@ -282,4 +276,4 @@ export async function getSafetyPage(
   return { yearMonths, safety, incidents };
 }
 
-export { listStaffCredentials } from "../../../db/staff-credentials";
+export { listStaffCredentials } from "@/db/staff-credentials";

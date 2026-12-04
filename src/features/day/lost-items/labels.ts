@@ -1,4 +1,4 @@
-import type { StaffTranslator } from "../../../i18n/staff-messages";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
  * **What is waiting for this diver** (fifth loop, item 7), on their check-in

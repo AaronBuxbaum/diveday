@@ -402,7 +402,21 @@
       "added": "Agregada a este navegador ({version})",
       "notAdded": "Sin agregar",
       "outdated": "Actualiza la extensión: este navegador tiene la versión {version} y DiveDay necesita la {minimum}.",
-      "try": "Prueba las verificaciones",
+      "readyFor": "Lista para {agencies}",
+      "notReady": "No está lista para ninguna agencia",
+      "padiLine": "En PADI: {state}",
+      "padiStates": {
+        "signedIn": "sesión iniciada",
+        "signedOut": "sin sesión",
+        "noTab": "ninguna pestaña del Pros’ Site abierta",
+        "noAccess": "sin acceso",
+        "off": "desactivada"
+      },
+      "silent": "La extensión no respondió. Vuelve a cargar esta página.",
+      "padiSignIn": "Inicia sesión en el PADI Pros’ Site en este navegador para verificar tarjetas de PADI.",
+      "padiOpen": "Abrir el Pros’ Site",
+      "updateSteps": "Para actualizarla ahora, abre Extensiones y activa el Modo de desarrollador. Luego presiona Actualizar.",
+      "details": "Detalles",
       "install": "Agregar a Chrome"
     },
     "support": {
@@ -475,8 +489,9 @@
         "dark": {
           "noProvider": "La IA aún no está conectada en este servidor, así que las sugerencias siguen ocultas aunque esto esté activado.",
           "demoOverCap": "Los centros de demostración comparten una pequeña cuota mensual de IA, y ya se agotó. Las sugerencias vuelven el día 1 (UTC).",
-          "overCap": "Este centro ya usó la cuota de IA de este mes. Las sugerencias vuelven el día 1 (UTC)."
-        }
+          "overCap": "Este centro ya usó la cuota de IA de este mes. Las sugerencias vuelven el {date}."
+        },
+        "allowance": "Este mes: {spent} de {cap}"
       },
       "replyNotes": {
         "heading": "Notas para la IA",
@@ -1528,10 +1543,8 @@
     "description": "Solo páginas de muestra en este navegador: no se busca en ninguna agencia y ningún dato de un buceador sale de él.",
     "run": "Ejecutar las verificaciones",
     "running": "Ejecutando…",
-    "extension": "Extensión",
     "samples": "Búsquedas de muestra",
     "padi": "Sesión en el PADI Pros’ Site",
-    "report": "Informe de la sesión",
     "passed": "Correcta",
     "failed": "Fallida",
     "notListed": "No está en esta versión",
@@ -1541,10 +1554,10 @@
     "noAnswer": "Sin respuesta",
     "noAccess": "Sin acceso al sitio de PADI",
     "allowSite": "Chrome no deja entrar a la extensión en el sitio de {agency}. Actívalo en Extensiones, DiveDay certification check, Detalles, Acceso al sitio.",
-    "failedNext": "Envíanos el informe de abajo.",
-    "reportHint": "Cópialo y pégalo en un correo para nosotros.",
-    "copy": "Copiar informe",
-    "viewReport": "Ver informe"
+    "failedNext": "Envíale esto a DiveDay abajo.",
+    "send": "Enviar a DiveDay",
+    "sent": "Enviado. Gracias.",
+    "sendFailed": "No se pudo enviar. Inténtalo de nuevo."
   },
   "data": {
     "export": "Exportar",

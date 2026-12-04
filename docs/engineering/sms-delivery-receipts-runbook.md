@@ -165,7 +165,7 @@ Opt-in workflow:
 
 Sample messages:
 
-> Blue Reef Divers: Morning two-tank sails tomorrow (Oct 12, 7:30 – 11:30 AM EDT). Please be at the dock 30 min early. Questions? Text us at +1 305 555 0134. Reply STOP to opt out.
+> Blue Reef Divers: Morning two-tank sails tomorrow (Oct 12, 7:30 - 11:30 AM EDT). Please be at the dock 30 min early. Meet at Dock B. Your trip prep: https://dive.day/ready/[token] Running late? Reply LATE. Reply STOP to opt out.
 
 > Blue Reef Divers: please sign your dive release for Morning two-tank — https://dive.day/waivers/[token] Reply STOP to opt out.
 

@@ -11,8 +11,8 @@ import {
   type PlaceSuggestion,
   toShopAddressFields,
   WORLD_BOUNDING_BOX,
-} from "../../lib/address-lookup";
-import { log } from "../../lib/log";
+} from "@/lib/address-lookup";
+import { log } from "@/lib/log";
 
 /**
  * Address suggestions from Amazon Location Service (ADR

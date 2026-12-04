@@ -9,9 +9,8 @@
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { fareCheckout } from "@/db/checkout-purpose";
+import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/query-helpers";
-import { seatNotCancelled } from "@/db/trips";
-import type { DbExecutor } from "../../../db/client";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -19,8 +18,9 @@ import {
   bookings,
   orderLineItems,
   orders,
-} from "../../../db/schema/index";
-import { paymentMarkFactsForTrip } from "../payment-marks";
+} from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips";
+import { paymentMarkFactsForTrip } from "@/features/money/payment-marks";
 import { netOfRefund, type TripMoney, tallyTripMoney } from "./rules";
 
 export async function getTripMoney(

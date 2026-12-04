@@ -1,10 +1,10 @@
 import { fetchTidePredictions } from "@/features/sites/tide-predictions";
 import { fetchTideStation, stationLabel } from "@/features/sites/tide-stations";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { nowDate } from "../../lib/clock";
-import type { DiveMode, DockDayRhythm } from "../../lib/diver-planning";
-import { diveArrivalAt, type TidePreference, type TideWindow, tideWindowAt } from "../../lib/tides";
-import { hasSailed } from "../../lib/trips";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import type { DiveMode, DockDayRhythm } from "@/lib/diver-planning";
+import { diveArrivalAt, type TidePreference, type TideWindow, tideWindowAt } from "@/lib/tides";
+import { hasSailed } from "@/lib/trips";
 
 /**
  * **The tide at every site a departure visits** — ADR 20260907-noaa-tide-predictions.

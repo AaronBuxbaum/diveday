@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Toast } from "@/components/Toast";
 import { nowMs } from "@/lib/clock";
 import {
   beginOfflineTenantVerificationRound,
@@ -18,10 +19,51 @@ import {
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
 
 // Matches the single-trip cadence in OfflineManifestManager (ADR
-// 20260726-shopwide-offline-manifest-priming). No UI: failures have nowhere
-// to surface, so they are silently best-effort and the next trigger
-// (interval, focus, reconnect) retries.
+// 20260726-shopwide-offline-manifest-priming). Failures stay silent: the next
+// trigger (interval, focus, reconnect) retries, and the "On this phone" chip
+// reads the saved copy itself.
 const AUTO_SAVE_INTERVAL_MS = 5 * 60 * 1000;
+
+/** One tab saves at a time; another tab's run already covers this device. */
+const AUTO_SAVE_LOCK = "diveday-offline-auto-save";
+
+/**
+ * An installed iPhone app has its own storage, apart from Safari's, so its
+ * first launch starts with no saved boats. Set once that launch has saved.
+ */
+const INSTALLED_PRIMED_KEY = "diveday-installed-app-saved";
+
+function runsInstalled(): boolean {
+  if (typeof window.matchMedia !== "function") return false;
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
+function installedNeedsFirstSave(): boolean {
+  try {
+    return runsInstalled() && window.localStorage.getItem(INSTALLED_PRIMED_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
+function markInstalledSaved() {
+  try {
+    if (runsInstalled()) window.localStorage.setItem(INSTALLED_PRIMED_KEY, "1");
+  } catch {
+    // Storage refused: the notice shows again next launch, which is harmless.
+  }
+}
+
+/** Runs `fn` unless another tab is already saving for this device. */
+async function aloneAcrossTabs(fn: () => Promise<void>) {
+  if (!navigator.locks) return fn();
+  await navigator.locks.request(AUTO_SAVE_LOCK, { ifAvailable: true }, (lock) =>
+    lock ? fn() : undefined,
+  );
+}
 
 /**
  * The shortest gap between a finished save and the next one that a tab becoming visible or the
@@ -38,7 +80,8 @@ export const MIN_TRIGGERED_GAP_MS = 90 * 1000;
  * once in the shop layout. Overlap with OfflineManifestManager's per-trip
  * save on the same trip is accepted: saveOfflineManifest is idempotent.
  */
-export function OfflineManifestAutoSave() {
+export function OfflineManifestAutoSave({ copy }: { copy?: { savingToApp: string } }) {
+  const [savingToApp, setSavingToApp] = useState(false);
   const inFlight = useRef<Promise<void> | null>(null);
   // Wall clock on purpose: a monotonic clock stops while a phone sleeps, and a copy that is
   // forty minutes old after an unlock must refetch. A clock set backwards counts as expired.
@@ -48,7 +91,7 @@ export function OfflineManifestAutoSave() {
   const run = useCallback((): Promise<void> => {
     if (!navigator.onLine) return Promise.resolve();
     if (inFlight.current) return inFlight.current;
-    const task = (async () => {
+    const task = aloneAcrossTabs(async () => {
       // Independent of the fetch/purge/save sequence below: the shell is
       // static and shop-agnostic, and must prime even if the upcoming fetch
       // fails, so a device never lacks its root-path offline fallback.
@@ -92,17 +135,22 @@ export function OfflineManifestAutoSave() {
           ),
         );
         lastSuccessAt.current = nowMs();
+        markInstalledSaved();
       } catch {
         // Best-effort; see the module comment.
       }
-    })().finally(() => {
-      inFlight.current = null;
-    });
+    })
+      .catch(() => {})
+      .finally(() => {
+        inFlight.current = null;
+        setSavingToApp(false);
+      });
     inFlight.current = task;
     return task;
   }, []);
 
   useEffect(() => {
+    if (navigator.onLine && installedNeedsFirstSave()) setSavingToApp(true);
     void run();
     const recentlySaved = () => {
       if (lastSuccessAt.current === null) return false;
@@ -116,8 +164,9 @@ export function OfflineManifestAutoSave() {
       if (document.visibilityState === "visible" && navigator.onLine && !recentlySaved())
         void run();
     };
+    // A hidden tab waits: becoming visible again starts a run of its own.
     const interval = setInterval(() => {
-      if (navigator.onLine) void run();
+      if (navigator.onLine && document.visibilityState !== "hidden") void run();
     }, AUTO_SAVE_INTERVAL_MS);
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVisible);
@@ -128,5 +177,5 @@ export function OfflineManifestAutoSave() {
     };
   }, [run]);
 
-  return null;
+  return savingToApp && copy ? <Toast message={copy.savingToApp} durationMs={60_000} /> : null;
 }

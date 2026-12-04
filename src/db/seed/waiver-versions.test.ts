@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { waiverRecords } from "@/db/schema";
+import { getCurrentWaiverTemplate } from "@/db/waivers";
 import { isCompletedWaiverCurrent, isSampleRelease } from "@/lib/waivers";
 import { seededShopContext } from "@/test/db";
 import { waiverTemplateHistory } from "@/test/waiver-history";
-import { waiverRecords } from "../schema";
-import { getCurrentWaiverTemplate } from "../waivers";
 
 /**
  * The demo shop's release has a history behind it (src/db/seed/waiver-versions.ts).

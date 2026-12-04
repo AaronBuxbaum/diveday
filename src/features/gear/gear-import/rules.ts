@@ -1,6 +1,6 @@
-import { isValidCalendarDate } from "../../../lib/calendar-date";
-import { unguardFormula } from "../../../lib/csv-formula";
-import { GEAR_KIND_ORDER, type GearItemKind, type GearServiceKind } from "../../../lib/gear";
+import { isValidCalendarDate } from "@/lib/calendar-date";
+import { unguardFormula } from "@/lib/csv-formula";
+import { GEAR_KIND_ORDER, type GearItemKind, type GearServiceKind } from "@/lib/gear";
 import {
   MAX_IMPORT_BYTES,
   MAX_IMPORT_CELL_LENGTH,
@@ -8,8 +8,8 @@ import {
   MAX_IMPORT_ROWS,
   parseCsv,
   widestRow,
-} from "../../../lib/import";
-import { normalizeImportKey } from "../../../lib/import-key";
+} from "@/lib/import";
+import { normalizeImportKey } from "@/lib/import-key";
 
 export type PreparedGearImportRow = {
   rowNumber: number;

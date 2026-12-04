@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { shops } from "../schema";
 import { syncDemoShopPackingCopy } from "./shop-brand";
 
 const ctx = fileScopedShopContext();

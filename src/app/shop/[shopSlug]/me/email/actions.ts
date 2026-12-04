@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireShopSurface } from "@/features/accounts/session";
+import { setSeatSoldEmailChoice } from "@/features/bookings/seat-sold-alerts";
 import { setHowItWentEmailChoice } from "@/features/day/how-it-went";
 import { setAfterHoursPingChoice } from "@/features/messages/desk-pings";
 import { setWeeklyDigestChoice } from "@/features/reports/weekly-digest";
@@ -51,6 +52,19 @@ export async function setHowItWentEmailAction(shopSlug: string, wanted: unknown)
   const parsed = z.boolean().safeParse(wanted);
   if (!parsed.success) return;
   await setHowItWentEmailChoice(db, {
+    shopId: shop.id,
+    personId: session.user.personId,
+    wanted: parsed.data,
+  });
+  revalidatePath(shopPath(shop.slug, "me", "email"));
+}
+
+/** The owner's or manager's own answer to the seat-sold email. The same shape again. */
+export async function setSeatSoldEmailAction(shopSlug: string, wanted: unknown): Promise<void> {
+  const { db, shop, session } = await requireShopSurface(shopSlug);
+  const parsed = z.boolean().safeParse(wanted);
+  if (!parsed.success) return;
+  await setSeatSoldEmailChoice(db, {
     shopId: shop.id,
     personId: session.user.personId,
     wanted: parsed.data,

@@ -13,7 +13,7 @@ SDK and representative, redistribution-authorized fixtures before claiming compa
 
 ## Decision
 
-Pin the stable `@garmin/fitsdk` 21.221.0 release for internal server-side parsing. Its 2026-11-03
+Depend on the stable `@garmin/fitsdk` 21.x line (a caret range from 21.221.0) for internal server-side parsing. Its 2026-11-03
 publication predates the package policy’s one-day minimum release age. Preserve the package’s
 [FIT Protocol License](https://github.com/garmin/fit-javascript-sdk/blob/21.221.0/LICENSE.txt).
 Garmin’s FIT team [clarifies server application use](https://forums.garmin.com/developer/fit-sdk/f/discussion/446511/commercial-server-side-use-of-garmin-fitsdk-in-a-saas-application).

@@ -3,14 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/booking-capabilities";
 import { bookings, shops, trips } from "@/db/schema";
 import { getTripCrewAssignments, listStaff } from "@/db/trips";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
-import { fileScopedShopContext } from "@/test/db";
-import { getReadyPageData } from "../../../../features/boarding/ready";
+import { getReadyPageData } from "@/features/boarding/ready";
 import {
   assignHelpRequestHelper,
   getHelpRequestForBooking,
-} from "../../../../features/messages/help-requests/store";
+} from "@/features/messages/help-requests/store";
+import { DAY_MS, nowDate } from "@/lib/clock";
+import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
+import { fileScopedShopContext } from "@/test/db";
 
 /**
  * **Day-of details, one Save** (third UX review, item 24), against a real

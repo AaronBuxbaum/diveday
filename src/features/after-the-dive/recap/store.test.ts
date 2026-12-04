@@ -1,12 +1,11 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createBookingParty } from "../../../db/bookings";
-import { upsertExecutedDive } from "../../../db/executed-dives";
-import { recordCrewRollCall, recordRollCall } from "../../../db/manifests";
-import { recordDiverOwnLocale } from "../../../db/people";
-import { issueShopCertification } from "../../../db/readiness";
-import { crewSubject } from "../../../db/roll-call-subject";
+import { createBookingParty } from "@/db/bookings";
+import { upsertExecutedDive } from "@/db/executed-dives";
+import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
+import { recordDiverOwnLocale } from "@/db/people";
+import { issueShopCertification } from "@/db/readiness";
+import { crewSubject } from "@/db/roll-call-subject";
 import {
   bookings,
   cards,
@@ -17,19 +16,20 @@ import {
   recapPhotos,
   tripAssignments,
   trips,
-} from "../../../db/schema/index";
-import { setShopCurrency, setShopReviewUrl } from "../../../db/shops";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../../db/stripe-accounts";
-import { startTipCheckout } from "../../../db/tips";
-import { createTrip, getTripRoster, listStaff } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { toDiverLocale } from "../../../i18n/settings";
-import { nowDate, nowMs } from "../../../lib/clock";
-import { fileScopedShopContext, seededShopContext } from "../../../test/db";
-import { fakeCheckout, fakeCourtesy, fakeEmail, fakeSms } from "../../../test/fakes";
-import { sendDueRecaps, sendTripRecaps } from "../../../test/words-wiring";
-import { listRollCallGaps } from "../../boarding/roll-call-gaps";
-import { recordCourseNextStep } from "../../training/course-next-step";
+} from "@/db/schema/index";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { setShopCurrency, setShopReviewUrl } from "@/db/shops";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
+import { startTipCheckout } from "@/db/tips";
+import { createTrip, getTripRoster, listStaff } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
+import { recordCourseNextStep } from "@/features/training/course-next-step";
+import { toDiverLocale } from "@/i18n/settings";
+import { nowDate, nowMs } from "@/lib/clock";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { fakeCheckout, fakeCourtesy, fakeEmail, fakeSms } from "@/test/fakes";
+import { sendDueRecaps, sendTripRecaps } from "@/test/words-wiring";
 import {
   addCrewRecapPhoto,
   addRecapPhoto,

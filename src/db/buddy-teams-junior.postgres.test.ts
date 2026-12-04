@@ -1,11 +1,11 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { restoreCard } from "@/features/certifications/card-restore";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/clock";
 import { prepareContactImport } from "@/test/import-fixture";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { commitContactImport } from "@/test/words-wiring";
-import { restoreCard } from "../features/certifications/card-restore";
-import { anonymizeDiver } from "../features/records/anonymize";
 import {
   formBuddyTeam,
   formPartyTeams,

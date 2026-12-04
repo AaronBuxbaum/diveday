@@ -1,5 +1,9 @@
 // i18n-exempt-file: the facts a reply draft quotes are written for Claude, never shown on a page
 import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { personThread } from "@/db/inbound-messages";
+import { inboundMessages, shops } from "@/db/schema/index";
+import { offsetUpcomingTripsWithCounts } from "@/db/trips";
 import {
   type AssistOptions,
   assistsAvailable,
@@ -7,10 +11,6 @@ import {
   runAssistOutcome,
 } from "@/features/ai/assists";
 import { listActiveCourses } from "@/features/training/courses";
-import type { AppDb } from "../../db/client";
-import { personThread } from "../../db/inbound-messages";
-import { inboundMessages, shops } from "../../db/schema/index";
-import { offsetUpcomingTripsWithCounts } from "../../db/trips";
 import {
   checkedTranslation,
   DRAFT_THREAD_LINES,
@@ -21,12 +21,12 @@ import {
   replyTranslationCall,
   storedTriage,
   type ThreadLine,
-} from "../../lib/assists/inbox";
-import { nowDate } from "../../lib/clock";
-import { deskTimeValue } from "../../lib/desk-hours";
-import { formatMoneyCents, formatShortDate, formatTime } from "../../lib/format";
-import { log } from "../../lib/log";
-import { seatsOnSale, spotsRemaining } from "../../lib/trips";
+} from "@/lib/assists/inbox";
+import { nowDate } from "@/lib/clock";
+import { deskTimeValue } from "@/lib/desk-hours";
+import { formatMoneyCents, formatShortDate, formatTime } from "@/lib/format";
+import { log } from "@/lib/log";
+import { seatsOnSale, spotsRemaining } from "@/lib/trips";
 
 /**
  * **The inbox assists, run against the database** (ADR 20261018-claude-assists).

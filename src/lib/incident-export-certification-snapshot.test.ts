@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   baseInput,
   verifiedCard,
-} from "../test/substrate-fixtures/lib/incident-export-test-fixtures";
+} from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
 import { buildIncidentExport, incidentExportContentHash } from "./incident-export";
 
 describe("departure-log certification evidence", () => {

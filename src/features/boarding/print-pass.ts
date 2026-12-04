@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { boats, bookings, people, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
-import type { DbExecutor } from "../../db/client";
-import { boats, bookings, people, trips } from "../../db/schema/index";
 
 /**
  * **The seat a paper pass is printed from** (ADR 20260908-one-hand, decision 6,

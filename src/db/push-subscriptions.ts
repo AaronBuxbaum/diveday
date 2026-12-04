@@ -1,4 +1,4 @@
-import { and, desc, eq, exists, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { STAFF_ROLES } from "@/lib/authz";
 import { nowDate } from "@/lib/clock";
 import { pushIsLive } from "@/lib/departure-clock";
@@ -11,6 +11,7 @@ import {
   personRoles,
   pushSubscriptions,
   shops,
+  tripAssignments,
   tripScheduleDays,
   trips,
   userAccounts,
@@ -18,49 +19,34 @@ import {
 import { livePerson, liveTrip, notRehearsal } from "./trips-live";
 
 /**
- * Who gets woken when a trip's roll call changes, and how often (ADR
- * 20260804-manifest-web-push).
+ * **Staff alerts on a phone** (ADR 20260804-manifest-web-push, amended by
+ * 20261204-staff-alerts-follow-the-person). A staffer turns alerts on once per
+ * device per shop; the device then follows every departure its person crews,
+ * and an owner's device follows every departure. Who follows a departure is
+ * read at send time from the roster, so a crew change moves the alerts with it.
  *
- * **Coalescing** lives here, in SQL rather than in process memory — a
- * serverless invocation does not survive long enough to remember anything. At
- * most one push per subscription per COALESCE_WINDOW_MS, so a burst of
- * roll-call writes collapses into one notification instead of one per write.
- * Enforced by `last_pushed_at` and claimed with the same UPDATE that selects,
- * so two concurrent writes cannot both decide to push.
- *
- * The other throttle, the **departure window**, deliberately does not live here
- * at all: it is checked against the live trip row in `pushManifestChanged`
- * (`pushIsLive`, src/lib/departure-clock.ts). It used to be a value copied onto the subscription
- * when someone opted in, which could not follow a trip that moved.
+ * **Coalescing** lives here, in SQL: at most one manifest-changed push per
+ * device per COALESCE_WINDOW_MS, claimed by the same UPDATE that selects, so
+ * two concurrent roll-call writes cannot both push. The **departure window** is
+ * checked against the live trip row (`pushIsLive`), never a stored copy.
  */
 
 /** One push per device per minute, however many roll-call writes land inside it. */
 export const COALESCE_WINDOW_MS = 60_000;
 /**
- * Caps on how many rows one person, and one trip, may accumulate.
- *
- * Not tidiness — a bound on the work a roll-call write can be made to do. The
- * fan-out below is awaited inside `publishManifestEvent`, so every row is an
- * outbound HTTPS request standing between a captain's "Boarded" tap and its
- * response. Without a cap, any staff account could insert unbounded rows (each
- * new endpoint is a new row under the `(endpoint, trip_id)` unique index) and
- * turn every subsequent tap into thousands of third-party requests. A person
- * realistically has a phone and maybe a tablet; a boat crew is not fifty
- * devices.
+ * Caps on how many devices one person, and one shop, may register: a bound on
+ * the fan-out awaited inside a captain's roll-call tap. A person has a phone
+ * and maybe a tablet; a shop's staff is not hundreds of devices.
  */
-const MAX_SUBSCRIPTIONS_PER_PERSON_TRIP = 5;
-const MAX_SUBSCRIPTIONS_PER_TRIP = 50;
-/**
- * Ceiling on one fan-out, independent of the caps above, so a claim can never
- * expand without bound even if rows arrive some other way.
- */
+const MAX_DEVICES_PER_PERSON = 5;
+const MAX_DEVICES_PER_SHOP = 200;
+/** Ceiling on one fan-out, whatever the caps above let in. */
 const MAX_PUSH_TARGETS_PER_EVENT = 50;
-/** Sends run in chunks of this size rather than all at once — see `pushManifestChanged`. */
+/** Sends run in chunks of this size rather than all at once. */
 const PUSH_SEND_CONCURRENCY = 10;
 
-export interface SavePushSubscriptionInput {
+export interface SavePushDeviceInput {
   shopId: string;
-  tripId: string;
   personId: string;
   endpoint: string;
   p256dh: string;
@@ -68,38 +54,20 @@ export interface SavePushSubscriptionInput {
 }
 
 /**
- * Upsert one device's subscription to one trip. Re-subscribing is normal — a
- * browser can rotate an endpoint at any time, and the opt-in control is
- * idempotent by design — so this updates in place rather than accumulating
- * rows that would each push the same phone.
- *
- * Returns a code, never a sentence: `not_found` when the trip does not belong
- * to this shop (which is also the tenant check), and `too_many` when the caps
- * below are already reached.
+ * Turn alerts on for one device in one shop. Re-subscribing is normal (a
+ * browser rotates keys) and updates in place; it never earns an extra push, so
+ * `last_pushed_at` is left alone. `too_many` when the caps are reached.
  */
-export async function recordPushSubscription(
+export async function recordPushDevice(
   db: AppDb,
-  input: SavePushSubscriptionInput,
-): Promise<{ ok: true } | { ok: false; reason: "not_found" | "too_many" }> {
-  const [trip] = await db
-    .select({ startsAt: trips.startsAt })
-    .from(trips)
-    // A rehearsal pushes nothing, so nobody subscribes to one.
-    .where(
-      and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip(), notRehearsal()),
-    )
-    .limit(1);
-  if (!trip) return { ok: false, reason: "not_found" };
-
-  // Counted before inserting, and skipped when this endpoint already has a row
-  // (that path is an update, not growth). Bounds the fan-out's work — see the
-  // MAX_SUBSCRIPTIONS_* docblock.
+  input: SavePushDeviceInput,
+): Promise<{ ok: true } | { ok: false; reason: "too_many" }> {
   const [existing] = await db
     .select({ id: pushSubscriptions.id })
     .from(pushSubscriptions)
     .where(
       and(
-        eq(pushSubscriptions.tripId, input.tripId),
+        eq(pushSubscriptions.shopId, input.shopId),
         eq(pushSubscriptions.endpoint, input.endpoint),
       ),
     )
@@ -107,128 +75,155 @@ export async function recordPushSubscription(
   if (!existing) {
     const [counts] = await db
       .select({
-        forTrip: sql<number>`count(*)::int`,
+        forShop: sql<number>`count(*)::int`,
         forPerson: sql<number>`count(*) filter (where ${pushSubscriptions.personId} = ${input.personId})::int`,
       })
       .from(pushSubscriptions)
-      .where(eq(pushSubscriptions.tripId, input.tripId));
+      .where(eq(pushSubscriptions.shopId, input.shopId));
     if (
-      (counts?.forTrip ?? 0) >= MAX_SUBSCRIPTIONS_PER_TRIP ||
-      (counts?.forPerson ?? 0) >= MAX_SUBSCRIPTIONS_PER_PERSON_TRIP
+      (counts?.forShop ?? 0) >= MAX_DEVICES_PER_SHOP ||
+      (counts?.forPerson ?? 0) >= MAX_DEVICES_PER_PERSON
     ) {
       return { ok: false, reason: "too_many" };
     }
   }
-
+  const now = nowDate();
   await db
     .insert(pushSubscriptions)
-    .values({
-      shopId: input.shopId,
-      tripId: input.tripId,
-      personId: input.personId,
-      endpoint: input.endpoint,
-      p256dh: input.p256dh,
-      auth: input.auth,
-    })
+    .values({ ...input, confirmedAt: now })
     .onConflictDoUpdate({
-      target: [pushSubscriptions.endpoint, pushSubscriptions.tripId],
+      target: [pushSubscriptions.shopId, pushSubscriptions.endpoint],
       set: {
         p256dh: input.p256dh,
         auth: input.auth,
+        // A phone handed to another staffer follows its new person.
         personId: input.personId,
-        // Re-subscribing does not earn an immediate extra push: leaving
-        // last_pushed_at alone keeps the coalescing window intact across a
-        // rotation, so a device that reconnects repeatedly cannot be used to
-        // bypass the throttle.
+        confirmedAt: now,
       },
     });
   return { ok: true };
 }
 
 /**
- * Drop one device's subscription. Scoped by shop as well as endpoint so one
- * shop's staff can never delete another's row by presenting its endpoint.
+ * Turn alerts off for one device in this shop. Returns whether the same
+ * browser subscription still serves another shop, so the control drops it only
+ * when nothing else needs it.
  */
-export async function deletePushSubscription(
+export async function deletePushDevice(
   db: AppDb,
   shopId: string,
-  tripId: string,
   endpoint: string,
-): Promise<{ hasOtherTrips: boolean }> {
+): Promise<{ usedElsewhere: boolean }> {
   await db
     .delete(pushSubscriptions)
-    .where(
-      and(
-        eq(pushSubscriptions.shopId, shopId),
-        eq(pushSubscriptions.tripId, tripId),
-        eq(pushSubscriptions.endpoint, endpoint),
-      ),
-    );
-  // Whether this device still has a row for some *other* trip. The caller uses
-  // it to decide whether to tear down the browser subscription: that object is
-  // origin-wide, so unsubscribing it while a second departure still expects
-  // pushes would silently disable that boat too — and the row left behind would
-  // POST at a dead endpoint until a 410 pruned it.
-  const [remaining] = await db
-    .select({ id: pushSubscriptions.id })
-    .from(pushSubscriptions)
-    .where(and(eq(pushSubscriptions.shopId, shopId), eq(pushSubscriptions.endpoint, endpoint)))
-    .limit(1);
-  return { hasOtherTrips: Boolean(remaining) };
+    .where(and(eq(pushSubscriptions.shopId, shopId), eq(pushSubscriptions.endpoint, endpoint)));
+  return { usedElsewhere: await isPushDeviceUsedElsewhere(db, shopId, endpoint) };
 }
 
 /**
- * Whether this exact device is subscribed to this exact trip.
- *
- * The control cannot answer this from the browser. `pushManager.getSubscription()`
- * returns one subscription per service-worker registration — it is origin-wide —
- * while a row here is per trip. A captain running two departures would otherwise
- * open the second trip's manifest, see the toggle reading "on", and have no row
- * for the boat they are about to take; worse, turning it "off" there would drop
- * the browser subscription and silently kill the first trip's push too.
+ * Whether another shop still pushes to this browser subscription. Says only
+ * yes or no about an endpoint the caller already holds.
  */
-export async function isDeviceSubscribed(
-  db: AppDb,
-  shopId: string,
-  tripId: string,
-  endpoint: string,
-): Promise<boolean> {
-  const [row] = await db
-    .select({ id: pushSubscriptions.id })
-    .from(pushSubscriptions)
-    .where(
-      and(
-        eq(pushSubscriptions.shopId, shopId),
-        eq(pushSubscriptions.tripId, tripId),
-        eq(pushSubscriptions.endpoint, endpoint),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
-}
-
-/** Whether this device has a row for *any* trip in this shop. */
-export async function isDeviceSubscribedAnywhere(
+export async function isPushDeviceUsedElsewhere(
   db: AppDb,
   shopId: string,
   endpoint: string,
 ): Promise<boolean> {
-  const [row] = await db
+  const [other] = await db
     .select({ id: pushSubscriptions.id })
     .from(pushSubscriptions)
-    .where(and(eq(pushSubscriptions.shopId, shopId), eq(pushSubscriptions.endpoint, endpoint)))
+    .where(and(ne(pushSubscriptions.shopId, shopId), eq(pushSubscriptions.endpoint, endpoint)))
     .limit(1);
-  return Boolean(row);
+  return Boolean(other);
 }
 
 /**
- * Claim the subscriptions due a push for this trip, marking them pushed in the
- * same statement.
- *
- * Claim-by-UPDATE rather than select-then-update on purpose: roll-call writes
- * are concurrent, and two of them reading the same "due" set would both send,
- * which is exactly the burst the coalescing window exists to prevent. Returning
- * the claimed rows makes the throttle atomic.
+ * Whether this device has alerts on in this shop, read by the switch on every
+ * page that shows it. A yes also counts as the device saying it is still in
+ * use, which is what retention measures from.
+ */
+export async function confirmPushDevice(
+  db: AppDb,
+  shopId: string,
+  endpoint: string,
+): Promise<boolean> {
+  const confirmed = await db
+    .update(pushSubscriptions)
+    .set({ confirmedAt: nowDate() })
+    .where(and(eq(pushSubscriptions.shopId, shopId), eq(pushSubscriptions.endpoint, endpoint)))
+    .returning({ id: pushSubscriptions.id });
+  return confirmed.length > 0;
+}
+
+/**
+ * The devices following a departure: a live departure that is not a
+ * rehearsal, alerts on, the person live in this shop
+ * with an active login and a staff role now, and either crewing this departure
+ * or an owner. A subscription outlives a demotion or a disabled login, and a
+ * push about who is unaccounted for is not news for someone who has left.
+ */
+function followersOf(db: AppDb, shopId: string, tripId: string) {
+  const holdsRole = (roles: readonly string[]) =>
+    exists(
+      db
+        .select({ one: sql`1` })
+        .from(personRoles)
+        .where(
+          and(
+            eq(personRoles.personId, pushSubscriptions.personId),
+            inArray(personRoles.role, roles as (typeof STAFF_ROLES)[number][]),
+          ),
+        ),
+    );
+  return and(
+    eq(pushSubscriptions.shopId, shopId),
+    // A rehearsal pushes nothing to anyone (ADR 20261012-rehearsal-departures).
+    exists(
+      db
+        .select({ one: sql`1` })
+        .from(trips)
+        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip(), notRehearsal())),
+    ),
+    exists(
+      db
+        .select({ one: sql`1` })
+        .from(people)
+        .where(
+          and(eq(people.id, pushSubscriptions.personId), eq(people.shopId, shopId), livePerson()),
+        ),
+    ),
+    exists(
+      db
+        .select({ one: sql`1` })
+        .from(userAccounts)
+        .where(
+          and(
+            eq(userAccounts.personId, pushSubscriptions.personId),
+            eq(userAccounts.status, "active"),
+          ),
+        ),
+    ),
+    holdsRole(STAFF_ROLES),
+    or(
+      holdsRole(["owner"]),
+      exists(
+        db
+          .select({ one: sql`1` })
+          .from(tripAssignments)
+          .where(
+            and(
+              eq(tripAssignments.tripId, tripId),
+              eq(tripAssignments.personId, pushSubscriptions.personId),
+            ),
+          ),
+      ),
+    ),
+  );
+}
+
+/**
+ * Claim the followers due a manifest-changed push, marking them pushed in the
+ * same statement, so two concurrent roll-call writes cannot both send.
  */
 export async function claimDuePushTargets(
   db: AppDb,
@@ -237,33 +232,28 @@ export async function claimDuePushTargets(
   now: Date = nowDate(),
 ): Promise<(WebPushTarget & { id: string; personId: string })[]> {
   const coalesceCutoff = new Date(now.getTime() - COALESCE_WINDOW_MS);
-
-  const claimed = await db
+  const followers = await db
+    .select({ id: pushSubscriptions.id })
+    .from(pushSubscriptions)
+    .where(followersOf(db, shopId, tripId))
+    .limit(MAX_PUSH_TARGETS_PER_EVENT);
+  if (followers.length === 0) return [];
+  // The window is asked again by the UPDATE itself, which Postgres re-checks
+  // against a row a concurrent claim just wrote: only one of them sends.
+  return db
     .update(pushSubscriptions)
     .set({ lastPushedAt: now })
     .where(
       and(
         eq(pushSubscriptions.shopId, shopId),
-        eq(pushSubscriptions.tripId, tripId),
-        // Coalescing: never pushed, or last pushed outside the window.
+        inArray(
+          pushSubscriptions.id,
+          followers.map((row) => row.id),
+        ),
         or(
           isNull(pushSubscriptions.lastPushedAt),
           lt(pushSubscriptions.lastPushedAt, coalesceCutoff),
         ),
-        // The departure window is deliberately *not* here any more: it is
-        // checked against the live trip row in `pushManifestChanged` before
-        // this runs. Deciding it from a value copied onto the subscription at
-        // subscribe time meant a trip that moved kept its old window — see
-        // `pushIsLive` in src/lib/departure-clock.ts.
-        // Belt to the caps' braces: even if rows arrive by some path that does
-        // not go through recordPushSubscription, one event can never claim more
-        // than this. Ordering is unspecified and deliberately so — this is a
-        // safety ceiling, not a fairness queue.
-        sql`${pushSubscriptions.id} in (
-          select id from ${pushSubscriptions}
-          where ${pushSubscriptions.tripId} = ${tripId}
-          limit ${MAX_PUSH_TARGETS_PER_EVENT}
-        )`,
       ),
     )
     .returning({
@@ -273,7 +263,6 @@ export async function claimDuePushTargets(
       p256dh: pushSubscriptions.p256dh,
       auth: pushSubscriptions.auth,
     });
-  return claimed;
 }
 
 /**
@@ -440,13 +429,8 @@ export async function pushManifestChanged(
  * owner's email beside it. Words are resolved per device in its owner's
  * locale, never in the service worker. Returns how many sends went.
  *
- * **Only to staff who still are** (security review 20261014): a device is
- * pushed only while its person is live in this shop, their login is active,
- * and they hold a staff role now. A subscription outlives its follower's
- * account (a disabled login, a demotion to diver), and a push about who is
- * unaccounted for on a boat is not news for someone who has left; the
- * subscription row itself is cleared by `setStaffAccountStatus` and
- * `removeStaffMember`, and this join holds whatever path missed it.
+ * Only to the departure's followers (`followersOf`): its crew and the owners,
+ * while they are still staff here.
  */
 export async function pushTripAlert(
   db: AppDb,
@@ -470,34 +454,7 @@ export async function pushTripAlert(
         auth: pushSubscriptions.auth,
       })
       .from(pushSubscriptions)
-      .innerJoin(
-        people,
-        and(eq(people.id, pushSubscriptions.personId), eq(people.shopId, shopId), livePerson()),
-      )
-      .innerJoin(
-        userAccounts,
-        and(
-          eq(userAccounts.personId, pushSubscriptions.personId),
-          eq(userAccounts.status, "active"),
-        ),
-      )
-      .where(
-        and(
-          eq(pushSubscriptions.shopId, shopId),
-          eq(pushSubscriptions.tripId, tripId),
-          exists(
-            db
-              .select({ one: sql`1` })
-              .from(personRoles)
-              .where(
-                and(
-                  eq(personRoles.personId, pushSubscriptions.personId),
-                  inArray(personRoles.role, [...STAFF_ROLES]),
-                ),
-              ),
-          ),
-        ),
-      )
+      .where(followersOf(db, shopId, tripId))
       .limit(MAX_PUSH_TARGETS_PER_EVENT);
     if (targets.length === 0) return 0;
     const [shop] = await db

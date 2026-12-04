@@ -1,4 +1,4 @@
-import { type LogContext, log } from "../../lib/log";
+import { type LogContext, log } from "@/lib/log";
 
 /**
  * **Did a `"use cache"` entry get reused? One log line says** (code review

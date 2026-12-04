@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { markBookingNoShow } from "../features/boarding/no-show";
+import { markBookingNoShow } from "@/features/boarding/no-show";
 import {
   clearAnswers,
   manifestContext,
-} from "../test/substrate-fixtures/db/manifests-test-fixtures";
+} from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
 import { boats, trips } from "./schema";
 import { getTripRoster } from "./trips";

@@ -1,24 +1,20 @@
-import { type CalendarDate, calendarDateInTimezone } from "../../../lib/calendar-date";
-import {
-  type CourseCrewGap,
-  type CourseCrewGapCourse,
-  courseCrewGap,
-} from "../../../lib/course-ratios";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
+import { type CourseCrewGap, type CourseCrewGapCourse, courseCrewGap } from "@/lib/course-ratios";
 import {
   type AvailabilityBlock,
   blockCoversDay,
   type CrewAssignmentRequest,
   crewRequestRefusal,
   overlappingBlocks,
-} from "../../../lib/crew-requests";
-import type { InWaterCrewCount } from "../../../lib/crew-roles";
+} from "@/lib/crew-requests";
+import type { InWaterCrewCount } from "@/lib/crew-roles";
 import {
   type DivemasterRatioGap,
   divemasterRatioGap,
   inWaterDivemasterCount,
-} from "../../../lib/divemaster-ratio";
-import { hasReturned } from "../../../lib/trips";
-import { weekDates } from "../../../lib/week-board";
+} from "@/lib/divemaster-ratio";
+import { hasReturned } from "@/lib/trips";
+import { weekDates } from "@/lib/week-board";
 
 /**
  * **Staffing read as a week** — people down the side, the shop's seven days

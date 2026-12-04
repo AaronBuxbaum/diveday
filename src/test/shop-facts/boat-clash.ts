@@ -1,9 +1,9 @@
 import { and, eq, gte, isNull, or } from "drizzle-orm";
-import type { getDb } from "../../db/client";
-import { boats, trips } from "../../db/schema/index";
-import { moveTrip } from "../../db/trips";
-import { liveTrip } from "../../db/trips-live";
-import { HOUR_MS } from "../../lib/clock";
+import type { getDb } from "@/db/client";
+import { boats, trips } from "@/db/schema/index";
+import { moveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips-live";
+import { HOUR_MS } from "@/lib/clock";
 
 /**
  * **Two departures on one hull at the same hours** (H-20260916-may-one-hull-carry, issue #2135): the

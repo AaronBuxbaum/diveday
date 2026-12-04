@@ -1,6 +1,6 @@
-import { calendarDateInTimezone, calendarDaysBetween } from "../../../lib/calendar-date";
-import { nowDate } from "../../../lib/clock";
-import { hasSailed } from "../../../lib/trips";
+import { calendarDateInTimezone, calendarDaysBetween } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import { hasSailed } from "@/lib/trips";
 
 /**
  * **What the shop already knows about the seats that never sold** (issue

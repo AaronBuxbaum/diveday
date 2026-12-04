@@ -9,13 +9,14 @@ surfaces must keep.
 
 - The staff and public chrome use the shared --chrome-h height token.
 - The live manifest is a phone-first instrument: no staff dock or staff header competes with roll
-  call, and its dock clearance is zero. The deferred offline manifest keeps the staff shell.
+  call, and its dock clearance is zero. The saved boats at /offline-manifest sit outside /shop
+  and draw no staff nav: the screen has to open with no signal and no session.
 - Secondary detail uses CompactDisclosureRow; the summary carries the useful value and the body
   opens in place.
 - Repeated records use LedgerRow, InsetGroup, ListItemActions, and buttonClass. Content gets
   min-w-0, names may break, and actions wrap before a surface scrolls.
-- Boat Mode uses the shared AmbientContrastControl presentation and the shared drawn
-  DiveDayIcon set. State words remain present for color-blind and forced-color readers.
+- Boat mode is a toggle row in the account menu (ShopIdentityMenu's BoatModeRow) and uses the
+  shared drawn DiveDayIcon set. State words remain present for color-blind and forced-color readers.
 - A table has a phone list counterpart when columns do not need simultaneous alignment.
 
 ## Covered pages

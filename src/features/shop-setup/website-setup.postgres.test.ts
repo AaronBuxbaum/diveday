@@ -1,15 +1,10 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { shops, websiteSetupDrafts } from "@/db/schema/index";
 import type { SetupLine } from "@/features/ai/website-reading";
-import type { AppDb } from "../../db/client";
-import { shops, websiteSetupDrafts } from "../../db/schema/index";
-import {
-  describePostgres,
-  holdRowLock,
-  postgresTestDb,
-  waitForLockWaiters,
-} from "../../test/postgres";
+import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { acceptSetupLine, dismissSetupLine, readWebsiteSetup } from "./website-setup";
 
 /**

@@ -1,5 +1,8 @@
 import { Buffer } from "node:buffer";
-import { type LogbookProviderAdapter, LogbookProviderError } from "../provider";
+import {
+  type LogbookProviderAdapter,
+  LogbookProviderError,
+} from "@/features/after-the-dive/logbook-connections/provider";
 import {
   boundedString,
   objectResponse,

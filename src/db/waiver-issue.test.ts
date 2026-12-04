@@ -1,12 +1,12 @@
 import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { and, eq, gt, isNotNull, isNull, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getDiverProfile } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers";
 import { fileScopedShopContext } from "@/test/db";
-import { getDiverProfile } from "../features/people/divers/store";
-import { shopStaffer } from "../test/substrate-fixtures/db/waivers-test-fixtures";
+import { shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { revokeBookingCapabilities, verifyBookingCapability } from "./booking-capabilities";
 import { createBooking } from "./bookings";
 import {
@@ -15,11 +15,8 @@ import {
   setCourseFormRequirements,
   signCourseForm,
 } from "./course-forms";
-import {
-  applyProviderEmailEvent,
-  bookingConfirmationMailState,
-  recordNotificationDelivery,
-} from "./notifications";
+import { applyProviderEmailEvent, bookingConfirmationMailState } from "./notification-deliveries";
+import { recordNotificationDelivery } from "./notifications";
 import { getBookingReadiness } from "./readiness";
 import {
   bookingCapabilities,

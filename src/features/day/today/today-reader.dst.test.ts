@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { shops, trips } from "@/db/schema";
 import { listShopDayDepartures } from "@/db/trips-queries";
+import { shopClock } from "@/features/day/shop-clock";
 import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { shopClock } from "../shop-clock";
 import { getDayCloseout } from "./closeout-reader";
 import { todayNextDepartureTripId, todaysDepartures } from "./today-reader";
 

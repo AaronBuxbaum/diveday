@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { callStructured } from "@/lib/claude/structured";
-import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import {
   DESCRIPTION_DRAFT_SYSTEM,
   descriptionDraft,
   descriptionDraftCall,
-} from "../../features/ai/description-draft";
-import { BENCH_NOTE_SYSTEM, benchNote } from "../../features/gear/bench-note";
-import { mondayRead } from "../../features/reports/monday-summary";
-import { SITE_BRIEF_SYSTEM, siteBrief, siteBriefCall } from "../../features/sites/site-brief";
+} from "@/features/ai/description-draft";
+import { BENCH_NOTE_SYSTEM, benchNote } from "@/features/gear/bench-note";
+import { mondayRead } from "@/features/reports/monday-summary";
+import { SITE_BRIEF_SYSTEM, siteBrief, siteBriefCall } from "@/features/sites/site-brief";
+import { callStructured } from "@/lib/claude/structured";
+import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import { shopTranslation, sourceDigest } from "./shop-translate";
 
 describe("copywriter", () => {
@@ -260,7 +260,7 @@ describe("bench note", () => {
 
 describe("monday facts", () => {
   it("formats the section's numbers and leaves out nested parts", async () => {
-    const { mondaySectionFacts } = await import("../../features/reports/monday-summary");
+    const { mondaySectionFacts } = await import("@/features/reports/monday-summary");
     expect(
       mondaySectionFacts(
         {

@@ -105,7 +105,7 @@ function snsErrorInfo(error: unknown) {
  * formatters bind dates with a no-break space. None is in GSM-7, and one of
  * them sends the whole text as UCS-2: 67 characters a part instead of 153, so a
  * night-before text went out in six to ten bubbles. A text does not set type,
- * so the transport folds them to their plain forms.
+ * so the transport folds them to their plain forms, Spanish accents included.
  */
 const SMS_FOLDS: ReadonlyArray<readonly [RegExp, string]> = [
   [/[\u00A0\u202F\u2007\u2009]/g, " "],
@@ -114,6 +114,16 @@ const SMS_FOLDS: ReadonlyArray<readonly [RegExp, string]> = [
   [/[\u2013\u2014\u2212]/g, "-"],
   [/\u2026/g, "..."],
   [/\u00B0/g, ""],
+  // Spanish accents outside GSM-7 (é, ñ, ü and ¿ are inside it): an unaccented
+  // vowel reads fine in a text, and one á would bill the whole text as UCS-2.
+  [/á/g, "a"],
+  [/í/g, "i"],
+  [/ó/g, "o"],
+  [/ú/g, "u"],
+  [/Á/g, "A"],
+  [/Í/g, "I"],
+  [/Ó/g, "O"],
+  [/Ú/g, "U"],
 ];
 
 export function smsPlainText(body: string): string {

@@ -3,6 +3,7 @@
   "views": {
     "label": "Schedule views",
     "week": "Trips",
+    "month": "Month",
     "crew": "Crew",
     "plan": "Shifts",
     "boats": "Boats"
@@ -218,6 +219,15 @@
     "lastYearLine": "Last year this week: {count, plural, one {# departure} other {# departures}}.",
     "lastYearCopy": "Copy them here",
     "lastYearCopying": "Copying…"
+  },
+  "month": {
+    "ariaLabel": "The month",
+    "previous": "Previous month",
+    "next": "Next month",
+    "thisMonth": "This month",
+    "empty": "Nothing sails this month.",
+    "more": "{count} more",
+    "openDay": "{date}, every boat"
   },
   "addBooking": "Add a booking"
 }

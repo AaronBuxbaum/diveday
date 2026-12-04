@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { mintCapability } from "../../../db/capabilities";
-import type { DbExecutor } from "../../../db/client";
+import { mintCapability } from "@/db/capabilities";
+import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   people,
@@ -8,15 +8,15 @@ import {
   shops,
   waiverDrafts,
   waiverRecords,
-} from "../../../db/schema/index";
-import { getTripRoster } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { claimCounterLink, waiverLinkDoor } from "../../../db/waivers-completion";
-import { recordMedicalEvaluation as recordMedicalEvaluationInShop } from "../../../db/waivers-medical";
-import { openWaiverInThread } from "../../../db/waivers-requests";
-import { getCurrentWaiverTemplate } from "../../../db/waivers-templates";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../../lib/medical";
-import { type fileScopedShopContext, seededShopContext } from "../../db";
+} from "@/db/schema/index";
+import { getTripRoster } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { claimCounterLink, waiverLinkDoor } from "@/db/waivers-completion";
+import { recordMedicalEvaluation as recordMedicalEvaluationInShop } from "@/db/waivers-medical";
+import { openWaiverInThread } from "@/db/waivers-requests";
+import { getCurrentWaiverTemplate } from "@/db/waivers-templates";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { type fileScopedShopContext, seededShopContext } from "@/test/db";
 
 /**
  * **What the waiver tests share**: the instant they sign at, the two

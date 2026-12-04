@@ -1,11 +1,11 @@
+import type { AppDb } from "@/db/client";
+import { getDiverMergePreview } from "@/db/diver-merge";
 import { getTripWithBooked } from "@/db/trips";
 import { assistsAvailable } from "@/features/ai/assists";
 import { readUnsurePair } from "@/features/ai/desk-assists";
-import type { AppDb } from "../../db/client";
-import { getDiverMergePreview } from "../../db/diver-merge";
 
 /** Who may merge two records: the merge page's gate (`requireShopSurface`'s `allow`). */
-export { canPersonMergeDiver } from "../../db/authz";
+export { canPersonMergeDiver } from "@/db/authz";
 
 /**
  * **The merge preview page** (issue #2757): the preview, and — only when it

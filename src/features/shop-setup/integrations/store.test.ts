@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { enqueueIntegrationEvent } from "../../../db/integration-events";
+import { enqueueIntegrationEvent } from "@/db/integration-events";
 import {
   integrationDeliveries,
   integrationOauthStates,
   integrationSyncRecords,
   people,
   shopIntegrations,
-} from "../../../db/schema/index";
-import { fileScopedShopContext, type seededShopContext } from "../../../test/db";
+} from "@/db/schema/index";
+import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   consumeIntegrationOAuthState,
   createIntegrationOAuthState,
