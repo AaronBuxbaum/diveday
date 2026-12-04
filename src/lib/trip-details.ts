@@ -1,5 +1,5 @@
 import { isValidCalendarDate } from "./calendar-date";
-import { MAX_PRICE_MINOR_UNITS, majorToMinor, toShopCurrency } from "./money";
+import { majorToMinor, maxPriceMinor, toShopCurrency } from "./money";
 import { paymentGateIsUnclearable } from "./readiness";
 import { type MeetingDayHours, meetingDaysFor, wallWindowEnd } from "./trip-days";
 import { parseWallTime, wallTimeToUtc } from "./zoned";
@@ -215,8 +215,8 @@ export function tripDetailsPatch(
   // shop's currency is known — so a forged submit could otherwise store a
   // ten-million-dollar trip or overflow the integer column outright.
   if (
-    (priceCents !== null && priceCents > MAX_PRICE_MINOR_UNITS) ||
-    (depositCents !== null && depositCents > MAX_PRICE_MINOR_UNITS)
+    (priceCents !== null && priceCents > maxPriceMinor(currency)) ||
+    (depositCents !== null && depositCents > maxPriceMinor(currency))
   ) {
     return invalid;
   }

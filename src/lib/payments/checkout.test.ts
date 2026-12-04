@@ -79,6 +79,49 @@ describe("stripe checkout provider", () => {
     expect(form.get("cancel_url")).toBe(request.cancelUrl);
   });
 
+  it("charges an IDR shop's price in Stripe's hundredths, and reads its totals back in rupiah", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      ok({
+        id: "cs_idr",
+        status: "open",
+        payment_status: "unpaid",
+        currency: "idr",
+        amount_total: 300_000_000,
+        total_details: { amount_tax: 33_000_000 },
+      }),
+    );
+    const provider = providerWith({ STRIPE_SECRET_KEY: "sk_test" }, fetchImpl);
+    const result = await provider.createCheckoutSession({
+      ...request,
+      currency: "idr",
+      lineItems: [{ description: "Two-tank boat dive", unitAmountCents: 1_500_000, quantity: 2 }],
+    });
+    const form = new URLSearchParams(fetchImpl.mock.calls[0][1].body);
+    // Rp 1,500,000 is 150000000 to Stripe, never 1500000 (Rp 15,000).
+    expect(form.get("line_items[0][price_data][unit_amount]")).toBe("150000000");
+    expect(result).toMatchObject({ amountTotalCents: 3_000_000, taxAmountCents: 330_000 });
+  });
+
+  it("refunds an IDR amount in Stripe's hundredths", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        ok({
+          id: "cs_idr",
+          status: "complete",
+          payment_status: "paid",
+          currency: "idr",
+          amount_total: 150_000_000,
+          payment_intent: { id: "pi_idr" },
+        }),
+      )
+      .mockResolvedValueOnce(ok({ id: "re_idr" }));
+    const provider = providerWith({ STRIPE_SECRET_KEY: "sk_test" }, fetchImpl);
+    await provider.refundCheckoutSession("acct_123", "cs_idr", "refund-1", 750_000);
+    const form = new URLSearchParams(fetchImpl.mock.calls[1][1].body);
+    expect(form.get("amount")).toBe("75000000");
+  });
+
   it("enables exclusive automatic tax on every Checkout line when requested", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(
       ok({

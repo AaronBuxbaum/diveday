@@ -1407,24 +1407,48 @@ export async function markCheckoutPaidBySessionId(
       (reportedTaxCents !== null && reportedTaxCents > (settledCents ?? checkout.totalCents)) ||
       (settledCents !== null && taxCents !== null && taxCents > settledCents);
 
+    // A held checkout stops the percent plan's monthly close for its shop
+    // (`closePricingMonth`). A later read of Stripe whose figures agree with
+    // themselves and with the total already recorded clears the hold, taking
+    // its tax over the clamp the contradictory delivery left (money-ai-03).
+    // One still over the asked total stays held for a person.
+    const cleanRead =
+      reportedSettledCents !== null &&
+      !reportedOverCeiling &&
+      (!checkout.taxEnabled || reportedTaxCents !== null) &&
+      (reportedTaxCents ?? 0) <= reportedSettledCents;
+    const clearsReview =
+      checkout.status === "completed" &&
+      checkout.collectionNeedsReview &&
+      cleanRead &&
+      (checkout.settledTotalCents === null || checkout.settledTotalCents === reportedSettledCents);
     const updated =
       checkout.status === "completed"
         ? // A replay over an already-completed checkout still backfills a
           // settled total the original completion never had (an older webhook
           // payload, an internal repair run), so the repaired payment rows
           // below are written from Stripe's figure rather than the asked one.
+          clearsReview ||
           (checkout.settledTotalCents === null && settledCents !== null) ||
           (checkout.taxCents === null && taxCents !== null) ||
           (contradictoryTax && !checkout.collectionNeedsReview)
           ? ((
               await tx
                 .update(bookingCheckouts)
-                .set({
-                  settledTotalCents: settledCents,
-                  taxCents,
-                  collectionNeedsReview:
-                    checkout.collectionNeedsReview || reportedOverCeiling || contradictoryTax,
-                })
+                .set(
+                  clearsReview
+                    ? {
+                        settledTotalCents: reportedSettledCents,
+                        taxCents: checkout.taxEnabled ? reportedTaxCents : checkout.taxCents,
+                        collectionNeedsReview: false,
+                      }
+                    : {
+                        settledTotalCents: settledCents,
+                        taxCents,
+                        collectionNeedsReview:
+                          checkout.collectionNeedsReview || reportedOverCeiling || contradictoryTax,
+                      },
+                )
                 .where(and(eq(bookingCheckouts.id, checkout.id), fareCheckout()))
                 .returning()
             )[0] ?? null)
@@ -1739,4 +1763,57 @@ export async function refreshCheckoutFromStripe(
     return markCheckoutExpiredBySessionId(db, row.stripeSessionId);
   }
   return row;
+}
+
+/**
+ * Re-reads Stripe for each of a shop's held fare checkouts in one currency and
+ * hands its figures to the completion, which clears a hold Stripe's own read
+ * now agrees with (`markCheckoutPaidBySessionId`). Run by the percent plan's
+ * monthly close before it closes a month, because one held checkout stops that
+ * shop's billing (evaluation 2026-12, money-ai-03). Returns how many stay held.
+ */
+export async function recheckCollectionReview(
+  db: AppDb,
+  shopId: string,
+  currency: string,
+  checkout: Pick<CheckoutProvider, "retrieveCheckoutSession">,
+): Promise<number> {
+  const held = await db
+    .select({
+      id: bookingCheckouts.id,
+      stripeAccountId: bookingCheckouts.stripeAccountId,
+      stripeSessionId: bookingCheckouts.stripeSessionId,
+    })
+    .from(bookingCheckouts)
+    .where(
+      and(
+        eq(bookingCheckouts.shopId, shopId),
+        eq(bookingCheckouts.currency, currency),
+        eq(bookingCheckouts.collectionNeedsReview, true),
+        fareCheckout(),
+      ),
+    )
+    .orderBy(asc(bookingCheckouts.createdAt))
+    .limit(25);
+  let stillHeld = 0;
+  for (const row of held) {
+    const result = await checkout.retrieveCheckoutSession(row.stripeAccountId, row.stripeSessionId);
+    if (result.status === "ok" && sessionIsSettled(result.session)) {
+      await markCheckoutPaidBySessionId(
+        db,
+        row.stripeSessionId,
+        row.stripeAccountId,
+        result.session.amountTotalCents,
+        result.session.taxAmountCents,
+      );
+      // Read back: a paid-after-close checkout's completion answers null either way.
+      const [after] = await db
+        .select({ held: bookingCheckouts.collectionNeedsReview })
+        .from(bookingCheckouts)
+        .where(and(eq(bookingCheckouts.id, row.id), fareCheckout()));
+      if (after && !after.held) continue;
+    }
+    stillHeld += 1;
+  }
+  return stillHeld;
 }

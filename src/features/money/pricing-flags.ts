@@ -7,8 +7,9 @@ import { log } from "../../lib/log";
 
 /**
  * PRICING_MONTHLY_CENTS (0–100000) and PRICING_BASIS_POINTS (0–1000).
- * Neither set uses no monthly fee plus the default one percent (DEFAULT_PRICING_CONFIG). When either is set, an
- * omitted component is zero. Invalid values refuse the entire configuration.
+ * Each omitted component keeps its own default (DEFAULT_PRICING_CONFIG: no monthly fee, one
+ * percent), so "PRICING_MONTHLY_CENTS=0" never also turns the percent off. Turning a component off
+ * is an explicit 0. Invalid values refuse the entire configuration.
  */
 
 type Environment = Readonly<Record<string, string | undefined>>;
@@ -48,27 +49,34 @@ export function readPricingFlags(env: Environment): PricingFlagsRead {
     }
   }
   if (invalid.length > 0) return { config: DEFAULT_PRICING_CONFIG, invalid };
-  if (values.PRICING_MONTHLY_CENTS === null && values.PRICING_BASIS_POINTS === null) {
-    return { config: DEFAULT_PRICING_CONFIG, invalid: [] };
-  }
   return {
     config: {
-      monthlyCents: values.PRICING_MONTHLY_CENTS ?? 0,
-      basisPoints: values.PRICING_BASIS_POINTS ?? 0,
+      monthlyCents: values.PRICING_MONTHLY_CENTS ?? DEFAULT_PRICING_CONFIG.monthlyCents,
+      basisPoints: values.PRICING_BASIS_POINTS ?? DEFAULT_PRICING_CONFIG.basisPoints,
     },
     invalid: [],
   };
 }
 
 const warned = new Set<string>();
+const announced = new Set<string>();
 
 /**
  * The config this process runs on. A refusal is logged the first time each
  * distinct set of refused variables is seen, so a bad deploy says so once
- * rather than on every render.
+ * rather than on every render; the effective terms are logged once per
+ * distinct value, so the fee a deploy runs on is never a guess.
  */
 export function pricingConfig(env: Environment = process.env): PricingConfig {
   const read = readPricingFlags(env);
+  const terms = `${read.config.monthlyCents}/${read.config.basisPoints}`;
+  if (!announced.has(terms)) {
+    announced.add(terms);
+    log("pricing_flags.effective", "info", {
+      monthlyCents: read.config.monthlyCents,
+      basisPoints: read.config.basisPoints,
+    });
+  }
   if (read.invalid.length > 0) {
     const key = read.invalid.join(",");
     if (!warned.has(key)) {

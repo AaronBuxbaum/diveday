@@ -9,6 +9,7 @@ import {
 import { recordStripePayout, summarizeStripePayout } from "@/features/money/payouts";
 import { errorClassToken } from "@/lib/error-token";
 import { log } from "@/lib/log";
+import { fromStripeAmount } from "@/lib/payments/stripe-amounts";
 
 /**
  * The Payout every `payout.*` event carries (ADR 20261012-payouts-reach-diveday).
@@ -65,7 +66,7 @@ export async function applyPayoutEvent(
     occurredAt,
     payout: {
       id: payout.data.id,
-      amountCents: payout.data.amount,
+      amountCents: fromStripeAmount(payout.data.amount, payout.data.currency),
       currency: payout.data.currency,
       status: payout.data.status,
       arrivalDate: new Date(payout.data.arrival_date * 1000),

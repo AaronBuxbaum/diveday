@@ -9,8 +9,10 @@
  * `500000`. Anything converting between the stored integer and a human number
  * goes through this module rather than a literal `100`.
  *
- * Stripe uses the same convention and the same lowercase ISO 4217 spelling,
- * which is why the stored value feeds Stripe unchanged.
+ * Stripe uses the same lowercase ISO 4217 spelling and mostly the same minor
+ * unit, but not always (IDR is whole rupiah here and hundredths to Stripe), so
+ * every amount crossing to or from Stripe goes through
+ * `src/lib/payments/stripe-amounts.ts`.
  */
 
 import { cachedFormatter } from "./intl-cache";
@@ -115,20 +117,66 @@ export function majorToMinor(major: number, currency: string): number {
 }
 
 /**
- * The ceiling every price box and price validator enforces, expressed in minor
- * units so it means the same *value* in every currency.
+ * Roughly how many major units of a currency stand in for one US dollar,
+ * rounded hard to an order of magnitude.
  *
- * It has to be stated this way round. The old cap was a flat `100_000` on the
- * typed number, which is $100,000 in USD but only ¥100,000 — about $650 — in
- * JPY, so a perfectly ordinary ¥150,000 course would have been refused as
- * absurd. Ten million minor units keeps the USD ceiling exactly where it was
- * and lands somewhere sane everywhere else.
+ * **This is not an exchange rate and must never be used as one.** Nothing
+ * charged, quoted, stored, or displayed is computed from it. Its only job is
+ * to keep the tip and price sanity bounds meaningful in currencies whose major unit is
+ * far smaller than a dollar: a flat 1–500 major-unit range would make the
+ * smallest legal tip in Indonesia Rp 1 (a fraction of a cent) and the largest
+ * Rp 500 (about three cents), refusing every real tip a diver would leave.
+ * Being 30% stale changes nothing about a bound whose whole purpose is to
+ * catch a typo two orders of magnitude out; a real FX source would be the
+ * wrong dependency to take on for it.
+ *
+ * Currencies within ~2x of the dollar (usd, eur, gbp, cad, aud, nzd, sgd, chf)
+ * are deliberately absent and take the default of 1.
  */
-export const MAX_PRICE_MINOR_UNITS = 10_000_000;
+const APPROX_MAJOR_UNITS_PER_USD: Partial<Record<ShopCurrency, number>> = {
+  brl: 5,
+  dkk: 7,
+  egp: 50,
+  idr: 16_000,
+  ils: 4,
+  jpy: 150,
+  mxn: 20,
+  myr: 5,
+  nok: 10,
+  php: 55,
+  sek: 10,
+  thb: 35,
+  zar: 18,
+};
 
-/** `MAX_PRICE_MINOR_UNITS` as the largest number a price box may hold. */
+/** {@link APPROX_MAJOR_UNITS_PER_USD} for a currency, 1 when it is near the dollar. */
+export function approxMajorUnitsPerUsd(currency: string): number {
+  return APPROX_MAJOR_UNITS_PER_USD[toShopCurrency(currency)] ?? 1;
+}
+
+/** The price ceiling's value, in US-dollar-sized major units. */
+const MAX_PRICE_USD = 100_000;
+
+/** The largest price an `integer` column takes, rounded down with room to sum a few seats. */
+const MAX_PRICE_STORED = 1_000_000_000;
+
+/**
+ * The ceiling every price box and price validator enforces, in this
+ * currency's stored minor units: $100,000 worth, scaled by
+ * `approxMajorUnitsPerUsd` so it means the same *value* everywhere. A flat
+ * count of minor units was $100,000 but only Rp 10,000,000 (about $615), which
+ * refused an ordinary Bali liveaboard (evaluation 2026-12, money-ai-01).
+ */
+export function maxPriceMinor(currency: string): number {
+  return Math.min(
+    majorToMinor(MAX_PRICE_USD * approxMajorUnitsPerUsd(currency), currency),
+    MAX_PRICE_STORED,
+  );
+}
+
+/** `maxPriceMinor` as the largest number a price box may hold. */
 export function maxPriceMajor(currency: string): number {
-  return minorToMajor(MAX_PRICE_MINOR_UNITS, currency);
+  return minorToMajor(maxPriceMinor(currency), currency);
 }
 
 /**

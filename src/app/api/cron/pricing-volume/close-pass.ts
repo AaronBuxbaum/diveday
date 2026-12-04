@@ -1,3 +1,4 @@
+import { recheckCollectionReview } from "@/db/checkouts";
 import type { AppDb } from "@/db/client";
 import type { BillingProvider, PercentBillingConfig } from "@/features/money/billing";
 import {
@@ -18,6 +19,7 @@ import type { PricingConfig } from "@/lib/billing/pricing-plans";
 import { billableFrom } from "@/lib/billing/standing";
 import { addMonths, type MonthRef, monthKey } from "@/lib/calendar";
 import { log } from "@/lib/log";
+import type { CheckoutProvider } from "@/lib/payments/checkout";
 import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
 
 export type PricingClosePassSummary = {
@@ -80,7 +82,9 @@ type CloseProvider = Pick<
  *   the numbers it was sold (`invoiceFinalMonth`).
  *
  * A reported statement is skipped, and a fee of zero is stamped without a
- * call. Logs name the shop and the month, never a figure.
+ * call. A checkout held for review is re-read from Stripe first; one still
+ * held fails its month (and the run's check-in) rather than billing a figure
+ * nobody confirmed. Logs name the shop and the month, never a figure.
  */
 export async function closePercentMonths(
   db: AppDb,
@@ -89,6 +93,11 @@ export async function closePercentMonths(
     config: PricingConfig;
     provider: CloseProvider | null;
     percent: PercentBillingConfig | null;
+    /**
+     * Re-reads Stripe for a checkout held for review before a month closes,
+     * since one held checkout stops the shop's close (`recheckCollectionReview`).
+     */
+    checkout?: Pick<CheckoutProvider, "retrieveCheckoutSession"> | null;
   },
 ): Promise<PricingClosePassSummary> {
   const summary: PricingClosePassSummary = {
@@ -114,6 +123,14 @@ export async function closePercentMonths(
       : soldPricing(subscription, options.config);
     if (terms.plan !== "percent_of_volume") continue;
     for (const currency of await collectionCurrencies(db, shop.id)) {
+      if (options.checkout) {
+        try {
+          await recheckCollectionReview(db, shop.id, currency, options.checkout);
+        } catch {
+          // The close below still refuses the month while a checkout is held.
+          log("pricing_close.review_recheck_failed", "warn", { shopId: shop.id, currency });
+        }
+      }
       for (const month of await pricingMonthsToClose(
         db,
         shop.id,
