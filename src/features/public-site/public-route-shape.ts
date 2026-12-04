@@ -34,6 +34,7 @@ const ABSENT: PublicRouteShape = { kind: "absent" };
 const SHOP_ONLY_CHILDREN = new Set([
   "courses",
   "reviews",
+  "conditions",
   "register",
   "packages",
   "availability.json",

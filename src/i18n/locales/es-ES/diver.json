@@ -5232,5 +5232,35 @@
     "saved": "Guardado.",
     "emergencyPair": "Agrega el nombre y el teléfono de tu contacto de emergencia, o deja ambos vacíos.",
     "signOut": "Cerrar sesión"
+  },
+  "dockBoard": {
+    "title": "Los barcos de hoy",
+    "noneToday": "Hoy no sale ningún barco",
+    "departs": "Sale {time}",
+    "back": "Vuelve {time}",
+    "captain": "Capitán {name}",
+    "meet": "Punto de encuentro: {place}",
+    "stageAhead": "Programado",
+    "stageBoarding": "Embarcando",
+    "stageOut": "En el agua",
+    "stageCancelled": "Cancelado",
+    "ready": "Listo",
+    "seeDesk": "Pasa por recepción",
+    "nobody": "Todavía no hay reservas"
+  },
+  "morningReport": {
+    "title": "Reporte de la mañana",
+    "eyebrow": "Desde el agua",
+    "description": "Lo que el equipo de {shop} anotó después de cada inmersión esta semana.",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "visibility": "Visibilidad",
+    "current": "Corriente",
+    "seen": "Vimos",
+    "unnamedSite": "Sitio sin nombre",
+    "empty": "No hay reportes esta semana",
+    "nextTitle": "Próximo barco con lugar",
+    "nextSeats": "{count, plural, one {Queda # lugar} other {Quedan # lugares}}",
+    "nextCta": "Reservar un lugar"
   }
 }

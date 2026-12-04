@@ -219,3 +219,16 @@
   change a refund, or establish that the diver has accepted it.
 
 - **Classroom recovery activity** — A complimentary, non-diving activity arranged after a departure cancellation. A prepared offer is neither sent nor accepted. Staff confirm a place after contact; this is not attendance, a booking, course completion or certification, and the original refund process continues. Erasure does not release a promised place; staff cancel it explicitly.
+
+- **Boat tag** — a printed tag (QR, optionally an NFC sticker) fixed to a boat. Its link names the
+  boat by a signed id and carries no session: a signed-in crew member of that shop lands on the
+  boat's departure for today (the next one not yet back, else the last), anyone else sees a closed
+  door or sign-in (`src/features/crew-and-boats/boat-tag/`).
+- **Dock Board** — the shop's wall screen of today's departures, opened by one reusable link an
+  owner or manager makes in Settings and can turn off. It shows each boat, time, stage, captain's
+  first name and who is ready, as first name and last initial only, never a reason or anything
+  medical; names drop once the boat has sailed (`src/features/boarding/dock-board/`).
+- **Morning Report** — a shop's public conditions page (`/s/<shop>/conditions`), on only when the
+  shop publishes conditions. It lists the last seven days of dives crew recorded after the dive
+  (site, visibility, current, species seen) as facts, never a forecast, and the next boat with
+  open seats (`src/features/public-site/morning-report/`).

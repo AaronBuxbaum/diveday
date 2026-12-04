@@ -2875,7 +2875,7 @@
     "src/db/seed/index.ts": 1596,
     "src/db/seed/more-trips.ts": 1030,
     "src/db/self-declared-cards.test.ts": 1869,
-    "src/db/shops.ts": 940,
+    "src/db/shops.ts": 939,
     "src/db/trips-crew.test.ts": 1430,
     "src/db/trips-crew.ts": 1576,
     "src/db/trips-queries.test.ts": 1176,

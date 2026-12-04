@@ -152,6 +152,12 @@ export function BookingsGroup({
           heading={t("settings.main.dockCall.heading")}
         />
 
+        {/* Today's boats on a screen in the shop, and the link that opens it. */}
+        <SettingsDoorRow
+          href={`/shop/${shopSlug}/settings/dock-board`}
+          heading={t("dock.boardHeading")}
+        />
+
         {/* Rentals are payment-settings work: the catalogue and its prices
           price a booking. Currency is not here; it lives in the Shop group's
           Units row with depth and water temperature. */}

@@ -10,6 +10,7 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { getDb } from "@/db/client";
 import { hasPendingSignIn } from "@/db/sign-in-challenges";
+import { isBoatTagReturn } from "@/features/crew-and-boats/boat-tag";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { setUpHref } from "@/lib/funnel";
@@ -126,7 +127,9 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
         className="flex flex-col gap-4"
       >
         {typeof callbackUrl === "string" &&
-        (callbackUrl.startsWith("/shop/") || isOfflineManifestReturn(callbackUrl)) ? (
+        (callbackUrl.startsWith("/shop/") ||
+          isOfflineManifestReturn(callbackUrl) ||
+          isBoatTagReturn(callbackUrl)) ? (
           <input type="hidden" name="callbackUrl" value={callbackUrl} />
         ) : null}
         <FieldGrid columns={1} className="gap-y-4">

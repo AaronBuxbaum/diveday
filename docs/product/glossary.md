@@ -113,6 +113,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Arrival card
 - Back from the boat
 - Blow-out
+- Boat tag
 - Change ledger
 - Classroom recovery activity
 - Conditions hold
@@ -123,11 +124,13 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Departure note
 - Departure sheet
 - Dive not made
+- Dock Board
 - Dock line
 - Dock rider
 - Last time line
 - Logbook suggestion
 - Lost item
+- Morning Report
 - Priority recovery alternative
 - Roll-call conflict
 - Roll-call reconciliation

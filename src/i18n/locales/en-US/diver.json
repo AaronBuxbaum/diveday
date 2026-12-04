@@ -5232,5 +5232,35 @@
     "saved": "Saved.",
     "emergencyPair": "Add both a name and a phone for your emergency contact, or leave both empty.",
     "signOut": "Sign out"
+  },
+  "dockBoard": {
+    "title": "Today’s boats",
+    "noneToday": "No boats today",
+    "departs": "Leaves {time}",
+    "back": "Back {time}",
+    "captain": "Captain {name}",
+    "meet": "Meet at {place}",
+    "stageAhead": "Scheduled",
+    "stageBoarding": "Boarding",
+    "stageOut": "Out on the water",
+    "stageCancelled": "Canceled",
+    "ready": "Ready",
+    "seeDesk": "See the desk",
+    "nobody": "No one booked yet"
+  },
+  "morningReport": {
+    "title": "Morning Report",
+    "eyebrow": "From the water",
+    "description": "What the crew at {shop} wrote down after each dive this week.",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "visibility": "Visibility",
+    "current": "Current",
+    "seen": "Seen",
+    "unnamedSite": "Site not named",
+    "empty": "No reports this week",
+    "nextTitle": "Next boat with space",
+    "nextSeats": "{count, plural, one {# seat left} other {# seats left}}",
+    "nextCta": "Book a seat"
   }
 }

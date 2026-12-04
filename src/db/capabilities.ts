@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNotNull, isNull, ne, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, type SQL } from "drizzle-orm";
 import { createBearerToken, hashBearerToken } from "@/lib/bearer-tokens";
 import {
   CAPABILITY_POLICY,
@@ -443,6 +443,34 @@ export async function livePersonCapabilities<P extends CapabilityPurpose>(
       ),
     );
   return rows.map((row) => ({ ...row, purpose: row.purpose as P }));
+}
+
+/**
+ * The live link of a purpose one shop holds at most one of (`per: "shop"`,
+ * the Dock Board's): when it was made and last opened, or null.
+ */
+export async function liveShopCapability(
+  db: DbExecutor,
+  input: { purpose: CapabilityPurpose; shopId: string; now?: Date },
+): Promise<{ id: string; issuedAt: Date; lastAccessedAt: Date | null } | null> {
+  const [row] = await db
+    .select({
+      id: capabilities.id,
+      issuedAt: capabilities.issuedAt,
+      lastAccessedAt: capabilities.lastAccessedAt,
+    })
+    .from(capabilities)
+    .where(
+      and(
+        eq(capabilities.purpose, input.purpose),
+        eq(capabilities.shopId, input.shopId),
+        isNull(capabilities.usedAt),
+        unrevokedAndUnexpired(input.now ?? nowDate()),
+      ),
+    )
+    .orderBy(desc(capabilities.issuedAt))
+    .limit(1);
+  return row ?? null;
 }
 
 /**
