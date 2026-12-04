@@ -80,7 +80,7 @@ describe("waiverDraftBody", () => {
     ]);
   });
 
-  it("cuts a long left-out paragraph to its opening words", () => {
+  it("cuts a long paragraph it left out to its opening words", () => {
     const long = `Medical history. ${"Please answer every question below honestly. ".repeat(6)}`;
     const leftOut = waiverDraftBody(
       draft({ paragraphs: [...PARAGRAPHS, { text: long, leftOut: "medical" }] }),
