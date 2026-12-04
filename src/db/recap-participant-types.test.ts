@@ -4,8 +4,8 @@ import { getRecapPageData } from "@/features/after-the-dive/recap/store";
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
+import { upsertExecutedDive } from "./after-the-dive/executed-dives";
 import { createBookingParty, setBookingParticipantType } from "./bookings";
-import { upsertExecutedDive } from "./executed-dives";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

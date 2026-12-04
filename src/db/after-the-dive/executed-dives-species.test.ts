@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { people, personRoles, trips } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 import { upsertExecutedDive } from "./executed-dives";
-import { people, personRoles, trips } from "./schema";
 
 it("records several species and preserves them when sightings are switched off", async () => {
   const { db, shop } = await seededShopContext();

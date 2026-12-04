@@ -1298,7 +1298,7 @@
     "src/db/sites/dive-site-photos.ts": 6,
     "src/db/sites/dive-sites.ts": 25,
     "src/db/diver-merge.ts": 18,
-    "src/db/executed-dives.ts": 12,
+    "src/db/after-the-dive/executed-dives.ts": 12,
     "src/db/export/index.ts": 22,
     "src/db/export/shared-files.ts": 38,
     "src/db/export/shop-files.ts": 31,
@@ -1356,7 +1356,7 @@
     "src/db/promo-caps.ts": 1,
     "src/db/platform/query-helpers.ts": 3,
     "src/db/readiness.ts": 34,
-    "src/db/recap-links.ts": 1,
+    "src/db/after-the-dive/recap-links.ts": 1,
     "src/db/refunds/cancellation.ts": 3,
     "src/db/refunds/external.ts": 5,
     "src/db/reminder-rearm.ts": 4,
@@ -2543,7 +2543,7 @@
       {
         "why": "issue #2722: every card insert now names its kind on the one cards ledger",
         "files": {
-          "src/db/executed-dives.test.ts": "1084 -> 1085",
+          "src/db/after-the-dive/executed-dives.test.ts": "1084 -> 1085",
           "src/db/certifications/self-declared-cards.test.ts": "1849 -> 1869"
         }
       },
@@ -2686,7 +2686,7 @@
     "src/db/sites/dive-sites.ts": 1886,
     "src/db/diver-merge.test.ts": 1154,
     "src/db/diver-merge.ts": 1326,
-    "src/db/executed-dives.test.ts": 1085,
+    "src/db/after-the-dive/executed-dives.test.ts": 1085,
     "src/db/export/index.test.ts": 937,
     "src/db/export/index.ts": 1633,
     "src/db/export/shared-files.ts": 2053,

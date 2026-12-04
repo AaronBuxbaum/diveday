@@ -7,10 +7,10 @@ import { getMonthlyReport } from "@/features/reports/reporting/store";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { peopleWhoDivedBefore } from "./after-the-dive/executed-dives";
 import { createBookingParty } from "./bookings";
 import { clearFinishedRehearsals, notificationHeldForRehearsal } from "./demo/rehearsals";
 import { countSpendableDives, createDivePackage, grantPackageEntitlements } from "./dive-packages";
-import { peopleWhoDivedBefore } from "./executed-dives";
 import { loadShopExportBundleInput, loadShopExportCounts } from "./export";
 import { sendNotification } from "./notifications";
 import {

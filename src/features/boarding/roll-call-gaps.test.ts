@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import { recordDiveNotMade, undoDiveNotMade } from "@/db/dive-not-made";
-import { upsertExecutedDive } from "@/db/executed-dives";
 import { crewSubject } from "@/db/roll-call-subject";
 import { tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";

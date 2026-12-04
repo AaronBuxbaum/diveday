@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { bookings } from "@/db/schema";
 import { signRecapToken, verifyRecapToken } from "@/lib/after-the-dive/recap-links";
-import type { DbExecutor } from "./client";
-import { bookings } from "./schema";
 
 /**
  * **The recap link's one door** (issue #3982). The token is a signed booking

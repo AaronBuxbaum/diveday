@@ -1,14 +1,9 @@
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
-import { standingResultMeansSailed } from "@/lib/boarding/roll-call";
-import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
-import { HOUR_MS, nowDate } from "@/lib/time/clock";
-import { PLAN_CHANGE_NOTE_MAX, type PlanChangeReason } from "@/lib/trips/plan-change";
-import type { AppDb, DbExecutor } from "./client";
-import { deskCountsDiveDay, seatCanBeDiveDay } from "./dive-days";
-import { recordDeskLine } from "./platform/operations";
-import { newestMarkFirst } from "./roll-call-order";
-import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "./roll-call-subject";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { deskCountsDiveDay, seatCanBeDiveDay } from "@/db/dive-days";
+import { recordDeskLine } from "@/db/platform/operations";
+import { newestMarkFirst } from "@/db/roll-call-order";
+import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "@/db/roll-call-subject";
 import {
   bookings,
   diveSites,
@@ -17,9 +12,14 @@ import {
   rollCallEvents,
   tripDives,
   trips,
-} from "./schema";
-import { isMarineLifeSlug } from "./sites/marine-life-catalog";
-import { liveTrip } from "./trips-live";
+} from "@/db/schema";
+import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
+import { liveTrip } from "@/db/trips-live";
+import { standingResultMeansSailed } from "@/lib/boarding/roll-call";
+import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { PLAN_CHANGE_NOTE_MAX, type PlanChangeReason } from "@/lib/trips/plan-change";
 
 export type ExecutedDiveInput = {
   shopId: string;

@@ -34,6 +34,7 @@ import { normalizePersonName, personNamesMatch } from "@/lib/people/person-name"
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
 import { isStandingRefusal, isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
+import { retireRecapLinks } from "./after-the-dive/recap-links";
 import { seatCheckedIn } from "./arrival-provenance";
 import {
   lockBoardingCertificationEvidence,
@@ -42,7 +43,6 @@ import {
 import { contactReplaced, revokeLinksSentToOldContact } from "./contact-change";
 import { refileCourseFormRecords } from "./course-forms";
 import { nextOfflineGeneration } from "./offline-generation";
-import { retireRecapLinks } from "./recap-links";
 import { reconcileRecoveryActivityIdentity } from "./recovery-activities-merge";
 import { liveTrip } from "./trips-live";
 import { seatNotCancelled } from "./trips-queries";

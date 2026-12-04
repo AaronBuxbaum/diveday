@@ -231,7 +231,7 @@ export function rollCallNoteAllowed(
  * are one predicate for one reason: the reader that refuses the desk consults
  * both trails, so a mirror act on only one of them is a promise the reader
  * makes and the writer does not keep (issue #1686). A sixth, the fly-safe
- * dive-day reader `peopleWhoDivedBefore` (src/db/executed-dives.ts), reads it
+ * dive-day reader `peopleWhoDivedBefore` (src/db/after-the-dive/executed-dives.ts), reads it
  * to let the roll call outrank a booking or departure cancelled later at a desk
  * (issue #1836).
  */

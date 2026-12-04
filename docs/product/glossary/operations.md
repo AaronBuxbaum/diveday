@@ -2178,7 +2178,7 @@
   `src/db/dive-days.ts` (issue #1694, ruled H-20260916-may-diveday-assert-about), and every reader applies it; the recap's own count
   (`getRecapPageData`, `src/features/after-the-dive/recap/store.ts`), the counter's name-match prompt
   (`SimilarDiver.lastDiveDayAt`, `src/features/people/divers/store.ts`) call `diveDay()` whole, and the fly-safe
-  reader (`peopleWhoDivedBefore`, `src/db/executed-dives.ts`) calls its halves apart. **A cancelled departure the crew logged a
+  reader (`peopleWhoDivedBefore`, `src/db/after-the-dive/executed-dives.ts`) calls its halves apart. **A cancelled departure the crew logged a
   live dive on is a dive day** to all three: a logged dive is affirmative evidence that beats a
   status changed afterwards for a refund or a blow-out called after the first tank, so the count
   that feeds `visitMilestone`'s exact equality can never refuse a day the counter names. **The

@@ -1,20 +1,8 @@
 import { and, eq, like, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { checkInBooking } from "@/features/boarding/check-in/store";
-import { markBookingNoShow } from "@/features/boarding/no-show";
-import { DEFAULT_FLY_SAFE_HOURS, flySafeFrom } from "@/lib/safety/fly-safe";
-import { HOUR_MS, MINUTE_MS, nowDate } from "@/lib/time/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
-import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { createBookingParty } from "./bookings";
-import type { AppDb } from "./client";
-import {
-  diveDaysBefore,
-  listExecutedDives,
-  peopleWhoDivedBefore,
-  upsertExecutedDive,
-} from "./executed-dives";
-import { recordCrewRollCall, recordRollCall } from "./manifests";
+import { createBookingParty } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -30,10 +18,22 @@ import {
   tripAssignments,
   tripDives,
   trips,
-} from "./schema";
-import { MARINE_LIFE_CATALOG } from "./sites/marine-life-catalog";
-import { createTrip, listStaff } from "./trips";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
+} from "@/db/schema";
+import { MARINE_LIFE_CATALOG } from "@/db/sites/marine-life-catalog";
+import { createTrip, listStaff } from "@/db/trips";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { checkInBooking } from "@/features/boarding/check-in/store";
+import { markBookingNoShow } from "@/features/boarding/no-show";
+import { DEFAULT_FLY_SAFE_HOURS, flySafeFrom } from "@/lib/safety/fly-safe";
+import { HOUR_MS, MINUTE_MS, nowDate } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import {
+  diveDaysBefore,
+  listExecutedDives,
+  peopleWhoDivedBefore,
+  upsertExecutedDive,
+} from "./executed-dives";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`). The same-dive-number race

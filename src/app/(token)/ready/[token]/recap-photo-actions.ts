@@ -2,8 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { uploadRecapPhotos } from "@/app/(token)/recap/[token]/photo-upload";
+import { recapTokenFor } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
-import { recapTokenFor } from "@/db/recap-links";
 import { bounceTarget, contextFor } from "./action-helpers";
 
 /**

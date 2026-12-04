@@ -5,7 +5,7 @@ import {
   submitReviewAction,
   unshareRecapPhotoAction,
 } from "@/app/(token)/recap/[token]/actions";
-import { recapTokenFor } from "@/db/recap-links";
+import { recapTokenFor } from "@/db/after-the-dive/recap-links";
 import {
   type AfterStateProps,
   buildAfterStateProps,

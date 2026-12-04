@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { nowDate } from "@/lib/time/clock";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
-import { listExecutedDives, upsertExecutedDive } from "./executed-dives";
+import { listExecutedDives, upsertExecutedDive } from "./after-the-dive/executed-dives";
 import { getTripManifest, recordRollCall } from "./manifests";
 import { bookings, courses, people, tripDives, trips } from "./schema";
 import { listStaff } from "./trips";

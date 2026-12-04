@@ -20,7 +20,7 @@ import { DAY_MS, nowMs } from "@/lib/time/clock";
  *
  * **Revocable by epoch** (issue #3982): the payload also carries the booking's
  * `recap_link_epoch`, and the link opens only while the booking still holds
- * that number (`openRecapLink`, `src/db/recap-links.ts`, the one door every
+ * that number (`openRecapLink`, `src/db/after-the-dive/recap-links.ts`, the one door every
  * recap surface reads through). Correcting the diver's email or phone bumps
  * it, so a link mailed to the old address opens nothing.
  */

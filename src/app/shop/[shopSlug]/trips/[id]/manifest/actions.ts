@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { RollCallResult } from "@/app/shop/[shopSlug]/trips/[id]/_components/RollCallButton";
+import { type ExecutedDiveRefusal, upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import {
   addBuddyTeamMember,
   type BuddyTeamMemberInput,
@@ -15,7 +16,6 @@ import {
   removeBuddyTeamMember,
 } from "@/db/buddy-teams";
 import { getDb } from "@/db/client";
-import { type ExecutedDiveRefusal, upsertExecutedDive } from "@/db/executed-dives";
 import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import { addInternalNote } from "@/db/platform/operations";
 import { recordPreDepartureCheck } from "@/db/pre-departure-check";

@@ -13,7 +13,7 @@ import { seatNotCancelled } from "./trips-queries";
  * The readers: a diver's numbered days (the recap's count, the milestone and
  * "Your days", through {@link numberedDiveDay} below), the counter's name-match
  * prompt (`SimilarDiver.lastDiveDayAt`, `src/features/people/divers/store.ts`), and the fly-safe
- * multi-day advisory (`peopleWhoDivedBefore`, `src/db/executed-dives.ts`). The
+ * multi-day advisory (`peopleWhoDivedBefore`, `src/db/after-the-dive/executed-dives.ts`). The
  * first two call {@link diveDay} whole. The fly-safe reader calls the two
  * halves apart, because it alone lets a standing roll-call result outrank the
  * desk's words (issue #1836): being wrong there hands a two-day diver the

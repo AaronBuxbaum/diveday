@@ -5,9 +5,9 @@ import {
   type PlannedFlySafe,
   plannedFlySafeFrom,
 } from "@/lib/safety/fly-safe";
+import { diveDaysBefore } from "./after-the-dive/executed-dives";
 import type { DbExecutor } from "./client";
 import { diveDay } from "./dive-days";
-import { diveDaysBefore } from "./executed-dives";
 import { queryAll } from "./platform/query-helpers";
 import { bookings, trips } from "./schema";
 import { liveTrip } from "./trips-live";

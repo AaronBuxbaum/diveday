@@ -1,6 +1,6 @@
 import { and, asc, eq, isNotNull, isNull, ne } from "drizzle-orm";
+import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import type { AppDb } from "@/db/client";
-import { upsertExecutedDive } from "@/db/executed-dives";
 import { issueShopCertification } from "@/db/readiness";
 import {
   bookings,

@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { bookings, tripConservation, trips } from "@/db/schema";
+import { DEMO_RECAP_BOOKING_ID } from "@/db/seed/identifiers";
 import { getRecapPageData } from "@/features/after-the-dive/recap/store";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { returnTheConservationRecap } from "@/test/shop-facts/recap-states";
-import { bookings, tripConservation, trips } from "./schema";
-import { DEMO_RECAP_BOOKING_ID } from "./seed/identifiers";
 
 const ctx = fileScopedShopContext({ history: true });
 

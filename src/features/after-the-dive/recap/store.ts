@@ -1,11 +1,11 @@
 import { and, desc, eq, isNotNull, isNull, lte } from "drizzle-orm";
+import { diveDaysBefore, listExecutedDives } from "@/db/after-the-dive/executed-dives";
 import { deskTrailSaysArrived } from "@/db/arrival-provenance";
 import { bookingAddress } from "@/db/booking-address";
 import { levelCardLevel } from "@/db/certifications/card-columns";
 import { refreshCheckoutFromStripe } from "@/db/checkouts";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { numberedDiveDay } from "@/db/dive-days";
-import { diveDaysBefore, listExecutedDives } from "@/db/executed-dives";
 import {
   departureRollCallTakenTripIds,
   listAfterDiveRollCallByTrip,

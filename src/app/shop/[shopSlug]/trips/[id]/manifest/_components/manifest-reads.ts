@@ -2,10 +2,10 @@ import {
   canPersonReadMedicalAlertOnTrip,
   emergencyMedicalAlertStanding,
 } from "@/db/accounts/authz";
+import { listExecutedDives } from "@/db/after-the-dive/executed-dives";
 import { departureBoatSafetyFor, departureKitRecord } from "@/db/boat-safety";
 import { listTripBuddyTeams, planPartyTeams } from "@/db/buddy-teams";
 import type { AppDb } from "@/db/client";
-import { listExecutedDives } from "@/db/executed-dives";
 import { mayStartTripIncidentReport, openMissingAlerts } from "@/db/incident-reports";
 import { rollCallOpenOnTrip } from "@/db/manifests";
 import { listBookingNotes, listDiverNotesForTrip } from "@/db/platform/operations";

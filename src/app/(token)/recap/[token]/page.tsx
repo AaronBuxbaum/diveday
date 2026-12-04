@@ -6,8 +6,8 @@ import { DeadLink } from "@/components/DeadLink";
 import { ExpiredLinkCard } from "@/components/ExpiredLinkCard";
 import { RecapWaitingCard } from "@/components/RecapWaitingCard";
 import { buttonClass } from "@/components/ui/button";
+import { openRecapLink } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
-import { openRecapLink } from "@/db/recap-links";
 import type { RecapSite } from "@/features/after-the-dive/recap";
 import { recapPageStateCached } from "@/features/after-the-dive/recap";
 import {

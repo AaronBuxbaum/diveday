@@ -135,7 +135,7 @@ export async function activeStaffRecorderId(
  * 2026-09-11 the two dive-day readers let that row outrank the status this
  * writes; the mark is later than the sighting and made by a person looking at
  * the empty space, so it is the newer statement and it wins
- * (`peopleWhoDivedBefore`, src/db/executed-dives.ts).
+ * (`peopleWhoDivedBefore`, src/db/after-the-dive/executed-dives.ts).
  */
 export async function markBookingNoShow(
   db: AppDb,

@@ -1,5 +1,5 @@
+import { openRecapLink } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
-import { openRecapLink } from "@/db/recap-links";
 import {
   type DiveLogEntry,
   diveLogCsv,

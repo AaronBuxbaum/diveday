@@ -44,7 +44,7 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
-vi.mock("@/db/recap-links", () => ({
+vi.mock("@/db/after-the-dive/recap-links", () => ({
   recapTokenFor: vi.fn(async (_db: unknown, bookingId: string) => `recap-for-${bookingId}`),
   openRecapLink: vi.fn(async (_db: unknown, token: string) => token.replace(/^recap-for-/, "")),
 }));

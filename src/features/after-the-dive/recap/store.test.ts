@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import { createBookingParty } from "@/db/bookings";
-import { upsertExecutedDive } from "@/db/executed-dives";
 import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import { recordDiverOwnLocale } from "@/db/people";
 import { issueShopCertification } from "@/db/readiness";

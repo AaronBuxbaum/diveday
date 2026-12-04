@@ -2,10 +2,10 @@
 
 import { eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { openRecapLink } from "@/db/after-the-dive/recap-links";
 import { verifyBookingCapability } from "@/db/booking-capabilities";
 import { createBooking } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { openRecapLink } from "@/db/recap-links";
 import { bookings, people, priorVisits } from "@/db/schema/index";
 import { createTrip } from "@/db/trips";
 import { fileScopedShopContext } from "@/test/db";

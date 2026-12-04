@@ -65,7 +65,7 @@ vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US"),
 }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/db/recap-links", () => ({ openRecapLink: vi.fn(async () => null) }));
+vi.mock("@/db/after-the-dive/recap-links", () => ({ openRecapLink: vi.fn(async () => null) }));
 vi.mock("@/features/platform/navigation", () => ({
   revalidateAndRedirect: vi.fn((_path: string, to: string) => {
     throw new Error(`REDIRECT:${to}`);
@@ -77,7 +77,7 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
 });
 
 const { submitRecapPulse } = await import("@/features/after-the-dive/recap/recap-pulses.store");
-const { openRecapLink } = await import("@/db/recap-links");
+const { openRecapLink } = await import("@/db/after-the-dive/recap-links");
 const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 const { startTipCheckout } = await import("@/db/tips");
 const { isRecapOpen } = await import("@/features/after-the-dive/recap/store");

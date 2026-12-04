@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import * as executedDiveReads from "@/db/after-the-dive/executed-dives";
 import { createBookingParty } from "@/db/bookings";
-import * as executedDiveReads from "@/db/executed-dives";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";

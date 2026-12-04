@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { CARD_STYLE, OG_COLORS, OG_WORDMARK, ogFooter } from "@/app/_og/card";
+import { openRecapLink } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
-import { openRecapLink } from "@/db/recap-links";
 import { getRecapPageData } from "@/features/after-the-dive/recap";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 import { formatShortDate } from "@/lib/time/format";

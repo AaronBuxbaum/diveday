@@ -1,8 +1,8 @@
 import { nowDate } from "@/lib/time/clock";
 import { revokePersonReleaseLinks } from "./accounts/capabilities";
+import { retireRecapLinks } from "./after-the-dive/recap-links";
 import { revokeBookingLinksSentToPerson } from "./booking-capabilities";
 import type { DbExecutor } from "./client";
-import { retireRecapLinks } from "./recap-links";
 
 /**
  * **A replaced address takes every link sent to the old one with it** (#3902,

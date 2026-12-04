@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { upsertExecutedDive } from "@/db/executed-dives";
+import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import { diveSites, people, personRoles, shops, tripSightings, trips } from "@/db/schema/index";
 import { createTrip } from "@/db/trips";
 import { SIGHTING_WINDOW_DAYS } from "@/lib/sites/sightings";

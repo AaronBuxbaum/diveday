@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { createBooking } from "@/db/bookings";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { createDiver, editDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { signRecapToken } from "@/lib/after-the-dive/recap-links";
 import { fileScopedShopContext } from "@/test/db";
 import { shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { createBooking } from "./bookings";
 import { openRecapLink, recapTokenFor } from "./recap-links";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 /**
  * **A corrected contact takes the recap link with it** (issue #3982, option A).

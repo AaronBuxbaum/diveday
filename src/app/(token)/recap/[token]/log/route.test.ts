@@ -13,7 +13,7 @@ vi.mock("@/lib/platform/rate-limit", () => ({
 }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "203.0.113.9" }));
 vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
-vi.mock("@/db/recap-links", () => ({
+vi.mock("@/db/after-the-dive/recap-links", () => ({
   openRecapLink: async (_db: unknown, token: string) => (token === "good" ? "booking-1" : null),
 }));
 

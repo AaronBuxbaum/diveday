@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { canPersonExportIncidentRecord } from "@/db/accounts/authz";
+import { listExecutedDives } from "@/db/after-the-dive/executed-dives";
 import {
   departureBoatId,
   departureBoatSafetySnapshot,
@@ -8,7 +9,6 @@ import {
 } from "@/db/boat-safety";
 import { listTripBuddyTeamEvents, listTripBuddyTeams } from "@/db/buddy-teams";
 import type { AppDb } from "@/db/client";
-import { listExecutedDives } from "@/db/executed-dives";
 import { listDepartureLogIncidentReports } from "@/db/incident-reports";
 import { getTripManifests } from "@/db/manifests";
 import { survivingPersonNames } from "@/db/people";

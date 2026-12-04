@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { upsertExecutedDive } from "@/db/executed-dives";
+import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import {
   diveSites,
   executedDives,

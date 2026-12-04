@@ -458,7 +458,7 @@ the stacked-prs skill. Batches are independent of each other.
    `/board/[token]` route, `src/components/sound.ts`, the trip print route, the storefront's
    empty state.
 4. **Evidence and money** (owner-only documents): N-15, N-46, N-62. Owns
-   `src/lib/money/payments/`, `incident-export.ts`, `src/db/executed-dives.ts`, Reports' download.
+   `src/lib/money/payments/`, `incident-export.ts`, `src/db/after-the-dive/executed-dives.ts`, Reports' download.
 5. **Outside the app** (discovery, founder, proof): N-48, N-50, N-51, N-56, N-57, N-58, N-60.
    Owns `src/app/s/[shopSlug]/sites/`, `src/app/api/mcp/`, `scripts/simulate-day.mjs`, a
    platform reader, the What's new page.

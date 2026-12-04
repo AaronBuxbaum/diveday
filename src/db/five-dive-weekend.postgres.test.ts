@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
-import { upsertExecutedDive } from "./executed-dives";
+import { upsertExecutedDive } from "./after-the-dive/executed-dives";
 import { courses, people, trips } from "./schema";
 import { editTrip } from "./trips-record";
 import { applyDetailsToFutureSeries, createTripSeries } from "./trips-series";

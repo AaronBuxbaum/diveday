@@ -68,6 +68,7 @@ import {
 } from "drizzle-orm";
 import { type AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { canPersonErasePersonalData } from "@/db/accounts/authz";
+import { retireRecapLinks } from "@/db/after-the-dive/recap-links";
 import {
   lockBoardingCertificationEvidence,
   rewriteBoardingSnapshotReviewer,
@@ -80,7 +81,6 @@ import {
   queueMediaDeletion,
   retryMediaDeletion,
 } from "@/db/platform/media-deletions";
-import { retireRecapLinks } from "@/db/recap-links";
 import { crewMarks, seatMarks } from "@/db/roll-call-subject";
 import type { ProcessorErasureObligation } from "@/db/schema/index";
 import * as schema from "@/db/schema/index";
