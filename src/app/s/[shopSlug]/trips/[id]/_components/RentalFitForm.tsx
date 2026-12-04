@@ -7,7 +7,6 @@ import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, ChoicePill } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
 import type { DiverMessageKey } from "@/i18n/messages";
-import { includedGearList, includesScubaUnitOnly } from "@/i18n/packing-labels";
 import type { CoursePersonalGear } from "@/lib/course-personal-gear";
 import { formatMoneyCents } from "@/lib/format";
 import type { ShopCurrency } from "@/lib/money";
@@ -26,32 +25,15 @@ import {
   suitFlags,
 } from "@/lib/rentals";
 import { GearSourceChoice, useGearSource } from "./GearSourceChoice";
+import { CourseGearLine, GearStatus } from "./RentalFitParts";
+import {
+  ItemPrice,
+  RENTABLE_ITEM_HINT_KEYS,
+  RENTABLE_ITEM_LABEL_KEYS,
+  widestItemPrice,
+} from "./RentalItemPrices";
 import { RentalSizeFields } from "./RentalSizeFields";
 import type { RentalFit } from "./types";
-
-/**
- * `src/lib/rentals.ts` returns item codes, never rendered words (see the
- * domain-strings-common notes on a domain function rendered on both a staff
- * and a diver page) — `SettingsPage.tsx`/`RentalFit.tsx` resolve the same
- * codes against the staff bundle (`src/i18n/rental-labels.ts`). This is the
- * diver-facing counterpart, kept local rather than shared with that staff
- * resolver so a diver's client bundle never pulls in the staff bundle.
- */
-export const RENTABLE_ITEM_LABEL_KEYS: Record<RentableItemKind, DiverMessageKey> = {
-  bcd: "rental.itemLabels.bcd",
-  regulator: "rental.itemLabels.regulator",
-  wetsuit: "rental.itemLabels.wetsuit",
-  mask: "rental.itemLabels.mask",
-  fins: "rental.itemLabels.fins",
-  weights: "rental.itemLabels.weights",
-  dive_computer: "rental.itemLabels.diveComputer",
-  gopro: "rental.itemLabels.gopro",
-  drysuit: "rental.itemLabels.drysuit",
-  hood: "rental.itemLabels.hood",
-  gloves: "rental.itemLabels.gloves",
-  torch: "rental.itemLabels.torch",
-  smb: "rental.itemLabels.smb",
-};
 
 /**
  * Plain-language definitions for the items this checklist is most likely to
@@ -82,82 +64,6 @@ const SUIT_CHOICE_KIND: Record<SuitChoice, RentableItemKind | null> = {
   own_drysuit: null,
   rents_drysuit: "drysuit",
 };
-
-export const RENTABLE_ITEM_HINT_KEYS: Partial<Record<RentableItemKind, DiverMessageKey>> = {
-  bcd: "rental.jargonHints.bcd",
-  regulator: "rental.jargonHints.regulator",
-  drysuit: "rental.jargonHints.drysuit",
-};
-
-/**
- * The widest price among the items on offer, by length: the width every
- * item's price keeps (`ItemPrice`). One currency formats each price the same
- * way, so in tabular figures the longest string is the widest one.
- */
-export function widestItemPrice(
-  offered: readonly { kind: RentableItemKind }[],
-  pricing: RentalPricing,
-  currency: ShopCurrency,
-  locale: string,
-): string {
-  let widest = "";
-  for (const { kind } of offered) {
-    const cents = pricing.perItemCents[kind];
-    if (cents === undefined) continue;
-    const price = formatMoneyCents(cents, currency, locale);
-    if (price.length > widest.length) widest = price;
-  }
-  return widest;
-}
-
-/**
- * An item's price at the end of its pill, as wide as the widest price in the
- * list.
- *
- * The info marker sits before the price, so the price's width decides where
- * the marker stands. Tabular figures make prices of one length one width:
- * "$15.00" against "$35.00" in proportional ones walked it 2px down the
- * column (K-476). A shorter price also holds an invisible copy of the widest
- * one in the same grid cell and ends on the cell's edge, so "$8.00" against
- * "$35.00" does not walk it a whole figure either (K-476 review).
- */
-export function ItemPrice({ price, widest }: { price: string; widest: string }) {
-  return (
-    <span className="grid text-end text-muted tabular-nums">
-      {price.length < widest.length ? (
-        <span aria-hidden="true" className="invisible col-start-1 row-start-1">
-          {widest}
-        </span>
-      ) : null}
-      <span className="col-start-1 row-start-1">{price}</span>
-    </span>
-  );
-}
-
-/**
- * A course whose fee includes gear asks its sizes with no price (fifth-loop
- * ideas item 16, issue #2796). The scuba unit alone keeps the yes/no's own
- * sentence; any other set is named.
- */
-function CourseGearLine({
-  included,
-  personal,
-}: {
-  included: readonly RentableItemKind[];
-  personal: readonly CoursePersonalGear[];
-}) {
-  const t = useTranslations();
-  const locale = useLocale();
-  return (
-    <p className="mt-4 text-base text-foreground">
-      {includesScubaUnitOnly(included, personal)
-        ? t("rental.courseGearIncluded")
-        : t("rental.courseGearIncludedKinds", {
-            items: includedGearList(included, (key) => t(key), locale, personal),
-          })}
-    </p>
-  );
-}
 
 /**
  * The diver's rental-fit capture — the action of `/ready`'s "Gear and setup"
@@ -551,130 +457,5 @@ export function RentalFitForm({
         </div>
       </form>
     </div>
-  );
-}
-
-/**
- * The quote figure, with the piece-by-piece price struck through whenever the
- * shop's set price beat it (H-20260724-initial-gear-policy-sizing/HD-9). A diver who ticks the whole kit was
- * already being charged the cheaper of the two — the discount just never
- * appeared anywhere, so the total read as if nothing had been taken off.
- *
- * `<s>` alone announces nothing, so the struck figure carries a visually
- * hidden label saying what it is; the price that actually applies stays the
- * one in the sentence.
- */
-export function RentalQuoteAmount({
-  /** Already interpolated with the discounted price — the figure that applies. */
-  totalLabel,
-  /** Interpolated `rental.beforeDiscountLabel`, read only by assistive tech. */
-  beforeDiscountLabel,
-  /** The piece-by-piece figure, pre-formatted; omitted when no discount applied. */
-  struckPrice,
-}: {
-  totalLabel: string;
-  beforeDiscountLabel: string;
-  struckPrice: string | null;
-}) {
-  return (
-    <>
-      {struckPrice ? (
-        <s className="mr-1.5 font-normal text-muted">
-          <span className="sr-only">{beforeDiscountLabel} </span>
-          {struckPrice}
-        </s>
-      ) : null}
-      <span className="font-medium">{totalLabel}</span>
-    </>
-  );
-}
-
-/**
- * The gear status. Lit once the sizes are in; until then it is the live region alone, read to a
- * screen reader and drawn as nothing (visual review 2026-10-24, B25): the gray banner with two
- * gray icons stood over the form saying what the form itself asks.
- */
-function GearStatus({ rented, confirmed }: { rented: number; confirmed: boolean }) {
-  const t = useTranslations();
-  return (
-    <div
-      data-testid="gear-status-indicator"
-      role="status"
-      aria-live="polite"
-      className={
-        confirmed
-          ? "flex items-center gap-4 rounded-inset border border-success/30 bg-success/5 p-4 transition-all"
-          : "sr-only"
-      }
-    >
-      {confirmed ? (
-        <div className="flex gap-2">
-          <BcdIcon active label={t("rental.bcdIconLabel")} />
-          <FinIcon active label={t("rental.finIconLabel")} />
-        </div>
-      ) : null}
-      <div>
-        <p
-          className={`text-sm font-semibold transition-colors ${
-            confirmed ? "text-success" : "text-muted"
-          }`}
-        >
-          {rented === 0
-            ? t("rental.ownGear")
-            : confirmed
-              ? t("rental.matched")
-              : t("rental.selectSizes")}
-        </p>
-        <p className="text-xs text-muted mt-0.5">
-          {rented === 0
-            ? t("rental.noCharge")
-            : confirmed
-              ? t("rental.sizesLocked")
-              : t("rental.addSizes")}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function BcdIcon({ active, label }: { active: boolean; label: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={`w-9 h-9 transition-all ${active ? "text-success" : "text-muted opacity-30"}`}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <title>{label}</title>
-      <path d="M5 3h4l1 6-1 5H5V3z" />
-      <path d="M19 3h-4l-1 6 1 5h4V3z" />
-      <path d="M9 5h6" />
-      <path d="M9 11h6" />
-      <rect x="11" y="4" width="2" height="15" rx="1" />
-      <path d="M7 3v3c0 .5-.5 1-1.5 1H5" />
-    </svg>
-  );
-}
-
-function FinIcon({ active, label }: { active: boolean; label: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={`w-9 h-9 transition-all ${active ? "text-success" : "text-muted opacity-30"}`}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <title>{label}</title>
-      <path d="M5 4s1 4 0 9L3 20h4l1-7c-1-5 1-9 1-9H5z" />
-      <path d="M15 4s1 4 0 9l-2 7h4l1-7c-1-5 1-9 1-9h-3z" />
-    </svg>
   );
 }

@@ -141,7 +141,15 @@
   },
   "bundle-reach": {
     "//": "Message-bundle keys no string literal in src/ can reach, per bundle. Written by `node scripts/check-bundle-reach.mjs --write`. This number may only go down — see scripts/check-bundle-reach.mjs. An entry is a list to triage, not a list to delete on sight: some are a hole in the walk.",
-    "src/i18n/locales/en-US/diver.json": 3,
+    "//absorbed": [
+      {
+        "why": "BookingSections.tsx split into one file per section: the old file's dynamic booking keys declined the whole trip namespace too, which hid trip.minimumAge (read as tTrip(\"minimumAge\"), a hole in the walk) and trip.wind and trip.waterTemperature (no reader found; dead copy to triage)",
+        "files": {
+          "src/i18n/locales/en-US/diver.json": "3 -> 6"
+        }
+      }
+    ],
+    "src/i18n/locales/en-US/diver.json": 6,
     "src/i18n/locales/en-US/staff/divers.json": 7,
     "src/i18n/locales/en-US/staff/diveSites.json": 5,
     "src/i18n/locales/en-US/staff/orders.json": 1,
@@ -236,6 +244,12 @@
         "files": {
           "src/app/s/[shopSlug]/courses/[slug]/_components/CourseHero.tsx": "0 -> 3",
           "src/app/s/[shopSlug]/courses/[slug]/_components/CourseSessions.tsx": "0 -> 2"
+        }
+      },
+      {
+        "why": "splits of the switching guide, the course sections and RentalFitForm: the same classes and comments moved file by file",
+        "files": {
+          "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitParts.tsx": "0 -> 2"
         }
       }
     ],
@@ -494,7 +508,8 @@
     "src/app/s/[shopSlug]/trips/[id]/_components/MoneyBlock.tsx": 3,
     "src/app/s/[shopSlug]/trips/[id]/_components/other-boats.ts": 4,
     "src/app/s/[shopSlug]/trips/[id]/_components/PackingSection.tsx": 4,
-    "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.tsx": 13,
+    "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.tsx": 11,
+    "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitParts.tsx": 2,
     "src/app/s/[shopSlug]/trips/[id]/_components/RentalSizeFields.tsx": 3,
     "src/app/s/[shopSlug]/trips/[id]/_components/TripActions.tsx": 2,
     "src/app/s/[shopSlug]/trips/[id]/_components/TripAlternatives.tsx": 2,
@@ -2782,12 +2797,24 @@
   },
   "logical-properties": {
     "//": "Physical directional utilities still in components, per file. Written by `node scripts/check-logical-properties.mjs --write`. This number may only go down — see scripts/check-logical-properties.mjs. Use ms-/me-/ps-/pe-/start-/end-/text-start/text-end instead.",
-    "src/app/(marketing)/switching/_components/guide.tsx": 3,
+    "//absorbed": [
+      {
+        "why": "splits of the switching guide, the course sections and RentalFitForm: the same classes and comments moved file by file",
+        "files": {
+          "src/app/(marketing)/switching/_components/guide-phases.tsx": "0 -> 3",
+          "src/app/s/[shopSlug]/courses/[slug]/_components/CourseHero.tsx": "0 -> 1",
+          "src/app/s/[shopSlug]/trips/[id]/_components/RentalItemPrices.tsx": "0 -> 1"
+        }
+      }
+    ],
+    "src/app/(marketing)/switching/_components/guide-phases.tsx": 3,
     "src/app/(token)/ready/[token]/_components/PartyClaimPanel.tsx": 1,
     "src/app/(token)/waivers/[token]/MedicalQuestionnaireFields.tsx": 2,
-    "src/app/s/[shopSlug]/courses/[slug]/_components/CourseSections.tsx": 4,
+    "src/app/s/[shopSlug]/courses/[slug]/_components/CourseHero.tsx": 1,
+    "src/app/s/[shopSlug]/courses/[slug]/_components/CourseSections.tsx": 3,
     "src/app/s/[shopSlug]/trips/[id]/_components/PackingSection.tsx": 6,
-    "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.tsx": 2,
+    "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.tsx": 1,
+    "src/app/s/[shopSlug]/trips/[id]/_components/RentalItemPrices.tsx": 1,
     "src/app/shop/[shopSlug]/_components/today/PaymentActionControl.tsx": 1,
     "src/app/shop/[shopSlug]/_components/today/ResendConfirmationControl.tsx": 1,
     "src/app/shop/[shopSlug]/_components/today/WaiverSendControl.tsx": 1,

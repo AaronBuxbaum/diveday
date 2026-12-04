@@ -22,7 +22,7 @@ import {
   RENTABLE_ITEM_LABEL_KEYS,
   RentalQuoteAmount,
   widestItemPrice,
-} from "./RentalFitForm";
+} from "./RentalItemPrices";
 
 /**
  * The checkout-time gear picker for one party member — checkboxes and a live
