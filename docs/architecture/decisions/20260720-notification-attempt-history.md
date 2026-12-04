@@ -24,7 +24,7 @@ reads. Staff can retry a failed booking confirmation from the dashboard
 (`retryBookingConfirmation`), which appends a new attempt and updates the latest state; waiver links
 re-issue instead, since their one-time token is never stored. Attempt rows are never mutated or
 deleted for a still-active booking. See `src/db/schema.ts` (`notificationDeliveries`,
-`notificationDeliveryAttempts`) and `src/db/notifications.ts`.
+`notificationDeliveryAttempts`) and `src/db/notifications/`.
 
 ## Alternatives considered
 

@@ -834,7 +834,7 @@ const bookingCancelledSchema = z.object({
 
 // Account-lifecycle mail (20260725-account-lifecycle-emails): no bookingId,
 // so these are structurally excluded from TrackedNotification
-// (src/db/notifications.ts) exactly like seat_offer_commercial already is —
+// (src/db/notifications/) exactly like seat_offer_commercial already is —
 // there's no shop-facing delivery issue to surface for an account's own
 // welcome/verify/reset mail.
 const welcomeSchema = z.object({
@@ -1147,7 +1147,7 @@ const passwordChangedSchema = z.object({
  * above carries on its own (ADR 20260902-sender-standards-for-ses).
  *
  * Both optional, and resolved from the shop row at send time by
- * `src/db/notifications.ts` rather than threaded through every composer:
+ * `src/db/notifications/` rather than threaded through every composer:
  * every DiveDay email leaves as `notifications@ses.dive.day` but greets as the
  * shop, so a diver who hits reply should reach the shop's front desk
  * (`shops.contact_email`), and a commercial send — one carrying an

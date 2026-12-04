@@ -20,7 +20,7 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
   readers (`src/features/day/today/closeout.ts`, `src/features/day/today/closeout-reader.ts`) — never a second detector; closing is a
   recorded act, never a gate (ADR 20260804-day-closeout).
 - **Notifications**: `src/lib/notifications/` (SES email, SNS SMS, Meta Cloud API WhatsApp);
-  `courtesy.ts` picks WhatsApp-or-SMS; delivery/retry state in `src/db/notifications.ts`. A shop's
+  `courtesy.ts` picks WhatsApp-or-SMS; delivery/retry state in `src/db/notifications/`. A shop's
   own WhatsApp sender: `whatsapp-signup.ts`, tokens sealed by `src/lib/secret-box.ts`.
 - **Offline manifests**: `src/lib/offline-manifests.ts` + `offline-manifest-store.ts` (encrypted
   IndexedDB); worker `src/worker/manifest-sw.ts`. Two API routes, deliberately not one:

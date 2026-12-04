@@ -41,7 +41,7 @@ reminders, recaps, and checkout recovery. A permanent 4xx is not retried.
 **The retry cadence is one attempt per day, and that is the whole of it.** Nothing polls the send
 queue — the daily tick is the only thing that reads `next_attempt_at` — so a message SES refuses at
 09:00 is next attempted at 14:00 UTC the following day, not minutes later. Three daily passes is the
-whole budget (`RETRY_WINDOW_MS` in `src/db/notifications.ts`, derived from
+whole budget (`RETRY_WINDOW_MS` in `src/db/notifications/queue.ts`, derived from
 `DAILY_TICK_INTERVAL_MS`); after the third the row is written off as `failed` rather than retried a
 fourth time. No staff screen lists it (issue #1826): the drain logs `notification.send_abandoned`
 and the `diveday-notification-send-failures` alarm pages the operator — see
@@ -61,7 +61,7 @@ double-send in a way a provider with one wouldn't. The queue-level dedup on
 
 Reserved test recipients (`example.com`, `demo.com`, `.invalid`, and similar) are rejected before a request is made — DiveDay records the issue without spending a send.
 
-A demo shop (`shops.is_demo`, the canonical `blue-mantis` and every minted per-visitor one) sends no email. `sesNotificationProvider` returns `DEMO_SHOP_HELD_DELIVERY` (`demo_shop_held`, non-retryable) before SES is asked, so a demo's crons spend none of the send quota and can bounce nothing, whatever address a visitor typed. `NotificationSender.demoShop` is read off the shop row by `shopSenderFor()` in `src/db/notifications.ts`. The code is in `HELD_SEND_ERROR_CODES` (`src/db/send-holds.ts`), so a held send is not listed as a delivery issue. The seed's divers, guardians and shop desks keep human-looking addresses under the reserved domain `mail.example` (`demoEmail()` in `src/lib/simulator-email.ts`), which the provider refuses anywhere else. Staff demo sign-ins stay under `demo.invalid`, because that namespace is half of the demo sign-in bypass (`src/lib/demo-identity.ts`) and must never be an address anyone can receive at.
+A demo shop (`shops.is_demo`, the canonical `blue-mantis` and every minted per-visitor one) sends no email. `sesNotificationProvider` returns `DEMO_SHOP_HELD_DELIVERY` (`demo_shop_held`, non-retryable) before SES is asked, so a demo's crons spend none of the send quota and can bounce nothing, whatever address a visitor typed. `NotificationSender.demoShop` is read off the shop row by `shopSenderFor()` in `src/db/notifications/send.ts`. The code is in `HELD_SEND_ERROR_CODES` (`src/db/send-holds.ts`), so a held send is not listed as a delivery issue. The seed's divers, guardians and shop desks keep human-looking addresses under the reserved domain `mail.example` (`demoEmail()` in `src/lib/simulator-email.ts`), which the provider refuses anywhere else. Staff demo sign-ins stay under `demo.invalid`, because that namespace is half of the demo sign-in bypass (`src/lib/demo-identity.ts`) and must never be an address anyone can receive at.
 
 **A recipient that bounced for good is not mailed again.** `notificationHeldBeforeSend` (`src/db/send-holds.ts`) is the one door every outbound email passes (single send, fan-out and retry drain). It holds a rehearsal and any address with a Permanent bounce or a complaint in `email_bounces` (`recipient_suppressed`, non-retryable), so a send that SES would only bounce again is never made.
 
@@ -289,7 +289,7 @@ Beyond the body, three things a receiving mailbox and a reviewer both read
 | `List-Unsubscribe` + `List-Unsubscribe-Post` (RFC 8058 one-click) on those same kinds | The notification's own `unsubscribeUrl` | Never absent on a commercial kind — `kinds.ts` makes the URL required there |
 | SES message tags `diveday_shop` and `diveday_kind`, plus `diveday_purpose` on the two kinds that serve several readers | The notification (`purpose` of an `address_confirmation`: `account`, `shop_contact`, `shore_alert`; `event` of an `operator_alert`) | Never — every send is tagged, and every event SES publishes echoes them back; `diveday_purpose` is absent on every other kind |
 
-Both shop-sourced values are resolved once per send in `src/db/notifications.ts` (`shopSenderFor`),
+Both shop-sourced values are resolved once per send in `src/db/notifications/send.ts` (`shopSenderFor`),
 never by the composer, so a new kind gets them for free. Transactional mail (a confirmation, a waiver
 link, a reminder) carries the `Reply-To` and nothing else.
 

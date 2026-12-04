@@ -28,7 +28,7 @@ each of which a receiving mailbox or a regulator also expects of a legitimate se
 
 - **A notification carries an optional `sender` profile** — `replyTo` and a one-line
   `postalAddress` — resolved from the shop row (`shops.contact_email`, `shops.address_*`) at the one
-  place every shop-scoped send passes through (`src/db/notifications.ts`), never by the twenty
+  place every shop-scoped send passes through (`src/db/notifications/`), never by the twenty
   composers. The SES adapter sets `Reply-To` from it; `render.ts` closes every commercial message
   with the shop's name and address. A shop with neither on file sends exactly as before: nothing is
   guessed, and there is no blank line.

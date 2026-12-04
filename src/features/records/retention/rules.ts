@@ -91,7 +91,7 @@
  * The window takes `sent` or `failed` rows with a null payload; queued,
  * processing and payload-retaining unresolved rows remain ineligible. A final
  * unreadable attempt clears its payload and can later age out. Terminal writes
- * also clear auxiliary personal-data fields (`src/db/notifications.ts` and
+ * also clear auxiliary personal-data fields (`src/db/notifications/` and
  * `notifications.test.ts`; code review 2026-10-11, item 14).
  *
  * **Other tables without a window are not one retention category.** The safety,

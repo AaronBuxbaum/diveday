@@ -94,7 +94,7 @@ A retryable send failure goes onto `notification_send_queue` and is retried once
 reminders cron for three days. No staff screen lists what the queue gives up — a password reset, a
 staff invite or an email verification has no booking for the Today panel to hang it on, and a
 staffer could not act on it anyway (issue #1826). This alarm is the only place that loss is
-reported, through two codes in `src/db/notifications.ts`. Neither carries an address or a payload:
+reported, through two codes in `src/db/notifications/`. Neither carries an address or a payload:
 the line names the shop, the notification `kind` where the payload could still be read, and the
 provider's error code.
 

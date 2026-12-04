@@ -183,6 +183,18 @@
           "src/features/money/payments/payout-event.ts": "0 -> 1",
           "src/features/money/payments/stripe-events.ts": "0 -> 7"
         }
+      },
+      {
+        "why": "split of src/db/notifications.ts into src/db/notifications/: the same comments and functions moved file by file",
+        "files": {
+          "src/db/notifications/confirmations.ts": "0 -> 9",
+          "src/db/notifications/delivery.ts": "0 -> 2",
+          "src/db/notifications/dispatch.ts": "0 -> 1",
+          "src/db/notifications/drain-checks.ts": "0 -> 7",
+          "src/db/notifications/drain.ts": "0 -> 7",
+          "src/db/notifications/queue.ts": "0 -> 10",
+          "src/db/notifications/send.ts": "0 -> 2"
+        }
       }
     ],
     "src/app/_brand/colors.ts": 1,
@@ -1261,7 +1273,13 @@
     "src/db/missing-diver-alerts.ts": 13,
     "src/db/missing-subject.ts": 7,
     "src/db/nitrox.ts": 6,
-    "src/db/notifications.ts": 38,
+    "src/db/notifications/confirmations.ts": 9,
+    "src/db/notifications/delivery.ts": 2,
+    "src/db/notifications/dispatch.ts": 1,
+    "src/db/notifications/drain-checks.ts": 7,
+    "src/db/notifications/drain.ts": 7,
+    "src/db/notifications/queue.ts": 10,
+    "src/db/notifications/send.ts": 2,
     "src/db/operations.ts": 25,
     "src/db/orders/counter.ts": 5,
     "src/db/orders/customers.ts": 2,
@@ -2587,7 +2605,6 @@
     "src/db/interests.ts": 1218,
     "src/db/manifests.test.ts": 3560,
     "src/db/notifications.test.ts": 1859,
-    "src/db/notifications.ts": 2197,
     "src/db/operations.ts": 1125,
     "src/db/orders.test.ts": 3176,
     "src/db/participant-types.test.ts": 1192,

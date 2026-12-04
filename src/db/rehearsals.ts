@@ -33,7 +33,7 @@ import { seatNotCancelled } from "./trips-queries";
  * honouring it that are more than a `notRehearsal()` in a query:
  *
  * - {@link notificationHeldForRehearsal}, the check every outbound email path
- *   in `src/db/notifications.ts` asks before a provider is called;
+ *   in `src/db/notifications/` asks before a provider is called;
  * - {@link isRehearsalTrip}, the check the push and crew paths ask;
  * - {@link clearFinishedRehearsals}, the nightly delete;
  * - {@link shopRehearsalIds}, what the export leaves out.

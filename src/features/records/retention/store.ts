@@ -474,7 +474,7 @@ export const PRUNE_ARMS = {
   // Finished sends only, on the instant they were finished. `sent`, or
   // `failed` with the payload already cleared: a parked
   // `sealed_payload_unreadable` row keeps its payload while the drain may still
-  // offer it, so it never matches (`drainableStatus`, src/db/notifications.ts).
+  // offer it, so it never matches (`drainableStatus`, src/db/notifications/drain-checks.ts).
   // A `queued` or `processing` row is someone's work in flight and never
   // matches either.
   notification_send_queue: {

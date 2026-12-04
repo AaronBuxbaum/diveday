@@ -152,7 +152,7 @@ export async function POST(request: Request) {
     // that raced an in-flight message — is skipped.
     // `applyProviderEmailEvent` with no `shopId` matches the provider message
     // id across every shop's rows. That is deliberate for SES, where the
-    // tenant is genuinely unknowable (src/db/notifications.ts), and wrong here
+    // tenant is genuinely unknowable (src/db/notifications/), and wrong here
     // where it is merely missing: one shop's delivery status would land on
     // another's row. Fail closed, the same way the inbound-message loop above
     // does (security review, 2026-09-12).

@@ -195,10 +195,15 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "no seat offer and no last-minute deal: `offerSeats` reads the departure when the held send fires and offers nobody on a rehearsal",
   },
   {
-    file: "src/db/notifications.ts",
+    file: "src/db/notifications/send.ts",
     holds: "notificationHeldBeforeSend(",
-    times: 3,
-    why: "every email — the single send, the batch, the retry drain — asks the one door that holds a rehearsal",
+    times: 2,
+    why: "every email — the single send and the batch — asks the one door that holds a rehearsal",
+  },
+  {
+    file: "src/db/notifications/dispatch.ts",
+    holds: "notificationHeldBeforeSend(",
+    why: "the retry drain asks the same door before it sends again",
   },
   {
     file: "src/db/send-holds.ts",
@@ -281,7 +286,9 @@ const NOT_ABOUT_A_DEPARTURE = "never about a departure";
 const SENDERS: Record<string, string> = {
   "src/lib/notifications/courtesy.ts": "the SMS/WhatsApp primitive; its callers are listed here",
   "src/lib/notifications/web-push.ts": "the push primitive; its one caller is push-subscriptions",
-  "src/db/notifications.ts": "the chokepoint itself",
+  "src/db/notifications/send.ts": "the chokepoint itself",
+  "src/db/notifications/delivery.ts": HELD_AT_CHOKEPOINT,
+  "src/db/notifications/confirmations.ts": HELD_AT_CHOKEPOINT,
   "src/db/push-subscriptions.ts":
     "`followersOf` reads the departure with `notRehearsal()`, so no push of any kind",
   "src/features/boarding/roll-call-alerts/store.ts":

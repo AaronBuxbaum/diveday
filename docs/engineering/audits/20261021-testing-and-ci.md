@@ -425,7 +425,7 @@ gap in the concurrency proof, not proof that its atomic SQL is wrong.
 Similarly
 [src/db/integration-events.ts:566-595](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/integration-events.ts#L566)
 explicitly claims two cron workers can select one delivery but only one wins, and
-[src/db/notifications.ts:797-827](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/notifications.ts#L797)
+[src/db/notifications/](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/notifications/#L797)
 conditionally claims queued notifications. Searches of all `*.postgres.test.ts` found neither
 `claimIntegrationDelivery` nor `drainNotificationRetries`; their ordinary tests cannot exercise
 distinct competing database sessions.
