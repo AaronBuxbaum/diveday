@@ -43,62 +43,15 @@ import { type LogContext, log } from "@/lib/log";
 import { stripeSessionIsSettled } from "@/lib/payments/checkout";
 import { invoicePaymentIntentId } from "@/lib/payments/invoicing";
 import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
+import { fromStripeAmount, fromStripeAmountOrNull } from "@/lib/payments/stripe-amounts";
 import { demoStripeAccount, platformKeyIsLive } from "@/lib/payments/stripe-keys";
 import { applyPayoutEvent } from "./payout-event";
-
-const invoiceObjectSchema = z.object({
-  id: z.string().min(1),
-  amount_paid: z.number().int().optional(),
-  // True on the echo of a counter settle (`recordPaymentOnOpenOrder`).
-  paid_out_of_band: z.boolean().optional(),
-  total_tax_amounts: z
-    .array(z.object({ amount: z.number().int().nonnegative() }))
-    .nullable()
-    .optional(),
-  total_taxes: z
-    .array(z.object({ amount: z.number().int().nonnegative() }))
-    .nullable()
-    .optional(),
-});
-
-const checkoutSessionObjectSchema = z.object({
-  id: z.string().min(1),
-  payment_status: z.string().optional(),
-  // Stripe's session lifecycle, read to recognise a no-cost order.
-  status: z.string().optional(),
-  // What the session actually settled for, after any discount Stripe applied.
-  // Optional/nullable so a fixture or an unusual payload without it still
-  // parses — the completion then falls back to the amounts DiveDay asked for
-  // rather than recording nothing collected.
-  amount_total: z.number().int().nullable().optional(),
-  // The currency `amount_total` is in. The party receipt reads the figure back
-  // to a person and sends nothing when this is not the checkout's own.
-  currency: z.string().min(3).max(3).nullable().optional(),
-  total_details: z
-    .object({ amount_tax: z.number().int().nonnegative().nullable().optional() })
-    .nullable()
-    .optional(),
-  // The `cus_…` Stripe created for this session, string or expanded object.
-  // Null on a session Stripe never minted a Customer for (`customer_creation:
-  // "if_required"`), which is every abandoned one.
-  customer: z
-    .union([z.string().min(1), z.object({ id: z.string().min(1) })])
-    .nullable()
-    .optional(),
-  // The PaymentIntent the session settled through — string or expanded. A
-  // later refund or dispute names only this (ADR
-  // 20261009-stripe-reversals-reach-diveday).
-  payment_intent: z
-    .union([z.string().min(1), z.object({ id: z.string().min(1) })])
-    .nullable()
-    .optional(),
-});
-
-/** A string-or-expanded Stripe reference, as its id. */
-function idOf(ref: string | { id: string } | null | undefined): string | null {
-  if (!ref) return null;
-  return typeof ref === "string" ? ref : ref.id;
-}
+import {
+  checkoutSessionObjectSchema,
+  idOf,
+  inShopUnits,
+  invoiceObjectSchema,
+} from "./stripe-objects";
 
 /**
  * The Charge a `charge.refunded` event carries. Only the cumulative
@@ -110,6 +63,7 @@ function idOf(ref: string | { id: string } | null | undefined): string | null {
 const chargeObjectSchema = z.object({
   id: z.string().min(1),
   amount_refunded: z.number().int().nonnegative(),
+  currency: z.string().min(3).max(3).nullable().optional(),
   payment_intent: z
     .union([z.string().min(1), z.object({ id: z.string().min(1) })])
     .nullable()
@@ -150,7 +104,8 @@ async function handleInvoicePaid(
   if (!invoice.success) return { outcome: "malformed_payload" };
   const outcome = await applyInvoicePaid(db, {
     stripeInvoiceId: invoice.data.id,
-    amountPaidCents: invoice.data.amount_paid ?? 0,
+    amountPaidCents:
+      fromStripeAmountOrNull(invoice.data.amount_paid ?? 0, invoice.data.currency) ?? 0,
     expectedAccountId: event.account,
     taxCents: invoiceTaxCents(invoice.data),
     paidOutOfBand: invoice.data.paid_out_of_band,
@@ -223,7 +178,7 @@ async function handleRefundUpdated(
       paymentIntentId,
       refund: {
         id: refund.data.id,
-        amountCents: refund.data.amount,
+        amountCents: fromStripeAmount(refund.data.amount, refund.data.currency),
         currency: refund.data.currency,
         status: refund.data.status ?? "",
         failureReason: refund.data.failure_reason ?? null,
@@ -340,7 +295,7 @@ async function applyDisputeEvent(
       dispute: {
         id: dispute.data.id,
         paymentIntentId,
-        amountCents: dispute.data.amount,
+        amountCents: fromStripeAmount(dispute.data.amount, dispute.data.currency),
         currency: dispute.data.currency,
         reason: dispute.data.reason ?? null,
         status: dispute.data.status,
@@ -356,7 +311,12 @@ async function applyDisputeEvent(
 
 function invoiceTaxCents(invoice: z.infer<typeof invoiceObjectSchema>): number | null {
   const amounts = invoice.total_tax_amounts ?? invoice.total_taxes;
-  return amounts ? amounts.reduce((total, entry) => total + entry.amount, 0) : null;
+  return amounts
+    ? fromStripeAmountOrNull(
+        amounts.reduce((total, entry) => total + entry.amount, 0),
+        invoice.currency,
+      )
+    : null;
 }
 
 const accountObjectSchema = z.object({
@@ -431,8 +391,8 @@ async function settleCheckoutPaid(
     db,
     session.id,
     account,
-    session.amount_total,
-    session.total_details?.amount_tax,
+    inShopUnits(session.amount_total, session.currency),
+    inShopUnits(session.total_details?.amount_tax, session.currency),
     settlement,
   );
   // Only a fare sends the party receipt; a tip never reports as a first
@@ -747,7 +707,8 @@ export async function POST(request: Request) {
             {
               stripeAccountId: event.account,
               paymentIntentId,
-              amountRefundedCents: charge.data.amount_refunded,
+              amountRefundedCents:
+                fromStripeAmountOrNull(charge.data.amount_refunded, charge.data.currency) ?? 0,
               chargeId: charge.data.id,
               occurredAt,
             },

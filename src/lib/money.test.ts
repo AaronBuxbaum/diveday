@@ -7,6 +7,8 @@ import {
   DEFAULT_SHOP_CURRENCY,
   isShopCurrency,
   majorToMinor,
+  maxPriceMajor,
+  maxPriceMinor,
   minorToMajor,
   SHOP_CURRENCIES,
   toShopCurrency,
@@ -171,5 +173,28 @@ describe("currencySymbol", () => {
 
   it("falls back to the uppercase code rather than a wrong glyph", () => {
     expect(currencySymbol("zzz", "en-US")).toBe("ZZZ");
+  });
+});
+
+describe("the price ceiling", () => {
+  it("keeps the USD ceiling at $100,000", () => {
+    expect(maxPriceMinor("usd")).toBe(10_000_000);
+    expect(maxPriceMajor("usd")).toBe(100_000);
+  });
+
+  it("lets a Bali liveaboard through: the ceiling is a value, not a count of rupiah", () => {
+    // Rp 45,000,000 (about $2,800) was refused when the cap was 10,000,000 minor units.
+    expect(maxPriceMinor("idr")).toBeGreaterThan(45_000_000);
+    expect(maxPriceMajor("idr")).toBeGreaterThanOrEqual(1_000_000_000);
+  });
+
+  it("scales a zero-decimal currency by value too", () => {
+    expect(maxPriceMinor("jpy")).toBe(15_000_000);
+  });
+
+  it("stays inside the integer columns a price is stored in", () => {
+    for (const currency of SHOP_CURRENCIES) {
+      expect(maxPriceMinor(currency)).toBeLessThanOrEqual(2_147_483_647);
+    }
   });
 });

@@ -92,6 +92,8 @@ Never `@/app/**`.
 - **Shop-owned failures are rows, not retries.** A failed delivery records its code and waits for
   the next weekly tick (or a manual run); nothing loops against a misconfigured bucket. A platform
   failure releases its scheduler lease so the next scheduled invocation can try again.
+- **Demo shops are never due.** Their seeded destination names a bucket that does not exist, under a
+  credential no key opens, so a scheduled run could only fail and page someone about a demo.
 - **One shop's failure never blocks another's backup** — the cron isolates per-shop errors.
 - **No divers in `trips.ics`** — it is `calendar-sync`'s shop-trips document, which never touches
   bookings; that module's own test asserts it.

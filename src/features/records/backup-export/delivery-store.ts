@@ -164,8 +164,9 @@ export type BackupDueShop = {
 };
 
 /**
- * Every shop the weekly pass still owes for this period: has a destination,
- * and no succeeded scheduled delivery yet. A shop whose last attempt *failed*
+ * Every shop the weekly pass still owes for this period: a real shop (a demo's
+ * seeded bucket does not exist, so its run is a weekly false alarm) with a
+ * destination and no succeeded scheduled delivery yet. A shop whose last attempt *failed*
  * is due again — the weekly cadence is the retry policy, so a broken bucket
  * costs one recorded failure per week, never a storm.
  */
@@ -183,18 +184,21 @@ export async function listShopsDueForBackup(
     .from(shopBackupDestinations)
     .innerJoin(shops, eq(shops.id, shopBackupDestinations.shopId))
     .where(
-      notExists(
-        db
-          .select({ id: shopBackupDeliveries.id })
-          .from(shopBackupDeliveries)
-          .where(
-            and(
-              eq(shopBackupDeliveries.shopId, shopBackupDestinations.shopId),
-              eq(shopBackupDeliveries.periodKey, periodKey),
-              eq(shopBackupDeliveries.trigger, "scheduled"),
-              eq(shopBackupDeliveries.status, "succeeded"),
+      and(
+        eq(shops.isDemo, false),
+        notExists(
+          db
+            .select({ id: shopBackupDeliveries.id })
+            .from(shopBackupDeliveries)
+            .where(
+              and(
+                eq(shopBackupDeliveries.shopId, shopBackupDestinations.shopId),
+                eq(shopBackupDeliveries.periodKey, periodKey),
+                eq(shopBackupDeliveries.trigger, "scheduled"),
+                eq(shopBackupDeliveries.status, "succeeded"),
+              ),
             ),
-          ),
+        ),
       ),
     )
     .orderBy(shopBackupDestinations.connectedAt, shopBackupDestinations.shopId);

@@ -106,6 +106,31 @@ describe("a paid booking checkout", () => {
     );
   });
 
+  it("reads an IDR total and its tax back in whole rupiah, not Stripe's hundredths", async () => {
+    const response = await post({
+      id: "evt_idr",
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          id: "cs_123",
+          payment_status: "paid",
+          amount_total: 333_000_000,
+          currency: "idr",
+          total_details: { amount_tax: 33_000_000 },
+        },
+      },
+    });
+    expect(response.status).toBe(200);
+    expect(markCheckoutPaidBySessionId).toHaveBeenCalledWith(
+      FAKE_DB,
+      "cs_123",
+      undefined,
+      3_330_000,
+      330_000,
+      { firstCompletion: false, reportedOverCeiling: false },
+    );
+  });
+
   it("invents no total when the delayed-payment event carries none", async () => {
     const response = await post({
       id: "evt_1",

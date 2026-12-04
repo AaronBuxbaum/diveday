@@ -627,9 +627,9 @@ export const ENV_GROUPS = [
     doc: [
       "The public pricing offer: monthly fee plus a share of card money collected",
       "through DiveDay. PRICING_MONTHLY_CENTS 0-100000; PRICING_BASIS_POINTS 0-1000",
-      "(100 is 1%). Set either component and the omitted component is zero. With",
-      "both unset or blank, the default is $0/month plus 1%. Explicit",
-      "zeroes configure a free offer. One invalid value refuses the whole offer",
+      "(100 is 1%). An unset or blank component keeps its own default: $0/month and",
+      "1%, so PRICING_MONTHLY_CENTS=0 alone leaves the 1% in place. Only an explicit",
+      "PRICING_BASIS_POINTS=0 turns the percent off. One invalid value refuses the whole offer",
       "and restores the default. Edit the values and redeploy to change the offer.",
       "A subscriber keeps the numbers Checkout sold it whatever these say later.",
       "BILLING_STRIPE_PERCENT_PRICE_ID is a metered price on a Stripe Billing Meter at",
@@ -648,7 +648,7 @@ export const ENV_GROUPS = [
         key: "PRICING_BASIS_POINTS",
         from: "manual",
         targets: LOCAL_AND_VERCEL,
-        absent: "1% when neither pricing component is set; zero when only monthly cents is set",
+        absent: "1%, whether or not PRICING_MONTHLY_CENTS is set",
       },
       {
         key: "BILLING_STRIPE_PERCENT_PRICE_ID",

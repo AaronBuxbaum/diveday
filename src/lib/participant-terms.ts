@@ -1,4 +1,4 @@
-import { MAX_PRICE_MINOR_UNITS, majorToMinor } from "@/lib/money";
+import { majorToMinor, maxPriceMinor } from "@/lib/money";
 
 /**
  * A departure's terms for the people aboard who are not diving (ADR
@@ -57,7 +57,7 @@ function parsePrice(value: unknown, currency: string): number | null | undefined
   const major = Number(value.trim());
   if (!Number.isFinite(major) || major < 0) return undefined;
   const minor = majorToMinor(major, currency);
-  return minor > MAX_PRICE_MINOR_UNITS ? undefined : minor;
+  return minor > maxPriceMinor(currency) ? undefined : minor;
 }
 
 function parseSeats(value: unknown): number | null | undefined {

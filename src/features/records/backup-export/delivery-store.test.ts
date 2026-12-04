@@ -25,11 +25,11 @@ const DESTINATION = {
   secretAccessKey: "very-secret-access-key",
 };
 
-async function bareShop(suffix: string) {
+async function bareShop(suffix: string, isDemo = false) {
   const { db } = ctx;
   const [shop] = await db
     .insert(shops)
-    .values({ name: `Shop ${suffix}`, slug: `delivery-test-${suffix}`, timezone: "UTC" })
+    .values({ name: `Shop ${suffix}`, slug: `delivery-test-${suffix}`, timezone: "UTC", isDemo })
     .returning();
   if (!shop) throw new Error("shop insert failed");
   return { db, shop };
@@ -223,6 +223,13 @@ describe("listShopsDueForBackup", () => {
 
     const due = await listShopsDueForBackup(db, PERIOD);
     expect(due.map((candidate) => candidate.destination.shopId)).toContain(shop.id);
+  });
+
+  it("never lists a demo shop — its seeded bucket does not exist, so a run only raises a false alarm", async () => {
+    const { db, shop } = await bareShop("due-demo", true);
+    await recordShopBackupDestination(db, { shopId: shop.id, ...DESTINATION }, { key: KEY });
+    const due = await listShopsDueForBackup(db, PERIOD);
+    expect(due.map((candidate) => candidate.destination.shopId)).not.toContain(shop.id);
   });
 
   it("never lists a shop with no destination", async () => {
