@@ -157,7 +157,7 @@
   arrivals roster ("First time with us" under a snorkeler or a rider, whose seat is not a dive, and
   a no-show or a non-diving seat never counts as a prior dive; `src/db/welcome-cues.ts`): the first name to greet and the level they hold ("Say hello to Priya: Open
   Water."). It names a level only when a card at that level is **verified** (`verifiedLevel` on
-  `listCertificationSummaries`, `src/db/self-declared-cards.ts`); any card nobody has verified,
+  `listCertificationSummaries`, `src/db/certifications/self-declared-cards.ts`); any card nobody has verified,
   whether the diver typed it or a staffer did, is what the diver *says* ("says Open Water", es
   "dice Open Water"), and a stated "no card" is "Not certified yet". Either of those wears the
   warning tone the certification phrase wears everywhere (`welcomeDockLineUnchecked`,

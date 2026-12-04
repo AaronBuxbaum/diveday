@@ -1,17 +1,17 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { fileScopedShopContext } from "@/test/db";
-import { createNitroxCertification } from "./nitrox";
+import { createNitroxCertification } from "@/db/nitrox";
 import {
   createCertification,
   createSpecialtyCertification,
   getBookingReadiness,
   reviewCertification,
   upsertTripRequirements,
-} from "./readiness";
-import { type CertificationAgency, cards, certificationAgency } from "./schema";
-import { getTripRoster } from "./trips";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
+} from "@/db/readiness";
+import { type CertificationAgency, cards, certificationAgency } from "@/db/schema";
+import { getTripRoster } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { fileScopedShopContext } from "@/test/db";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

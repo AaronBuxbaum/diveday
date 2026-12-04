@@ -1,9 +1,9 @@
 import { and, eq, inArray } from "drizzle-orm";
+import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { createPerson, findOrCreatePerson } from "@/db/people";
 import { recordTripActivity } from "@/db/platform/operations";
 import { bookings, type people, trips } from "@/db/schema";
-import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { groupHoldDeadline } from "@/lib/bookings/group-holds";

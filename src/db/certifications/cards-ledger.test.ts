@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { cards, people } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { readCertificationEvidence } from "./certification-evidence";
-import { cards, people } from "./schema";
 
 /**
  * **The card ledger's own rules** (issue #2722): one table holds level,

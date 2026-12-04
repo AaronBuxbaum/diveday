@@ -8,8 +8,8 @@ import {
 } from "@simplewebauthn/server";
 import { compare } from "bcryptjs";
 import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
+import type { VerifiedUser } from "@/db/certifications/credentials";
 import type { AppTransaction, DbExecutor } from "@/db/client";
-import type { VerifiedUser } from "@/db/credentials";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   accountPasskeyChallenges,

@@ -1,5 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { reviewNitroxCertification, unreviewNitroxCertification } from "@/db/nitrox";
+import { reviewSpecialtyCertification, unreviewSpecialtyCertification } from "@/db/readiness";
+import { cards, people, shops } from "@/db/schema";
 import {
   certificationForAgencyCheck,
   listAgencyCheckableCards,
@@ -8,10 +12,6 @@ import {
 } from "@/features/certifications/agency-check";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import type { AppDb } from "./client";
-import { reviewNitroxCertification, unreviewNitroxCertification } from "./nitrox";
-import { reviewSpecialtyCertification, unreviewSpecialtyCertification } from "./readiness";
-import { cards, people, shops } from "./schema";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();

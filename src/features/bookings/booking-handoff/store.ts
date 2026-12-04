@@ -5,7 +5,7 @@ import {
   revokeBookingCapabilities,
   verifyBookingCapability,
 } from "@/db/booking-capabilities";
-import { readCertificationEvidence } from "@/db/certification-evidence";
+import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { diveDay } from "@/db/dive-days";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";

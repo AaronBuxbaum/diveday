@@ -5,6 +5,7 @@ import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
 import { createBooking, createBookingParty } from "./bookings";
+import { recordSelfDeclaredCards } from "./certifications/self-declared-cards";
 import { createNitroxCertification, reviewNitroxCertification } from "./nitrox";
 import {
   createCertification,
@@ -24,7 +25,6 @@ import {
   upsertTripRequirements,
 } from "./readiness";
 import { cards, courses, diveSites, shops, tripAssignments, trips } from "./schema";
-import { recordSelfDeclaredCards } from "./self-declared-cards";
 import { createTrip, getTripRoster, listStaff, listTripDives } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "./waivers";

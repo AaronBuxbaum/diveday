@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { cards, people, shops } from "@/db/schema/index";
-import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
 import { isJudgedAgency } from "@/lib/certifications/agency-check";
 import { fileScopedShopContext } from "@/test/db";
 import {

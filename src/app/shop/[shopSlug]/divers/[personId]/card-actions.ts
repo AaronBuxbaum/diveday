@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { clearNoCertificationDeclaration } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import {
   createNitroxCertification,
@@ -25,7 +26,6 @@ import {
   unreviewSpecialtyCertification,
 } from "@/db/readiness";
 import { certificationAgency, certificationLevel, diveSpecialty } from "@/db/schema";
-import { clearNoCertificationDeclaration } from "@/db/self-declared-cards";
 import { recordJuniorCardStatus } from "@/features/certifications/certification-junior";
 import { formValue, readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

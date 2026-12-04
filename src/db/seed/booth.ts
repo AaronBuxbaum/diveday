@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt } from "drizzle-orm";
 import { seatCheckedIn } from "@/db/arrival-provenance";
-import { levelCardLevel } from "@/db/card-columns";
+import { levelCardLevel } from "@/db/certifications/card-columns";
 import type { DbExecutor } from "@/db/client";
 import { paymentEntries } from "@/db/payments";
 import {

@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { levelCardLevel, specialtyCardSpecialty } from "@/db/card-columns";
+import { levelCardLevel, specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { publishManifestEventsForPerson } from "@/db/manifest-events";
 import { reverseNitroxReview } from "@/db/nitrox";

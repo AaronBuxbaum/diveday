@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
-import { specialtyCardSpecialty } from "@/db/card-columns";
+import { specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { activityEvents, cards, people, rentalFitProfiles } from "@/db/schema/index";
 import { livePerson } from "@/db/trips";

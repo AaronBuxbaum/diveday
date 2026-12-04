@@ -2,10 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import { createNitroxCertification } from "@/db/nitrox";
 import { createCertification, createSpecialtyCertification } from "@/db/readiness";
 import { certificationAgency, certificationLevel, diveSpecialty } from "@/db/schema";
-import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { nowDate } from "@/lib/time/clock";

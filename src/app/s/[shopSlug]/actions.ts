@@ -85,7 +85,7 @@ export async function askAnytimeAction(
     availableUntil: parsed.data.availableUntil,
     // Recorded against the resolved person as a self-declared pending card, and
     // shown to staff before a blast goes out — never used to filter one
-    // (src/db/self-declared-cards.ts). Bounded per *subject* address rather
+    // (src/db/certifications/self-declared-cards.ts). Bounded per *subject* address rather
     // than per IP, which is the only key a rotating set of submitters cannot
     // clear; an exhausted budget drops the claim and lets the sign-up through.
     declaration: await declarationWithinPersonBudget(

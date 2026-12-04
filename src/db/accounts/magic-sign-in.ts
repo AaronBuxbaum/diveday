@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
+import type { VerifiedUser } from "@/db/certifications/credentials";
 import type { AppTransaction, DbExecutor } from "@/db/client";
-import type { VerifiedUser } from "@/db/credentials";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { personRoles, shops, userAccounts } from "@/db/schema";
 import { isStaff, type Role } from "@/lib/accounts/authz";

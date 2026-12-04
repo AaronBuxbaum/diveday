@@ -13,7 +13,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { readCertificationEvidenceFor } from "@/db/certification-evidence";
+import { readCertificationEvidenceFor } from "@/db/certifications/certification-evidence";
 import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { departureOpenToDiver } from "@/db/interest-offers";

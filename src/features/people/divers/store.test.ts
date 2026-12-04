@@ -1,6 +1,10 @@
 import { and, eq, isNull, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings";
+import {
+  clearNoCertificationDeclaration,
+  recordSelfDeclaredCards,
+} from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { paymentEntries } from "@/db/payments";
 import { listUnfinished } from "@/db/platform/unfinished";
@@ -37,7 +41,6 @@ import {
   waiverRecords,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { clearNoCertificationDeclaration, recordSelfDeclaredCards } from "@/db/self-declared-cards";
 import { upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers";

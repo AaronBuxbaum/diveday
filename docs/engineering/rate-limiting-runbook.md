@@ -103,7 +103,7 @@ Five notes the table can't carry:
   never be turned away because somebody else sprayed the address they typed, and
   a dropped claim is what a malformed one already gets. A join that answered
   nothing spends nothing. What bounds the severity underneath it is
-  `src/db/self-declared-cards.ts`'s anti-displacement rule, which refuses to
+  `src/db/certifications/self-declared-cards.ts`'s anti-displacement rule, which refuses to
   write beside or over any real evidence the shop holds — this is the net for
   divers the shop knows nothing about.
 - **`addressLookup` is a spend bound, not a security boundary.** The action is

@@ -32,7 +32,7 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "accounts/account-tokens.ts:wasAccountTokenConsumed",
       "accounts/account-tokens.ts:consumeAccountToken",
       "accounts/account-tokens.ts:withdrawAccountTokens",
-      "credentials.ts:verifyCredentials",
+      "certifications/credentials.ts:verifyCredentials",
       "accounts/magic-sign-in.ts:issueMagicSignIn",
       "accounts/magic-sign-in.ts:startMagicSignIn",
       "accounts/passkeys.ts:startPasskeySignIn",

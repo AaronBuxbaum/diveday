@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createBooking } from "./bookings";
+import { listCertificationSummaries } from "./certifications/self-declared-cards";
 import { deliverSeatOffer } from "./interest-offers";
 import {
   askForDeparture,
@@ -12,7 +13,6 @@ import {
   listDepartureInterests,
 } from "./interests";
 import { bookings, courses, interests, people, personRoles, shops } from "./schema";
-import { listCertificationSummaries } from "./self-declared-cards";
 import { createTrip, getTripRoster, getTripWithBooked, listStaff, setTripCrew } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

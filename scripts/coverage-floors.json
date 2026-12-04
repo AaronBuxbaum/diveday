@@ -110,7 +110,7 @@
   "src/db/bookings/restore.ts": 75,
   "src/db/bookings/seat-write.ts": 95.97,
   "src/db/bookings/types.ts": 100,
-  "src/db/certification-evidence.ts": 50,
+  "src/db/certifications/certification-evidence.ts": 50,
   "src/db/certifications-in-training.ts": 50,
   "src/db/checkouts/reads.ts": 91.66,
   "src/db/checkouts/reprice.ts": 88.57,

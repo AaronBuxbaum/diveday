@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings";
-import { readCertificationEvidence } from "@/db/certification-evidence";
+import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import { createPerson } from "@/db/people";
 import { createCertification, upsertTripRequirements } from "@/db/readiness";
 import { bookings, cards, courses, people, tripAssignments, trips } from "@/db/schema/index";
@@ -12,8 +12,9 @@ import { bookedDepartures, nextDiveForBooking } from "./next-dive";
 
 // Spied rather than replaced: every case below still needs the real reads, and
 // the one thing being asserted is how many times they happen.
-vi.mock("@/db/certification-evidence", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/certification-evidence")>();
+vi.mock("@/db/certifications/certification-evidence", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/db/certifications/certification-evidence")>();
   return { ...actual, readCertificationEvidence: vi.fn(actual.readCertificationEvidence) };
 });
 

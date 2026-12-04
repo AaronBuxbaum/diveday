@@ -1,13 +1,13 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { cancelBooking, createBooking, restoreBooking } from "@/db/bookings";
+import { deleteCertification } from "@/db/readiness";
+import { bookings, cards, courses, people } from "@/db/schema";
+import { seedDemo } from "@/db/seed";
+import { getShopBySlug } from "@/db/shops";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { cancelBooking, createBooking, restoreBooking } from "./bookings";
-import { deleteCertification } from "./readiness";
-import { bookings, cards, courses, people } from "./schema";
-import { seedDemo } from "./seed";
-import { getShopBySlug } from "./shops";
-import { createTrip, listStaff, setTripCrew } from "./trips";
 
 /**
  * **A card Delete waits for the seat write that read the card** (issue #3839).

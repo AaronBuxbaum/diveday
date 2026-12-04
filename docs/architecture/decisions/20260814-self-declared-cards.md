@@ -438,7 +438,7 @@ constraint was originally written for, including a self-declared row promoted to
 number, which is the exact sentence four places in this repo credit the database with holding. The
 nitrox twin is where it would have cost most — that row is the fill gate. Caught by the
 `dive-domain-expert` and `security-reviewer` passes independently; the tests that now pin it are in
-`src/db/self-declared-cards.test.ts`. `btrim` names its whitespace set explicitly for the same
+`src/db/certifications/self-declared-cards.test.ts`. `btrim` names its whitespace set explicitly for the same
 reason the conjunct exists: the bare form strips spaces and nothing else, so a lone tab satisfied a
 backstop whose whole job is holding when the layer above it did not.
 

@@ -1,9 +1,9 @@
 import { and, asc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { publishManifestEventsForPerson } from "@/db/manifest-events";
+import { bookings, cards, people, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
 import { nowDate } from "@/lib/time/clock";
-import type { AppDb } from "./client";
-import { publishManifestEventsForPerson } from "./manifest-events";
-import { bookings, cards, people, trips } from "./schema";
-import { liveTrip } from "./trips-live";
 
 /**
  * **A card's Delete, serialized with the seats that read it** (issue #3839).

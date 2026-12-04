@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { compare } from "bcryptjs";
 import { and, eq, isNull } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { people, personRoles, shops, userAccounts } from "@/db/schema";
 import { isStaff, type Role } from "@/lib/accounts/authz";
 import { hashPassword } from "@/lib/accounts/password-hashing";
 import { demoBypassAccepted } from "@/lib/demo/demo-bypass";
-import type { DbExecutor } from "./client";
-import { people, personRoles, shops, userAccounts } from "./schema";
 
 export type VerifiedUser = {
   id: string;

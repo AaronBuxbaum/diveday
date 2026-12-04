@@ -1269,9 +1269,9 @@
     "src/db/booking-capabilities.ts": 27,
     "src/db/buddy-teams.ts": 16,
     "src/db/accounts/capabilities.ts": 3,
-    "src/db/card-columns.ts": 1,
-    "src/db/card-delete.ts": 3,
-    "src/db/certification-evidence.ts": 1,
+    "src/db/certifications/card-columns.ts": 1,
+    "src/db/certifications/card-delete.ts": 3,
+    "src/db/certifications/certification-evidence.ts": 1,
     "src/db/certifications-in-training.ts": 2,
     "src/db/checkout-purpose.ts": 2,
     "src/db/checkouts/reads.ts": 4,
@@ -1443,7 +1443,7 @@
     "src/db/seed/waiver-evidence.ts": 2,
     "src/db/seed/waiver-versions.ts": 1,
     "src/db/seed/weekly-run.ts": 2,
-    "src/db/self-declared-cards.ts": 11,
+    "src/db/certifications/self-declared-cards.ts": 11,
     "src/db/shop-activity.ts": 8,
     "src/db/shop-promos.ts": 2,
     "src/db/shop-render-facts.ts": 2,
@@ -2544,7 +2544,7 @@
         "why": "issue #2722: every card insert now names its kind on the one cards ledger",
         "files": {
           "src/db/executed-dives.test.ts": "1084 -> 1085",
-          "src/db/self-declared-cards.test.ts": "1849 -> 1869"
+          "src/db/certifications/self-declared-cards.test.ts": "1849 -> 1869"
         }
       },
       {
@@ -2717,7 +2717,7 @@
     "src/db/seed/history.ts": 1239,
     "src/db/seed/index.ts": 1595,
     "src/db/seed/more-trips.ts": 1030,
-    "src/db/self-declared-cards.test.ts": 1869,
+    "src/db/certifications/self-declared-cards.test.ts": 1869,
     "src/db/shops.ts": 939,
     "src/db/trips-crew.test.ts": 1430,
     "src/db/trips-crew.ts": 1576,

@@ -607,7 +607,7 @@ export function validVerifiedCertification(certification: Certification): boolea
  *
  * A diver naming their own level on one of the three public forms that ask —
  * the deal list, a trip's wait list, or the booking form — writes a `pending`
- * card stamped `selfDeclaredAt` (src/db/self-declared-cards.ts). Nobody at the
+ * card stamped `selfDeclaredAt` (src/db/certifications/self-declared-cards.ts). Nobody at the
  * shop has seen anything, and the person may not even be who the email says.
  *
  * **This predicate is what keeps the two gates different.** At the *sale*,

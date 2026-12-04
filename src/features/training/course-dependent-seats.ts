@@ -1,5 +1,5 @@
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
-import { readCertificationEvidence } from "@/db/certification-evidence";
+import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";

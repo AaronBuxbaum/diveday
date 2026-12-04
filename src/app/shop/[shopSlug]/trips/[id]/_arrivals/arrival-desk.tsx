@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { openBoardingObservationsByTrip } from "@/db/boarding-observations";
+import { listCertificationSummaries } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
-import { listCertificationSummaries } from "@/db/self-declared-cards";
 import { welcomeCueInputsByBooking } from "@/db/welcome-cues";
 import {
   type CheckInQueueRow,

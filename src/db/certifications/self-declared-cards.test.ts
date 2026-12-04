@@ -1,21 +1,21 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { createNitroxCertification, reviewNitroxCertification } from "@/db/nitrox";
+import { findOrCreatePerson } from "@/db/people";
+import {
+  createCertification,
+  createSpecialtyCertification,
+  deleteCertification,
+  reviewCertification,
+} from "@/db/readiness";
+import { cards, people, shops } from "@/db/schema";
 import { calculateReadiness, isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { decideTripAdmission } from "@/lib/bookings/trip-admission";
 import { asLevelCard, asNitroxCard } from "@/lib/certifications/card-ledger";
 import { nowDate } from "@/lib/time/clock";
 import { chosenLevel, levelShort } from "@/test/admission-refusals";
 import { fileScopedShopContext } from "@/test/db";
-import type { AppDb } from "./client";
-import { createNitroxCertification, reviewNitroxCertification } from "./nitrox";
-import { findOrCreatePerson } from "./people";
-import {
-  createCertification,
-  createSpecialtyCertification,
-  deleteCertification,
-  reviewCertification,
-} from "./readiness";
-import { cards, people, shops } from "./schema";
 import {
   clearNoCertificationDeclaration,
   listCertificationSummaries,

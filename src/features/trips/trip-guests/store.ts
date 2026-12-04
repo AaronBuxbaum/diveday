@@ -1,5 +1,9 @@
 import { type AboardHold, aboardAtSeaBookingIds } from "@/db/aboard-at-sea";
 import { sameNameHeldSeats as findSameNameHeldSeats } from "@/db/bookings";
+import {
+  type CertificationSummary,
+  listCertificationSummaries,
+} from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { courseCodeCounts, courseCodesByBooking } from "@/db/course-codes";
 import { spendableDivesForTrip } from "@/db/dive-packages";
@@ -17,7 +21,6 @@ import {
 import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "@/db/readiness";
 import { listTripPrepDivers } from "@/db/rental-fit";
 import type { DiveSpecialty } from "@/db/schema/index";
-import { type CertificationSummary, listCertificationSummaries } from "@/db/self-declared-cards";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { trainingMarksForRoster } from "@/db/training-marks";
 import { getTripWithBooked } from "@/db/trips";

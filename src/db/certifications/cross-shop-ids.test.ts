@@ -1,5 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { deleteChecklistItem, reorderChecklistItems } from "@/db/pre-departure-check";
+import { cards, preDepartureChecklistItems, staffShifts } from "@/db/schema";
 import { deleteStaffShift } from "@/features/crew-and-boats/staffing/store";
 import {
   insertShop,
@@ -8,8 +10,6 @@ import {
   staffer,
 } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import { softDeleteCard } from "./card-delete";
-import { deleteChecklistItem, reorderChecklistItems } from "./pre-departure-check";
-import { cards, preDepartureChecklistItems, staffShifts } from "./schema";
 
 /**
  * A staffer who names another shop's row id changes nothing there. These

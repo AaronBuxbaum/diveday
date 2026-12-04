@@ -34,7 +34,7 @@
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
-import { specialtyCardSpecialty } from "@/db/card-columns";
+import { specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb } from "@/db/client";
 import { contactReplaced, revokeLinksSentToOldContact } from "@/db/contact-change";
 import { createPerson } from "@/db/people";

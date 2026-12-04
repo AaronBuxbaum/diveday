@@ -1,7 +1,7 @@
 import { and, desc, eq, isNotNull, isNull, lte } from "drizzle-orm";
 import { deskTrailSaysArrived } from "@/db/arrival-provenance";
 import { bookingAddress } from "@/db/booking-address";
-import { levelCardLevel } from "@/db/card-columns";
+import { levelCardLevel } from "@/db/certifications/card-columns";
 import { refreshCheckoutFromStripe } from "@/db/checkouts";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { numberedDiveDay } from "@/db/dive-days";

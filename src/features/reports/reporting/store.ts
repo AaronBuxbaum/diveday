@@ -19,7 +19,7 @@ import {
   sum,
 } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
-import { levelCardLevel } from "@/db/card-columns";
+import { levelCardLevel } from "@/db/certifications/card-columns";
 import { fareCheckout, tipCheckout, tipNetCents } from "@/db/checkout-purpose";
 import type { DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";

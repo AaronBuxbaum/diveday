@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { listCertificationSummaries } from "./certifications/self-declared-cards";
 import {
   askAnytime,
   issueInterestUnsubscribeToken,
@@ -11,7 +12,6 @@ import {
   unsubscribeAnytimeInterestByToken,
 } from "./interests";
 import { capabilities, interests, shops } from "./schema";
-import { listCertificationSummaries } from "./self-declared-cards";
 import { setShopFeature } from "./shops.test-support";
 
 const visitor = { fullName: "Nora Quinn", email: "nora@example.com", phone: "+1-305-555-0199" };

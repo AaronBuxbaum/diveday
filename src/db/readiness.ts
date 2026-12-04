@@ -65,7 +65,7 @@ import {
   waiverClockInstant,
 } from "@/lib/waivers/waivers";
 import { loadActiveStaffRoles } from "./accounts/authz";
-import { softDeleteCard } from "./card-delete";
+import { softDeleteCard } from "./certifications/card-delete";
 import { listCourseSeatsInTraining } from "./certifications-in-training";
 import type { AppDb, DbExecutor } from "./client";
 import { courseFormSignaturesForBookings, requiredCourseFormsForTrips } from "./course-forms";

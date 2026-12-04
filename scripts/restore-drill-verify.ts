@@ -30,8 +30,8 @@
 import { and, asc, eq, gte, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import { verifyCredentials } from "@/db/certifications/credentials";
 import type { AppDb } from "@/db/client";
-import { verifyCredentials } from "@/db/credentials";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { getTripManifest } from "@/db/manifests";
 import { withExplicitSslMode } from "@/db/platform/connection-string";

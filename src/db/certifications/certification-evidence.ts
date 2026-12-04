@@ -1,8 +1,8 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { cards } from "@/db/schema";
 import type { TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
 import { splitCardsByKind } from "@/lib/certifications/card-ledger";
-import type { DbExecutor } from "./client";
-import { cards } from "./schema";
 
 /**
  * **One diver's live cert evidence at this shop** — the same rows readiness

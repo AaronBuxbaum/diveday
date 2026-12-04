@@ -1,6 +1,6 @@
 import { and, eq, gt, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { type VerifiedUser, verifyCredentials } from "@/db/certifications/credentials";
 import type { AppTransaction, DbExecutor } from "@/db/client";
-import { type VerifiedUser, verifyCredentials } from "@/db/credentials";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   accountSecurity,

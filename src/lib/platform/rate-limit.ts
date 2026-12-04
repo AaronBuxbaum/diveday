@@ -619,7 +619,7 @@ export const RATE_LIMITS = {
    * no claim to write, so there is no record to protect.
    *
    * What bounds the severity underneath this is the anti-displacement rule
-   * (`src/db/self-declared-cards.ts`), which drops a claim rather than write it
+   * (`src/db/certifications/self-declared-cards.ts`), which drops a claim rather than write it
    * over or beside any real evidence the shop holds. That is the primary
    * defence and it is unchanged; this is the net for divers the shop knows
    * nothing at all about, where the write is closer to spam than to tampering.

@@ -28,6 +28,7 @@ import {
   selfCancelBooking,
   splitBookingIdentity,
 } from "./bookings";
+import * as selfDeclaredCardsModule from "./certifications/self-declared-cards";
 import type { AppDb } from "./client";
 import { listTripActivity, pagedDiverActivity } from "./platform/operations";
 import * as readinessModule from "./readiness";
@@ -48,7 +49,6 @@ import {
   trips,
   waiverRecords,
 } from "./schema";
-import * as selfDeclaredCardsModule from "./self-declared-cards";
 import {
   changeTripCrew,
   createTrip,

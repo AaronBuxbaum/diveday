@@ -1,5 +1,5 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
-import { levelCardLevel, specialtyCardSpecialty } from "@/db/card-columns";
+import { levelCardLevel, specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import {

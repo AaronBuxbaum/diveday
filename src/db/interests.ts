@@ -22,7 +22,11 @@ import { hasSailed, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { unionRequirements } from "@/lib/waivers/requirement";
 import { issueCapability, verifyCapability } from "./accounts/capabilities";
 import { courseStudentSeatCap } from "./bookings";
-import { specialtyCardSpecialty } from "./card-columns";
+import { specialtyCardSpecialty } from "./certifications/card-columns";
+import {
+  listCertificationSummaries,
+  recordSelfDeclaredCards,
+} from "./certifications/self-declared-cards";
 import type { AppDb, DbExecutor } from "./client";
 import { lockDateRequestOffer, recordDateRequestOfferBooking } from "./date-request-offer-bookings";
 import { findOrCreatePerson } from "./people";
@@ -39,7 +43,6 @@ import {
   shops,
   trips,
 } from "./schema";
-import { listCertificationSummaries, recordSelfDeclaredCards } from "./self-declared-cards";
 import { livePerson, liveTrip, notRehearsal } from "./trips-live";
 import { heldSeatCounts, seatHeld, seatNotCancelled, sellableCapacity } from "./trips-queries";
 

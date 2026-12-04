@@ -14,8 +14,8 @@ import {
   startMagicSignIn,
   startPasskeySignIn,
 } from "@/db/accounts/sign-in";
+import type { VerifiedUser } from "@/db/certifications/credentials";
 import { type DbExecutor, getDb } from "@/db/client";
-import type { VerifiedUser } from "@/db/credentials";
 import {
   accountSessions,
   authProviderAccounts,

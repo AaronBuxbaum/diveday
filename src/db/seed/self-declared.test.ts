@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { listCertificationSummaries } from "@/db/certifications/self-declared-cards";
 import { bookings, interests, people } from "@/db/schema";
-import { listCertificationSummaries } from "@/db/self-declared-cards";
 import { seededShopContext } from "@/test/db";
 
 /**

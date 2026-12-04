@@ -1,4 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { type CertificationAgency, cards, people } from "@/db/schema";
 import {
   type CertificationLevel,
   certificationRank,
@@ -6,8 +8,6 @@ import {
 } from "@/lib/boarding/readiness";
 import { nowDate } from "@/lib/time/clock";
 import { levelCardLevel } from "./card-columns";
-import type { DbExecutor } from "./client";
-import { type CertificationAgency, cards, people } from "./schema";
 
 /**
  * **What a diver said about themselves on a public opt-in, written down as

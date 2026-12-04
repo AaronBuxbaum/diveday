@@ -1,7 +1,7 @@
 import { count, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import type { VerifiedUser } from "@/db/certifications/credentials";
 import type { AppTransaction } from "@/db/client";
-import type { VerifiedUser } from "@/db/credentials";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import {
   accountSecurity,

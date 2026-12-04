@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
+import type { DiveSpecialty } from "@/db/schema";
+import { cards } from "@/db/schema";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
-import type { DiveSpecialty } from "./schema";
-import { cards } from "./schema";
 
 /**
  * **`cards.level` and `cards.specialty` typed for a query that already filters
