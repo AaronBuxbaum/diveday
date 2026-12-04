@@ -1,8 +1,10 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { and, asc, desc, eq, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it, vi } from "vitest";
 import { readAfterTheDive } from "@/app/(token)/ready/[token]/_components/after-dive-reads";
+import { readReadyActions } from "@/app/(token)/ready/[token]/_components/ready-date-actions";
+import { readReadyThread } from "@/app/(token)/ready/[token]/_components/thread-reads";
 import { readSchedulePage } from "@/app/s/[shopSlug]/_components/schedule-reads";
 import { issueBookingCapability, verifyBookingCapability } from "@/db/booking-capabilities";
 import type { AppDb } from "@/db/client";
@@ -24,7 +26,8 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 
 /**
  * **What the diver pages whose reads live in `src/app` cost** — the public
- * schedule, `/recap/[token]` and `/ready` once the boat is home (code review 2026-10-13, items
+ * schedule, `/recap/[token]`, and `/ready` before the dive (where every
+ * confirmation lands) and once the boat is home (code review 2026-10-13, items
  * 11 and 29). The same instruments as the staff renders and the public
  * booking page (`src/app/shop/[shopSlug]/staff-render-cost.test.ts`, whose header says what a
  * ceiling means); here because the replays call the page's own reader
@@ -77,6 +80,71 @@ async function readinessLinksForSeatsAfterTheDive(plain: AppDb, shopId: string) 
   }
   if (tokens.length === 0) throw new Error("the seeded shop has no past seat with an open recap");
   return tokens;
+}
+
+/**
+ * `/ready` before the dive: a seat on a departure that has not sailed, the
+ * page every booking confirmation lands on. The ceiling holds for the dearest
+ * of the seeded shop's seats, as after the dive.
+ */
+async function readinessLinksForSeatsBeforeTheDive(plain: AppDb, shopId: string) {
+  const seats = await plain
+    .select({ bookingId: bookings.id })
+    .from(bookings)
+    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .where(
+      and(
+        eq(bookings.shopId, shopId),
+        eq(bookings.status, "booked"),
+        liveTrip(),
+        eq(trips.status, "scheduled"),
+        gt(trips.startsAt, new Date(nowDate().getTime() + 2 * HOUR_MS)),
+      ),
+    )
+    .orderBy(asc(trips.startsAt), asc(bookings.id))
+    .limit(25);
+  const tokens: string[] = [];
+  for (const { bookingId } of seats) {
+    const issued = await issueBookingCapability(plain, { shopId, bookingId, purpose: "readiness" });
+    if (issued) tokens.push(issued.token);
+  }
+  if (tokens.length === 0) throw new Error("the seeded shop has no seat before the dive");
+  return tokens;
+}
+
+/**
+ * `/ready`'s reads before the dive, as the page awaits them: the capability,
+ * `getReadyPageData` with the party claims chained on it, the after-dive check
+ * (which reads nothing while the boat is not due home), the thread's one wave
+ * and the group claim the thread's sections wait for.
+ */
+async function readyBeforeTheDiveReads(db: AppDb, token: string) {
+  const capability = await verifyBookingCapability(db, { token, purpose: "readiness" });
+  if (!capability) throw new Error("the readiness link did not verify");
+  const { bookingId, shopId, delivered } = capability;
+  const { dataPromise, partyClaimsPromise, groupClaimPromise } = readReadyActions(
+    db,
+    bookingId,
+    shopId,
+  );
+  const data = await dataPromise;
+  if (!data) throw new Error("no ready page data");
+  const afterDive = await readAfterTheDive(db, {
+    shopId: data.shop.id,
+    tripId: data.detail.trip.id,
+    endsAt: data.detail.trip.endsAt,
+    bookingId,
+    identityHeld: data.identityHeld,
+  });
+  if (afterDive.afterTheDive) throw new Error("the seat is after the dive");
+  await readReadyThread(db, {
+    data,
+    bookingId,
+    partyClaimsPromise,
+    paymentMayBeInFlight: false,
+    delivered,
+  });
+  await groupClaimPromise;
 }
 
 /** One seat after the dive, for the tests that count phases and not reads. */
@@ -232,6 +300,16 @@ describe("what a diver's page sends", () => {
     expect(report("ready after the dive", dearest)).toBeLessThanOrEqual(READY_AFTER_CEILING);
   });
 
+  it("reads /ready before the dive", async () => {
+    const { db, plain, shop } = await timedSeededShop();
+    let dearest = 0;
+    for (const token of await readinessLinksForSeatsBeforeTheDive(plain, shop.id)) {
+      const { stats } = await withQueryStats(() => readyBeforeTheDiveReads(db, token));
+      dearest = Math.max(dearest, stats.queries);
+    }
+    expect(report("ready before the dive", dearest)).toBeLessThanOrEqual(READY_BEFORE_CEILING);
+  });
+
   it("reads /recap/[token]", async () => {
     const { db, plain, shop } = await timedSeededShop({ history: true });
     const token = await readinessLinkForSeatAfterTheDive(plain, shop.id);
@@ -288,6 +366,16 @@ describe("how many round trips a diver's page waits for, one after another", () 
     await readyAfterTheDiveReads(db, token);
     expect(report("ready after the dive phases", phases())).toBeLessThanOrEqual(
       READY_AFTER_PHASE_CEILING,
+    );
+  });
+
+  it("reads /ready before the dive in a bounded number of phases", async () => {
+    const { plain, shop } = await timedSeededShop();
+    const { db, phases } = phaseCountingDb(plain.$client as PGlite);
+    const [token] = await readinessLinksForSeatsBeforeTheDive(plain, shop.id);
+    await readyBeforeTheDiveReads(db, token as string);
+    expect(report("ready before the dive phases", phases())).toBeLessThanOrEqual(
+      READY_BEFORE_PHASE_CEILING,
     );
   });
 
@@ -357,6 +445,10 @@ describe("how many round trips a diver's page waits for, one after another", () 
 // 71 → 75 (issue #4849): the number is the dearest of the seeded shop's seats, not the first one
 // found, which was a random seat and read anywhere from 63 to 75.
 const READY_AFTER_CEILING = 75;
+// Before the dive: the capability, the page data, the after-dive check and the
+// thread's one wave, set at what the dearest seeded seat reads today.
+const READY_BEFORE_CEILING = 43;
+const READY_BEFORE_PHASE_CEILING = 5;
 const READY_AFTER_PHASE_CEILING = 12;
 // `/recap/[token]`, replayed from item 32: the recap's 3 and the after-state's
 // next-dive read, with no handoff. Before item 32 the same reads were 7 + 2.

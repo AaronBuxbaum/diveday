@@ -296,7 +296,9 @@ describe("the sign step's actions", () => {
 
   it("asks what is owed whatever the boarding switch says (issue #2266)", () => {
     expect(SOURCE).toContain("courseFormsOwed={courseFormsOwed}");
-    expect(SOURCE).toContain("getCourseFormsForBooking(db, shop.id, bookingId)");
+    expect(component("_components/thread-reads.ts")).toContain(
+      "getCourseFormsForBooking(db, shop.id, bookingId)",
+    );
   });
 });
 

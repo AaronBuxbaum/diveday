@@ -306,7 +306,7 @@
     "src/app/(token)/ready/[token]/layout.tsx": 1,
     "src/app/(token)/ready/[token]/offline/ready-snapshot.ts": 1,
     "src/app/(token)/ready/[token]/offline/route.ts": 1,
-    "src/app/(token)/ready/[token]/page.tsx": 9,
+    "src/app/(token)/ready/[token]/page.tsx": 4,
     "src/app/(token)/ready/[token]/party-actions.ts": 1,
     "src/app/(token)/ready/[token]/party-waiver-actions.ts": 2,
     "src/app/(token)/ready/[token]/party/[seatId]/waiver/doctor/page.tsx": 1,
@@ -2616,7 +2616,7 @@
         }
       }
     ],
-    "src/app/(token)/ready/[token]/page.tsx": 611,
+    "src/app/(token)/ready/[token]/page.tsx": 562,
     "src/app/s/[shopSlug]/page.tsx": 587,
     "src/app/shop/[shopSlug]/gear/[id]/page.tsx": 577,
     "src/app/shop/[shopSlug]/orders/page.tsx": 426,
