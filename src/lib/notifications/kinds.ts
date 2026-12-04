@@ -615,14 +615,9 @@ const tripRecapSchema = z.object({
   startsAt: z.date(),
   timezone: z.string().trim().min(1).max(100),
   /**
-   * When the diver may fly (`src/lib/fly-safe.ts`, issue #1425): the instant,
-   * the hours that produced it, and whether the clock started at the last
-   * recorded exit or the buffered return. Absent when nothing on the
-   * record could honestly say, and then the email says nothing about flying.
-   *
-   * `reason` is not a detail the email prints — it picks *which* sentence the
-   * diver reads, and two of the routes state their reason. This email carries
-   * no dive record at all, so nothing in it could stand in for one.
+   * When the diver may fly (`src/lib/fly-safe.ts`); absent when the record
+   * cannot honestly say, and then the email says nothing about flying.
+   * `reason` picks which sentence the diver reads.
    */
   flySafe: z
     .object({
@@ -635,6 +630,10 @@ const tripRecapSchema = z.object({
     .optional(),
   recapUrl: z.url().max(2_000),
   unsubscribeUrl: z.url().max(2_000),
+  /** Who the greeting names. */
+  diverName: z.string().trim().min(1).max(120).optional(),
+  /** The day's highlight line the crew saved (`trips.recap_shoutout`), in the shop's words. */
+  highlight: z.string().trim().min(1).max(500).optional(),
 });
 
 const tripConditionsHoldSchema = z.object({

@@ -1,4 +1,4 @@
-import { and, eq, isNull, notExists } from "drizzle-orm";
+import { and, eq, inArray, isNull, notExists } from "drizzle-orm";
 import { liveTrip } from "@/db/trips";
 import {
   RECAP_LINE_FEATURE,
@@ -206,4 +206,17 @@ export async function autoFillRecapLine(
   } catch {
     return false;
   }
+}
+
+/** Each departure's saved highlight line, by trip id; a blank line is absent. */
+export async function recapHighlights(db: AppDb, tripIds: string[]): Promise<Map<string, string>> {
+  if (tripIds.length === 0) return new Map();
+  const rows = await db
+    .select({ id: trips.id, line: trips.recapShoutout })
+    .from(trips)
+    // diveday:allow-deleted-trips: ids the recap scan already read as live.
+    .where(inArray(trips.id, tripIds));
+  return new Map(
+    rows.flatMap((row) => (row.line?.trim() ? [[row.id, row.line.trim()] as const] : [])),
+  );
 }

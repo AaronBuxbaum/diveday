@@ -2094,7 +2094,8 @@
   `tonight` **diver state message**, one sentence and the thread link, and the thread holds the
   forecast, what to bring, who to text and the first-timer note. The 7-day text stays a light nudge.
 - **Diver state message** — every reminder email takes one shape: a subject that names the state,
-  one sentence, the one link and the shop's name as its line (issue #2660, decided by Aaron
+  one sentence, the one link and the shop's name as its line (the recap adds the greeting, the
+  thanks and the crew's highlight of the day above its fly-safe sentence) (issue #2660, decided by Aaron
   2026-10-17). A state is a notification kind, so the once-per-booking dedup rows stay exact:
   `trip_reminder_7d` is `week_out`, `trip_reminder_24h` is `tonight` and `trip_recap` is `home`.
   Booking sends one message, `booking_confirmation`, the `booked` state: the waiver rides in it as

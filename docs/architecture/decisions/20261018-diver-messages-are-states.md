@@ -22,8 +22,9 @@ One renderer (`src/lib/notifications/diver-state-email.ts`) and one bundle names
   rows are unchanged, so `notification_kind` gains no value and nothing migrates.
 - The payload shrinks to what the sentence and link are made of: a count of what the diver still
   has to finish (`open`), the departure's start, the course flag and the reply-line flag. The
-  recap's sentence is the fly-safe sentence when one exists, the same words the after-state page
-  uses, so the safety fact is never dropped and never worded twice.
+  recap carries the fly-safe sentence when one exists, the same words the after-state page uses,
+  so the safety fact is never dropped and never worded twice. Amended 2026-12-04: the recap also
+  greets, thanks and gives the crew's highlight.
 - The night-before sentence names the dock time, the departure minus the shop's dock call
   (`dockCallMinutes`, the glossary's dock call time), and says "today" or "tomorrow" by the
   calendar day in the shop's zone, so a send held to the morning of the trip never says "tomorrow".
@@ -42,7 +43,6 @@ One renderer (`src/lib/notifications/diver-state-email.ts`) and one bundle names
 ## Consequences
 
 - A diver who reads only the email loses the forecast and packing list unless they tap the link,
-  and the link needs a data connection at the dock. WhatsApp still carries the whole brief; an SMS carries its short form
-  (dock time, where to meet, the link), because a long SMS splits into many bubbles and bills per part.
+  and the link needs a data connection at the dock. WhatsApp carries the whole brief; an SMS its short form.
 - One template replaces three per-kind copies, and the thread is the only surface that can go stale.
 - Revisit if no-shows rise after the change; the cost of restoring a line is one bundle key.

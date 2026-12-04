@@ -101,7 +101,7 @@ import { firstNameOf } from "../../../lib/person-name";
 import { diveDayOrdinal } from "../../../lib/prior-visits";
 import { recapLinkPath } from "../../../lib/recap-links";
 import type { TemperatureUnit } from "../../../lib/temperature-units";
-import { autoFillRecapLine, type MarineLifeNamesIn } from "./recap-assist.store";
+import { autoFillRecapLine, type MarineLifeNamesIn, recapHighlights } from "./recap-assist.store";
 import { unpauseRecapAutoSendAt } from "./recap-schedule";
 
 /**
@@ -1923,17 +1923,13 @@ async function sendRecaps(
     const { trip, shop } = first;
     await autoFillRecapLine(db, trip, shop, options.marineLifeNamesIn);
   }
+  // Read after the fill, so the email carries the line the page shows.
+  const highlightByTrip = await recapHighlights(db, [...pendingByTrip.keys()]);
 
   // When each diver may fly (`src/lib/fly-safe.ts`), from the same
-  // `executed_dives` the after-state reads.
-  //
-  // **Keyed by booking, not by trip.** The reads are still once per departure
-  // — the dive record and the who-dived-yesterday set are both fetched inside
-  // this loop — but the *answer* is per diver, because "dived on an earlier
-  // day" is a fact about a person (issue #1439). Two divers on one boat may
-  // honestly read 18 and 24. The invariant that survives, and the one the
-  // regression test pins, is that this email and `getRecapPageData` never
-  // disagree about **one diver** — not that a boat agrees with itself.
+  // `executed_dives` the after-state reads. Read once per departure, answered
+  // per diver: "dived on an earlier day" is a fact about a person, so this
+  // email and `getRecapPageData` agree about one diver, not about a whole boat.
   const flySafeByBooking = new Map<string, FlySafeResult | null>();
   await queryBatches(
     db,
@@ -2002,12 +1998,8 @@ async function sendRecaps(
       summary.skipped += 1;
       continue;
     }
-    // **A recap four hours after a night dive lands at 3 AM, in every zone.**
-    // The demo shop's own board carries a 7:30–11:00 PM night dive, so this is
-    // not an edge case a market avoids — it is any shop that dives after dark
-    // (issue #697). Held rather than dropped, and safely so: a recap is due
-    // from `endsAt + 4h` onwards with no upper bound, so the condition simply
-    // stays true until this hourly pass next runs inside the shop's own hours.
+    // A recap four hours after a night dive would land at 3 AM: held, not
+    // dropped, because it stays due until a pass inside the shop's hours.
     if (!shopClock(shop, now).maySend("trip_recap")) {
       summary.held += 1;
       continue;
@@ -2017,11 +2009,7 @@ async function sendRecaps(
       ? new URL(recapLinkPath(booking.id, booking.recapLinkEpoch), `${origin}/`).toString()
       : null;
     const phone = smsRecipient(person.phone);
-    // No request to negotiate Accept-Language from at a cron fire — but this
-    // diver may have told us first-hand on a request of their own, and that
-    // outranks the shop's default (docs ADR
-    // 20260731-per-person-notification-locale). Null falls back to the shop
-    // locale, exactly as before the column existed.
+    // The diver's recorded locale, then the shop's (ADR 20260731-per-person-notification-locale).
     const locale = recipientLocale(person.locale, shop.defaultLocale);
     const smsBody = recapUrl ? recapText(locale, { shopName: shop.name, recapUrl }) : "";
 
@@ -2050,6 +2038,8 @@ async function sendRecaps(
           flySafe: flySafeByBooking.get(booking.id) ?? undefined,
           recapUrl,
           unsubscribeUrl: new URL(`/unsubscribe/${unsubscribeToken}`, `${origin}/`).toString(),
+          diverName: person.fullName,
+          highlight: highlightByTrip.get(trip.id) ?? undefined,
         },
       });
     } else if (recapUrl && phone) {
