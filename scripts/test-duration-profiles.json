@@ -2978,7 +2978,7 @@
         "src/lib/after-the-dive/postcard-image.test.ts": 13,
         "src/lib/boarding/pre-departure-check.test.ts": 7,
         "src/lib/boarding/presence.test.ts": 5,
-        "src/lib/print-sheets.test.ts": 23,
+        "src/lib/platform/print-sheets.test.ts": 23,
         "src/lib/people/prior-visits.test.ts": 18,
         "src/lib/money/promo-codes.test.ts": 23,
         "src/lib/public-site/public-routes.test.ts": 7,

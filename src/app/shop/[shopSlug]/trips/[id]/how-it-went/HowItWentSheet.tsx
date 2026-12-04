@@ -2,8 +2,8 @@ import { SECTION_TITLE_CLASS, SHELL_TITLE_CLASS } from "@/components/ui/typograp
 import type { HowItWent, HowItWentCount, HowItWentMeta } from "@/features/day/how-it-went";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
 import { shopPath } from "@/lib/platform/staff-notices";
-import { PACKET_PAPER } from "@/lib/print-sheets";
 import type { BrandDisplayFontCode } from "@/lib/shop-setup/brand";
 import {
   formatDateWithYear,

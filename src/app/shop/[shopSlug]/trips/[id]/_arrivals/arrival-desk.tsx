@@ -28,7 +28,7 @@ import { isNoShowAtCounter } from "@/lib/boarding/check-in";
 import { type NoShowClaim, noShowClaim, noShowGate } from "@/lib/boarding/no-show";
 import { turnAwayOffer } from "@/lib/boarding/turn-away";
 import { welcomeCueFor } from "@/lib/day/welcome-cue";
-import { paperPassPath } from "@/lib/print-sheets";
+import { paperPassPath } from "@/lib/platform/print-sheets";
 import { formatTime, formatWeekdayTime } from "@/lib/time/format";
 import { arrivalsWindow } from "@/lib/trips/departure-clock";
 import { GuestActionDismiss } from "../_components/guest-actions";

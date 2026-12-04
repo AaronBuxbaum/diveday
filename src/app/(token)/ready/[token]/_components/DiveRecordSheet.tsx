@@ -7,7 +7,7 @@ import {
   PACKET_PAPER,
   printSheetPageRule,
   storefrontAddress,
-} from "@/lib/print-sheets";
+} from "@/lib/platform/print-sheets";
 import { AFTER_STATE_TEST_IDS } from "./after-state-test-ids";
 import { RecordFacts } from "./DiveRecordFacts";
 

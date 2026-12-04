@@ -1,4 +1,4 @@
-import { PRINT_SHEET_BOX_MM, type PrintSheetPaper } from "@/lib/print-sheets";
+import { PRINT_SHEET_BOX_MM, type PrintSheetPaper } from "@/lib/platform/print-sheets";
 
 /**
  * A sheet-shaped skeleton: the band, a few lines of body, the fold rule — at

@@ -54,7 +54,7 @@
   "src/lib/waivers/paper-waiver-form.ts": "Paper-signature input parsing shared by staff paper-waiver controls and the corresponding server actions. Concrete consumer: src/app/actions/paper-waiver-fields.ts.",
   "src/lib/money/payment-marks.ts": "Payment mark vocabulary shared by PartyPaymentSection and PaymentStatusControl clients. Concrete consumer: src/app/shop/[shopSlug]/trips/[id]/_components/PartyPaymentSection.tsx.",
   "src/lib/after-the-dive/postcard-image.ts": "Client-safe postcard image composition shared by SavePostcard and recap projection. Concrete consumer: src/app/(token)/ready/[token]/_components/SavePostcard.tsx.",
-  "src/lib/print-sheets.ts": "Paper layout and margin primitives shared by token-page layouts and dive-record/ready-day print components. Concrete consumer: src/app/(token)/ready/[token]/_components/DiveRecordSheet.tsx.",
+  "src/lib/platform/print-sheets.ts": "Paper layout and margin primitives shared by token-page layouts and dive-record/ready-day print components. Concrete consumer: src/app/(token)/ready/[token]/_components/DiveRecordSheet.tsx.",
   "src/lib/after-the-dive/public-review.ts": "PublicReview is the already-redacted display projection shared by ShopReviews and review readers; it carries no database reader or moderation mutation.",
   "src/lib/boarding/ready-offline.ts": "Ready-copy data and device lifecycle vocabulary shared by ForgetReadyCopy and ReadyOfflineCopy clients. Concrete consumer: src/app/(token)/ready/[token]/_components/ForgetReadyCopy.tsx.",
   "src/lib/after-the-dive/recap-pulse-category.ts": "RecapPulseCategory is the schema-backed code type shared by next-dive labels and recap-pulse readers; it imports the enum as a type and contains no pulse records.",

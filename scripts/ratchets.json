@@ -2005,7 +2005,7 @@
     "src/lib/after-the-dive/postcard-image.ts": 1,
     "src/lib/boarding/pre-departure-check.ts": 2,
     "src/lib/boarding/presence.ts": 3,
-    "src/lib/print-sheets.ts": 3,
+    "src/lib/platform/print-sheets.ts": 3,
     "src/lib/people/prior-visits.ts": 1,
     "src/lib/money/promo-codes.ts": 1,
     "src/lib/after-the-dive/public-review.ts": 1,

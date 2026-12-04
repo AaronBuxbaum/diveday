@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { SECTION_TITLE_CLASS, SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { PACKET_PAPER } from "@/lib/print-sheets";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
 import { ShopSheet } from "../../print/_components/ShopSheet";
 import { RentalTicketReceipt } from "./RentalTicketReceipt";
 

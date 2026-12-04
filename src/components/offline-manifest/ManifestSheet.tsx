@@ -17,7 +17,7 @@ import {
   isOfflineManifestExpired,
   type OfflineRollCallResult,
 } from "@/lib/boarding/offline-manifests";
-import { PACKET_PAPER, storefrontAddress } from "@/lib/print-sheets";
+import { PACKET_PAPER, storefrontAddress } from "@/lib/platform/print-sheets";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";

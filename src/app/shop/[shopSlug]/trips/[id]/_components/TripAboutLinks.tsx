@@ -8,7 +8,7 @@ import { buttonClass } from "@/components/ui/button";
 // shell and its own reads are the only ones the reader waits on. See ADR
 // 20260804-instant-navigation.
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { tripPacketPath } from "@/lib/print-sheets";
+import { tripPacketPath } from "@/lib/platform/print-sheets";
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { recordTripPrintPdfAction } from "../print-actions";
 import { CopyLinkButton } from "./CopyLinkButton";

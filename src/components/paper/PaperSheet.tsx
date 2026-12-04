@@ -3,7 +3,7 @@ import {
   PAPER_PASS_RECEIPT_PAPER,
   PRINT_SHEET_BOX_MM,
   type PrintSheetPaper,
-} from "@/lib/print-sheets";
+} from "@/lib/platform/print-sheets";
 
 /**
  * **One sheet of the shop's paper** — ADR 20260908-one-hand, decision 6,

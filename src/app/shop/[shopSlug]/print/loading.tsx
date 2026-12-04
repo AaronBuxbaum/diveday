@@ -1,4 +1,4 @@
-import { PACKET_PAPER } from "@/lib/print-sheets";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
 import { SheetLoading } from "./_components/SheetLoading";
 
 /**

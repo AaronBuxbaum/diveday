@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { PACKET_PAPER } from "@/lib/print-sheets";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
 import { ShopSheet } from "../../../../print/_components/ShopSheet";
 
 /**

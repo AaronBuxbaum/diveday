@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { RetryReturningDiverMemory } from "@/app/_components/RetryReturningDiverMemory";
-import { capabilityPagePrintRule } from "@/lib/print-sheets";
+import { capabilityPagePrintRule } from "@/lib/platform/print-sheets";
 
 /**
  * The trip-prep “I’m ready” page's one addition to the `(token)` layout (which

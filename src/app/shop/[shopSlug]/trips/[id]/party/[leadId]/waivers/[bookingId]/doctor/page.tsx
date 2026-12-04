@@ -10,8 +10,8 @@ import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { recipientLocale } from "@/lib/messages/notifications";
+import { capabilityPagePrintRule } from "@/lib/platform/print-sheets";
 import { uuidParam } from "@/lib/platform/uuid";
-import { capabilityPagePrintRule } from "@/lib/print-sheets";
 
 export const instant = true;
 

@@ -4,7 +4,11 @@ import { BrandStyle } from "@/components/BrandStyle";
 import { PrintButton } from "@/components/PrintButton";
 import { AutoPrint } from "@/components/paper/AutoPrint";
 import { buttonClass } from "@/components/ui/button";
-import { PRINT_SHEET_BOX_MM, type PrintSheetPaper, printSheetPageRule } from "@/lib/print-sheets";
+import {
+  PRINT_SHEET_BOX_MM,
+  type PrintSheetPaper,
+  printSheetPageRule,
+} from "@/lib/platform/print-sheets";
 import type { BrandDisplayFontCode } from "@/lib/shop-setup/brand";
 
 /**

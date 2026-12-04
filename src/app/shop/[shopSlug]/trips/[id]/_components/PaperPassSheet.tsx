@@ -7,14 +7,14 @@ import { getPassBooking } from "@/features/boarding/print-pass";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { publicAppUrl, recipientLocale } from "@/lib/messages/notifications";
-import { shopPath } from "@/lib/platform/staff-notices";
 import {
   PAPER_PASS_PAPER,
   PAPER_PASS_RECEIPT_PAPER,
   paperPassPath,
   passCodePayload,
   storefrontAddress,
-} from "@/lib/print-sheets";
+} from "@/lib/platform/print-sheets";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { packsLogbook } from "@/lib/sites/diver-planning";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateWithYear, formatTime } from "@/lib/time/format";
