@@ -251,7 +251,7 @@ function hasWebGL2(): boolean {
   }
 }
 
-/** Tests only: forget the page's label style answer. */
-export function forgetLabelStyle(): void {
+/** Tests only (the architecture guard refuses it elsewhere): a fresh module's state. */
+export function __resetForTests(): void {
   labelStyleRead = null;
 }

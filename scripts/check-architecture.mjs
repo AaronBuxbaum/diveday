@@ -101,6 +101,10 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *    tests included: `../../lib/x` breaks the day either file moves, and a grep for
  *    `@/db/notifications` should find every caller. Siblings keep `./`.
  *
+ * 10. **A test reset stays in tests.** A module whose state outlives a test exports one
+ *    `__resetForTests`, and only test code (tests, `*.test-support.*`, `src/test/`) may
+ *    import it: a production caller that forgot a cache would forget it for every user.
+ *
  * 8. **Substrate leaves own a concept** (issue #2753, ADR 20261121-feature-areas).
  *    A production file with no other production substrate importer belongs in a feature
  *    area, unless its exact path explains a retained primitive in substrate-primitives.json.
@@ -128,6 +132,8 @@ const STAFF_PAGES_ROOT = "src/app/shop";
 /** Rule 7: an exported `src/db` function named for a vague write. */
 const VAGUE_WRITER = /export\s+(?:async\s+)?function\s+((?:update|save)[A-Z]\w*)/g;
 const FEATURES_DIR = "src/features";
+const TEST_RESET_IMPORT =
+  /import\s*(?:type\s*)?\{[^}]*\b__resetForTests\b[^}]*\}\s*from\s*["']([^"']+)["']/g;
 const sourceExtensions = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
 
 /**
@@ -659,6 +665,18 @@ export async function collectViolations(root = ROOT) {
           );
         }
       }
+    }
+  }
+
+  // 10. A test reset stays in tests.
+  for (const file of await walk(root, "src")) {
+    if (isTestFile(file) || /\.test-support\.[cm]?[jt]sx?$/.test(file)) continue;
+    const contents = await readFile(path.join(root, file), "utf8");
+    for (const match of contents.matchAll(TEST_RESET_IMPORT)) {
+      record(
+        file,
+        `${file.replaceAll(path.sep, "/")}: imports __resetForTests from ${match[1]} — a test reset is for test code only`,
+      );
     }
   }
 

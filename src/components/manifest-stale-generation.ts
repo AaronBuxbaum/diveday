@@ -113,13 +113,13 @@ export function satisfyPendingManifestReread(tripId: string, generation: number)
   stalePending.delete(tripId);
 }
 
-/** Reset isolated test state after all owners have unmounted. */
-export function resetManifestRereadForTests(tripId: string): void {
-  generations.delete(tripId);
-  pending.delete(tripId);
-  running.delete(tripId);
-  stalePending.delete(tripId);
-  staleAttempts.delete(tripId);
+/** Tests only (the architecture guard refuses it elsewhere): every trip's state, forgotten. */
+export function __resetForTests(): void {
+  generations.clear();
+  pending.clear();
+  running.clear();
+  stalePending.clear();
+  staleAttempts.clear();
 }
 
 type CommittedRoster = { generation: number; renderId: string; token: string; checkpoint: string };

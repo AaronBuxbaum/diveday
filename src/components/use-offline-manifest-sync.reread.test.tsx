@@ -6,7 +6,7 @@ import { readManifestHistoryCookie } from "@/app/shop/[shopSlug]/trips/[id]/mani
 import {
   manifestStaleGeneration,
   markManifestRosterCommitted,
-  resetManifestRereadForTests,
+  __resetForTests as resetManifestRereadForTests,
   subscribeManifestReread,
 } from "@/components/manifest-stale-generation";
 import {
@@ -21,7 +21,7 @@ import {
   type OfflineManifestPayload,
 } from "@/lib/offline-manifests";
 import {
-  forgetSavedOfflineReads,
+  __resetForTests as forgetSavedOfflineReads,
   type OfflineManifestSyncCopy,
   useOfflineManifestSync,
 } from "./use-offline-manifest-sync";
@@ -124,7 +124,7 @@ function envelope(): OfflineManifestEnvelope {
 
 beforeEach(() => {
   forgetSavedOfflineReads();
-  resetManifestRereadForTests(TRIP_ID);
+  resetManifestRereadForTests();
   vi.resetAllMocks();
   Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
   // A browser with service workers but none registered for this page (a

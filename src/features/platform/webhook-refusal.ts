@@ -69,7 +69,7 @@ export function logWebhookRefusal(webhook: WebhookName, reason: string, now = no
   }
 }
 
-/** Forget every damping bucket, as a fresh instance would. Tests only. */
-export function forgetWebhookRefusalReports(): void {
+/** Tests only (the architecture guard refuses it elsewhere): a fresh module's state. */
+export function __resetForTests(): void {
   refusals.clear();
 }

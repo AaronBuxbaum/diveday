@@ -27,7 +27,7 @@ export function forgetFormDraft(key: string) {
   unsaved.delete(key);
 }
 
-/** Tests: each starts with nothing remembered (src/test/setup.ts). */
-export function forgetAllFormDrafts() {
+/** Tests only (the architecture guard refuses it elsewhere): a fresh module's state. */
+export function __resetForTests() {
   unsaved.clear();
 }

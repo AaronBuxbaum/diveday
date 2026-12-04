@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  forgetPublicRouteLookups,
+  __resetForTests as forgetPublicRouteLookups,
   PUBLIC_ROUTE_LOOKUP_TTL_MS,
   rememberedPublicRouteLookup,
 } from "@/features/public-site/public-route-existence";

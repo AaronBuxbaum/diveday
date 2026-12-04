@@ -141,7 +141,7 @@ export async function rememberedPublicRouteLookup(
   return lookup;
 }
 
-/** Forget every remembered answer — for tests. */
-export function forgetPublicRouteLookups(): void {
+/** Tests only (the architecture guard refuses it elsewhere): a fresh module's state. */
+export function __resetForTests(): void {
   rememberedLookups.clear();
 }

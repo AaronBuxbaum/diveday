@@ -64,8 +64,8 @@ function reconcileFailureMessage(error: unknown, copy: OfflineManifestSyncCopy):
   return copy.reconcileErrorFallback;
 }
 
-/** Forget which reads this tab saved (a test starting clean). */
-export function forgetSavedOfflineReads() {
+/** Tests only (the architecture guard refuses it elsewhere): a fresh module's state. */
+export function __resetForTests() {
   savedReads.clear();
 }
 

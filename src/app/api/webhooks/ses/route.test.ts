@@ -24,7 +24,9 @@ const { verifySnsMessage, confirmSnsSubscription } = await import(
   "@/features/messages/sns-webhook/rules"
 );
 const { POST } = await import("./route");
-const { forgetWebhookRefusalReports } = await import("@/features/platform/webhook-refusal");
+const { __resetForTests: forgetWebhookRefusalReports } = await import(
+  "@/features/platform/webhook-refusal"
+);
 
 const FAKE_DB = { fake: "db" };
 

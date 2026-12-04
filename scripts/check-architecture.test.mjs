@@ -329,6 +329,22 @@ describe("feature areas and concept doors", () => {
   });
 });
 
+describe("a test reset stays in tests", () => {
+  const reset = "__resetFor" + "Tests";
+  it("refuses a production import of a test reset and lets test code have it", async () => {
+    const root = await fixture({
+      "src/lib/cache.ts": `export function ${reset}() {}\n`,
+      "src/lib/reader.ts": `import { ${reset} as forget } from "./cache";\n`,
+      "src/lib/reader.test.ts": `import { ${reset} } from "./cache";\n`,
+      "src/lib/reader.test-support.ts": `import { ${reset} } from "./cache";\n`,
+      "src/test/setup.ts": `import { ${reset} } from "@/lib/cache";\n`,
+    });
+    expect(flat(await collectViolations(root))).toEqual([
+      `src/lib/reader.ts: imports ${reset} from ./cache — a test reset is for test code only`,
+    ]);
+  });
+});
+
 describe("the ratchet", () => {
   const violations = new Map([
     ["src/components/A.tsx", ["src/components/A.tsx: imports @/app/x"]],
