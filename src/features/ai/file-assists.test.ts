@@ -70,18 +70,41 @@ describe("importAssistFor", () => {
 const PDF = new TextEncoder().encode("%PDF-1.7\n% a release\n");
 
 describe("waiverDraftFromPdf", () => {
-  const body = "I understand that scuba diving carries risks, and I take part of my own free will.";
+  const clause =
+    "I understand that scuba diving carries risks, and I take part of my own free will.";
+  const answer = {
+    paragraphs: [
+      { text: clause, leftOut: "no" },
+      { text: "Signature: ________", leftOut: "signature" },
+    ],
+    notAWaiver: false,
+    confidence: 0.9,
+  };
 
-  it("drafts the release text from a PDF", async () => {
-    const provider = answering({ body, notAWaiver: false, confidence: 0.9 });
+  it("drafts the release text from a PDF, and names what it left out", async () => {
+    const provider = answering(answer);
     expect(
       await waiverDraftFromPdf(ctx.db, { shopId: ctx.shop.id, bytes: PDF, provider, env: keyed }),
-    ).toBe(body);
+    ).toEqual({
+      status: "drafted",
+      body: clause,
+      leftOut: [{ reason: "signature", excerpt: "Signature: ________" }],
+    });
     expect(JSON.stringify(provider.requests[0])).toContain('"media_type":"application/pdf"');
   });
 
+  it("says the release was too long to draft whole, never a part of it", async () => {
+    const provider = fakeClaude({
+      reply: () =>
+        fakeClaudeMessage({ text: '{"paragraphs":[{"text":"Rel', stopReason: "max_tokens" }),
+    });
+    expect(
+      await waiverDraftFromPdf(ctx.db, { shopId: ctx.shop.id, bytes: PDF, provider, env: keyed }),
+    ).toEqual({ status: "too_long" });
+  });
+
   it("refuses a file that is not a PDF, or a document that is not a waiver", async () => {
-    const provider = answering({ body: "", notAWaiver: true, confidence: 0.9 });
+    const provider = answering({ paragraphs: [], notAWaiver: true, confidence: 0.9 });
     expect(
       await waiverDraftFromPdf(ctx.db, {
         shopId: ctx.shop.id,
@@ -89,10 +112,10 @@ describe("waiverDraftFromPdf", () => {
         provider,
         env: keyed,
       }),
-    ).toBeNull();
+    ).toEqual({ status: "failed" });
     expect(provider.requests).toHaveLength(0);
     expect(
       await waiverDraftFromPdf(ctx.db, { shopId: ctx.shop.id, bytes: PDF, provider, env: keyed }),
-    ).toBeNull();
+    ).toEqual({ status: "failed" });
   });
 });

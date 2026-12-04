@@ -38,7 +38,7 @@ names a key nothing sends, or a prompt file has moved.
 | `reply_translate` | `src/lib/assists/inbox.ts` | quick | 4,000 |
 | `import_mapping` | `src/lib/assists/import-mapping.ts` | quick | 2,000 |
 | `shop_translate` | `src/lib/assists/shop-translate.ts` | quick, draft past 400 characters | 2,000 |
-| `waiver_import` | `src/features/waivers/waiver-draft.ts` | draft | 8,000 |
+| `waiver_import` | `src/features/waivers/waiver-draft.ts` | draft | 16,000 |
 | `setup_website` | `src/features/ai/website-reading.ts` | draft | 8,000 |
 | `copywriter` | `src/features/ai/description-draft.ts` | draft | 1,200 |
 | `booking_request` | `src/features/bookings/booking-request.ts` | quick | 1,000 |

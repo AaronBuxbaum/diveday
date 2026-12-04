@@ -1,5 +1,6 @@
-import { type AssistOptions, runAssist } from "@/features/ai/assists";
+import { type AssistOptions, runAssist, runAssistOutcome } from "@/features/ai/assists";
 import {
+  type LeftOutParagraph,
   looksLikePdf,
   WAIVER_PDF_MAX_BYTES,
   waiverDraftBody,
@@ -40,16 +41,30 @@ export async function importAssistFor(
   return value ? importAssistFrom(value, sample) : null;
 }
 
-/** A release's text, laid out from the PDF the owner chose. Null for anything else. */
+/**
+ * A release drafted from the PDF the owner chose: its text and what it left
+ * out; `too_long` when the answer ran past what one call may write, which is
+ * said as such rather than filling the editor with a part; `failed` for
+ * anything else (not a PDF, not a waiver, unreadable, dark).
+ */
+export type WaiverPdfDraft =
+  | { status: "drafted"; body: string; leftOut: LeftOutParagraph[] }
+  | { status: "too_long" }
+  | { status: "failed" };
+
 export async function waiverDraftFromPdf(
   db: AppDb,
   input: { shopId: string; bytes: Uint8Array } & AssistOptions,
-): Promise<string | null> {
-  if (input.bytes.length > WAIVER_PDF_MAX_BYTES || !looksLikePdf(input.bytes)) return null;
-  const value = await runAssist(db, {
+): Promise<WaiverPdfDraft> {
+  if (input.bytes.length > WAIVER_PDF_MAX_BYTES || !looksLikePdf(input.bytes)) {
+    return { status: "failed" };
+  }
+  const { value, outcome } = await runAssistOutcome(db, {
     ...input,
     feature: "waiver_import",
     call: waiverDraftCall(Buffer.from(input.bytes).toString("base64")),
   });
-  return value ? waiverDraftBody(value) : null;
+  if (outcome === "truncated") return { status: "too_long" };
+  const draft = value ? waiverDraftBody(value) : null;
+  return draft ? { status: "drafted", ...draft } : { status: "failed" };
 }

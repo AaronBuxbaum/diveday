@@ -47,7 +47,13 @@
     "hint": "Elige su PDF y el texto aparece en el cuadro de arriba. Compáralo línea por línea con el PDF antes de publicarlo: la IA puede leer mal una cláusula. Las líneas de firma y las preguntas médicas se omiten porque el formulario en línea las pide. Esto no es asesoría legal.",
     "draft": "Redactar desde el PDF",
     "drafting": "Leyendo el PDF…",
-    "failed": "Ese archivo no se pudo leer como una exención. Elige un PDF de tu exención, de menos de 5 MB."
+    "failed": "Ese archivo no se pudo leer como una exención. Elige un PDF de tu exención, de menos de 5 MB.",
+    "tooLong": "Esta exención es más larga de lo que cabe en un borrador. Pega su texto en el cuadro.",
+    "leftOutHeading": "Quedó fuera del borrador, porque el formulario en línea lo pide por su cuenta. Compara cada parte con tu PDF:",
+    "leftOutReason": {
+      "signature": "Líneas de firma",
+      "medical": "Preguntas médicas"
+    }
   },
   "setup": {
     "tab": "Sitio web",

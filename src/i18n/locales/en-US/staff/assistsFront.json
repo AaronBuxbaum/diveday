@@ -47,7 +47,13 @@
     "hint": "Choose its PDF and the text lands in the box above. Check it line by line against the PDF before you publish: AI can misread a clause. The signature lines and medical questions are left out because the online form asks them itself. This is not legal advice.",
     "draft": "Draft from PDF",
     "drafting": "Reading the PDF…",
-    "failed": "That file could not be read as a waiver. Choose a PDF of your release, under 5 MB."
+    "failed": "That file could not be read as a waiver. Choose a PDF of your release, under 5 MB.",
+    "tooLong": "This release is longer than one draft can hold. Paste its text into the box instead.",
+    "leftOutHeading": "Left out of the draft, because the online form asks these itself. Check each against your PDF:",
+    "leftOutReason": {
+      "signature": "Signature lines",
+      "medical": "Medical questions"
+    }
   },
   "setup": {
     "tab": "Website",

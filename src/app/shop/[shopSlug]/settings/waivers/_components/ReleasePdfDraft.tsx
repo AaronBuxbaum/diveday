@@ -48,6 +48,12 @@ export async function ReleasePdfDraft({
         draft: t("assistsFront.waiver.draft"),
         drafting: t("assistsFront.waiver.drafting"),
         failed: t("assistsFront.waiver.failed"),
+        tooLong: t("assistsFront.waiver.tooLong"),
+        leftOutHeading: t("assistsFront.waiver.leftOutHeading"),
+        leftOutReason: {
+          signature: t("assistsFront.waiver.leftOutReason.signature"),
+          medical: t("assistsFront.waiver.leftOutReason.medical"),
+        },
       }}
     />
   );

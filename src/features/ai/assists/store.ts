@@ -527,7 +527,12 @@ export async function runAssist<S extends z.ZodType>(
  * nothing was asked or nothing came back (dark, over the cap, two calls
  * already in flight, a provider error), so a later attempt may succeed.
  */
-export type AssistOutcome<T> = { status: "answered" | "skipped"; value: T | null };
+export type AssistOutcome<T> = {
+  status: "answered" | "skipped";
+  value: T | null;
+  /** Why an answered call has no value (`truncated`, `refused`, …); absent when skipped. */
+  outcome?: StructuredResult<unknown>["outcome"];
+};
 
 export async function runAssistOutcome<S extends z.ZodType>(
   db: AppDb,
@@ -588,7 +593,9 @@ export async function runAssistOutcome<S extends z.ZodType>(
       costMicroUsd: result.costMicroUsd,
       latencyMs: result.latencyMs,
     });
-    return result.outcome === "error" ? skipped : { status: "answered", value: result.value };
+    return result.outcome === "error"
+      ? skipped
+      : { status: "answered", value: result.value, outcome: result.outcome };
   } catch {
     // The database failing under an assist is not the assist's problem to
     // report: the feature carries on dark and the database error surfaces
