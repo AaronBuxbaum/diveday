@@ -55,8 +55,7 @@ function versionOnPage(): string | null {
  *
  * So the draft is kept across a submit and dropped on the way back in, once
  * the row says the save landed. A refused save leaves `rowVersion` where it
- * was; an accepted one moves it. A draft with no version is one written before
- * this rule existed, and is put back the way it always was.
+ * was; an accepted one moves it.
  *
  * Removes a stale draft as it finds one: nothing else would, and it would sit
  * in the tab shadowing every later visit to this course.
@@ -71,7 +70,7 @@ function liveDraft(storageKey: string): FormControlSnapshot[] | null {
       (field) => field.name === "expectedVersion" && field.index === 0,
     )?.value;
     const now = versionOnPage();
-    if (typedAgainst !== undefined && now !== null && typedAgainst !== now) {
+    if (now !== null && typedAgainst !== now) {
       window.sessionStorage.removeItem(storageKey);
       return null;
     }

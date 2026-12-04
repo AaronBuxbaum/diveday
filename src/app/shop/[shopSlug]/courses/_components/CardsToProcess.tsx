@@ -1,13 +1,10 @@
 import { AGENCY_KEYS } from "@/app/shop/[shopSlug]/divers/[personId]/_components/shared";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
-import { CompactDisclosureRow } from "@/components/ui/disclosure";
 import {
   type CardToProcess,
   type CardWhat,
   cardIsLate,
-  cardProcessingSince,
-  splitCardsToProcess,
 } from "@/features/certifications/agency-processing";
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -25,8 +22,7 @@ function cardName(what: CardWhat, t: StaffTranslator): string {
  * has marked sent to the agency, grouped by agency, oldest first. Nothing
  * ages off the list; a card waiting more than 30 days says so. "Mark sent" on
  * a row takes it off; the session roster's tick is the same stamp, and takes
- * it back. Cards issued before the stamp existed sit in one collapsed line
- * under the rest, never called late (dive-domain second pass, X2).
+ * it back.
  */
 export function CardsToProcess({
   cards,
@@ -44,10 +40,8 @@ export function CardsToProcess({
   t: StaffTranslator;
 }) {
   if (cards.length === 0) return null;
-  const { current, earlier } = splitCardsToProcess(cards, now);
-  const since = cardProcessingSince(now);
   const byAgency = new Map<CardToProcess["agency"], CardToProcess[]>();
-  for (const card of current) {
+  for (const card of cards) {
     const group = byAgency.get(card.agency);
     if (group) group.push(card);
     else byAgency.set(card.agency, [card]);
@@ -111,21 +105,6 @@ export function CardsToProcess({
           </ul>
         </div>
       ))}
-      {since && earlier.length > 0 ? (
-        <CompactDisclosureRow
-          id="cards-to-process-earlier"
-          label={t("courses.processing.earlier", {
-            count: earlier.length,
-            date: formatShortDate(since, locale, timeZone),
-          })}
-          bodyClassName="mt-2"
-        >
-          <p className="text-sm text-muted">{t("courses.processing.earlierHint")}</p>
-          <ul className="mt-2 divide-y divide-border rounded-panel border border-border">
-            {earlier.map(row)}
-          </ul>
-        </CompactDisclosureRow>
-      ) : null}
     </section>
   );
 }
