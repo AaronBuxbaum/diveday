@@ -49,6 +49,13 @@ export type RuntimeMode = Readonly<{
    * playground; fixture-ness is a property of the process.
    */
   fixtureSignIn: boolean;
+  /**
+   * A seeded or minted demo shop starts with PADI checks on: everywhere but a real deployment,
+   * whose demo runs on a prospect's front-desk computer that may be signed in to the real PADI
+   * Pros' Site, where a check would type a made-up diver (extension-certs-17). Local runs and the
+   * e2e fleet keep them, and the fleet answers PADI from a stand-in page.
+   */
+  demoPadiChecks: boolean;
   /** Cookies a flow sets itself (locale, demo, party return) carry `Secure`: production, not the e2e fleet. */
   secureCookies: boolean;
   /** Session cookies (proxy, Better Auth) carry `Secure`: everything except the e2e fleet's HTTP loopback. */
@@ -66,6 +73,7 @@ export function runtimeMode(env: Environment = process.env): RuntimeMode {
       capturePhotos: false,
       syntheticFixtures: false,
       fixtureSignIn: false,
+      demoPadiChecks: false,
       secureCookies: true,
       secureSessionCookies: true,
     });
@@ -83,6 +91,7 @@ export function runtimeMode(env: Environment = process.env): RuntimeMode {
     syntheticFixtures:
       (harness || env.NODE_ENV !== "production") && env.DIVEDAY_DISABLE_EXTERNAL_HTTP === "1",
     fixtureSignIn: harness,
+    demoPadiChecks: true,
     secureCookies: env.NODE_ENV === "production" && !harness,
     secureSessionCookies: !harness,
   });

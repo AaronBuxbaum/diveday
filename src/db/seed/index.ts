@@ -7,6 +7,7 @@ import { nowDate } from "@/lib/clock";
 import { crewPublicNameToStore } from "@/lib/crew-public-name";
 import { shopDefaults } from "@/lib/curated-defaults";
 import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo-identity";
+import { runtimeMode } from "@/lib/runtime-mode";
 import { demoEmail } from "@/lib/simulator-email";
 import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
 import type { DbExecutor } from "../client";
@@ -355,11 +356,13 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
       unitsConfirmedAt: nowDate(),
       // Its desk hours are its own, saved (the default 08:00 to 18:00), so the
       // storefront footer prints them. Every switch on the Features page
-      // ("Our year", the crew schedule, the PADI checks, recap highlights
-      // without a tap, hotel pickups from the Key Largo resorts) starts on for
-      // every shop since 2026-10-23, so the demo photographs and exercises all
-      // of them without naming one here.
+      // ("Our year", the crew schedule, recap highlights without a tap, hotel
+      // pickups from the Key Largo resorts) starts on for every shop since
+      // 2026-10-23, so the demo photographs and exercises all of them. The
+      // PADI checks are the exception: off on a real deployment, so a demo
+      // never types a made-up diver into a real PADI Pros' Site.
       deskHoursConfirmedAt: nowDate(),
+      padiChecksEnabled: runtimeMode().demoPadiChecks,
       // The desk takes cards and cash, and every "due at the shop" says so
       // (fifth-loop ideas, item 21); a new shop says nothing until it chooses.
       deskPayment: "card_and_cash",
@@ -696,6 +699,8 @@ async function insertDemoShop(db: DbExecutor, pinnedSlug?: string, brand = false
             nitroxCents: 1200,
           },
           isDemo,
+          // As the canonical demo: no PADI checks on a real deployment.
+          padiChecksEnabled: runtimeMode().demoPadiChecks,
           hasShoreDiving: true,
           hasPoolDiving: true,
           ...(brand ? MINTED_DEMO_BRAND : {}),
