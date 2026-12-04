@@ -35,6 +35,7 @@ const copy: OfflineManifestManagerCopy = {
   reconcileChecklistLocation: "Pre-departure checklist",
   reconcileErrorFallback:
     "Couldn’t reach DiveDay just now. Your offline changes are still saved here and will try to send again on reconnect.",
+  reconcileSignIn: "You’re signed out. Sign in again to send the roll call saved on this phone.",
   reconcilePaused:
     "This sync is paused. Keep this phone and use manual roll call until staff confirm recovery.",
   savingMessage: "Saving the latest manifest to this device…",

@@ -870,7 +870,8 @@
     "pushDenied": "Notifications are blocked for DiveDay in this browser’s settings. Allow them there, then try again.",
     "pushError": "Couldn’t turn that on just now. Try again, or refresh before you head out.",
     "pushNotificationTitle": "Manifest updated",
-    "pushNotificationBody": "Open the manifest to save the current list to this phone."
+    "pushNotificationBody": "Open the manifest to save the current list to this phone.",
+    "reconcileSignIn": "You’re signed out. Sign in again to send the roll call saved on this phone."
   },
   "rollCall": {
     "errorRefusal": "That didn’t save. Recheck your connection or tap again.",

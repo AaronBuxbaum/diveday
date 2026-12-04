@@ -7,6 +7,8 @@ import {
   READY_CACHE_NAME,
   READY_FORGOTTEN_CACHE_NAME,
   readyCopyKeepUntil,
+  readyCopyKey,
+  readyPathHash,
   readySnapshotPath,
 } from "./ready-offline";
 
@@ -191,29 +193,15 @@ describe("forgetThisReadyPage", () => {
     expect(posted).toEqual([["/ready/", { type: "FORGET_READY_PAGE" }]]);
   });
 
-  /** A fake Cache Storage holding the kept copy of two bookings' pages, one slot each. */
+  /** A fake Cache Storage holding each booking's kept copy under its own key. */
   async function storageWith(paths: string[]) {
-    const hash = async (path: string) =>
-      [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(path)))]
-        .map((byte) => byte.toString(16).padStart(2, "0"))
-        .join("");
-    const entries = new Map<string, Response>();
-    for (const path of paths) {
-      entries.set(
-        path,
-        new Response("copy", { headers: { "x-diveday-path-sha256": await hash(path) } }),
-      );
-    }
-    // Both pages' copies sit under distinct fake keys so the test can see which survives.
+    const keyToPath = new Map<string, string>();
+    for (const path of paths) keyToPath.set(readyCopyKey(await readyPathHash(path)), path);
+    const entries = new Map<string, Response>(paths.map((path) => [path, new Response("copy")]));
     const cache = {
-      match: async () => {
-        const mine = entries.get(window.location.pathname);
-        return mine ?? entries.values().next().value;
-      },
-      delete: async () => {
-        const mine = entries.get(window.location.pathname);
-        if (mine) entries.delete(window.location.pathname);
-        return Boolean(mine);
+      delete: async (key: string) => {
+        const path = keyToPath.get(key);
+        return path ? entries.delete(path) : false;
       },
     };
     const deletedCaches: string[] = [];
@@ -243,7 +231,7 @@ describe("forgetThisReadyPage", () => {
     expect(deletedCaches).toEqual([]);
   });
 
-  it("leaves another booking's copy alone when the slot holds that one", async () => {
+  it("leaves another booking's copy alone when this page has none", async () => {
     stubPage("/ready/mine");
     const { entries, deletedCaches } = await storageWith(["/ready/other"]);
     vi.stubGlobal("navigator", {

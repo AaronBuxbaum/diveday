@@ -1,6 +1,6 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { beginOfflineTenantVerificationRound } from "@/lib/offline-manifest-store";
-import { fetchOfflineManifestShopSlug } from "@/lib/offline-manifests";
+import { fetchOfflineManifestIdentity } from "@/lib/offline-manifests";
 
 /**
  * **Which shop this browser is signed in as**, asked of the server once per
@@ -25,13 +25,24 @@ export function useOfflineTenant() {
    * acting on two different answers to "which shop is this".
    *
    * The lookup itself now lives in `src/lib/offline-manifests.ts`
-   * (`fetchOfflineManifestShopSlug`), shared with the service worker's own
+   * (`fetchOfflineManifestIdentity`), shared with the service worker's own
    * flush pass — it asks the same tenant question for the same reason and must
    * not answer it differently (security review, 2026-08-06).
    */
   const tenantLookupRef = useRef<Promise<string | null> | null>(null);
   const tenantLookupRevisionRef = useRef(0);
   const tenantRoundRef = useRef<number | null>(null);
+  /**
+   * The server said nobody is signed in on this browser (a 401, not a missing
+   * answer): queued roll call waits on a sign-in, not on signal
+   * (mobile-dock-04). Cleared the moment a shop answers.
+   */
+  const [signedOut, setSignedOut] = useState(false);
+  const signedOutRef = useRef(false);
+  const noteSignedOut = useCallback((value: boolean) => {
+    signedOutRef.current = value;
+    setSignedOut(value);
+  }, []);
 
   const resolveTenant = useCallback(async (): Promise<string | null> => {
     if (tenantSlugRef.current) return tenantSlugRef.current;
@@ -40,7 +51,9 @@ export function useOfflineTenant() {
       const round = await beginOfflineTenantVerificationRound();
       if (revision !== tenantLookupRevisionRef.current) return null;
       tenantRoundRef.current = round;
-      return fetchOfflineManifestShopSlug();
+      const identity = await fetchOfflineManifestIdentity();
+      if (identity) noteSignedOut("signedOut" in identity);
+      return identity && "shopSlug" in identity ? identity.shopSlug : null;
     })().finally(() => {
       if (revision === tenantLookupRevisionRef.current) tenantLookupRef.current = null;
     });
@@ -48,7 +61,7 @@ export function useOfflineTenant() {
     if (revision !== tenantLookupRevisionRef.current) return null;
     if (slug) tenantSlugRef.current = slug;
     return slug;
-  }, []);
+  }, [noteSignedOut]);
 
   const invalidateTenantLookup = useCallback(() => {
     tenantLookupRevisionRef.current += 1;
@@ -59,5 +72,13 @@ export function useOfflineTenant() {
 
   const getTenantRound = useCallback(() => tenantRoundRef.current, []);
 
-  return { tenantSlugRef, getTenantRound, resolveTenant, invalidateTenantLookup };
+  return {
+    tenantSlugRef,
+    getTenantRound,
+    resolveTenant,
+    invalidateTenantLookup,
+    signedOut,
+    signedOutRef,
+    noteSignedOut,
+  };
 }

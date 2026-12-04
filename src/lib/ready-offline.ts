@@ -149,11 +149,20 @@ export async function keepReadyPageOnDevice(): Promise<boolean> {
   }
 }
 
-/** The key of the one kept copy inside {@link READY_CACHE_NAME} (`src/worker/ready-page-cache.ts`). */
-const READY_COPY_KEY = "/ready/kept-copy";
+/**
+ * The key a readiness copy is filed under inside {@link READY_CACHE_NAME}
+ * (`src/worker/ready-page-cache.ts`): a SHA-256 of the page's path, so the key
+ * names no token and each link keeps its own copy.
+ */
+export function readyCopyKey(pathHash: string): string {
+  return `/ready/kept/${pathHash}`;
+}
 
-/** The header the worker stamps on the kept copy: a SHA-256 of the page path it was kept for. */
-const READY_PATH_HASH_HEADER = "x-diveday-path-sha256";
+/** The SHA-256, in hex, of a readiness page's path. */
+export async function readyPathHash(path: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(path));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 /**
  * **A cancelled seat takes its copy with it** (issue #2979, security review
@@ -210,21 +219,12 @@ function askWorkerToForget(worker: ServiceWorker): Promise<boolean | null> {
   });
 }
 
-async function pagePathHash(path: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(path));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-/** Deletes the kept copy only when it was kept for this page's path. */
+/** Deletes this page's own kept copy, and no other link's. */
 async function dropThisPagesReadyCopy(): Promise<boolean> {
   try {
     if (typeof caches === "undefined" || !caches || typeof location === "undefined") return false;
-    const hash = await pagePathHash(location.pathname);
     const cache = await caches.open(READY_CACHE_NAME);
-    const kept = await cache.match(READY_COPY_KEY);
-    if (kept && kept.headers.get(READY_PATH_HASH_HEADER) === hash) {
-      await cache.delete(READY_COPY_KEY);
-    }
+    await cache.delete(readyCopyKey(await readyPathHash(location.pathname)));
     return true;
   } catch {
     return false;

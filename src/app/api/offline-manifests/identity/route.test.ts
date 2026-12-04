@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { people, personRoles, shops, userAccounts } from "@/db/schema";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { DiveDaySession } from "@/lib/auth";
 import type { Role } from "@/lib/authz";
 import { fileScopedShopContext } from "@/test/db";
@@ -151,9 +152,18 @@ describe("GET /api/offline-manifests/identity", () => {
   it("rejects an unauthenticated caller with 401 and no shop", async () => {
     vi.mocked(auth).mockResolvedValue(null);
 
-    const response = await GET();
+    const response = await GET(
+      new Request("https://dive.day/api/offline-manifests/identity", {
+        headers: { "accept-language": "es-ES,es;q=0.9" },
+      }),
+    );
     expect(response.status).toBe(401);
-    expect(await response.json()).not.toHaveProperty("shop");
+    const body = await response.json();
+    expect(body).not.toHaveProperty("shop");
+    // The worker's sign-in words, in the reader's language (mobile-dock-04).
+    expect(body.signIn.title).toBe(
+      staffTranslator("es-ES")("shared.offlineManifest.signIn.notificationTitle"),
+    );
     // Never reached the database — the tenant question is answered from the
     // session or not at all.
     expect(getDb).not.toHaveBeenCalled();

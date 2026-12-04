@@ -292,6 +292,7 @@ export type OfflineManifestErrorCode =
   | "not_allowed"
   | "shop_changed"
   | "sync_paused"
+  | "sign_in_required"
   | "sync_unreachable";
 
 export class OfflineManifestError extends Error {
@@ -1451,7 +1452,8 @@ export const SYNC_TIMEOUT_MS = 10_000;
  * as its headers. Every way it can fail — no answer, an error status, a body
  * that stops halfway, a body that is not JSON — is the same
  * `sync_unreachable`, except an explicit maintenance refusal returns
- * `sync_paused`. Both leave events pending with their original IDs.
+ * `sync_paused` and a signed-out session `sign_in_required`. All leave events
+ * pending with their original IDs.
  *
  * Giving up does not mean the server never got it. A request abandoned here
  * may still have landed, or still be running, which is safe only because the
@@ -1486,6 +1488,9 @@ async function postPendingEvents(batch: {
       signal: controller.signal,
     });
     if (!response.ok) {
+      // The staff session ended (12 idle hours): no retry sends these until
+      // someone signs in again, so say that rather than "no connection".
+      if (response.status === 401) throw new OfflineManifestError("sign_in_required");
       if (response.status === 409 || response.status === 503) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
         if (response.status === 409 && body?.error === "shop_changed")
@@ -1504,7 +1509,9 @@ async function postPendingEvents(batch: {
   } catch (error) {
     if (
       error instanceof OfflineManifestError &&
-      (error.code === "shop_changed" || error.code === "sync_paused")
+      (error.code === "shop_changed" ||
+        error.code === "sync_paused" ||
+        error.code === "sign_in_required")
     )
       throw error;
     throw new OfflineManifestError("sync_unreachable");

@@ -22,7 +22,6 @@ import {
   type OfflineManifestPayload,
   type OfflineRollCallEvent,
 } from "@/lib/offline-manifests";
-import { READY_CACHE_NAME } from "@/lib/ready-offline";
 import { saveReadyPage } from "./ready-page-cache";
 
 vi.mock("@/lib/offline-manifest-store", () => ({
@@ -263,6 +262,36 @@ describe("flushPendingRollCall (the sync event)", () => {
     // tries again: the events are still on the device and this flush did not
     // happen. Guessing the tenant instead is what destroys the record.
     expect(settled.map((result) => result.status)).toEqual(["rejected"]);
+  });
+  it("tells a signed-out phone to sign in, once, instead of retrying in silence (finding 04)", async () => {
+    vi.mocked(listOfflineManifests).mockResolvedValue([
+      envelope("trip-mine", "blue-mantis", [pendingEvent("trip-mine")]),
+    ]);
+    routeFetch({
+      identity: () =>
+        Response.json(
+          {
+            error: "authentication_required",
+            signIn: { title: "Roll call is waiting to send", body: "Sign in to send it." },
+          },
+          { status: 401 },
+        ),
+    });
+
+    await fireSync();
+    await fireSync();
+
+    expect(syncOfflineManifest).not.toHaveBeenCalled();
+    expect(showNotification).toHaveBeenCalledWith(
+      "Roll call is waiting to send",
+      expect.objectContaining({
+        body: "Sign in to send it.",
+        tag: "offline-sign-in",
+        data: { url: "/sign-in?callbackUrl=%2Foffline-manifest" },
+      }),
+    );
+    // One tag, never renotified: the second pass replaces it without a buzz.
+    expect(showNotification.mock.calls.every(([, options]) => !options.renotify)).toBe(true);
   });
   it("reconciles nothing while the device has no signal", async () => {
     installGlobals(false);
@@ -583,6 +612,42 @@ describe("a navigation on a network that never answers", () => {
     if (landed === "still waiting") throw new Error("still waiting at four seconds");
     expect(landed.headers.get("location")).toBe("https://dive.day/offline-manifest?fallback=slow");
   });
+  it("opens the installed app's start address on the saved boats when there is no signal", async () => {
+    fetchMock.mockImplementation(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    for (const path of ["/shop", "/shop/blue-mantis", "/shop/blue-mantis/schedule"]) {
+      const landed = await settledAfter(navigate(`https://dive.day${path}`), 0);
+      if (landed === "still waiting") throw new Error(`${path} waited on a failed request`);
+      expect(landed.headers.get("location")).toBe(
+        "https://dive.day/offline-manifest?fallback=failed",
+      );
+    }
+  });
+  it("lets a slow staff page keep loading rather than sending it to the saved boats", async () => {
+    let answer: (response: Response) => void = () => {};
+    fetchMock.mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const response = navigate("https://dive.day/shop/blue-mantis");
+    expect(await settledAfter(response, 10_000)).toBe("still waiting");
+    answer(new Response("today", { status: 200 }));
+    const landed = await settledAfter(response, 0);
+    if (landed === "still waiting") throw new Error("the slow page never arrived");
+    expect(await landed.text()).toBe("today");
+  });
+  it("leaves a failed staff page to the browser when nothing is saved", async () => {
+    shellSaved = false;
+    fetchMock.mockImplementation(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    const landed = await settledAfter(navigate("https://dive.day/shop/blue-mantis"), 0);
+    if (landed === "still waiting") throw new Error("a failed request still waited");
+    expect(landed.type).toBe("error");
+  });
   it("serves the saved offline shell itself within four seconds", async () => {
     const landed = await settledAfter(navigate("https://dive.day/offline-manifest"), 4_000);
     if (landed === "still waiting") throw new Error("still waiting at four seconds");
@@ -708,42 +773,15 @@ describe("a navigation on a network that never answers", () => {
       const otherFetchStarted = hangingFetchStarted();
       const other = navigateReady(`https://dive.day${OTHER_READY_PATH}`);
       await otherFetchStarted;
-      const missing = await settledAfter(other.response, 4_000);
-      if (missing === "still waiting") throw new Error("a path without a saved page kept waiting");
-      expect(missing.type).toBe("error");
+      // Another child's link, never saved here: it waits for the network
+      // rather than showing the first child's page or an error.
+      expect(await settledAfter(other.response, 4_000)).toBe("still waiting");
     } finally {
       digest.mockRestore();
     }
   });
 
-  it("returns the browser error and aborts an uncached readiness request at four seconds", async () => {
-    const digest = vi.spyOn(crypto.subtle, "digest").mockResolvedValue(new Uint8Array(32).buffer);
-    const fetchStarted = hangingFetchStarted();
-    const navigation = navigateReady(`https://dive.day${READY_PATH}`);
-    try {
-      await fetchStarted;
-      expect(await settledAfter(navigation.response, 3_999)).toBe("still waiting");
-      const result = await settledAfter(navigation.response, 1);
-      if (result === "still waiting") throw new Error("an uncached readiness page kept waiting");
-      expect(result.type).toBe("error");
-      const readinessRequest = fetchMock.mock.calls.find(([input, init]) => {
-        const inputUrl =
-          typeof input === "object" && input !== null && "url" in input
-            ? String(input.url)
-            : String(input);
-        const url = new URL(inputUrl, "https://dive.day");
-        const requestInit = init as { signal?: AbortSignal } | undefined;
-        return url.pathname === READY_PATH && requestInit?.signal !== undefined;
-      });
-      expect(readinessRequest).toBeDefined();
-      const init = readinessRequest?.[1] as { signal?: AbortSignal } | undefined;
-      expect(init?.signal?.aborted).toBe(true);
-    } finally {
-      digest.mockRestore();
-    }
-  });
-
-  it("ignores a readiness response that arrives after the uncached deadline", async () => {
+  it("waits past four seconds for a readiness page this phone has not saved (finding 05)", async () => {
     const digest = vi.spyOn(crypto.subtle, "digest").mockResolvedValue(new Uint8Array(32).buffer);
     let resolveFetchStarted!: () => void;
     const fetchStarted = new Promise<void>((resolve) => {
@@ -758,21 +796,15 @@ describe("a navigation on a network that never answers", () => {
         }),
     );
     const navigation = navigateReady(`https://dive.day${READY_PATH}`);
+    fetchMock.mockResolvedValueOnce(new Response("Not found", { status: 404 }));
     try {
       await fetchStarted;
-      const failed = await settledAfter(navigation.response, 4_000);
-      if (failed === "still waiting") throw new Error("the uncached readiness page kept waiting");
-      expect(failed.type).toBe("error");
-
-      answer?.(
-        new Response("late readiness page", {
-          headers: { "content-type": "text/html" },
-        }),
-      );
-      await Promise.resolve();
+      expect(await settledAfter(navigation.response, 10_000)).toBe("still waiting");
+      answer?.(new Response("slow readiness page", { headers: { "content-type": "text/html" } }));
+      const live = await settledAfter(navigation.response, 0);
+      if (live === "still waiting") throw new Error("the slow readiness page never arrived");
+      expect(await live.text()).toBe("slow readiness page");
       await Promise.allSettled(navigation.waits);
-      expect(navigation.waits).toHaveLength(0);
-      expect(cacheEntries.get(READY_CACHE_NAME)?.size ?? 0).toBe(0);
     } finally {
       digest.mockRestore();
     }

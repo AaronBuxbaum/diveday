@@ -13,6 +13,7 @@ import { cachedFormatter, cachedListFormat } from "@/lib/intl-cache";
 import { ROLL_CALL_NOTE_MAX } from "@/lib/manifests";
 import type { DiscardedOfflineRecord } from "@/lib/offline-manifest-store";
 import {
+  OFFLINE_MANIFEST_SIGN_IN_PATH,
   type OfflineRollCallEvent,
   type OfflineRollCallResult,
   offlineManifestAge,
@@ -264,6 +265,34 @@ export function reTap(
  * thing on this surface that cannot be recovered by reconnecting, and a captain
  * who was ashore that day should still find it waiting.
  */
+/**
+ * Roll call is waiting on a sign-in, not on signal (mobile-dock-04): the
+ * staff session ended, so no retry sends it until someone signs in. The link
+ * comes back to the saved boats.
+ */
+export function SignInToSendNotice({
+  t,
+  pending,
+}: {
+  t: OfflineManifestTranslator;
+  pending: number;
+}) {
+  if (pending === 0) return null;
+  return (
+    <section className={`mb-4 ${OFFLINE_NOTICE_CLASS} border-warning/40 bg-warning-tint`}>
+      <p className="font-semibold">
+        {t("shared.offlineManifest.signIn.prompt", { count: pending })}
+      </p>
+      <a
+        href={OFFLINE_MANIFEST_SIGN_IN_PATH}
+        className={buttonClass({ variant: "primary", size: "sm", className: "mt-3" })}
+      >
+        {t("shared.offlineManifest.signIn.action")}
+      </a>
+    </section>
+  );
+}
+
 export function DiscardedRecordsNotice({
   t,
   records,

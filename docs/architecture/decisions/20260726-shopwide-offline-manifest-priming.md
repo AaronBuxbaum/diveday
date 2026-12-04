@@ -44,6 +44,12 @@ manifest.
 **Amended 2026-10-23:** "a fetch failure" now includes no answer within four seconds when the device
 has the shell saved ([20260718](20260718-offline-manifest-snapshots.md), amendment of the same day).
 
+**Amended 2026-12-04 (mobile-dock-01):** the installed app's start address is `/shop`, and an
+installed app opened at sea showed the browser's offline error. Every `/shop/**` navigation now
+falls back to that list too, but only when the request fails outright: a slow desk page is still
+waited for, since only the roll call, the counter and `/` have a saved copy worth cutting the wait
+short for.
+
 **Every trip in a 48-hour rolling window auto-saves, not just the one page open.** A new client
 component (`OfflineManifestAutoSave`) mounts in the staff shop layout — present on *every* `/shop/**`
 page a signed-in staff member visits, not only the manifest page — and fetches
