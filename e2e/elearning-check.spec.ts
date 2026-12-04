@@ -31,6 +31,22 @@ async function installFakeExtension(page: Page) {
     }
     window.addEventListener("message", (event) => {
       const data = event.data;
+      if (data?.source === "diveday-page" && data.type === "hello") {
+        window.postMessage(
+          {
+            source: "diveday-cert-check",
+            type: "agency-check-result",
+            requestId: data.requestId,
+            ok: true,
+            version: "1.8.0",
+            agencies: ["padi", "ssi", "gue"],
+            elearning: ["padi"],
+            blocked: [],
+          },
+          window.location.origin,
+        );
+        return;
+      }
       if (data?.source !== "diveday-page" || data.type !== "elearning-check") return;
       const { firstName, lastName, email, courseTitle } = data.query;
       window.postMessage(

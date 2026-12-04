@@ -48,6 +48,22 @@ async function installFakeExtension(page: Page, answer: "match" | "captcha") {
     counted.__agencyLookups = 0;
     window.addEventListener("message", (event) => {
       const data = event.data;
+      if (data?.source === "diveday-page" && data.type === "hello") {
+        window.postMessage(
+          {
+            source: "diveday-cert-check",
+            type: "agency-check-result",
+            requestId: data.requestId,
+            ok: true,
+            version: "1.8.0",
+            agencies: ["padi", "ssi", "gue"],
+            elearning: ["padi"],
+            blocked: [],
+          },
+          window.location.origin,
+        );
+        return;
+      }
       if (data?.source !== "diveday-page" || data.type !== "agency-check") return;
       counted.__agencyLookups += 1;
       const name = `${data.query.firstName} ${data.query.lastName}`;
