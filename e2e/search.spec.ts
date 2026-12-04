@@ -263,7 +263,15 @@ test("the palette cannot activate a previous record while the next query is pend
   await page.route("**/api/search?q=zz-pending", async (route) => {
     await blocked;
     await route.fulfill({
-      json: { divers: [], trips: [], diveSites: [], courses: [], orders: [], gear: [] },
+      json: {
+        divers: [],
+        trips: [],
+        diveSites: [],
+        courses: [],
+        orders: [],
+        gear: [],
+        workOrders: [],
+      },
     });
   });
   try {

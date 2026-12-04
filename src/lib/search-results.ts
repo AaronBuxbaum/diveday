@@ -46,6 +46,9 @@ export type GearHit = {
   detail: string | null;
 };
 
+/** A ticket on the bench, open or long collected: what a customer quoting its number means. */
+export type WorkOrderHit = { id: string; label: string; detail: string };
+
 export type SearchResults = {
   /**
    * The palette's answer card, when the query names one thing (ADR
@@ -59,4 +62,5 @@ export type SearchResults = {
   courses: CourseHit[];
   orders: OrderHit[];
   gear: GearHit[];
+  workOrders: WorkOrderHit[];
 };

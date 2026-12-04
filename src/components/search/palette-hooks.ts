@@ -12,6 +12,7 @@ export const EMPTY: SearchResults = {
   courses: [],
   orders: [],
   gear: [],
+  workOrders: [],
 };
 
 // ⌘K / Ctrl-K from anywhere toggles the palette. Returns true once the

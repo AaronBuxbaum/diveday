@@ -56,7 +56,7 @@ const ctx = fileScopedShopContext();
 beforeEach(async () => {
   vi.clearAllMocks();
   vi.mocked(getDb).mockResolvedValue(ctx.db);
-  vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true });
+  vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
   const owner = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_OWNER_EMAIL);
   vi.mocked(auth).mockResolvedValue(
     staffSession({ shopId: ctx.shop.id, shopSlug: ctx.shop.slug, personId: owner }) as never,

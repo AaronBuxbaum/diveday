@@ -113,6 +113,7 @@ export type CommandPaletteCopy = {
   groupCourses: string;
   groupOrders: string;
   groupGear: string;
+  groupWorkOrders: string;
   /** Every gear status, worded — the palette has the translator, `src/db` does not. */
   gearStatuses: Record<GearItemStatus, string>;
   groupGoTo: string;
@@ -307,6 +308,19 @@ function paletteGroups({
       id: "gear",
       heading: copy.groupGear,
       items: results.gear.map((unit) => gearItem(unit, root, copy.gearStatuses)),
+    });
+  }
+  if (results.workOrders.length > 0) {
+    out.push({
+      id: "work-orders",
+      heading: copy.groupWorkOrders,
+      items: results.workOrders.map((ticket) => ({
+        key: `work-order:${ticket.id}`,
+        label: ticket.label,
+        detail: ticket.detail,
+        href: `${root}/gear/work-orders/${ticket.id}`,
+        icon: <PaletteGlyph name="gear" />,
+      })),
     });
   }
   if (results.orders.length > 0) {

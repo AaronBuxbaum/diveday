@@ -31,6 +31,7 @@ const COPY: CommandPaletteCopy = {
   groupCourses: "Courses",
   groupOrders: "Orders",
   groupGear: "Gear",
+  groupWorkOrders: "Work orders",
   gearStatuses: { in_service: "In service", needs_service: "Needs service" },
   groupGoTo: "Go to",
   groupRecent: "Recent",
@@ -65,6 +66,7 @@ function results(answer: SearchResults["answer"]): SearchResults {
     courses: [],
     orders: [],
     gear: [],
+    workOrders: [],
   };
 }
 

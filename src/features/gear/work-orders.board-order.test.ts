@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { shops, workOrders } from "../../db/schema/index";
 import { fileScopedShopContext } from "../../test/db";
 import { createDiver } from "../people/divers/store";
-import { workOrderBoard } from "./work-orders";
+import { collectedWorkOrdersPage, workOrderBoard } from "./work-orders";
 
 const ctx = fileScopedShopContext();
 const TODAY = "2026-10-08";
@@ -99,5 +99,15 @@ describe("collected work order board", () => {
     expect(
       limited.groups.find((group) => group.status === "picked_up")?.rows.map((row) => row.id),
     ).toEqual(tied);
+    expect(limited.collectedCount).toBe(21);
+
+    const second = await collectedWorkOrdersPage(db, shop.id, {
+      todayLocal: TODAY,
+      page: 2,
+      pageSize: 20,
+    });
+    expect(second.total).toBe(21);
+    expect(second.pageCount).toBe(2);
+    expect(second.rows.map((row) => row.id)).toEqual(expected.slice(20));
   });
 });

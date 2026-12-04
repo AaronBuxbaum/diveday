@@ -1,6 +1,15 @@
 import { and, eq, ilike, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courses, diveSites, gearItems, orders, people, shops, trips } from "../../db/schema/index";
+import {
+  courses,
+  diveSites,
+  gearItems,
+  orders,
+  people,
+  shops,
+  trips,
+  workOrders,
+} from "../../db/schema/index";
 import { HOUR_MS } from "../../lib/clock";
 import { fileScopedShopContext, seededShopContext } from "../../test/db";
 import { resolveRecentRecords, searchShop } from "./search";
@@ -328,7 +337,46 @@ describe("searchShop", () => {
       courses: [],
       orders: [],
       gear: [],
+      workOrders: [],
     });
+  });
+
+  it("finds a ticket on the bench by its number, its customer or the unit, collected or open", async () => {
+    const { db, shop } = ctx;
+    const [diver] = await db
+      .select({ id: people.id })
+      .from(people)
+      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Priya Sharma")))
+      .limit(1);
+    if (!diver) throw new Error("seed has no Priya Sharma");
+    const [ticket] = await db
+      .insert(workOrders)
+      .values({
+        shopId: shop.id,
+        personId: diver.id,
+        number: 1042,
+        status: "picked_up",
+        reportedProblem: "Second stage free-flows",
+        pickedUpAt: new Date("2026-03-14T15:00:00Z"),
+      })
+      .returning({ id: workOrders.id });
+    if (!ticket) throw new Error("ticket insert failed");
+
+    for (const query of ["1042", "#1042", "priya sharma"]) {
+      const found = await searchShop(db, shop.id, query, "America/New_York", "en-US");
+      expect(found.workOrders).toContainEqual({
+        id: ticket.id,
+        label: "#1042 · Priya Sharma",
+        detail: "Second stage free-flows",
+      });
+    }
+    const spanish = await searchShop(db, shop.id, "1042", "America/New_York", "es-ES");
+    expect(spanish.workOrders[0]?.label).toBe("N.º 1042 · Priya Sharma");
+
+    await db.update(workOrders).set({ deletedAt: new Date() }).where(eq(workOrders.id, ticket.id));
+    expect((await searchShop(db, shop.id, "1042", "America/New_York", "en-US")).workOrders).toEqual(
+      [],
+    );
   });
 
   it("finds a dive site by a substring of its name", async () => {
