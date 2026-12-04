@@ -53,7 +53,7 @@ export const EXTENSION_STORE_URL: string | null = null;
  * treated as absent: the agency's link, never its button, and Settings says to
  * update it. Raise it with the manifest when the wire format changes.
  */
-export const MIN_EXTENSION_VERSION = "1.7.0";
+export const MIN_EXTENSION_VERSION = "1.8.0";
 
 /** Whether `version` ("1.12.0") is at or above `minimum`, part by part; false for anything that is not one. */
 export function versionAtLeast(version: string | null, minimum: string): boolean {

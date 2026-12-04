@@ -524,7 +524,7 @@ describe("the agency check, with the extension", () => {
   }
 
   function withExtension(run: () => void) {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     try {
       run();
     } finally {
@@ -651,7 +651,7 @@ describe("the agency check on a nitrox or specialty card", () => {
   });
 
   function withExtension(run: () => void) {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     try {
       run();
     } finally {

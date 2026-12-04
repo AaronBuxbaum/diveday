@@ -72,7 +72,7 @@ function renderSsiCard(action = vi.fn(async () => null)) {
 
 describe("AgencyCheck and the extension's version", () => {
   it("leaves SSI's manual check to the staffer without judging a page", async () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     vi.mocked(requestAgencyPage).mockResolvedValue({ ok: false, reason: "manual_opened" });
     const action = renderSsiCard();
     await act(async () => {
@@ -93,7 +93,7 @@ describe("AgencyCheck and the extension's version", () => {
     expect(screen.queryByRole("button", { name: "Check with SSI" })).toBeNull();
     cleanup();
 
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     renderSsiCard();
     expect(screen.getByRole("button", { name: "Check with SSI" })).toBeVisible();
   });
@@ -113,7 +113,7 @@ describe("AgencyCheck when the agency's page cannot be read", () => {
   };
 
   it("says SSI asks for a human, with SSI's link, judges nothing, and logs the page's shape", async () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     vi.mocked(requestAgencyPage).mockResolvedValue({
       ok: false,
       reason: "captcha",
@@ -134,7 +134,7 @@ describe("AgencyCheck when the agency's page cannot be read", () => {
     expect(Object.fromEntries(posted.entries())).toEqual({
       agency: "ssi",
       reason: "captcha",
-      version: "1.7.0",
+      version: "1.8.0",
       pageShape: JSON.stringify(shape),
     });
     // The diver's details never ride along.
@@ -146,7 +146,7 @@ describe("AgencyCheck when the agency's page cannot be read", () => {
    * never arrive, so the sentence never says DiveDay was told.
    */
   it("says SSI's page changed, claims no report arrived, and sends nothing for a signed-out PADI page", async () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     vi.mocked(reportAgencyCheckPageAction).mockRejectedValueOnce(new Error("dropped"));
     vi.mocked(requestAgencyPage).mockResolvedValue({ ok: false, reason: "page_changed" });
     renderSsiCard();
@@ -173,7 +173,7 @@ describe("AgencyCheck when the agency's page cannot be read", () => {
 describe("AgencyCheck when this copy of the extension does not check the agency", () => {
   /** Domain review R7 (operational), nit: its own sentence, and the link in the button's place. */
   it("says to update the extension, with SSI's link", async () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     vi.mocked(requestAgencyPage).mockResolvedValue({ ok: false, reason: "unsupported" });
     renderSsiCard();
     await act(async () => {
@@ -187,7 +187,7 @@ describe("AgencyCheck when this copy of the extension does not check the agency"
   });
 
   it("keeps the button for another try, beside the link, after a page it could not read", async () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     vi.mocked(requestAgencyPage).mockResolvedValue({ ok: false, reason: "timeout" });
     renderSsiCard();
     await act(async () => {
@@ -211,7 +211,7 @@ describe("AgencyCheck with PADI's checks off", () => {
     expect(screen.queryByText(OFF)).toBeNull();
     cleanup();
 
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     renderPadiCard(OFF);
     expect(screen.getByRole("link", { name: "Check with PADI (member sign-in)" })).toBeVisible();
     expect(screen.getByText(OFF)).toBeInTheDocument();
@@ -219,7 +219,7 @@ describe("AgencyCheck with PADI's checks off", () => {
   });
 
   it("says nothing more for a card whose check is simply not offered", () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     renderPadiCard(undefined);
     expect(screen.queryByText(OFF)).toBeNull();
   });
@@ -248,7 +248,7 @@ function renderNauiCard(
 describe("AgencyCheck when the browser is in the way", () => {
   /** extension-certs-07: Chrome's site access, said as Chrome's. */
   it("says Chrome keeps the extension off the agency's site, and logs nothing", async () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     vi.mocked(requestAgencyPage).mockResolvedValue({ ok: false, reason: "no_access" });
     renderNauiCard(vi.fn(async () => null));
     await act(async () => {
@@ -264,7 +264,7 @@ describe("AgencyCheck when the browser is in the way", () => {
 
   /** extension-certs-04: a page left open across an update is told to reload. */
   it("says the extension was updated and to reload", async () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     vi.mocked(requestAgencyPage).mockResolvedValue({ ok: false, reason: "extension_reloaded" });
     renderNauiCard(vi.fn(async () => null));
     await act(async () => {
@@ -275,7 +275,7 @@ describe("AgencyCheck when the browser is in the way", () => {
 
   /** extension-certs-08: "Sign in to the PADI Pros' Site first" links to where that happens. */
   it("links a signed-out PADI check to PADI's sign-in", async () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     vi.mocked(requestAgencyPage).mockResolvedValue({ ok: false, reason: "signed_out" });
     renderCard("padi", { query: { ...NAUI_QUERY, agency: "padi" } });
     await act(async () => {
@@ -291,7 +291,7 @@ describe("AgencyCheck when the browser is in the way", () => {
 describe("AgencyCheck and the diver's name", () => {
   /** extension-certs-10: "María García López" is tried as García López when López finds nobody. */
   it("tries the rest of a three-word name as the family name once, and posts the names it typed", async () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     vi.mocked(requestAgencyPage).mockResolvedValue({ ok: true, pageText: "page" });
     const action = vi
       .fn()
@@ -311,7 +311,7 @@ describe("AgencyCheck and the diver's name", () => {
   });
 
   it("checks again with the names the staffer typed", async () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     vi.mocked(requestAgencyPage).mockResolvedValue({ ok: true, pageText: "page" });
     const action = vi.fn().mockResolvedValue({ ok: true, verdict: "namesake" });
     renderNauiCard(action, {
@@ -336,7 +336,7 @@ describe("AgencyCheck and the diver's name", () => {
 
   /** extension-certs-11: no button, and the reason in its place. */
   it("says what the record lacks instead of drawing no button at all", () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     renderNauiCard(
       vi.fn(async () => null),
       { query: null },
@@ -349,7 +349,7 @@ describe("AgencyCheck and the diver's name", () => {
 
   /** extension-certs-12: a check short of a match is still there after a reload. */
   it("shows the card's last check until it is checked again", () => {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     renderNauiCard(
       vi.fn(async () => null),
       {
