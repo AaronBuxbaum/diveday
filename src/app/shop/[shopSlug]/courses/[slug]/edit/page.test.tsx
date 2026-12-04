@@ -44,7 +44,7 @@ vi.mock("@/db/course-forms", () => ({
 // The page asks live roles whether to draw the visibility toggle; this suite is
 // about the template panel and the editor rail, so the answer is stubbed rather
 // than seeded. The gate itself is pinned in `page.authz.test.tsx`.
-vi.mock("@/db/authz", () => ({
+vi.mock("@/db/accounts/authz", () => ({
   canPersonEditCourseTemplates: vi.fn(async () => true),
 }));
 vi.mock("@/features/training/courses/store", () => ({

@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { canPersonReadMedicalAlertOnTrip } from "@/db/authz";
+import { canPersonReadMedicalAlertOnTrip } from "@/db/accounts/authz";
 import {
   emergencyReadMedicalAlert,
   medicalAlertForSeat,

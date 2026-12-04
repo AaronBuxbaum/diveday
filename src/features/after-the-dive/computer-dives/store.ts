@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { readActiveStaffRoles } from "@/db/authz";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   computerDiveProfiles,

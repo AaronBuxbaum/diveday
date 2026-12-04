@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * the page and is pinned here rather than on the component.
  */
 
-vi.mock("@/db/authz", () => ({ canPersonConfigureTrips: vi.fn() }));
+vi.mock("@/db/accounts/authz", () => ({ canPersonConfigureTrips: vi.fn() }));
 vi.mock("@/features/crew-and-boats/boats/store", () => ({
   listBoats: vi.fn(async () => []),
 }));
@@ -31,7 +31,7 @@ vi.mock("./actions", () => ({ setRequestOutcomeAction: vi.fn(), replyToRequestAc
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 
-const { canPersonConfigureTrips } = await import("@/db/authz");
+const { canPersonConfigureTrips } = await import("@/db/accounts/authz");
 const { countWaitingDateInterests, listOpenDateInterests, listClosedDateInterests } = await import(
   "@/db/interest-dates"
 );

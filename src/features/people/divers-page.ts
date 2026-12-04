@@ -1,4 +1,4 @@
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { rosterFacts } from "@/features/boarding/roster-facts";
 import { isDiverFilter, isDiverSort, listDiverSummaries } from "@/features/people/divers";

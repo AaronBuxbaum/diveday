@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { canPersonCallDayBlowout } from "@/db/authz";
+import { canPersonCallDayBlowout } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

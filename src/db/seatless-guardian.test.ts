@@ -8,7 +8,7 @@ import {
   openOnDevice,
   shopStaffer,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { mintCapability } from "./capabilities";
+import { mintCapability } from "./accounts/capabilities";
 import { activityEvents, bookings, capabilities, people, waiverRecords } from "./schema";
 import { getTripRoster } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { roleLogins } from "@/db/accounts/owner-logins";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/notifications";
-import { roleLogins } from "@/db/owner-logins";
 import { bookings, inboundMessages, shops, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { moveAskAlertDue } from "@/lib/messages/inbox";

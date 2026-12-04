@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageBoats } from "@/db/authz";
+import { canPersonManageBoats } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { getShopById } from "@/db/shops";

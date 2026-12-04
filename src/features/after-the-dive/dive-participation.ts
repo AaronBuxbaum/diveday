@@ -1,5 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
-import { requireActiveStaffId } from "@/db/authz";
+import { requireActiveStaffId } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, diveParticipationNotes, trips } from "@/db/schema";
 import { liveTrip, seatNotCancelled } from "@/db/trips";

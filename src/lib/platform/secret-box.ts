@@ -37,7 +37,7 @@ const PREVIOUS_SECRET_KEY_VARIABLE = "SECRET_ENCRYPTION_KEY_PREVIOUS";
  * The key that seals, and the one it replaced, which only opens.
  *
  * Rotation is two-key so that it locks nobody out. Two-factor secrets and
- * recovery-code digests are bound to this key (src/db/account-security.ts):
+ * recovery-code digests are bound to this key (src/db/accounts/account-security.ts):
  * a key swapped in one step would leave every staffer who turned on two-factor
  * unable to sign in. With the old value in `SECRET_ENCRYPTION_KEY_PREVIOUS`,
  * everything sealed under it still opens, and each value is sealed under the

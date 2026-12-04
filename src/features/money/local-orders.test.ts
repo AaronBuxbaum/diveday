@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import * as authz from "@/db/authz";
+import * as authz from "@/db/accounts/authz";
 import { createBooking } from "@/db/bookings";
 import { getBookingPayment } from "@/db/payments";
 import { createPerson } from "@/db/people";

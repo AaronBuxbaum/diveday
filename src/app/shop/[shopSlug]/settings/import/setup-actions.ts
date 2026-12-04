@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManageShopSettings } from "@/db/authz";
+import { canPersonManageShopSettings } from "@/db/accounts/authz";
 import { requireShopSurface } from "@/features/accounts/session";
 import { readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

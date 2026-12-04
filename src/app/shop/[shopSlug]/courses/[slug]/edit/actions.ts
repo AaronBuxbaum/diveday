@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonEditCourseTemplates } from "@/db/authz";
+import { canPersonEditCourseTemplates } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { cancelUnusedCourseCodes, recordCourseCodes } from "@/db/course-codes";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";

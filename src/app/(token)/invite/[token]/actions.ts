@@ -3,8 +3,8 @@
 import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { claimStaffInvite, getAccountContact } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
-import { claimStaffInvite, getAccountContact } from "@/db/user-accounts";
 import { getAuth } from "@/lib/accounts/auth";
 import { hashPassword } from "@/lib/accounts/password-hashing";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";

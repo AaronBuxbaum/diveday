@@ -1,11 +1,11 @@
 import { cookies } from "next/headers";
-import type { DbExecutor } from "@/db/client";
 import {
   type DiverSession,
   endDiverSession,
   issueDiverSignIn,
   readDiverSession,
-} from "@/db/diver-sign-in";
+} from "@/db/accounts/diver-sign-in";
+import type { DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/notifications";
 import { DIVER_SESSION_TTL_MS } from "@/lib/accounts/capabilities";
 import {

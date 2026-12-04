@@ -3,7 +3,7 @@ import {
   canPersonManageOrders,
   canPersonManagePaymentSettings,
   canPersonOverrideCertBlock,
-} from "@/db/authz";
+} from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 
 /**

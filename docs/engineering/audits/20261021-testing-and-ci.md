@@ -416,9 +416,9 @@ mismatch was investigated and rejected as a finding.
 
 ### F07 — Real concurrency proof is still missing for security and delivery CAS paths (high-value coverage gap)
 
-Evidence: `src/db/account-security.test.ts:21-24,59-80` describes a race and uses Promise.all on one
+Evidence: `src/db/accounts/account-security.test.ts:21-24,59-80` describes a race and uses Promise.all on one
 freshly hydrated PGlite. Fresh avoids nested-savepoint confusion but does not create independent
-server connections. `src/db/account-security.ts:109-135,148-174` consumes TOTP/recovery codes with
+server connections. `src/db/accounts/account-security.ts:109-135,148-174` consumes TOTP/recovery codes with
 conditional updates. No real-Postgres suite calls `verifyAccountSecondFactor`. This is a verified
 gap in the concurrency proof, not proof that its atomic SQL is wrong.
 

@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { readActiveStaffRoles } from "@/db/authz";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { bookings, people, shops, tripAssignments, trips } from "@/db/schema/index";
 import { livePerson, liveTrip } from "@/db/trips";

@@ -32,7 +32,7 @@ vi.mock("@/features/accounts/session", () => {
     requireShopSurface: vi.fn(async () => ({ session: await requireStaffSession() })),
   };
 });
-vi.mock("@/db/authz", () => ({
+vi.mock("@/db/accounts/authz", () => ({
   canPersonEditCourseTemplates: vi.fn(async () => true),
 }));
 vi.mock("@/db/shops", () => ({ getShopById: vi.fn(async () => ({ currency: "USD" })) }));
@@ -63,7 +63,7 @@ const {
 } = await import("@/features/training/courses/store");
 const { readTranslations, recordTranslation } = await import("@/db/shop-text-translations");
 const { requireStaffSession } = await import("@/features/accounts/session");
-const { canPersonEditCourseTemplates } = await import("@/db/authz");
+const { canPersonEditCourseTemplates } = await import("@/db/accounts/authz");
 const { queueAndAttemptMediaDeletion } = await import("@/db/platform/media-deletions");
 const { storeCourseImage } = await import("@/lib/platform/storage");
 const { courseFormListRefusal, setCourseFormRequirements } = await import("@/db/course-forms");

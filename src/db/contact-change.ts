@@ -1,6 +1,6 @@
 import { nowDate } from "@/lib/time/clock";
+import { revokePersonReleaseLinks } from "./accounts/capabilities";
 import { revokeBookingLinksSentToPerson } from "./booking-capabilities";
-import { revokePersonReleaseLinks } from "./capabilities";
 import type { DbExecutor } from "./client";
 import { retireRecapLinks } from "./recap-links";
 

@@ -36,7 +36,7 @@ import {
   mayWriteIncidentReport,
 } from "@/lib/safety/incident-reports";
 import { nowDate } from "@/lib/time/clock";
-import { loadActiveStaffRoles } from "./authz";
+import { loadActiveStaffRoles } from "./accounts/authz";
 import type { AppDb, DbExecutor } from "./client";
 import { listDiveSites } from "./dive-sites";
 import {

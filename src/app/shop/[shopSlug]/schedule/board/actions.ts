@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonConfigureTrips } from "@/db/authz";
+import { canPersonConfigureTrips } from "@/db/accounts/authz";
 import { type AppDb, getDb } from "@/db/client";
 import { getDiveSite, listDiveSites } from "@/db/dive-sites";
 import { recordShopActivity } from "@/db/shop-activity";

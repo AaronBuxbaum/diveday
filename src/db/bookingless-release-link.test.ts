@@ -8,7 +8,7 @@ import { DAY_MS, MINUTE_MS } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { openOnDevice, shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { mintCapability } from "./capabilities";
+import { mintCapability } from "./accounts/capabilities";
 import { revokeLinksSentToOldContact } from "./contact-change";
 import {
   activityEvents,

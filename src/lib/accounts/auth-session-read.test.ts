@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { revokeAccountSession, revokeAllAccountSessions } from "@/db/account-security";
+import { revokeAccountSession, revokeAllAccountSessions } from "@/db/accounts/account-security";
 import type { AppDb } from "@/db/client";
 import { accountSessions, people, personRoles, shops, userAccounts } from "@/db/schema";
 import { createAuth, readSessionFrom, sessionCookieWriteDue } from "@/lib/accounts/auth";
@@ -287,7 +287,7 @@ describe("the session read writes no cookie it does not owe (issue #2263)", () =
 
 /**
  * The two revokes on Settings > Security, through the functions the actions
- * call (`src/db/account-security.ts`), against the read every staff request
+ * call (`src/db/accounts/account-security.ts`), against the read every staff request
  * makes. A warm `session_data` cache is in hand each time, because that cookie
  * is what a stolen browser still holds.
  */

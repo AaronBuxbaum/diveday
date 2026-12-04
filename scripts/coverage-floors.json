@@ -95,7 +95,7 @@
     }
   ],
   "src/db/aboard-at-sea.ts": 94.66,
-  "src/db/account-security.ts": 94.66,
+  "src/db/accounts/account-security.ts": 94.66,
   "src/db/boarding-certification-snapshot.ts": 83.33,
   "src/db/bookings/cancel.ts": 91.46,
   "src/db/bookings/course-seats.ts": 93.18,

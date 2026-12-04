@@ -1,5 +1,5 @@
 import { and, eq, inArray, or, sql } from "drizzle-orm";
-import { requireActiveStaffId } from "@/db/authz";
+import { requireActiveStaffId } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import type { CLIENT_EVENT_CONFLICT } from "@/db/offline-replay";

@@ -9,7 +9,7 @@ Module shape: [20260730-feature-module-contracts](../../../../docs/architecture/
 ## Owns
 
 - The calendar feeds' lifecycle — issue, rotate, verify, revoke, touch — as two `capabilities`
-  purposes (`calendar_assignments`, `calendar_shop_trips`), through `src/db/capabilities.ts`.
+  purposes (`calendar_assignments`, `calendar_shop_trips`), through `src/db/accounts/capabilities.ts`.
 - Which departures a feed publishes, and the iCalendar document it renders to.
 - The subscribe URL shape (`/calendar/<token>.ics`, and its `webcal:` form).
 

@@ -1,4 +1,4 @@
-import { canPersonConfigureTrips } from "@/db/authz";
+import { canPersonConfigureTrips } from "@/db/accounts/authz";
 import { openBoardingObservationsByTrip } from "@/db/boarding-observations";
 import type { AppDb } from "@/db/client";
 import { listDiveSites } from "@/db/dive-sites";

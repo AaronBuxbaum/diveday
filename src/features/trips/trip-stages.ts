@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { getTripManifests, listUnaccountedForByTrip } from "@/db/manifests";
 import { diveSites, people, tripDives, tripStageEvents, trips } from "@/db/schema/index";

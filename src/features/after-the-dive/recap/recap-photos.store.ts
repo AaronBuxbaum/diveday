@@ -11,7 +11,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { bookings, people, recapPhotos, shops, tripRecapPhotos, trips } from "@/db/schema/index";

@@ -1,9 +1,9 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mintCapability } from "@/db/accounts/capabilities";
 import { issueBookingCapability } from "@/db/booking-capabilities";
 import { createBookingParty } from "@/db/bookings";
-import { mintCapability } from "@/db/capabilities";
 import { bookingCapabilities, bookings, people, waiverRecords } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { diverTranslator } from "@/i18n/messages";

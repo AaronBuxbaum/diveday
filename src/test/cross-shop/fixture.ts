@@ -1,6 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
+import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
-import { issueDiverSignIn, startDiverSession } from "@/db/diver-sign-in";
 import { startIncidentReport } from "@/db/incident-reports";
 import { createDemoShop } from "@/db/seed";
 import { getShopBySlug } from "@/db/shops";

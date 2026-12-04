@@ -30,7 +30,7 @@
  */
 
 import { and, asc, count, eq, getTableColumns, inArray, isNotNull, isNull, or } from "drizzle-orm";
-import { readActiveStaffRoles } from "@/db/authz";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { sortBuddyMemberRowsByTeam } from "@/db/buddy-teams";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { queryBatches } from "@/db/platform/query-helpers";

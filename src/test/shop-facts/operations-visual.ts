@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { readActiveStaffRoles } from "@/db/authz";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { callTripBlowout, getTripBlowout } from "@/db/blowouts";
 import { issueBookingCapability } from "@/db/booking-capabilities";
 import type { AppDb } from "@/db/client";

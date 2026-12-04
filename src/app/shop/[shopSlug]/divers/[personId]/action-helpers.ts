@@ -7,7 +7,7 @@
  * Not a `"use server"` module: nothing here is callable from the client.
  */
 import { notFound } from "next/navigation";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { getMergedIntoPersonId } from "@/db/people";
 import { requireShopSurface } from "@/features/accounts/session";

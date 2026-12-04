@@ -11,9 +11,9 @@ import {
   unverifiedRungs,
 } from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { ratingCredentialsByPerson } from "./accounts/staff-credentials";
 import type { AppDb } from "./client";
 import { people, personRoles, shops, tripAssignments, trips } from "./schema";
-import { ratingCredentialsByPerson } from "./staff-credentials";
 import { liveTrip } from "./trips-live";
 
 /**

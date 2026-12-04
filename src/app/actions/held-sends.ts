@@ -8,7 +8,7 @@ import {
   canPersonActOnKind,
   canPersonConfigureTrips,
   canPersonManagePaymentSettings,
-} from "@/db/authz";
+} from "@/db/accounts/authz";
 import { type AppDb, getDb } from "@/db/client";
 import {
   claimHeldSend,

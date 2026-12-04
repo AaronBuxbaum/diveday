@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ownerLogins } from "@/db/owner-logins";
+import { ownerLogins } from "@/db/accounts/owner-logins";
 import { shops } from "@/db/schema";
 import {
   checkBookkeeperConfirmation,

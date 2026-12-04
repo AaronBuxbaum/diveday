@@ -4,7 +4,7 @@ import {
   canPersonManagePaymentSettings,
   canPersonManageShopSettings,
   canPersonManageStaffAccounts,
-} from "@/db/authz";
+} from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { setShopSwitches } from "@/db/shops";
 import { requireStaffSession } from "@/features/accounts/session";

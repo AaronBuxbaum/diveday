@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageStaffAccounts } from "@/db/authz";
+import { canPersonManageStaffAccounts } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { flushUrgentCrewNotices, recordCrewNotices } from "@/db/crew-notices";
 import {

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { readDiverSession, startDiverSession } from "@/db/diver-sign-in";
+import { readDiverSession, startDiverSession } from "@/db/accounts/diver-sign-in";
 import { getShopBySlug } from "@/db/shops";
 import { getTripWithBooked } from "@/db/trips";
 import { plainSeatCreditFare, readTripCredit } from "@/features/money/trip-credit";

@@ -1,8 +1,8 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { lockDiverSession, readDiverSession } from "@/db/accounts/diver-sign-in";
 import { verifyBookingCapability } from "@/db/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { lockDiverSession, readDiverSession } from "@/db/diver-sign-in";
 import { getBookingPayment, setBookingPayment } from "@/db/payments";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { bookingCapabilities, bookings, shops, tripCreditEntries, trips } from "@/db/schema";

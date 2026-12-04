@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { buttonClass } from "@/components/ui/button";
-import { canPersonManageShopSettings } from "@/db/authz";
+import { canPersonManageShopSettings } from "@/db/accounts/authz";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";

@@ -67,7 +67,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { type AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
-import { canPersonErasePersonalData } from "@/db/authz";
+import { canPersonErasePersonalData } from "@/db/accounts/authz";
 import {
   lockBoardingCertificationEvidence,
   rewriteBoardingSnapshotReviewer,

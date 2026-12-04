@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonAddDiver } from "@/db/authz";
+import { canPersonAddDiver } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { createDiver, findLiveDiverIdByEmail } from "@/features/people/divers";

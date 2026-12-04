@@ -16,8 +16,8 @@ import {
   isUnclearedReferral,
   waiverClockInstant,
 } from "@/lib/waivers/waivers";
+import { mintCapability } from "./accounts/capabilities";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
-import { mintCapability } from "./capabilities";
 import type { DbExecutor } from "./client";
 import { isTransactionExecutor } from "./platform/query-helpers";
 import { bookings, capabilities, people, trips, waiverRecords } from "./schema";

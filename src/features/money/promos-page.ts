@@ -6,7 +6,7 @@ import {
   listOutstandingLastMinutePromos,
 } from "@/features/money/trip-promos";
 
-export { canPersonManagePaymentSettings } from "@/db/authz";
+export { canPersonManagePaymentSettings } from "@/db/accounts/authz";
 export { canAcceptPayments } from "@/db/stripe-accounts";
 
 /**

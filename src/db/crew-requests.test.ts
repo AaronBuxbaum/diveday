@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { createStaffCredential } from "./accounts/staff-credentials";
 import { createBooking } from "./bookings";
 import {
   decideCrewAssignmentRequest,
@@ -26,7 +27,6 @@ import {
   personRoles,
   staffCredentials,
 } from "./schema";
-import { createStaffCredential } from "./staff-credentials";
 import { createTrip, setTripCrew } from "./trips";
 import { changeTripCrew, getTripCrewIds, listStaff } from "./trips-crew";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

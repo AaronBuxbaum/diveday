@@ -5,7 +5,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
-import { issueAccountToken } from "@/db/account-tokens";
+import { issueAccountToken } from "@/db/accounts/account-tokens";
 import { getDb } from "@/db/client";
 import { sendNotification } from "@/db/notifications";
 import { parseForm } from "@/features/platform/form-parse";

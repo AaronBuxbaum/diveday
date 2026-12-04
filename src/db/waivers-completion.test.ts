@@ -12,7 +12,7 @@ import {
   now,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { mintCapability } from "./capabilities";
+import { mintCapability } from "./accounts/capabilities";
 import { bookings, people, shops, waiverRecords } from "./schema";
 import { listSignedWaiversByPerson } from "./waivers-audit";
 import {

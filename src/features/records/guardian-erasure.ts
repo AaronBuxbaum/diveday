@@ -1,5 +1,5 @@
 import { and, eq, exists, isNull, or, sql } from "drizzle-orm";
-import { canPersonErasePersonalData } from "@/db/authz";
+import { canPersonErasePersonalData } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { type WaiverRecord, waiverDrafts, waiverRecords } from "@/db/schema/index";
 import { forgetClaudeCallContent } from "@/features/ai/claude-call-content";

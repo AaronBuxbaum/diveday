@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/db/authz", () => ({
+vi.mock("@/db/accounts/authz", () => ({
   canPersonConfigureTrips: vi.fn(),
   canPersonEditCourseTemplates: vi.fn(),
 }));
@@ -18,7 +18,7 @@ vi.mock("@/db/shop-text-translations", () => ({
 }));
 
 const { requireShopSurface } = await import("@/features/accounts/session");
-const { canPersonEditCourseTemplates } = await import("@/db/authz");
+const { canPersonEditCourseTemplates } = await import("@/db/accounts/authz");
 const { recordTranslation } = await import("@/db/shop-text-translations");
 const { saveTranslationAction } = await import("./content-assist-actions");
 

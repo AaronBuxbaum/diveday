@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { withdrawAccountTokens } from "@/db/account-tokens";
-import { revokePersonCapabilities } from "@/db/capabilities";
+import { withdrawAccountTokens } from "@/db/accounts/account-tokens";
+import { revokePersonCapabilities } from "@/db/accounts/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { lockDemoShopIdentityChanges } from "@/db/demo-account-guard";
 import { createPerson, selectActivePersonByEmail } from "@/db/people";

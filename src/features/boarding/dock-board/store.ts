@@ -5,7 +5,7 @@ import {
   openCapability,
   touchCapability,
   withdrawUnspentCapabilities,
-} from "@/db/capabilities";
+} from "@/db/accounts/capabilities";
 import type { AppDb } from "@/db/client";
 import { listTripsReadiness } from "@/db/readiness";
 import { boats, people, shops, tripAssignments, trips } from "@/db/schema";

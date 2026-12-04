@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonOverrideGearRequest, loadActiveStaffRoles } from "@/db/authz";
+import { canPersonOverrideGearRequest, loadActiveStaffRoles } from "@/db/accounts/authz";
 import { getRentalFit, recordRentalFit, setNeedsStaffFit } from "@/db/rental-fit";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { canOverrideGearRequest, isStaff } from "@/lib/accounts/authz";

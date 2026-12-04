@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, gte, inArray, lte, ne, or } from "drizzle-orm";
+import { requireActiveStaffId } from "@/db/accounts/authz";
 import { seatCheckedIn } from "@/db/arrival-provenance";
-import { requireActiveStaffId } from "@/db/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   departureRollCallForBooking,

@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { canPersonConfigureTrips } from "@/db/authz";
+import { canPersonConfigureTrips } from "@/db/accounts/authz";
 import { recordShopActivity } from "@/db/shop-activity";
 import { copyWeekFromYearBefore } from "@/db/trips";
 import { requireShopSurface } from "@/features/accounts/session";

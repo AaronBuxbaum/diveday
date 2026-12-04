@@ -13,7 +13,7 @@ import { ageOnDate } from "@/lib/people/age";
 import { isUuid } from "@/lib/platform/uuid";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { requireActiveStaffId } from "./authz";
+import { requireActiveStaffId } from "./accounts/authz";
 import type { AppDb, DbExecutor } from "./client";
 import { publishManifestEvent } from "./manifest-events";
 import { survivingPersonNames } from "./people";

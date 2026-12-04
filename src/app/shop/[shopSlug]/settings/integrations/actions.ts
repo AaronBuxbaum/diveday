@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonBackfillIntegrations, canPersonManageShopSettings } from "@/db/authz";
+import { canPersonBackfillIntegrations, canPersonManageShopSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { recordShopActivity } from "@/db/shop-activity";
 import { getShopById } from "@/db/shops";

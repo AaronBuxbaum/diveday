@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { mintCapability } from "@/db/capabilities";
+import { mintCapability } from "@/db/accounts/capabilities";
 import type { DbExecutor } from "@/db/client";
 import {
   bookings,

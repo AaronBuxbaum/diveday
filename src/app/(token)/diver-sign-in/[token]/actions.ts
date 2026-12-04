@@ -2,9 +2,9 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { verifyCapability } from "@/db/capabilities";
+import { verifyCapability } from "@/db/accounts/capabilities";
+import { startDiverSession } from "@/db/accounts/diver-sign-in";
 import { getDb } from "@/db/client";
-import { startDiverSession } from "@/db/diver-sign-in";
 import { getShopById } from "@/db/shops";
 import { diverSessionCookie } from "@/features/accounts/diver-sign-in";
 import {

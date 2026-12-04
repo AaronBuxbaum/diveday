@@ -84,7 +84,7 @@ let seq = 0;
 /**
  * A staff member built to order, so a test can say "their account is disabled"
  * or "they have no roles left" as a fact in the database rather than a claim on
- * a token. Same shape as `src/db/authz.test.ts`'s helper, which is the one
+ * a token. Same shape as `src/db/accounts/authz.test.ts`'s helper, which is the one
  * `loadActiveStaffRoles` is specified against.
  */
 async function makeStaff(

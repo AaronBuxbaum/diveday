@@ -1,6 +1,6 @@
 "use server";
 
-import { canPersonMergeDiver } from "@/db/authz";
+import { canPersonMergeDiver } from "@/db/accounts/authz";
 import { requireShopSurface } from "@/features/accounts/session";
 import { runAssist } from "@/features/ai/assists";
 import { readUnsurePair } from "@/features/ai/desk-assists";

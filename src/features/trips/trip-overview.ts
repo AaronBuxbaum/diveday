@@ -1,4 +1,5 @@
-import { canPersonConfigureTrips } from "@/db/authz";
+import { canPersonConfigureTrips } from "@/db/accounts/authz";
+import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
 import { tripBlowoutCause } from "@/db/blowouts";
 import { openBoardingObservationsByTrip } from "@/db/boarding-observations";
 import type { AppDb } from "@/db/client";
@@ -8,7 +9,6 @@ import { listDiveSites } from "@/db/dive-sites";
 import { flySafeToldUncorrected } from "@/db/fly-safe-correction";
 import { personClashesByTrip } from "@/db/person-clashes";
 import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "@/db/readiness";
-import { ratingCredentialsByPerson } from "@/db/staff-credentials";
 import {
   boatClashes,
   bookedDiverLanguages,

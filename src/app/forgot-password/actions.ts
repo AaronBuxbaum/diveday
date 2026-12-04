@@ -3,10 +3,10 @@
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
-import { DisabledAccountError, issueAccountToken } from "@/db/account-tokens";
+import { DisabledAccountError, issueAccountToken } from "@/db/accounts/account-tokens";
+import { findActiveAccountByEmail } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
 import { sendNotification } from "@/db/notifications";
-import { findActiveAccountByEmail } from "@/db/user-accounts";
 import { toDiverLocale } from "@/i18n/settings";
 import { resetPasswordLinkPath } from "@/lib/accounts/account-tokens";
 import { publicAppUrl } from "@/lib/messages/notifications";

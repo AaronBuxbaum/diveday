@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { canPersonManageShopSettings } from "@/db/authz";
+import { canPersonManageShopSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { makeDockBoardLink, turnOffDockBoard } from "@/features/boarding/dock-board";

@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { consumeAccountToken, issueAccountToken } from "@/db/account-tokens";
-import { issueCapability } from "@/db/capabilities";
+import { consumeAccountToken, issueAccountToken } from "@/db/accounts/account-tokens";
+import { issueCapability } from "@/db/accounts/capabilities";
 import type { AppDb } from "@/db/client";
 import { recordPushDevice } from "@/db/push-subscriptions";
 import {

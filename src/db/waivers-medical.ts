@@ -21,7 +21,7 @@ import {
   doctorPageWithinTrip,
   WAIVER_SIGNATURE_VALIDITY_MS,
 } from "@/lib/waivers/waivers";
-import { loadActiveStaffRoles } from "./authz";
+import { loadActiveStaffRoles } from "./accounts/authz";
 import type { AppDb, DbExecutor } from "./client";
 import { publishManifestEventsForPerson } from "./manifest-events";
 import { queueMediaDeletion } from "./platform/media-deletions";

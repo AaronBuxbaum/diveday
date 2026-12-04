@@ -603,7 +603,7 @@ so rather than at JWT expiry (`security-reviewer`, 2026-08-15). "Any staff" mean
 staff*, checked live, not any bearer of a token that used to say staff.
 
 Revisit if a pilot shop reports a sighting somebody was not entitled to make. Nothing about this
-decision blocks narrowing later: the predicate would be one `canPersonSightCard` in `src/db/authz.ts`
+decision blocks narrowing later: the predicate would be one `canPersonSightCard` in `src/db/accounts/authz.ts`
 and one call, and the form already has a place to say so.
 
 ## Amendment 2026-11-11 — a diver may bring the card to check-in

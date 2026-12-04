@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
-import { issueDiverSignIn, startDiverSession } from "@/db/diver-sign-in";
 import { getBookingPayment } from "@/db/payments";
 import { createPerson } from "@/db/people";
 import { bookings, shops } from "@/db/schema";

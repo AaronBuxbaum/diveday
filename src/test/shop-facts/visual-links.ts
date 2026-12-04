@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb } from "@/db/client";
-import { ownerLogins } from "@/db/owner-logins";
 import { userAccounts, weeklyDigestSends } from "@/db/schema/index";
 import { setShopShoreAlertContact } from "@/db/shops";
 import {

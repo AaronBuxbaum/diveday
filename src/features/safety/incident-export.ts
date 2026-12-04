@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { canPersonExportIncidentRecord } from "@/db/authz";
+import { canPersonExportIncidentRecord } from "@/db/accounts/authz";
 import {
   departureBoatId,
   departureBoatSafetySnapshot,
@@ -84,7 +84,7 @@ function standingCertificationCaptures(
  * crew ran the day on.
  *
  * **Re-checks the owner-only gate itself** rather than trusting its caller, the
- * same way `createOrder` and `anonymizeDiver` re-check theirs (src/db/authz.ts).
+ * same way `createOrder` and `anonymizeDiver` re-check theirs (src/db/accounts/authz.ts).
  * The route above already refuses, so today this is belt and braces — but this
  * function assembles a whole departure's evidentiary record and stamps the
  * caller's name on it as its generator, and read-only-looking helpers acquire

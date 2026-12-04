@@ -32,7 +32,7 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
 - **The four lines every staff page opens with**: one helper, `requireShopSurface` in
   `src/features/accounts/session.ts`: `requireStaffSession()` → the shop row read by `session.user.shopId` (never
   the URL slug) → `notFound()` when it is missing **or** disagrees with the slug → an optional live
-  `src/db/authz.ts` gate → a `?notice=` refusal redirect. Every refusal *throws*; there is no path
+  `src/db/accounts/authz.ts` gate → a `?notice=` refusal redirect. Every refusal *throws*; there is no path
   that returns after deciding against the caller, and `src/features/accounts/session.test.ts` pins that. Never
   `return null`, `redirect("/")`, or a bounce to the shop home for a cross-tenant miss — all of those
   are now `notFound()`.

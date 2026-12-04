@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { canPersonReadMedicalAlertOnTrip } from "@/db/authz";
+import { canPersonReadMedicalAlertOnTrip } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
 import { departureBoatSafetyFor } from "@/db/boat-safety";
 import type { AppDb } from "@/db/client";

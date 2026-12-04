@@ -26,7 +26,7 @@ import {
   isUnresolvedMedicalHold,
   waiverClockInstant,
 } from "@/lib/waivers/waivers";
-import { requireActiveStaffId } from "./authz";
+import { requireActiveStaffId } from "./accounts/authz";
 import type { AppDb, DbExecutor } from "./client";
 import { publishManifestEventsForPerson } from "./manifest-events";
 import { peopleMinorDeclared } from "./minor-declared";
@@ -115,7 +115,7 @@ export type InPersonWaiverOutcome =
  * outside the company, so the gate belongs in the writer rather than only in
  * the two server actions above it.
  *
- * `src/db/authz.ts` is the one place the rule lives; `loadActiveStaffRoles`
+ * `src/db/accounts/authz.ts` is the one place the rule lives; `loadActiveStaffRoles`
  * takes a `DbExecutor`, so it composes inside this transaction unchanged and
  * "who counts as live staff" widens once for the role gates and this writer
  * together. The exported function below remains a thin wrapper for callers of

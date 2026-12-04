@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { requireActiveStaffId } from "./authz";
+import { requireActiveStaffId } from "./accounts/authz";
 import type { DbExecutor } from "./client";
 import { offlineReviewRefusals } from "./schema";
 

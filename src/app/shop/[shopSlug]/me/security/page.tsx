@@ -10,7 +10,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field } from "@/components/ui/form";
 import type { NoticeTone } from "@/components/ui/tone";
-import { getAccountSecurityPage } from "@/db/account-security";
+import { getAccountSecurityPage } from "@/db/accounts/account-security";
 import {
   isCurrentAccountSession,
   sessionDeviceLabel,

@@ -167,7 +167,7 @@ describe("a session token at rest", () => {
  * sessions back without naming a token, so with digests at rest they would
  * hand out or compare the digest and quietly miss: "sign out other devices"
  * would sign out nothing. DiveDay revokes by session id
- * (`src/db/account-security.ts`). The paths are disabled in the config for
+ * (`src/db/accounts/account-security.ts`). The paths are disabled in the config for
  * the day a route mounts the handler, and no source may call them in-process.
  */
 describe("the session APIs that cannot work over digests", () => {

@@ -23,7 +23,7 @@ import {
   canPersonPrintMedicalAlerts,
   canPersonReadMedicalAlertOnTrip,
   emergencyMedicalAlertStanding,
-} from "./authz";
+} from "./accounts/authz";
 import type { DbExecutor } from "./client";
 import { recordDiverActivity } from "./platform/operations";
 import { listTripReadiness } from "./readiness";

@@ -399,7 +399,7 @@ export function canReadShopAnswers(roles: readonly Role[] | undefined): boolean 
  * and who can read it, never what it says.
  *
  * `crewsDiversDeparture` is the caller's answer, read from the roster for the
- * departure in hand (`canPersonReadMedicalAlertOnTrip`, src/db/authz.ts); a
+ * departure in hand (`canPersonReadMedicalAlertOnTrip`, src/db/accounts/authz.ts); a
  * surface with no departure in hand (the signed record) passes false. Never a
  * bearer page other than the diver's own waiver, never the dispute sheet,
  * never the public site.
@@ -430,7 +430,7 @@ export function canPrintMedicalAlerts(roles: readonly Role[] | undefined): boole
  * de-duplicated, and listed in the owner's Monday email.
  *
  * `window` is the caller's answer, read from the clock and the shop's zone
- * (`emergencyMedicalAlertStanding`, src/db/authz.ts). Never a bearer page,
+ * (`emergencyMedicalAlertStanding`, src/db/accounts/authz.ts). Never a bearer page,
  * never an offline copy.
  */
 export function canEmergencyReadMedicalAlert(

@@ -25,7 +25,7 @@ vi.mock("@/features/accounts/session", () => ({
 }));
 vi.mock("../register-block", () => ({ registerBlock: mocks.block }));
 vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
-vi.mock("@/db/authz", () => ({ canPersonManageBoats: vi.fn() }));
+vi.mock("@/db/accounts/authz", () => ({ canPersonManageBoats: vi.fn() }));
 vi.mock("@/db/shops", () => ({ getShopById: async () => ({ timezone: "UTC" }) }));
 vi.mock("@/features/crew-and-boats/boats/store", () => ({
   createBoat: vi.fn(),

@@ -9,7 +9,7 @@
  * gate as the removal it reverses, and calls the `src/db` restore that holds
  * the real re-checks.
  */
-import { canPersonDeleteDiver } from "@/db/authz";
+import { canPersonDeleteDiver } from "@/db/accounts/authz";
 import { restoreDiverNote as restoreDeletedDiverNote } from "@/db/platform/operations";
 import { type CardRestoreOutcome, restoreCard } from "@/features/certifications/card-restore";
 import { restoreDiver } from "@/features/people/divers";

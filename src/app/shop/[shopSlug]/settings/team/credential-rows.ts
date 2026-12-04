@@ -1,4 +1,4 @@
-import type { listStaffCredentials } from "@/db/staff-credentials";
+import type { listStaffCredentials } from "@/db/accounts/staff-credentials";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { Role } from "@/lib/accounts/authz";
 import { formatCalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";

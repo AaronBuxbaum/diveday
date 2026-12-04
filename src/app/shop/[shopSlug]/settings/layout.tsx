@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Suspense } from "react";
-import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/authz";
+import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/accounts/authz";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";

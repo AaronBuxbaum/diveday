@@ -1,6 +1,6 @@
 "use server";
 
-import { canPersonRefund } from "@/db/authz";
+import { canPersonRefund } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { getOrder, refreshOrderStatus, refundOrder, voidOrder } from "@/db/orders";
 import { getShopById } from "@/db/shops";

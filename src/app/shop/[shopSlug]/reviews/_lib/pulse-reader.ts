@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { canPersonReadPrivateRecapPulse } from "@/db/authz";
+import { canPersonReadPrivateRecapPulse } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { listOpenRecapPulses } from "@/features/after-the-dive/recap";
 import { shopPath } from "@/lib/platform/staff-notices";

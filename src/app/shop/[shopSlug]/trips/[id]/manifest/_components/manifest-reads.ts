@@ -1,4 +1,7 @@
-import { canPersonReadMedicalAlertOnTrip, emergencyMedicalAlertStanding } from "@/db/authz";
+import {
+  canPersonReadMedicalAlertOnTrip,
+  emergencyMedicalAlertStanding,
+} from "@/db/accounts/authz";
 import { departureBoatSafetyFor, departureKitRecord } from "@/db/boat-safety";
 import { listTripBuddyTeams, planPartyTeams } from "@/db/buddy-teams";
 import type { AppDb } from "@/db/client";

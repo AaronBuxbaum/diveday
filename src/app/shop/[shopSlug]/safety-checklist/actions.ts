@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageSafetyChecklist } from "@/db/authz";
+import { canPersonManageSafetyChecklist } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import {
   createChecklistItem,

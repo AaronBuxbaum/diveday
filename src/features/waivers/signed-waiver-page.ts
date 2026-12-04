@@ -3,7 +3,7 @@ import {
   canPersonReadMedicalAnswers,
   canPersonReadMedicalClearanceDocument,
   canPersonReadShopAnswers,
-} from "@/db/authz";
+} from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { getSignedRecordShopAnswers, getSignedWaiverForDiver } from "@/db/waivers";
 

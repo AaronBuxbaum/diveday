@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { paperWaiverAttestation, paperWaiverRefused } from "@/app/actions/paper-waiver-fields";
-import { canPersonRetireMedicalRefusal } from "@/db/authz";
+import { canPersonRetireMedicalRefusal } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { deliverWaiverBatch } from "@/db/waiver-issue";
 import { recordInPersonWaiver, retireMedicalRefusal } from "@/db/waivers";

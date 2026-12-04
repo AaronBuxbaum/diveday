@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonRefund } from "@/db/authz";
+import { canPersonRefund } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { recordTripActivity } from "@/db/platform/operations";
 import {

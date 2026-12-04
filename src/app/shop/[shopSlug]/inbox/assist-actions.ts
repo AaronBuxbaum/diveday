@@ -1,6 +1,6 @@
 "use server";
 
-import { requireActiveStaffId } from "@/db/authz";
+import { requireActiveStaffId } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { draftReplyToMessage } from "@/features/ai/inbox-assists";

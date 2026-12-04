@@ -24,14 +24,14 @@ import {
 } from "@/lib/waivers/waiver-integrity";
 import { buildShopAnswers, draftShopAnswersFrom } from "@/lib/waivers/waiver-questions";
 import { isUnresolvedMedicalHold, needsMedicalReview } from "@/lib/waivers/waivers";
-import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import {
   capabilityClaim,
   claimCapability,
   spendCapability,
   type VerifiedCapability,
   verifyCapability,
-} from "./capabilities";
+} from "./accounts/capabilities";
+import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "./client";
 import { publishManifestEventsForPerson } from "./manifest-events";
 import { recordDiverActivity } from "./platform/operations";

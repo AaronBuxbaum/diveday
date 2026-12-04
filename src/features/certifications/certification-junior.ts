@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { publishManifestEventsForPerson } from "@/db/manifest-events";
 import { cards, certificationJuniorReviews, people } from "@/db/schema/index";

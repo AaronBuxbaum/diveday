@@ -20,7 +20,7 @@ import { nowDate } from "@/lib/time/clock";
 import { assembleDisputeSheet, DISPUTE_ACTIVITY_CODES, type DisputeSheet } from "./rules";
 
 /** The page's gate, re-exported so the sheet page reads through this one module. */
-export { canPersonExportDisputeSheet } from "@/db/authz";
+export { canPersonExportDisputeSheet } from "@/db/accounts/authz";
 
 /**
  * **The reader behind a seat's dispute sheet** (issue #2390).

@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManageOrders } from "@/db/authz";
+import { canPersonManageOrders } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import type { WorkOrderLine } from "@/db/schema";
 import { counterPaymentActivity, recordShopActivity } from "@/db/shop-activity";

@@ -1556,7 +1556,7 @@ export const userAccounts = pgTable(
     /**
      * A plain boolean mirror of `emailVerifiedAt`, kept in sync by the same
      * writers (`markEmailVerified`/`activateStaffAccount`,
-     * src/db/user-accounts.ts). better-auth's `user` model (this table,
+     * src/db/accounts/user-accounts.ts). better-auth's `user` model (this table,
      * mapped onto it via the Drizzle adapter's schema option) wants a real
      * boolean column by this name; `emailVerifiedAt` stays the field our own
      * domain code reads, since it also carries *when*.

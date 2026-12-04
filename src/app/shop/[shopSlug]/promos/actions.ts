@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManagePaymentSettings } from "@/db/authz";
+import { canPersonManagePaymentSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import {
   createShopPromoCode,

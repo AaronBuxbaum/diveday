@@ -9,10 +9,10 @@ import {
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
+import { ownerLogins } from "./accounts/owner-logins";
 import type { AppDb } from "./client";
 import { affectedSubjects, rollCallHasThemBack } from "./missing-subject";
 import { sendNotification } from "./notifications";
-import { ownerLogins } from "./owner-logins";
 import { pushTripAlert } from "./push-subscriptions";
 import { incidentReports, people, shops, trips, userAccounts } from "./schema";
 import { livePerson, liveTrip, notRehearsal } from "./trips-live";

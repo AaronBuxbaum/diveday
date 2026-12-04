@@ -4,7 +4,7 @@ import {
   openCapability,
   recordSetupLinkSpentBy,
   spendCapability,
-} from "@/db/capabilities";
+} from "@/db/accounts/capabilities";
 import type { DbExecutor } from "@/db/client";
 import { setupRequests } from "@/db/schema/index";
 import { isSetupLinkTokenShape } from "@/lib/shop-setup/setup-links";

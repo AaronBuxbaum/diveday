@@ -1,5 +1,5 @@
 import { and, count, eq, gt, isNull, sql } from "drizzle-orm";
-import { canPersonQuoteCharter } from "@/db/authz";
+import { canPersonQuoteCharter } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/notifications";
 import { interestReplies, interests, people, shops } from "@/db/schema/index";

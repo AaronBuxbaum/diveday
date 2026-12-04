@@ -37,7 +37,7 @@ Postgres/PGlite this app already runs. No new infrastructure.
   token's SHA-256, hashed by a wrapper around the adapter, `src/lib/accounts/session-token-hash.ts`) and functionally-unused
   `auth_provider_accounts`/`auth_verifications` (required adapter scaffolding; no OAuth, and
   email verification/password reset/invites all still run through the pre-existing, untouched
-  `src/db/account-tokens.ts`). *Amended 2026-09-09 (issue #1588):* scaffolding is not the same as
+  `src/db/accounts/account-tokens.ts`). *Amended 2026-09-09 (issue #1588):* scaffolding is not the same as
   minimal. Better Auth 1.7.3 compares both tables against its models on the first request and
   refuses to serve anything while a column it writes is missing, so `auth_provider_accounts`
   carries all seven of the account model's token/scope/password columns, nullable and empty, and
@@ -74,7 +74,7 @@ Postgres/PGlite this app already runs. No new infrastructure.
   document navigation — none of which is what the deleted module guarded against.)
 - **Everything downstream of `auth()` is unchanged.** `src/lib/accounts/auth.ts` keeps exporting an
   `auth()` async function of the same shape; `src/features/accounts/session.ts`'s `requireStaffSession()` and
-  the H-20260724-staff-role-reach live-role gates in `src/db/authz.ts` (which already re-read roles from the database
+  the H-20260724-staff-role-reach live-role gates in `src/db/accounts/authz.ts` (which already re-read roles from the database
   rather than trusting the session) needed no changes at all.
 
 ## Alternatives considered

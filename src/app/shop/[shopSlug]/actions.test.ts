@@ -19,7 +19,7 @@ vi.mock("@/features/messages/help-requests/store", () => ({
   completeHelpRequest: vi.fn(),
   undoHelpRequestCompletion: vi.fn(),
 }));
-vi.mock("@/db/user-accounts", () => ({ dismissOrientation: vi.fn() }));
+vi.mock("@/db/accounts/user-accounts", () => ({ dismissOrientation: vi.fn() }));
 vi.mock("@/features/after-the-dive/recap/recap-photos.store", () => ({
   addCrewRecapPhoto: vi.fn(),
   canAddCrewRecapPhoto: vi.fn(),
@@ -45,7 +45,7 @@ const { assignHelpRequestHelper, completeHelpRequest, undoHelpRequestCompletion 
   "@/features/messages/help-requests/store"
 );
 const { revalidatePath } = await import("next/cache");
-const { dismissOrientation } = await import("@/db/user-accounts");
+const { dismissOrientation } = await import("@/db/accounts/user-accounts");
 const { revalidateAndRedirect } = await import("@/features/platform/navigation");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const {

@@ -4,7 +4,7 @@ import {
   verifyIntegrityDigest,
   type WaiverSealedFields,
 } from "@/lib/waivers/waiver-integrity";
-import { canPersonManageWaiverTemplates } from "./authz";
+import { canPersonManageWaiverTemplates } from "./accounts/authz";
 import type { DbExecutor } from "./client";
 import { recordDiverActivity } from "./platform/operations";
 import {

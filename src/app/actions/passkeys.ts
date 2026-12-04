@@ -4,7 +4,6 @@ import { refresh } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getDb } from "@/db/client";
 import {
   beginPasskeyAuthentication,
   beginPasskeyRegistration,
@@ -12,7 +11,8 @@ import {
   renameAccountPasskey,
   revokeAccountPasskey,
   verifyPasskeyStepUp,
-} from "@/db/passkeys";
+} from "@/db/accounts/passkeys";
+import { getDb } from "@/db/client";
 import { isStepUpPurpose, safeStepUpReturnPath } from "@/features/accounts/security-step-up";
 import { requireShopSurface } from "@/features/accounts/session";
 import { getAuth } from "@/lib/accounts/auth";

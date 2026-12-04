@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonReadPrivateRecapPulse, canPersonReplyToReviews } from "@/db/authz";
+import { canPersonReadPrivateRecapPulse, canPersonReplyToReviews } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { ruleCrewThanks } from "@/features/after-the-dive/crew-thanks";

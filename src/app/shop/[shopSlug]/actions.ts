@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { dismissOrientation } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
 import { acknowledgeCrewAway } from "@/db/crew-away-acknowledgements";
 import { fitAdjustedReturnTeaching } from "@/db/gear";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { confirmRentalFitSize } from "@/db/rental-fit";
-import { dismissOrientation } from "@/db/user-accounts";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   addCrewRecapPhoto,

@@ -5,7 +5,7 @@ import { FlashParams } from "@/components/FlashParams";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { tapTargetLinkClass } from "@/components/ui/button";
-import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/authz";
+import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/accounts/authz";
 import { shopHasPricedRecords } from "@/db/shops";
 import { getShopStripeAccount, stripeCurrencyMismatch } from "@/db/stripe-accounts";
 import { requireShopSurface } from "@/features/accounts/session";

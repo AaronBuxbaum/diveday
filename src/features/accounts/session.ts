@@ -2,7 +2,7 @@ import { getSessionCookie } from "better-auth/cookies";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
-import { loadActiveStaffRoles, loadActiveStaffRolesByPerson } from "@/db/authz";
+import { loadActiveStaffRoles, loadActiveStaffRolesByPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { getDb } from "@/db/client";
 import { type getShopById, shopByIdCached } from "@/db/shops";
@@ -92,7 +92,7 @@ export async function isLiveShopStaff(
 
 /**
  * A live, database-checked permission predicate — the shape every H-20260724-staff-role-reach gate in
- * `src/db/authz.ts` already has (`canPersonViewShopReports`,
+ * `src/db/accounts/authz.ts` already has (`canPersonViewShopReports`,
  * `canPersonManageWaiverTemplates`, …). Named as a type so `requireShopSurface`
  * takes the gate itself rather than a pre-computed boolean: a boolean parameter
  * would be evaluated by the caller, which is exactly the step that gets

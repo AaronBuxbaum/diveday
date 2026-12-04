@@ -1,4 +1,4 @@
-import { canPersonEditCourseTemplates } from "@/db/authz";
+import { canPersonEditCourseTemplates } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { courseCodeCounts } from "@/db/course-codes";
 import { assistsAvailable } from "@/features/ai/assists";

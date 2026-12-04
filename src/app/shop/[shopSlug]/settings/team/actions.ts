@@ -3,18 +3,18 @@
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
-import { issueAccountToken } from "@/db/account-tokens";
-import { canPersonManageStaffAccounts } from "@/db/authz";
-import { getDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
-import { getShopById } from "@/db/shops";
+import { issueAccountToken } from "@/db/accounts/account-tokens";
+import { canPersonManageStaffAccounts } from "@/db/accounts/authz";
 import {
   changeStaffCredential,
   createStaffCredential,
   deleteStaffCredential,
   reviewStaffCredential,
   STAFF_CREDENTIAL_KINDS,
-} from "@/db/staff-credentials";
+} from "@/db/accounts/staff-credentials";
+import { getDb } from "@/db/client";
+import { sendNotification } from "@/db/notifications";
+import { getShopById } from "@/db/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   cancelStaffInvite,

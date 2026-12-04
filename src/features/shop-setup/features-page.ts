@@ -1,8 +1,8 @@
-import { canPersonManagePaymentSettings, canPersonManageStaffAccounts } from "@/db/authz";
+import { canPersonManagePaymentSettings, canPersonManageStaffAccounts } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { assistAllowanceFor, assistDarkReasonFor } from "@/features/ai/assists";
 
-export { canPersonManageShopSettings } from "@/db/authz";
+export { canPersonManageShopSettings } from "@/db/accounts/authz";
 
 /**
  * The Features page's question in one call: which gated rows this person may

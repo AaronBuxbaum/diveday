@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createStaffCredential } from "@/db/accounts/staff-credentials";
 import {
   createGearItem,
   recordGearService,
@@ -14,7 +15,6 @@ import {
   trips as tripsTable,
   workOrders as workOrdersTable,
 } from "@/db/schema";
-import { createStaffCredential } from "@/db/staff-credentials";
 import { getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { createBoat } from "@/features/crew-and-boats/boats/store";

@@ -1,4 +1,4 @@
-import { readActiveStaffRoles } from "@/db/authz";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { pagedOrdersByDay, type ShopOrderFilter } from "@/db/orders";
 import { getShopPersonName } from "@/db/people";

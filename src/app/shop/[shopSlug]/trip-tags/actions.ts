@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageTripTags } from "@/db/authz";
+import { canPersonManageTripTags } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { formValue, readForm, trimmedText } from "@/features/platform/form-parse";

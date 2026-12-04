@@ -28,7 +28,7 @@ precisely the layer a crafted POST skips.
 Invoicing joins the H-20260724-staff-role-reach owner/manager family.
 
 - `canManageOrders` in `src/lib/accounts/authz.ts` (owner, manager — the shared `isOwnerOrManager`), with the
-  live DB-checked companion `canPersonManageOrders` in `src/db/authz.ts`. A new predicate rather
+  live DB-checked companion `canPersonManageOrders` in `src/db/accounts/authz.ts`. A new predicate rather
   than reusing `canRefund` or `canManagePaymentSettings`: the roles admitted are identical today,
   but the surfaces are not, and a predicate named for the surface it guards is what makes a later
   divergence a one-line change instead of an archaeology exercise.

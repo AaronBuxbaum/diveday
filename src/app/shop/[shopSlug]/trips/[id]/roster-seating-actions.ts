@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonOverrideCertBlock, canPersonRefund } from "@/db/authz";
+import { canPersonOverrideCertBlock, canPersonRefund } from "@/db/accounts/authz";
 import {
   type RestoreBookingOutcome,
   restoreBooking,

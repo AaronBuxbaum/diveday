@@ -1,5 +1,5 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { issueCapability, verifyCapability } from "@/db/capabilities";
+import { issueCapability, verifyCapability } from "@/db/accounts/capabilities";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
 import { isStaff, type Role } from "@/lib/accounts/authz";

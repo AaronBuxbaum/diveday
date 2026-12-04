@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";

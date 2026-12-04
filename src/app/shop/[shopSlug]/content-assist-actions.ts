@@ -1,6 +1,6 @@
 "use server";
 
-import { canPersonConfigureTrips, canPersonEditCourseTemplates } from "@/db/authz";
+import { canPersonConfigureTrips, canPersonEditCourseTemplates } from "@/db/accounts/authz";
 import type { DiveSpecialty } from "@/db/schema";
 import { recordTranslation, translatableOriginal } from "@/db/shop-text-translations";
 import { requireShopSurface } from "@/features/accounts/session";

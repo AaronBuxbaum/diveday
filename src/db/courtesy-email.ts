@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { nowDate } from "@/lib/time/clock";
-import { issueCapability, verifyCapability } from "./capabilities";
+import { issueCapability, verifyCapability } from "./accounts/capabilities";
 import type { AppDb, DbExecutor } from "./client";
 import { interests, people, shops } from "./schema";
 

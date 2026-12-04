@@ -1,4 +1,4 @@
-import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/authz";
+import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/accounts/authz";
 import type { ActionGate } from "@/features/platform/server-action";
 
 /* -------------------------------------------------------------------------- *

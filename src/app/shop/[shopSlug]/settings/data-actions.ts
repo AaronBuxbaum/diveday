@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { canPersonErasePersonalData, canPersonManageShopSettings } from "@/db/authz";
+import { canPersonErasePersonalData, canPersonManageShopSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { retryMediaDeletion } from "@/db/platform/media-deletions";
 import { requireStaffSession } from "@/features/accounts/session";

@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
-import { canPersonManageOrders } from "@/db/authz";
+import { canPersonManageOrders } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/courtesy-email";
 import { notificationProviderForDb, sendNotification } from "@/db/notifications";

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageWaiverTemplates } from "@/db/authz";
+import { canPersonManageWaiverTemplates } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { createCourseForm, deleteCourseForm, recordCourseFormVersion } from "@/db/course-forms";
 import { recordWaiverTemplate, standingWaiverExposure } from "@/db/waivers";

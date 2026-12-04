@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonRefund } from "@/db/authz";
+import { canPersonRefund } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import type { NewOrderLineItem } from "@/db/orders";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";

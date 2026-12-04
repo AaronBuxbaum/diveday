@@ -118,7 +118,7 @@ type StoryEntry = {
  * form somewhere else entirely — the exact trade the sheet exists to refuse
  * (found by review on #1921).
  *
- * `canManageOrders` is the live `src/db/authz.ts` answer for the signed-in
+ * `canManageOrders` is the live `src/db/accounts/authz.ts` answer for the signed-in
  * staffer. `orders?add=1` already refuses one without it — `requireShopSurface`'s
  * `allow` gate bounces to the Orders index with `notice=not-authorized` — so
  * unasked, the foot offers a captain an act they cannot perform and answers by

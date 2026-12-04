@@ -7,6 +7,13 @@ import { io } from "next/cache";
 import { headers as nextHeaders } from "next/headers";
 import { cache } from "react";
 import { z } from "zod";
+import {
+  cancelPendingSignIn,
+  completePendingSignIn,
+  startCredentialSignIn,
+  startMagicSignIn,
+  startPasskeySignIn,
+} from "@/db/accounts/sign-in";
 import { type DbExecutor, getDb } from "@/db/client";
 import type { VerifiedUser } from "@/db/credentials";
 import {
@@ -15,13 +22,6 @@ import {
   authVerifications,
   userAccounts,
 } from "@/db/schema";
-import {
-  cancelPendingSignIn,
-  completePendingSignIn,
-  startCredentialSignIn,
-  startMagicSignIn,
-  startPasskeySignIn,
-} from "@/db/sign-in";
 import { authSecret } from "@/lib/accounts/auth-secret";
 import { isStaff, type Role } from "@/lib/accounts/authz";
 import {
@@ -305,7 +305,7 @@ function signedInResponse(value: ProviderSession) {
  * read sessions back without naming a token, and with the token stored as its
  * digest (src/lib/accounts/session-token-hash.ts) they would list digests and revoke
  * nothing, while reporting success. DiveDay revokes by session id
- * (`src/db/account-security.ts`). `disabledPaths` closes them over HTTP for
+ * (`src/db/accounts/account-security.ts`). `disabledPaths` closes them over HTTP for
  * the day a route mounts the handler; `auth-session-token.test.ts` refuses an
  * in-process `auth.api.*` call to any of them, which the option does not reach.
  */
@@ -379,7 +379,7 @@ export function createAuth(db: DbExecutor) {
     // account/verification are required adapter scaffolding, functionally
     // unused: no OAuth provider is configured, and email verification /
     // password reset / staff invites all run through the pre-existing,
-    // unrelated src/db/account-tokens.ts system instead of better-auth's
+    // unrelated src/db/accounts/account-tokens.ts system instead of better-auth's
     // own. "Unused" does not mean "free", though — since 1.7.3 the adapter
     // compares both tables against these models before serving anything, so
     // `auth_provider_accounts` carries every column the account model writes

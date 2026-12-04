@@ -1,6 +1,6 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { canPersonReadMedicalAlertOnTrip } from "@/db/authz";
+import { canPersonReadMedicalAlertOnTrip } from "@/db/accounts/authz";
 import { getTripManifests } from "@/db/manifests";
 import { medicalAlertsForTrip } from "@/db/medical-alerts";
 import { listTripReadiness } from "@/db/readiness";

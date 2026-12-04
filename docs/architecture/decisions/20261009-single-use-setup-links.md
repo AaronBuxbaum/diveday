@@ -12,7 +12,7 @@ credential, shared, reusable and unexpiring, so the link could never be sent to 
 anyone who ever saw it (a forwarded mail, browser history, a request log) could create shops
 until it was rotated. That ADR also named the shape to move to when shops should fill the form in
 themselves: "a per-invite token (hashed, expiring, spent in the same transaction as the shop
-insert, like `src/db/account-tokens.ts`)". Every shop still comes through the set-up request form
+insert, like `src/db/accounts/account-tokens.ts`)". Every shop still comes through the set-up request form
 (ADR 20261007-setup-request-form), so each request is the natural place to mint one.
 
 The same key was also the founder's proof for marking a browser as his own, so his demo tries do

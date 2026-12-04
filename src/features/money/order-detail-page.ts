@@ -1,4 +1,8 @@
-import { canPersonExportDisputeSheet, canPersonManageOrders, canPersonRefund } from "@/db/authz";
+import {
+  canPersonExportDisputeSheet,
+  canPersonManageOrders,
+  canPersonRefund,
+} from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { getOrder, isVoidableCounterOrder } from "@/db/orders";
 import { getOrderBookingContext } from "@/features/money/order-booking";

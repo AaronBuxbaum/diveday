@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
-import { canPersonMergeDiver } from "@/db/authz";
+import { canPersonMergeDiver } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   movedPersonTables,

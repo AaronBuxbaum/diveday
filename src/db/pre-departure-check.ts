@@ -7,7 +7,7 @@ import {
 } from "@/lib/boarding/pre-departure-check";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
-import { canPersonManageSafetyChecklist, requireActiveStaffId } from "./authz";
+import { canPersonManageSafetyChecklist, requireActiveStaffId } from "./accounts/authz";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "./client";
 import { publishManifestEvent } from "./manifest-events";

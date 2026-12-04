@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { canPersonRefund } from "@/db/authz";
+import { canPersonRefund } from "@/db/accounts/authz";
 import { callTripBlowout, resumeTripBlowout, tripBlowoutCause } from "@/db/blowouts";
 import { getDb } from "@/db/client";
 import { recordTripActivity } from "@/db/platform/operations";

@@ -1,5 +1,5 @@
 import { and, asc, eq, isNotNull } from "drizzle-orm";
-import { canPersonExportIncidentRecord } from "@/db/authz";
+import { canPersonExportIncidentRecord } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { getTripManifests, listCountedAboardBlockedByTrip } from "@/db/manifests";
 import { rentalFitByBooking } from "@/db/rental-fit";

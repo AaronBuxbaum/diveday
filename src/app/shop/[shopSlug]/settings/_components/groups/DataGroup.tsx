@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { FactLine } from "@/components/ui/FactLine";
 import { InsetGroup } from "@/components/ui/ledger";
 import { ShopNotice } from "@/components/ui/outcome";
-import { canPersonErasePersonalData } from "@/db/authz";
+import { canPersonErasePersonalData } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { readUnfinished } from "@/db/platform/unfinished";
 import type { MediaDeletionKind, ProcessorErasureTarget } from "@/db/schema";

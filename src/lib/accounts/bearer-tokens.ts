@@ -19,7 +19,7 @@ import { createHash, randomBytes } from "node:crypto";
  *
  * - **Anything a human chooses or types.** A password or a short code has
  *   nowhere near 256 bits of entropy, so a single unsalted SHA-256 is the wrong
- *   digest for it — those need a KDF (`src/db/user-accounts.ts` uses bcrypt).
+ *   digest for it — those need a KDF (`src/db/accounts/user-accounts.ts` uses bcrypt).
  * - **A shared secret two systems both hold** (a webhook signing key). That
  *   wants an HMAC over the payload, not a stored digest of the key.
  *
@@ -33,7 +33,7 @@ import { createHash, randomBytes } from "node:crypto";
  * expires at all, because a lapsed one would stop a captain's calendar updating
  * silently (20260730-calendar-feed-subscriptions). A stored link's lifetime is
  * its purpose's record in `CAPABILITY_POLICY` (`src/lib/accounts/capabilities.ts`),
- * which `src/db/capabilities.ts` checks at verify time. All this module
+ * which `src/db/accounts/capabilities.ts` checks at verify time. All this module
  * promises is: enough entropy that the token cannot be guessed, and a
  * stored form that cannot be replayed by whoever reads the database.
  *

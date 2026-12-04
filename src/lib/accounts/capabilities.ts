@@ -24,7 +24,7 @@ export const DIVER_SESSION_TTL_MS = 180 * DAY_MS;
  * only its digest (`src/lib/accounts/bearer-tokens.ts`). Each kind used to own a table,
  * a module and a lifecycle. They are moving onto one `capabilities` table
  * (`src/db/schema/capabilities.ts`), one at a time, and every purpose that has
- * moved has exactly one row here. The table module (`src/db/capabilities.ts`)
+ * moved has exactly one row here. The table module (`src/db/accounts/capabilities.ts`)
  * reads this record and nothing else to decide which subject column a row
  * names, so a purpose cannot be issued against the wrong kind of subject.
  *
@@ -268,7 +268,7 @@ export const CAPABILITY_POLICY = {
   // account's own address, so it names the account and no shop. One live token
   // per account and purpose: a second reset request makes the first link dead.
   // Spending one also re-checks, in the same update, that the account is not
-  // disabled (`consumeAccountToken`, `src/db/account-tokens.ts`).
+  // disabled (`consumeAccountToken`, `src/db/accounts/account-tokens.ts`).
   //
   // Confirms a freshly created account's address: low stakes, a generous window.
   email_verification: {

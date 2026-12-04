@@ -20,7 +20,7 @@ import type { DockDayRhythm } from "@/lib/sites/diver-planning";
 import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { withdrawUnspentCapabilities } from "./capabilities";
+import { withdrawUnspentCapabilities } from "./accounts/capabilities";
 import type { AppDb, DbExecutor } from "./client";
 import { courses, divePackages, orders, people, shops, tripReviews, trips } from "./schema";
 import { liveTrip } from "./trips-live";

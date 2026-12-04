@@ -64,7 +64,7 @@ vi.mock("@/features/training/courses/store", () => ({
   courseIdsEverOnBoard: vi.fn(async () => new Set<string>()),
   getCourseTemplateUpdate: vi.fn(),
 }));
-vi.mock("@/db/authz", () => ({
+vi.mock("@/db/accounts/authz", () => ({
   canPersonEditCourseTemplates: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
@@ -85,7 +85,7 @@ vi.mock("@/i18n/staff-messages", () => ({
     }),
 }));
 
-const { canPersonEditCourseTemplates } = await import("@/db/authz");
+const { canPersonEditCourseTemplates } = await import("@/db/accounts/authz");
 const { getCourseBySlug, getCourseTemplateUpdate } = await import(
   "@/features/training/courses/store"
 );

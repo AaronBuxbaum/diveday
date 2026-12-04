@@ -1,7 +1,7 @@
 import { and, eq, exists, gte, inArray, isNull, sql } from "drizzle-orm";
+import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/notifications";
-import { ownerLogins } from "@/db/owner-logins";
 import { people, rollCallEvents, shops, trips, userAccounts } from "@/db/schema";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import {

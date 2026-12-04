@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-vi.mock("@/db/authz", () => ({
+vi.mock("@/db/accounts/authz", () => ({
   canPersonManageStaffAccounts: mocks.canPersonManageStaffAccounts,
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));

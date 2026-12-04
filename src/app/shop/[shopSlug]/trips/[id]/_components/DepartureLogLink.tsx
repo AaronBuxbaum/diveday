@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
-import { canPersonExportIncidentRecord } from "@/db/authz";
+import { canPersonExportIncidentRecord } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";

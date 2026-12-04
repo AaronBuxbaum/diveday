@@ -83,7 +83,7 @@ record is lost or delayed, only its assembly into an artefact.
 `canErasePersonalData`, which makes it the one most likely to be "relaxed to owner/manager for
 convenience" by pattern-matching its neighbours. It is pinned at three layers against that: the pure
 predicate (`src/lib/accounts/authz.test.ts`), the live DB path including the manager case
-(`src/db/authz.test.ts`), and end to end as an instructor (`e2e/departure-log.spec.ts`).
+(`src/db/accounts/authz.test.ts`), and end to end as an instructor (`e2e/departure-log.spec.ts`).
 
 ## Amendment 2026-08-12 — it is the departure log, and it is generated from close-out
 

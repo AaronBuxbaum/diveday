@@ -1,4 +1,4 @@
-import { canPersonReadDiverMedicalForm } from "@/db/authz";
+import { canPersonReadDiverMedicalForm } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { getShopById } from "@/db/shops";

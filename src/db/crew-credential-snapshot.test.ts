@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { changeStaffCredential, createStaffCredential } from "./accounts/staff-credentials";
 import { recordCrewRollCall } from "./manifests";
 import { people, personRoles, rollCallEvents, tripAssignments } from "./schema";
-import { changeStaffCredential, createStaffCredential } from "./staff-credentials";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

@@ -45,7 +45,7 @@ const EXPLICIT = [
   "src/db/refunds/external.ts",
   "src/db/refunds/shop-cancellation.ts",
   "src/db/promo-caps.ts",
-  "src/db/account-security.ts",
+  "src/db/accounts/account-security.ts",
   // Today's roll-call rows moved above the graph into a feature (issue #2756); the
   // file remains explicit as well as discoverable under src/features.
   "src/features/day/today/today-roll-call-rows.ts",

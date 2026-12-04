@@ -10,8 +10,8 @@ import {
   medicalReferralAnswers,
   openOnDevice,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import { issueCapability, mintCapability, verifyCapability } from "./accounts/capabilities";
 import { createBookingParty } from "./bookings";
-import { issueCapability, mintCapability, verifyCapability } from "./capabilities";
 import { mergeDiverRecords } from "./diver-merge";
 import { bookings, capabilities, people, personRoles, shops, waiverRecords } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

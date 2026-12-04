@@ -5,7 +5,7 @@ import {
   openCapabilityAmong,
   revokePersonCapabilities,
   touchCapability,
-} from "@/db/capabilities";
+} from "@/db/accounts/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { people, personRoles, shops, userAccounts } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";

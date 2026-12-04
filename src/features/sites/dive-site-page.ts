@@ -1,4 +1,4 @@
-import { canPersonEditDiveSites } from "@/db/authz";
+import { canPersonEditDiveSites } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import {
   getDiveSite,

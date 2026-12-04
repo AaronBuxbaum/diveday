@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
-import { getAccountSecurity, hasStepUp } from "@/db/account-security";
+import { getAccountSecurity, hasStepUp } from "@/db/accounts/account-security";
+import { listAccountPasskeys } from "@/db/accounts/passkeys";
 import type { AppDb } from "@/db/client";
-import { listAccountPasskeys } from "@/db/passkeys";
 import { userAccounts } from "@/db/schema/index";
 import type { StepUpPurpose } from "@/features/accounts/security-step-up";
 import type { DiveDaySession } from "@/lib/accounts/auth";

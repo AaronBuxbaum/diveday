@@ -1,4 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { canPersonManageOrders, loadActiveStaffRoles } from "@/db/accounts/authz";
 import { isStaff } from "@/lib/accounts/authz";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
@@ -7,7 +8,6 @@ import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { log } from "@/lib/platform/log";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
-import { canPersonManageOrders, loadActiveStaffRoles } from "../authz";
 import type { AppDb, AppTransaction, DbExecutor } from "../client";
 import { recordOrderCollection } from "../collection-ledger";
 import { grantPackageEntitlementsForPaidOrder } from "../dive-packages";

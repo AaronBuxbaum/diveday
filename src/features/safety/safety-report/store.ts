@@ -275,4 +275,4 @@ export async function getSafetyPage(
   return { yearMonths, safety, incidents };
 }
 
-export { listStaffCredentials } from "@/db/staff-credentials";
+export { listStaffCredentials } from "@/db/accounts/staff-credentials";

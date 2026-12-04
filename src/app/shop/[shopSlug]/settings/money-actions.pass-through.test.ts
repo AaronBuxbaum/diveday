@@ -30,7 +30,7 @@ vi.mock("@/db/shops", () => ({
 vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: mocks.requireStaffSession,
 }));
-vi.mock("@/db/authz", () => ({
+vi.mock("@/db/accounts/authz", () => ({
   canPersonManagePaymentSettings: mocks.canPersonManagePaymentSettings,
   canPersonManageShopSettings: vi.fn(async () => true),
 }));

@@ -13,7 +13,7 @@ vi.mock("@/features/safety/incident-export", () => ({
     return { allowed: true, doc: await exportRead(...args.slice(1)) };
   },
 }));
-vi.mock("@/db/authz", () => ({ canPersonExportIncidentRecord: mayExport }));
+vi.mock("@/db/accounts/authz", () => ({ canPersonExportIncidentRecord: mayExport }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 vi.mock("next/navigation", () => ({

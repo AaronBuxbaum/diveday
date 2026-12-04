@@ -6,10 +6,10 @@ import {
   spendCapability,
   verifyCapability,
   withdrawUnspentCapabilities,
-} from "@/db/capabilities";
+} from "@/db/accounts/capabilities";
+import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/notifications";
-import { ownerLogins } from "@/db/owner-logins";
 import { activityEvents, shops } from "@/db/schema/index";
 import {
   type NotificationProvider,

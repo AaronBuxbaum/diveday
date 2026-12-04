@@ -9,7 +9,7 @@ import {
 } from "@/components/account/passwordConfirmError";
 import { DeadLink } from "@/components/DeadLink";
 import { buttonClass } from "@/components/ui/button";
-import { checkAccountToken } from "@/db/account-tokens";
+import { checkAccountToken } from "@/db/accounts/account-tokens";
 import { getDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";

@@ -31,7 +31,7 @@ hiding is presentation, not a security layer.
 
 Enforcement checks the person's **live** roles, re-read from the database, not the roles baked into
 the JWT — mirroring the export/import/reports surfaces (`canPersonViewShopReports`). A shared
-`loadActiveStaffRoles(db, shopId, personId)` in `src/db/authz.ts` loads the person (not deleted),
+`loadActiveStaffRoles(db, shopId, personId)` in `src/db/accounts/authz.ts` loads the person (not deleted),
 their account (active), and their `person_roles`, and each surface's `canPersonManagePaymentSettings`
 / `canPersonRefund` / `canPersonManageWaiverTemplates` / `canPersonDeleteDiver` /
 `canPersonConfigureTrips` applies the matching predicate to that live set. So a manager demoted,

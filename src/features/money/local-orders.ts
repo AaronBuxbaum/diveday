@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { canPersonManageOrders, loadActiveStaffRoles } from "@/db/authz";
+import { canPersonManageOrders, loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordOrderCollection } from "@/db/collection-ledger";
 import { enqueueOrderIntegrationEvent } from "@/db/integration-events";

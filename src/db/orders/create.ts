@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { canPersonManageOrders } from "@/db/accounts/authz";
 import { majorToMinor } from "@/lib/money/money";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
 import {
@@ -7,7 +8,6 @@ import {
   isUsableInvoiceCustomerAddress,
 } from "@/lib/money/payments/invoicing";
 import { nowDate } from "@/lib/time/clock";
-import { canPersonManageOrders } from "../authz";
 import type { AppDb, DbExecutor } from "../client";
 import { recordOrderCollection } from "../collection-ledger";
 import { grantPackageEntitlementsForPaidOrder } from "../dive-packages";

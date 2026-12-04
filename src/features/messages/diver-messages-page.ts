@@ -8,7 +8,7 @@ import {
 } from "@/lib/messages/notifications";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 
-export { canPersonManageMessagingSettings } from "@/db/authz";
+export { canPersonManageMessagingSettings } from "@/db/accounts/authz";
 
 /**
  * The "Messages your divers get" page's question (notifications-15): every

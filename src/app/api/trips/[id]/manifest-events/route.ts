@@ -1,4 +1,4 @@
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import {
   MAX_MANIFEST_SUBSCRIBERS,

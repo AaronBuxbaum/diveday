@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/shop/blue-mantis/settings",
 }));
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/db/authz", () => ({
+vi.mock("@/db/accounts/authz", () => ({
   canPersonManageShopSettings: vi.fn(),
   canPersonManagePaymentSettings: vi.fn(async () => false),
 }));
@@ -30,7 +30,7 @@ vi.mock("@/db/stripe-accounts", () => ({
 }));
 
 const { requireShopSurface } = await import("@/features/accounts/session");
-const { canPersonManageShopSettings } = await import("@/db/authz");
+const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
 const { default: SettingsLayout } = await import("./layout");
 
 type Surface = Awaited<ReturnType<typeof requireShopSurface>>;

@@ -2,11 +2,11 @@ import { asc, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { changeStaffCredential, createStaffCredential } from "./accounts/staff-credentials";
 import { recordCrewRollCall } from "./manifests";
 import { people, personRoles, rollCallEvents, tripAssignments } from "./schema";
 import { seedDemo } from "./seed";
 import { getShopBySlug } from "./shops";
-import { changeStaffCredential, createStaffCredential } from "./staff-credentials";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

@@ -19,9 +19,9 @@ import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { endOfLocalDay } from "@/lib/time/zoned";
+import { mintCapability } from "./accounts/capabilities";
 import { bookingAddress, bookingRecipient } from "./booking-address";
 import { issueBookingCapability } from "./booking-capabilities";
-import { mintCapability } from "./capabilities";
 import type { AppDb, DbExecutor } from "./client";
 import { getCourseFormsForBooking } from "./course-forms";
 import {

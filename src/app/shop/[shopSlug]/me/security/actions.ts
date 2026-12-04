@@ -11,13 +11,13 @@ import {
   revokeAccountSession,
   revokeAllAccountSessions,
   verifyAccountSecondFactor,
-} from "@/db/account-security";
+} from "@/db/accounts/account-security";
 import {
   authorizeFactorManagementPassword,
   beginProtectedTotpEnrollment,
   enableProtectedTotp,
-} from "@/db/passkeys";
-import { getAccountIdForPerson } from "@/db/user-accounts";
+} from "@/db/accounts/passkeys";
+import { getAccountIdForPerson } from "@/db/accounts/user-accounts";
 import { isStepUpPurpose, safeStepUpReturnPath } from "@/features/accounts/security-step-up";
 import { requireShopSurface } from "@/features/accounts/session";
 import { parseForm, readForm, single, text } from "@/features/platform/form-parse";

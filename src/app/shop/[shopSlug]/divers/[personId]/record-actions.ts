@@ -1,6 +1,10 @@
 "use server";
 import { z } from "zod";
-import { canPersonDeleteDiver, canPersonErasePersonalData, canPersonMergeDiver } from "@/db/authz";
+import {
+  canPersonDeleteDiver,
+  canPersonErasePersonalData,
+  canPersonMergeDiver,
+} from "@/db/accounts/authz";
 import { DIVER_MERGE_FIELDS, type DiverMergeChoices, mergeDiverRecords } from "@/db/diver-merge";
 import { getMergedIntoPersonId } from "@/db/people";
 import { countCrewDeparturesNotHome } from "@/db/trips";

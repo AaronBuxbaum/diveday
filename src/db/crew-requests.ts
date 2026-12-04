@@ -16,7 +16,8 @@ import {
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { courseCrewGap, courseSession } from "@/lib/training/course-ratios";
-import { loadActiveStaffRoles } from "./authz";
+import { loadActiveStaffRoles } from "./accounts/authz";
+import { ratingCredentialsByPerson } from "./accounts/staff-credentials";
 import type { AppDb, DbExecutor } from "./client";
 import { courseCrewCountsByTrip } from "./course-crew-counts";
 import { recordCrewNotices } from "./crew-notices";
@@ -30,7 +31,6 @@ import {
   shops,
   trips,
 } from "./schema";
-import { ratingCredentialsByPerson } from "./staff-credentials";
 import { liveTrip } from "./trips-live";
 import { bookedDiversCount, seatNotCancelled } from "./trips-queries";
 

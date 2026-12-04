@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { canPersonManageMessagingSettings } from "@/db/authz";
+import { canPersonManageMessagingSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shops";
 import {

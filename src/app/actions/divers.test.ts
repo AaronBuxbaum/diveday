@@ -18,14 +18,14 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn(async () => ({}) as never) };
 });
-vi.mock("@/db/authz", () => ({ canPersonAddDiver: vi.fn(async () => true) }));
+vi.mock("@/db/accounts/authz", () => ({ canPersonAddDiver: vi.fn(async () => true) }));
 vi.mock("@/features/people/divers/store", () => ({
   createDiver: vi.fn(),
   findLiveDiverIdByEmail: vi.fn(),
 }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
-const { canPersonAddDiver } = await import("@/db/authz");
+const { canPersonAddDiver } = await import("@/db/accounts/authz");
 const { createDiver, findLiveDiverIdByEmail } = await import("@/features/people/divers/store");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { createDiverFromSearchAction } = await import("./divers");

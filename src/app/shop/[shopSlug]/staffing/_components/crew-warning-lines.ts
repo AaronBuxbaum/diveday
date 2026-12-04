@@ -1,5 +1,5 @@
+import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
 import type { DbExecutor } from "@/db/client";
-import { ratingCredentialsByPerson } from "@/db/staff-credentials";
 import type { getStaffingView } from "@/features/crew-and-boats/staffing";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffingWarningText } from "@/i18n/staffing-warning-labels";

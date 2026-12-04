@@ -18,7 +18,7 @@ import {
   sql,
   sum,
 } from "drizzle-orm";
-import { readActiveStaffRoles } from "@/db/authz";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { levelCardLevel } from "@/db/card-columns";
 import { fareCheckout, tipCheckout, tipNetCents } from "@/db/checkout-purpose";
 import type { DbExecutor } from "@/db/client";

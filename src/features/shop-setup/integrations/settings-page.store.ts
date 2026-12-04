@@ -1,4 +1,4 @@
-import { canPersonBackfillIntegrations, canPersonManageShopSettings } from "@/db/authz";
+import { canPersonBackfillIntegrations, canPersonManageShopSettings } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { listIntegrationSummaries } from "./summaries";
 

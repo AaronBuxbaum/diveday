@@ -40,7 +40,7 @@ import {
   localTypedConsentProvider,
   namesakeAttestationProvider,
 } from "@/lib/waivers/signatures";
-import { loadActiveStaffRoles } from "./authz";
+import { loadActiveStaffRoles } from "./accounts/authz";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { lockBookingCapabilityForToken, verifyBookingCapability } from "./booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";

@@ -237,7 +237,7 @@ leaves each handler's own `auth()` as the only wall. A staffer removed from a sh
 pulling that shop's complete 48-hour board — diver names, emergency contacts, readiness and medical
 blockers — from any device they were still signed in on, for up to a month after they stopped working
 there. Both routes now re-read `loadActiveStaffRoles(db, shop.id, session.user.personId)`
-(`src/db/authz.ts`) and refuse unless it returns live staff roles, closing the same revocation window
+(`src/db/accounts/authz.ts`) and refuse unless it returns live staff roles, closing the same revocation window
 the H-20260724-staff-role-reach surfaces already close: null for a deleted person, a disabled account, or someone who was
 never this shop's.
 

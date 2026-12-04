@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageOrders } from "@/db/authz";
+import { canPersonManageOrders } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { createOrder, type NewOrderLineItem, recordCounterOrder } from "@/db/orders";
 import { certificationAgency, certificationLevel } from "@/db/schema";

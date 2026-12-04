@@ -64,7 +64,7 @@ export const accountSignInChallenges = pgTable(
  * takes effect on next sign-in, not instantly; ADR-0006 already accepted this
  * and this migration does not change it. `roles` only ever backs the edge
  * proxy's coarse UI redirect — every privileged mutation re-reads live roles
- * from `person_roles` via `loadActiveStaffRoles` (src/db/authz.ts), which
+ * from `person_roles` via `loadActiveStaffRoles` (src/db/accounts/authz.ts), which
  * never trusts this snapshot.
  */
 export const accountSessions = pgTable(
@@ -202,8 +202,8 @@ export const authProviderAccounts = pgTable("auth_provider_accounts", {
 /**
  * better-auth's `verification` model — required adapter scaffolding,
  * functionally unused here: email verification, password reset, and staff
- * invites all run through the existing, unrelated account-token capabilities (`src/db/account-tokens.ts`)
- * (src/db/account-tokens.ts), not better-auth's own flows.
+ * invites all run through the existing, unrelated account-token capabilities (`src/db/accounts/account-tokens.ts`)
+ * (src/db/accounts/account-tokens.ts), not better-auth's own flows.
  */
 export const authVerifications = pgTable("auth_verifications", {
   id: uuid("id").primaryKey().defaultRandom(),

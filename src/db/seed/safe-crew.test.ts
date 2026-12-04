@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { listStaffCredentials } from "@/db/accounts/staff-credentials";
 import { people, personRoles } from "@/db/schema";
-import { listStaffCredentials } from "@/db/staff-credentials";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";

@@ -20,7 +20,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { revokePersonCapabilities } from "@/db/capabilities";
+import { revokePersonCapabilities } from "@/db/accounts/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { contactReplaced, revokeLinksSentToOldContact } from "@/db/contact-change";
 import { diveDay, numberedDiveDay } from "@/db/dive-days";

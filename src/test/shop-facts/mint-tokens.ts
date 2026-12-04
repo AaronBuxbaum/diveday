@@ -1,11 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { issueAccountToken } from "@/db/account-tokens";
+import { issueAccountToken } from "@/db/accounts/account-tokens";
+import { issueDiverSignIn } from "@/db/accounts/diver-sign-in";
+import { issueMagicSignIn } from "@/db/accounts/magic-sign-in";
 import type { AppDb } from "@/db/client";
 import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/courtesy-email";
-import { issueDiverSignIn } from "@/db/diver-sign-in";
 import { issueInterestUnsubscribeToken } from "@/db/interests";
-import { issueMagicSignIn } from "@/db/magic-sign-in";
 import { interests, people, setupRequests, shops, userAccounts } from "@/db/schema/index";
 import { PREVIEW_TTL_MS } from "@/features/demo/demo-preview/rules";
 import { issuePreview } from "@/features/demo/demo-preview/store";

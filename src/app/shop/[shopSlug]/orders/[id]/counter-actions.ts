@@ -1,7 +1,7 @@
 "use server";
 
 import type { HeldTicket } from "@/components/SendHold";
-import { readActiveStaffRoles } from "@/db/authz";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { holdCounterPayment, pendingCounterPayment } from "@/db/counter-payment-hold";
 import {

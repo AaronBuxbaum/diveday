@@ -21,7 +21,7 @@
  */
 
 /** Who may manage the release: the waiver pages' gate (`requireShopSurface`'s `allow`). */
-export { canPersonManageWaiverTemplates } from "./authz";
+export { canPersonManageWaiverTemplates } from "./accounts/authz";
 export {
   getSignedWaiverForDiver,
   getSignedWaiverRecordForShop,

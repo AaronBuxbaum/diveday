@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonRefund } from "@/db/authz";
+import { canPersonRefund } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { getBookingPayment, setBookingPayment } from "@/db/payments";
 import type { PaymentStatus } from "@/db/schema";

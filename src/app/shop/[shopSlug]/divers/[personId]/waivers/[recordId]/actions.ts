@@ -1,6 +1,6 @@
 "use server";
 
-import { canPersonReadMedicalAlert, canPersonReadMedicalAnswers } from "@/db/authz";
+import { canPersonReadMedicalAlert, canPersonReadMedicalAnswers } from "@/db/accounts/authz";
 import { recordMedicalAlertTrailLine } from "@/db/medical-alerts";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { getSignedWaiverForDiver } from "@/db/waivers";

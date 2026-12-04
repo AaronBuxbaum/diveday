@@ -64,7 +64,7 @@ import {
   seatWaiverStanding,
   waiverClockInstant,
 } from "@/lib/waivers/waivers";
-import { loadActiveStaffRoles } from "./authz";
+import { loadActiveStaffRoles } from "./accounts/authz";
 import { softDeleteCard } from "./card-delete";
 import { listCourseSeatsInTraining } from "./certifications-in-training";
 import type { AppDb, DbExecutor } from "./client";
