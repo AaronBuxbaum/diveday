@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getBookingPayment, setBookingPayment } from "../../../db/payments";
-import * as schema from "../../../db/schema/index";
+import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import * as schema from "@/db/schema/index";
 import {
   accountSessions,
   activityEvents,
@@ -11,20 +11,19 @@ import {
   stripeWebhookEvents,
   tripReadMarks,
   userAccounts,
-} from "../../../db/schema/index";
-import { getTripRoster } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../../test/db";
-import { pendingProofRetentionFixtures } from "../../../test/retention-pending-sign-in";
-import { setupRequestForRetention } from "../../../test/retention-setup-request";
-import { schemaTableNames } from "../../../test/schema-tables";
-import { writeBackupDeliveryClaimFixture } from "../../../test/substrate-fixtures/db/retention-backup-delivery-claims.test-support";
+} from "@/db/schema/index";
+import { getTripRoster } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { fileScopedShopContext } from "@/test/db";
+import { pendingProofRetentionFixtures } from "@/test/retention-pending-sign-in";
+import { setupRequestForRetention } from "@/test/retention-setup-request";
+import { schemaTableNames } from "@/test/schema-tables";
+import { writeBackupDeliveryClaimFixture } from "@/test/substrate-fixtures/db/retention-backup-delivery-claims.test-support";
 import {
   OUTSIDE_RETENTION,
   UNCLASSIFIED_HELP,
-} from "../../../test/substrate-fixtures/db/retention-table-classification.test-support";
-import { insertShoreAlertStop } from "../../../test/substrate-fixtures/db/shore-alert-test-fixtures";
-import { writeTodayReadMark } from "../../day/today-catch-up-retention-fixture";
+} from "@/test/substrate-fixtures/db/retention-table-classification.test-support";
+import { insertShoreAlertStop } from "@/test/substrate-fixtures/db/shore-alert-test-fixtures";
 import { demoPreviewRetentionFixture } from "./demo-preview.test-support";
 import {
   activityRetentionDays,
@@ -33,6 +32,7 @@ import {
   UNBOUNDED_BY_DECISION,
 } from "./rules";
 import { PRUNE_ARMS, pruneExpiredRecords, retentionIdentityMatches } from "./store";
+import { writeTodayReadMark } from "./today-read-mark.test-support";
 import { walletRegistrationRetentionFixture } from "./wallet-registration.test-support";
 import { whatsAppUsageRetentionFixture } from "./whatsapp-usage.test-support";
 

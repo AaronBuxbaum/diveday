@@ -15,7 +15,7 @@ vi.mock("@/features/platform/navigation", () => ({
     throw new Error(`redirect:${to}`);
   }),
 }));
-vi.mock("../../../../../../features/accounts/session", () => ({
+vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: vi.fn(async () => ({ user: { shopSlug: "reef", shopId: "shop" } })),
 }));
 

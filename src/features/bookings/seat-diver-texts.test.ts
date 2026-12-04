@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../../db/client";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+import type { AppDb } from "@/db/client";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 
 const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));
 vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
@@ -54,8 +54,8 @@ import {
   trips as tripsTable,
   waiverDeliveries,
   waiverRecords,
-} from "../../db/schema/index";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
+} from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { seatDiver, seatParty } from "./seat-diver";
 
 /** The seeded open departure `seat-diver.test.ts` works against, and a staff actor. */

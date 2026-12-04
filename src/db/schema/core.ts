@@ -225,7 +225,7 @@ export const shops = pgTable(
      * Site under the shop's own membership (H-20261014-padi-divechek, H-20261008-padi-elearning-check). On for a new shop
      * since 2026-10-23 (Aaron, amending H-20261014-padi-divechek's opt-in): a shop whose Pros do
      * not want it turns it off on the Features page. Off keeps the "(member
-     * sign-in)" link (`src/lib/agency-check.ts`).
+     * sign-in)" link (`src/lib/agency-check/`).
      */
     padiChecksEnabled: boolean("padi_checks_enabled").notNull().default(true),
     /**
@@ -1291,7 +1291,7 @@ export const people = pgTable(
     publicStaffProfileEnabled: boolean("public_staff_profile_enabled").notNull().default(false),
     publicStaffProfile:
       jsonb("public_staff_profile").$type<
-        import("../../lib/public-staff-profile").PublicStaffProfile
+        import("@/lib/public-staff-profile").PublicStaffProfile
       >(),
     /**
      * Set once this person self-serves out of courtesy email — every kind

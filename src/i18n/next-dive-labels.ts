@@ -3,7 +3,7 @@
 // read by the recap, one of the pages a diver opens on a boat.
 import type { CertificationLevel } from "@/lib/certification-levels";
 import type { NextDiveReason } from "@/lib/next-dive";
-import type { RecapPulseCategory } from "../lib/recap-pulse-category";
+import type { RecapPulseCategory } from "@/lib/recap-pulse-category";
 import type { DiverMessageKey } from "./messages";
 import type { StaffMessageKey } from "./staff-messages";
 

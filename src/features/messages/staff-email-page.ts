@@ -1,8 +1,8 @@
+import type { AppDb } from "@/db/client";
 import { readSeatSoldEmailChoice } from "@/features/bookings/seat-sold-alerts";
 import { readHowItWentEmailChoice } from "@/features/day/how-it-went";
 import { readAfterHoursPingChoice } from "@/features/messages/desk-pings";
 import { readWeeklyDigestChoice } from "@/features/reports/weekly-digest";
-import type { AppDb } from "../../db/client";
 
 /**
  * The staff email page's question in one call: this person's email choices.

@@ -279,8 +279,7 @@ export const KIT_PHONE_ROW_CLASS =
  *
  * Informs, never gates (ADR 20260821-currency-is-what-catches-people) —
  * nothing here filters, sorts, or refuses. `diveRecencyText` returns null for
- * a diver who was never asked, so silence renders nothing rather than a "not
- * said" line on every seat booked before the question existed.
+ * a diver who was never asked, so silence renders nothing.
  *
  * `items-start`: the `md` mark is 20px, the `text-sm` line, so it sits on the
  * note's first line; centred, it stood 9px low beside a note that wrapped.

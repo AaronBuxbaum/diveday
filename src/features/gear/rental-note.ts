@@ -1,10 +1,6 @@
 import { z } from "zod";
-import type { StructuredCall } from "../../lib/claude/structured";
-import {
-  offeredRentableItems,
-  RENTAL_FIT_TEXT_LIMITS,
-  type RentableItemKind,
-} from "../../lib/rentals";
+import type { StructuredCall } from "@/lib/claude/structured";
+import { offeredRentableItems, RENTAL_FIT_TEXT_LIMITS, type RentableItemKind } from "@/lib/rentals";
 
 /**
  * **gear-text**: the diver's own gear note ("Men's L wetsuit, size 10 fins,

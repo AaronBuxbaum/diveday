@@ -1,13 +1,12 @@
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, notExists } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import type { AppDb } from "@/db/client";
+import { deliverSeatOffer, invitableSeats } from "@/db/interest-offers";
+import { bookings, interests, shops, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
+import { nowDate } from "@/lib/clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { hasSailed } from "@/lib/trips";
-import type { AppDb } from "../../db/client";
-import { deliverSeatOffer, invitableSeats } from "../../db/interest-offers";
-import { bookings, interests, shops, trips } from "../../db/schema/index";
-
-import { nowDate } from "../../lib/clock";
-import { DEPARTURE_BUFFER_MS } from "../../lib/departure-clock";
 
 /**
  * **The wait list rolls forward** (third UX review, item 12). A wait list is a

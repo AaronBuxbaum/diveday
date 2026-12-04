@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   createGearItem,
   getGearItemDetail,
   latestServiceClocks,
   openServiceConcerns,
-} from "../../db/gear";
+} from "@/db/gear";
 import {
   customerGearItems,
   gearItems,
@@ -19,11 +19,11 @@ import {
   workOrderCare,
   workOrderLines,
   workOrders,
-} from "../../db/schema/index";
-import type { Role } from "../../lib/authz";
-import { fileScopedShopContext } from "../../test/db";
-import { createDiver } from "../people/divers/store";
-import { anonymizeDiver } from "../records/anonymize";
+} from "@/db/schema/index";
+import { createDiver } from "@/features/people/divers/store";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import type { Role } from "@/lib/authz";
+import { fileScopedShopContext } from "@/test/db";
 import {
   addCustomerGearItem,
   addWorkOrderLine,

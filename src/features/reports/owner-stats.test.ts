@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   bookings,
   cards,
@@ -8,9 +8,9 @@ import {
   people,
   trips,
   waiverRecords,
-} from "../../db/schema/index";
-import { getCurrentWaiverTemplate } from "../../db/waivers";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { fileScopedShopContext } from "@/test/db";
 import { readOwnerStats } from "./owner-stats";
 
 // One seeded database for the file and a rolled-back transaction per test. Every row here sits in

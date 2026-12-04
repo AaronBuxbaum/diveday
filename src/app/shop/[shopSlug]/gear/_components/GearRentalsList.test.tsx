@@ -2,13 +2,10 @@
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { groupGearRentals } from "@/features/gear/gear-rentals/rules";
+import type { GearRentalsPage, GearRentalUnit } from "@/features/gear/gear-rentals/store";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { CounterRentalWaiverStanding } from "@/lib/counter-rentals";
-import { groupGearRentals } from "../../../../../features/gear/gear-rentals/rules";
-import type {
-  GearRentalsPage,
-  GearRentalUnit,
-} from "../../../../../features/gear/gear-rentals/store";
 import { GearRentalsList } from "./GearRentalsList";
 
 afterEach(cleanup);

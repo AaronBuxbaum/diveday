@@ -7,8 +7,8 @@
  * takes ("a departure with nobody booked is never short",
  * src/lib/divemaster-ratio.ts).
  */
-import type { AppDb } from "../../../db/client";
-import { bookings, people } from "../../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { bookings, people } from "@/db/schema/index";
 
 export async function seatDiver(
   db: AppDb,

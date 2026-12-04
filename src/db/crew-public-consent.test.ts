@@ -1,14 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-
-import { STAFF_ROLES } from "@/lib/authz";
-import { fileScopedShopContext } from "@/test/db";
 import {
   listShopStaff,
   setCrewPublicConsent,
   setStaffAccountStatus,
   setStaffLanguages,
-} from "../features/accounts/staff-accounts";
+} from "@/features/accounts/staff-accounts";
+import { STAFF_ROLES } from "@/lib/authz";
+import { fileScopedShopContext } from "@/test/db";
 import { people, personRoles, shops, tripAssignments } from "./schema";
 import { listStaff, setTripCrew, tripCrewSpokenLanguages, tripPublicCrew } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

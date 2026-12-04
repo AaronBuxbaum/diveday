@@ -1,21 +1,21 @@
 import { eq } from "drizzle-orm";
-import { pricingConfig } from "@/features/money/pricing-flags";
-import { recordSetupLinkShop, spendSetupLink } from "@/features/shop-setup/setup-links";
-import type { AppDb } from "../../db/client";
-import { createPerson } from "../../db/people";
+import type { AppDb } from "@/db/client";
+import { createPerson } from "@/db/people";
 import {
   preDepartureChecklistItems,
   shopSubscriptions,
   shops,
   userAccounts,
   waiverTemplates,
-} from "../../db/schema/index";
-import { configuredPricing, type PricingConfig } from "../../lib/billing/pricing-plans";
-import { nowDate } from "../../lib/clock";
-import { shopDefaultsForTimeZone } from "../../lib/curated-defaults";
-import { hashPassword } from "../../lib/password-hashing";
-import { shopNameNeedsReview } from "../../lib/shop-name-review";
-import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "../../lib/waivers";
+} from "@/db/schema/index";
+import { pricingConfig } from "@/features/money/pricing-flags";
+import { recordSetupLinkShop, spendSetupLink } from "@/features/shop-setup/setup-links";
+import { configuredPricing, type PricingConfig } from "@/lib/billing/pricing-plans";
+import { nowDate } from "@/lib/clock";
+import { shopDefaultsForTimeZone } from "@/lib/curated-defaults";
+import { hashPassword } from "@/lib/password-hashing";
+import { shopNameNeedsReview } from "@/lib/shop-name-review";
+import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
 
 export type ShopSignup = {
   setupToken: unknown;

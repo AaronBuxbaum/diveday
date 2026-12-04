@@ -1,8 +1,8 @@
+import type { DbExecutor } from "@/db/client";
+import { upsertTripRequirements } from "@/db/readiness";
+import { diveSites, shops } from "@/db/schema";
+import { createTrip } from "@/db/trips";
 import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
-import { upsertTripRequirements } from "../readiness";
-import { diveSites, shops } from "../schema";
-import { createTrip } from "../trips";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
 import { LISTED_SHOP_SLUGS } from "./identifiers";
 

@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { recordGearService } from "../../db/gear-service";
-import { cards, gearReservations, shops } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { recordGearService } from "@/db/gear-service";
+import { cards, gearReservations, shops } from "@/db/schema/index";
 import {
   heldBy,
   insertShop,
@@ -12,7 +12,7 @@ import {
   rented,
   staffer,
   unit,
-} from "../../test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
+} from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import { correctCounterTankFill, getCounterRentalTicket } from "./gear-counter-rentals";
 
 /**

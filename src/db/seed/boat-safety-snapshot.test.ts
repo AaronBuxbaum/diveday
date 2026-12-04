@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { departureBoatSafetySnapshot } from "@/db/boat-safety";
+import { boats, departureBoatSafetySnapshots, trips } from "@/db/schema";
 import { BOAT_PAPER_HORIZON_DAYS } from "@/lib/boat-safety";
 import { seededShopContext } from "@/test/db";
-import { departureBoatSafetySnapshot } from "../boat-safety";
-import { boats, departureBoatSafetySnapshots, trips } from "../schema";
 import { dateAt } from "./clock";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
 

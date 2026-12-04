@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { boats, trips } from "../../../db/schema/index";
-import { fileScopedShopContext } from "../../../test/db";
-import { listBoats } from "../../crew-and-boats/boats/store";
+import { boats, trips } from "@/db/schema/index";
+import { listBoats } from "@/features/crew-and-boats/boats/store";
+import { fileScopedShopContext } from "@/test/db";
 import { FIRST_BOAT_CAPACITY } from "./rules";
 import { createFirstDay, type FirstDayShop } from "./store";
 

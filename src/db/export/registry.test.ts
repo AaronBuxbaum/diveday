@@ -1,10 +1,7 @@
 import { readFileSync } from "node:fs";
 import { and, eq, getTableName, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { fileScopedShopContext } from "@/test/db";
-import { schemaTableNameOf } from "@/test/schema-tables";
-import { stripCommentsAndStrings } from "../../test/substrate-fixtures/db/erasure-source.test-support";
-import { addDiverNote } from "../operations";
+import { addDiverNote } from "@/db/operations";
 import {
   assertDiverBookingRead,
   assertDiverExportColumn,
@@ -13,8 +10,8 @@ import {
   PERSON_COLUMNS,
   type PersonColumn,
   personColumnKey,
-} from "../person-columns";
-import * as schema from "../schema";
+} from "@/db/person-columns";
+import * as schema from "@/db/schema";
 import {
   bookings,
   cards,
@@ -26,7 +23,10 @@ import {
   tripReviews,
   userAccounts,
   waiverRecords,
-} from "../schema";
+} from "@/db/schema";
+import { fileScopedShopContext } from "@/test/db";
+import { schemaTableNameOf } from "@/test/schema-tables";
+import { stripCommentsAndStrings } from "@/test/substrate-fixtures/db/erasure-source.test-support";
 import { loadDiverExportBundleInput } from ".";
 import { diverOwnRows, EXPORT_TABLES, type ExportTableRead } from "./tables";
 

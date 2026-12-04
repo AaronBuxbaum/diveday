@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { trainingPlanView } from "@/features/training/training-plan-view";
+import { readTrainingPlan, setTrainingPlanAssignment } from "@/features/training/training-plans";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { charterContext, markSeat, seatBlockerCodes } from "@/test/training-mark-context";
-import { trainingPlanView } from "../features/training/training-plan-view";
-import { readTrainingPlan, setTrainingPlanAssignment } from "../features/training/training-plans";
 import { getTripManifest, recordCrewRollCall } from "./manifests";
 import { courses, people, personRoles, tripAssignments } from "./schema";
 

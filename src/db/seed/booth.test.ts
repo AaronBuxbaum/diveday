@@ -1,24 +1,9 @@
 import { and, asc, eq, gt, gte, isNotNull, lt, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { sameMomentYearBefore, shopDayBounds, shopMonthBounds, utcToWallTime } from "@/lib/zoned";
-import { fileScopedShopContext } from "@/test/db";
-import { listRollCallGaps } from "../../features/boarding/roll-call-gaps";
-import { openLostItemsByPerson } from "../../features/day/lost-items/store";
-import { moneyByBoat, moneyByKind } from "../../features/money/departure-money";
-import { getMonthMoneyDetail } from "../../features/reports/report-lines/store";
-import {
-  bookingLeadTimes,
-  certifiedHere,
-  getMonthlyReport,
-  getShopYear,
-} from "../../features/reports/reporting/store";
-import { summarizeShopYear } from "../../features/reports/shop-year";
-import { getSafetyMonth } from "../../features/safety/safety-report/store";
-import { seatCheckedIn } from "../arrival-provenance";
-import { weatherCallsInWindow } from "../blowouts";
-import { diverPackageBalance } from "../dive-packages";
-import { listTripReadiness } from "../readiness";
+import { seatCheckedIn } from "@/db/arrival-provenance";
+import { weatherCallsInWindow } from "@/db/blowouts";
+import { diverPackageBalance } from "@/db/dive-packages";
+import { listTripReadiness } from "@/db/readiness";
 import {
   bookingPayments,
   bookings,
@@ -30,8 +15,23 @@ import {
   rollCallEvents,
   tripBlowouts,
   trips,
-} from "../schema";
-import { liveTrip } from "../trips-live";
+} from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
+import { openLostItemsByPerson } from "@/features/day/lost-items/store";
+import { moneyByBoat, moneyByKind } from "@/features/money/departure-money";
+import { getMonthMoneyDetail } from "@/features/reports/report-lines/store";
+import {
+  bookingLeadTimes,
+  certifiedHere,
+  getMonthlyReport,
+  getShopYear,
+} from "@/features/reports/reporting/store";
+import { summarizeShopYear } from "@/features/reports/shop-year";
+import { getSafetyMonth } from "@/features/safety/safety-report/store";
+import { DAY_MS, nowDate } from "@/lib/clock";
+import { sameMomentYearBefore, shopDayBounds, shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+import { fileScopedShopContext } from "@/test/db";
 import {
   LOST_MASK,
   SHOP_CERTIFIED_TITLE,

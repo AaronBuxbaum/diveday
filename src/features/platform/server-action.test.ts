@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
-vi.mock("../accounts/session", () => ({ requireStaffSession: mocks.requireStaffSession }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: mocks.requireStaffSession }));
 
 const { actionContext, defineAction, land } = await import("./server-action");
 type ActionGate = import("./server-action").ActionGate;

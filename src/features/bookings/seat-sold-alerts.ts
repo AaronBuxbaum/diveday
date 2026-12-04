@@ -1,24 +1,17 @@
 import { and, count, eq, gt, inArray, isNull, lte, notExists, sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { sendNotification } from "@/db/notifications";
+import { activityEvents, bookings, people, shops, trips, userAccounts } from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { staffLogins } from "@/features/messages/desk-pings";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { sendNotification } from "../../db/notifications";
-import {
-  activityEvents,
-  bookings,
-  people,
-  shops,
-  trips,
-  userAccounts,
-} from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
-import { log } from "../../lib/log";
+import { nowDate } from "@/lib/clock";
+import { log } from "@/lib/log";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "../../lib/notifications/index";
-import { shopPath } from "../../lib/staff-notices";
+} from "@/lib/notifications/index";
+import { shopPath } from "@/lib/staff-notices";
 
 /**
  * **Tell the desk when a seat sells** (loop 5, row 8; glossary "Seat-sold

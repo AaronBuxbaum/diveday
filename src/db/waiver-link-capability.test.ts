@@ -1,15 +1,15 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { hashBearerToken } from "@/lib/bearer-tokens";
 import { DAY_MS, MINUTE_MS, nowDate, nowMs } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { anonymizeDiver } from "../features/records/anonymize";
 import {
   clearAnswers,
   issueCounterLink,
   medicalReferralAnswers,
   openOnDevice,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { createBookingParty } from "./bookings";
 import { issueCapability, mintCapability, verifyCapability } from "./capabilities";
 import { mergeDiverRecords } from "./diver-merge";

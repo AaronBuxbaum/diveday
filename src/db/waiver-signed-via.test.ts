@@ -1,15 +1,15 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { verifyWaiverIntegrity } from "@/lib/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
-import { anonymizeDiver } from "../features/records/anonymize";
 import {
   clearAnswers,
   issueCounterLink,
   now,
   openOnDevice,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { people, personRoles, waiverRecords } from "./schema";
 import { listStaff } from "./trips";
 import { issueAndDeliverPersonWaiver } from "./waiver-issue";

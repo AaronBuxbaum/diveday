@@ -8,7 +8,9 @@ import { boats, bookings, people, shops, trips } from "@/db/schema";
 import { resetDemoSchedule } from "@/db/seed";
 import { liveTrip } from "@/db/trips-live";
 import { listUnfinished } from "@/db/unfinished";
+import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { getShopDayDepartures } from "@/features/day/today";
+import { listGearRentals } from "@/features/gear/gear-rentals/store";
 import { createSignedUpShop } from "@/features/shop-setup/shop-signup";
 import { DEFAULT_PRICING_CONFIG } from "@/lib/billing/pricing-plans";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
@@ -18,8 +20,6 @@ import { benchReturnConcerns } from "@/lib/gear";
 import { markArrived } from "@/test/arrivals";
 import { seededShopContext, unseededTestDb } from "@/test/db";
 import { mintASetupLink } from "@/test/shop-facts/mint-tokens";
-import { inHorizonReadiness } from "../../../../features/boarding/blockers";
-import { listGearRentals } from "../../../../features/gear/gear-rentals/store";
 
 /**
  * **The one test door** (issue #2759): a shop's state is a list of named facts.
@@ -334,7 +334,7 @@ describe("POST /api/test/shop", () => {
     }, 60_000);
 
     it("writes in the registry's order whatever order the caller names", async () => {
-      const { resolveFacts } = await import("../../../../test/shop-facts/index");
+      const { resolveFacts } = await import("@/test/shop-facts/index");
       const forward = resolveFacts(["gearOut", "troublePanels", "bench"]);
       const reversed = resolveFacts(["bench", "troublePanels", "gearOut"]);
       expect(forward).toEqual(reversed);

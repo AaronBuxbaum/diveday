@@ -1,3 +1,11 @@
+import { readActiveStaffRoles } from "@/db/authz";
+import type { AppDb } from "@/db/client";
+import { pagedOrdersByDay, type ShopOrderFilter } from "@/db/orders";
+import { getShopPersonName } from "@/db/people";
+import { orderStatus } from "@/db/schema/index";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
+import { getShopTripTitle } from "@/db/trips";
+import { readUnfinished } from "@/db/unfinished";
 import { listPaidAfterCloseCheckouts } from "@/features/money/checkouts-paid-after-close";
 import { latestShopPayouts } from "@/features/money/payouts";
 import { recordedPurchaseDay } from "@/features/money/recorded-purchases";
@@ -7,19 +15,11 @@ import {
   type ImportedPaymentHistoryFilter,
   listImportedPaymentHistory,
 } from "@/features/records/imported-payment-history";
-import { readActiveStaffRoles } from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { pagedOrdersByDay, type ShopOrderFilter } from "../../db/orders";
-import { getShopPersonName } from "../../db/people";
-import { orderStatus } from "../../db/schema/index";
-import { canAcceptPayments, getShopStripeAccount } from "../../db/stripe-accounts";
-import { getShopTripTitle } from "../../db/trips";
-import { readUnfinished } from "../../db/unfinished";
-import { canManageOrders, canManagePaymentSettings, canViewShopReports } from "../../lib/authz";
-import { nowDate } from "../../lib/clock";
-import { shopMonthBounds, utcToWallTime } from "../../lib/zoned";
+import { canManageOrders, canManagePaymentSettings, canViewShopReports } from "@/lib/authz";
+import { nowDate } from "@/lib/clock";
+import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
 
-export { ORDER_DEFAULT_RANGE_DAYS } from "../../db/orders";
+export { ORDER_DEFAULT_RANGE_DAYS } from "@/db/orders";
 
 /** Every order status, in the enum's order: the Orders filter's choices. */
 export const ORDER_STATUSES = orderStatus.enumValues;

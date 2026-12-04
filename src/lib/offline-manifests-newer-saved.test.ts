@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crewSnapshot, snapshot } from "../test/substrate-fixtures/lib/offline-manifests-fixtures";
+import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,

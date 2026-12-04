@@ -1,7 +1,7 @@
 // The extension's service worker: one job, run on request from a DiveDay page.
 // Open the agency's lookup page in a tab of its own minimized window, fill it in, wait for the
 // answer to settle, hand the page's text back, close the tab. It decides
-// nothing; the DiveDay server reads the text (src/lib/agency-check.ts for a
+// nothing; the DiveDay server reads the text (src/lib/agency-check/ for a
 // card, src/lib/elearning-check.ts for a course student's eLearning).
 importScripts("protocol.js", "agencies.js", "fill.js", "shape.js");
 

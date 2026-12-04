@@ -14,9 +14,9 @@ import { liveTrip, notRehearsal } from "@/db/trips";
 
 export { canPersonViewShopReports } from "@/features/reports/reporting";
 
-import type { DbExecutor } from "../../db/client";
-import { queryAll } from "../../db/query-helpers";
-import { bookings, cards, courses, interests, trips, waiverRecords } from "../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/query-helpers";
+import { bookings, cards, courses, interests, trips, waiverRecords } from "@/db/schema/index";
 
 /**
  * **The owner's few numbers**, each a plain SQL aggregate over rows the shop already holds

@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { crewSubject } from "../../db/roll-call-subject";
+import { crewSubject } from "@/db/roll-call-subject";
 import {
   bookings,
   diveNotMadeEvents,
@@ -9,10 +8,11 @@ import {
   tripAssignments,
   tripScheduleDays,
   trips,
-} from "../../db/schema/index";
-import { listStaff } from "../../db/trips";
-import { livePerson } from "../../db/trips-live";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { listStaff } from "@/db/trips";
+import { livePerson } from "@/db/trips-live";
+import { fileScopedShopContext } from "@/test/db";
 import { listRollCallGaps, oneRowPerHalf } from "./roll-call-gaps";
 
 /**

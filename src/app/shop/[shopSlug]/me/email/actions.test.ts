@@ -9,25 +9,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("../../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("../../../../../features/reports/weekly-digest/store", () => ({
+vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/reports/weekly-digest/store", () => ({
   setWeeklyDigestChoice: vi.fn(),
 }));
-vi.mock("../../../../../features/bookings/seat-sold-alerts", () => ({
+vi.mock("@/features/bookings/seat-sold-alerts", () => ({
   setSeatSoldEmailChoice: vi.fn(),
 }));
-vi.mock("../../../../../features/messages/desk-pings", () => ({
+vi.mock("@/features/messages/desk-pings", () => ({
   setAfterHoursPingChoice: vi.fn(),
 }));
 
-const { requireShopSurface } = await import("../../../../../features/accounts/session");
-const { setWeeklyDigestChoice } = await import(
-  "../../../../../features/reports/weekly-digest/store"
-);
-const { setAfterHoursPingChoice } = await import("../../../../../features/messages/desk-pings");
-const { setSeatSoldEmailChoice } = await import(
-  "../../../../../features/bookings/seat-sold-alerts"
-);
+const { requireShopSurface } = await import("@/features/accounts/session");
+const { setWeeklyDigestChoice } = await import("@/features/reports/weekly-digest/store");
+const { setAfterHoursPingChoice } = await import("@/features/messages/desk-pings");
+const { setSeatSoldEmailChoice } = await import("@/features/bookings/seat-sold-alerts");
 const { setAfterHoursPingAction, setSeatSoldEmailAction, setWeeklyDigestAction } = await import(
   "./actions"
 );

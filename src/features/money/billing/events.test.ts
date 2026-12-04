@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { StripeWebhookEvent } from "../payments/webhook";
+import type { StripeWebhookEvent } from "@/features/money/payments/webhook";
 import { readBillingEvent } from "./events";
 
 const NOW = new Date("2026-10-07T12:00:00.000Z");

@@ -1,4 +1,8 @@
+import { canPersonConfigureTrips } from "@/db/authz";
 import { openBoardingObservationsByTrip } from "@/db/boarding-observations";
+import type { AppDb } from "@/db/client";
+import { listDiveSites } from "@/db/dive-sites";
+import { listDateInterestsByIds, listOpenDateInterestsForDates } from "@/db/interest-dates";
 import { personClashesByTrip } from "@/db/person-clashes";
 import { departuresWeekBefore, tripCrewByTrip, upcomingScheduleRange, weekBoard } from "@/db/trips";
 import { openAfterDiveRollCalls } from "@/features/boarding/roll-call-gaps";
@@ -6,15 +10,11 @@ import { listBoatsForHistory } from "@/features/crew-and-boats/boats";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
 import { readFormDraft } from "@/features/platform/form-drafts";
 import { listActiveCourses } from "@/features/training/courses";
-import { canPersonConfigureTrips } from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { listDiveSites } from "../../db/dive-sites";
-import { listDateInterestsByIds, listOpenDateInterestsForDates } from "../../db/interest-dates";
 
-import type { CalendarDate } from "../../lib/calendar-date";
-import type { AvailabilityBlock } from "../../lib/crew-requests";
-import { shiftWeek, weekDates } from "../../lib/week-board";
-import { weekSeatTally } from "../../lib/week-seats";
+import type { CalendarDate } from "@/lib/calendar-date";
+import type { AvailabilityBlock } from "@/lib/crew-requests";
+import { shiftWeek, weekDates } from "@/lib/week-board";
+import { weekSeatTally } from "@/lib/week-seats";
 
 type WeekRows = Awaited<ReturnType<typeof weekBoard>>;
 

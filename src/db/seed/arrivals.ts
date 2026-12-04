@@ -1,5 +1,5 @@
-import type { DbExecutor } from "../client";
-import { bookingArrivalEvents } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { bookingArrivalEvents } from "@/db/schema";
 
 /**
  * **A seeded seat the desk saw**, written where every reader looks for it: the

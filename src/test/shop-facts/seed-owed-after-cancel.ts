@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { bookingPayments, bookings } from "../../db/schema/index";
-import { markCancellationRefundOwed } from "../../features/money/owed-cancellation-refunds";
+import type { AppDb } from "@/db/client";
+import { bookingPayments, bookings } from "@/db/schema/index";
+import { markCancellationRefundOwed } from "@/features/money/owed-cancellation-refunds";
 
 /** A diver who canceled a seat paid at the counter, owed the money back, on the Orders card. */
 export async function seedOwedAfterCancel(db: AppDb, shopId: string): Promise<void> {

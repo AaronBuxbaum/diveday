@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { listBoats } from "@/features/crew-and-boats/boats/store";
+import { listTripLenses } from "@/features/trips/trip-lenses";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -7,8 +9,6 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import { listBoats } from "../../../features/crew-and-boats/boats/store";
-import { listTripLenses } from "../../../features/trips/trip-lenses";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -33,10 +33,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { createBoatAction, deleteBoatAction, updateBoatAction } = await import("./boats/actions");
 const { createTripLensAction } = await import("./trip-tags/actions");
 

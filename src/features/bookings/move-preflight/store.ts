@@ -1,4 +1,19 @@
 import { and, asc, countDistinct, eq, gt, inArray, isNull, lt, ne } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { countOpenTripGearReservations } from "@/db/gear";
+import { countTripOrders } from "@/db/orders";
+import {
+  boats,
+  bookings,
+  notificationDeliveries,
+  type notificationKind,
+  people,
+  shops,
+  tripAssignments,
+  tripScheduleDays,
+  trips,
+} from "@/db/schema/index";
+import { tripHasFinalHome } from "@/db/trip-editability";
 import {
   boatMoveClashes,
   countRollCallEvidence,
@@ -10,21 +25,6 @@ import {
   proposedDepartureWindows,
   seatNotCancelled,
 } from "@/db/trips";
-import type { AppDb } from "../../../db/client";
-import { countOpenTripGearReservations } from "../../../db/gear";
-import { countTripOrders } from "../../../db/orders";
-import {
-  boats,
-  bookings,
-  notificationDeliveries,
-  type notificationKind,
-  people,
-  shops,
-  tripAssignments,
-  tripScheduleDays,
-  trips,
-} from "../../../db/schema/index";
-import { tripHasFinalHome } from "../../../db/trip-editability";
 
 import {
   composeMovePreflight,

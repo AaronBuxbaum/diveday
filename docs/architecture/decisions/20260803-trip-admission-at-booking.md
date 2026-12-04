@@ -10,7 +10,7 @@ certification level, required specialties, nitrox) and the inherent gate of ever
 itinerary visits (`dive_sites.minimum_certification_level` / `required_specialties` /
 `requires_nitrox`, folded by `combineSiteRequirements`). Until now **nothing read either of them
 until boarding.** `calculateReadiness` (src/lib/readiness.ts) composed them and blocked the
-manifest; `createBookingRecord` (src/db/bookings.ts) never looked.
+manifest; `createBookingRecord` (src/db/bookings/) never looked.
 
 The consequence is the finding recorded as DOM-M6 in
 [comprehensive-review-20260802](../../product/archive/comprehensive-review-20260802.md): a diver

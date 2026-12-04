@@ -7,7 +7,7 @@ import {
   medicalReferralAnswers,
   now,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { mintCapability } from "./capabilities";
 import { bookings, people, shops, waiverRecords } from "./schema";
 import { listSignedWaiversByPerson } from "./waivers-audit";

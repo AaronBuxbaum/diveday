@@ -1,10 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { markBookingNoShow } from "@/features/boarding/no-show";
 import { nowMs } from "@/lib/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { seatIsHeld } from "@/lib/no-show";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { markBookingNoShow } from "../features/boarding/no-show";
 import type { AppDb } from "./client";
 import { isLockWaitRefusal } from "./lock-bounds";
 import {

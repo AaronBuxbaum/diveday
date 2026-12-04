@@ -1,39 +1,32 @@
 import { and, asc, desc, eq, gt, isNull, lte } from "drizzle-orm";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
 import {
   consumeBookingCapability,
   issueBookingCapability,
   revokeBookingCapabilities,
   verifyBookingCapability,
-} from "../../../db/booking-capabilities";
-import { readCertificationEvidence } from "../../../db/certification-evidence";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { diveDay } from "../../../db/dive-days";
-import { withErasureCoordinatedBookingSend } from "../../../db/erasure-coordinated-send";
-import { authorizesNitroxFill } from "../../../db/nitrox";
-import { sendAndRecordNotification } from "../../../db/notifications";
-import { getRentalFit } from "../../../db/rental-fit";
-import {
-  bookings,
-  cards,
-  notificationDeliveries,
-  people,
-  shops,
-  trips,
-} from "../../../db/schema/index";
+} from "@/db/booking-capabilities";
+import { readCertificationEvidence } from "@/db/certification-evidence";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { diveDay } from "@/db/dive-days";
+import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
+import { authorizesNitroxFill } from "@/db/nitrox";
+import { sendAndRecordNotification } from "@/db/notifications";
+import { getRentalFit } from "@/db/rental-fit";
+import { bookings, cards, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
+import { liveTrip, seatNotCancelled } from "@/db/trips";
 
 import {
   getCurrentWaiverGeneration,
   getEmergencyContactForPerson,
   listSignedWaiversByPerson,
-} from "../../../db/waivers";
-import type { DiverLocale } from "../../../i18n/settings";
-import { nowDate } from "../../../lib/clock";
-import type { NotificationProvider } from "../../../lib/notifications/index";
-import { notificationProviderSignal } from "../../../lib/notifications/index";
-import { recipientLocale } from "../../../lib/notifications/kinds";
-import { publicTripPath } from "../../../lib/public-routes";
-import { type LastGear, type RentableItemKind, toRentableKinds } from "../../../lib/rentals";
+} from "@/db/waivers";
+import type { DiverLocale } from "@/i18n/settings";
+import { nowDate } from "@/lib/clock";
+import type { NotificationProvider } from "@/lib/notifications/index";
+import { notificationProviderSignal } from "@/lib/notifications/index";
+import { recipientLocale } from "@/lib/notifications/kinds";
+import { publicTripPath } from "@/lib/public-routes";
+import { type LastGear, type RentableItemKind, toRentableKinds } from "@/lib/rentals";
 import {
   foldKnownDiverFacts,
   HANDOFF_OFFER_COOLDOWN_MS,

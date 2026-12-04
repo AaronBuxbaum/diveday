@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { claimPartySeat, issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/attempts";
 import { nowDate } from "@/lib/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
-import { claimPartySeat, issuePartySeatClaims } from "../features/bookings/seat-claims/store";
 import {
   issueBookingCapability,
   resolveExpiredGroupHoldOrganizer,

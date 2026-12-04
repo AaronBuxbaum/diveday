@@ -157,11 +157,8 @@ export function MedicalQuestionnaireFields({
   copy: MedicalQuestionnaireCopy;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  // **Pruned on the way in**, not trusted as given (issue #1135). A draft is
-  // restored through here, and a draft written before this rule existed carries
-  // an explicit `false` for every child of every unanswered Box. Seeded like
-  // that, a later honest yes opens the Box with its questions already answered
-  // and `answer()` never runs, because the value going in is `true`.
+  // Pruned on the way in: a restored draft seeded with answers under an
+  // unanswered Box would open that Box already answered on a later honest yes.
   const [responses, setResponses] = useState<Record<string, boolean>>(() =>
     applicableResponsesOnly(questionnaire, initialResponses ?? {}),
   );

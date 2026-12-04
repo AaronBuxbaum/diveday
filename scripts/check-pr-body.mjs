@@ -117,7 +117,7 @@ export const REVIEWS = [
       /^src\/lib\/requirement[^/]*\.ts$/,
       /(^|\/)paperwork-actions[^/]*\.tsx?$/,
       /^src\/lib\/assists\/cert-scan[^/]*\.ts$/,
-      /^src\/db\/bookings\.ts$/,
+      /^src\/db\/bookings\/[^/]*\.ts$/,
       // A card's Undo returns a verified card to every readiness read, and the window is all
       // that stops a wrongly verified card coming back (reviews 3837, S1).
       /(^|\/)card-(restore|undo)[^/]*\.ts$/,

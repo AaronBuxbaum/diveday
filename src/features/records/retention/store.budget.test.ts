@@ -1,14 +1,14 @@
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   notificationSendQueue,
   retentionPruneState,
   shops,
   stripeWebhookEvents,
-} from "../../../db/schema/index";
-import { unseededTestDb } from "../../../test/db";
+} from "@/db/schema/index";
+import { unseededTestDb } from "@/test/db";
 import { RETENTION_DAYS, type RetainedTable } from "./rules";
 import { PRUNE_ARMS, PRUNE_TIME_BUDGET_MS, pruneExpiredRecords } from "./store";
 

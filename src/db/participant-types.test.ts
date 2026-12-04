@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getReadyPageData } from "@/features/boarding/ready";
 import { nowDate } from "@/lib/clock";
 import { serializeManifests } from "@/lib/offline-manifests";
 import type { ParticipantType } from "@/lib/participant-types";
 import { fileScopedShopContext } from "@/test/db";
-import { getReadyPageData } from "../features/boarding/ready";
 import {
   cancelBooking,
   createBooking,

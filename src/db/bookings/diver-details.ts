@@ -1,14 +1,14 @@
 import { and, eq, inArray } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { recordDeskLine } from "@/db/operations";
+import { bookings, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
 import { nowDate } from "@/lib/clock";
 import type { DiveIntent } from "@/lib/dive-intent";
 import type { DiveRecencyBand } from "@/lib/dive-recency";
 import { cleanDietaryNote } from "@/lib/lunch-aboard";
 import type { ReEntryAsk } from "@/lib/re-entry";
-import type { AppDb, DbExecutor } from "./client";
-import { recordDeskLine } from "./operations";
-import { bookings, trips } from "./schema";
-import { liveTrip } from "./trips-live";
-import { seatNotCancelled } from "./trips-queries";
 
 /**
  * **What this dive is for, changed from the diver's own `/ready` page** (ADR
@@ -50,10 +50,8 @@ export async function setBookingDiveIntent(
  * shop's refresher course. It informs the crew and gates nothing — every one of
  * the three is something the shop chooses to do, not a condition on boarding.
  *
- * The offers were posted from the public booking form until 2026-09-06, from a
- * chip a stranger tapped before paying. They arrive from the diver's own
- * `/ready` link now, which is also the only door a party member or a walk-in
- * the counter seated ever had.
+ * The offers arrive from the diver's own `/ready` link, the only door a party
+ * member or a walk-in the counter seated has.
  *
  * Returns false when no live booking matched, so the caller can say so rather
  * than reporting a save that never happened.
@@ -134,7 +132,7 @@ export async function setBookingLastDived(
 /**
  * A meal preference for the galley, not an allergy record (dive-domain
  * review B1), from the Day-of form or the roster of a departure that serves
- * lunch aboard (fifth-loop ideas, item 56). The booking's, not the person's:
+ * lunch aboard. The booking's, not the person's:
  * it is for this boat's galley. Null clears it. False when nothing was
  * written: no such live booking, or its departure does not serve lunch.
  */
@@ -178,8 +176,8 @@ export async function setBookingHotelPickup(
     )
     .returning({ id: bookings.id, tripId: bookings.tripId, personId: bookings.personId });
   if (!updated) return false;
-  // "Ada Lindqvist has a hotel pickup." — one of the four arrival facts #1187
-  // names, and the one a crew planning a run to the dock most needs. Only when
+  // "Ada Lindqvist has a hotel pickup." — one of the four arrival facts, and
+  // the one a crew planning a run to the dock most needs. Only when
   // there is a pickup: clearing one is the desk tidying a field, not news.
   if (input.hotelPickupLocation) {
     await recordDeskLine(db, {
@@ -196,7 +194,7 @@ export async function setBookingHotelPickup(
 /**
  * The hotel pickup time staff set on one seat, or `null` when the diver makes
  * their own way to the dock. Read by the saved arrival card, which states the
- * dock call only to a diver who is not being collected (issue #2034).
+ * dock call only to a diver who is not being collected.
  */
 export async function getBookingPickupTime(
   db: DbExecutor,

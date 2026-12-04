@@ -72,7 +72,7 @@ describe("noShowGate", () => {
    * hide it.
    *
    * Which of the crew's two statements produced the `true` is decided one layer
-   * down, in `onTheWaterByRollCall` (src/db/manifests.ts), because only a
+   * down, in `onTheWaterByRollCall` (src/db/manifests/), because only a
    * reader of the roll-call trail can tell a dock `not_boarded` ("never left")
    * from an after-dive one ("did not come back") — and only that reader knows
    * to ask the crew table as well, for a staffer holding a seat on a trip they

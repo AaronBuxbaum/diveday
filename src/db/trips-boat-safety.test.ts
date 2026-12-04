@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { deleteBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { deleteBoat } from "../features/crew-and-boats/boats/store";
 import {
   boatTripFixture,
   tripBoatPatch,
-} from "../test/substrate-fixtures/db/trip-boat-test-fixtures";
+} from "@/test/substrate-fixtures/db/trip-boat-test-fixtures";
 import { captureDepartureBoatSafety, departureBoatSafetySnapshot } from "./boat-safety";
 import { activityEvents, boats, departureBoatSafetySnapshots, trips } from "./schema";
 import { editTrip, getTripWithBooked, listStaff } from "./trips";

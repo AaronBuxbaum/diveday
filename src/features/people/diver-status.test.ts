@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ReadinessResult } from "../../lib/readiness";
+import type { ReadinessResult } from "@/lib/readiness";
 import type { DiverProfile } from "./diver-profile";
 import {
   bookingIsAhead,

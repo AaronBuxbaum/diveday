@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
+import { getDb } from "@/db/client";
 import type { PlatformComponentState } from "@/features/platform/platform-status";
-import { getDb } from "../../db/client";
 
 /**
  * Does the database answer, right now?

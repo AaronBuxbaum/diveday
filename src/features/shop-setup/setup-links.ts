@@ -4,11 +4,11 @@ import {
   openCapability,
   recordSetupLinkSpentBy,
   spendCapability,
-} from "../../db/capabilities";
-import type { DbExecutor } from "../../db/client";
-import { setupRequests } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
-import { isSetupLinkTokenShape } from "../../lib/setup-links";
+} from "@/db/capabilities";
+import type { DbExecutor } from "@/db/client";
+import { setupRequests } from "@/db/schema/index";
+import { nowDate } from "@/lib/clock";
+import { isSetupLinkTokenShape } from "@/lib/setup-links";
 
 /**
  * Single-use setup links (ADR 20261009-single-use-setup-links): `shop_setup`

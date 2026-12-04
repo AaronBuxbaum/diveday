@@ -1,13 +1,13 @@
 // i18n-exempt-file: model instructions, sent to Claude and never shown to a reader
 import { z } from "zod";
-import { type CalendarDate, isValidCalendarDate } from "../../lib/calendar-date";
-import type { StructuredCall } from "../../lib/claude/structured";
+import { type CalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
+import type { StructuredCall } from "@/lib/claude/structured";
 import {
   DIVER_EMAIL_MAX,
   DIVER_NAME_MAX,
   DIVER_PHONE_MAX,
   diverEmailSchema,
-} from "../../lib/person-fields";
+} from "@/lib/person-fields";
 
 /**
  * **A booking ask, read into the desk's request form** (ADR

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../../db/client";
-import { paymentEntries } from "../../../db/payments";
+import type { AppDb } from "@/db/client";
+import { paymentEntries } from "@/db/payments";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -16,13 +16,13 @@ import {
   trips,
   userAccounts,
   waiverRecords,
-} from "../../../db/schema/index";
-import { deleteTrip, getTripRoster, listStaff, setTripCrew } from "../../../db/trips";
-import { getCurrentWaiverTemplate } from "../../../db/waivers";
-import type { Role } from "../../../lib/authz";
-import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "../../../lib/zoned";
-import { fileScopedShopContext } from "../../../test/db";
-import { insertTip } from "../../../test/tips";
+} from "@/db/schema/index";
+import { deleteTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips";
+import { getCurrentWaiverTemplate } from "@/db/waivers";
+import type { Role } from "@/lib/authz";
+import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "@/lib/zoned";
+import { fileScopedShopContext } from "@/test/db";
+import { insertTip } from "@/test/tips";
 import { type MonthlyReport, summarizeMonth } from "./rules";
 import {
   canPersonViewShopReports,

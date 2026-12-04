@@ -1,9 +1,9 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { consumeAccountToken, issueAccountToken } from "../../db/account-tokens";
-import { issueCapability } from "../../db/capabilities";
-import type { AppDb } from "../../db/client";
-import { recordPushDevice } from "../../db/push-subscriptions";
+import { consumeAccountToken, issueAccountToken } from "@/db/account-tokens";
+import { issueCapability } from "@/db/capabilities";
+import type { AppDb } from "@/db/client";
+import { recordPushDevice } from "@/db/push-subscriptions";
 import {
   capabilities,
   people,
@@ -11,9 +11,9 @@ import {
   pushSubscriptions,
   shops,
   userAccounts,
-} from "../../db/schema/index";
-import type { Role } from "../../lib/authz";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import type { Role } from "@/lib/authz";
+import { fileScopedShopContext } from "@/test/db";
 import {
   inviteStaffMember,
   listShopSpokenLanguages,

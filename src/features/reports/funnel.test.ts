@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { setupRequests } from "../../db/schema/index";
-import { unseededTestDb } from "../../test/db";
+import { setupRequests } from "@/db/schema/index";
+import { unseededTestDb } from "@/test/db";
 import {
   countSetupRequestsSince,
   deleteSetupRequestsByEmail,
@@ -65,6 +65,25 @@ describe("erasing a person's set-up requests", () => {
     expect(await deleteSetupRequestsByPhone(db, "+13055550100")).toBe(1);
     const left = await db.select({ phone: setupRequests.phone }).from(setupRequests);
     expect(left.map((row) => row.phone).sort()).toEqual(["+1 305 555 0199", null]);
+  });
+
+  it("deletes by phone whether or not either side carries the calling code", async () => {
+    const db = await unseededTestDb();
+    await recordSetupRequest(db, request({ phone: "+1 (305) 555-0100" }));
+    await recordSetupRequest(db, request({ phone: "305 555 0101" }));
+    await recordSetupRequest(db, request({ phone: "+44 305 555 0100 9" }));
+
+    expect(await deleteSetupRequestsByPhone(db, "305 555 0100")).toBe(1);
+    expect(await deleteSetupRequestsByPhone(db, "+1 305 555 0101")).toBe(1);
+    const left = await db.select({ phone: setupRequests.phone }).from(setupRequests);
+    expect(left.map((row) => row.phone)).toEqual(["+44 305 555 0100 9"]);
+  });
+
+  it("matches no short fragment of a longer number", async () => {
+    const db = await unseededTestDb();
+    await recordSetupRequest(db, request({ phone: "+1 305 555 0100" }));
+    expect(await deleteSetupRequestsByPhone(db, "0100")).toBe(0);
+    expect(await db.select().from(setupRequests)).toHaveLength(1);
   });
 
   it("deletes nothing for a blank address or a number with no digits", async () => {

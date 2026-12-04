@@ -1,5 +1,8 @@
 import { and, eq, gt, gte, lt, sql } from "drizzle-orm";
 import type { z } from "zod";
+import type { AppDb } from "@/db/client";
+import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { claudeDemoSpend, claudeUsage, shops } from "@/db/schema/index";
 import {
   type AssistDarkReason,
   assistDarkReason,
@@ -9,26 +12,23 @@ import {
   shopMonthlyCapMicroUsd,
 } from "@/features/ai/claude";
 import { keepClaudeCallContent } from "@/features/ai/claude-call-content";
-import type { AppDb } from "../../../db/client";
-import { DEMO_SHOP_SLUG } from "../../../db/demo-shop";
-import { claudeDemoSpend, claudeUsage, shops } from "../../../db/schema/index";
-import { type CalendarDate, calendarDateInTimezone } from "../../../lib/calendar-date";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
 import {
   CLAUDE_MODELS,
   type ClaudeModel,
   MODEL_PRICES_MICRO_USD_PER_TOKEN,
-} from "../../../lib/claude/models";
-import { type ClaudeProvider, claudeProviderFromEnv } from "../../../lib/claude/provider";
+} from "@/lib/claude/models";
+import { type ClaudeProvider, claudeProviderFromEnv } from "@/lib/claude/provider";
 import {
   CLAUDE_CALL_MAX_MS,
   callStructured,
   type StructuredCall,
   type StructuredResult,
-} from "../../../lib/claude/structured";
-import { MINUTE_MS, nowDate } from "../../../lib/clock";
-import { periodBounds } from "../../../lib/cost-guardrails";
-import { log } from "../../../lib/log";
-import { shopMonthBounds, utcToWallTime } from "../../../lib/zoned";
+} from "@/lib/claude/structured";
+import { MINUTE_MS, nowDate } from "@/lib/clock";
+import { periodBounds } from "@/lib/cost-guardrails";
+import { log } from "@/lib/log";
+import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
 import { e2eClaudeFixtureProvider } from "./e2e-fixtures";
 
 /**

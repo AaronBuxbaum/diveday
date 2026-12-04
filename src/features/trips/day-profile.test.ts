@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_DOCK_DAY_RHYTHM, dockDayOffsets } from "../../lib/diver-planning";
+import { DEFAULT_DOCK_DAY_RHYTHM, dockDayOffsets } from "@/lib/diver-planning";
 import { dayProfileRows, type PlannedDive } from "./day-profile";
 
 /**

@@ -101,8 +101,8 @@
  * a clock does not govern. `waiver_records` and course-form records remain
  * unresolved under H-20260730-evidence-retention-period-deletion.
  */
-import { isDeskOnlyCode } from "../../../lib/activity";
-import { DAY_MS } from "../../../lib/clock";
+import { isDeskOnlyCode } from "@/lib/activity";
+import { DAY_MS } from "@/lib/clock";
 
 /**
  * How long Stripe itself keeps retrying a webhook delivery in live mode

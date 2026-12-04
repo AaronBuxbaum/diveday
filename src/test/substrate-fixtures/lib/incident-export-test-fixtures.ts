@@ -1,11 +1,11 @@
-import type { Certification, WaiverRecord } from "../../../db/schema/index";
-import type { IncidentExportInput } from "../../../lib/incident-export";
+import type { Certification, WaiverRecord } from "@/db/schema/index";
+import type { IncidentExportInput } from "@/lib/incident-export";
 import {
   buildTripManifest,
   type ManifestCrewMember,
   rollCallCheckpoints,
   type TripManifest,
-} from "../../../lib/manifests";
+} from "@/lib/manifests";
 
 /** A manifest crew member with no emergency contact on file — the ordinary state. */
 export const manifestCrew = (

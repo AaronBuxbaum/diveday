@@ -1,16 +1,16 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { verifyWaiverIntegrity, WAIVER_INTEGRITY_VERSION_ERASED } from "@/lib/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
-import { ANONYMIZED_PERSON_NAME } from "../features/records/anonymization";
-import { anonymizeDiver } from "../features/records/anonymize";
 import {
   clearAnswers,
   medicalReferralAnswers,
   now,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { bookings, people, shops, waiverRecords, waiverTemplates } from "./schema";
 import { recheckWaiverSeals } from "./waiver-seal-checks";
 import {

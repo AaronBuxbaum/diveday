@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OfflineManifestView } from "@/components/OfflineManifestView";
 import { staffTranslator } from "@/i18n/staff-messages";
 import {
   appendOfflineRollCall,
   loadOfflineManifest,
   syncOfflineManifest,
 } from "@/lib/offline-manifest-store";
-import { OfflineManifestView } from "../OfflineManifestView";
 import { OfflineCrewRollCall } from "./CrewRollCall";
 import { controls as sectionControls, view as sectionView } from "./section-fixtures";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";

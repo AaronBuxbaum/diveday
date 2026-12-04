@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COURSE_TEMPLATES } from "../course-templates";
+import { COURSE_TEMPLATES } from "@/content/course-templates";
 import { COURSE_TEMPLATE_COPY_ES } from "./index";
 import { courseTemplateCopyProblems } from "./types";
 

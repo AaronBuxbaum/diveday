@@ -1,24 +1,24 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking, createBookingParty } from "../../../db/bookings";
-import { startBookingCheckout } from "../../../db/checkouts";
-import { setBookingPayment } from "../../../db/payments";
+import { cancelBooking, createBookingParty } from "@/db/bookings";
+import { startBookingCheckout } from "@/db/checkouts";
+import { setBookingPayment } from "@/db/payments";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
   bookings,
   people,
   trips,
-} from "../../../db/schema/index";
-import { setShopTimezone } from "../../../db/shops";
-import { setShopFeature, setShopTaxEnabled } from "../../../db/shops.test-support";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../../db/stripe-accounts";
-import { editTrip } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import type { CheckoutProvider } from "../../../lib/payments/checkout";
-import { fileScopedShopContext } from "../../../test/db";
-import { fakeCheckout, fakeEmail } from "../../../test/fakes";
-import { anonymizeDiver } from "../../records/anonymize";
+} from "@/db/schema/index";
+import { setShopTimezone } from "@/db/shops";
+import { setShopFeature, setShopTaxEnabled } from "@/db/shops.test-support";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
+import { editTrip } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import type { CheckoutProvider } from "@/lib/payments/checkout";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeCheckout, fakeEmail } from "@/test/fakes";
 import { sendDueCheckoutRecoveries } from "./store";
 
 const ctx = fileScopedShopContext();

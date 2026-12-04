@@ -1,9 +1,7 @@
 import { and, asc, count, eq, gte, inArray, isNull, lt, lte, or, sql, sum } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
-import { splitTipsEqually } from "@/features/crew-and-boats/crew-sheet";
-import { tipCheckout, tipNetCents } from "../../db/checkout-purpose";
-import type { DbExecutor } from "../../db/client";
-import { queryAll } from "../../db/query-helpers";
+import { tipCheckout, tipNetCents } from "@/db/checkout-purpose";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/query-helpers";
 import {
   boats,
   bookingCheckouts,
@@ -12,7 +10,9 @@ import {
   tripDives,
   tripScheduleDays,
   trips,
-} from "../../db/schema/index";
+} from "@/db/schema/index";
+import { liveTrip } from "@/db/trips";
+import { splitTipsEqually } from "@/features/crew-and-boats/crew-sheet";
 
 /**
  * **Tips, seen from the boat** (UX review 2026-10-11, item 18). A diver tips

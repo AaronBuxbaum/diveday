@@ -1,8 +1,8 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { tripReviews } from "@/db/schema";
 import { getShopReviewAggregate } from "@/features/after-the-dive/reviews/store";
 import { fileScopedShopContext } from "@/test/db";
-import { tripReviews } from "../schema";
 import { resetDemoSchedule } from ".";
 
 const ctx = fileScopedShopContext();

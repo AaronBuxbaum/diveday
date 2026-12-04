@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "../../db/bookings";
-import { markCheckoutPaidBySessionId, startBookingCheckout } from "../../db/checkouts";
-import { getBookingPayment, setBookingPayment } from "../../db/payments";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../db/stripe-accounts";
-import { editTrip } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeCheckout } from "../../test/fakes";
+import { createBookingParty } from "@/db/bookings";
+import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/checkouts";
+import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
+import { editTrip } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeCheckout } from "@/test/fakes";
 import {
   claimStripeWebhookEvent,
   hasNewerAccountUpdate,

@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../../db/client";
-import { activityEvents, people, personRoles, shops, userAccounts } from "../../../db/schema/index";
-import { unseededTestDb } from "../../../test/db";
-import { issueShoreAlertStopToken } from "../../safety/shore-alert-tokens";
+import type { AppDb } from "@/db/client";
+import { activityEvents, people, personRoles, shops, userAccounts } from "@/db/schema/index";
+import { issueShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
+import { unseededTestDb } from "@/test/db";
 import {
   bookkeeperNoticeRecipients,
   checkBookkeeperConfirmation,

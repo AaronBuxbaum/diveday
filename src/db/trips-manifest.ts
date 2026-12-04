@@ -1,7 +1,7 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { seatCheckedIn } from "./arrival-provenance";
 import { bookingAddress } from "./booking-address";
-import type { AppDb } from "./client";
+import type { AppDb, DbExecutor } from "./client";
 import { bookings, people } from "./schema";
 import { seatNotCancelled } from "./trips-queries";
 
@@ -120,7 +120,7 @@ export async function listTripDiverContacts(db: AppDb, shopId: string, tripId: s
  * `checkedIn` is the desk's sighting read from the arrival trail
  * (`seatCheckedIn`); the seat's own status has no arrival word (issue #2702).
  */
-export async function getTripRoster(db: AppDb, shopId: string, tripId: string) {
+export async function getTripRoster(db: DbExecutor, shopId: string, tripId: string) {
   return db
     .select({ booking: bookings, person: people, checkedIn: seatCheckedIn })
     .from(bookings)

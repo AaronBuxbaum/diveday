@@ -1,3 +1,22 @@
+import {
+  canPersonDeleteDiver,
+  canPersonErasePersonalData,
+  canPersonManageOrders,
+  canPersonMergeDiver,
+  canPersonOverrideGearRequest,
+  canPersonReadMedicalClearanceDocument,
+} from "@/db/authz";
+import type { AppDb } from "@/db/client";
+import { diverPackageBalance } from "@/db/dive-packages";
+import { listDiverMergeCandidates } from "@/db/diver-merge";
+import { canPersonExportShopData } from "@/db/export";
+import { countGearItems } from "@/db/gear";
+import { personThread } from "@/db/inbound-messages";
+import { listDiverRecordNotes, pagedDiverActivity } from "@/db/operations";
+import { PAGE_SIZE } from "@/db/paging";
+import { getBookingsReadiness } from "@/db/readiness";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
+import { offsetUpcomingTripsWithCounts } from "@/db/trips";
 import { countComputerDives } from "@/features/after-the-dive/computer-dives";
 import { assistsAvailable } from "@/features/ai/assists";
 import { openLostItemsByPerson } from "@/features/day/lost-items";
@@ -16,29 +35,10 @@ import {
 import { getDiverProfile } from "@/features/people/divers";
 import { lastKnownDive } from "@/features/people/last-dive";
 import { listGuardianEmails } from "@/features/records/guardian-erasure";
-import {
-  canPersonDeleteDiver,
-  canPersonErasePersonalData,
-  canPersonManageOrders,
-  canPersonMergeDiver,
-  canPersonOverrideGearRequest,
-  canPersonReadMedicalClearanceDocument,
-} from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { diverPackageBalance } from "../../db/dive-packages";
-import { listDiverMergeCandidates } from "../../db/diver-merge";
-import { canPersonExportShopData } from "../../db/export";
-import { countGearItems } from "../../db/gear";
-import { personThread } from "../../db/inbound-messages";
-import { listDiverRecordNotes, pagedDiverActivity } from "../../db/operations";
-import { PAGE_SIZE } from "../../db/paging";
-import { getBookingsReadiness } from "../../db/readiness";
-import { canAcceptPayments, getShopStripeAccount } from "../../db/stripe-accounts";
-import { offsetUpcomingTripsWithCounts } from "../../db/trips";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { nowDate } from "../../lib/clock";
-import { BLOCKER_CATEGORY, type ReadinessResult } from "../../lib/readiness";
-import { customerGearDueDates } from "../../lib/work-order-follow-up";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import { BLOCKER_CATEGORY, type ReadinessResult } from "@/lib/readiness";
+import { customerGearDueDates } from "@/lib/work-order-follow-up";
 
 /**
  * **Which of the record's controls this staffer is shown.** Hiding is a

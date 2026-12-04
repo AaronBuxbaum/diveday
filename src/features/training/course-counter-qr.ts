@@ -1,12 +1,11 @@
 import { and, eq, ne } from "drizzle-orm";
+import { issueBookingCapability } from "@/db/booking-capabilities";
+import type { AppDb } from "@/db/client";
+import { getCourseFormsForBooking, lockCourseFormSeatRows } from "@/db/course-forms";
+import { bookings, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { nowDate } from "@/lib/clock";
 import { hasReturned } from "@/lib/trips";
-import { issueBookingCapability } from "../../db/booking-capabilities";
-import type { AppDb } from "../../db/client";
-import { getCourseFormsForBooking, lockCourseFormSeatRows } from "../../db/course-forms";
-import { bookings, trips } from "../../db/schema/index";
-
-import { nowDate } from "../../lib/clock";
 
 /** Issue only the selected live seat's forms capability; callers authenticate staff. */
 export async function issueCounterCourseForms(

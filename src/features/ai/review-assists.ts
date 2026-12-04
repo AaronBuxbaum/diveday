@@ -1,4 +1,6 @@
 import { and, desc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { tripReviews } from "@/db/schema/index";
 import {
   isReviewFlag,
   REVIEW_FLAGS_FEATURE,
@@ -20,10 +22,8 @@ import {
   recordAssistResult,
 } from "@/features/ai/assist-results";
 import { type AssistOptions, runAssistOutcome } from "@/features/ai/assists";
-import type { AppDb } from "../../db/client";
-import { tripReviews } from "../../db/schema/index";
-import { sourceDigest } from "../../lib/assists/shop-translate";
-import { DAY_MS, nowDate } from "../../lib/clock";
+import { sourceDigest } from "@/lib/assists/shop-translate";
+import { DAY_MS, nowDate } from "@/lib/clock";
 
 /**
  * The review assists' reads and writes (`src/features/after-the-dive/review-flags.ts`,

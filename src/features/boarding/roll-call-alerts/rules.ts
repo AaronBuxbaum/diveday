@@ -1,6 +1,6 @@
-import { HOUR_MS, MINUTE_MS } from "../../../lib/clock";
-import type { RollCallGapReason } from "../../../lib/roll-call-gaps";
-import { AFTER_DIVE_GAP_REASONS } from "../../../lib/roll-call-gaps";
+import { HOUR_MS, MINUTE_MS } from "@/lib/clock";
+import type { RollCallGapReason } from "@/lib/roll-call-gaps";
+import { AFTER_DIVE_GAP_REASONS } from "@/lib/roll-call-gaps";
 
 /**
  * **A roll call still open after the boat should be home** (batch 6, item 6).

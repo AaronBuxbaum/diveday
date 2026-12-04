@@ -6,7 +6,7 @@ import {
   SETUP_PICK,
   shopBooking,
   TODAY,
-} from "../test/substrate-fixtures/db/gear-test-fixtures";
+} from "@/test/substrate-fixtures/db/gear-test-fixtures";
 import { createGearItem } from "./gear-items";
 import { gearRegisterGroups } from "./gear-register";
 import { checkOutGearReservation, reserveGearUnit } from "./gear-reservations";

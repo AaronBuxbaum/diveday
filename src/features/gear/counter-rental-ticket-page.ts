@@ -1,9 +1,9 @@
+import type { AppDb } from "@/db/client";
+import { getOrder } from "@/db/orders";
 import {
   counterRentalWaiverStandings,
   getCounterRentalTicket,
 } from "@/features/gear/gear-counter-rentals";
-import type { AppDb } from "../../db/client";
-import { getOrder } from "../../db/orders";
 
 /**
  * The counter rental ticket page's question in one call: the ticket, the order

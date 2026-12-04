@@ -258,7 +258,7 @@ describe("setBookingPaymentIfNotFinal", () => {
   // `withBookingPaymentLock`), so a staff write and a webhook cascade
   // serialize regardless of whether `booking_payments` has a row yet. PGlite
   // is single-connection and can't exhibit the actual race (same limitation
-  // documented in src/db/bookings.ts) — these tests are the sequential
+  // documented in src/db/bookings/) — these tests are the sequential
   // regression check that the locking rewrite didn't change either
   // function's observable behavior, not a reproduction of the race itself.
   it("refuses a regression even when the refund/waive itself was the booking's first-ever payment write", async () => {

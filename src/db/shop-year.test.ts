@@ -1,17 +1,13 @@
 import { desc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { summarizeMonth } from "@/features/reports/reporting/rules";
+import { getShopYear, getYearMonthInputs, getYearToDate } from "@/features/reports/reporting/store";
+import { seasonScale } from "@/features/reports/season-scale";
+import { summarizeShopYear } from "@/features/reports/shop-year";
 import { diveSiteSlugFrom } from "@/lib/dive-site-slug";
 import { currentShopSeason, seasonStartInstant, shopSeasonOf } from "@/lib/season";
 import { shiftInstantByCalendarDays } from "@/lib/zoned";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
-import { summarizeMonth } from "../features/reports/reporting/rules";
-import {
-  getShopYear,
-  getYearMonthInputs,
-  getYearToDate,
-} from "../features/reports/reporting/store";
-import { seasonScale } from "../features/reports/season-scale";
-import { summarizeShopYear } from "../features/reports/shop-year";
 import type { AppDb } from "./client";
 import { paymentEntries } from "./payments";
 import {

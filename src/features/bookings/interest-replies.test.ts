@@ -1,19 +1,19 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { listDateInterestsByIds } from "../../db/interest-dates";
-import { setDateInterestOutcome } from "../../db/interests";
-import { interestReplies, interests, shops } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeCourtesy, fakeEmail, fakeSms } from "../../test/fakes";
-import { SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "../../test/staff-session";
+import type { AppDb } from "@/db/client";
+import { listDateInterestsByIds } from "@/db/interest-dates";
+import { setDateInterestOutcome } from "@/db/interests";
+import { interestReplies, interests, shops } from "@/db/schema/index";
+import { createDiver } from "@/features/people/divers/store";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeCourtesy, fakeEmail, fakeSms } from "@/test/fakes";
+import { SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   addInterest,
   interestRow,
   ownerId,
-} from "../../test/substrate-fixtures/db/interest-dates-fixtures";
-import { createDiver } from "../people/divers/store";
-import { anonymizeDiver } from "../records/anonymize";
+} from "@/test/substrate-fixtures/db/interest-dates-fixtures";
 import { sendInterestReply } from "./interest-replies";
 import { INTEREST_REPLY_DAILY_CAP, INTEREST_REPLY_MAX } from "./interest-reply";
 

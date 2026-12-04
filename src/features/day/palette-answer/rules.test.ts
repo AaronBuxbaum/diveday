@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { staffTranslator } from "../../../i18n/staff-messages";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { paletteAnswerView, paletteQueryNames } from "./rules";
 
 const t = staffTranslator("en-US");

@@ -1,8 +1,8 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
 import { heldRows } from "@/test/held-sends";
-import { anonymizeDiver } from "../features/records/anonymize";
 import { holdSend } from "./held-sends";
 import { bookings, people, personRoles } from "./schema";
 

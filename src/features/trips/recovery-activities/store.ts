@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
-import { loadActiveStaffRoles } from "../../../db/authz";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { boundLockWaits, isLockWaitRefusal } from "../../../db/lock-bounds";
-import { isUniqueConstraintViolation } from "../../../db/query-helpers";
+import { loadActiveStaffRoles } from "@/db/authz";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { boundLockWaits, isLockWaitRefusal } from "@/db/lock-bounds";
+import { isUniqueConstraintViolation } from "@/db/query-helpers";
 import {
   bookings,
   people,
@@ -14,11 +14,11 @@ import {
   tripBlowoutDivers,
   tripBlowouts,
   trips,
-} from "../../../db/schema";
-import { isStaff } from "../../../lib/authz";
-import { nowDate } from "../../../lib/clock";
-import { validRecoveryActivity } from "../../../lib/recovery-activities";
-import { isUuid } from "../../../lib/uuid";
+} from "@/db/schema";
+import { isStaff } from "@/lib/authz";
+import { nowDate } from "@/lib/clock";
+import { validRecoveryActivity } from "@/lib/recovery-activities";
+import { isUuid } from "@/lib/uuid";
 
 type Context = { shopId: string; tripId: string; actorPersonId: string; attemptId: string };
 type Refusal =

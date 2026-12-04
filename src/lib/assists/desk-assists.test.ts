@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { RENTAL_NOTE_SYSTEM, rentalNoteCall, rentalNoteFields } from "@/features/gear/rental-note";
+import { samePersonCall, samePersonRead } from "@/features/people/same-person";
 import { callStructured } from "@/lib/claude/structured";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
-import {
-  RENTAL_NOTE_SYSTEM,
-  rentalNoteCall,
-  rentalNoteFields,
-} from "../../features/gear/rental-note";
-import { samePersonCall, samePersonRead } from "../../features/people/same-person";
 
 function answering(value: unknown) {
   return fakeClaude({ reply: () => fakeClaudeMessage({ text: JSON.stringify(value) }) });

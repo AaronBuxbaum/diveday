@@ -14,9 +14,11 @@ import {
 } from "@/db/schema";
 import { createTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/record.test-support";
 import { diverTranslator } from "@/i18n/messages";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
+import type { ParsedComputerDive } from "@/lib/computer-import";
 import { fileScopedShopContext } from "@/test/db";
 import { getRecapPageData, type RecapPageData } from "./recap/store";
 import { buildAfterStateProps, recapBuddyLinkUrl } from "./recap-after-state";
@@ -103,16 +105,14 @@ describe("buildAfterStateProps", () => {
         batchId: batch.id,
         fingerprint: randomUUID(),
         annotation: "private annotation",
-        record: {
+        record: storedDiveRecord({
           localStart: `${day}T${time}`,
-          startInstant: null,
-          offsetMinutes: null,
           device: "Own computer",
           durationSeconds: 1800,
           maxDepthMeters: 12,
           sourceId: "private-source-id",
-          gases: [{ private: "not for recap" }],
-        },
+          gases: [{ private: "not for recap" }] as unknown as ParsedComputerDive["gases"],
+        }),
       });
     }
     const build = (recap: RecapPageData, id: string) =>
@@ -151,14 +151,7 @@ describe("buildAfterStateProps", () => {
     await ctx.db
       .update(computerDives)
       .set({
-        record: {
-          localDate: day,
-          localStart: null,
-          startInstant: null,
-          device: null,
-          maxDepthMeters: null,
-          durationSeconds: null,
-        },
+        record: storedDiveRecord({ localDate: day }),
       })
       .where(eq(computerDives.batchId, batch.id));
     const dateOnly = await build(data, bookingId);

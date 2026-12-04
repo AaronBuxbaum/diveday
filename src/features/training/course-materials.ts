@@ -1,9 +1,9 @@
 import { aliasedTable, and, asc, eq, gte, inArray, isNotNull, lte } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { bookings, people, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
-import type { AppDb } from "../../db/client";
-import { bookings, people, trips } from "../../db/schema/index";
 
-import { nowDate } from "../../lib/clock";
+import { nowDate } from "@/lib/clock";
 
 export type CourseMaterialsDoneOutcome =
   | { ok: true }

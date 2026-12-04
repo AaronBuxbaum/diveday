@@ -1,21 +1,17 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../../../db/client";
-import { diveSitePhotoUrlsHeldByShop } from "../../../db/dive-site-photos";
-import {
-  listDiveSiteCreatures,
-  listDiveSites,
-  replaceDiveSiteCreatures,
-} from "../../../db/dive-sites";
-import { loadShopExportBundleInput } from "../../../db/export";
-import { diveSites, people, shops } from "../../../db/schema/index";
-import { nowDate } from "../../../lib/clock";
-import { MAX_SITE_CREATURES } from "../../../lib/dive-site-field-guide";
-import { DIVE_SITE_LANDMARK_KINDS, type DiveSiteLandmark } from "../../../lib/dive-site-landmarks";
-import { MAX_ROUTE_POINTS } from "../../../lib/dive-site-route";
-import { buildCsv } from "../../../lib/export";
-import { MAX_IMPORT_BYTES, MAX_IMPORT_CELL_LENGTH, MAX_IMPORT_ROWS } from "../../../lib/import";
-import { fileScopedShopContext, unseededTestDb } from "../../../test/db";
+import type { AppDb } from "@/db/client";
+import { diveSitePhotoUrlsHeldByShop } from "@/db/dive-site-photos";
+import { listDiveSiteCreatures, listDiveSites, replaceDiveSiteCreatures } from "@/db/dive-sites";
+import { loadShopExportBundleInput } from "@/db/export";
+import { diveSites, people, shops } from "@/db/schema/index";
+import { nowDate } from "@/lib/clock";
+import { MAX_SITE_CREATURES } from "@/lib/dive-site-field-guide";
+import { DIVE_SITE_LANDMARK_KINDS, type DiveSiteLandmark } from "@/lib/dive-site-landmarks";
+import { MAX_ROUTE_POINTS } from "@/lib/dive-site-route";
+import { buildCsv } from "@/lib/export";
+import { MAX_IMPORT_BYTES, MAX_IMPORT_CELL_LENGTH, MAX_IMPORT_ROWS } from "@/lib/import";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import {
   DIVE_SITE_CREATURE_IMPORT_COLUMNS,
   DIVE_SITE_IMPORT_COLUMNS,

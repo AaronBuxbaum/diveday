@@ -211,7 +211,7 @@ describe("the closed checkpoint (ADR 20260901-diveday-reimagined, slice 13h)", (
  *
  * A seat the counter released as a no-show is sellable at once, and boarding
  * the passenger who turns up anyway takes the seat back rather than refusing a
- * body the crew is looking at (`reclaimReleasedSeat`, src/db/manifests.ts).
+ * body the crew is looking at (`reclaimReleasedSeat`, src/db/manifests/).
  * Both the passenger and total-occupant limits are warnings, and both stay
  * pinned with the other danger lines.
  */

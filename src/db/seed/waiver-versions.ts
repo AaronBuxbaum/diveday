@@ -1,6 +1,6 @@
 import { asc, eq } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { shops, waiverTemplates } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { shops, waiverTemplates } from "@/db/schema";
 import { at } from "./clock";
 
 /**

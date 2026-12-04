@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { people, shops } from "@/db/schema";
 import type { PublicStaffProfile } from "@/lib/public-staff-profile";
-import type { DbExecutor } from "../client";
-import { people, shops } from "../schema";
 import { DEMO_STAFF_PORTRAIT_PATHS } from "./staff-portraits";
 
 type CastKey = keyof typeof DEMO_STAFF_PORTRAIT_PATHS;

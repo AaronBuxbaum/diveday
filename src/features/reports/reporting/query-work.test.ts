@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import * as queryHelpers from "../../../db/query-helpers";
-import { fileScopedShopContext } from "../../../test/db";
+import * as queryHelpers from "@/db/query-helpers";
+import { fileScopedShopContext } from "@/test/db";
 import { getMonthlyReport } from "./store";
 
 const ctx = fileScopedShopContext();

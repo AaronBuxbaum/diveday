@@ -1,11 +1,11 @@
 import { and, eq, gte } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { recordRollCall } from "../../db/manifests";
-import { bookings, cards, people, trips } from "../../db/schema/index";
-import { seatHeld } from "../../db/trips-queries";
-import { completeWaiver, issueWaiverRequest } from "../../db/waivers";
-import { HOUR_MS } from "../../lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
+import type { AppDb } from "@/db/client";
+import { recordRollCall } from "@/db/manifests";
+import { bookings, cards, people, trips } from "@/db/schema/index";
+import { seatHeld } from "@/db/trips-queries";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { HOUR_MS } from "@/lib/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { anActiveStaffPerson } from "./active-staff";
 
 /**

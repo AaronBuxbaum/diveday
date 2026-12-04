@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { people, shops } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { people, shops } from "@/db/schema";
 
 /** Stable cast keys, not names inferred at a production read boundary. */
 export const DEMO_STAFF_PORTRAIT_PATHS = {

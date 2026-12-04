@@ -89,7 +89,7 @@ async function emittedEventCodes(): Promise<Set<string>> {
       codes.add(match[1] as string);
     }
     // A code a module names once and logs through, `export const X_LOG_EVENT = "..."`
-    // (src/lib/page-shape.ts, src/lib/agency-check.ts).
+    // (src/lib/page-shape.ts, src/lib/agency-check/).
     for (const match of source.matchAll(/_LOG_EVENT = "([a-z0-9_.]+)"/g)) {
       codes.add(match[1] as string);
     }

@@ -13,7 +13,43 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import { deskTrailSaysArrived } from "@/db/arrival-provenance";
+import { loadActiveStaffRoles } from "@/db/authz";
+import { bookingAddress, bookingRecipient } from "@/db/booking-address";
+import { levelCardLevel } from "@/db/card-columns";
+import { refreshCheckoutFromStripe } from "@/db/checkouts";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/courtesy-email";
+import { numberedDiveDay } from "@/db/dive-days";
+import { listSiteFieldGuides } from "@/db/dive-sites";
+import { diveDaysBefore, listExecutedDives } from "@/db/executed-dives";
+import {
+  departureRollCallTakenTripIds,
+  listAfterDiveRollCallByTrip,
+  listDepartureRollCallByTrip,
+} from "@/db/manifests";
 import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
+import {
+  notificationProviderForDb,
+  recordNotificationDelivery,
+  sendNotificationBatch,
+} from "@/db/notifications";
+import { queryAll, queryBatches } from "@/db/query-helpers";
+import {
+  bookings,
+  cards,
+  notificationDeliveries,
+  people,
+  priorVisits,
+  recapPhotos,
+  type Shop,
+  shops,
+  tripRecapPhotos,
+  trips,
+} from "@/db/schema/index";
+import { stopListedSmsProvider } from "@/db/sms-opt-outs";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
+import { getLatestTipForBooking } from "@/db/tips";
 import {
   getTripWithBooked,
   listTripDives,
@@ -22,6 +58,7 @@ import {
   seatNotCancelled,
   tripCrewByTrip,
 } from "@/db/trips";
+import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import { crewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
 import { satOutDives } from "@/features/after-the-dive/dive-participation";
 import {
@@ -34,73 +71,35 @@ import { getBoatForHistory } from "@/features/crew-and-boats/boats";
 import { shopClock } from "@/features/day/shop-clock";
 import { tripConservationFacts } from "@/features/sites/conservation";
 import { listTripSightings } from "@/features/sites/trip-sightings";
-import { deskTrailSaysArrived } from "../../../db/arrival-provenance";
-import { loadActiveStaffRoles } from "../../../db/authz";
-import { bookingAddress, bookingRecipient } from "../../../db/booking-address";
-import { levelCardLevel } from "../../../db/card-columns";
-import { refreshCheckoutFromStripe } from "../../../db/checkouts";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { issuePersonCourtesyEmailUnsubscribeToken } from "../../../db/courtesy-email";
-import { numberedDiveDay } from "../../../db/dive-days";
-import { listSiteFieldGuides } from "../../../db/dive-sites";
-import { diveDaysBefore, listExecutedDives } from "../../../db/executed-dives";
-import {
-  departureRollCallTakenTripIds,
-  listAfterDiveRollCallByTrip,
-  listDepartureRollCallByTrip,
-} from "../../../db/manifests";
-import {
-  notificationProviderForDb,
-  recordNotificationDelivery,
-  sendNotificationBatch,
-} from "../../../db/notifications";
-import { queryAll, queryBatches } from "../../../db/query-helpers";
-import {
-  bookings,
-  cards,
-  notificationDeliveries,
-  people,
-  priorVisits,
-  recapPhotos,
-  type Shop,
-  shops,
-  tripRecapPhotos,
-  trips,
-} from "../../../db/schema/index";
-import { stopListedSmsProvider } from "../../../db/sms-opt-outs";
-import { canAcceptPayments, getShopStripeAccount } from "../../../db/stripe-accounts";
-import { getLatestTipForBooking } from "../../../db/tips";
-
-import { whatsAppProvidersForShops } from "../../../db/whatsapp-accounts";
-import { isStaff } from "../../../lib/authz";
-import type { BrandDisplayFontCode } from "../../../lib/brand";
-import { calendarDateInTimezone } from "../../../lib/calendar-date";
-import type { CertificationLevel } from "../../../lib/certification-levels";
-import { HOUR_MS, nowDate } from "../../../lib/clock";
-import type { ConservationFact } from "../../../lib/conservation";
-import { rungOffsetMs } from "../../../lib/departure-clock";
-import type { DepthUnit } from "../../../lib/depth-units";
-import { DEFAULT_FLY_SAFE_HOURS, type FlySafeResult, flySafeFrom } from "../../../lib/fly-safe";
-import { type ShopCurrency, toShopCurrency } from "../../../lib/money";
-import { type CourtesyProvider, sendCourtesyMessage } from "../../../lib/notifications/courtesy";
+import { isStaff } from "@/lib/authz";
+import type { BrandDisplayFontCode } from "@/lib/brand";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import type { CertificationLevel } from "@/lib/certification-levels";
+import { HOUR_MS, nowDate } from "@/lib/clock";
+import type { ConservationFact } from "@/lib/conservation";
+import { rungOffsetMs } from "@/lib/departure-clock";
+import type { DepthUnit } from "@/lib/depth-units";
+import { DEFAULT_FLY_SAFE_HOURS, type FlySafeResult, flySafeFrom } from "@/lib/fly-safe";
+import { type ShopCurrency, toShopCurrency } from "@/lib/money";
+import { type CourtesyProvider, sendCourtesyMessage } from "@/lib/notifications/courtesy";
 import {
   type Notification,
   type NotificationProvider,
   publicAppUrl,
   recapText,
   recipientLocale,
-} from "../../../lib/notifications/index";
+} from "@/lib/notifications/index";
 import {
   type SmsProvider,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "../../../lib/notifications/sms";
-import { isDiver } from "../../../lib/participant-types";
-import type { CheckoutProvider } from "../../../lib/payments/checkout";
-import { firstNameOf } from "../../../lib/person-name";
-import { diveDayOrdinal } from "../../../lib/prior-visits";
-import { recapLinkPath } from "../../../lib/recap-links";
-import type { TemperatureUnit } from "../../../lib/temperature-units";
+} from "@/lib/notifications/sms";
+import { isDiver } from "@/lib/participant-types";
+import type { CheckoutProvider } from "@/lib/payments/checkout";
+import { firstNameOf } from "@/lib/person-name";
+import { diveDayOrdinal } from "@/lib/prior-visits";
+import { recapLinkPath } from "@/lib/recap-links";
+import type { TemperatureUnit } from "@/lib/temperature-units";
 import { autoFillRecapLine, type MarineLifeNamesIn, recapHighlights } from "./recap-assist.store";
 import { unpauseRecapAutoSendAt } from "./recap-schedule";
 

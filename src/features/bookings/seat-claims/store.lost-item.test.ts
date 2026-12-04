@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "../../../db/bookings";
-import { lostItems } from "../../../db/schema/index";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { nowDate } from "../../../lib/clock";
-import { fileScopedShopContext } from "../../../test/db";
-import { fakeEmail } from "../../../test/fakes";
-import { recordLostItem, tellLostItemOwner } from "../../day/lost-items/store";
+import { createBookingParty } from "@/db/bookings";
+import { lostItems } from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { recordLostItem, tellLostItemOwner } from "@/features/day/lost-items/store";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail } from "@/test/fakes";
 import { claimPartySeat, issuePartySeatClaims } from "./store";
 
 // One seeded database for the file and a rolled-back transaction per test

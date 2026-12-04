@@ -1,22 +1,22 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
-import { livePerson, liveTrip } from "@/db/trips";
-import { hasReturned } from "@/lib/trips";
-import { loadActiveStaffRoles } from "../../db/authz";
-import { lockBoardingCertificationEvidence } from "../../db/boarding-certification-snapshot";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { lockCrewSchedule } from "../../db/crew-schedule-lock";
-import { queryAll } from "../../db/query-helpers";
-import { bookings, people, personRoles, tripAssignments, trips } from "../../db/schema/index";
+import { loadActiveStaffRoles } from "@/db/authz";
+import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { lockCrewSchedule } from "@/db/crew-schedule-lock";
+import { queryAll } from "@/db/query-helpers";
+import { bookings, people, personRoles, tripAssignments, trips } from "@/db/schema/index";
 import {
   readTrainingEnrollments,
   teachesSessionAsRostered,
   trustedCrewOfTrips,
-} from "../../db/training-mark-resolve";
-import { canConfigureTrips } from "../../lib/authz";
-import { nowDate } from "../../lib/clock";
-import { groupCrewAssignments, inWaterCrewRole } from "../../lib/crew-roles";
-import type { ParticipantType } from "../../lib/participant-types";
-import { trainingMarkProblem } from "../../lib/training-mark";
+} from "@/db/training-mark-resolve";
+import { livePerson, liveTrip } from "@/db/trips";
+import { canConfigureTrips } from "@/lib/authz";
+import { nowDate } from "@/lib/clock";
+import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-roles";
+import type { ParticipantType } from "@/lib/participant-types";
+import { trainingMarkProblem } from "@/lib/training-mark";
+import { hasReturned } from "@/lib/trips";
 
 type Subject = { kind: "assistant"; personId: string } | { kind: "student"; bookingId: string };
 

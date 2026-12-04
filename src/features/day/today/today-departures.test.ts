@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { inHorizonReadiness, sharedInHorizonReadiness } from "@/features/boarding/blockers";
+import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { DAY_MS, nowDate } from "@/lib/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
-import { inHorizonReadiness, sharedInHorizonReadiness } from "../../boarding/blockers";
-import { shopClock } from "../shop-clock";
 import { countBlockedDiversNextBoatDay, getShopDayDepartures, getTodayWork } from "./today-reader";
 
 // One seeded database for the file and a rolled-back transaction per test

@@ -1,15 +1,15 @@
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { readActiveStaffRoles } from "@/db/authz";
+import type { AppDb } from "@/db/client";
+import { bookings, people, shops, tripAssignments, trips } from "@/db/schema/index";
 import { livePerson, liveTrip } from "@/db/trips";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 import { loadTripSharedReads, type TripSharedReads } from "@/features/trips/trip-shared-reads";
-import { readActiveStaffRoles } from "../../../db/authz";
-import type { AppDb } from "../../../db/client";
-import { bookings, people, shops, tripAssignments, trips } from "../../../db/schema/index";
-import { MINUTE_MS, nowDate } from "../../../lib/clock";
-import { COURSE_TEACHING_NOTE_MAX } from "../../../lib/course-pulse";
-import { readLearningMaterials } from "../../../lib/courses";
-import { seatName } from "../../../lib/held-seat";
-import { isDiver } from "../../../lib/participant-types";
+import { MINUTE_MS, nowDate } from "@/lib/clock";
+import { COURSE_TEACHING_NOTE_MAX } from "@/lib/course-pulse";
+import { readLearningMaterials } from "@/lib/courses";
+import { seatName } from "@/lib/held-seat";
+import { isDiver } from "@/lib/participant-types";
 import { coursePrepItems } from "./rules";
 
 /** Live teaching audience: operations leads or this departure's assigned instructor. */

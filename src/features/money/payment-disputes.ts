@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import type { AppDb, AppTransaction } from "@/db/client";
 import { recordCheckoutCollection, recordOrderCollection } from "@/db/collection-ledger";
-import type { AppDb, AppTransaction } from "../../db/client";
-import type { PaymentDispute } from "../../db/schema/index";
+import type { PaymentDispute } from "@/db/schema/index";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -10,11 +10,11 @@ import {
   paymentDisputes,
   people,
   trips,
-} from "../../db/schema/index";
-import { findStripePaymentTarget } from "../../db/stripe-payment-targets";
-import { lockedTipFor, recordTipLostDispute } from "../../db/tip-reversals";
-import type { PaymentSourceLookup } from "../../lib/payments/payment-sources";
-import { isUuid } from "../../lib/uuid";
+} from "@/db/schema/index";
+import { findStripePaymentTarget } from "@/db/stripe-payment-targets";
+import { lockedTipFor, recordTipLostDispute } from "@/db/tip-reversals";
+import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
+import { isUuid } from "@/lib/uuid";
 
 /**
  * Stripe's dispute statuses that mean the bank has decided, or the inquiry is

@@ -1,7 +1,6 @@
 import { and, eq, gte, inArray, isNotNull, isNull, lte, min, ne, sql } from "drizzle-orm";
-import { liveTrip, notRehearsal } from "@/db/trips";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { markBookingId, seatMarks } from "../../db/roll-call-subject";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { markBookingId, seatMarks } from "@/db/roll-call-subject";
 import {
   notificationRateLimitState,
   people,
@@ -11,15 +10,16 @@ import {
   trips,
   userAccounts,
   waiverRecords,
-} from "../../db/schema/index";
-import type { CalendarDate } from "../../lib/calendar-date";
-import { nowDate } from "../../lib/clock";
+} from "@/db/schema/index";
+import { liveTrip, notRehearsal } from "@/db/trips";
+import type { CalendarDate } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
 import {
   type DepartureRollCallEvent,
   type ReachedMilestones,
   SHOP_MILESTONES,
   type ShopMilestone,
-} from "../../lib/founder-metrics";
+} from "@/lib/founder-metrics";
 
 /**
  * The founder's numbers, read off the database (ADR 20261007-founder-metrics).

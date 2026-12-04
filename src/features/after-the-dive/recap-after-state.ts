@@ -52,10 +52,10 @@ import {
   publicSchedulePath,
   publicTripPath,
 } from "@/lib/public-routes";
+import type { RecapPulseCategory } from "@/lib/recap-pulse-category";
 import { type SiteMarkCode, siteMarkFor } from "@/lib/site-mark";
 import { type TemperatureUnit, temperatureUnitFor } from "@/lib/temperature-units";
 import { visitMilestone } from "@/lib/visit-milestones";
-import type { RecapPulseCategory } from "../../lib/recap-pulse-category";
 
 /**
  * Everything `AfterState` (`src/app/(token)/ready/[token]/_components/AfterState.tsx`)

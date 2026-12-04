@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { claudeUsage, shops } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeClaude, fakeClaudeMessage } from "../../test/fakes";
+import { claudeUsage, shops } from "@/db/schema/index";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import { importAssistFor, waiverDraftFromPdf } from "./file-assists";
 
 const ctx = fileScopedShopContext();

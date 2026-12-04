@@ -1,3 +1,6 @@
+import { canPersonRefund, canPersonRetireMedicalRefusal } from "@/db/authz";
+import type { AppDb } from "@/db/client";
+import { mayStartTripIncidentReport } from "@/db/incident-reports";
 import { getBoatById, listBoats } from "@/features/crew-and-boats/boats";
 import { getCoursePulse } from "@/features/training/course-pulse";
 import {
@@ -10,10 +13,7 @@ import { getTripOverview, type TripOverviewShop } from "@/features/trips/trip-ov
 import { gearToPack, getTripPrep, type TripPrepShop } from "@/features/trips/trip-prep";
 import { loadTripSharedReads } from "@/features/trips/trip-shared-reads";
 import { latestTripStage } from "@/features/trips/trip-stages";
-import { canPersonRefund, canPersonRetireMedicalRefusal } from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { mayStartTripIncidentReport } from "../../db/incident-reports";
-import type { Role } from "../../lib/authz";
+import type { Role } from "@/lib/authz";
 
 export type TripManifestShop = TripOverviewShop &
   TripGuestsShop & {

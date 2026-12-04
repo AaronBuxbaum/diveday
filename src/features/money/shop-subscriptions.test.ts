@@ -1,8 +1,8 @@
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { shopMilestones, shopSubscriptions, shops } from "../../db/schema/index";
-import { fileScopedShopContext, seededShopContext } from "../../test/db";
+import type { AppDb } from "@/db/client";
+import { shopMilestones, shopSubscriptions, shops } from "@/db/schema/index";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import type { BillingEventEffect } from "./billing/events";
 import {
   applyBillingEffect,

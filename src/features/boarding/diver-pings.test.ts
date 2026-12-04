@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { recordPushDevice } from "@/db/push-subscriptions";
 import { getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listShopStaff } from "@/features/accounts/staff-accounts";
+import { recordHelpRequest } from "@/features/messages/help-requests/store";
 import { fileScopedShopContext } from "@/test/db";
-import { listShopStaff } from "../accounts/staff-accounts";
-import { recordHelpRequest } from "../messages/help-requests/store";
 import { markBookingRunningLate } from "./running-late";
 
 // Mocked at the transport boundary: who is pushed, and the words, are real.

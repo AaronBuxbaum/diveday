@@ -81,7 +81,7 @@ decisions where a choice was his:
   canceled, and the "all" preset selected it. Roll call then refused writes on the canceled trip.
   Now underway departures are blocked as above, the page opens with nothing selected, and roll call
   never refuses a write on a trip with any roll-call event, whatever its status
-  (`scheduledOrCountingHeads`, src/db/manifests.ts).
+  (`scheduledOrCountingHeads`, src/db/manifests/).
 - **Permissions (owner's decision):** the day call is owner, manager and captain only, and the
   review step states "Cancel N departures, M divers".
 - **Copy:** "Before noon" / "Antes del mediodía"; US English "select", not "tick"; es-ES "Ya

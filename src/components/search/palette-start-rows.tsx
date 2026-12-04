@@ -6,7 +6,7 @@ import type {
   SearchResults,
   TripHit,
   WorkOrderHit,
-} from "../../lib/search-results";
+} from "@/lib/search-results";
 import type { CommandPaletteCopy, PaletteGroup, PaletteItem } from "./CommandPalette";
 import { PaletteGlyph } from "./PaletteGlyph";
 import type { StoredRecent } from "./palette-recents";

@@ -1,12 +1,12 @@
 import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { sendFindMyBookingLinks } from "@/features/bookings/find-my-booking";
+import { moveSeat } from "@/features/bookings/seat-diver";
+import { sendDueReminders } from "@/features/messages/reminders";
 import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
-import { sendFindMyBookingLinks } from "../features/bookings/find-my-booking";
-import { moveSeat } from "../features/bookings/seat-diver";
-import { sendDueReminders } from "../features/messages/reminders";
 import { issueBookingCapability } from "./booking-capabilities";
 import { createBookingParty } from "./bookings";
 import { bookingCapabilities, bookings, people } from "./schema";

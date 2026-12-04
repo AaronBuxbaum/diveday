@@ -60,7 +60,7 @@ fetching a run. Visual capture flags require a real changed-content selector. Se
 
 | Finding | Disposition and practical limit |
 | --- | --- |
-| S1: large domain modules | Diver-detail operations moved to `src/db/bookings-diver-details.ts`; bookings shrank 252 lines with eight stable re-exports. Structural focused tests/typecheck passed; two independent domain reviews and the security review reported no findings. No repository-wide domain split is claimed. |
+| S1: large domain modules | Diver-detail operations moved to `src/db/bookings/diver-details.ts`; bookings shrank 252 lines with eight stable re-exports. Structural focused tests/typecheck passed; two independent domain reviews and the security review reported no findings. No repository-wide domain split is claimed. |
 | S2: shared edit hotspots | Canonical skills remove duplicate edits; visual-domain extraction reduces one hotspot. Further locale/ratchet partitioning must preserve one reader and be justified by measured conflicts. |
 | S3: architecture drift | Overview now describes schema directories, existing components and implemented snapshot/transaction test helpers. |
 | S4: centralize omissions | Executable recipes and shared verification-base resolution own repeated workflow decisions. Existing seat-diver transaction/consequence ownership remains authoritative. |

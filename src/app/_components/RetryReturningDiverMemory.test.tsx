@@ -3,11 +3,8 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nowMs } from "@/lib/clock";
-import {
-  forgetReturningDiver,
-  getReturningDiverDeviceSlots,
-  loadReturningDiver,
-} from "@/lib/returning-diver";
+import { forgetReturningDiver, getReturningDiverDeviceSlots } from "@/lib/returning-diver";
+import { loadReturningDiver } from "@/lib/returning-diver.test-support";
 import { RetryReturningDiverMemory } from "./RetryReturningDiverMemory";
 
 // A derived booking link (issue #2711): the path match must accept its dots.

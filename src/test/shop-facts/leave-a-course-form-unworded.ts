@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   createCourseForm,
   listCourseFormRequirements,
   setCourseFormRequirements,
-} from "../../db/course-forms";
-import { courses } from "../../db/schema/index";
-import { listStaff } from "../../db/trips";
+} from "@/db/course-forms";
+import { courses } from "@/db/schema/index";
+import { listStaff } from "@/db/trips";
 import { FactRefused } from "./refusal";
 
 /**

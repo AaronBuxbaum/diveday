@@ -6,15 +6,15 @@ import {
   pointingLabelCopy,
   readinessBlockerText,
   readinessStatusText,
-} from "../../../i18n/readiness-labels";
-import type { StaffTranslator } from "../../../i18n/staff-messages";
-import { type BlockerFix, blockerFixFor } from "../../../lib/blockers";
-import type { CalendarDate } from "../../../lib/calendar-date";
-import { resolveCopy } from "../../../lib/copy";
-import { formatTypedDate, readTypedDate } from "../../../lib/forgiving-fields";
-import { formatShortDate, formatTime } from "../../../lib/format";
-import { cachedListFormat } from "../../../lib/intl-cache";
-import type { ReadinessBlocker, ReadinessStatus } from "../../../lib/readiness";
+} from "@/i18n/readiness-labels";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { type BlockerFix, blockerFixFor } from "@/lib/blockers";
+import type { CalendarDate } from "@/lib/calendar-date";
+import { resolveCopy } from "@/lib/copy";
+import { formatTypedDate, readTypedDate } from "@/lib/forgiving-fields";
+import { formatShortDate, formatTime } from "@/lib/format";
+import { cachedListFormat } from "@/lib/intl-cache";
+import type { ReadinessBlocker, ReadinessStatus } from "@/lib/readiness";
 
 /**
  * Ask it, and it answers (ADR 20260906-before-you-ask, decision 3).

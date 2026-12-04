@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { Certification } from "../../db/schema/index";
-import type { ShopWaiverStanding } from "../../lib/waivers";
+import type { Certification } from "@/db/schema/index";
+import type { ShopWaiverStanding } from "@/lib/waivers";
 import { carriedPreparation } from "./carried-preparation";
 
 /**

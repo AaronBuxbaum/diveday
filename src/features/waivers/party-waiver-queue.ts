@@ -1,23 +1,19 @@
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { mintCapability } from "@/db/capabilities";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { recordDiverActivity } from "@/db/operations";
+import { listTripReadiness } from "@/db/readiness";
+import { bookings, shops, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
+import { getWaiverForToken, threadWaiverKey } from "@/db/waivers-completion";
+import { type DoctorReferral, getDoctorReferral } from "@/db/waivers-medical";
+import { openWaiverInThread } from "@/db/waivers-requests";
+import { nowDate } from "@/lib/clock";
+import { guardianSignatureMissing, guardianSignatureRequired, signingDate } from "@/lib/guardian";
 import { hasReturned } from "@/lib/trips";
-import { lockBoardingCertificationEvidence } from "../../db/boarding-certification-snapshot";
-import { mintCapability } from "../../db/capabilities";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { recordDiverActivity } from "../../db/operations";
-import { listTripReadiness } from "../../db/readiness";
-import { bookings, shops, trips } from "../../db/schema/index";
-import { getWaiverForToken, threadWaiverKey } from "../../db/waivers-completion";
-import { type DoctorReferral, getDoctorReferral } from "../../db/waivers-medical";
-import { openWaiverInThread } from "../../db/waivers-requests";
-import { nowDate } from "../../lib/clock";
-import {
-  guardianSignatureMissing,
-  guardianSignatureRequired,
-  signingDate,
-} from "../../lib/guardian";
 
-import { endOfLocalDay } from "../../lib/zoned";
+import { endOfLocalDay } from "@/lib/zoned";
 
 export type PartyWaiverState =
   | "needed"

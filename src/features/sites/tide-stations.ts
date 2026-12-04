@@ -1,7 +1,7 @@
-import { HOUR_MS, nowMs } from "../../lib/clock";
-import type { DepthUnit } from "../../lib/depth-units";
-import { runtimeMode } from "../../lib/runtime-mode";
-import { AsyncTtlCache } from "../../lib/ttl-lru";
+import { HOUR_MS, nowMs } from "@/lib/clock";
+import type { DepthUnit } from "@/lib/depth-units";
+import { runtimeMode } from "@/lib/runtime-mode";
+import { AsyncTtlCache } from "@/lib/ttl-lru";
 
 /**
  * **What a NOAA station id actually names, and whether it is anywhere near the

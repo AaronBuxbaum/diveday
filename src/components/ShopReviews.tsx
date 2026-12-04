@@ -8,9 +8,9 @@ import { Bone, Pending } from "@/components/ui/pending";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { DiverTranslator } from "@/i18n/messages";
 import { formatShortDate } from "@/lib/format";
+import type { PublicReview } from "@/lib/public-review";
 import { publicReviewsPath } from "@/lib/public-routes";
 import type { ReviewAggregate } from "@/lib/reviews";
-import type { PublicReview } from "../lib/public-review";
 
 /** How many quotes the storefront's shelf carries before it hands over to the archive. */
 const SHELF_QUOTES = 2;

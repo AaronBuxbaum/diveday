@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { people } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { people } from "@/db/schema";
 
 /** How long after a diver signs the counter finishes the record. */
 const COUNTER_LAG_MS = 3 * 60_000;

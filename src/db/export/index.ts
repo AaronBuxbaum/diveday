@@ -30,23 +30,12 @@
  */
 
 import { and, asc, count, eq, getTableColumns, inArray, isNotNull, isNull, or } from "drizzle-orm";
-import { fieldGuideCardsIn } from "@/i18n/marine-life-labels";
-import { canExportShopData, STAFF_ROLES } from "@/lib/authz";
-import { splitCardsByKind } from "@/lib/card-ledger";
-import { nowDate } from "@/lib/clock";
-import {
-  type DiverExportBundleInput,
-  EXPORT_FILE_NOTES,
-  type ExportBundleInput,
-} from "@/lib/export";
-import { isUnsightedSelfDeclaration } from "@/lib/readiness";
-import { withoutRehearsals } from "@/lib/rehearsal-export";
-import { readActiveStaffRoles } from "../authz";
-import { sortBuddyMemberRowsByTeam } from "../buddy-teams";
-import type { AppDb, AppTransaction, DbExecutor } from "../client";
-import { queryBatches } from "../query-helpers";
-import { shopRehearsalIds } from "../rehearsals";
-import { countRollCallMarks, splitRollCallRows } from "../roll-call-subject";
+import { readActiveStaffRoles } from "@/db/authz";
+import { sortBuddyMemberRowsByTeam } from "@/db/buddy-teams";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
+import { queryBatches } from "@/db/query-helpers";
+import { shopRehearsalIds } from "@/db/rehearsals";
+import { countRollCallMarks, splitRollCallRows } from "@/db/roll-call-subject";
 import {
   bookingCheckoutBookings,
   bookingReferrals,
@@ -77,7 +66,18 @@ import {
   userAccounts,
   workOrderCare,
   workOrderLines,
-} from "../schema";
+} from "@/db/schema";
+import { fieldGuideCardsIn } from "@/i18n/marine-life-labels";
+import { canExportShopData, STAFF_ROLES } from "@/lib/authz";
+import { splitCardsByKind } from "@/lib/card-ledger";
+import { nowDate } from "@/lib/clock";
+import {
+  type DiverExportBundleInput,
+  EXPORT_FILE_NOTES,
+  type ExportBundleInput,
+} from "@/lib/export";
+import { isUnsightedSelfDeclaration } from "@/lib/readiness";
+import { withoutRehearsals } from "@/lib/rehearsal-export";
 import { exportCountScope } from "./count-scope";
 import { readDepartureAuditExportContext } from "./departure-audit";
 import { DIVER_EXPORT_FILES } from "./diver-files";
@@ -1615,7 +1615,7 @@ export async function canPersonExportShopData(
 }
 
 /** The backups page's page depth, so that page reads through this one module. */
-export { PAGE_SIZE } from "../paging";
+export { PAGE_SIZE } from "@/db/paging";
 
 /** Public introductions hold personal pictures even when their shop display is off. */
 function profileAndRecapPhotoUrls(

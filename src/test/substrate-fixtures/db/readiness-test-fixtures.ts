@@ -1,13 +1,9 @@
 import { and, eq } from "drizzle-orm";
-import {
-  createCertification,
-  reviewCertification,
-  upsertTripRequirements,
-} from "../../../db/readiness";
-import { type DiveSpecialty, diveSites } from "../../../db/schema/index";
-import { getTripRoster, listStaff, listTripDives } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import type { fileScopedShopContext } from "../../db";
+import { createCertification, reviewCertification, upsertTripRequirements } from "@/db/readiness";
+import { type DiveSpecialty, diveSites } from "@/db/schema/index";
+import { getTripRoster, listStaff, listTripDives } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import type { fileScopedShopContext } from "@/test/db";
 
 /**
  * **What the readiness tests share**: the seeded two-tank reef trip with its

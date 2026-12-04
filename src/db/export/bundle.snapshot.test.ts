@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { count, desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { bookings, interests, people, trips } from "@/db/schema";
 import type { CsvValue, ExportTable } from "@/lib/export";
 import { fileScopedShopContext } from "@/test/db";
-import { bookings, interests, people, trips } from "../schema";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from ".";
 
 const ctx = fileScopedShopContext({ history: true });

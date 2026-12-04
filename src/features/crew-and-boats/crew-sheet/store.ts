@@ -1,16 +1,16 @@
 import { and, eq, gte, inArray, lt, sum } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
-import { tipCheckout, tipNetCents } from "../../../db/checkout-purpose";
-import type { DbExecutor } from "../../../db/client";
+import { tipCheckout, tipNetCents } from "@/db/checkout-purpose";
+import type { DbExecutor } from "@/db/client";
 import {
   bookingCheckouts,
   people,
   tripAssignments,
   tripScheduleDays,
   trips,
-} from "../../../db/schema/index";
-import type { MonthRef } from "../../../lib/calendar";
-import { shopMonthBounds } from "../../../lib/zoned";
+} from "@/db/schema/index";
+import { liveTrip } from "@/db/trips";
+import type { MonthRef } from "@/lib/calendar";
+import { shopMonthBounds } from "@/lib/zoned";
 import type { CrewSheetAssignment, CrewSheetTripTips } from "./rules";
 
 export type CrewSheetInput = {

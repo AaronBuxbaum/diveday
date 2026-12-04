@@ -1,9 +1,4 @@
-import { getTripCrewAssignments, getTripWithBooked, listStaff } from "@/db/trips";
-import { getBoatById } from "@/features/crew-and-boats/boats";
-import { counterRentalsHeldDuring } from "@/features/gear/gear-counter-rentals";
-import { proposalKey, proposeRentalUnits } from "@/features/gear/gear-proposals";
-import { latestTripStage, readDepartureStage } from "@/features/trips/trip-stages";
-import type { AppDb } from "../../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   countGearItemsByKind,
   gearItemKindsById,
@@ -12,15 +7,20 @@ import {
   listTripGearAssignments,
   openServiceConcerns,
   type TripGearAssignment,
-} from "../../../db/gear";
-import { listTripUnitsToCheckIn } from "../../../db/gear-returns";
-import { mayStartTripIncidentReport } from "../../../db/incident-reports";
-import { listTripPrepDivers } from "../../../db/rental-fit";
-import { meetingWindowsByTrip } from "../../../db/trip-meeting-windows";
+} from "@/db/gear";
+import { listTripUnitsToCheckIn } from "@/db/gear-returns";
+import { mayStartTripIncidentReport } from "@/db/incident-reports";
+import { listTripPrepDivers } from "@/db/rental-fit";
+import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
+import { getTripCrewAssignments, getTripWithBooked, listStaff } from "@/db/trips";
+import { getBoatById } from "@/features/crew-and-boats/boats";
+import { counterRentalsHeldDuring } from "@/features/gear/gear-counter-rentals";
+import { proposalKey, proposeRentalUnits } from "@/features/gear/gear-proposals";
+import { latestTripStage, readDepartureStage } from "@/features/trips/trip-stages";
 
-import { calendarDateInTimezone } from "../../../lib/calendar-date";
-import { nowDate } from "../../../lib/clock";
-import { divesOnTrip } from "../../../lib/crew-roles";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import { divesOnTrip } from "@/lib/crew-roles";
 import {
   buildDivePrepChecklist,
   buildHotelPickupList,
@@ -28,7 +28,7 @@ import {
   nitroxTanksApproved,
   rentalFitLine,
   staffFitPieces,
-} from "../../../lib/dive-prep";
+} from "@/lib/dive-prep";
 import {
   type GearAssignmentNeed,
   type GearServiceState,
@@ -36,9 +36,9 @@ import {
   gearKindIsOnePerDiver,
   gearServiceState,
   tripReservationWindow,
-} from "../../../lib/gear";
-import { type LunchSummary, lunchSummary } from "../../../lib/lunch-aboard";
-import { rentsKind } from "../../../lib/participant-types";
+} from "@/lib/gear";
+import { type LunchSummary, lunchSummary } from "@/lib/lunch-aboard";
+import { rentsKind } from "@/lib/participant-types";
 
 export type TripPrepShop = {
   id: string;

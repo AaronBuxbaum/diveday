@@ -2,11 +2,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { claudeDemoSpend, claudeUsage, shops } from "../../../db/schema/index";
-import { setShopFeature } from "../../../db/shops.test-support";
-import type { StructuredCall } from "../../../lib/claude/structured";
-import { fileScopedShopContext } from "../../../test/db";
-import { fakeClaude, fakeClaudeMessage } from "../../../test/fakes";
+import { claudeDemoSpend, claudeUsage, shops } from "@/db/schema/index";
+import { setShopFeature } from "@/db/shops.test-support";
+import type { StructuredCall } from "@/lib/claude/structured";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import {
   assistAllowanceFor,
   assistDarkReasonFor,

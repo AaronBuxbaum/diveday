@@ -1,19 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
-import { createGearItem, deleteGearItem, reserveGearUnit } from "../../../db/gear";
-import { paymentEntries } from "../../../db/payments";
-import {
-  bookingPaymentEvents,
-  gearReservations,
-  orders,
-  people,
-  shops,
-} from "../../../db/schema/index";
-import { createTrip } from "../../../db/trips-create";
-import { advanceClock } from "../../../test/clock";
-import { fileScopedShopContext, unseededTestDb } from "../../../test/db";
-import { createCounterRental, linkCounterRentalOrder } from "../gear-counter-rentals";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { createGearItem, deleteGearItem, reserveGearUnit } from "@/db/gear";
+import { paymentEntries } from "@/db/payments";
+import { bookingPaymentEvents, gearReservations, orders, people, shops } from "@/db/schema/index";
+import { createTrip } from "@/db/trips-create";
+import { createCounterRental, linkCounterRentalOrder } from "@/features/gear/gear-counter-rentals";
+import { advanceClock } from "@/test/clock";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { countGearRentalHolders, listGearRentals } from "./store";
 
 // One seeded database for the file and a rolled-back transaction per test

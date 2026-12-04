@@ -1,5 +1,5 @@
-import type { AppDb } from "../../db/client";
-import { todayReadMarks } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { todayReadMarks } from "@/db/schema/index";
 
 /** A retention fixture with a distinct day and staff member per sample. */
 export async function writeTodayReadMark(

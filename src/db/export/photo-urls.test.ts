@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { boats, diveSites } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { boats, diveSites } from "../schema";
 import { loadShopExportBundleInput } from ".";
 
 const ctx = fileScopedShopContext();

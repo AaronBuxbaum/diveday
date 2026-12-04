@@ -6,30 +6,25 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 vi.mock("@/db/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
 vi.mock("@/db/courtesy-email", () => ({ optOutAddressAfterComplaint: vi.fn() }));
-vi.mock("../../../../features/messages/email-bounces", () => ({ recordEmailBounces: vi.fn() }));
-vi.mock("../../../../features/money/bookkeeper/store", () => ({
+vi.mock("@/features/messages/email-bounces", () => ({ recordEmailBounces: vi.fn() }));
+vi.mock("@/features/money/bookkeeper/store", () => ({
   recordBookkeeperDeliveryOutcome: vi.fn(),
 }));
-vi.mock("../../../../features/messages/sns-webhook/rules", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../../../features/messages/sns-webhook/rules")>();
+vi.mock("@/features/messages/sns-webhook/rules", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/messages/sns-webhook/rules")>();
   return { ...actual, verifySnsMessage: vi.fn(), confirmSnsSubscription: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
 const { applyProviderEmailEvent } = await import("@/db/notification-deliveries");
 const { optOutAddressAfterComplaint } = await import("@/db/courtesy-email");
-const { recordEmailBounces } = await import("../../../../features/messages/email-bounces");
-const { recordBookkeeperDeliveryOutcome } = await import(
-  "../../../../features/money/bookkeeper/store"
-);
+const { recordEmailBounces } = await import("@/features/messages/email-bounces");
+const { recordBookkeeperDeliveryOutcome } = await import("@/features/money/bookkeeper/store");
 const { verifySnsMessage, confirmSnsSubscription } = await import(
-  "../../../../features/messages/sns-webhook/rules"
+  "@/features/messages/sns-webhook/rules"
 );
 const { POST } = await import("./route");
-const { forgetWebhookRefusalReports } = await import(
-  "../../../../features/platform/webhook-refusal"
-);
+const { forgetWebhookRefusalReports } = await import("@/features/platform/webhook-refusal");
 
 const FAKE_DB = { fake: "db" };
 

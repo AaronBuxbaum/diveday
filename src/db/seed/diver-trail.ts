@@ -1,7 +1,7 @@
 import { inArray } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { activityEvents, type bookings, people } from "@/db/schema";
 import type { ActivityCode } from "@/lib/activity";
-import type { DbExecutor } from "../client";
-import { activityEvents, type bookings, people } from "../schema";
 import { at } from "./clock";
 
 /**

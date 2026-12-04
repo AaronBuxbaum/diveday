@@ -1,11 +1,8 @@
 import { and, asc, eq, exists, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
-import { pingCrewAboutDiver } from "@/features/boarding/diver-pings";
-import { lockHelpRequestDeparture } from "@/features/messages/help-request-lock";
-import { loadActiveStaffRoles } from "../../../db/authz";
-import type { AppDb, AppTransaction, DbExecutor } from "../../../db/client";
-import { recordDeskLine } from "../../../db/operations";
+import { loadActiveStaffRoles } from "@/db/authz";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
+import { recordDeskLine } from "@/db/operations";
 import {
   bookings,
   people,
@@ -14,9 +11,12 @@ import {
   tripAssignments,
   tripHelpRequests,
   trips,
-} from "../../../db/schema/index";
-import { isStaff, STAFF_ROLES } from "../../../lib/authz";
-import { nowDate } from "../../../lib/clock";
+} from "@/db/schema/index";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
+import { pingCrewAboutDiver } from "@/features/boarding/diver-pings";
+import { lockHelpRequestDeparture } from "@/features/messages/help-request-lock";
+import { isStaff, STAFF_ROLES } from "@/lib/authz";
+import { nowDate } from "@/lib/clock";
 
 export type HelpRequestKind = (typeof tripHelpRequests.kind.enumValues)[number];
 export type HelpRequestStatus = (typeof tripHelpRequests.status.enumValues)[number];

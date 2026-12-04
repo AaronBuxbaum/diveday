@@ -1,9 +1,9 @@
 import { and, count, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { deleteDiver } from "@/features/people/divers/store";
 import { nowDate, nowMs } from "@/lib/clock";
 import { courseCrewGap, courseSession } from "@/lib/course-ratios";
 import { fileScopedShopContext } from "@/test/db";
-import { deleteDiver } from "../features/people/divers/store";
 import { createBooking } from "./bookings";
 import type { AppDb } from "./client";
 import { getTripManifest, recordCrewRollCall } from "./manifests";

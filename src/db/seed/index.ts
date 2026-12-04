@@ -1,22 +1,14 @@
 import { hash } from "bcryptjs";
 import { and, eq, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
 import { demoIllustration } from "@/content/demo-illustrations";
-import { STAFF_ROLES } from "@/lib/authz";
-import { reusablePurposes } from "@/lib/capabilities";
-import { nowDate } from "@/lib/clock";
-import { crewPublicNameToStore } from "@/lib/crew-public-name";
-import { shopDefaults } from "@/lib/curated-defaults";
-import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo-identity";
-import { demoEmail } from "@/lib/simulator-email";
-import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
-import type { DbExecutor } from "../client";
-import { DEMO_SHOP_SLUG } from "../demo-shop";
-import { refuseEncounteredDockSightings } from "../demo-sighting-guard";
-import { deleteHeldSendsAndDeskRows } from "../departure-notes";
-import { DEV_STAFF_LOGINS } from "../dev-credentials";
-import { deleteDemoSafetyTrail } from "../incident-reports";
-import { clearCompletedDemoPhotoObligations } from "../private-photo-demo-guard";
-import { isTransactionExecutor, isUniqueConstraintViolation } from "../query-helpers";
+import type { DbExecutor } from "@/db/client";
+import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { refuseEncounteredDockSightings } from "@/db/demo-sighting-guard";
+import { deleteHeldSendsAndDeskRows } from "@/db/departure-notes";
+import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
+import { deleteDemoSafetyTrail } from "@/db/incident-reports";
+import { clearCompletedDemoPhotoObligations } from "@/db/private-photo-demo-guard";
+import { isTransactionExecutor, isUniqueConstraintViolation } from "@/db/query-helpers";
 import {
   accountSecurity,
   accountSessions,
@@ -138,8 +130,16 @@ import {
   workOrderItems,
   workOrderLines,
   workOrders,
-} from "../schema";
-import { syncDemoStripeAccount } from "../stripe-accounts";
+} from "@/db/schema";
+import { syncDemoStripeAccount } from "@/db/stripe-accounts";
+import { STAFF_ROLES } from "@/lib/authz";
+import { reusablePurposes } from "@/lib/capabilities";
+import { nowDate } from "@/lib/clock";
+import { crewPublicNameToStore } from "@/lib/crew-public-name";
+import { shopDefaults } from "@/lib/curated-defaults";
+import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo-identity";
+import { demoEmail } from "@/lib/simulator-email";
+import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
 import { seedBackup } from "./backup";
 import { AT_SEA_CREW } from "./boat-at-sea";
 import { staffDefs } from "./cast";

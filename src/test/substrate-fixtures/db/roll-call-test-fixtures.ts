@@ -1,16 +1,16 @@
 import { and, eq, notExists } from "drizzle-orm";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import {
   bookings as bookingsTable,
   people,
   trips as tripsTable,
   waiverRecords,
-} from "../../../db/schema/index";
-import { seedArrivals } from "../../../db/seed/arrivals";
-import { listStaff } from "../../../db/trips";
-import { livePerson } from "../../../db/trips-live";
-import { nowMs } from "../../../lib/clock";
-import type { fileScopedShopContext } from "../../db";
+} from "@/db/schema/index";
+import { seedArrivals } from "@/db/seed/arrivals";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { listStaff } from "@/db/trips";
+import { livePerson } from "@/db/trips-live";
+import { nowMs } from "@/lib/clock";
+import type { fileScopedShopContext } from "@/test/db";
 
 /**
  * The unclosed-roll-call suites' fixtures (DOM-H3): a boat that already tied

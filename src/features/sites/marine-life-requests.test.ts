@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { marineLifeRequests, people } from "../../db/schema/index";
-import { fileScopedShopContext, type seededShopContext } from "../../test/db";
+import { marineLifeRequests, people } from "@/db/schema/index";
+import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { recordMarineLifeRequest } from "./marine-life-requests";
 
 const ctx = fileScopedShopContext();

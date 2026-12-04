@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { noticeUrl } from "../../lib/staff-notices";
+import { noticeUrl } from "@/lib/staff-notices";
 
 /**
  * The mutate-then-navigate pattern for server actions.

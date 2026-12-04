@@ -1,11 +1,11 @@
 import { and, asc, eq, gt, inArray, isNull, lte, ne, not, or } from "drizzle-orm";
+import { seatCheckedIn } from "@/db/arrival-provenance";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { recordDeskLine, recordDiverActivity } from "@/db/operations";
+import { bookings, people, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
-import { seatCheckedIn } from "../../db/arrival-provenance";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { recordDeskLine, recordDiverActivity } from "../../db/operations";
-import { bookings, people, trips } from "../../db/schema/index";
-import { DEPARTURE_BUFFER_MS } from "../../lib/departure-clock";
-import { canSayRunningLate, RUNNING_LATE_LEAD_MS } from "../../lib/running-late";
+import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { canSayRunningLate, RUNNING_LATE_LEAD_MS } from "@/lib/running-late";
 import { pingCrewAboutDiver } from "./diver-pings";
 
 /**

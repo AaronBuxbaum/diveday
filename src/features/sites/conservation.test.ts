@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { loadShopExportBundleInput } from "../../db/export";
-import { table } from "../../db/export/bundle-table.test-support";
+import { loadShopExportBundleInput } from "@/db/export";
+import { table } from "@/db/export/bundle-table.test-support";
 import {
   people,
   personRoles,
@@ -9,10 +9,10 @@ import {
   tripConservation,
   trips,
   userAccounts,
-} from "../../db/schema/index";
-import { createTrip } from "../../db/trips";
-import { DAY_MS, nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import { createTrip } from "@/db/trips";
+import { DAY_MS, nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import {
   getTripConservationPanel,
   recordTripConservation,

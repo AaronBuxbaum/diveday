@@ -1,13 +1,11 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { revokeBookingCapabilities } from "@/db/booking-capabilities";
+import { movableSameNameSeats } from "@/db/bookings";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { nextOfflineGeneration } from "@/db/offline-generation";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
-import { hasReturned } from "@/lib/trips";
-import { lockBoardingCertificationEvidence } from "../../db/boarding-certification-snapshot";
-import { revokeBookingCapabilities } from "../../db/booking-capabilities";
-import { movableSameNameSeats } from "../../db/bookings";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { recordDiverActivity, recordTripActivity } from "../../db/operations";
-import { violatesUniqueIndex } from "../../db/query-helpers";
+import { recordDiverActivity, recordTripActivity } from "@/db/operations";
+import { violatesUniqueIndex } from "@/db/query-helpers";
 import {
   bookings,
   gearReservations,
@@ -16,11 +14,12 @@ import {
   people,
   trips,
   waiverRecords,
-} from "../../db/schema/index";
-
-import { clearWaiverDrafts } from "../../db/waiver-drafts";
-import { WAIVER_STATE_COLUMNS } from "../../db/waiver-record-columns";
-import { nowDate } from "../../lib/clock";
+} from "@/db/schema/index";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
+import { clearWaiverDrafts } from "@/db/waiver-drafts";
+import { WAIVER_STATE_COLUMNS } from "@/db/waiver-record-columns";
+import { nowDate } from "@/lib/clock";
+import { hasReturned } from "@/lib/trips";
 
 /**
  * **The third answer to a held seat: it is another diver already on file**

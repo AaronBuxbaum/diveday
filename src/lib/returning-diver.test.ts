@@ -2,11 +2,11 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nowDate } from "@/lib/clock";
+import { loadReturningDiver } from "@/lib/returning-diver.test-support";
 import {
   forgetReturningDiver,
   getOrCreateReturningDiverDeviceToken,
   getReturningDiverDeviceSlots,
-  loadReturningDiver,
   MAX_RETURNING_DIVER_DEVICE_SLOTS,
   RETURNING_DIVER_DEVICE_SLOT_MS,
   RETURNING_DIVER_MEMORY_MS,

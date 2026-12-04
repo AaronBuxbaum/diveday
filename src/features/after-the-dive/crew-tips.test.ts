@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   boats,
   bookings,
@@ -13,9 +13,9 @@ import {
   tripDives,
   tripScheduleDays,
   trips,
-} from "../../db/schema/index";
-import { unseededTestDb } from "../../test/db";
-import { insertTip } from "../../test/tips";
+} from "@/db/schema/index";
+import { unseededTestDb } from "@/test/db";
+import { insertTip } from "@/test/tips";
 import { crewMonth, crewTipShare, tipsByDeparture } from "./crew-tips";
 
 /** Built on a bare shop so every figure is exact. */

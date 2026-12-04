@@ -1,15 +1,10 @@
 import { and, asc, eq, gte, inArray, isNull, lte, notInArray } from "drizzle-orm";
-import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { nowDate } from "@/lib/clock";
-import { depthToMeters } from "@/lib/depth-units";
-import { shopDayBounds } from "@/lib/zoned";
-import type { DbExecutor } from "../client";
-import { isDemoShopWithDemoOwnerOrCaptainAccount } from "../demo-account-guard";
-import { paymentEntries } from "../payments";
-import { listTripReadiness } from "../readiness";
-import { oldestMarkFirst } from "../roll-call-order";
-import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "../roll-call-subject";
+import type { DbExecutor } from "@/db/client";
+import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo-account-guard";
+import { paymentEntries } from "@/db/payments";
+import { listTripReadiness } from "@/db/readiness";
+import { oldestMarkFirst } from "@/db/roll-call-order";
+import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "@/db/roll-call-subject";
 import {
   bookingPaymentEvents,
   bookings,
@@ -32,9 +27,14 @@ import {
   tripRequirements,
   trips,
   waiverRecords,
-} from "../schema";
-import { liveTrip } from "../trips-live";
-import { getCurrentWaiverTemplate } from "../waivers";
+} from "@/db/schema";
+import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { liveTrip } from "@/db/trips-live";
+import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { nowDate } from "@/lib/clock";
+import { depthToMeters } from "@/lib/depth-units";
+import { shopDayBounds } from "@/lib/zoned";
 import { seedArrivals } from "./arrivals";
 import { LEAD_INSTRUCTOR_NAME, OWNER_NAME, RELIEF_INSTRUCTOR_NAME } from "./cast";
 import {

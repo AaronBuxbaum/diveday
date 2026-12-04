@@ -18,10 +18,10 @@
  * order still shows on the ledger under its own currency.
  */
 import { and, count, eq, sql } from "drizzle-orm";
-import type { DbExecutor } from "../../db/client";
-import { queryAll } from "../../db/query-helpers";
-import { orders } from "../../db/schema/index";
-import { owedSeatsAfterSailing } from "../../db/seat-payments";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/query-helpers";
+import { orders } from "@/db/schema/index";
+import { owedSeatsAfterSailing } from "@/db/seat-payments";
 
 export type Owed = {
   currency: string;

@@ -1,4 +1,4 @@
-import { log } from "../log";
+import { log } from "@/lib/log";
 
 /**
  * The trace a Stripe call leaves when it *throws* rather than answers.

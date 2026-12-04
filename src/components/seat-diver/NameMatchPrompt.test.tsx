@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { SimilarDiver } from "../../lib/diver-choice-types";
+import type { SimilarDiver } from "@/lib/diver-choice-types";
 import { NameMatchPrompt } from "./NameMatchPrompt";
 
 afterEach(cleanup);

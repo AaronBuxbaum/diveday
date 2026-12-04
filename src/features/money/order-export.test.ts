@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { orderLineItems, orders, people, shops } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
+import { orderLineItems, orders, people, shops } from "@/db/schema/index";
+import { fileScopedShopContext } from "@/test/db";
 import { listOrderLinesForExport } from "./order-export";
 
 const ctx = fileScopedShopContext();

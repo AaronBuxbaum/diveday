@@ -1,30 +1,30 @@
 import { and, asc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { snagsOpenWhenSailed } from "@/features/crew-and-boats/boat-snags";
-import { canPersonExportIncidentRecord } from "../../db/authz";
+import { canPersonExportIncidentRecord } from "@/db/authz";
 import {
   departureBoatId,
   departureBoatSafetySnapshot,
   departureChecklistAnswer,
-} from "../../db/boat-safety";
-import { listTripBuddyTeamEvents, listTripBuddyTeams } from "../../db/buddy-teams";
-import type { AppDb } from "../../db/client";
-import { listExecutedDives } from "../../db/executed-dives";
-import { listDepartureLogIncidentReports } from "../../db/incident-reports";
-import { getTripManifests } from "../../db/manifests";
-import { survivingPersonNames } from "../../db/people";
+} from "@/db/boat-safety";
+import { listTripBuddyTeamEvents, listTripBuddyTeams } from "@/db/buddy-teams";
+import type { AppDb } from "@/db/client";
+import { listExecutedDives } from "@/db/executed-dives";
+import { listDepartureLogIncidentReports } from "@/db/incident-reports";
+import { getTripManifests } from "@/db/manifests";
+import { survivingPersonNames } from "@/db/people";
 import {
   latestPreDepartureChecksForTrip,
   listChecklistItemsForTrip,
-} from "../../db/pre-departure-check";
-import { listTripReadiness } from "../../db/readiness";
-import { auditMarkFirst } from "../../db/roll-call-order";
-import { asCrewMark, asSeatMark, crewMarks, seatMarks } from "../../db/roll-call-subject";
-import { activityEvents, bookings, people, rollCallEvents } from "../../db/schema/index";
-import { getShopById } from "../../db/shops";
-import { listStaff } from "../../db/trips";
-import { ACTIVITY_REDACTED } from "../../lib/activity";
-import { nowDate } from "../../lib/clock";
+} from "@/db/pre-departure-check";
+import { listTripReadiness } from "@/db/readiness";
+import { auditMarkFirst } from "@/db/roll-call-order";
+import { asCrewMark, asSeatMark, crewMarks, seatMarks } from "@/db/roll-call-subject";
+import { activityEvents, bookings, people, rollCallEvents } from "@/db/schema/index";
+import { getShopById } from "@/db/shops";
+import { listStaff } from "@/db/trips";
+import { snagsOpenWhenSailed } from "@/features/crew-and-boats/boat-snags";
+import { ACTIVITY_REDACTED } from "@/lib/activity";
+import { nowDate } from "@/lib/clock";
 import {
   buildIncidentExport,
   type IncidentBuddyTeamEventInput,
@@ -36,7 +36,7 @@ import {
   rosterChangeFromActivity,
   rosterCutoff,
   seatBoardingInstants,
-} from "../../lib/incident-export";
+} from "@/lib/incident-export";
 
 /** The newest departure mark owns its capture; a correction never reuses an earlier one. */
 function standingCertificationCaptures(

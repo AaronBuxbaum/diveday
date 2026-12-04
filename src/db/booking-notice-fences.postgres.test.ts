@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
+import { offerBookingHandoffByEmail } from "@/features/bookings/booking-handoff/store";
 import type { NotificationProvider } from "@/lib/notifications";
 import { advanceClock } from "@/test/clock";
 import {
@@ -9,7 +10,6 @@ import {
   postgresTestDb,
   waitForLockWaiters,
 } from "@/test/postgres";
-import { offerBookingHandoffByEmail } from "../features/bookings/booking-handoff/store";
 import { latestDeliveryOnly } from "./latest-delivery";
 import { drainNotificationRetries } from "./notifications";
 import {

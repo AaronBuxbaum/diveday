@@ -4,7 +4,7 @@ import {
   type DockDayRhythm,
   type LegTravelTimes,
   plannedBottomTimeMinutes,
-} from "../../lib/diver-planning";
+} from "@/lib/diver-planning";
 
 /**
  * **The shape of the day, before anybody has booked a seat.**

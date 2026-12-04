@@ -3,7 +3,7 @@ import {
   type LogbookProviderConfig,
   LogbookProviderError,
   type LogbookTokens,
-} from "../provider";
+} from "@/features/after-the-dive/logbook-connections/provider";
 import {
   boundedString,
   objectResponse,

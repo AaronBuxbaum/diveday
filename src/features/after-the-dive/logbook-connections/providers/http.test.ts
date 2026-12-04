@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LogbookProviderError } from "../provider";
+import { LogbookProviderError } from "@/features/after-the-dive/logbook-connections/provider";
 import { providerRequest, tokenResponse, validateConfig } from "./http";
 
 const endpoint = "https://diauth.garmin.com/di-oauth2-service/oauth/token";

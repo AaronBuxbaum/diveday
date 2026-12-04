@@ -1,9 +1,9 @@
 import { and, eq, exists, ne, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { DbExecutor } from "../../db/client";
-import { isNewerMark } from "../../db/roll-call-order";
-import { crewMarks, seatMarks } from "../../db/roll-call-subject";
-import { rollCallEvents, trips } from "../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { isNewerMark } from "@/db/roll-call-order";
+import { crewMarks, seatMarks } from "@/db/roll-call-subject";
+import { rollCallEvents, trips } from "@/db/schema/index";
 
 /**
  * Whether the trip in the outer query has any **standing** roll-call result

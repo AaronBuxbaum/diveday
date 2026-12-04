@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, ne } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { tripSeries, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips";
-import type { AppDb } from "../../db/client";
-import { tripSeries, trips } from "../../db/schema/index";
 
 /**
  * **The next date of the same run**, for a diver whose seat on one occurrence

@@ -32,7 +32,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 
-import type { FirstBooking } from "../../../../../features/bookings/first-booking";
+import type { FirstBooking } from "@/features/bookings/first-booking";
 import { DaySpine } from "./DaySpine";
 import {
   action,

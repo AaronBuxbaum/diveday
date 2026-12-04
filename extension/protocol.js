@@ -26,7 +26,7 @@ globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
   // is handed it, since an injected function sees nothing outside itself).
   SIGN_IN_PATH: "log-?in|sign-?in|sign-?up|register|account|auth|profile",
   // How the DiveDay server reads a DiveChek record (DIVECHEK_RECORD in
-  // src/lib/agency-check.ts): the excerpt (fill.js) ends each record of the
+  // src/lib/agency-check/): the excerpt (fill.js) ends each record of the
   // diver's where the server ends it, so no neighbour's line comes back.
   // src/lib/cert-check-extension-excerpt.test.ts fails if the two drift.
   DIVECHEK_RECORD: {

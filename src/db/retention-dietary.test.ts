@@ -1,14 +1,14 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { DIETARY_NOTE_RETENTION_DAYS } from "../features/records/retention/rules";
+import { DIETARY_NOTE_RETENTION_DAYS } from "@/features/records/retention/rules";
 import {
   clearExpiredDietaryNotes,
   drainExpiredDietaryNotes,
   pruneExpiredRecords,
-} from "../features/records/retention/store";
+} from "@/features/records/retention/store";
+import { DAY_MS, nowDate } from "@/lib/clock";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { bookings, people, trips } from "./schema";
 
 const ctx = fileScopedShopContext();

@@ -1,13 +1,13 @@
-import { countGearRentalHolders, listGearRentals } from "@/features/gear/gear-rentals";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   countGearItemsByKind,
   gearRegisterGroups,
   listDeletedGearItems,
   listGearServiceDueRows,
-} from "../../db/gear";
-import type { CalendarDate } from "../../lib/calendar-date";
-import type { GearItemKind } from "../../lib/gear";
+} from "@/db/gear";
+import { countGearRentalHolders, listGearRentals } from "@/features/gear/gear-rentals";
+import type { CalendarDate } from "@/lib/calendar-date";
+import type { GearItemKind } from "@/lib/gear";
 
 /** The register's views: the live groups, or one that leaves them behind. */
 export type GearRegisterView = "groups" | "deleted" | "service" | "rentals";

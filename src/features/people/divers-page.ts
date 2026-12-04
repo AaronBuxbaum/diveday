@@ -1,8 +1,8 @@
+import { loadActiveStaffRoles } from "@/db/authz";
+import type { AppDb } from "@/db/client";
 import { rosterFacts } from "@/features/boarding/roster-facts";
 import { isDiverFilter, isDiverSort, listDiverSummaries } from "@/features/people/divers";
-import { loadActiveStaffRoles } from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { canDeleteDiver, canImportShopData, canMergeDiver } from "../../lib/authz";
+import { canDeleteDiver, canImportShopData, canMergeDiver } from "@/lib/authz";
 import { listDiverMergeDuplicateIds } from "./merge-duplicate-ids";
 
 /**

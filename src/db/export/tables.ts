@@ -10,12 +10,10 @@ import {
   type SQL,
 } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
-import { DESK_ONLY_CODES } from "@/lib/activity";
-import type { CsvValue, ExportTable } from "@/lib/export";
-import { tipAmountCents, tipCheckout } from "../checkout-purpose";
-import type { DbExecutor } from "../client";
-import { assertDiverBookingRead, assertDiverExportColumn } from "../person-columns";
-import { auditMarkFirst } from "../roll-call-order";
+import { tipAmountCents, tipCheckout } from "@/db/checkout-purpose";
+import type { DbExecutor } from "@/db/client";
+import { assertDiverBookingRead, assertDiverExportColumn } from "@/db/person-columns";
+import { auditMarkFirst } from "@/db/roll-call-order";
 import {
   activityEvents,
   boatSnags,
@@ -106,7 +104,9 @@ import {
   workOrderItems,
   workOrderLines,
   workOrders,
-} from "../schema";
+} from "@/db/schema";
+import { DESK_ONLY_CODES } from "@/lib/activity";
+import type { CsvValue, ExportTable } from "@/lib/export";
 
 /**
  * **The tables the export bundles read whole**, one entry per table: which

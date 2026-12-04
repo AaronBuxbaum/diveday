@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { tripBlowoutDivers, tripBlowouts } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { tripBlowoutDivers, tripBlowouts } from "@/db/schema";
 import { readScoped, type ShopExportScope } from "./tables";
 
 /** Export the staff's audit with original booking references, independently of send coordination. */

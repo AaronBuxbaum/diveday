@@ -3,20 +3,20 @@ import { and, eq, getTableName, isNull } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { passContentHash } from "@/features/boarding/wallet-pass";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { hashBearerToken } from "@/lib/bearer-tokens";
 import { fileScopedShopContext } from "@/test/db";
 import { schemaTableNameOf } from "@/test/schema-tables";
-import { walletContentFixture } from "@/test/wallet-credentials";
-import { anonymizeDiver } from "../features/records/anonymize";
-import { ERASURE_KEEPS } from "../test/substrate-fixtures/db/erasure-coverage-keeps.test-support";
-import { OUTSIDE_CLOSURE_REASONS } from "../test/substrate-fixtures/db/erasure-outside-closure-classification.test-support";
-import { PROCESSOR_OBJECT_COLUMNS } from "../test/substrate-fixtures/db/erasure-processor-columns.test-support";
+import { ERASURE_KEEPS } from "@/test/substrate-fixtures/db/erasure-coverage-keeps.test-support";
+import { OUTSIDE_CLOSURE_REASONS } from "@/test/substrate-fixtures/db/erasure-outside-closure-classification.test-support";
+import { PROCESSOR_OBJECT_COLUMNS } from "@/test/substrate-fixtures/db/erasure-processor-columns.test-support";
 import {
   inRegistryDeleteFunction,
   REGISTRY_WRITE,
   registryDeletesRun,
   stripCommentsAndStrings,
-} from "../test/substrate-fixtures/db/erasure-source.test-support";
+} from "@/test/substrate-fixtures/db/erasure-source.test-support";
+import { walletContentFixture } from "@/test/wallet-credentials";
 import type { AppDb } from "./client";
 import { EXPORT_TABLES, type ExportTableRead } from "./export/tables";
 import { erasedPersonRowDeletes } from "./person-columns";

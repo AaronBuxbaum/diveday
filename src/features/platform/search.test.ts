@@ -9,9 +9,9 @@ import {
   shops,
   trips,
   workOrders,
-} from "../../db/schema/index";
-import { HOUR_MS } from "../../lib/clock";
-import { fileScopedShopContext, seededShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import { HOUR_MS } from "@/lib/clock";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { resolveRecentRecords, searchShop } from "./search";
 
 // One seeded database for the file and a rolled-back transaction per test

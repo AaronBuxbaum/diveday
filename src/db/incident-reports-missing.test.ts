@@ -9,7 +9,7 @@ import {
   fixture,
   OTHER_SHOP,
   OTHER_TRIP,
-} from "../test/substrate-fixtures/db/incident-reports-test-fixtures";
+} from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
 import type { AppDb } from "./client";
 import {
   addIncidentPerson,

@@ -1,4 +1,10 @@
 import { and, count, eq, gt, isNull, sql } from "drizzle-orm";
+import { canPersonQuoteCharter } from "@/db/authz";
+import type { AppDb } from "@/db/client";
+import { notificationProviderForDb, sendNotification } from "@/db/notifications";
+import { interestReplies, interests, people, shops } from "@/db/schema/index";
+import { stopListedSmsProvider } from "@/db/sms-opt-outs";
+import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import { parseCharterQuote } from "@/features/bookings/charter-quote";
 import {
   foldInterestReplyForText,
@@ -8,14 +14,8 @@ import {
   interestReplyRoute,
   normalizeInterestReply,
 } from "@/features/bookings/interest-reply";
-import { canPersonQuoteCharter } from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { notificationProviderForDb, sendNotification } from "../../db/notifications";
-import { interestReplies, interests, people, shops } from "../../db/schema/index";
-import { stopListedSmsProvider } from "../../db/sms-opt-outs";
-import { whatsAppProvidersForShops } from "../../db/whatsapp-accounts";
-import { nowDate } from "../../lib/clock";
-import { log } from "../../lib/log";
+import { nowDate } from "@/lib/clock";
+import { log } from "@/lib/log";
 import {
   type CourtesyProvider,
   charterQuoteLine,
@@ -26,7 +26,7 @@ import {
   type SmsProvider,
   sendCourtesyMessage,
   smsProviderFromEnvironment,
-} from "../../lib/notifications/index";
+} from "@/lib/notifications/index";
 
 /** Tests inject fakes; production resolves each provider from the environment. */
 export type InterestReplyProviders = {

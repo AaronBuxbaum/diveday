@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import type { AppDb } from "../../../db/client";
-import { shopBackupDeliveryClaims } from "../../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { shopBackupDeliveryClaims } from "@/db/schema/index";
 
 /** Insert a single claim keyed by its shop and period, returning the prune arm's composite identity. */
 export async function writeBackupDeliveryClaimFixture(

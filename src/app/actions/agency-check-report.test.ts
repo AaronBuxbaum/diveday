@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/lib/log", () => ({ log: vi.fn() }));
 
-const { requireStaffSession } = await import("../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { log } = await import("@/lib/log");
 const { reportAgencyCheckPageAction, sendCertCheckTryReportAction } = await import(
   "./agency-check-report"

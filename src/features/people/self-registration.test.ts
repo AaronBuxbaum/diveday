@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createPerson } from "../../db/people";
-import { getRentalFit, recordRentalFit } from "../../db/rental-fit";
-import { cards, people, waiverDeliveries, waiverRecords } from "../../db/schema/index";
-import { completeWaiver, getWaiverForToken, issueWaiverRequest } from "../../db/waivers";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
-import { fileScopedShopContext, type seededShopContext } from "../../test/db";
+import { createPerson } from "@/db/people";
+import { getRentalFit, recordRentalFit } from "@/db/rental-fit";
+import { cards, people, waiverDeliveries, waiverRecords } from "@/db/schema/index";
+import { completeWaiver, getWaiverForToken, issueWaiverRequest } from "@/db/waivers";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { deliverSelfRegistrationWaiver, registerDiverAtShop } from "./self-registration";
 
 const now = new Date("2026-07-18T12:00:00.000Z");
