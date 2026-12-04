@@ -32,19 +32,8 @@ import { stripVTControlCharacters } from "node:util";
 
 import { runBoundedAsync, SUBPROCESS_TIMEOUTS } from "../subprocess.mjs";
 import { changedLines, gitChangedFiles, gitDiff, gitHead } from "./diff.mjs";
-import {
-  applyMutant,
-  chooseMutants,
-  isSkippedFile,
-  mutantsFor,
-} from "./engine.mjs";
-import {
-  checkFloor,
-  nextFloors,
-  readFloors,
-  score,
-  writeFloors,
-} from "./floors.mjs";
+import { applyMutant, chooseMutants, isSkippedFile, mutantsFor } from "./engine.mjs";
+import { checkFloor, nextFloors, readFloors, score, writeFloors } from "./floors.mjs";
 import { classifyScope } from "./scope.mjs";
 import { buildTestIndex } from "./select-tests.mjs";
 
@@ -60,26 +49,16 @@ const INSTRUCTION =
   "Add a test that fails when this line is wrong, or, if the change cannot alter behavior, add `// mutation-ok: <why>`";
 
 export function readPolicy(root) {
-  const policy = JSON.parse(
-    readFileSync(path.join(root, "scripts/mutation/policy.json"), "utf8"),
-  );
+  const policy = JSON.parse(readFileSync(path.join(root, "scripts/mutation/policy.json"), "utf8"));
   for (const cls of ["money", "safety"]) {
     if (!["block", "warn"].includes(policy[cls]))
-      throw new Error(
-        `scripts/mutation/policy.json: "${cls}" must be "block" or "warn".`,
-      );
+      throw new Error(`scripts/mutation/policy.json: "${cls}" must be "block" or "warn".`);
   }
   return { money: policy.money, safety: policy.safety };
 }
 
 /** One Vitest process over `testFiles`; `{ status, log }`. */
-async function vitest(
-  root,
-  workDir,
-  name,
-  testFiles,
-  { env = {}, timeoutMs, workers },
-) {
+async function vitest(root, workDir, name, testFiles, { env = {}, timeoutMs, workers }) {
   const logPath = path.join(workDir, `${name}.log`);
   const fd = openSync(logPath, "w");
   let result;
@@ -126,8 +105,7 @@ async function vitest(
 export function firstFailingFile(log) {
   // Plain output names the project in pipes (`FAIL  |scripts| file`); coloured output drops them.
   const plain = stripVTControlCharacters(log);
-  const match =
-    /FAIL\s+(?:\|[^|\n]*\|\s+|\S+\s+)?(\S+\.(?:test|spec)\.\w+)/.exec(plain);
+  const match = /FAIL\s+(?:\|[^|\n]*\|\s+|\S+\s+)?(\S+\.(?:test|spec)\.\w+)/.exec(plain);
   return match ? match[1] : null;
 }
 
@@ -164,8 +142,7 @@ export function planTargets(root, { mode, base, files }) {
       file,
       class: classifyScope(file),
       lines: null,
-      changedLines: readFileSync(path.join(root, file), "utf8").split("\n")
-        .length,
+      changedLines: readFileSync(path.join(root, file), "utf8").split("\n").length,
     }));
   }
   // Every changed source file goes into the diff, so a line moved out of a file that is no longer
@@ -228,12 +205,10 @@ export async function runDrills({
   const started = Date.now();
   const deadline = started + budgetMs;
   const report = emptyReport({ mode, base, head, policy });
-  const plan = (targets ?? planTargets(root, { mode, base, files })).filter(
-    (target) => {
-      const source = readFileSync(path.join(root, target.file), "utf8");
-      return !isSkippedFile(target.file, source);
-    },
-  );
+  const plan = (targets ?? planTargets(root, { mode, base, files })).filter((target) => {
+    const source = readFileSync(path.join(root, target.file), "utf8");
+    return !isSkippedFile(target.file, source);
+  });
   if (plan.length === 0) {
     report.notRun = NOTHING_CHANGED;
     return { report, outcomes: [] };
@@ -250,9 +225,7 @@ export async function runDrills({
       lines: target.lines ?? undefined,
     });
     if (found.refused.length > 0) {
-      const at = found.refused
-        .map((entry) => `${target.file}:${entry.line}`)
-        .join(", ");
+      const at = found.refused.map((entry) => `${target.file}:${entry.line}`).join(", ");
       report.notRun = `A bare \`// mutation-ok\` at ${at}: give the reason, at least 8 characters, after a colon.`;
       return { report, outcomes: [] };
     }
@@ -283,25 +256,14 @@ export async function runDrills({
     return { report, outcomes: [] };
   }
 
-  const workDir = path.join(
-    root,
-    ".agent-out",
-    "mutation",
-    `run-${process.pid}-${started}`,
-  );
+  const workDir = path.join(root, ".agent-out", "mutation", `run-${process.pid}-${started}`);
   mkdirSync(workDir, { recursive: true });
-  const workers = Math.max(
-    1,
-    Math.floor(availableParallelism() / Math.max(1, parallel)),
-  );
+  const workers = Math.max(1, Math.floor(availableParallelism() / Math.max(1, parallel)));
   const outcomes = [];
   try {
     // Every baseline before any mutant: a red baseline claims no result at all.
     for (const { entry, selected } of entries.values()) {
-      if (
-        selected.files.length === 0 ||
-        !byFile.get(entry.path).some((m) => chosen.includes(m))
-      )
+      if (selected.files.length === 0 || !byFile.get(entry.path).some((m) => chosen.includes(m)))
         continue;
       log(
         `baseline: ${entry.path} (${selected.files.length} test files` +
@@ -341,18 +303,14 @@ export async function runDrills({
         } else {
           const ext = path.extname(mutant.file);
           const sourcePath = path.join(workDir, `mutant-${index}${ext}`);
-          writeFileSync(
-            sourcePath,
-            applyMutant(sources.get(mutant.file), mutant),
-          );
+          writeFileSync(sourcePath, applyMutant(sources.get(mutant.file), mutant));
           const env = {
             DIVEDAY_MUTANT_FILE: path.join(root, mutant.file),
             DIVEDAY_MUTANT_SOURCE: sourcePath,
           };
           // Cheapest and likeliest first; the first red tier ends the mutant.
           const rest = selected.files.filter(
-            (file) =>
-              !selected.db.includes(file) && !selected.near.includes(file),
+            (file) => !selected.db.includes(file) && !selected.near.includes(file),
           );
           const tiers = [
             [selected.near, SUBPROCESS_TIMEOUTS.mutantRun],
@@ -367,10 +325,7 @@ export async function runDrills({
               workers,
             });
             if (run.status === 0) continue;
-            outcome =
-              !run.timedOut && transformFailed(run.log)
-                ? "uncompilable"
-                : "killed";
+            outcome = !run.timedOut && transformFailed(run.log) ? "uncompilable" : "killed";
             break;
           }
           rmSync(sourcePath, { force: true });
@@ -391,9 +346,7 @@ export async function runDrills({
             was: mutant.was,
             became: mutant.became,
             snippet: mutant.snippet,
-            ...(selected.files.length === 0
-              ? { reason: "no test imports this file" }
-              : {}),
+            ...(selected.files.length === 0 ? { reason: "no test imports this file" } : {}),
           });
           report.totals.survived += 1;
         }
@@ -410,8 +363,7 @@ export async function runDrills({
   report.totals.notTried = report.eligible - report.tried;
   for (const entry of report.files) {
     entry.survivors.sort((a, b) => a.line - b.line || a.column - b.column);
-    if (mode === "file")
-      entry.score = score(entry.killed, entry.survivors.length);
+    if (mode === "file") entry.score = score(entry.killed, entry.survivors.length);
   }
   return { report, outcomes };
 }
@@ -440,20 +392,15 @@ export function describe(report) {
         ? "every drilled line is protected"
         : `${file.survivors.length} break(s) no test noticed`;
     const scoreNote =
-      file.score === undefined || file.score === null
-        ? ""
-        : `, score ${file.score}%`;
+      file.score === undefined || file.score === null ? "" : `, score ${file.score}%`;
     lines.push(
       `${file.path} (${file.class ?? "unclassified"}): ${file.killed} caught, ${protectedNote}${scoreNote}`,
     );
     for (const s of file.survivors) {
-      lines.push(
-        `${file.path}:${s.line}  ${s.operator}: ${s.was} -> ${s.became}  | ${s.snippet}`,
-      );
+      lines.push(`${file.path}:${s.line}  ${s.operator}: ${s.was} -> ${s.became}  | ${s.snippet}`);
       lines.push(`  ${s.reason ? `${s.reason}. ` : ""}${INSTRUCTION}`);
     }
-    for (const a of file.accepted)
-      lines.push(`${file.path}:${a.line}  accepted: ${a.reason}`);
+    for (const a of file.accepted) lines.push(`${file.path}:${a.line}  accepted: ${a.reason}`);
     if (
       report.mode === "diff" &&
       file.survivors.length > 0 &&
@@ -485,8 +432,7 @@ function parseArgs(argv) {
     } else if (flag === "--out") args.out = value();
     else if (flag === "--summary") args.summary = value();
     else if (flag === "--max-mutants") args.maxMutants = Number(value());
-    else if (flag === "--budget-minutes")
-      args.budgetMs = Number(value()) * 60_000;
+    else if (flag === "--budget-minutes") args.budgetMs = Number(value()) * 60_000;
     else if (flag === "--parallel") args.parallel = Number(value());
     else if (flag === "--write") args.write = true;
     else if (flag === "--absorb") args.absorb = value() ?? "";
@@ -535,16 +481,9 @@ async function main() {
           failed = true;
           continue;
         }
-        const next = nextFloors(
-          readFloors(ROOT),
-          file.path,
-          file.score,
-          args.absorb,
-        );
+        const next = nextFloors(readFloors(ROOT), file.path, file.score, args.absorb);
         if (next.refused) {
-          lines.push(
-            `Refusing a lower floor without --absorb "<why>": ${next.refused}`,
-          );
+          lines.push(`Refusing a lower floor without --absorb "<why>": ${next.refused}`);
           failed = true;
         } else {
           writeFloors(ROOT, next.floors);
@@ -561,10 +500,7 @@ async function main() {
   for (const line of lines) console.log(line);
   console.log(`Result: ${path.relative(ROOT, out)}`);
   if (args.summary)
-    appendFileSync(
-      args.summary,
-      `### Breakage drills\n\n\`\`\`\n${lines.join("\n")}\n\`\`\`\n`,
-    );
+    appendFileSync(args.summary, `### Breakage drills\n\n\`\`\`\n${lines.join("\n")}\n\`\`\`\n`);
   if (blocking)
     console.log(
       "A survivor in a class scripts/mutation/policy.json sets to block fails this run. See docs/engineering/testing.md#breakage-drills.",
@@ -572,9 +508,6 @@ async function main() {
   return failed ? 1 : 0;
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.exitCode = await main();
 }
