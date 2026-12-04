@@ -1,5 +1,5 @@
 // The extension's service worker: one job, run on request from a DiveDay page.
-// Open the agency's lookup page in a background tab, fill it in, wait for the
+// Open the agency's lookup page in a tab of its own minimized window, fill it in, wait for the
 // answer to settle, hand the page's text back, close the tab. It decides
 // nothing; the DiveDay server reads the text (src/lib/agency-check.ts for a
 // card, src/lib/elearning-check.ts for a course student's eLearning).
@@ -16,6 +16,7 @@ const {
   HELLO_REQUEST_TYPE,
   DRY_RUN_REQUEST_TYPE,
   PADI_SESSION_REQUEST_TYPE,
+  SSI_RETURNED_TYPE,
   PAGE_SHAPE_WORDS,
   SIGN_IN_PATH: SIGN_IN_PATH_SOURCE,
 } = globalThis.DiveDayCertCheck;
@@ -257,6 +258,71 @@ function tabLoaded(tabId, deadline) {
   });
 }
 
+/**
+ * **Lookups run in a window of their own**: one
+ * minimized, unfocused window this extension opens on the first lookup and
+ * closes once lookups have been idle for a while, so a "Check all" never
+ * flashes a tab per card across the staffer's own tab strip. Each lookup is
+ * still its own fresh tab, opened in that window and closed after, so one
+ * agency's page never carries into the next card. Its first tab is a blank
+ * anchor that keeps the window open between lookups. When Chrome will not
+ * open a window (a policy, a kiosk), the lookup falls back to a background
+ * tab in the staffer's window, as before.
+ */
+const LOOKUP_WINDOW_IDLE_MS = 20_000;
+let lookupWindowId = null;
+let lookupsOpen = 0;
+let lookupWindowCloser = null;
+
+async function lookupWindow() {
+  if (lookupWindowId !== null) {
+    try {
+      await chrome.windows.get(lookupWindowId);
+      return lookupWindowId;
+    } catch {
+      lookupWindowId = null; // Closed by the staffer: open another.
+    }
+  }
+  const opened = await chrome.windows.create({
+    url: "about:blank",
+    focused: false,
+    state: "minimized",
+  });
+  lookupWindowId = opened.id;
+  return lookupWindowId;
+}
+
+/** A fresh tab for one lookup, in the lookup window. Close it with {@link closeLookupTab}. */
+async function openLookupTab(url) {
+  clearTimeout(lookupWindowCloser);
+  lookupsOpen += 1;
+  try {
+    const windowId = await lookupWindow();
+    return await chrome.tabs.create({ windowId, url, active: false });
+  } catch {
+    phase("window:fallback");
+    try {
+      return await chrome.tabs.create({ url, active: false });
+    } catch (error) {
+      lookupsOpen -= 1;
+      throw error;
+    }
+  }
+}
+
+function closeLookupTab(tabId) {
+  chrome.tabs.remove(tabId).catch(() => {});
+  lookupsOpen = Math.max(0, lookupsOpen - 1);
+  if (lookupsOpen > 0 || lookupWindowId === null) return;
+  clearTimeout(lookupWindowCloser);
+  lookupWindowCloser = setTimeout(() => {
+    if (lookupsOpen > 0 || lookupWindowId === null) return;
+    const windowId = lookupWindowId;
+    lookupWindowId = null;
+    chrome.windows.remove(windowId).catch(() => {});
+  }, LOOKUP_WINDOW_IDLE_MS);
+}
+
 async function run(tabId, func, args = []) {
   phase(`run:${func.name}`);
   try {
@@ -281,7 +347,7 @@ async function check(query, pages) {
   phase("check:start");
   let tab;
   try {
-    tab = await chrome.tabs.create({ url: spec.url, active: false });
+    tab = await openLookupTab(spec.url);
   } catch {
     phase("tab:create-failed");
     return { ok: false, reason: "tab_failed" };
@@ -362,17 +428,25 @@ async function check(query, pages) {
       ? { ok: false, reason: "signed_out" }
       : { ok: false, reason: "fill_failed" };
   } finally {
-    chrome.tabs.remove(tab.id).catch(() => {});
+    closeLookupTab(tab.id);
   }
 }
 
-/** Open SSI for the staffer. Do not accept terms, submit, or read its result. */
-async function openSsiManual(query) {
+/**
+ * Open SSI for the staffer. Do not accept terms, submit, or read its result.
+ * `from` is the DiveDay tab that asked and its request: when the staffer
+ * closes the SSI tab, that tab comes back to the front (`returnFromSsi`).
+ */
+async function openSsiManual(query, from) {
   const spec = AGENCIES.ssi;
   if (!(await hostAccess(spec))) return { ok: false, reason: "no_access" };
   let tab;
   try {
-    tab = await chrome.tabs.create({ url: spec.url, active: true });
+    tab = await chrome.tabs.create({
+      url: spec.url,
+      active: true,
+      ...(from ? { openerTabId: from.tabId } : {}),
+    });
     if (!(await tabLoaded(tab.id, Date.now() + CHECK_DEADLINE_MS))) {
       return { ok: false, reason: "timeout" };
     }
@@ -385,14 +459,60 @@ async function openSsiManual(query) {
       return { ok: false, reason: "page_changed" };
     }
     const filled = await run(tab.id, fillSsiManualForm, [query]);
-    return filled ? { ok: false, reason: "manual_opened" } : { ok: false, reason: "page_changed" };
+    if (!filled) return { ok: false, reason: "page_changed" };
+    if (from) await rememberSsiTab(tab.id, from);
+    return { ok: false, reason: "manual_opened" };
   } catch {
     return { ok: false, reason: "fill_failed" };
   }
 }
 
 /**
- * **"Try the checks"**: fill one agency's sample page, which this extension
+ * **Back to DiveDay when the staffer closes SSI**. The
+ * SSI tab a manual check opened is remembered with the DiveDay tab and
+ * request that opened it, in session storage, because the staffer may take
+ * minutes on SSI and this worker sleeps in between. Only the tab closing is
+ * watched: nothing on SSI's page is read.
+ */
+const SSI_TAB_KEY = (tabId) => `ssi-tab:${tabId}`;
+
+async function rememberSsiTab(tabId, from) {
+  try {
+    await chrome.storage.session.set({ [SSI_TAB_KEY(tabId)]: from });
+  } catch {
+    // No session storage: the staffer finds their way back, as before.
+  }
+}
+
+async function returnFromSsi(tabId) {
+  const key = SSI_TAB_KEY(tabId);
+  let from;
+  try {
+    from = (await chrome.storage.session.get(key))[key];
+    if (!from) return;
+    await chrome.storage.session.remove(key);
+  } catch {
+    return;
+  }
+  try {
+    await chrome.tabs.update(from.tabId, { active: true });
+    await chrome.windows.update(from.windowId, { focused: true });
+    await chrome.tabs.sendMessage(
+      from.tabId,
+      { type: SSI_RETURNED_TYPE, requestId: from.requestId },
+      { frameId: 0 },
+    );
+  } catch {
+    // The DiveDay tab was closed or navigated away first: nothing to bring back.
+  }
+}
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  void returnFromSsi(tabId);
+});
+
+/**
+ * **The Card checks Details**: fill one agency's sample page, which this extension
  * carries (`sample.html`), with a made-up diver, and say whether every box
  * was found, typed into and sent. No agency is opened and nothing leaves the
  * browser. A lookup behind a member sign-in (PADI) has no dry run: its filler
@@ -435,10 +555,7 @@ async function dryRun(agency) {
   const allowed = await hostAccess(spec);
   let tab;
   try {
-    tab = await chrome.tabs.create({
-      url: chrome.runtime.getURL(`sample.html#${agency}`),
-      active: false,
-    });
+    tab = await openLookupTab(chrome.runtime.getURL(`sample.html#${agency}`));
   } catch {
     return { ok: false, reason: "tab_failed" };
   }
@@ -456,7 +573,7 @@ async function dryRun(agency) {
     });
     return result.ok ? { ...result, hostAccess: allowed } : result;
   } finally {
-    chrome.tabs.remove(tab.id).catch(() => {});
+    closeLookupTab(tab.id);
   }
 }
 
@@ -480,7 +597,25 @@ function dryRunResult(result) {
 }
 
 /**
- * **Whether a PADI Pros' Site tab is signed in**, for "Try the checks": the
+ * **Which copy this is, and where it may go**: its version, the agencies it
+ * checks, and those whose site Chrome keeps it off (`blocked`), so Settings
+ * can say what is ready the moment it loads. Asks Chrome
+ * only; opens nothing.
+ */
+async function hello() {
+  const agencies = Object.keys(AGENCIES);
+  const allowed = await Promise.all(agencies.map((agency) => hostAccess(AGENCIES[agency])));
+  return {
+    ok: true,
+    version: VERSION,
+    agencies,
+    elearning: Object.keys(ELEARNING),
+    blocked: agencies.filter((_, index) => !allowed[index]),
+  };
+}
+
+/**
+ * **Whether a PADI Pros' Site tab is signed in**, for the Card checks row: the
  * open tabs on PADI's hosts, each read only for a sign-in address or a
  * password box (`pageAsksToSignIn`). No tab is opened, nothing is typed or
  * searched, and nothing of any page comes back but the one word:
@@ -573,13 +708,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const diveDay = from.protocol === "https:" && from.hostname === "www.dive.day";
   if ((!diveDay && !local) || !from.pathname.startsWith("/shop/")) return false;
   if (message?.type === HELLO_REQUEST_TYPE) {
-    sendResponse({
-      ok: true,
-      version: VERSION,
-      agencies: Object.keys(AGENCIES),
-      elearning: Object.keys(ELEARNING),
-    });
-    return false;
+    hello().then(sendResponse);
+    return true;
   }
   if (message?.type === DRY_RUN_REQUEST_TYPE) {
     const agency = typeof message.query?.agency === "string" ? message.query.agency : "";
@@ -611,7 +741,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
   if (message?.type === SSI_MANUAL_REQUEST_TYPE && validSsiManualQuery(message.query)) {
-    openSsiManual(message.query).then(sendResponse);
+    const from =
+      typeof message.requestId === "string" && message.requestId.length <= 100
+        ? { tabId: sender.tab.id, windowId: sender.tab.windowId, requestId: message.requestId }
+        : null;
+    openSsiManual(message.query, from).then(sendResponse);
     return true;
   }
   if (!message || message.type !== REQUEST_TYPE || !validQuery(message.query)) {

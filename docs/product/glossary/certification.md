@@ -99,15 +99,14 @@
   staffer. SSI's manual handoff never reads a page, so it never draws either.
 - **Minimum extension version** — the oldest copy of the extension the app talks to
   (`MIN_EXTENSION_VERSION`). An older copy is treated as absent: the agency's link, never its
-  button, and Settings says "Update the extension". SSI manual fill requires version 1.6.0 or newer;
-  older supported copies show an update prompt for SSI and continue checking other agencies. The extension also answers **hello** with its
-  version and the agencies it checks.
-- **Try the checks** — Settings' disclosure (owners and managers), on the Card checks row, that runs the extension in this browser
-  against nothing real: whether it is here and current, a **dry run** of each public agency's lookup
-  on a sample page the extension carries, filled with a made-up diver by the real filler and never
-  sent, whether Chrome lets the extension on each agency's own site, and whether an open PADI Pros'
-  Site tab is signed in, read without a search. It ends in a copyable session report of versions,
-  outcomes and **Page-shape reports**, with no person in it, to email to DiveDay's support address.
+  button, and Settings says "Update the extension". The extension also answers **hello** with its
+  version, the agencies it checks, and those whose site Chrome keeps it off.
+- **Card checks readiness** — the line Settings' Card checks row works out when it loads, from
+  **hello** and the PADI tab's sign-in: "Ready for NAUI, SDI, GUE, CMAS · PADI: signed in", with
+  the one step anything short of ready needs (add, update, allow a site, sign in to PADI). Its
+  **Details** run a **dry run** of each public agency's lookup on a sample page the extension
+  carries, filled with a made-up diver by the real filler and never sent, and one tap sends the
+  outcomes, with no person in them, to DiveDay.
 - **DiveChek check** — the **Agency check** for a PADI card, on PADI's DiveChek in the staffer's own
   browser, signed in to the PADI Pros' Site (H-20261014-padi-divechek); the "(member sign-in)" link opens the same
   site. Searched by name and birth date, so a diver with no birth date on file keeps the link.

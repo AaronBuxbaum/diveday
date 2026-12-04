@@ -53,12 +53,15 @@ for (const width of [390, 1280]) {
     });
 
     test("the card-check disclosure has a complete touch target", async ({ page }) => {
+      test.skip(width < 768, "A phone never has the extension, so the row is not drawn there.");
       await page.goto("/shop/blue-mantis/settings#cert-check");
       await expect(page.locator('[data-settings-section="cert-check"] > details')).toHaveAttribute(
         "open",
         "",
       );
-      const summary = page.locator("summary").filter({ hasText: "Try the checks" });
+      const summary = page
+        .locator('[data-settings-section="cert-check"] summary')
+        .filter({ hasText: /^Details$/ });
       await expect(summary).toBeVisible();
       const box = await summary.boundingBox();
       if (!box) throw new Error("Card-check disclosure is missing");
@@ -177,7 +180,7 @@ for (const width of [390, 1280]) {
       expect(linkBox.top).toBeGreaterThanOrEqual(linkBox.credentialBottom);
 
       await page.evaluate(() => {
-        document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+        document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
         window.dispatchEvent(new Event("diveday-cert-check-ready"));
       });
       const action = page.getByRole("button", { name: label, exact: true });

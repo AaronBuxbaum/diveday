@@ -151,7 +151,7 @@ import { seedPackages } from "./packages";
 import { seedPreDepartureChecklist } from "./pre-departure-checklist";
 import { dressPreviewShop, undressPreviewBoats } from "./preview-day";
 import { type SeedShape, seedDemoSchedule, shapeHas } from "./schedule";
-import { DEMO_SHOP_BRAND, DEMO_SHOP_DESK } from "./shop-brand";
+import { DEMO_SHOP_BRAND, DEMO_SHOP_DESK, demoShopSwitches } from "./shop-brand";
 import { seedStaffPortraits } from "./staff-portraits";
 import { seedStaffProfiles } from "./staff-profiles";
 
@@ -353,13 +353,11 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
       // "a demo shouting about its own broken setup is a worse demo" the
       // trouble-state facts already avoid (issue #835).
       unitsConfirmedAt: nowDate(),
-      // Its desk hours are its own, saved (the default 08:00 to 18:00), so the
-      // storefront footer prints them. Every switch on the Features page
-      // ("Our year", the crew schedule, the PADI checks, recap highlights
-      // without a tap, hotel pickups from the Key Largo resorts) starts on for
-      // every shop since 2026-10-23, so the demo photographs and exercises all
-      // of them without naming one here.
+      // Its desk hours are its own, saved (the default 08:00 to 18:00), so the storefront footer
+      // prints them. Every Features switch starts on for every shop, so the demo exercises all of
+      // them, but for the PADI checks (`demoShopSwitches`).
       deskHoursConfirmedAt: nowDate(),
+      ...demoShopSwitches(),
       // The desk takes cards and cash, and every "due at the shop" says so
       // (fifth-loop ideas, item 21); a new shop says nothing until it chooses.
       deskPayment: "card_and_cash",
@@ -696,6 +694,7 @@ async function insertDemoShop(db: DbExecutor, pinnedSlug?: string, brand = false
             nitroxCents: 1200,
           },
           isDemo,
+          ...demoShopSwitches(),
           hasShoreDiving: true,
           hasPoolDiving: true,
           ...(brand ? MINTED_DEMO_BRAND : {}),

@@ -1,7 +1,7 @@
 import type { DiveSpecialty } from "@/db/schema";
 import { ageOnDate, JUNIOR_AGE_END } from "@/lib/age";
 import { MIN_CARD_NUMBER_LENGTH } from "@/lib/card-number";
-import type { CertificationLevel } from "@/lib/certification-levels";
+import { type CertificationLevel, certificationRank } from "@/lib/certification-levels";
 import type { CERTIFICATION_AGENCIES } from "@/lib/certification-options";
 import { escapeRegExp } from "@/lib/escape-regexp";
 
@@ -42,9 +42,9 @@ type CertificationAgency = (typeof CERTIFICATION_AGENCIES)[number];
  *   (`isAgencyCheckableLevel`). Their names turn up in result rows as the
  *   *trainer's* title, and a professional rating is checked through the
  *   agency's own professional lookup, not this one.
- * - A higher rating's wording contains the lower one's ("Advanced Scuba
- *   Diver" contains "Scuba Diver"), so it matches the lower claim. A lower
- *   rating never matches a higher claim.
+ * - A higher rung on the diver's own record matches a lower claim, as it is
+ *   only issued over it ("Rescue Diver" certifies Open Water), by the agency's
+ *   level wording, never a card name. A lower one never matches a higher claim.
  * - **PADI DiveChek** (signed in, H-20261014-padi-divechek) is narrower still, below
  *   (`ONE_RECORD_ONLY`): one diver, a record that ends at the first line that
  *   could be someone else's, the birth date before the level, and the card
@@ -301,10 +301,8 @@ export const LEVEL_WORDING: Record<
  * missing a kind is never offered it. GUE lists no nitrox card of its own: its
  * enriched air comes bundled in the level card (`BUNDLED_NITROX`).
  *
- * Levels are not here. A level card's number is the agency's number for the
- * diver, unique per agency at a shop, so a second level card for the same
- * diver and agency cannot be filed beside the one just checked; a higher
- * rating on the page is the staffer's to record.
+ * Levels are not here: a level card's number is unique per agency at a shop,
+ * so a second level card cannot be filed beside the one just checked.
  */
 export type AgencyListedKind = "nitrox" | DiveSpecialty;
 
@@ -766,6 +764,9 @@ function readAgencyPage(input: AgencyPageInput): {
   const oneDiver = ONE_RECORD_ONLY.has(input.agency);
   const levelWords = LEVEL_WORDING[input.agency];
   const wording = (levelWords[input.level] ?? []).map(foldText);
+  const higherWording = (Object.keys(levelWords) as CertificationLevel[])
+    .filter((level) => certificationRank(level) > certificationRank(input.level))
+    .flatMap((level) => (levelWords[level] ?? []).map(foldText));
   const everyLevelWording = Object.values(levelWords).flat().map(foldText);
   const everyListedWording = [
     ...Object.values(LISTED_CARD_WORDING[input.agency]).flat(),
@@ -954,13 +955,11 @@ function readAgencyPage(input: AgencyPageInput): {
         return "junior_under_15";
       }
     }
-    if (!levelLines.some((line) => wording.some((phrase) => hasWords(line, phrase)))) {
-      return "level_unconfirmed";
-    }
-    if (oneDiver && input.cardNumber && !hasCardNumber(recordLines, input.cardNumber)) {
-      return "level_unconfirmed";
-    }
-    return "match";
+    const claimedOrHigher = (line: string) =>
+      wording.some((phrase) => hasWords(line, phrase)) ||
+      higherWording.some((phrase) => hasWords(withoutCardNames(line), phrase));
+    const numbered = !oneDiver || !input.cardNumber || hasCardNumber(recordLines, input.cardNumber);
+    return levelLines.some(claimedOrHigher) && numbered ? "match" : "level_unconfirmed";
   };
 
   const diverRecords: DiverRecord[] = [];

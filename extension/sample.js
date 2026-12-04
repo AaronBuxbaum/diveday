@@ -1,4 +1,4 @@
-// "Try the checks" (Settings): a lookup form shaped like the agency's, on a
+// the Card checks Details (Settings): a lookup form shaped like the agency's, on a
 // page this extension carries, filled by the same fill.js with a made-up
 // diver. Its search is never sent anywhere: the form stops it, and this page
 // tells the service worker what was found, typed and pressed.

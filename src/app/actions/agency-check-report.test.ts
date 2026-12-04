@@ -5,7 +5,9 @@ vi.mock("@/lib/log", () => ({ log: vi.fn() }));
 
 const { requireStaffSession } = await import("../../features/accounts/session");
 const { log } = await import("@/lib/log");
-const { reportAgencyCheckPageAction } = await import("./agency-check-report");
+const { reportAgencyCheckPageAction, sendCertCheckTryReportAction } = await import(
+  "./agency-check-report"
+);
 const { RATE_LIMITS } = await import("@/lib/rate-limit");
 
 /**
@@ -57,5 +59,48 @@ describe("reportAgencyCheckPageAction", () => {
       await reportAgencyCheckPageAction(post());
     }
     expect(log).toHaveBeenCalledTimes(allowance);
+  });
+});
+
+describe("sendCertCheckTryReportAction", () => {
+  const report = {
+    report: "diveday-cert-check-try",
+    at: "2026-12-04T10:00:00.000Z",
+    extension: "1.8.0",
+    minimum: "1.8.0",
+    agencies: ["ssi", "naui"],
+    elearning: ["padi"],
+    samples: {
+      ssi: { result: "passed", hostAccess: true, missing: [] },
+      naui: { result: "failed", hostAccess: false, missing: ["birthDate"] },
+    },
+    padi: "signed_out",
+    browser: "Chrome",
+  };
+
+  it("logs what the steps came to, with the shop off the session", async () => {
+    signIn("person-try-a", "shop-try-a");
+    expect(await sendCertCheckTryReportAction(JSON.stringify(report))).toEqual({ ok: true });
+    expect(log).toHaveBeenCalledWith(
+      "cert_check.try_report",
+      "info",
+      expect.objectContaining({
+        shopId: "shop-try-a",
+        extension: "1.8.0",
+        padi: "signed_out",
+        samples: "ssi:passed naui:failed:blocked:missing=birthDate",
+      }),
+    );
+  });
+
+  it("refuses a report that is not one, and logs nothing", async () => {
+    signIn("person-try-b", "shop-try-b");
+    expect(await sendCertCheckTryReportAction("not json")).toEqual({ ok: false });
+    expect(
+      await sendCertCheckTryReportAction(
+        JSON.stringify({ ...report, samples: { naui: { result: "<b>", missing: [] } } }),
+      ),
+    ).toEqual({ ok: false });
+    expect(log).not.toHaveBeenCalled();
   });
 });
