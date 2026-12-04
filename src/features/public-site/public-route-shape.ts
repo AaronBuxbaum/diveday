@@ -115,6 +115,8 @@ function shopNamespaceShape(segments: string[]): PublicRouteShape | null {
     return tripShape(shopSlug, second);
   }
   if (rest.length === 3 && first === "trips" && isPreviewImage(third)) return null;
+  // A signed-in diver's own trip: any id is answered by the shop, a stranger's sent to the profile.
+  if (rest.length === 3 && first === "me" && second === "trips" && third) return shop;
   if (rest.length === 3 && first === "courses" && second && third && COURSE_CHILDREN.has(third)) {
     return { kind: "course", shopSlug, courseSlug: second };
   }

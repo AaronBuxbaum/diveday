@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { verifyBookingCapability } from "@/db/booking-capabilities";
 import type { AppDb } from "@/db/client";
+import { getBookingReadiness } from "@/db/readiness";
 import { bookingCapabilities, bookings, cards, people, shops } from "@/db/schema";
 import { createTrip } from "@/db/trips-create";
 import { HOUR_MS, nowDate } from "@/lib/clock";
@@ -639,6 +640,22 @@ describe("the confirmation email", () => {
       if (typeof task === "function") void task();
     }
     expect(sendJoinMail).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the lead's release before the redirect, so the page she lands on can sign it", async () => {
+    const { db, shop } = ctx;
+    const tripId = await freeDeparture(db, shop.id);
+    vi.mocked(sendJoinMail).mockImplementationOnce(() => new Promise(() => {}));
+
+    await post(shop.slug, tripId, submission([{ email: "sign.now@example.com" }]));
+    const [seat] = await db
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(eq(bookings.tripId, tripId));
+    if (!seat) throw new Error("no seat was booked");
+    const codes = (await getBookingReadiness(db, shop.id, seat.id))?.blockers.map((b) => b.code);
+    expect(codes).toContain("waiver_pending");
+    expect(codes).not.toContain("waiver_not_sent");
   });
 });
 

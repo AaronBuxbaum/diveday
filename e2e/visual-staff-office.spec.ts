@@ -53,7 +53,7 @@ for (const scheme of ["light", "dark"] as const) {
       // affordance.
       test(`the staff course catalog renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/courses");
-        await page.getByRole("heading", { level: 1, name: "Certifications" }).waitFor();
+        await page.getByRole("heading", { level: 1, name: "Courses" }).waitFor();
         await page.getByRole("heading", { level: 2, name: "PADI" }).waitFor();
         await capture(page, "courses-list", scheme);
       });
@@ -89,7 +89,7 @@ for (const scheme of ["light", "dark"] as const) {
         page,
       }) => {
         await page.goto("/shop/blue-mantis/courses?page=2");
-        await page.getByRole("heading", { level: 1, name: "Certifications" }).waitFor();
+        await page.getByRole("heading", { level: 1, name: "Courses" }).waitFor();
         await page.getByRole("heading", { level: 2 }).first().waitFor();
         await capture(page, "courses-list-page-two", scheme);
       });

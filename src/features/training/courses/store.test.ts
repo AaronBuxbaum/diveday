@@ -1517,10 +1517,10 @@ describe("sitemap queries (in-memory PGlite)", () => {
     });
 
     const shopRows = await listShopsForSitemap(db);
-    // The name rides along for `/llms.txt`, which lists the shops an agent may
-    // read and needs something to call them (issue #1427). The sitemap itself
-    // still reads only the slug.
-    expect(shopRows).toContainEqual({ slug: "live-shop-sitemap", name: "Live Shop" });
+    // The name rides along for `/llms.txt` (issue #1427); with no package on sale and no
+    // published review, neither of those pages is listed. The sitemap still reads the slug.
+    const live = { slug: "live-shop-sitemap", name: "Live Shop", packages: false, reviews: false };
+    expect(shopRows).toContainEqual(live);
     expect(shopRows.map((row) => row.slug)).not.toContain("demo-shop-sitemap");
 
     const courseRows = await listActiveCoursesForSitemap(db);

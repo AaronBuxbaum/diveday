@@ -685,6 +685,8 @@ test.describe("the phone", () => {
       "Dive sites",
       "Gear",
       "Settings",
+      // The boats saved on this phone, outside any one shop's routes.
+      "Saved boats",
     ]);
     await tabs.getByRole("link", { name: "Money" }).click();
     await expect(page).toHaveURL(/\/orders$/);

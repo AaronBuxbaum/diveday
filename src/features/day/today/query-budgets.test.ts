@@ -44,10 +44,10 @@ import { getShopHome } from "./index";
  * statement shared with the chrome, and a demo shop's Today asks for none of them.
  * 111 → 112 (loop 5, row 6): the crew's thanks beside the tips line (`crew-thanks.ts`), one
  * statement in the day's money (`day-money.ts`), for the crew member's own Today.
- * 110 → 111: money a diver's own cancel left owed (`owed_cancellation_refund`), one statement in
- * the owner's ops wave beside the shop-cancellation refunds.
+ * Money a diver's own cancel left owed (`owed_cancellation_refund`) rides the shop-cancellation
+ * refunds' statement (`listOwedSeatRefunds`), so it costs nothing here.
  */
-const TODAY_QUERY_CEILING = 111;
+const TODAY_QUERY_CEILING = 110;
 
 /** The seeded shop's owner: the reader whose gates open every door on the home. */
 async function seededOwner(ctx: Awaited<ReturnType<typeof countingShopContext>>) {

@@ -84,10 +84,12 @@ test("a brand-new shop is bookable within the four-screen budget, and is shown t
   // hand over the link worth sharing — not a bare "it's on the board".
   await page.waitForURL(new RegExp(`/shop/${unique}\\?created=`));
   arrive("today (bookable + share link)");
-  await expect(page.getByRole("heading", { name: "Your shop is bookable" })).toBeVisible();
+  const bookable = page.getByRole("region", { name: "Your shop is bookable" });
+  await expect(bookable).toBeVisible();
   await expect(page.getByText(/^“Two-Tank Morning Reef” is on the board\. /)).toBeVisible();
-  await expect(page.getByText(`/s/${unique}`)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+  // The card hands over the whole address; the checklist below keeps its short door to it.
+  await expect(bookable.getByText(`/s/${unique}`)).toBeVisible();
+  await expect(bookable.getByRole("button", { name: "Copy link" })).toBeVisible();
   // The checklist stays past the first departure (desk-ops-01), its release
   // step with it: divers still sign DiveDay's sample.
   await expect(page.getByRole("link", { name: "Read the release" })).toBeVisible();

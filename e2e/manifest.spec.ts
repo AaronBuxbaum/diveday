@@ -601,93 +601,32 @@ test("a captain who lost the saved copy to storage eviction still lands on a pag
 });
 
 // story: ROLL-02
-test("the offline fallback never reaches beyond the manifest route", async ({ page, context }) => {
+test("a desk page with no signal opens the saved boats, never a departure's saved manifest", async ({
+  page,
+  context,
+}) => {
   await page.goto("/shop/blue-mantis/schedule/board");
   await openTripFromBoard(page, "Two-Tank Reef — Molasses & French");
   await openTripTab(page, "Manifest");
   await openDeckDetails(page);
   await waitForShellPrimed(page);
 
-  // Move to a *different* trip surface — the worker's live-manifest pattern
-  // is scoped to the manifest route alone and must not swallow this one too.
-  // Gear, not Divers: the Trip page is the counter once arrivals open, and
-  // the worker backs that one up on purpose (ADR
-  // 20260907-the-counter-survives-offline; the next test).
+  // Move to a *different* trip surface. The worker's live-manifest pattern is
+  // scoped to the manifest route alone, so this page must not open that
+  // departure's saved roll call. Gear, not Divers: the Trip page is the
+  // counter once arrivals open, and the worker backs that one up on purpose
+  // (ADR 20260907-the-counter-survives-offline; the next test).
   await openTripTab(page, "Prep");
   await expect(page).toHaveURL(/\/trips\/[a-f0-9-]+\/prep$/);
 
+  // With no signal at all, every other `/shop/**` page lands on the boats
+  // this phone saved rather than the browser's offline error (ADR
+  // 20260726-shopwide-offline-manifest-priming, amended for mobile-dock-01):
+  // the list, named as a failed fetch, with no departure picked for the crew.
   await context.setOffline(true);
-  let reloadError: Error | undefined;
-  try {
-    await page.reload();
-  } catch (error) {
-    reloadError = error as Error;
-  }
-  // No redirect exists for this route, so a failed reload surfaces the
-  // browser's own offline error exactly as it did before this feature shipped.
-  //
-  // Two assertions, and deliberately neither of them reads the error page's
-  // DOM.
-  //
-  // The reload's thrown message has three legitimate shapes depending on when
-  // the chrome-error:// interstitial commits. If it commits while the CDP
-  // Page.reload call is still in flight, the target detaches and Playwright
-  // reports "Protocol error (Page.reload): Not attached to an active page"
-  // instead of the navigation's own ERR_INTERNET_DISCONNECTED. Chromium can
-  // also report net::ERR_ABORTED when the interstitial commits during the
-  // reload call — the browser is on the offline interstitial either way,
-  // which is what this test is about. Matching one shape made this a ~1-in-10
-  // flake (reproduced on main,
-  // not introduced by any one branch); same commit race d635994 fixed on the
-  // setOffline(false) side.
-  //
-  // Asserting the interstitial's *content* instead was the previous attempt at
-  // a fix and was worse: `page.locator("body")` resolves to an empty
-  // <body></body> on CI, because the error page is not reliably committed into
-  // a DOM this handle can read at assertion time. It passed 30/30 locally and
-  // failed on the first CI run — a local pass proves nothing here, so this
-  // version is built to not depend on that at all rather than tuned until the
-  // runs go green.
-  //
-  // What is left is sufficient. The regression this guards is the worker
-  // swallowing a route outside its manifest pattern, and both of its outcomes
-  // are still caught: if the worker served the route, the reload would have
-  // *succeeded* and there would be no error; if it redirected to the offline
-  // shell, the URL would say so.
-  //
-  // **A fourth shape, and the last one this can have.** CI produced a reload
-  // that did not throw at all (run 31551932833, shard 2/4), which the paragraph
-  // above treats as proof the worker served the route. It is not proof: a
-  // document can come back offline from Chromium's own HTTP cache or bfcache,
-  // with no service worker involved, and that has nothing to do with what this
-  // test guards. Widening the regex again would have been the fourth guess at
-  // an error string.
-  //
-  // So the no-throw case is now decided by the one signal that names the
-  // culprit directly. `PerformanceNavigationTiming.workerStart` is non-zero
-  // **only** when the navigation went through a service worker's fetch
-  // handler — the browser's own record of whether the worker answered. If the
-  // reload succeeded without the worker, that is the HTTP cache doing its job
-  // and no concern of this spec; if the worker answered a legacy compatibility
-  // URL, that
-  // is exactly the regression, and it fails here whatever the error shape.
-  if (reloadError) {
-    expect(reloadError.message).toMatch(
-      /ERR_INTERNET_DISCONNECTED|ERR_ABORTED|Not attached to an active page/,
-    );
-  } else {
-    const servedByWorker = await page.evaluate(() => {
-      const [navigation] = performance.getEntriesByType(
-        "navigation",
-      ) as PerformanceNavigationTiming[];
-      return (navigation?.workerStart ?? 0) > 0;
-    });
-    expect(
-      servedByWorker,
-      "the offline reload succeeded and the service worker is what answered it — the live-manifest pattern has leaked past the manifest route",
-    ).toBe(false);
-  }
-  expect(page.url()).not.toContain("/offline-manifest");
+  await page.reload();
+  await expect(page).toHaveURL(/\/offline-manifest\?fallback=failed$/);
+  expect(new URL(page.url()).searchParams.has("trip")).toBe(false);
 
   await context.setOffline(false);
 });

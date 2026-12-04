@@ -65,14 +65,8 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
   // the panel that owns the work: payments on Orders, deletions in Settings.
   const opsStart = actions.length;
   if (opsAlerts) {
-    const [
-      stuckOperations,
-      pendingDeletions,
-      owedRefunds,
-      openDisputes,
-      restrictedSince,
-      owedAfterCancel,
-    ] = opsAlerts;
+    const [stuckOperations, pendingDeletions, owedSeats, openDisputes, restrictedSince] = opsAlerts;
+    const { shopCancellation: owedRefunds, owedAfterCancel } = owedSeats;
 
     // Stripe card payments are off for this shop. One row while they stay
     // off: bookings already fall back to paying at the shop, so this is

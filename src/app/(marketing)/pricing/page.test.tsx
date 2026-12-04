@@ -184,6 +184,7 @@ describe("/pricing with default percentage pricing", () => {
 describe("configured offer components", () => {
   it("renders a monthly-only amount without a percentage", async () => {
     vi.stubEnv("PRICING_MONTHLY_CENTS", "2900");
+    vi.stubEnv("PRICING_BASIS_POINTS", "0");
     const { offer, text } = await pricingBody("percent_of_volume");
     expect(offer).toEqual({ plan: "flat_monthly", monthlyCents: 2900, basisPoints: 0 });
     expect(text).toContain("$29");
@@ -192,6 +193,7 @@ describe("configured offer components", () => {
 
   it("renders explicit zero fees without a percentage charge", async () => {
     vi.stubEnv("PRICING_MONTHLY_CENTS", "0");
+    vi.stubEnv("PRICING_BASIS_POINTS", "0");
     for (const locale of ["en-US", "es-ES"] as const) {
       const { offer, text } = await pricingBody("percent_of_volume", locale);
       expect(offer).toEqual({ plan: "flat_monthly", monthlyCents: 0, basisPoints: 0 });

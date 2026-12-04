@@ -363,6 +363,11 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     actor: "staff",
     // A crew notice's kind of news.
     change: "assigned",
+    currency: shop.currency ?? "usd",
+    // A diver's texted keyword, as the inbound webhook hands it over.
+    word: "CANCEL",
+    receivedAt: nowDate(),
+    providerMessageId: "SMswept",
   };
   return Object.fromEntries(Object.entries(caller).filter(([, value]) => value !== undefined));
 }
@@ -517,4 +522,8 @@ export const FILLABLE_NAMES: ReadonlySet<string> = new Set([
   "label",
   "actor",
   "change",
+  "currency",
+  "word",
+  "receivedAt",
+  "providerMessageId",
 ]);

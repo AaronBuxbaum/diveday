@@ -293,8 +293,11 @@ for (const scheme of ["light", "dark"] as const) {
 
     test(`public package choices preserve shared and different terms (${scheme})`, async ({
       page,
+      request,
       privateShop,
     }) => {
+      // The Buy form is for a shop that can take a card online; without one it is a price list.
+      await seedFacts(request, ["stripeAccount"], { slug: privateShop.slug });
       const promosPath = `/shop/${privateShop.slug}/promos`;
       const addPackage = async (
         name: string,
@@ -362,8 +365,10 @@ for (const scheme of ["light", "dark"] as const) {
      */
     test(`the public packages page renders true to the design (${scheme})`, async ({
       page,
+      request,
       privateShop,
     }) => {
+      await seedFacts(request, ["stripeAccount"], { slug: privateShop.slug });
       await page.goto(`/shop/${privateShop.slug}/promos#dive-packages`);
       // Fill does not wait for an inert ancestor: the live session must unlock first.
       await expect(page.locator("#main-content")).not.toHaveAttribute("inert");

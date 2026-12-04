@@ -14,6 +14,7 @@ import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import { getRedeemableShopPromo } from "@/db/shop-promos";
 import { getShopBySlug } from "@/db/shops";
 import { getTripWithBooked } from "@/db/trips";
+import { openJoinSignStep } from "@/db/waiver-issue";
 import {
   consumeBookingHandoff,
   offerBookingHandoffByEmail,
@@ -483,6 +484,13 @@ export async function bookSpot(
     )) ?? false;
   const ownLocale =
     (await afterCommit("locale", () => recordLeadBookerLocale(dbi, primaryBookingId))) ?? null;
+  // The lead's release is opened before the response, so the page she lands on
+  // has its Sign step; the email that carries it can wait.
+  const leadSignStep = confirmedBooking?.person.email
+    ? ((await afterCommit("join_sign_step", () =>
+        openJoinSignStep(dbi, shopNow.id, primaryBookingId),
+      )) ?? null)
+    : null;
   // The confirmation and every diver's waiver, after the seats are committed:
   // nothing in it may turn a completed booking into an error. Sent after the
   // response (diver-public-07), so the Book tap never waits on the email
@@ -492,6 +500,7 @@ export async function bookSpot(
   const joinMail = () =>
     afterCommit("join_mail", () =>
       sendJoinMail(dbi, {
+        leadSignStep,
         shop: shopNow,
         trip: tripNow,
         lead: confirmedBooking,

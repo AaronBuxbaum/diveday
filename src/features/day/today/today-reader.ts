@@ -67,7 +67,7 @@ import {
   liveTrip,
   seatNotCancelled,
 } from "@/db/trips";
-import { listUnfinished } from "@/db/unfinished";
+import { listOwedSeatRefunds, listUnfinished } from "@/db/unfinished";
 import { sharedWelcomeSeatsByTrip } from "@/db/welcome-cues";
 import { readReviewsAwaitingModeration } from "@/features/after-the-dive/reviews";
 import {
@@ -1365,12 +1365,10 @@ async function readTodayWave(
           listUnfinished(db, shopId, "media_deletion", {
             olderThan: raisedOnTodayBefore("media_deletion", now),
           }),
-          listUnfinished(db, shopId, "shop_cancellation_refund", {
-            olderThan: raisedOnTodayBefore("shop_cancellation_refund", now),
-          }),
+          // The shop's cancellations and a diver's own, owed back: one statement.
+          listOwedSeatRefunds(db, shopId, now),
           listOpenPaymentDisputes(db, shopId),
           stripeAccount().then(paymentsRestrictedSince),
-          listUnfinished(db, shopId, "owed_cancellation_refund"),
         ])
       : null,
     readReviewsAwaitingModeration(db, shopId),

@@ -262,7 +262,7 @@ for (const scheme of ["light", "dark"] as const) {
        * (#2817), running the cert-check extension against its own sample
        * pages, after a run. The extension is
        * stood in for at the page's one seam, as the agency-check captures do:
-       * it says hello as 1.5.0, passes every sample but NAUI's, and finds a
+       * it says hello as 1.7.0, passes every sample but NAUI's, and finds a
        * signed-in PADI tab. The report's time is the frozen clock's, and its
        * browser line is pinned here, so a Chromium update moves no pixel.
        */
@@ -320,7 +320,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/shop/blue-mantis/settings");
         await openSettingsRow(page, "Card checks");
         await page.getByText("Try the checks", { exact: true }).click();
-        await page.getByText("Added to this browser (1.5.0)").first().waitFor();
+        await page.getByText("Added to this browser (1.7.0)").first().waitFor();
         await page.getByRole("button", { name: "Run the checks" }).click();
         await page.getByText("Signed in", { exact: true }).waitFor();
         await page.getByRole("button", { name: "Copy report" }).waitFor();
