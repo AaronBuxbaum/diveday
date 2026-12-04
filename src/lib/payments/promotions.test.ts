@@ -197,4 +197,19 @@ describe("createShopPromotion", () => {
     expect(couponForm.get("currency")).toBe("eur");
     expect(couponForm.has("percent_off")).toBe(false);
   });
+
+  it("mints an IDR amount_off in Stripe's hundredths, so Rp 100,000 off is not Rp 1,000", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(ok({ id: "coupon_4" }))
+      .mockResolvedValueOnce(ok({ id: "promo_4" }));
+    const provider = providerWith({ STRIPE_SECRET_KEY: "sk_test" }, fetchImpl);
+    await provider.createShopPromotion({
+      ...shopRequest,
+      discount: { kind: "amount", amountCents: 100_000 },
+      currency: "idr",
+    });
+    const couponForm = new URLSearchParams(fetchImpl.mock.calls[0][1].body);
+    expect(couponForm.get("amount_off")).toBe("10000000");
+  });
 });

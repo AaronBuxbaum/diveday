@@ -239,6 +239,39 @@ describe("stripe invoicing provider", () => {
     expect(fetchImpl.mock.calls[0][0]).toBe("https://api.stripe.com/v1/invoices/in_1/void");
   });
 
+  it("counts an IDR invoice in Stripe's hundredths both ways", async () => {
+    const fetchImpl = sequencedFetch([
+      ok({ id: "cus_1" }),
+      ok({ id: "ii_1" }),
+      ok({ id: "in_1", status: "draft", total: 150_000_000, currency: "idr" }),
+      ok({ id: "in_1", status: "open", total: 150_000_000, currency: "idr" }),
+      ok({ id: "in_1", status: "open", total: 150_000_000, currency: "idr" }),
+      ok({
+        id: "in_1",
+        status: "paid",
+        total: 150_000_000,
+        currency: "idr",
+        payment_intent: "pi_1",
+      }),
+      ok({ id: "re_1", amount: 50_000_000, currency: "idr" }),
+    ]);
+    const provider = providerWith({ STRIPE_SECRET_KEY: "sk_test" }, fetchImpl);
+    const created = await provider.createInvoice({
+      ...request,
+      currency: "idr",
+      lineItems: [{ description: "Open water course", quantity: 1, unitAmountCents: 1_500_000 }],
+    });
+    expect(new URLSearchParams(fetchImpl.mock.calls[1][1].body).get("unit_amount")).toBe(
+      "150000000",
+    );
+    expect(created).toMatchObject({ status: "created", totalCents: 1_500_000 });
+    expect(await provider.refundInvoice("acct_123", "in_1", "intent-3", 500_000)).toMatchObject({
+      status: "refunded",
+      amountCents: 500_000,
+    });
+    expect(new URLSearchParams(fetchImpl.mock.calls[6][1].body).get("amount")).toBe("50000000");
+  });
+
   it("refunds a paid invoice's payment intent on the connected account", async () => {
     const fetchImpl = sequencedFetch([
       ok({ id: "in_1", status: "paid", total: 22_000, payment_intent: "pi_1" }),

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PromoDiscount } from "../promo-codes";
+import { toStripeAmount } from "./stripe-amounts";
 import { type StripeRequest, stripeAnsweredStatus, stripeRequest } from "./stripe-client";
 import { type StripeKeySource, secretKeyForCall } from "./stripe-keys";
 import { logStripeRequestThrew } from "./stripe-request-log";
@@ -140,7 +141,12 @@ function stripePromotionProvider(config: StripeKeySource, fetchImpl: Fetch): Pro
         ...(request.discount.kind === "percent"
           ? { percent_off: String(request.discount.percent) }
           : {
-              amount_off: String(Math.max(1, Math.round(request.discount.amountCents))),
+              amount_off: String(
+                toStripeAmount(
+                  Math.max(1, Math.round(request.discount.amountCents)),
+                  request.currency,
+                ),
+              ),
               currency: request.currency,
             }),
         // Stripe refuses a coupon name past 40 characters; a staff label runs to 200.
@@ -196,7 +202,9 @@ function stripePromotionProvider(config: StripeKeySource, fetchImpl: Fetch): Pro
       try {
         const form = new URLSearchParams({
           duration: "once",
-          amount_off: String(Math.max(0, Math.round(request.amountOffCents))),
+          amount_off: String(
+            toStripeAmount(Math.max(0, Math.round(request.amountOffCents)), request.currency),
+          ),
           currency: request.currency,
           name: request.name.slice(0, 40),
           max_redemptions: "1",

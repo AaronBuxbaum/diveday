@@ -56,9 +56,16 @@ the only value that preserves what those shops were actually doing.
 **"Cents" means the currency's minor unit, not 1/100.** `src/lib/money.ts` owns the arithmetic:
 `currencyFractionDigits` reads the exponent from CLDR via `Intl`, and `minorToMajor` /
 `majorToMinor` are the only sanctioned conversions between a stored integer and a number a human
-typed or reads. `formatMoneyCents` divides by the currency's own minor unit. Nothing in the
-payments path divides at all — a stored integer reaches Stripe unchanged, because Stripe uses
-the same convention.
+typed or reads. `formatMoneyCents` divides by the currency's own minor unit.
+
+**Amended 2026-12-04 (evaluation 2026-12, money-ai-01): Stripe's minor unit is not always CLDR's.**
+This ADR first said a stored integer reaches Stripe unchanged. IDR proved it wrong: CLDR gives it
+no decimals and Stripe counts it in hundredths, so an Indonesian shop charged a hundredth of its
+price. Every amount sent to Stripe or read from it now goes through
+`src/lib/payments/stripe-amounts.ts`, which keeps Stripe's own published zero- and
+three-decimal lists (deliberately not derived from `Intl`, since the two sources are what
+disagree) and converts by the difference. A contract test pins every `SHOP_CURRENCIES` entry
+against those lists, so adding a currency where they differ is caught where it is added.
 
 `majorToMinor` rounds, deliberately: `12.1 * 100` is `1209.9999…` in binary floating point, and
 a checkout must not be a cent short. Money arithmetic otherwise stays in integer minor units;
@@ -81,13 +88,12 @@ offering one is offering a broken checkout. Adding an entry is a one-line change
 checking Stripe supports it for the country in question.
 
 Amount *bounds* are converted rather than copied, because a bound expressed in minor units means
-a different amount of money in each currency. Order line items are capped at 100,000 **major**
-units (`majorToMinor(100_000, currency)`), so a JPY shop gets a ¥100,000 ceiling rather than the
-hundred-times-looser one a literal `100_000 * 100` gave it. Tips are bounded the same way, with
-one extra wrinkle recorded in `src/db/tips.ts`: a flat 1–500 major-unit range is meaningless in
-IDR, where 500 rupiah is about three cents, so `tipBoundsCents` scales the range by a coarse,
-explicitly-not-an-exchange-rate order of magnitude per currency. Nothing charged, quoted, or
-displayed is computed from that table; a bound tolerates being 30% stale, and a price does not.
+a different amount of money in each currency. Every price is capped at about $100,000 of value
+(`maxPriceMinor`), and tips at a range of the same kind (`tipBoundsCents`): both scale by
+`approxMajorUnitsPerUsd` in `src/lib/money.ts`, a coarse, explicitly-not-an-exchange-rate order
+of magnitude per currency, because a flat count is meaningless in IDR (Rp 10,000,000 is about
+$615, which refused an ordinary liveaboard). Nothing charged, quoted, or displayed is computed
+from that table; a bound tolerates being 30% stale, and a price does not.
 
 ## Alternatives considered
 
@@ -145,6 +151,7 @@ Integers stay.
 ## References
 
 - `src/lib/money.ts`, `src/lib/format.ts` — the arithmetic and the display
+- `src/lib/payments/stripe-amounts.ts` — where Stripe's minor unit differs from CLDR's
 - `src/db/stripe-accounts.ts` — `getShopCurrency`, `stripeCurrencyMismatch`
 - `src/db/shops.ts` — `setShopCurrency` and what it deliberately does not do
 - ADR 20260731-domain-layer-copy-leaks — why `src/lib`/`src/db` return codes, including currency

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fromStripeAmountOrNull, toStripeAmount } from "./stripe-amounts";
 import {
   type StripeRequest,
   stripeAnsweredStatus,
@@ -214,6 +215,8 @@ const sessionResponseSchema = z.object({
   payment_status: z.string(),
   url: z.string().url().nullable().optional(),
   amount_total: z.number().int().nullable(),
+  // The unit every amount on the session counts in (./stripe-amounts.ts).
+  currency: z.string().min(3).max(3).nullable().optional(),
   total_details: z
     .object({ amount_tax: z.number().int().nonnegative().nullable().optional() })
     .nullable()
@@ -252,8 +255,8 @@ function toSnapshot(body: z.infer<typeof sessionResponseSchema>): CheckoutSessio
     stripeStatus: body.status,
     paymentStatus: body.payment_status,
     checkoutUrl: body.url ?? null,
-    amountTotalCents: body.amount_total ?? null,
-    taxAmountCents: body.total_details?.amount_tax ?? null,
+    amountTotalCents: fromStripeAmountOrNull(body.amount_total, body.currency),
+    taxAmountCents: fromStripeAmountOrNull(body.total_details?.amount_tax, body.currency),
     stripeCustomerId: customerIdOf(body),
     expiresAt: body.expires_at ? new Date(body.expires_at * 1000) : null,
   };
@@ -289,7 +292,10 @@ function stripeCheckoutProvider(config: StripeKeySource, fetchImpl: Fetch): Chec
         request.lineItems.forEach((line, index) => {
           form.set(`line_items[${index}][price_data][currency]`, request.currency);
           form.set(`line_items[${index}][price_data][product_data][name]`, line.description);
-          form.set(`line_items[${index}][price_data][unit_amount]`, String(line.unitAmountCents));
+          form.set(
+            `line_items[${index}][price_data][unit_amount]`,
+            String(toStripeAmount(line.unitAmountCents, request.currency)),
+          );
           if (request.taxEnabled) {
             form.set(`line_items[${index}][price_data][tax_behavior]`, "exclusive");
           }
@@ -358,7 +364,13 @@ function stripeCheckoutProvider(config: StripeKeySource, fetchImpl: Fetch): Chec
         if (!paymentIntentId) return { status: "not_refundable" };
 
         const form = new URLSearchParams({ payment_intent: paymentIntentId });
-        if (amountCents !== undefined) form.set("amount", String(amountCents));
+        if (amountCents !== undefined) {
+          const currency = body.data.currency;
+          form.set(
+            "amount",
+            String(currency ? toStripeAmount(amountCents, currency) : amountCents),
+          );
+        }
         // The caller's per-attempt key, passed through untouched: a retry of
         // one attempt converges on the refund Stripe already issued, while two
         // *different* refunds against the same payment intent (a party where

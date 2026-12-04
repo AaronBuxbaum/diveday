@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PRICE_MINOR_UNITS } from "./money";
+import { maxPriceMinor } from "./money";
 import { parseParticipantTerms } from "./participant-terms";
 
 const usd = { currency: "usd", capacity: 12 };
@@ -33,7 +33,7 @@ describe("parseParticipantTerms", () => {
     for (const fields of [
       { snorkelerPrice: "-1", riderPrice: "", diverSeats: "" },
       { snorkelerPrice: "abc", riderPrice: "", diverSeats: "" },
-      { snorkelerPrice: String(MAX_PRICE_MINOR_UNITS), riderPrice: "", diverSeats: "" },
+      { snorkelerPrice: String(maxPriceMinor("usd")), riderPrice: "", diverSeats: "" },
       { snorkelerPrice: "", riderPrice: "", diverSeats: "0" },
       { snorkelerPrice: "", riderPrice: "", diverSeats: "2.5" },
       { snorkelerPrice: "", riderPrice: "", diverSeats: "61" },

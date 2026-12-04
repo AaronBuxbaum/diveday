@@ -1,6 +1,11 @@
 import { and, desc, eq } from "drizzle-orm";
 import { nowDate } from "@/lib/clock";
-import { majorToMinor, type ShopCurrency, toShopCurrency } from "@/lib/money";
+import {
+  approxMajorUnitsPerUsd,
+  majorToMinor,
+  type ShopCurrency,
+  toShopCurrency,
+} from "@/lib/money";
 import { type CheckoutProvider, stripeLineDescription } from "@/lib/payments/checkout";
 import { bookingAddress } from "./booking-address";
 import { tipCheckout } from "./checkout-purpose";
@@ -60,39 +65,6 @@ const MIN_TIP_MAJOR = 1;
 const MAX_TIP_MAJOR = 500;
 
 /**
- * Roughly how many major units of a currency stand in for one US dollar,
- * rounded hard to an order of magnitude.
- *
- * **This is not an exchange rate and must never be used as one.** Nothing
- * charged, quoted, stored, or displayed is computed from it. Its only job is
- * to keep the tip sanity bounds meaningful in currencies whose major unit is
- * far smaller than a dollar: a flat 1–500 major-unit range would make the
- * smallest legal tip in Indonesia Rp 1 (a fraction of a cent) and the largest
- * Rp 500 (about three cents), refusing every real tip a diver would leave.
- * Being 30% stale changes nothing about a bound whose whole purpose is to
- * catch a typo two orders of magnitude out; a real FX source would be the
- * wrong dependency to take on for it.
- *
- * Currencies within ~2x of the dollar (usd, eur, gbp, cad, aud, nzd, sgd, chf)
- * are deliberately absent and take the default of 1.
- */
-const APPROX_MAJOR_UNITS_PER_USD: Partial<Record<ShopCurrency, number>> = {
-  brl: 5,
-  dkk: 7,
-  egp: 50,
-  idr: 16_000,
-  ils: 4,
-  jpy: 150,
-  mxn: 20,
-  myr: 5,
-  nok: 10,
-  php: 55,
-  sek: 10,
-  thb: 35,
-  zar: 18,
-};
-
-/**
  * The tip range in this currency's own minor units. Two conversions, both from
  * `src/lib/money.ts` and neither a literal 100: the coarse scale above puts the
  * bound at a comparable *value*, and `majorToMinor` puts it in the unit the
@@ -100,7 +72,7 @@ const APPROX_MAJOR_UNITS_PER_USD: Partial<Record<ShopCurrency, number>> = {
  * multiplied by a hundred it doesn't have (docs ADR 20260731-shop-currency).
  */
 export function tipBoundsCents(currency: string): { minCents: number; maxCents: number } {
-  const scale = APPROX_MAJOR_UNITS_PER_USD[toShopCurrency(currency)] ?? 1;
+  const scale = approxMajorUnitsPerUsd(currency);
   return {
     minCents: majorToMinor(MIN_TIP_MAJOR * scale, currency),
     maxCents: majorToMinor(MAX_TIP_MAJOR * scale, currency),
@@ -113,7 +85,7 @@ const TIP_PRESETS_MAJOR = [5, 10, 20];
 /**
  * The recap page's suggested tip amounts, in this currency's major units.
  *
- * Shares `APPROX_MAJOR_UNITS_PER_USD` with `tipBoundsCents` on purpose, and
+ * Shares `approxMajorUnitsPerUsd` with `tipBoundsCents` on purpose, and
  * that is the whole point of it living here rather than in the page: a flat
  * `[5, 10, 20]` sits *below* the scaled minimum in thirteen of the twenty-one
  * supported currencies, so an Indonesian shop's diver was shown three tip
@@ -121,7 +93,7 @@ const TIP_PRESETS_MAJOR = [5, 10, 20];
  * (security-reviewer finding). Presets and bounds now cannot drift apart.
  */
 export function tipPresetsMajor(currency: string): number[] {
-  const scale = APPROX_MAJOR_UNITS_PER_USD[toShopCurrency(currency)] ?? 1;
+  const scale = approxMajorUnitsPerUsd(currency);
   return TIP_PRESETS_MAJOR.map((amount) => amount * scale);
 }
 

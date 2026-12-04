@@ -44,7 +44,7 @@ import {
 
 /**
  * A typed price, empty meaning "not priced". The ceiling is currency-relative
- * (`MAX_PRICE_MINOR_UNITS`) — a flat 100,000 would refuse an ordinary
+ * (`maxPriceMinor`) — a flat 100,000 would refuse an ordinary
  * ¥150,000 course while allowing an absurd $100,000 one.
  */
 const moneyFor = (currency: string) =>

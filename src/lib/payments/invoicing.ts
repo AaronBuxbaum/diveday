@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fromStripeAmount, toStripeAmount } from "./stripe-amounts";
 import {
   type StripeRequest,
   stripeAnsweredStatus,
@@ -209,6 +210,8 @@ const invoiceResponseSchema = z.object({
   invoice_pdf: z.string().url().nullable().optional(),
   total: z.number().int(),
   amount_paid: z.number().int().optional(),
+  // The unit every amount on the invoice counts in (./stripe-amounts.ts).
+  currency: z.string().min(3).max(3).nullable().optional(),
   total_tax_amounts: z
     .array(z.object({ amount: z.number().int().nonnegative() }))
     .nullable()
@@ -304,7 +307,15 @@ export function invoicePaymentIntentId(invoice: unknown): string | null {
 
 function taxCentsOf(invoice: z.infer<typeof invoiceResponseSchema>): number {
   const amounts = invoice.total_tax_amounts ?? invoice.total_taxes ?? [];
-  return amounts.reduce((total, entry) => total + entry.amount, 0);
+  return fromStripe(
+    amounts.reduce((total, entry) => total + entry.amount, 0),
+    invoice.currency,
+  );
+}
+
+/** A Stripe figure in DiveDay's stored unit; as given when Stripe named no currency. */
+function fromStripe(amount: number, currency: string | null | undefined): number {
+  return currency ? fromStripeAmount(amount, currency) : amount;
 }
 
 // `amount` is a non-negative **integer** count of minor units, matching every
@@ -319,6 +330,7 @@ function taxCentsOf(invoice: z.infer<typeof invoiceResponseSchema>): number {
 const refundResponseSchema = z.object({
   id: z.string().min(1),
   amount: z.number().int().nonnegative().optional(),
+  currency: z.string().min(3).max(3).nullable().optional(),
 });
 
 function toCreatedInvoice(body: z.infer<typeof invoiceResponseSchema>, stripeCustomerId: string) {
@@ -328,7 +340,7 @@ function toCreatedInvoice(body: z.infer<typeof invoiceResponseSchema>, stripeCus
     stripeStatus: body.status,
     hostedInvoiceUrl: body.hosted_invoice_url ?? null,
     invoicePdfUrl: body.invoice_pdf ?? null,
-    totalCents: body.total,
+    totalCents: fromStripe(body.total, body.currency),
     taxCents: taxCentsOf(body),
   };
 }
@@ -396,7 +408,7 @@ function stripeInvoicingProvider(config: StripeKeySource, fetchImpl: Fetch): Inv
               currency: request.currency,
               description: item.description,
               quantity: String(item.quantity),
-              unit_amount: String(item.unitAmountCents),
+              unit_amount: String(toStripeAmount(item.unitAmountCents, request.currency)),
               ...(request.taxEnabled ? { tax_behavior: "exclusive" } : {}),
             }),
             `${key}:item:${index}`,
@@ -516,13 +528,26 @@ function stripeInvoicingProvider(config: StripeKeySource, fetchImpl: Fetch): Inv
         // and sending the full figure explicitly would be a different
         // request that Stripe could reject on a rounding disagreement —
         // the same reason `refundCheckoutSession` omits it too.
-        if (amountCents !== undefined) form.set("amount", String(amountCents));
+        if (amountCents !== undefined) {
+          const currency = invoiceBody.data.currency;
+          form.set(
+            "amount",
+            String(currency ? toStripeAmount(amountCents, currency) : amountCents),
+          );
+        }
         refundSent = true;
         const body = refundResponseSchema.safeParse(
           await post(stripeAccountId, "/refunds", form, idempotencyKey),
         );
         return body.success
-          ? { status: "refunded", refundId: body.data.id, amountCents: body.data.amount }
+          ? {
+              status: "refunded",
+              refundId: body.data.id,
+              amountCents:
+                body.data.amount === undefined
+                  ? undefined
+                  : fromStripe(body.data.amount, body.data.currency),
+            }
           : { status: "failed" };
       } catch (error) {
         if (stripeAnsweredStatus(error) === null) logStripeRequestThrew("refund_invoice", error);
@@ -545,8 +570,8 @@ function stripeInvoicingProvider(config: StripeKeySource, fetchImpl: Fetch): Inv
             status: body.data.status,
             hostedInvoiceUrl: body.data.hosted_invoice_url ?? null,
             invoicePdfUrl: body.data.invoice_pdf ?? null,
-            amountPaidCents: body.data.amount_paid ?? 0,
-            totalCents: body.data.total,
+            amountPaidCents: fromStripe(body.data.amount_paid ?? 0, body.data.currency),
+            totalCents: fromStripe(body.data.total, body.data.currency),
             taxCents: taxCentsOf(body.data),
           },
         };

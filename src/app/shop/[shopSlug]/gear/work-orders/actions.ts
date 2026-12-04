@@ -29,7 +29,7 @@ import {
   type GearItemKind,
   type GearServiceKind,
 } from "@/lib/gear";
-import { currencyFractionDigits, MAX_PRICE_MINOR_UNITS, majorToMinor } from "@/lib/money";
+import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
 import {
   isWorkOrderOutcome,
@@ -365,7 +365,7 @@ function parseAmountMinorUnits(value: string, currency: string): number | null {
   const pattern = digits > 0 ? new RegExp(`^\\d{1,8}(\\.\\d{1,${digits}})?$`) : /^\d{1,8}$/;
   if (!pattern.test(trimmed)) return null;
   const minorUnits = majorToMinor(Number(trimmed), currency);
-  return minorUnits > MAX_PRICE_MINOR_UNITS ? null : minorUnits;
+  return minorUnits > maxPriceMinor(currency) ? null : minorUnits;
 }
 
 export async function addWorkOrderLineAction(formData: FormData) {

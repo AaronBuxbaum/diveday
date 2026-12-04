@@ -1,4 +1,4 @@
-import { currencyFractionDigits, MAX_PRICE_MINOR_UNITS, majorToMinor } from "../../lib/money";
+import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "../../lib/money";
 
 /**
  * **A private charter's quote, as the reply form posts it** (loop 5, row 11;
@@ -17,6 +17,7 @@ export function parseCharterQuote(
   // More decimals than the currency has would be rounded into a different figure.
   if (!match || (match[1]?.length ?? 0) > currencyFractionDigits(currency)) return { ok: false };
   const cents = majorToMinor(Number(text), currency);
-  if (!Number.isInteger(cents) || cents <= 0 || cents > MAX_PRICE_MINOR_UNITS) return { ok: false };
+  if (!Number.isInteger(cents) || cents <= 0 || cents > maxPriceMinor(currency))
+    return { ok: false };
   return { ok: true, cents };
 }
