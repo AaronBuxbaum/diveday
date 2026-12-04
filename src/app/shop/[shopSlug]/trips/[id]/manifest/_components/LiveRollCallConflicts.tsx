@@ -77,6 +77,7 @@ export function LiveRollCallConflicts({
             copy={{
               errorRefusal: t("trips.rollCall.errorRefusal"),
               blockedMessage: t("trips.rollCall.errorRefusal"),
+              savedOnPhone: t("manifest.deck.pendingReceipt"),
             }}
           />
         ))}
