@@ -37,20 +37,20 @@ import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import { shopClock } from "@/features/day/shop-clock";
 import { type CalendarDate, calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
-import { type CourtesyProvider, sendCourtesyMessage } from "@/lib/notifications/courtesy";
 import {
+  type CourtesyProvider,
+  type CustomerGearPiece,
+  gearServiceDueText,
   type NotificationDelivery,
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications/index";
-import type { CustomerGearPiece } from "@/lib/notifications/kinds";
-import {
   type SmsProvider,
+  sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications/sms";
-import { gearServiceDueText, workOrderReadyText } from "@/lib/notifications/work-order-emails";
+  workOrderReadyText,
+} from "@/lib/notifications";
 import type { InvoicingProvider } from "@/lib/payments/invoicing";
 import {
   customerGearDueDates,

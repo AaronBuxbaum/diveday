@@ -11,11 +11,12 @@ import { bookings, people, shops, trips } from "@/db/schema/index";
 import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import {
+  type Notification,
   type NotificationProvider,
   notificationProviderSignal,
   publicAppUrl,
-} from "@/lib/notifications/index";
-import { type Notification, recipientLocale } from "@/lib/notifications/kinds";
+  recipientLocale,
+} from "@/lib/notifications";
 import { isCapturedPaymentStatus, type PaymentStatusValue } from "@/lib/payment-source";
 import { hasArrived } from "@/lib/presence";
 import { publicSchedulePath } from "@/lib/public-routes";

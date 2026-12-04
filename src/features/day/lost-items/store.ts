@@ -8,14 +8,16 @@ import { liveTrip, notRehearsal } from "@/db/trips";
 import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import { DAY_MS, nowDate } from "@/lib/clock";
 import { containsLink } from "@/lib/departure-notes";
-import { type CourtesyProvider, sendCourtesyMessage } from "@/lib/notifications/courtesy";
-import { lostItemText } from "@/lib/notifications/desk-notes";
-import { type NotificationProvider, recipientLocale } from "@/lib/notifications/index";
 import {
+  type CourtesyProvider,
+  lostItemText,
+  type NotificationProvider,
+  recipientLocale,
   type SmsProvider,
+  sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications/sms";
+} from "@/lib/notifications";
 
 /**
  * **Lost and found** (batch 4, J2): what the crew finds aboard after a

@@ -9,18 +9,17 @@ import { calendarDateInTimezone } from "@/lib/calendar-date";
 import type { CertificationLevel } from "@/lib/certification-levels";
 import { canonicalAgency } from "@/lib/courses";
 import { isJuniorOnDate } from "@/lib/depth-ceiling";
-import { courseCertifiedText } from "@/lib/notifications/course-certified";
-import { type CourtesyProvider, sendCourtesyMessage } from "@/lib/notifications/courtesy";
 import {
+  type CourtesyProvider,
+  courseCertifiedText,
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications/index";
-import {
   type SmsProvider,
+  sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications/sms";
+} from "@/lib/notifications";
 import { publicCoursePath } from "@/lib/public-routes";
 
 /**

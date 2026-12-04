@@ -80,6 +80,7 @@ export {
   type PublicHostCheck,
   publicAppUrl,
 } from "./app-url";
+export { courseCertifiedText } from "./course-certified";
 export {
   type CourtesyChannel,
   type CourtesyDelivery,
@@ -94,11 +95,13 @@ export {
   departureCallMoney,
   departureCallText,
 } from "./departure-call-text";
+export { departureNoteText, lostItemText } from "./desk-notes";
 export {
   ACTIONABLE_PROVIDER_STATUSES,
   type ProviderEmailStatus,
   timestampFrom,
 } from "./events";
+export { inboundEmailDomain } from "./inbound-address";
 export {
   notificationIdempotencyKey,
   notificationIsQueueable,
@@ -106,11 +109,13 @@ export {
   notificationSubjectPhone,
 } from "./kind-policy";
 export {
+  type CustomerGearPiece,
   type Notification,
   type NotificationSender,
   notificationSchema,
   notificationTripTitle,
   recipientLocale,
+  threadableMessageId,
   type WeeklyDigestEmailSection,
 } from "./kinds";
 export {
@@ -155,3 +160,4 @@ export {
 export { type WaiverLinkTextInput, waiverLinkText } from "./waiver-text";
 export { isAllowedPushEndpoint, webPushPublicKey } from "./web-push";
 export { GRAPH_API_ORIGIN, GRAPH_API_VERSION } from "./whatsapp";
+export { gearServiceDueText, workOrderReadyText } from "./work-order-emails";

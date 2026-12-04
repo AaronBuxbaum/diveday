@@ -4,10 +4,10 @@ import { log } from "@/lib/log";
 import {
   missingDiverPush,
   type NotificationProvider,
+  notificationTripTitle,
   publicAppUrl,
   recipientLocale,
 } from "@/lib/notifications";
-import { notificationTripTitle } from "@/lib/notifications/kinds";
 import { shopPath } from "@/lib/staff-notices";
 import type { AppDb } from "./client";
 import { affectedSubjects, rollCallHasThemBack } from "./missing-subject";

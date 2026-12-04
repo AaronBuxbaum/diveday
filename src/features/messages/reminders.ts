@@ -34,10 +34,7 @@ import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point"
 import {
   type CourtesyProvider,
   type CourtesyResult,
-  sendCourtesyMessage,
-} from "@/lib/notifications/courtesy";
-import { inboundEmailDomain } from "@/lib/notifications/inbound-address";
-import {
+  inboundEmailDomain,
   type Notification,
   type NotificationDelivery,
   type NotificationProvider,
@@ -46,12 +43,11 @@ import {
   recipientLocale,
   reminderForecast,
   reminderTexts,
-} from "@/lib/notifications/index";
-import {
   type SmsProvider,
+  sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications/sms";
+} from "@/lib/notifications";
 import { isDiver, type ParticipantType } from "@/lib/participant-types";
 import type { ReadinessResult } from "@/lib/readiness";
 import { buildDiverChecklist, reminderReadiness } from "@/lib/readiness-summary";

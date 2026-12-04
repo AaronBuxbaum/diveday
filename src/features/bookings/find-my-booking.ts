@@ -15,8 +15,7 @@ import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/booking-capabil
 import { nowDate } from "@/lib/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { log } from "@/lib/log";
-import { notificationProviderSignal } from "@/lib/notifications/index";
-import { recipientLocale } from "@/lib/notifications/kinds";
+import { notificationProviderSignal, recipientLocale } from "@/lib/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
 
 /**

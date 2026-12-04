@@ -28,9 +28,9 @@ import { log } from "@/lib/log";
 import {
   type NotificationProvider,
   type ReplyKeywordAnswer,
+  recipientLocale,
   replyKeywordText,
-} from "@/lib/notifications/index";
-import { recipientLocale } from "@/lib/notifications/kinds";
+} from "@/lib/notifications";
 import { hasSailed } from "@/lib/trips";
 
 import {

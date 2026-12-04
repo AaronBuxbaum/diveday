@@ -18,7 +18,7 @@ import {
 } from "@/features/records/backup-export";
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { publicAppUrl } from "@/lib/notifications/app-url";
+import { publicAppUrl } from "@/lib/notifications";
 import { noticeUrl, shopPath } from "@/lib/staff-notices";
 
 /**

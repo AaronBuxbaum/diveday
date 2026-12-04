@@ -9,9 +9,7 @@ import { seatNotCancelled } from "@/db/trips";
 import type { DiverLocale } from "@/i18n/settings";
 import { readinessLinkPath } from "@/lib/booking-capabilities";
 import { nowDate } from "@/lib/clock";
-import { publicAppUrl } from "@/lib/notifications/app-url";
-import { notificationProviderSignal } from "@/lib/notifications/index";
-import { recipientLocale } from "@/lib/notifications/kinds";
+import { notificationProviderSignal, publicAppUrl, recipientLocale } from "@/lib/notifications";
 
 /**
  * What a rescue attempt answers with — a **code**, never a sentence, and never

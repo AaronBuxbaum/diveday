@@ -11,11 +11,11 @@ import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
 import {
   type NotificationProvider,
+  notificationTripTitle,
   publicAppUrl,
   recipientLocale,
   staleRollCallPush,
-} from "@/lib/notifications/index";
-import { notificationTripTitle } from "@/lib/notifications/kinds";
+} from "@/lib/notifications";
 import { shoreAlertRecipient } from "@/lib/shore-alert-contact";
 import { shopPath } from "@/lib/staff-notices";
 import {

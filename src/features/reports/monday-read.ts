@@ -9,7 +9,7 @@ import {
   mondaySectionFacts,
 } from "@/features/reports/monday-summary";
 import { sourceDigest } from "@/lib/assists/shop-translate";
-import type { WeeklyDigestEmailSection } from "@/lib/notifications/kinds";
+import type { WeeklyDigestEmailSection } from "@/lib/notifications";
 
 /**
  * **monday**: the Monday email's opening sentences, written once per shop,

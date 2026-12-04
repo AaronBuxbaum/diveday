@@ -10,14 +10,17 @@ import {
   foldDepartureNote,
 } from "@/lib/departure-notes";
 import { log } from "@/lib/log";
-import { type NotificationProvider, publicAppUrl, recipientLocale } from "@/lib/notifications";
-import { type CourtesyProvider, sendCourtesyMessage } from "@/lib/notifications/courtesy";
-import { departureNoteText } from "@/lib/notifications/desk-notes";
 import {
+  type CourtesyProvider,
+  departureNoteText,
+  type NotificationProvider,
+  publicAppUrl,
+  recipientLocale,
   type SmsProvider,
+  sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications/sms";
+} from "@/lib/notifications";
 import { bookingRecipient } from "./booking-address";
 import { type IssuedCapability, issueBookingCapabilities } from "./booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";

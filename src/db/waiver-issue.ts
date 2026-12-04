@@ -8,14 +8,16 @@ import { nowDate } from "@/lib/clock";
 import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
 import { log } from "@/lib/log";
 import {
+  type CourtesyProviders,
   type NotificationProvider,
   notificationProviderSignal,
   publicAppUrl,
   recipientLocale,
+  sendCourtesyMessage,
+  smsProviderFromEnvironment,
+  smsRecipient,
   waiverLinkText,
 } from "@/lib/notifications";
-import { type CourtesyProviders, sendCourtesyMessage } from "@/lib/notifications/courtesy";
-import { smsProviderFromEnvironment, smsRecipient } from "@/lib/notifications/sms";
 import { endOfLocalDay } from "@/lib/zoned";
 import { bookingAddress, bookingRecipient } from "./booking-address";
 import { issueBookingCapability } from "./booking-capabilities";

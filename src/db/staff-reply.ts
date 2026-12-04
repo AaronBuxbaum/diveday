@@ -12,10 +12,11 @@ import {
 import { log } from "@/lib/log";
 import {
   type NotificationProvider,
+  recipientLocale,
   staffReplySubject,
+  threadableMessageId,
   whatsAppReopenText,
 } from "@/lib/notifications";
-import { recipientLocale, threadableMessageId } from "@/lib/notifications/kinds";
 import type { AppDb } from "./client";
 import { getInboundMessage, lastInboundAt, recordStaffReply } from "./inbound-messages";
 import { sendNotification } from "./notifications";

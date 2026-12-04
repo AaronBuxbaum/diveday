@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import { requireShopSurface } from "@/features/accounts/session";
 import { issueCounterCourseForms } from "@/features/training/course-counter-qr";
 import { courseFormsLinkPath } from "@/lib/booking-capabilities";
-import { publicAppUrl } from "@/lib/notifications/app-url";
+import { publicAppUrl } from "@/lib/notifications";
 import { uuidParam } from "@/lib/uuid";
 
 /** One forms-only capability, encoded locally; the raw URL never becomes UI copy. */

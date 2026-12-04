@@ -22,9 +22,11 @@ import {
 } from "@/db/waivers";
 import type { DiverLocale } from "@/i18n/settings";
 import { nowDate } from "@/lib/clock";
-import type { NotificationProvider } from "@/lib/notifications/index";
-import { notificationProviderSignal } from "@/lib/notifications/index";
-import { recipientLocale } from "@/lib/notifications/kinds";
+import {
+  type NotificationProvider,
+  notificationProviderSignal,
+  recipientLocale,
+} from "@/lib/notifications";
 import { publicTripPath } from "@/lib/public-routes";
 import { type LastGear, type RentableItemKind, toRentableKinds } from "@/lib/rentals";
 import {

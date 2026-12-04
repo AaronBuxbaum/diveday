@@ -14,9 +14,7 @@ import { readinessLinkPath } from "@/lib/booking-capabilities";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
-import { publicAppUrl } from "@/lib/notifications/app-url";
-import { notificationProviderSignal } from "@/lib/notifications/index";
-import { recipientLocale } from "@/lib/notifications/kinds";
+import { notificationProviderSignal, publicAppUrl, recipientLocale } from "@/lib/notifications";
 import { diveDayOrdinal } from "@/lib/prior-visits";
 import { RECAP_TOKEN_MAX_AGE_MS } from "@/lib/recap-links";
 

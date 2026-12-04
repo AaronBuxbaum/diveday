@@ -16,7 +16,7 @@ import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/clock";
 import { log } from "@/lib/log";
-import { publicAppUrl } from "@/lib/notifications/app-url";
+import { publicAppUrl } from "@/lib/notifications";
 
 /**
  * Same ceiling as the shop-owned pass: a bundle is real megabytes for a

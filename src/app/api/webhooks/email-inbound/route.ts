@@ -11,7 +11,7 @@ import { gateSnsWebhook } from "@/features/messages/sns-webhook";
 import { nowDate } from "@/lib/clock";
 import { normalizeEmailAddress, parseInboundReplyToken, sesMessageIdFromHeader } from "@/lib/inbox";
 import { log } from "@/lib/log";
-import { inboundEmailDomain } from "@/lib/notifications/inbound-address";
+import { inboundEmailDomain } from "@/lib/notifications";
 
 /**
  * Mail a diver sent back (ADR 20260907-two-way-inbox). SES's receipt rule

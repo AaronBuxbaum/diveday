@@ -10,20 +10,19 @@ import {
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
 import { seatIsHeld } from "@/lib/no-show";
 import {
+  type CourtesyProvider,
   type NotificationDelivery,
   type NotificationProvider,
   notificationProviderSignal,
+  notificationTripTitle,
   publicAppUrl,
   recipientLocale,
   rescheduledText,
-} from "@/lib/notifications";
-import { type CourtesyProvider, sendCourtesyMessage } from "@/lib/notifications/courtesy";
-import { notificationTripTitle } from "@/lib/notifications/kinds";
-import {
   type SmsProvider,
+  sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications/sms";
+} from "@/lib/notifications";
 import { bookingAddress, bookingRecipient } from "./booking-address";
 import { issueBookingCapability } from "./booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";

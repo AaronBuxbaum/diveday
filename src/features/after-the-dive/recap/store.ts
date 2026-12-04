@@ -81,19 +81,18 @@ import { rungOffsetMs } from "@/lib/departure-clock";
 import type { DepthUnit } from "@/lib/depth-units";
 import { DEFAULT_FLY_SAFE_HOURS, type FlySafeResult, flySafeFrom } from "@/lib/fly-safe";
 import { type ShopCurrency, toShopCurrency } from "@/lib/money";
-import { type CourtesyProvider, sendCourtesyMessage } from "@/lib/notifications/courtesy";
 import {
+  type CourtesyProvider,
   type Notification,
   type NotificationProvider,
   publicAppUrl,
   recapText,
   recipientLocale,
-} from "@/lib/notifications/index";
-import {
   type SmsProvider,
+  sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "@/lib/notifications/sms";
+} from "@/lib/notifications";
 import { isDiver } from "@/lib/participant-types";
 import type { CheckoutProvider } from "@/lib/payments/checkout";
 import { firstNameOf } from "@/lib/person-name";
