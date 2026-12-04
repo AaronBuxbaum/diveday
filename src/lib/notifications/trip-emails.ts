@@ -11,6 +11,13 @@ import {
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 
+// i18n-exempt-file: the terminal renderer for outbound email — no downstream
+// React component picks words for a sent message, so this file resolves its
+// own text via diverTranslator against the recipient shop's locale rather
+// than returning a code (docs ADR 20260731-notification-locale). Every
+// dynamic value (names, titles, free text) is still escaped for the html
+// body exactly as before; only the surrounding words are now translated.
+
 export type TripConditionsHoldEmailInput = {
   locale: DiverLocale;
   diverName: string;
