@@ -5,6 +5,8 @@ import {
   adrProblems,
   adrWords,
   DEPENDENCY_EXEMPT,
+  EXACT_PINS,
+  exactPinProblems,
   isCapped,
   quoteProblems,
   undocumentedDependencies,
@@ -156,5 +158,35 @@ describe("runtime dependencies named in an ADR", () => {
     expect([...DEPENDENCY_EXEMPT].toSorted()).toEqual(["@vercel/speed-insights", "react-dom"]);
     expect(undocumentedDependencies(["react-dom", "@vercel/speed-insights"], [])).toEqual([]);
     expect(undocumentedDependencies(["react-dom-extra"], [])).toEqual(["react-dom-extra"]);
+  });
+});
+
+describe("exactPinProblems", () => {
+  const pins = { "fast-check": "docs/x.md" };
+
+  it("refuses a deliberate pin that drifted to a range", () => {
+    const problems = exactPinProblems({ devDependencies: { "fast-check": "^4.11.0" } }, pins);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("fast-check");
+  });
+
+  it("refuses a pin that names a package no longer depended on", () => {
+    expect(exactPinProblems({ dependencies: {} }, pins)).toHaveLength(1);
+  });
+
+  it("leaves an exact version, a prerelease, and every unlisted caret alone", () => {
+    expect(
+      exactPinProblems(
+        { dependencies: { zod: "^4.0.0" }, devDependencies: { "fast-check": "4.11.0" } },
+        pins,
+      ),
+    ).toEqual([]);
+    expect(
+      exactPinProblems({ dependencies: { "drizzle-orm": "1.0.0-rc.6" } }, { "drizzle-orm": "x" }),
+    ).toEqual([]);
+  });
+
+  it("holds fast-check, whose recorded seeds must keep replaying", () => {
+    expect(Object.keys(EXACT_PINS)).toContain("fast-check");
   });
 });

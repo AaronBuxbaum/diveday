@@ -201,7 +201,7 @@
     "drizzle-kit": "1.0.0-rc.6",
     "esbuild": "^0.28.2",
     "fake-indexeddb": "^6.2.8",
-    "fast-check": "^4.11.0",
+    "fast-check": "4.11.0",
     "jsdom": "^31.0.1",
     "jsqr": "^1.4.0",
     "msw": "^3.0.8",
