@@ -6,7 +6,7 @@ import { shopClock } from "@/features/day/shop-clock";
 import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getDayCloseout } from "./closeout-reader";
-import { todayNextDepartureTripId, todaysDepartures } from "./today-reader";
+import { todayNextDepartureTripId, todaysDepartures } from "./today-departure-reads";
 
 /**
  * **The two days a year the shop's day is not 24 hours long** (A§4 item 11).

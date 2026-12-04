@@ -20,7 +20,8 @@ import { assembleEveningClose, type DayCloseoutState, tomorrowNoon } from "./clo
 import { getDayCloseout, listHeadCountCloses, shopHasSailedBefore } from "./closeout-reader";
 import { readDayMoney } from "./day-money";
 import { roleLensFor } from "./today";
-import { getShopDayDepartures, getTodayWork } from "./today-reader";
+import { getShopDayDepartures } from "./today-departure-reads";
+import { getTodayWork } from "./today-reader";
 
 export { canAcceptPayments } from "@/db/stripe-accounts";
 export { daySummaryBlocked } from "@/features/boarding/blockers";

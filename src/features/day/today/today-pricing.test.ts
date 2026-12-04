@@ -5,7 +5,7 @@ import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { fileScopedShopContext } from "@/test/db";
-import { getShopDayDepartures } from "./today-reader";
+import { getShopDayDepartures } from "./today-departure-reads";
 
 const ctx = fileScopedShopContext();
 

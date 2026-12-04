@@ -5,7 +5,8 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { DAY_MS, nowDate } from "@/lib/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
-import { countBlockedDiversNextBoatDay, getShopDayDepartures, getTodayWork } from "./today-reader";
+import { countBlockedDiversNextBoatDay, getShopDayDepartures } from "./today-departure-reads";
+import { getTodayWork } from "./today-reader";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

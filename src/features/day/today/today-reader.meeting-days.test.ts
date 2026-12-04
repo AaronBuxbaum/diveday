@@ -9,10 +9,10 @@ import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   getShopDayDepartures,
-  getTodayWork,
   todayNextDepartureTripId,
   todaysDepartures,
-} from "./today-reader";
+} from "./today-departure-reads";
+import { getTodayWork } from "./today-reader";
 
 /**
  * **A course on two Saturdays is today's departure on both** (#2557). The

@@ -18,7 +18,8 @@ import {
   returnedTrip,
 } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import { sortStationRows } from "./today";
-import { countBlockedDiversNextBoatDay, getTodayWork } from "./today-reader";
+import { countBlockedDiversNextBoatDay } from "./today-departure-reads";
+import { getTodayWork } from "./today-reader";
 import { afterDiveRow, rollCallRow, rollCallRows } from "./today-roll-call-test-fixtures";
 
 const EN = staffTranslator("en-US");

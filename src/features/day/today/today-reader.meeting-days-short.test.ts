@@ -6,7 +6,8 @@ import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
-import { getShopDayDepartures, getTodayWork, todaysDepartures } from "./today-reader";
+import { getShopDayDepartures, todaysDepartures } from "./today-departure-reads";
+import { getTodayWork } from "./today-reader";
 
 /**
  * **A two-day course under 24 hours is still two days** (#2557): Saturday

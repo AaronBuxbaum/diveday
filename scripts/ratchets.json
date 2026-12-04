@@ -83,6 +83,15 @@
           "src/lib/send-window.ts": "0 -> 1",
           "src/lib/setup-request-receipts.ts": "0 -> 1"
         }
+      },
+      {
+        "why": "split of src/db/notifications.ts into src/db/notifications/: its five deep imports into src/lib/notifications moved with the code, none added",
+        "files": {
+          "src/db/notifications/confirmations.ts": "0 -> 1",
+          "src/db/notifications/dispatch.ts": "0 -> 1",
+          "src/db/notifications/drain-checks.ts": "0 -> 1",
+          "src/db/notifications/send.ts": "0 -> 2"
+        }
       }
     ],
     "src/app/(token)/ready/[token]/_components/RecapDoors.tsx": 1,
@@ -109,7 +118,10 @@
     "src/app/sign-in/page.tsx": 1,
     "src/components/ImageFileInput.tsx": 1,
     "src/db/erasure-coordinated-send.ts": 1,
-    "src/db/notifications.ts": 5,
+    "src/db/notifications/confirmations.ts": 1,
+    "src/db/notifications/dispatch.ts": 1,
+    "src/db/notifications/drain-checks.ts": 1,
+    "src/db/notifications/send.ts": 2,
     "src/db/push-subscriptions.ts": 2,
     "src/db/sms-opt-outs.ts": 1,
     "src/db/whatsapp-accounts.ts": 2,
@@ -194,6 +206,14 @@
           "src/db/notifications/drain.ts": "0 -> 7",
           "src/db/notifications/queue.ts": "0 -> 10",
           "src/db/notifications/send.ts": "0 -> 2"
+        }
+      },
+      {
+        "why": "split of today-reader.ts into today-departure-reads, today-departure-summaries and today-weather: the same comments moved",
+        "files": {
+          "src/features/day/today/today-departure-reads.ts": "0 -> 4",
+          "src/features/day/today/today-departure-summaries.ts": "0 -> 21",
+          "src/features/day/today/today-weather.ts": "0 -> 1"
         }
       }
     ],
@@ -1531,13 +1551,16 @@
     "src/features/day/today/shop-home.ts": 2,
     "src/features/day/today/today-crew-away-rows.ts": 2,
     "src/features/day/today/today-crew-gap-rows.ts": 5,
+    "src/features/day/today/today-departure-reads.ts": 4,
     "src/features/day/today/today-departure-rows.ts": 6,
+    "src/features/day/today/today-departure-summaries.ts": 21,
     "src/features/day/today/today-desk-rows.ts": 4,
     "src/features/day/today/today-equipment-rows.ts": 1,
-    "src/features/day/today/today-reader.ts": 54,
+    "src/features/day/today/today-reader.ts": 28,
     "src/features/day/today/today-roll-call-rows.ts": 10,
     "src/features/day/today/today-shop-rows.ts": 1,
     "src/features/day/today/today-snag-rows.ts": 1,
+    "src/features/day/today/today-weather.ts": 1,
     "src/features/day/today/today.ts": 41,
     "src/features/day/world.ts": 1,
     "src/features/demo/demo-reset-snapshot.ts": 2,
@@ -2651,7 +2674,6 @@
     "src/features/crew-and-boats/staffing-week/rules.test.ts": 1125,
     "src/features/crew-and-boats/staffing/store.test.ts": 940,
     "src/features/day/today/closeout.ts": 936,
-    "src/features/day/today/today-reader.ts": 1955,
     "src/features/day/today/today.test.ts": 1274,
     "src/features/day/today/today.ts": 1506,
     "src/features/gear/gear-counter-rentals.ts": 1122,
