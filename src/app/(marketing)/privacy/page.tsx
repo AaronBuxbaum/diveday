@@ -187,7 +187,7 @@ async function PrivacyBody({ locale }: { locale: DiverLocale }) {
       {/* The Chrome Web Store listing's privacy URL is this anchor
           (extension/store/listing.md), so the id is part of a published
           address. Every sentence is readable off extension/ and
-          src/lib/agency-check.ts: what agencyCheckQuery sends, the signed-in
+          src/lib/agency-check/: what agencyCheckQuery sends, the signed-in
           excerpt in fill.js, and the review note a match writes. */}
       <LegalSection id="extension" heading={p("extension.heading")}>
         <p>{p("extension.intro")}</p>

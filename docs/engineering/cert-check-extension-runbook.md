@@ -7,7 +7,7 @@ criteria for "beta", and publishing to the Chrome Web Store.
 
 The extension carries words and decides nothing: it fills in the agency's own lookup form in the
 staffer's browser and hands the answer's text back, and `judgeAgencyPage`
-(`src/lib/agency-check.ts`) decides on the server. Decisions:
+(`src/lib/agency-check/`) decides on the server. Decisions:
 [H-20261008-cert-check-extension](../product/human-decisions/H-20261008-cert-check-extension.md) (the extension),
 [H-20261008-padi-elearning-check](../product/human-decisions/H-20261008-padi-elearning-check.md) (PADI eLearning),
 [H-20261014-padi-divechek](../product/human-decisions/H-20261014-padi-divechek.md) (PADI DiveChek and the beta switch).
@@ -118,11 +118,11 @@ Thanks for testing DiveDay’s PADI check with us. It takes about 30 minutes in 
 | `captcha`: "SSI is asking if you’re human. Check on its page." | The agency asks for a person on its lookup's own form (a captcha elsewhere on the page stops nothing) | Nothing to fix: the link stays beside the card |
 | `page_changed`: "SDI’s page has changed. Check on its page." | The page's boxes are not where they were | The `agency_check.page_shape` log line's shape against the agency's entry in `extension/agencies.js`; past 30 a staffer or 120 a shop an hour a report is dropped unread, so a quiet log is not proof |
 | Card checks: "Chrome keeps the extension off SDI’s site…", or "PADI: not allowed" | Site access for the agency's host was withheld in the extension's Details | Nothing to fix: turn site access back on |
-| `unreadable` on a page that said no | Its no-result words are new | `NO_RECORD_WORDS` in `src/lib/agency-check.ts`, a fixture in `src/test/substrate-fixtures/lib/__fixtures__/agency-pages.ts` |
-| `level_unconfirmed` on a card the page shows | The agency's words for the level differ | `LEVEL_WORDING` in `src/lib/agency-check.ts` |
+| `unreadable` on a page that said no | Its no-result words are new | `NO_RECORD_WORDS` in `src/lib/agency-check/`, a fixture in `src/test/substrate-fixtures/lib/__fixtures__/agency-pages.ts` |
+| `level_unconfirmed` on a card the page shows | The agency's words for the level differ | `LEVEL_WORDING` in `src/lib/agency-check/` |
 | `no_record` or `namesake` for a diver the agency holds, after a search with the right name | The birth date was typed in the order the form does not take | `dateFormat` for that agency in `extension/agencies.js` |
 | `namesake` on the right diver | The page writes the birth date in the other order | `dates` for that agency in `AGENCY_CHECKS` |
-| `limited_card`, the limiting word is the agency's own page text (a note, a footer link, a search control) | The furniture is new | `PAGE_FURNITURE_WORDS` (read at the start of a line) or `SEARCH_CONTROL_LINES` (a whole line) in `src/lib/agency-check.ts`, with a fixture of the page |
+| `limited_card`, the limiting word is the agency's own page text (a note, a footer link, a search control) | The furniture is new | `PAGE_FURNITURE_WORDS` (read at the start of a line) or `SEARCH_CONTROL_LINES` (a whole line) in `src/lib/agency-check/`, with a fixture of the page |
 | `limited_card`, a trainer's title on a public lookup's record | Designed: whose rating is whose is a person's call | Nothing: leave it |
 
 A wrong verdict is fixed in the judge with the page's own shape as a new case: only the test
