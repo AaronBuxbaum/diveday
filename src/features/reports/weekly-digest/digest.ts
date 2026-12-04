@@ -1,7 +1,7 @@
 /**
  * **The Monday email's facts and its one send path** (market audit item 51).
  *
- * What goes in it is `src/lib/weekly-digest.ts`; the words are
+ * What goes in it is `src/lib/reports/weekly-digest.ts`; the words are
  * `src/lib/messages/notifications/weekly-digest-email.ts`. Every number here comes off
  * a reader another surface already trusts — Reports' month query for last
  * week, the shared readiness horizon for this week and its waivers, Today's
@@ -47,7 +47,6 @@ import {
 import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
-import { nowDate } from "@/lib/time/clock";
 import {
   type DigestWeeks,
   digestWeeks,
@@ -66,7 +65,8 @@ import {
   weakestDeparture,
   weeklyDigestGrade,
   weeklyDigestSections,
-} from "@/lib/weekly-digest";
+} from "@/lib/reports/weekly-digest";
+import { nowDate } from "@/lib/time/clock";
 import {
   issueWeeklyDigestUnsubscribeToken,
   listWeeklyDigestRecipients,

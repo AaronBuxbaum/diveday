@@ -1,5 +1,5 @@
-import { type CalendarDate, shiftCalendarDate } from "./time/calendar-date";
-import { utcToWallTime, wallTimeToUtc } from "./time/zoned";
+import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
  * **The season a shop counts in** — ADR 20260904-reef-all-the-way-down,

@@ -541,7 +541,7 @@ a lawyer or a mascot) applies, plus marketing-specific rules:
   hidden `role`, at link weight, labelled for its screen ("Open the demo as the captain →"),
   because a builder's note that ends "as that role" cannot end on a button that says nothing about
   the role ([design/brand.md](../design/brand.md), "The two registers of the public pages"). One
-  per screen a visitor could open, tagged per screen in `src/lib/funnel.ts`
+  per screen a visitor could open, tagged per screen in `src/lib/reports/funnel.ts`
   (`switching-hub-preview`, and `pricing-export` under `/pricing`'s export drawing since issue #1955), never primary weight, and never the page's demo button: the spec
   counts "Try the live demo" by name, and a screen door is not one. The homepage's screens carried
   three until 2026-10-05 (`home-diver-moment`, `home-desk-moment`, `home-dock-moment`, retired and
@@ -704,7 +704,7 @@ an `operator_alert` (`setup_request`) to `onboarding@dive.day` for a set-up requ
 the role, and the tag below, and nothing about the visitor, who never identified themselves. See
 [ADR 20260805-demo-try-alerts](../architecture/decisions/20260805-demo-try-alerts.md).
 
-The tag vocabulary is a closed registry in `src/lib/funnel.ts`, because the failure it prevents is
+The tag vocabulary is a closed registry in `src/lib/reports/funnel.ts`, because the failure it prevents is
 silent: a misspelled tag doesn't error, it opens a second bucket that reads like a real page with
 suspiciously few visits. So a demo form tags itself with `<FunnelTag source="…">` — type-checked against the registry; the
 "Get set up" door carries its tag in `?from=` through `setUpHref`, and the form posts it back — and a tag arriving

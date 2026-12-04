@@ -7,7 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { BANNER_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import type { FunnelSource } from "@/lib/funnel";
+import type { FunnelSource } from "@/lib/reports/funnel";
 import { GUIDE_BAND_CLASS } from "./guide";
 
 /** A switch needs a reason before it needs an export. Prove the shared crew workflow

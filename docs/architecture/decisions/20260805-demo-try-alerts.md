@@ -13,7 +13,7 @@ before adding anything:
 - Both events are already typed and already fire. `trial_started` (`src/app/onboard/actions.ts`) and
   `demo_entered` (`src/app/actions/demo.ts`) are members of the `AnalyticsEvent` union in
   `src/lib/platform/analytics.ts`, each carrying a `FunnelSource` tag from the closed registry in
-  `src/lib/funnel.ts` (ADR 20260723-event-instrumentation).
+  `src/lib/reports/funnel.ts` (ADR 20260723-event-instrumentation).
 - A trial start already alerts. `new_account_alert` mails `ALERT_EMAIL` from a deferred `after()`
   block in `onboardAction` (ADR 20260727-sentry-error-monitoring-q7fk2p).
 

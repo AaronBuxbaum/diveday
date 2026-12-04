@@ -11,7 +11,7 @@ import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { toShopCurrency } from "@/lib/money/money";
 import { exportDateStamp } from "@/lib/records/export";
-import { currentShopSeason, shopSeasonOf } from "@/lib/season";
+import { currentShopSeason, shopSeasonOf } from "@/lib/reports/season";
 import { type MonthRef, parseMonthKey } from "@/lib/time/calendar";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";

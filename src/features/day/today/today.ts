@@ -33,7 +33,7 @@ import { KIND_AUDIENCE, KIND_SEVERITY, type TodayActionKind } from "@/lib/day/to
 import type { WelcomeCue } from "@/lib/day/welcome-cue";
 import type { DiveIntentCount } from "@/lib/dive-intent";
 import { resolveCopy } from "@/lib/platform/copy";
-import type { SeasonStart } from "@/lib/season";
+import type { SeasonStart } from "@/lib/reports/season";
 import { formatMoneyCents } from "@/lib/time/format";
 import { cachedCollator } from "@/lib/time/intl-cache";
 import type { TripStageReading } from "@/lib/trip-stages";

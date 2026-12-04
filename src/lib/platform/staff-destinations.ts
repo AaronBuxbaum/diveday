@@ -380,7 +380,7 @@ export const STAFF_DESTINATIONS: readonly StaffDestination[] = [
   // It lights the `settings` section in the nav, and is ungated, so the roles
   // that most want it keep a door when Settings is gated away.
   { id: "calendarFeed", suffix: "/me/calendar", section: "settings" },
-  // The staffer's own email (the Monday email, `src/lib/weekly-digest.ts`).
+  // The staffer's own email (the Monday email, `src/lib/reports/weekly-digest.ts`).
   // Ungated for the calendar feed's reason: any staffer may ask for it.
   { id: "emailSettings", suffix: "/me/email", section: "settings" },
   // A login's own password and sign-in (`/me/security`). Ungated for the

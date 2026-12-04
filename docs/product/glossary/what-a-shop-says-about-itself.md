@@ -69,7 +69,7 @@
   `shops.safety_record_enabled` in Settings → Features. Never inside the embed. Component in
   `src/app/s/[shopSlug]/_components/SafetyRecord.tsx`.
 - **The shop's year** — the twelve months from the shop's season start
-  (`shops.season_start_month`/`season_start_day`), as `ShopSeason` in `src/lib/season.ts`: the
+  (`shops.season_start_month`/`season_start_day`), as `ShopSeason` in `src/lib/reports/season.ts`: the
   year page on Reports, its card, the year's money and CSV, and **Our year** all read this one
   window, named "2026" for a January start and "2026–27" for any other (issue #2657). Its
   "divers" are different people, never seats: the count the home's season line takes

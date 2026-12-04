@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { SHOP_MILESTONES } from "@/lib/founder-metrics";
 import { DIVER_EMAIL_MAX } from "@/lib/people/person-fields";
+import { SHOP_MILESTONES } from "@/lib/reports/founder-metrics";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 // The same address and date shapes as every other kind in `kinds.ts`.

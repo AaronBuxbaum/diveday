@@ -6,7 +6,7 @@ import { BANNER_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import type { DemoRoleId } from "@/lib/demo/demo-roles";
-import type { FunnelSource } from "@/lib/funnel";
+import type { FunnelSource } from "@/lib/reports/funnel";
 
 const DOORS = [
   { role: "divemaster", source: "home-walk-desk", label: "doorDesk", note: "doorDeskNote" },

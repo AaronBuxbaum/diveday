@@ -900,7 +900,7 @@ export const shops = pgTable(
       "shops_reopens_on_is_a_date",
       sql`${table.reopensOn} is null or ${table.reopensOn} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`,
     ),
-    // The same days `parseSeasonStart` accepts (`src/lib/season.ts`). A
+    // The same days `parseSeasonStart` accepts (`src/lib/reports/season.ts`). A
     // constraint looser than the action it backs lets any other caller
     // persist a date the counting would have to guess about.
     check(
@@ -1585,7 +1585,7 @@ export const userAccounts = pgTable(
      */
     orientationDismissedAt: timestamp("orientation_dismissed_at", { withTimezone: true }),
     /**
-     * This person's own answer to the Monday email (`src/lib/weekly-digest.ts`).
+     * This person's own answer to the Monday email (`src/lib/reports/weekly-digest.ts`).
      * Null until they give one, and null means their role's default: on for an
      * owner, off for everyone else (`weeklyDigestWanted`). Stored as the answer,
      * so a promoted owner gets the email and "never chose" stays its own state.

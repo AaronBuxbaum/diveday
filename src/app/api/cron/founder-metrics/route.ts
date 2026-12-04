@@ -15,6 +15,8 @@ import {
   countSetupRequestsBySource,
   countUnnotifiedSetupRequests,
 } from "@/features/reports/funnel";
+import { notify } from "@/lib/messages/notifications";
+import { founderDigestRecipient } from "@/lib/platform/platform-mail";
 import {
   activationStall,
   countDiveDays,
@@ -22,9 +24,7 @@ import {
   isDigestDay,
   previousWeek,
   rankSources,
-} from "@/lib/founder-metrics";
-import { notify } from "@/lib/messages/notifications";
-import { founderDigestRecipient } from "@/lib/platform/platform-mail";
+} from "@/lib/reports/founder-metrics";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 

@@ -20,8 +20,8 @@ import { readOwed } from "@/features/money/owed";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { notificationSchema } from "@/lib/messages/notifications/kinds";
 import { messageFor } from "@/lib/messages/notifications/render";
+import { NO_EMERGENCY_READS } from "@/lib/reports/weekly-digest";
 import { nowDate } from "@/lib/time/clock";
-import { NO_EMERGENCY_READS } from "@/lib/weekly-digest";
 import { dbNow, fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   previewWeeklyDigest,

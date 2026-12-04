@@ -6,8 +6,8 @@ import { DIETARY_RETENTION_CRONTAB } from "@/features/records/retention/rules";
 import { notificationIsQueueable } from "@/lib/messages/notifications/kind-policy";
 import type { Notification } from "@/lib/messages/notifications/kinds";
 import { PRICING_CLOSE_CRONTAB } from "@/lib/money/billing/pricing-plans";
+import { WEEKLY_DIGEST_CRON_CRONTAB } from "@/lib/reports/weekly-digest";
 import { WAIVER_SEAL_CHECK_CRONTAB } from "@/lib/waiver-integrity";
-import { WEEKLY_DIGEST_CRON_CRONTAB } from "@/lib/weekly-digest";
 import {
   DAILY_TICK_CRONTAB,
   DAILY_TICK_INTERVAL_MS,

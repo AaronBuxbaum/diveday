@@ -19,7 +19,12 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { Role } from "@/lib/accounts/authz";
 import { toShopCurrency } from "@/lib/money/money";
 import { shopPath } from "@/lib/platform/staff-notices";
-import { currentShopSeason, type ShopSeason, shopSeasonLabel, shopSeasonOf } from "@/lib/season";
+import {
+  currentShopSeason,
+  type ShopSeason,
+  shopSeasonLabel,
+  shopSeasonOf,
+} from "@/lib/reports/season";
 import type { ShopSwitchFlags } from "@/lib/shop-features";
 import { joinFacts } from "@/lib/time/format";
 import { sameMomentYearBefore, shopDaysBounds } from "@/lib/time/zoned";

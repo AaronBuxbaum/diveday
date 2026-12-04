@@ -13,7 +13,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { SHOP_MILESTONES } from "@/lib/founder-metrics";
+import { SHOP_MILESTONES } from "@/lib/reports/founder-metrics";
 import type { SetupReceiptError, SetupReceiptStatus } from "@/lib/setup-request-receipts";
 import { pricingPlan } from "./billing";
 import { appNowTimestamp } from "./columns";
@@ -41,7 +41,7 @@ import { shops } from "./core";
  * metadata is co-located, so the same erasure and retention removes it.
  *
  * `source` is the funnel tag of the page whose door the reader came through,
- * already clamped to the registry by `eventSource` (`src/lib/funnel.ts`), or
+ * already clamped to the registry by `eventSource` (`src/lib/reports/funnel.ts`), or
  * `unknown`. `notified_at` is set when the onboarding mail left, so a row the
  * mail never reached is visible in the digest rather than silently lost.
  */
@@ -202,7 +202,7 @@ export const shopMilestone = pgEnum("shop_milestone", SHOP_MILESTONES);
 
 /**
  * **When a shop first reached each step of its activation path**
- * (`src/lib/founder-metrics.ts`, ADR 20261007-founder-metrics). One row per
+ * (`src/lib/reports/founder-metrics.ts`, ADR 20261007-founder-metrics). One row per
  * shop per milestone, written once and never moved: the nightly founder-metrics
  * run fills the ones it can read off the shop's own rows (created, first
  * departure, first signed waiver, first roll call), and the public booking

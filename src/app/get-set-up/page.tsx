@@ -4,8 +4,8 @@ import { EntryShell } from "@/components/account/EntryShell";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { eventSource } from "@/lib/funnel";
 import { MIGRATION_GUIDES } from "@/lib/public-site/migration-guides";
+import { eventSource } from "@/lib/reports/funnel";
 import {
   SETUP_CURRENT_SYSTEM_KEYS,
   SETUP_CURRENT_SYSTEMS,

@@ -13,7 +13,7 @@ Module shape: [20260730-feature-module-contracts](../../../../docs/architecture/
 
 - Who receives it, each staffer's on/off choice and the opt-out link: `src/features/reports/weekly-digest/store.ts`,
   because the unsubscribe page (`src/features/messages/unsubscribe.ts`) reads them from below.
-- What goes in it and how it is graded: `src/lib/weekly-digest.ts`. The words:
+- What goes in it and how it is graded: `src/lib/reports/weekly-digest.ts`. The words:
   `src/lib/messages/notifications/weekly-digest-email.ts`.
 - Today's queue, which it reads through `@/features/day/today`.
 

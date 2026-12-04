@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { guideSource } from "./funnel";
 import { MIGRATION_GUIDE_SLUGS } from "./public-site/migration-guides";
+import { guideSource } from "./reports/funnel";
 import {
   asksWhichSystem,
   parseSetupRequest,

@@ -5,7 +5,7 @@ import { getShopYear, getYearMonthInputs, getYearToDate } from "@/features/repor
 import { seasonScale } from "@/features/reports/season-scale";
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { diveSiteSlugFrom } from "@/lib/dive-site-slug";
-import { currentShopSeason, seasonStartInstant, shopSeasonOf } from "@/lib/season";
+import { currentShopSeason, seasonStartInstant, shopSeasonOf } from "@/lib/reports/season";
 import { shiftInstantByCalendarDays } from "@/lib/time/zoned";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import type { AppDb } from "./client";

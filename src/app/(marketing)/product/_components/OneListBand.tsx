@@ -9,7 +9,7 @@ import {
   SECTION_TITLE_CLASS,
 } from "@/components/ui/typography";
 import type { DiverTranslator } from "@/i18n/messages";
-import { switchingHref } from "@/lib/funnel";
+import { switchingHref } from "@/lib/reports/funnel";
 
 const TOOLS = ["calendar", "waiver", "clipboard"] as const;
 const TOOL_CHIPS = {

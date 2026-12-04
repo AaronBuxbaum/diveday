@@ -36,7 +36,7 @@ import { publicAppUrl } from "@/lib/messages/notifications";
 import { isShopCurrency, type ShopCurrency } from "@/lib/money/money";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
-import { parseSeasonStart } from "@/lib/season";
+import { parseSeasonStart } from "@/lib/reports/season";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { isValidTimeZone } from "@/lib/time/format";

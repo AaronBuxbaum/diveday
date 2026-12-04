@@ -4,10 +4,10 @@ import { getShopBySlug } from "@/db/shops";
 import { recordPreviewActivity } from "@/features/demo/demo-preview";
 import { recordDemoEntry } from "@/features/reports/funnel";
 import type { DemoRoleId } from "@/lib/demo/demo-roles";
-import type { FunnelSource } from "@/lib/funnel";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 import { alertRecipient } from "@/lib/platform/platform-mail";
+import type { FunnelSource } from "@/lib/reports/funnel";
 
 /**
  * What DiveDay records when somebody tries the live demo: the typed funnel

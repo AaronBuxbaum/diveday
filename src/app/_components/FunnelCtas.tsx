@@ -11,9 +11,9 @@ import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import type { DemoLanding } from "@/lib/demo/demo-landings";
 import type { DemoRoleId } from "@/lib/demo/demo-roles";
-import { callHref, type FunnelSource, setUpHref } from "@/lib/funnel";
 import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import { callHref, type FunnelSource, setUpHref } from "@/lib/reports/funnel";
 
 /**
  * The funnel's two doors, in the one order they are ever offered: **the demo

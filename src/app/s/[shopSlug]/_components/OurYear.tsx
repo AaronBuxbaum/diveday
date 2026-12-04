@@ -6,7 +6,7 @@ import { cacheStamp, reportCacheRead } from "@/features/platform/runtime-cache";
 import { getShopYear } from "@/features/reports/reporting";
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import type { DiverTranslator } from "@/i18n/messages";
-import { currentShopSeason, type SeasonStart } from "@/lib/season";
+import { currentShopSeason, type SeasonStart } from "@/lib/reports/season";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 

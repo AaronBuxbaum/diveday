@@ -3,7 +3,7 @@ import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { LEAD_TITLE_CLASS, MARKETING_EYEBROW_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { callHref, type FunnelSource, setUpHref } from "@/lib/funnel";
+import { callHref, type FunnelSource, setUpHref } from "@/lib/reports/funnel";
 
 /**
  * The concierge switch offer, shared by every /switching page (the hub, each

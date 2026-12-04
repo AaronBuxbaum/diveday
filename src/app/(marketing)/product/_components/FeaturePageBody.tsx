@@ -16,7 +16,6 @@ import {
 import { planCopyParams } from "@/features/money/billing";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { featureSource } from "@/lib/funnel";
 import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
 import {
   type FeaturePageKey,
@@ -26,6 +25,7 @@ import {
   relatedFeaturePages,
 } from "@/lib/public-site/feature-pages";
 import { capabilityGroup, marketingFee } from "@/lib/public-site/marketing";
+import { featureSource } from "@/lib/reports/funnel";
 import { FeatureScreen } from "./FeatureScreen";
 import { IncludedList } from "./IncludedList";
 

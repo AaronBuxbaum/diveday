@@ -10,7 +10,7 @@ import type { CustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
 import type { DeskPayment } from "@/lib/money/desk-payment";
 import type { ShopCurrency } from "@/lib/money/money";
 import { containsPattern } from "@/lib/platform/like-pattern";
-import type { SeasonStart } from "@/lib/season";
+import type { SeasonStart } from "@/lib/reports/season";
 import {
   SHOP_FEATURE_COLUMNS,
   type ShopFeature,

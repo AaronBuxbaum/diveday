@@ -9,10 +9,10 @@ import { formValue, parseForm } from "@/features/platform/form-parse";
 import { countSetupRequestsSince, recordSetupRequest } from "@/features/reports/funnel";
 import { sendSetupRequestReceipt } from "@/features/shop-setup/setup-request-receipts";
 import { requestLocale } from "@/i18n/request";
-import { eventSource, SET_UP_SENT_PATH } from "@/lib/funnel";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
+import { eventSource, SET_UP_SENT_PATH } from "@/lib/reports/funnel";
 import {
   parseSetupRequest,
   SETUP_CURRENT_SYSTEMS,

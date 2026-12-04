@@ -1,6 +1,6 @@
-import { FEATURE_PAGE_SLUGS, type FeaturePageSlug } from "./public-site/feature-pages";
-import { MIGRATION_GUIDE_SLUGS } from "./public-site/migration-guides";
-import { publicSchedulePath } from "./public-site/public-routes";
+import { FEATURE_PAGE_SLUGS, type FeaturePageSlug } from "@/lib/public-site/feature-pages";
+import { MIGRATION_GUIDE_SLUGS } from "@/lib/public-site/migration-guides";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /**
  * The funnel vocabulary: every page that can send a visitor toward the demo,

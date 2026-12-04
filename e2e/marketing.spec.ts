@@ -677,7 +677,7 @@ test("public marketing pages lead to the product and pricing details", async ({ 
   // The export band's drawing ends in its own door into the demo as the
   // owner (issue #1955): link weight, so the count above does not move and the
   // band holds no primary, and tagged by name so a typo or a recycled tag
-  // fails here rather than opening a second bucket (src/lib/funnel.ts).
+  // fails here rather than opening a second bucket (src/lib/reports/funnel.ts).
   const exportForm = page
     .getByRole("main")
     .locator("form")
@@ -716,7 +716,7 @@ test("public marketing pages lead to the product and pricing details", async ({ 
   // the fold at all — the header carries the demo now, not the trial (#934)
   // — so a reader who scrolled the objection layer had nothing left to act
   // on. Tagged for its position, so it can be shown to have earned its place
-  // rather than folding into the page's own bucket (src/lib/funnel.ts).
+  // rather than folding into the page's own bucket (src/lib/reports/funnel.ts).
   // The shared close's heading says what the shop gets (visual review
   // 2026-10-24, B15).
   await expect(
@@ -797,7 +797,7 @@ test("/product holds one primary per screen across both of its doors", async ({ 
   }
 
   // The hero and the close keep the page's original tag so their history
-  // holds (src/lib/funnel.ts); `product-index` stays registered for the
+  // holds (src/lib/reports/funnel.ts); `product-index` stays registered for the
   // history it collected, and no door carries it.
   const tags = await main
     .locator('input[name="source"]')
@@ -1014,7 +1014,7 @@ test("the about page tells why DiveDay exists, who builds it, and how a shop get
   // Two positions, in DOM order, each tagged for itself — a reader who moved
   // at the standards is a different moment from one who read the whole page
   // and reached the close, and folded into one bucket neither could be read
-  // on its own (src/lib/funnel.ts). Asserted as a list rather than a
+  // on its own (src/lib/reports/funnel.ts). Asserted as a list rather than a
   // presence: the page total is the thing this split exists to stop.
   const aboutTags = await aboutMain
     .locator('input[name="source"]')
@@ -1645,7 +1645,7 @@ test("the homepage's spreadsheet door survives, tagged, and lands on the columns
   // untagged link is a silent regression of the same size as a missing one,
   // and it cannot be seen by eye on a rendered page. `#columns` is the other
   // half: the link's words promise the column table, which is three blocks
-  // below where a bare path lands (src/lib/funnel.ts, switchingHref).
+  // below where a bare path lands (src/lib/reports/funnel.ts, switchingHref).
   await expect(spreadsheetDoor).toHaveAttribute(
     "href",
     "/switching/spreadsheet?from=home-records-arriving#columns",

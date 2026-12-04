@@ -14,7 +14,7 @@ import { seasonScale } from "@/features/reports/season-scale";
 import { firstRunFrom, readFirstRun } from "@/features/shop-setup/first-run";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { Role } from "@/lib/accounts/authz";
-import { seasonStartInstant } from "@/lib/season";
+import { seasonStartInstant } from "@/lib/reports/season";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { assembleEveningClose, type DayCloseoutState, tomorrowNoon } from "./closeout";
 import { getDayCloseout, listHeadCountCloses, shopHasSailedBefore } from "./closeout-reader";

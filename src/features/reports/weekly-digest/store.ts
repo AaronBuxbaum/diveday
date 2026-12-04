@@ -3,7 +3,7 @@ import { issueCapability, verifyCapability } from "@/db/capabilities";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
 import { isStaff, type Role } from "@/lib/accounts/authz";
-import { weeklyDigestWanted } from "@/lib/weekly-digest";
+import { weeklyDigestWanted } from "@/lib/reports/weekly-digest";
 
 /**
  * **The Monday email's recipients and each staffer's answer** (market audit

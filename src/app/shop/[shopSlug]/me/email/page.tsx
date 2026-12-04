@@ -30,7 +30,7 @@ export const metadata: Metadata = { title: "Email — DiveDay" };
 
 /**
  * **The staffer's own email settings and this phone's alerts** — the Monday email
- * (`src/lib/weekly-digest.ts`) and the after-hours desk ping
+ * (`src/lib/reports/weekly-digest.ts`) and the after-hours desk ping
  * (`src/lib/messages/desk-hours.ts`), the seat-sold email for an owner or a manager, and for
  * an owner the How it went email (`src/features/day/how-it-went/email.ts`). The
  * emails with no switch carry safety and schedule news and are named as always sent. No `allow` gate, like the calendar feeds: what

@@ -19,7 +19,7 @@ import {
 import { isQuietDemoDevice, QUIET_DEMO_COOKIE } from "@/features/demo/quiet-demo-device";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { setUpHref } from "@/lib/funnel";
+import { setUpHref } from "@/lib/reports/funnel";
 import { nowDate } from "@/lib/time/clock";
 
 export const metadata: Metadata = {

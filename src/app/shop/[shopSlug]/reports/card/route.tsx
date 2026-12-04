@@ -8,7 +8,7 @@ import { canPersonViewShopReports, getShopYear } from "@/features/reports/report
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { currentShopSeason, shopSeasonOf } from "@/lib/season";
+import { currentShopSeason, shopSeasonOf } from "@/lib/reports/season";
 import { isoDate, monthLabel, parseMonthKey } from "@/lib/time/calendar";
 import { nowDate } from "@/lib/time/clock";
 

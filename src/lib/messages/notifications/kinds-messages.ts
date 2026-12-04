@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { REPLY_BODY_MAX_LENGTH } from "@/lib/messages/inbox";
-import { EMERGENCY_READERS_LISTED, EMERGENCY_READS_LISTED } from "@/lib/weekly-digest";
+import { EMERGENCY_READERS_LISTED, EMERGENCY_READS_LISTED } from "@/lib/reports/weekly-digest";
 import { calendarDateSchema, emailAddressSchema, localeSchema } from "./kind-fields";
 
 /**
@@ -87,7 +87,7 @@ export const staffReplySchema = z.object({
  * content is the shop's own operation, and nothing in it sells anything.
  *
  * Every section is a count plus the staff page it opens, decided by
- * `weeklyDigestSections` (`src/lib/weekly-digest.ts`); a section with nothing
+ * `weeklyDigestSections` (`src/lib/reports/weekly-digest.ts`); a section with nothing
  * to say never reaches this payload, and an empty list never sends.
  *
  * `turnOffUrl` is the one-click way out (`/unsubscribe/<token>`), and is

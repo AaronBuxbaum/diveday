@@ -1,5 +1,5 @@
-import type { ShopMilestone } from "@/lib/founder-metrics";
 import { escapeHtml } from "@/lib/platform/html";
+import type { ShopMilestone } from "@/lib/reports/founder-metrics";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { NotificationEmail } from "./email";
 

@@ -14,7 +14,6 @@ import { requestPricingOffer } from "@/features/money/pricing-offer";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
-import { guideSource, setUpHref } from "@/lib/funnel";
 import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
 import { sharedLinkCard } from "@/lib/public-site/marketing";
 import {
@@ -23,6 +22,7 @@ import {
   type MigrationGuide,
   WEBSITE_LEDGER_ID,
 } from "@/lib/public-site/migration-guides";
+import { guideSource, setUpHref } from "@/lib/reports/funnel";
 import { GuideProof } from "../_components/GuideProof";
 import {
   ClosingCta,

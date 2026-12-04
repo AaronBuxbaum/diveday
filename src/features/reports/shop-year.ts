@@ -1,4 +1,4 @@
-import { shopSeasonLabel } from "@/lib/season";
+import { shopSeasonLabel } from "@/lib/reports/season";
 import {
   type CalendarDate,
   calendarDateWeekday,
@@ -18,7 +18,7 @@ import {
  * `getShopYear` in `src/features/reports/reporting/store.ts`; the words are the surface's.
  *
  * **A window of days, not a calendar year** (issues #2657 and #2664). The year
- * is the shop's season (`ShopSeason`, `src/lib/season.ts`), January 1 for a
+ * is the shop's season (`ShopSeason`, `src/lib/reports/season.ts`), January 1 for a
  * shop that never moved it; the Money page's month reads the same summary
  * over its own 28 to 31 days.
  *

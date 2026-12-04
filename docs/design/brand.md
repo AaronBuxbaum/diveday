@@ -335,7 +335,7 @@ screen, with short notes from the person who built it pointing at specific thing
 - Every screen a visitor could open leads to **one door into the demo as that role**, and the
   page's one primary stays the shared pair. On a feature page that door is the hero's; under a
   screen on a page that argues something else it is the screen's own (`ScreenDoor`, link-weight,
-  tagged per screen in `src/lib/funnel.ts`), or, on the homepage, the feature page's name, one tap
+  tagged per screen in `src/lib/reports/funnel.ts`), or, on the homepage, the feature page's name, one tap
   from that page's door. The homepage's screens carried `ScreenDoor`s until 2026-10-05, when its
   steps began to end in their feature pages (H-20261005-public-pages-sell).
 - A heading over a screen says what the shop gets from it, and the screen's name in the builder's
