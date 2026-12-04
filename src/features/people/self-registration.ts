@@ -1,9 +1,9 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
+import { recordRentalFit } from "@/db/gear/rental-fit";
 import { createPerson, findOrCreatePerson } from "@/db/people";
 import { storedPhone } from "@/db/person-phone";
-import { recordRentalFit } from "@/db/rental-fit";
 import { people } from "@/db/schema/index";
 import { issueAndDeliverPersonWaiver } from "@/db/waiver-issue";
 import { NOTHING_RENTED } from "@/lib/gear/rentals";

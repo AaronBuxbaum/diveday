@@ -3,8 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { confirmCarriedFacts } from "@/db/bookings";
-import { setBookingNitrox } from "@/db/nitrox";
-import { recordRentalFit } from "@/db/rental-fit";
+import { setBookingNitrox } from "@/db/gear/nitrox";
+import { recordRentalFit } from "@/db/gear/rental-fit";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { seatRentalAnswer } from "@/lib/bookings/participant-types";
 import { nitroxAvailableOn, RENTAL_FIT_TEXT_LIMITS, suitFlagsFromPost } from "@/lib/gear/rentals";
@@ -36,7 +36,7 @@ const fitSchema = z.object({
   // every visible box was right. `.default("")` parses and then blanks a
   // stored size for every item the shop does not currently offer, which is the
   // destructive half of the same bug; `recordRentalFit` leaves an absent size
-  // alone instead (`src/db/rental-fit.ts`).
+  // alone instead (`src/db/gear/rental-fit.ts`).
   bcdSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
   wetsuitSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
   drysuitSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),

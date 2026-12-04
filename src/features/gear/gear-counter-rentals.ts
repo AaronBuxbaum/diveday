@@ -8,9 +8,9 @@ import {
   openGearReservation,
   openServiceConcerns,
   pullReturnedUnitsForService,
-} from "@/db/gear";
+} from "@/db/gear/gear";
+import { authorizesNitroxFill } from "@/db/gear/nitrox";
 import { peopleMinorDeclared } from "@/db/minor-declared";
-import { authorizesNitroxFill } from "@/db/nitrox";
 import { queryAll, violatesExclusionConstraint } from "@/db/platform/query-helpers";
 import {
   type CertificationReviewRefusal,

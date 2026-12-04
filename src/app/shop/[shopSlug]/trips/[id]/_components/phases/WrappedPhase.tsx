@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { activeCrewOn, diveNotMadeStanding } from "@/db/dive-not-made";
 import { listFlySafeFollowUps } from "@/db/fly-safe-correction";
-import { listTripUnitsToCheckIn } from "@/db/gear";
+import { listTripUnitsToCheckIn } from "@/db/gear/gear";
 import { listTripIncidentReports } from "@/db/incident-reports";
 import { listTripLostItems } from "@/features/day/lost-items";
 import { getTripMoney } from "@/features/money/trip-money";

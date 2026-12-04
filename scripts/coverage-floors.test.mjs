@@ -175,7 +175,11 @@ describe("coverage-floors", () => {
   it("holds every file on disk the patterns match to a floor", () => {
     const floors = JSON.parse(readFileSync(path.join(root, FLOORS_PATH), "utf8"));
     expect(SAFETY_FILES).toEqual(safetyFilesOnDisk(root));
-    for (const file of ["src/db/readiness.ts", "src/db/manifests/build.ts", "src/db/nitrox.ts"]) {
+    for (const file of [
+      "src/db/readiness.ts",
+      "src/db/manifests/build.ts",
+      "src/db/gear/nitrox.ts",
+    ]) {
       expect(SAFETY_FILES).toContain(file);
       expect(typeof floors[file], file).toBe("number");
     }

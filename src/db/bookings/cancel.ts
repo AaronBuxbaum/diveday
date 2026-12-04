@@ -4,7 +4,7 @@ import { seatCheckedIn, standingArrivalStatus } from "@/db/arrival-provenance";
 import { bookingAddress } from "@/db/booking-address";
 import { revokeBookingCapabilities } from "@/db/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { releaseUnclaimedGearReservations } from "@/db/gear";
+import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { publishManifestEvent } from "@/db/manifest-events";
 import { nextOfflineGeneration } from "@/db/offline-generation";
 import { getBookingPayment } from "@/db/payments";

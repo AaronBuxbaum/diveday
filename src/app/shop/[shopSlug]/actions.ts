@@ -6,9 +6,9 @@ import { z } from "zod";
 import { dismissOrientation } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
 import { acknowledgeCrewAway } from "@/db/crew-and-boats/crew-away-acknowledgements";
-import { fitAdjustedReturnTeaching } from "@/db/gear";
+import { fitAdjustedReturnTeaching } from "@/db/gear/gear";
+import { confirmRentalFitSize } from "@/db/gear/rental-fit";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
-import { confirmRentalFitSize } from "@/db/rental-fit";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   addCrewRecapPhoto,

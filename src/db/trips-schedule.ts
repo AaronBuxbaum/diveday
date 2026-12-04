@@ -17,7 +17,7 @@ import { realignTripLinkExpiry } from "./booking-capabilities";
 import type { AppDb, AppTransaction, DbExecutor } from "./client";
 import { clearCrewAwayAcknowledgements } from "./crew-and-boats/crew-away-acknowledgements";
 import { flushUrgentCrewNotices, recordCrewTimeMoved } from "./crew-and-boats/crew-notices";
-import { rewindowTripGearReservations } from "./gear";
+import { rewindowTripGearReservations } from "./gear/gear";
 import { publishManifestEvent } from "./manifest-events";
 import { nextOfflineGeneration } from "./offline-generation";
 import { queryAll } from "./platform/query-helpers";

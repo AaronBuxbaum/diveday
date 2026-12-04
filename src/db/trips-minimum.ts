@@ -5,7 +5,7 @@ import { effectiveMinimum, MINIMUM_SEATS_DECISION_HOURS_DEFAULT } from "@/lib/tr
 import { bookingAddress } from "./booking-address";
 import type { AppDb } from "./client";
 import { flushUrgentCrewNotices, recordCrewCalledOff } from "./crew-and-boats/crew-notices";
-import { releaseUnclaimedGearReservationsForTrips } from "./gear";
+import { releaseUnclaimedGearReservationsForTrips } from "./gear/gear";
 import { publishManifestEvent } from "./manifest-events";
 import { nextOfflineGeneration } from "./offline-generation";
 import { recordSystemTripActivity } from "./platform/operations";

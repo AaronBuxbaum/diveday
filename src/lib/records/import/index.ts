@@ -34,7 +34,7 @@
  *     actual enriched-air *fill* — the highest-consequence gate, and one no card
  *     expiry backstops — waits for a staff confirm that carries an explicit card
  *     sighting (`reviewedAt`; H-20260725-two-findings-dive-domain); an imported-but-unconfirmed card gives plain
- *     air (src/db/nitrox.ts). A card entered by hand is unaffected.
+ *     air (src/db/gear/nitrox.ts). A card entered by hand is unaffected.
  *   - A specialty card (deep, wreck, night, drysuit) imports the same way, and
  *     is the strictest of the three (ADR 20260725-import-specialty-cards):
  *     verified and flagged, but the specialty *gate* stays shut until a staffer

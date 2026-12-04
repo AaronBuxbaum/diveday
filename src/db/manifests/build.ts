@@ -2,12 +2,12 @@ import { and, eq, inArray } from "drizzle-orm";
 import { listTripBuddyTeams } from "@/db/buddy-teams";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
-import { listTripGearAssignments } from "@/db/gear";
+import { listTripGearAssignments } from "@/db/gear/gear";
+import { verifiedNitroxPersonIds } from "@/db/gear/nitrox";
+import { rentalFitByBooking } from "@/db/gear/rental-fit";
 import { bookingsWithMedicalAlert, standingReleaseByBooking } from "@/db/medical-alerts";
-import { verifiedNitroxPersonIds } from "@/db/nitrox";
 import { queryAll } from "@/db/platform/query-helpers";
 import { listTripReadiness } from "@/db/readiness";
-import { rentalFitByBooking } from "@/db/rental-fit";
 import {
   manifestRollCallReads,
   recountApplies,

@@ -11,7 +11,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import type { NoticeTone } from "@/components/ui/tone";
-import { type GearItemDetail, getGearItemDetail } from "@/db/gear";
+import { type GearItemDetail, getGearItemDetail } from "@/db/gear/gear";
 import { requireShopSurface } from "@/features/accounts/session";
 import {
   gearItemKindLabel,
@@ -120,7 +120,7 @@ export default async function GearUnitPage({
    * A deleted unit keeps this record — the service history is the reason the
    * row survives the delete, and reaching it used to mean restoring the unit
    * onto the live register to read it (issue #614). Read-only, without
-   * exception: every writer in `src/db/gear.ts` refuses a deleted row, so a
+   * exception: every writer in `src/db/gear/gear.ts` refuses a deleted row, so a
    * rendered form would be a control that cannot work.
    */
   const deletedAt = item.deletedAt;

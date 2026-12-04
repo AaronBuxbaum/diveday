@@ -1,10 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { cancelBooking, createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { bookings, cards, people } from "@/db/schema";
+import { setShopRentalItems } from "@/db/shops.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { restoreCard } from "@/features/certifications/card-restore";
 import { getTripPrep } from "@/features/trips/trip-prep/store";
 import { fileScopedShopContext } from "@/test/db";
-import { cancelBooking, createBooking } from "./bookings";
-import type { AppDb } from "./client";
 import {
   createNitroxCertification,
   deleteNitroxCertification,
@@ -13,9 +16,6 @@ import {
   unreviewNitroxCertification,
   verifiedNitroxPersonIds,
 } from "./nitrox";
-import { bookings, cards, people } from "./schema";
-import { setShopRentalItems } from "./shops.test-support";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 async function context() {
   const { db, shop } = fileCtx;

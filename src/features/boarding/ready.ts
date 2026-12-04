@@ -4,18 +4,18 @@ import { seatCheckedIn } from "@/db/arrival-provenance";
 import type { AppDb } from "@/db/client";
 import { courseCodesByBooking } from "@/db/course-codes";
 import { diveDayCountForSeat, welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
-import { getPendingMoveAsk, type PendingMoveAsk } from "@/db/inbound-messages";
-import { peopleMinorDeclared } from "@/db/minor-declared";
-import { nitroxCardOnFilePersonIds, verifiedNitroxPersonIds } from "@/db/nitrox";
-import { getBookingPayment } from "@/db/payments";
-import { type BookingReadinessDetail, getBookingReadinessDetail } from "@/db/readiness";
+import { nitroxCardOnFilePersonIds, verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import {
   type DiverRentalFit,
   fitConfirmationForDiver,
   getRentalFit,
   type RentalFitItem,
   toDiverRentalFit,
-} from "@/db/rental-fit";
+} from "@/db/gear/rental-fit";
+import { getPendingMoveAsk, type PendingMoveAsk } from "@/db/inbound-messages";
+import { peopleMinorDeclared } from "@/db/minor-declared";
+import { getBookingPayment } from "@/db/payments";
+import { type BookingReadinessDetail, getBookingReadinessDetail } from "@/db/readiness";
 import {
   bookings,
   cards,

@@ -3,12 +3,7 @@
  * barrel.
  */
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
-import type { GearServiceClock, GearServiceKind } from "@/lib/gear/gear";
-import { trimmedOrNull } from "@/lib/platform/text";
-import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
-import { nowDate } from "@/lib/time/clock";
-import type { AppDb, DbExecutor } from "./client";
-import { liveGearItem } from "./gear-shared";
+import type { AppDb, DbExecutor } from "@/db/client";
 import {
   bookings,
   gearItems,
@@ -17,9 +12,14 @@ import {
   people,
   shops,
   trips,
-} from "./schema";
-import { liveTrip } from "./trips-live";
-import { seatNotCancelled } from "./trips-queries";
+} from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
+import type { GearServiceClock, GearServiceKind } from "@/lib/gear/gear";
+import { trimmedOrNull } from "@/lib/platform/text";
+import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { liveGearItem } from "./gear-shared";
 
 export type RecordGearServiceOutcome =
   | { ok: true }

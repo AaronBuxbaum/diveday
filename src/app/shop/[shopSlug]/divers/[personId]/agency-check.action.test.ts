@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
-import { reviewNitroxCertification, unreviewNitroxCertification } from "@/db/nitrox";
+import { reviewNitroxCertification, unreviewNitroxCertification } from "@/db/gear/nitrox";
 import { cards, people, shops } from "@/db/schema";
 import { addAgencyListedCards } from "@/features/certifications/agency-check";
 import { fileScopedShopContext } from "@/test/db";

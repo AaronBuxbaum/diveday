@@ -30,9 +30,9 @@ import {
 } from "./bookings";
 import * as selfDeclaredCardsModule from "./certifications/self-declared-cards";
 import type { AppDb } from "./client";
+import { recordRentalFit } from "./gear/rental-fit";
 import { listTripActivity, pagedDiverActivity } from "./platform/operations";
 import * as readinessModule from "./readiness";
-import { recordRentalFit } from "./rental-fit";
 import {
   bookingCapabilities,
   bookings,

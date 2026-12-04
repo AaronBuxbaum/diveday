@@ -39,14 +39,14 @@ vi.mock("@/db/waiver-issue", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/waiver-issue")>();
   return { ...actual, sendReleasesOnceIdentityKnown: vi.fn(async () => "not_needed") };
 });
-vi.mock("@/db/rental-fit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/rental-fit")>();
+vi.mock("@/db/gear/rental-fit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/gear/rental-fit")>();
   return { ...actual, applyPaidRentalKindsToFit: vi.fn(async () => true) };
 });
 
 const { requireShopSurface } = await import("@/features/accounts/session");
 const { confirmBookingIdentity, splitBookingIdentity } = await import("@/db/bookings");
-const { applyPaidRentalKindsToFit } = await import("@/db/rental-fit");
+const { applyPaidRentalKindsToFit } = await import("@/db/gear/rental-fit");
 const { confirmDiverIdentityAction, splitDiverIdentityAction } = await import(
   "./roster-identity-actions"
 );

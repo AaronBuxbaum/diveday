@@ -447,7 +447,7 @@ describe("the glossary's register-group entry", () => {
  * The register says "this unit wants the bench" in two places — the row's
  * service sentence and the Service-due view's list — and this predicate is
  * both of them, so they cannot become two different sets (`serviceFact` in
- * `GearRegisterLedger.tsx`, `listGearServiceDueRows` in `src/db/gear.ts`).
+ * `GearRegisterLedger.tsx`, `listGearServiceDueRows` in `src/db/gear/gear.ts`).
  */
 describe("gearServiceIsDue", () => {
   const working = { status: "in_service" } as const;

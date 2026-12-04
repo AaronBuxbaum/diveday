@@ -449,7 +449,7 @@ Grouped so no two batches edit the same files; each batch is one stacked chain, 
 the stacked-prs skill. Batches are independent of each other.
 
 1. **The boat's minutes** (manifest, staffing, gear): N-08, N-09, N-12, N-13, N-41. Owns
-   `src/lib/boarding/pre-departure-check.ts`, `staffing-week.ts`, `src/db/gear.ts`, the stage-event
+   `src/lib/boarding/pre-departure-check.ts`, `staffing-week.ts`, `src/db/gear/gear.ts`, the stage-event
    listener, `staff/staffing.json` and `staff/gear.json`.
 2. **The water and the diver's day** (sites, trip page, thread): N-01, N-04, N-06, N-39.
    Owns `src/features/sites/dive-sites/rules.ts`, `TripDayPlan.tsx`, `AfterState.tsx`, `night-before-brief.ts`,

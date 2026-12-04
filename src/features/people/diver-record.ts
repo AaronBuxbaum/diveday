@@ -10,7 +10,7 @@ import type { AppDb } from "@/db/client";
 import { diverPackageBalance } from "@/db/dive-packages";
 import { listDiverMergeCandidates } from "@/db/diver-merge";
 import { canPersonExportShopData } from "@/db/export";
-import { countGearItems } from "@/db/gear";
+import { countGearItems } from "@/db/gear/gear";
 import { personThread } from "@/db/inbound-messages";
 import { listDiverRecordNotes, pagedDiverActivity } from "@/db/platform/operations";
 import { PAGE_SIZE } from "@/db/platform/paging";

@@ -1,17 +1,17 @@
 import { randomBytes } from "node:crypto";
 import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { gearReservations, people, shops, trips } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { createBooking } from "./bookings";
-import type { AppDb } from "./client";
 import {
   createGearItem,
   openGearReservation,
   releaseGearReservation,
   reserveGearUnit,
 } from "./gear";
-import { gearReservations, people, shops, trips } from "./schema";
 
 /** A setup reservation: a hand pick whose staffer already said "Assign anyway". */
 const SETUP_PICK = { proposed: false, assignAnyway: true } as const;

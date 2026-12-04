@@ -220,7 +220,7 @@ export async function openSnagsForTrip(
       stillThereAt: boatSnags.stillThereAt,
     })
     .from(boatSnags)
-    // Every join carries the shop as well (src/db/gear-returns.ts), so a
+    // Every join carries the shop as well (src/db/gear/gear-returns.ts), so a
     // future mismatched row never renders another tenant's words.
     .innerJoin(
       preDepartureChecklistItems,

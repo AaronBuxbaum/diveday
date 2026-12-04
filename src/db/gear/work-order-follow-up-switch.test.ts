@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { shops } from "@/db/schema";
 import {
   sendDueServiceReminders,
   sendWorkOrderReadyNotice,
@@ -15,7 +16,6 @@ import type { Notification } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
-import { shops } from "./schema";
 
 /**
  * **Gear servicing switched off** (the Features page): no ready message and no

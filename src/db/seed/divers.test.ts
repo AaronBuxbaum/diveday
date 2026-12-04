@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { verifiedNitroxPersonIds } from "@/db/nitrox";
+import { verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import { getBookingReadiness } from "@/db/readiness";
 import { bookings, cards, people, tripRequirements, waiverRecords } from "@/db/schema";
 import { seededShopContext } from "@/test/db";

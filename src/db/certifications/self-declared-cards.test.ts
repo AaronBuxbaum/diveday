@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { createNitroxCertification, reviewNitroxCertification } from "@/db/nitrox";
+import { createNitroxCertification, reviewNitroxCertification } from "@/db/gear/nitrox";
 import { findOrCreatePerson } from "@/db/people";
 import {
   createCertification,

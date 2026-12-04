@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { createNitroxCertification } from "@/db/nitrox";
+import { createNitroxCertification } from "@/db/gear/nitrox";
 import { bookings, cards, shops } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";

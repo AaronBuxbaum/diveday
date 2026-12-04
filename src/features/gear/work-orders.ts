@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, inArray, isNull, max, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { recordGearService, setGearItemStatus } from "@/db/gear";
+import { recordGearService, setGearItemStatus } from "@/db/gear/gear";
 import { personSearchMatch } from "@/db/person-search";
 import {
   type CustomerGearItem,

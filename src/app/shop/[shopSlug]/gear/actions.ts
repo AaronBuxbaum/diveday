@@ -7,7 +7,7 @@ import {
   releaseGearReservation,
   restoreGearItem,
   returnGearReservation,
-} from "@/db/gear";
+} from "@/db/gear/gear";
 import { single } from "@/features/platform/form-parse";
 import {
   type ActionContext,

@@ -3,7 +3,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, DateField, Field, FieldActions, FieldGrid } from "@/components/ui/form";
-import type { GearItemDetail } from "@/db/gear";
+import type { GearItemDetail } from "@/db/gear/gear";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { GEAR_KIND_ORDER } from "@/lib/gear/gear";

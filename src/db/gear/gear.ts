@@ -2,7 +2,7 @@
  * The gear register — the public surface.
  *
  * This file is the whole importable contract: everything outside these files
- * reaches for `./gear` (or `@/db/gear`), never one of the siblings below. The
+ * reaches for `./gear` (or `@/db/gear/gear`), never one of the siblings below. The
  * implementation is split along the register's own sections:
  *
  * | Sibling | What lives there |

@@ -9,9 +9,9 @@ import { readCertificationEvidence } from "@/db/certifications/certification-evi
 import type { AppDb, DbExecutor } from "@/db/client";
 import { diveDay } from "@/db/dive-days";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
-import { authorizesNitroxFill } from "@/db/nitrox";
+import { authorizesNitroxFill } from "@/db/gear/nitrox";
+import { getRentalFit } from "@/db/gear/rental-fit";
 import { sendAndRecordNotification } from "@/db/notifications";
-import { getRentalFit } from "@/db/rental-fit";
 import { bookings, cards, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 

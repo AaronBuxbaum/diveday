@@ -89,7 +89,7 @@ fail against a broken copy of that rule; one that cannot fail is deleted.
 concurrent bookings (the booking transaction and the real-Postgres suite), "a clock never decides"
 in roll call (`RollCallEvidence` carries no timestamp, so the type pins it) and "a caller's MOD is
 never trusted" (`nitroxModFor` takes only the mix), a fill needing a verified nitrox card
-(`authorizesNitroxFill`, SQL in `src/db/nitrox.ts`), and a course's required forms
+(`authorizesNitroxFill`, SQL in `src/db/gear/nitrox.ts`), and a course's required forms
 (`courseForms`, not generated). A recreational card does not expire
 (ADR 20260821-a-card-does-not-expire), so readiness has no card-expiry boundary to pin; the guardian
 birthday is the date boundary it has. `netOfRefund` floors each part and is not a conserving

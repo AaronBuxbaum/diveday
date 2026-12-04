@@ -9,7 +9,7 @@ import {
   departureChecklistAnswer,
 } from "./boat-safety";
 import type { AppDb } from "./client";
-import { createGearItem } from "./gear";
+import { createGearItem } from "./gear/gear";
 import { recordCrewRollCall } from "./manifests";
 import {
   boats,

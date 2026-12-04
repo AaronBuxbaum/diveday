@@ -167,7 +167,7 @@ export const bookings = pgTable(
     offlineAssignmentGeneration: integer("offline_assignment_generation").notNull().default(0),
     /**
      * The diver asked for enriched air on this trip — billed per dive. Only
-     * written for a diver with a verified nitrox card (src/db/nitrox.ts); the
+     * written for a diver with a verified nitrox card (src/db/gear/nitrox.ts); the
      * prep checklist re-checks the card so a later revocation downgrades the
      * booking to air rather than silently trusting this flag.
      */

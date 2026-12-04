@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { reserveGearUnit } from "@/db/gear";
+import { reserveGearUnit } from "@/db/gear/gear";
 import { getShopById } from "@/db/shops";
 import { getTripWithBooked } from "@/db/trips";
 import { requireStaffSession } from "@/features/accounts/session";

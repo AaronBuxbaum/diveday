@@ -229,7 +229,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
        * fact that ages naturally is the honest shape rather than a confidence
        * score nobody calibrated.
        *
-       * Written only by `confirmRentalFitSize` (src/db/rental-fit.ts), which the
+       * Written only by `confirmRentalFitSize` (src/db/gear/rental-fit.ts), which the
        * evening's one-tap "Keep it" calls; a diver's own save never touches any
        * of the three. Their absence is the ordinary state — most rows — and it
        * gates nothing: an unconfirmed fit is still the fit. The diver-facing

@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { TripUnitToCheckIn } from "@/db/gear";
+import type { TripUnitToCheckIn } from "@/db/gear/gear";
 import { PrepBackFromBoat } from "./PrepBackFromBoat";
 import { t } from "./prep-test-fixtures";
 

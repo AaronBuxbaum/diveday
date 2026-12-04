@@ -3,7 +3,7 @@ import { and, eq, gte, isNull, lte, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { createGearItem } from "@/db/gear";
+import { createGearItem } from "@/db/gear/gear";
 import { bookings, gearReservations, shops } from "@/db/schema";
 import { setTripStatus } from "@/db/trips";
 import { createTrip } from "@/db/trips-create";
@@ -31,15 +31,15 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/gear", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/gear")>();
+vi.mock("@/db/gear/gear", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/gear/gear")>();
   return { ...actual, reserveGearUnit: vi.fn(actual.reserveGearUnit) };
 });
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { revalidatePath } = await import("next/cache");
 const { getDb } = await import("@/db/client");
-const { reserveGearUnit } = await import("@/db/gear");
+const { reserveGearUnit } = await import("@/db/gear/gear");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { confirmProposedGearUnits } = await import("./proposal-actions");
 const { assignGearUnit } = await import("./actions");
@@ -295,7 +295,7 @@ describe("confirmProposedGearUnits", () => {
     if (!held) throw new Error(`the seed has only one free ${stale.kind}`);
     const dates = tripReservationWindow(prep.trip, shop.timezone);
     const { reserveGearUnit: realReserve } =
-      await vi.importActual<typeof import("@/db/gear")>("@/db/gear");
+      await vi.importActual<typeof import("@/db/gear/gear")>("@/db/gear/gear");
     const first = await realReserve(db, {
       shopId: shop.id,
       gearItemId: held.id,

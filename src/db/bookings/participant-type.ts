@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { fareCheckout } from "@/db/checkout-purpose";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { releaseUnclaimedGearReservations } from "@/db/gear";
+import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { publishManifestEvent } from "@/db/manifest-events";
 import { getBookingPayment } from "@/db/payments";
 import { recordDeskLine, recordTripActivity } from "@/db/platform/operations";

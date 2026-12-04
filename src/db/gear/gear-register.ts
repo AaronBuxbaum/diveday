@@ -17,6 +17,17 @@ import {
   or,
   type SQL,
 } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { type OffsetPage, offsetPage } from "@/db/platform/paging";
+import {
+  bookings,
+  type GearItem,
+  gearItems,
+  gearReservations,
+  people,
+  priorGearAssignments,
+  trips,
+} from "@/db/schema";
 import {
   type GearItemKind,
   type GearReturnOutcome,
@@ -28,23 +39,12 @@ import {
 } from "@/lib/gear/gear";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import type { CalendarDate } from "@/lib/time/calendar-date";
-import type { AppDb } from "./client";
 import {
   type GearServiceEventRow,
   latestServiceClocks,
   listGearServiceEvents,
 } from "./gear-service";
 import { liveGearItem, openGearReservation, reservationHolder } from "./gear-shared";
-import { type OffsetPage, offsetPage } from "./platform/paging";
-import {
-  bookings,
-  type GearItem,
-  gearItems,
-  gearReservations,
-  people,
-  priorGearAssignments,
-  trips,
-} from "./schema";
 
 /** What the register row says about where a unit is. */
 export type GearRowReservation = {

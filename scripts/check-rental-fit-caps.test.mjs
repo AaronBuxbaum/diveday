@@ -8,7 +8,7 @@ import { unboundedSizeFields } from "./check-rental-fit-caps.mjs";
  * Three ways it could go quietly useless, and each is a test below. It has to
  * fire on a boundary schema that caps a size with its own number — the shape
  * all three incidents had. It has to stay silent on the three things that are
- * not boundaries, because a guard that fires on `src/db/rental-fit.ts` or on a
+ * not boundaries, because a guard that fires on `src/db/gear/rental-fit.ts` or on a
  * JSX `maxLength` is one somebody deletes rather than argues with. And it must
  * not read an object literal that merely *carries* a size as a door that
  * accepts one, because every writer and every reader in the tree has one of
@@ -47,7 +47,7 @@ describe("what is not a door", () => {
    * number in two places, which is the thing #1728 fixed.
    */
   it("leaves the layer with no opinion about length alone", () => {
-    expect(unboundedSizeFields("src/db/rental-fit.ts", WITH_A_NUMBER)).toEqual([]);
+    expect(unboundedSizeFields("src/db/gear/rental-fit.ts", WITH_A_NUMBER)).toEqual([]);
   });
 
   /**

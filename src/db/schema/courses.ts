@@ -200,7 +200,7 @@ export const courses = pgTable(
      * backfills **false** for the two shapes where the box could only ever
      * mislead: a taster, and any course open to uncertified divers. Nobody on
      * those holds a nitrox card — the fill gate needs a verified one
-     * (`authorizesNitroxFill`, src/db/nitrox.ts) — and their training dives are
+     * (`authorizesNitroxFill`, src/db/gear/nitrox.ts) — and their training dives are
      * conducted on air, so offering the tick box would advertise something the
      * course cannot deliver.
      */

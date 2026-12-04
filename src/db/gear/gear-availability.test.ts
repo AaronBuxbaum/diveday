@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { gearReservations, gearServiceEvents } from "@/db/schema";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -20,7 +21,6 @@ import {
   returnGearReservation,
 } from "./gear-reservations";
 import { recordGearService } from "./gear-service";
-import { gearReservations, gearServiceEvents } from "./schema";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

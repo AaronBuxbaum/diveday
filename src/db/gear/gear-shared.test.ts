@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { gearItems, gearReservations } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   aSetOut,
@@ -10,7 +11,6 @@ import {
 import { createGearItem, deleteGearItem } from "./gear-items";
 import { returnGearReservation } from "./gear-reservations";
 import { liveGearItem, openGearReservation } from "./gear-shared";
-import { gearItems, gearReservations } from "./schema";
 
 /**
  * What every `gear-*` module filters by: the live units, the holds still

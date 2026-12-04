@@ -1,6 +1,6 @@
 import type { AppDb } from "@/db/client";
-import { setBookingNitrox } from "@/db/nitrox";
-import { recordPaidRentalKinds, recordRentalFit } from "@/db/rental-fit";
+import { setBookingNitrox } from "@/db/gear/nitrox";
+import { recordPaidRentalKinds, recordRentalFit } from "@/db/gear/rental-fit";
 import {
   quoteRentalFit,
   type RentableItemKind,

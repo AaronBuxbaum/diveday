@@ -120,7 +120,7 @@ export function EditorRail(props: {
 ## 9d — The gear register's one story
 
 ```ts
-// src/db/gear.ts — one read shaped for the three groups:
+// src/db/gear/gear.ts — one read shaped for the three groups:
 export type GearRegisterGroups = {
   out: GearUnitRow[];                     // an open window not yet lapsed — see the phase map
   overdue: GearUnitRow[];                 // a lapsed window not yet closed — see the phase map

@@ -4,6 +4,11 @@
  */
 
 import { and, asc, count, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { recordDeskLine } from "@/db/platform/operations";
+import { violatesExclusionConstraint } from "@/db/platform/query-helpers";
+import { bookings, type GearReservation, gearItems, gearReservations } from "@/db/schema";
+import { seatNotCancelled } from "@/db/trips-queries";
 import {
   type GearItemKind,
   type GearReturnOutcome,
@@ -15,15 +20,10 @@ import {
 import { trimmedOrNull } from "@/lib/platform/text";
 import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import type { AppDb, DbExecutor } from "./client";
 import { openServiceConcerns } from "./gear-availability";
 import { setGearItemStatus } from "./gear-items";
 import { latestServiceClocks } from "./gear-service";
 import { liveGearItem, openGearReservation } from "./gear-shared";
-import { recordDeskLine } from "./platform/operations";
-import { violatesExclusionConstraint } from "./platform/query-helpers";
-import { bookings, type GearReservation, gearItems, gearReservations } from "./schema";
-import { seatNotCancelled } from "./trips-queries";
 
 export type ReserveGearUnitOutcome =
   | { ok: true; reservation: GearReservation }

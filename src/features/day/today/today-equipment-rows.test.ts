@@ -6,8 +6,8 @@ import {
   recordGearService,
   reserveGearUnit,
   returnGearReservation,
-} from "@/db/gear";
-import { recordRentalFit } from "@/db/rental-fit";
+} from "@/db/gear/gear";
+import { recordRentalFit } from "@/db/gear/rental-fit";
 import {
   boats as boatsTable,
   bookings as bookingsTable,

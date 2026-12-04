@@ -10,7 +10,7 @@ import {
   setBookingReEntryAsk,
 } from "@/db/bookings";
 import { setWelcomeConsent } from "@/db/day/welcome-cues";
-import { recordRentalFitNote } from "@/db/rental-fit";
+import { recordRentalFitNote } from "@/db/gear/rental-fit";
 import { clearBookingRunningLate, markBookingRunningLate } from "@/features/boarding/running-late";
 import { recordHelpRequest } from "@/features/messages/help-requests";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "pool" })) }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: mocks.requireStaffSession }));
-vi.mock("@/db/gear", () => mocks);
+vi.mock("@/db/gear/gear", () => mocks);
 
 const {
   checkOutGearReservationAction,

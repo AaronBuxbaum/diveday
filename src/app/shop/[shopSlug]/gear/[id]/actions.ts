@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { deleteGearItem, editGearItem, recordGearService, setGearItemStatus } from "@/db/gear";
+import { deleteGearItem, editGearItem, recordGearService, setGearItemStatus } from "@/db/gear/gear";
 import { getShopById } from "@/db/shops";
 import { allValues, checkbox, parseForm, single } from "@/features/platform/form-parse";
 import {

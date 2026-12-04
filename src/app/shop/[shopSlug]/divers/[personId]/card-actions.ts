@@ -10,7 +10,7 @@ import {
   deleteNitroxCertification,
   reviewNitroxCertification,
   unreviewNitroxCertification,
-} from "@/db/nitrox";
+} from "@/db/gear/nitrox";
 import { getShopPersonName } from "@/db/people";
 import {
   type CardSighting,

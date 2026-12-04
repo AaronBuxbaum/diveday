@@ -6,7 +6,7 @@ import {
   recordGearService,
   reserveGearUnit,
   setGearItemStatus,
-} from "@/db/gear";
+} from "@/db/gear/gear";
 import {
   bookings,
   gearItems,

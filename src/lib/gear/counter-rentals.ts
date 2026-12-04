@@ -249,7 +249,7 @@ export type CounterTankFillRefusal =
  * Safety-critical and deliberately boring: a fill is on a tank or it is
  * refused; it is in range or it is refused; and anything above air needs
  * `holdsNitroxFillCard`, which the caller reads through `authorizesNitroxFill`
- * (src/db/nitrox.ts), the one predicate every nitrox fill gate shares. A
+ * (src/db/gear/nitrox.ts), the one predicate every nitrox fill gate shares. A
  * pending, self-declared, deleted or unconfirmed imported card is no card.
  */
 export function counterTankFillRefusal(

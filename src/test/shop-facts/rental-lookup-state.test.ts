@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { listAvailableGearUnits } from "@/db/gear";
+import { listAvailableGearUnits } from "@/db/gear/gear";
 import { gearItems } from "@/db/schema/index";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

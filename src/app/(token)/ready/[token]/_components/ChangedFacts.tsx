@@ -3,7 +3,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
-import type { DiverRentalFit, RentalFitItem } from "@/db/rental-fit";
+import type { DiverRentalFit, RentalFitItem } from "@/db/gear/rental-fit";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
 import { SIZED_RENTAL_KINDS, sizeForRentalItem } from "@/lib/gear/rentals";
 import { cachedListFormat } from "@/lib/time/intl-cache";

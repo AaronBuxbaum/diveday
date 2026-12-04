@@ -4,7 +4,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
-import type { GearRegisterGroups, GearRegisterRow, GearRowReservation } from "@/db/gear";
+import type { GearRegisterGroups, GearRegisterRow, GearRowReservation } from "@/db/gear/gear";
 import { gearServiceStateText, gearStatusLabel } from "@/i18n/gear-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { type GearRegisterGroupName, gearRegisterGroup, gearServiceIsDue } from "@/lib/gear/gear";

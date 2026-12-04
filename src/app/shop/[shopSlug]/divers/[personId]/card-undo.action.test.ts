@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
-import { createNitroxCertification, verifiedNitroxPersonIds } from "@/db/nitrox";
+import { createNitroxCertification, verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import {
   createCertification,
   createSpecialtyCertification,

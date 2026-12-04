@@ -87,7 +87,7 @@ gear_reservations
   surface at `/shop/[shopSlug]/gear` lists items, their current reservation if any, and status.
   (The sketch here originally said "new feature module, per
   [20260730-feature-module-contracts](20260730-feature-module-contracts.md)" — superseded by the
-  build amendment below: the shipped boundary is `src/lib/gear/gear.ts` + `src/db/gear.ts`, no
+  build amendment below: the shipped boundary is `src/lib/gear/gear.ts` + `src/db/gear/gear.ts`, no
   `src/features/gear`, because Today's gear rows live in `src/features/day/today/today-reader.ts` and `src/db` may not
   import `src/features`.)
 - **Payments** — no new payment machinery. A reservation attaches to the same
@@ -169,7 +169,7 @@ schema sketch above, each for a reason worth keeping:
 - **`shop_id` on every table.** The sketch's `gear_reservations` had none; every domain table
   carries it (tenancy + the delete-path coverage tests force the decision anyway).
 - **No feature module.** The sketch said `src/features/gear`; the shipped shape is
-  `src/lib/gear/gear.ts` + `src/db/gear.ts`, because the Today queue's gear rows live in
+  `src/lib/gear/gear.ts` + `src/db/gear/gear.ts`, because the Today queue's gear rows live in
   `src/features/day/today/today-reader.ts`, and `src/db` may not import `src/features` (the one-way layering
   `pnpm check:architecture` enforces). The surface is ordinary app routes at
   `/shop/[shopSlug]/gear`, like every other pillar's.
@@ -295,7 +295,7 @@ delete it again. Two writes and a window of wrong state to answer a question.
 `getGearItemDetail` therefore drops `liveGearItem()` and reports `deleted_at`
 instead, and the record branches on it: a Deleted badge in the header, the
 clocks and the unfolded service history, the rental record without its
-actions, and **no write form at all** — every writer in `src/db/gear.ts`
+actions, and **no write form at all** — every writer in `src/db/gear/gear.ts`
 refuses a deleted row, so a rendered form would be a control that cannot work.
 The Status card becomes the one act left, Restore, where Delete was.
 
@@ -473,7 +473,7 @@ go: a cancelled booking or departure, or a move onto dates the unit is taken for
 that a unit was held, which a shop needs when a counter-rental customer disputes a no-show charge
 (ADR 20260820-every-delete-is-soft). The `gear_reservations_no_overlap` WHERE is now `returned_at
 is null and released_at is null`, so a released hold never blocks a new one, and every
-open-reservation read carries the same pair (`openGearReservation` in `src/db/gear.ts`). A release
+open-reservation read carries the same pair (`openGearReservation` in `src/db/gear/gear.ts`). A release
 stamp is refused on a unit that left the counter (`gear_reservations_release_never_left`), and a
 released hold is not restorable: the unit is held again.
 

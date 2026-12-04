@@ -22,7 +22,7 @@ import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-d
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 import type { DbExecutor } from "./client";
-import { latestServiceClocks } from "./gear";
+import { latestServiceClocks } from "./gear/gear";
 import { queryAll } from "./platform/query-helpers";
 import { latestPreDepartureChecksForTrip, listChecklistItemsAsOf } from "./pre-departure-check";
 import { boats, departureBoatSafetySnapshots, gearItems, shops, trips } from "./schema";

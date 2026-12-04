@@ -6,7 +6,7 @@ import {
   getGearItemDetail,
   latestServiceClocks,
   openServiceConcerns,
-} from "@/db/gear";
+} from "@/db/gear/gear";
 import {
   customerGearItems,
   gearItems,

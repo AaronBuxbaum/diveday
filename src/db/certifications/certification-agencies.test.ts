@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createNitroxCertification } from "@/db/nitrox";
+import { createNitroxCertification } from "@/db/gear/nitrox";
 import {
   createCertification,
   createSpecialtyCertification,

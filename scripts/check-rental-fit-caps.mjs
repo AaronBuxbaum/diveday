@@ -42,7 +42,7 @@ import { fileURLToPath } from "node:url";
  * Three things are *not* writers and are left alone on purpose, because a
  * guard that fires on them is a guard people route around:
  *
- * - `src/db/rental-fit.ts`, which writes every one of these columns and is
+ * - `src/db/gear/rental-fit.ts`, which writes every one of these columns and is
  *   deliberately the layer with no opinion about length. Its callers have
  *   bounded the value by the time it arrives; teaching it a second cap would
  *   put the number in two places, which is the thing #1728 fixed.
@@ -81,7 +81,7 @@ const SIZE_FIELDS = [
  * is the one file that writes these columns and must not be asked to bound
  * them.
  */
-const NOT_A_BOUNDARY = new Set(["src/db/rental-fit.ts"]);
+const NOT_A_BOUNDARY = new Set(["src/db/gear/rental-fit.ts"]);
 
 // The reason has to be on the marker's own line. `\s*\S` would have run
 // across the newline and read the declaration below as the reason, which is

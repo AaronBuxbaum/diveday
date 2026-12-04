@@ -75,7 +75,7 @@ Three deliberate choices inside that rule:
   gates: `trip_requirements.requires_nitrox` / `dive_sites.requires_nitrox` say *you must hold an
   enriched-air card to board this boat*, while `bookings.wants_nitrox` is this diver asking for that
   mix on this dive (glossary, **Nitrox request**). This rule touches only the first. The ladder the
-  same card climbs is unchanged and consistent with `src/db/nitrox.ts` and the amended H-20260730-nitrox-fill-station-procedure —
+  same card climbs is unchanged and consistent with `src/db/gear/nitrox.ts` and the amended H-20260730-nitrox-fill-station-procedure —
   **book** on a card in any state, **board** on a verified one, **fill** only on one that is
   verified, unarchived, and (if imported) confirmed.
 - **An identity-unconfirmed booking is not judged by the matched record's cards** (H-20260724-one-person-per-email). Those

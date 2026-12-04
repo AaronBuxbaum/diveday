@@ -48,7 +48,7 @@ import {
 } from "./crew-and-boats/crew-notices";
 import { recordShopActivityWithin } from "./day/shop-activity";
 import { correctFlySafeForTripChange, type FlySafeCorrectionOutcome } from "./fly-safe-correction";
-import { releaseUnclaimedGearReservationsForTrips } from "./gear";
+import { releaseUnclaimedGearReservationsForTrips } from "./gear/gear";
 import { publishManifestEvent } from "./manifest-events";
 import { nextOfflineGeneration } from "./offline-generation";
 import { recordDeskLine } from "./platform/operations";

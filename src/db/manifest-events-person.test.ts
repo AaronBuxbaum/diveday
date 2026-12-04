@@ -5,12 +5,12 @@ import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { createBookingParty } from "./bookings";
-import { subscribeManifestEvents } from "./manifest-events";
 import {
   createNitroxCertification,
   reviewNitroxCertification,
   unreviewNitroxCertification,
-} from "./nitrox";
+} from "./gear/nitrox";
+import { subscribeManifestEvents } from "./manifest-events";
 import {
   createCertification,
   createSpecialtyCertification,

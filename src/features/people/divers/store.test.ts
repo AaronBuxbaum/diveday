@@ -6,9 +6,9 @@ import {
   recordSelfDeclaredCards,
 } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
+import { recordRentalFit } from "@/db/gear/rental-fit";
 import { paymentEntries } from "@/db/payments";
 import { listUnfinished } from "@/db/platform/unfinished";
-import { recordRentalFit } from "@/db/rental-fit";
 import {
   activityEvents,
   bookingCapabilities,

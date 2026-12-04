@@ -106,7 +106,7 @@ session of {course}.") rather than `course_next_step` ("The next step after {cou
 `courses` records what a course *awards*, so "after" would have to be inferred from a
 `minimum_certification_level` ladder a shop's catalog is not obliged to be; `trips.course_id`
 matching is checkable, and it is the more useful sentence for the student it is for.
-| 16j — the ten adopted-unseen issues, built from their own bodies (D05 on H-20260904-reef-go-all-way b, D17, D25, #1363, #1366, D36+D45, D44, D52, #1357) | shipped | `src/db/shops.ts` | `src/lib/trips/trip-revision.test.ts`, `src/lib/messages/reminders.test.ts`, `src/features/sites/dive-site-memory.test.ts`, `src/features/training/course-next-step.test.ts`, `src/db/gear.test.ts`, `src/db/crew-public-consent.test.ts`, `src/db/waivers.test.ts` |
+| 16j — the ten adopted-unseen issues, built from their own bodies (D05 on H-20260904-reef-go-all-way b, D17, D25, #1363, #1366, D36+D45, D44, D52, #1357) | shipped | `src/db/shops.ts` | `src/lib/trips/trip-revision.test.ts`, `src/lib/messages/reminders.test.ts`, `src/features/sites/dive-site-memory.test.ts`, `src/features/training/course-next-step.test.ts`, `src/db/gear/gear.test.ts`, `src/db/crew-public-consent.test.ts`, `src/db/waivers.test.ts` |
 
 16f ships with two deliberate deviations from `Storefront.dc.html`. The board draws a dashed **Has
 space** pill at the right end of the lens rail, folding the shipped checkbox into it; that filter

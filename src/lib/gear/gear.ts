@@ -475,7 +475,7 @@ function outranks(a: GearServiceState, b: GearServiceState): boolean {
  * says this fact in two places and they must agree by construction: the row's
  * service sentence speaks exactly when this is true (`serviceFact` in
  * `GearRegisterLedger.tsx`), and the register's Service-due view lists exactly
- * the units for which it is (`listGearServiceDueRows`, `src/db/gear.ts`). A
+ * the units for which it is (`listGearServiceDueRows`, `src/db/gear/gear.ts`). A
  * chip counting one set over a list built from another is how a heading starts
  * lying, which is the whole failure slice 9d's groups exist to end.
  *

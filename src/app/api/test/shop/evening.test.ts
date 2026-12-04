@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, inArray, isNull, lt, ne } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listFitAdjustedReturns } from "@/db/gear";
+import { listFitAdjustedReturns } from "@/db/gear/gear";
 import { getTripManifest } from "@/db/manifests";
 import { bookings, rollCallEvents, type Shop, trips } from "@/db/schema";
 import { AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE } from "@/db/seed/boat-at-sea";

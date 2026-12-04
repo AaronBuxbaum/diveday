@@ -14,7 +14,7 @@ const reads = vi.hoisted(() => ({
   flySafe: vi.fn(),
 }));
 vi.mock("@/db/incident-reports", () => ({ listTripIncidentReports: reads.incidents }));
-vi.mock("@/db/gear", () => ({ listTripUnitsToCheckIn: reads.rentals }));
+vi.mock("@/db/gear/gear", () => ({ listTripUnitsToCheckIn: reads.rentals }));
 vi.mock("@/db/fly-safe-correction", () => ({ listFlySafeFollowUps: reads.flySafe }));
 vi.mock("../../manifest/_components/manifest-view", () => ({ readManifestView: reads.view }));
 vi.mock("./water-reading", () => ({ waterStandingOf: reads.standing }));

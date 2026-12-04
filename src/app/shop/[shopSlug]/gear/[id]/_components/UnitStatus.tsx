@@ -1,7 +1,7 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
-import type { GearItemDetail } from "@/db/gear";
+import type { GearItemDetail } from "@/db/gear/gear";
 import { gearStatusLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { benchReturnConcerns } from "@/lib/gear/gear";

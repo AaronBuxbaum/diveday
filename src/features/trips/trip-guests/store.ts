@@ -7,6 +7,7 @@ import {
 import type { AppDb } from "@/db/client";
 import { courseCodeCounts, courseCodesByBooking } from "@/db/course-codes";
 import { spendableDivesForTrip } from "@/db/dive-packages";
+import { listTripPrepDivers } from "@/db/gear/rental-fit";
 import { listDateInterestsInReach } from "@/db/interest-dates";
 import {
   listDepartureInterests,
@@ -19,7 +20,6 @@ import {
   listTripActivity,
 } from "@/db/platform/operations";
 import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "@/db/readiness";
-import { listTripPrepDivers } from "@/db/rental-fit";
 import type { DiveSpecialty } from "@/db/schema/index";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { trainingMarksForRoster } from "@/db/training-marks";

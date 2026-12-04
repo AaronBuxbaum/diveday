@@ -12,7 +12,7 @@ import {
   returnTripGearSet,
   returnTripGearUnit,
   TRIP_UNIT_RETURN_OUTCOMES,
-} from "@/db/gear";
+} from "@/db/gear/gear";
 import { getShopById } from "@/db/shops";
 import { getTripWithBooked } from "@/db/trips";
 import { requireStaffSession } from "@/features/accounts/session";

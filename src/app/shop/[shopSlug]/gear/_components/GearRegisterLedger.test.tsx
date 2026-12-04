@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { GearRegisterGroups, GearRegisterRow, GearRowReservation } from "@/db/gear";
+import type { GearRegisterGroups, GearRegisterRow, GearRowReservation } from "@/db/gear/gear";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { GearRegisterLedger, GearServiceDueList } from "./GearRegisterLedger";
 
@@ -20,7 +20,7 @@ const TODAY = "2026-08-20";
  * function lives beside the query it groups, and importing it would drag
  * `src/db/client.ts` (PGlite, `pg`) into a jsdom render test. Its own pins —
  * exactly one group per unit, out and overdue never paged away — are in
- * `src/db/gear.test.ts`, over the pure rule in `src/lib/gear/gear.test.ts`.
+ * `src/db/gear/gear.test.ts`, over the pure rule in `src/lib/gear/gear.test.ts`.
  */
 function unit(label: string, overrides: Partial<GearRegisterRow> = {}): GearRegisterRow {
   return {

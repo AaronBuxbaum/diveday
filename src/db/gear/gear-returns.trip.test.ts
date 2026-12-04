@@ -1,5 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { gearItems, gearReservations } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   aSetOut,
@@ -11,7 +12,6 @@ import {
 import { createGearItem } from "./gear-items";
 import { reserveGearUnit } from "./gear-reservations";
 import { listTripUnitsToCheckIn, returnTripGearUnit } from "./gear-returns";
-import { gearItems, gearReservations } from "./schema";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();

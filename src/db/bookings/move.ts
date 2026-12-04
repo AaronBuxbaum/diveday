@@ -8,7 +8,7 @@ import {
   lockDateRequestOffer,
   moveDateRequestOfferBooking,
 } from "@/db/date-request-offer-bookings";
-import { releaseUnclaimedGearReservations } from "@/db/gear";
+import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { nextOfflineGeneration } from "@/db/offline-generation";
 import { getBookingPayment } from "@/db/payments";
 import { recordSeatChange } from "@/db/platform/operations";

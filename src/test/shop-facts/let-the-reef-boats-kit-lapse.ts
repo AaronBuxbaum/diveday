@@ -1,6 +1,6 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { createGearItem, recordGearService } from "@/db/gear";
+import { createGearItem, recordGearService } from "@/db/gear/gear";
 import { boats, bookings, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";

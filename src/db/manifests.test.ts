@@ -22,7 +22,7 @@ import {
   manifestCrewSeat,
 } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { standingArrivalStatus } from "./arrival-provenance";
-import { listAvailableGearUnits, reserveGearUnit } from "./gear";
+import { listAvailableGearUnits, reserveGearUnit } from "./gear/gear";
 import { subscribeManifestEvents } from "./manifest-events";
 import { activityCodesFor, statusOf } from "./manifest-trail.test-support";
 import {

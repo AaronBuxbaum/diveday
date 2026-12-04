@@ -1,4 +1,23 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
+import { softDeleteCard } from "@/db/certifications/card-delete";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { publishManifestEventsForPerson } from "@/db/manifest-events";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import {
+  activeCertificationReviewerId,
+  type CardSighting,
+  type CertificationReviewRefusal,
+  reviewNoteFor,
+} from "@/db/readiness";
+import {
+  bookings,
+  type CertificationAgency,
+  cards,
+  type NitroxCertification,
+  people,
+  shops,
+} from "@/db/schema";
+import { seatNotCancelled } from "@/db/trips-queries";
 import {
   type CardUnreviewRefusal,
   cardUndoRefusal,
@@ -9,25 +28,6 @@ import { isDiver } from "@/lib/bookings/participant-types";
 import { asNitroxCard } from "@/lib/certifications/card-ledger";
 import { shopOffersNitrox } from "@/lib/gear/rentals";
 import { nowDate } from "@/lib/time/clock";
-import { softDeleteCard } from "./certifications/card-delete";
-import type { AppDb, DbExecutor } from "./client";
-import { publishManifestEventsForPerson } from "./manifest-events";
-import { isUniqueConstraintViolation } from "./platform/query-helpers";
-import {
-  activeCertificationReviewerId,
-  type CardSighting,
-  type CertificationReviewRefusal,
-  reviewNoteFor,
-} from "./readiness";
-import {
-  bookings,
-  type CertificationAgency,
-  cards,
-  type NitroxCertification,
-  people,
-  shops,
-} from "./schema";
-import { seatNotCancelled } from "./trips-queries";
 
 export type NewNitroxCertification = {
   shopId: string;

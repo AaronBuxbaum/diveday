@@ -3,6 +3,8 @@
  * `./gear` barrel.
  */
 import { and, asc, eq, notInArray } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { gearItems } from "@/db/schema";
 import {
   type GearItemKind,
   type GearServiceState,
@@ -12,11 +14,9 @@ import {
 } from "@/lib/gear/gear";
 import { SAFETY_KIT_KINDS } from "@/lib/safety/boat-safety";
 import type { CalendarDate } from "@/lib/time/calendar-date";
-import type { AppDb } from "./client";
 import { dueKey, type GearRegisterRow, listOpenReservations } from "./gear-register";
 import { latestServiceClocks } from "./gear-service";
 import { liveGearItem } from "./gear-shared";
-import { gearItems } from "./schema";
 
 /**
  * **The fleet-wide answer to "what wants the bench?"** — every live unit the

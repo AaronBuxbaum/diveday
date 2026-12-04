@@ -12,7 +12,7 @@ export type {
 
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { gearUnitSearchMatch } from "@/db/gear";
+import { gearUnitSearchMatch } from "@/db/gear/gear";
 import { personNameMatch, personSearchMatch } from "@/db/person-search";
 import type { GearItemStatus } from "@/db/schema";
 import {

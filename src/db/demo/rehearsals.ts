@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import { releasePackageCoverageForBooking } from "@/db/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { releaseUnclaimedGearReservationsForTrips } from "@/db/gear-reservations";
+import { releaseUnclaimedGearReservationsForTrips } from "@/db/gear/gear-reservations";
 import { crewMarks, seatMarks } from "@/db/roll-call-subject";
 import {
   bookingCheckouts,

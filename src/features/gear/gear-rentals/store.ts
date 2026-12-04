@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { openGearReservation } from "@/db/gear";
+import { openGearReservation } from "@/db/gear/gear";
 import { type OffsetPage, offsetPage } from "@/db/platform/paging";
 import {
   bookingPayments,

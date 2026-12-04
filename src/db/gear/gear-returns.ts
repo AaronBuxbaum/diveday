@@ -3,6 +3,16 @@
  * through the `./gear` barrel.
  */
 import { and, asc, eq, gte, inArray, isNotNull, lt, type SQL } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import {
+  bookings,
+  gearItems,
+  gearReservations,
+  people,
+  rentalFitProfiles,
+  trips,
+} from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
 import type { GearItemKind } from "@/lib/gear/gear";
 import {
   SIZED_RENTAL_FIT_COLUMN,
@@ -12,11 +22,8 @@ import {
 import { trimmedOrNull } from "@/lib/platform/text";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import type { AppDb } from "./client";
 import { type GearSetReturnOutcome, pullReturnedUnitsForService } from "./gear-reservations";
 import { liveGearItem, openGearReservation, reservationHolder } from "./gear-shared";
-import { bookings, gearItems, gearReservations, people, rentalFitProfiles, trips } from "./schema";
-import { liveTrip } from "./trips-live";
 
 export type GearReturnRow = {
   reservationId: string;

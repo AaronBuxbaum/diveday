@@ -9,7 +9,7 @@ import {
   listGearDueBack,
   listGearServiceDue,
   listOverdueGearReservations,
-} from "@/db/gear";
+} from "@/db/gear/gear";
 import { countUnansweredMessages } from "@/db/inbound-messages";
 import { listUnfiledIncidentDrafts } from "@/db/incident-reports";
 import { countWaitingDateInterests } from "@/db/interest-dates";

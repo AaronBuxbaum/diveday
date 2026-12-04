@@ -20,7 +20,7 @@ vi.mock("./manifest-events", async (importOriginal) => {
 
 const { publishManifestEventsForPerson } = await import("./manifest-events");
 const { deleteCertification, deleteSpecialtyCertification } = await import("./readiness");
-const { deleteNitroxCertification } = await import("./nitrox");
+const { deleteNitroxCertification } = await import("./gear/nitrox");
 
 beforeEach(() => {
   vi.mocked(publishManifestEventsForPerson).mockClear();

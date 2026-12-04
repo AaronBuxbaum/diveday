@@ -29,7 +29,7 @@ import { YourSessions } from "@/app/shop/[shopSlug]/_components/today/YourSessio
 import { YourWeek } from "@/app/shop/[shopSlug]/_components/today/YourWeek";
 import { FlashParams } from "@/components/FlashParams";
 import type { NoticeTone } from "@/components/ui/tone";
-import type { ConfirmRentalFitOutcome } from "@/db/rental-fit";
+import type { ConfirmRentalFitOutcome } from "@/db/gear/rental-fit";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   assembleDaySpine,

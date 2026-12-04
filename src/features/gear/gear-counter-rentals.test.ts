@@ -15,7 +15,7 @@ import {
   reserveGearUnit,
   returnGearReservation,
   setGearItemStatus,
-} from "@/db/gear";
+} from "@/db/gear/gear";
 import { gearItems, gearReservations, orders } from "@/db/schema/index";
 import { createTrip } from "@/db/trips-create";
 import { deleteDiver } from "@/features/people/divers/store";

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { recordGearService } from "@/db/gear-service";
+import { recordGearService } from "@/db/gear/gear-service";
 import { cards, gearReservations, shops } from "@/db/schema/index";
 import {
   heldBy,

@@ -3,7 +3,7 @@
  * line"): "32%: stay above 33 m / 110 ft", and only 32% (#3916), for a diver whose verified nitrox
  * card backs their nitrox request. A planning aid for the dive briefing and the
  * diver's own computer, **never a fill authorization**: the fill gate is
- * `authorizesNitroxFill` (`src/db/nitrox.ts`), the mix the diver breathes is the
+ * `authorizesNitroxFill` (`src/db/gear/nitrox.ts`), the mix the diver breathes is the
  * one they analyze at the dock, and nothing here is read by a fill, the prep
  * list, readiness or the manifest.
  *

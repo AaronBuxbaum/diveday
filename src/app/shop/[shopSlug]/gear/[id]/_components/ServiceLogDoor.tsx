@@ -11,7 +11,7 @@ import {
   FormStatus,
   textareaClassFor,
 } from "@/components/ui/form";
-import type { GearItemDetail } from "@/db/gear";
+import type { GearItemDetail } from "@/db/gear/gear";
 import { gearServiceKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { GEAR_SERVICE_KINDS_FOR } from "@/lib/gear/gear";

@@ -702,7 +702,7 @@ describe("RENTAL_FIT_TEXT_LIMITS", () => {
  *
  * The mapping had no test of its own, which is how the drysuit stayed out of
  * the recall for a release after `drysuit_size` arrived: every assertion on it
- * was a `src/db/gear.test.ts` integration case that happened to send a BCD.
+ * was a `src/db/gear/gear.test.ts` integration case that happened to send a BCD.
  */
 describe("sizedRentalKindOfGearKind", () => {
   it("maps every register kind that has a size column to learn from", () => {

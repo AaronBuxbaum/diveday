@@ -1,5 +1,5 @@
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { TripUnitToCheckIn } from "@/db/gear";
+import type { TripUnitToCheckIn } from "@/db/gear/gear";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { pullStartsTicked } from "@/lib/gear/gear";

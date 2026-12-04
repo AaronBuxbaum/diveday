@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { standingArrivalStatus } from "@/db/arrival-provenance";
-import { getGearItemDetail } from "@/db/gear-register";
+import { getGearItemDetail } from "@/db/gear/gear-register";
 import { getTripManifest } from "@/db/manifests";
 import { listUnfinished } from "@/db/platform/unfinished";
 import { listTripReadiness } from "@/db/readiness";

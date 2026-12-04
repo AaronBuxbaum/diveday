@@ -1,11 +1,14 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { cancelBooking, createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { bookings, people, rentalFitProfiles } from "@/db/schema";
+import { setShopRentalItems } from "@/db/shops.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { NOTHING_RENTED, RENTABLE_ITEMS, rentalFitCompleteness } from "@/lib/gear/rentals";
 import { nowDate } from "@/lib/time/clock";
 import { rentalFitLine } from "@/lib/trips/dive-prep";
 import { fileScopedShopContext } from "@/test/db";
-import { cancelBooking, createBooking } from "./bookings";
-import type { AppDb } from "./client";
 import { createNitroxCertification, reviewNitroxCertification } from "./nitrox";
 import {
   applyPaidRentalKindsToFit,
@@ -21,9 +24,6 @@ import {
   setNeedsStaffFit,
   toDiverRentalFit,
 } from "./rental-fit";
-import { bookings, people, rentalFitProfiles } from "./schema";
-import { setShopRentalItems } from "./shops.test-support";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 async function context() {
   const { db, shop } = ctx;

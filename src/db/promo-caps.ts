@@ -161,7 +161,7 @@ export async function reserveDiscountUse(
   input: DiscountRef & { intentId: string; now: Date },
 ): Promise<DiscountReservation> {
   return db.transaction(async (tx) => {
-    // Namespaced, like the gear register's lock (src/db/gear.ts), so a hash
+    // Namespaced, like the gear register's lock (src/db/gear/gear.ts), so a hash
     // collision with another feature's key can never serialize the two.
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtext('promo_cap'), hashtext(${input.promoId}::text))`,

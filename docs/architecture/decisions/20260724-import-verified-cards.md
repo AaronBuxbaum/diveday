@@ -45,7 +45,7 @@ with no confirm at all," for all sources. Recorded as a decision in
   Still-fabricate-nothing holds: no card without a real number, no reconstructed medical answers.
 - **The enriched-air fill is the one gate the confirm actually holds** (`dive-domain-expert` review,
   H-20260724-contact-importer-trust-shop). A nitrox card carries no expiry, and a wrong fill is the highest-consequence failure in the
-  product, so the fill-authorization reads (`authorizesNitroxFill` in `src/db/nitrox.ts`, shared by
+  product, so the fill-authorization reads (`authorizesNitroxFill` in `src/db/gear/nitrox.ts`, shared by
   `verifiedNitroxPersonIds`, `setBookingNitrox`, and the Today ungated-nitrox read) exclude an
   imported-but-unconfirmed card: an imported nitrox card gives **plain air** until a staffer taps the
   one-tap confirm (`reviewedAt`). Boarding still never waits — nitrox is not a boarding gate unless

@@ -3,15 +3,15 @@
  * count. Imported through the `./gear` barrel.
  */
 import { and, count, eq, gte, isNotNull, isNull, or } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
+import { boats, type GearItem, gearItems, gearReservations } from "@/db/schema";
 import type { GearItemKind, GearItemStatus } from "@/lib/gear/gear";
 import { trimmedOrNull } from "@/lib/platform/text";
 import { isSafetyKitKind } from "@/lib/safety/boat-safety";
 import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import type { AppDb, DbExecutor } from "./client";
 import { liveGearItem, openGearReservation } from "./gear-shared";
-import { violatesUniqueIndex } from "./platform/query-helpers";
-import { boats, type GearItem, gearItems, gearReservations } from "./schema";
 
 export type GearItemInput = {
   shopId: string;

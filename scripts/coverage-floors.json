@@ -43,7 +43,7 @@
     {
       "why": "Issue #3701 (#3837): card Undo is one shared restoreCard in card-restore.ts; the nitrox-only restoreNitroxCertification was deleted, and its fully covered branches left the ratio of nitrox.ts. Its replacement is tested in card-restore.test.ts.",
       "files": {
-        "src/db/nitrox.ts": "84.05 -> 83.6"
+        "src/db/gear/nitrox.ts": "84.05 -> 83.6"
       }
     },
     {
@@ -128,7 +128,7 @@
   "src/db/manifests/roll-call-gates.ts": 88.52,
   "src/db/manifests/roll-call.ts": 94.97,
   "src/db/medical-alerts.ts": 95.71,
-  "src/db/nitrox.ts": 83.6,
+  "src/db/gear/nitrox.ts": 83.6,
   "src/db/offline-crew-roll-call-capture.ts": 90.32,
   "src/db/offline-roll-call-capture.ts": 95.34,
   "src/db/offline-roll-call-frontier.ts": 76.47,

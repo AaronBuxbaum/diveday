@@ -8,7 +8,7 @@
  * Nitrox fills are a separate concept, kept out of this list: most shops don't
  * fill Nitrox at all, and unlike the items above a fill has no size or
  * `rental_fit_profiles` column — it's a per-booking request, gated by a
- * verified card (src/db/nitrox.ts). It still lives in the same stored catalog
+ * verified card (src/db/gear/nitrox.ts). It still lives in the same stored catalog
  * (`shops.rental_items`) so shop settings has one "what we offer" list; see
  * {@link NITROX_CATALOG_ITEM} and {@link shopOffersNitrox}.
  */
@@ -296,7 +296,7 @@ export function offeredRentalFitFields(rentalItems: readonly string[]): Set<Rent
  * its insert**, and none may spell eleven `false`s of its own: the walk-up
  * self-registration and the contact importer, which record sizes without
  * claiming the diver asked for equipment, and all four writers in
- * `src/db/rental-fit.ts` — the fit forms, the diver's note, the diver's shelf
+ * `src/db/gear/rental-fit.ts` — the fit forms, the diver's note, the diver's shelf
  * and the evening's "keep it". Five of the eleven columns defaulted to `true`
  * when this was written, so a column no form asked about arrived as a claim —
  * six unasked-for pieces on a packing list. They default to `false` now (issue
@@ -463,7 +463,7 @@ export function shopOffersNitrox(rentalItems: readonly string[]): boolean {
  * The shop's catalog alone was the whole answer until courses got a say, which
  * put a nitrox tick box on the booking page of an Open Water class at any shop
  * that fills nitrox at all — a request the course cannot honour and no student
- * on it could clear anyway (a fill needs a verified card, src/db/nitrox.ts).
+ * on it could clear anyway (a fill needs a verified card, src/db/gear/nitrox.ts).
  * Whether a course runs on air is a fact about the course, so the shop answers
  * it once on the course page instead of every session inheriting the boat's
  * answer.
@@ -506,7 +506,7 @@ export function nitroxAvailableOn(
  * `pending` rather than `verified`.
  *
  * This decides what to *ask for*, never what a tank gets. `authorizesNitroxFill`
- * (src/db/nitrox.ts) reads `verified` and is not this function's business.
+ * (src/db/gear/nitrox.ts) reads `verified` and is not this function's business.
  */
 export function nitroxCardWanted(
   rentalItems: readonly string[],

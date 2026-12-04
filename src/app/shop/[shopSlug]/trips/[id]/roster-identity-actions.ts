@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { confirmBookingIdentity, splitBookingIdentity } from "@/db/bookings";
 import { getDb } from "@/db/client";
-import { applyPaidRentalKindsToFit } from "@/db/rental-fit";
+import { applyPaidRentalKindsToFit } from "@/db/gear/rental-fit";
 import { type IdentityReleaseOutcome, sendReleasesOnceIdentityKnown } from "@/db/waiver-issue";
 import { recordBookingEmergencyContact } from "@/db/waivers";
 import { requireShopSurface } from "@/features/accounts/session";

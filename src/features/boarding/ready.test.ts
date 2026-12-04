@@ -6,6 +6,7 @@ import {
   createBooking,
   setBookingLastDived,
 } from "@/db/bookings";
+import { getRentalFit, toDiverRentalFit } from "@/db/gear/rental-fit";
 import { recordMoveAsk } from "@/db/inbound-messages";
 import { setBookingPayment } from "@/db/payments";
 import {
@@ -14,7 +15,6 @@ import {
   reviewCertification,
   upsertTripRequirements,
 } from "@/db/readiness";
-import { getRentalFit, toDiverRentalFit } from "@/db/rental-fit";
 import {
   bookings,
   cards,

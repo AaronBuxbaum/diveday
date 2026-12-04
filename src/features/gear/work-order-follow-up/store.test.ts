@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { createGearItem } from "@/db/gear";
+import { createGearItem } from "@/db/gear/gear";
 import {
   applyInvoicePaid,
   markOrderVoidedByInvoiceId,

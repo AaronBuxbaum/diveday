@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { buttonClass } from "@/components/ui/button";
 import type { NoticeTone } from "@/components/ui/tone";
-import type { TripUnitToCheckIn } from "@/db/gear";
+import type { TripUnitToCheckIn } from "@/db/gear/gear";
 import type { TripPrep } from "@/features/trips/trip-prep";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { shopOffersNitrox } from "@/lib/gear/rentals";

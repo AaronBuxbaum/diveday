@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { latestServiceClocks, recordGearService } from "@/db/gear";
+import { latestServiceClocks, recordGearService } from "@/db/gear/gear";
 import {
   cards,
   type GearItemKindValue,

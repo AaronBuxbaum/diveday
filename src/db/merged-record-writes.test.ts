@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { mergeDiverRecords } from "./diver-merge";
+import { getRentalFit, recordRentalFit, recordRentalFitNote } from "./gear/rental-fit";
 import { writeTargetPersonId } from "./people";
 import { addDiverNote, listDiverRecordNotes } from "./platform/operations";
-import { getRentalFit, recordRentalFit, recordRentalFitNote } from "./rental-fit";
 import { internalNotes, people, personRoles, rentalFitProfiles } from "./schema";
 import { setShopRentalItems } from "./shops.test-support";
 

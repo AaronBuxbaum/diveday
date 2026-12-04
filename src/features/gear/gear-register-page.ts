@@ -4,7 +4,7 @@ import {
   gearRegisterGroups,
   listDeletedGearItems,
   listGearServiceDueRows,
-} from "@/db/gear";
+} from "@/db/gear/gear";
 import { countGearRentalHolders, listGearRentals } from "@/features/gear/gear-rentals";
 import type { GearItemKind } from "@/lib/gear/gear";
 import type { CalendarDate } from "@/lib/time/calendar-date";

@@ -16,7 +16,7 @@ import {
   editGearItem,
   recordGearService,
   setGearItemStatus,
-} from "./gear";
+} from "./gear/gear";
 import { shops, trips } from "./schema";
 
 // One seeded database for the file and a rolled-back transaction per test.

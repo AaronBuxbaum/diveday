@@ -7,7 +7,7 @@ import {
   createNitroxCertification,
   reviewNitroxCertification,
   unreviewNitroxCertification,
-} from "./nitrox";
+} from "./gear/nitrox";
 import {
   createCertification,
   createSpecialtyCertification,

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { DiverRentalFit } from "@/db/rental-fit";
+import type { DiverRentalFit } from "@/db/gear/rental-fit";
 import { diverTranslator } from "@/i18n/messages";
 import { ChangedFacts, type FitRecall } from "./ChangedFacts";
 

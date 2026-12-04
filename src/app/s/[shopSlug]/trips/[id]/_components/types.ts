@@ -1,6 +1,6 @@
 import type { getBookingForTrip } from "@/db/bookings";
+import type { DiverRentalFit } from "@/db/gear/rental-fit";
 import type { getBookingReadiness, getTripRequirements } from "@/db/readiness";
-import type { DiverRentalFit } from "@/db/rental-fit";
 import type { getTripWithBooked, listTripDives, listTripScheduleDays } from "@/db/trips";
 import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { MarineLifeCard } from "@/i18n/marine-life-labels";
@@ -15,7 +15,7 @@ export type TripMeetingDay = Awaited<ReturnType<typeof listTripScheduleDays>>[nu
 export type Confirmed = NonNullable<Awaited<ReturnType<typeof getBookingForTrip>>>;
 export type Readiness = Awaited<ReturnType<typeof getBookingReadiness>>;
 export type Requirement = Awaited<ReturnType<typeof getTripRequirements>>;
-/** Diver-facing projection — never the raw row (src/db/rental-fit.ts). */
+/** Diver-facing projection — never the raw row (src/db/gear/rental-fit.ts). */
 export type RentalFit = DiverRentalFit | null;
 export type AutomatedForecast = Awaited<ReturnType<typeof fetchAutomatedMarineForecast>>;
 

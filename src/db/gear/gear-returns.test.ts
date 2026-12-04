@@ -1,5 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { bookings, gearReservations } from "@/db/schema";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -12,7 +14,6 @@ import {
   shopBooking,
   TODAY,
 } from "@/test/substrate-fixtures/db/gear-test-fixtures";
-import type { AppDb } from "./client";
 import { createGearItem, deleteGearItem } from "./gear-items";
 import { listGearItems } from "./gear-register";
 import {
@@ -27,7 +28,6 @@ import {
   listOverdueGearReservations,
 } from "./gear-returns";
 import { recordRentalFit } from "./rental-fit";
-import { bookings, gearReservations } from "./schema";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

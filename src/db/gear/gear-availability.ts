@@ -17,6 +17,8 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { bookings, gearItems, gearReservations, gearServiceEvents, shops } from "@/db/schema";
 import {
   type GearItemKind,
   type GearItemStatus,
@@ -27,10 +29,8 @@ import {
   serviceConcernStillOpen,
 } from "@/lib/gear/gear";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
-import type { AppDb, DbExecutor } from "./client";
 import { latestServiceClocks } from "./gear-service";
 import { liveGearItem, openGearReservation } from "./gear-shared";
-import { bookings, gearItems, gearReservations, gearServiceEvents, shops } from "./schema";
 
 export type AvailableGearUnit = {
   id: string;

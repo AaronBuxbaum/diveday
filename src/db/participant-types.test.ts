@@ -15,13 +15,13 @@ import {
 } from "./bookings";
 import { formBuddyTeam } from "./buddy-teams";
 import type { AppDb } from "./client";
-import { openGearReservation } from "./gear";
+import { openGearReservation } from "./gear/gear";
+import { setBookingNitrox } from "./gear/nitrox";
+import { recordRentalFit } from "./gear/rental-fit";
 import { askForDeparture } from "./interests";
 import { getTripManifest, recordRollCall } from "./manifests";
-import { setBookingNitrox } from "./nitrox";
 import { setBookingPayment } from "./payments";
 import { listTripReadiness } from "./readiness";
-import { recordRentalFit } from "./rental-fit";
 import {
   activityEvents,
   bookingCheckoutBookings,

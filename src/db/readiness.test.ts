@@ -6,7 +6,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
 import { createBooking, createBookingParty } from "./bookings";
 import { recordSelfDeclaredCards } from "./certifications/self-declared-cards";
-import { createNitroxCertification, reviewNitroxCertification } from "./nitrox";
+import { createNitroxCertification, reviewNitroxCertification } from "./gear/nitrox";
 import {
   createCertification,
   createSpecialtyCertification,

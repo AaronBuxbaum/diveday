@@ -1,4 +1,8 @@
 import { and, asc, count, eq, isNull, or } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { writeTargetPersonId } from "@/db/people";
+import { bookings, people, type rentalFitItem, rentalFitProfiles, shops } from "@/db/schema";
+import { seatNotCancelled } from "@/db/trips-queries";
 import { seatName } from "@/lib/bookings/held-seat";
 import {
   NOTHING_RENTED,
@@ -13,11 +17,7 @@ import {
 import { trimmedOrNull } from "@/lib/platform/text";
 import { nowDate } from "@/lib/time/clock";
 import type { PrepDiver } from "@/lib/trips/dive-prep";
-import type { AppDb, DbExecutor } from "./client";
 import { verifiedNitroxPersonIds } from "./nitrox";
-import { writeTargetPersonId } from "./people";
-import { bookings, people, type rentalFitItem, rentalFitProfiles, shops } from "./schema";
-import { seatNotCancelled } from "./trips-queries";
 
 export type RentalFitInput = {
   shopId: string;
@@ -77,7 +77,7 @@ export type RentalFitInput = {
  * The offered set is re-derived **here**, not asked of the caller, for the
  * reason issue #1754 is filed about its twin: a rule the forms each have to
  * remember is a rule one of them forgets, and there are four of them. It is the
- * same shape `setBookingNitrox` already keeps in `src/db/nitrox.ts`, which
+ * same shape `setBookingNitrox` already keeps in `src/db/gear/nitrox.ts`, which
  * re-reads the catalog rather than trusting a post that claims a fill the shop
  * does not sell.
  *

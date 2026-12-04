@@ -2,8 +2,8 @@
 import { eq } from "drizzle-orm";
 import { createBooking } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { createGearItem } from "@/db/gear-items";
-import { checkOutGearReservation, reserveGearUnit } from "@/db/gear-reservations";
+import { createGearItem } from "@/db/gear/gear-items";
+import { checkOutGearReservation, reserveGearUnit } from "@/db/gear/gear-reservations";
 import { gearReservations, people, shops } from "@/db/schema/index";
 import { createTrip } from "@/db/trips-create";
 

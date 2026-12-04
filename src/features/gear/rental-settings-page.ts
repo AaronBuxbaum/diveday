@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { countFitsAskingForDroppedItems } from "@/db/rental-fit";
+import { countFitsAskingForDroppedItems } from "@/db/gear/rental-fit";
 
 export { canPersonManageRentalSettings } from "@/db/accounts/authz";
 
