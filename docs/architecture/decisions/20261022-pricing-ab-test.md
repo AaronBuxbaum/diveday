@@ -30,11 +30,8 @@ of shops, results are directional.
   override, never under an open Checkout.
 - Checkout snapshots the numbers it sells, and a live subscription keeps them. Any fee but today's
   is `price_data` on the existing product; the percent plan adds a metered price.
-- A cron from the 2nd to the month's end writes each percent shop's statement once, then reports
-  its fee to a Stripe Billing Meter (`diveday-fee-<shop>-<yyyy-mm>`), reading the meter before
-  re-sending past Stripe's dedupe. A run that leaves a month unreported checks in red, and a
-  checkout held for review is re-read from Stripe before the month closes (amended 2026-12-04,
-  evaluation money-ai-03).
+- A daily cron from the 2nd writes each percent shop's statement once, then reports its fee to a
+  Stripe Billing Meter (`diveday-fee-<shop>-<yyyy-mm>`), reading it before re-sending.
 - **`/terms` carries the percent-plan clause**, rate and base fee from
   `pricingConfig`, test on or off: the fee base above, a monthly statement, the shop pays and never
   the diver, 30 days' notice of any change.
