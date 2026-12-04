@@ -2,8 +2,8 @@
 import type { PoolClient } from "pg";
 import { DEMO_SIGN_IN_TTL_MS } from "@/lib/accounts/account-tokens";
 import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
-import { demoBypassEnabled } from "@/lib/demo-bypass";
-import { isDemoAccountEmail } from "@/lib/demo-identity";
+import { demoBypassEnabled } from "@/lib/demo/demo-bypass";
+import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
 import { publicAppUrl } from "@/lib/notifications/app-url";
 import { nowDate } from "@/lib/time/clock";
 

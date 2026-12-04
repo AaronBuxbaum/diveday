@@ -3,7 +3,7 @@ import { diverTranslator } from "../src/i18n/messages";
 import type { DiverLocale } from "../src/i18n/settings";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { totpCode } from "../src/lib/accounts/totp";
-import { DEMO_BYPASS_PASSWORD } from "../src/lib/demo-bypass";
+import { DEMO_BYPASS_PASSWORD } from "../src/lib/demo/demo-bypass";
 import { expect } from "./fixtures";
 import { signOut } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";

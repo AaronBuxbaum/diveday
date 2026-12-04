@@ -1,6 +1,6 @@
 import { DEV_STAFF_LOGINS } from "../src/db/dev-credentials";
 import { diverTranslator } from "../src/i18n/messages";
-import { DEMO_BYPASS_PASSWORD } from "../src/lib/demo-bypass";
+import { DEMO_BYPASS_PASSWORD } from "../src/lib/demo/demo-bypass";
 import { enrollSignInChallenge, startSignInChallenge } from "./auth-challenge";
 import { expect, makeActivitySafe, READ_ONLY, test } from "./fixtures";
 import { STAFF_DAY_HEADING, signOut } from "./helpers";

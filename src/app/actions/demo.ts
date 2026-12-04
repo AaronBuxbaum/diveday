@@ -29,9 +29,9 @@ import { demoStartDeparture, demoStartFrom } from "@/features/demo/demo-starts";
 import { mintDemoShop } from "@/features/demo/demo-template";
 import { isQuietDemoDevice, QUIET_DEMO_COOKIE } from "@/features/demo/quiet-demo-device";
 import { auth, getAuth } from "@/lib/accounts/auth";
-import { DEMO_BYPASS_PASSWORD } from "@/lib/demo-bypass";
-import { demoLandingFrom, demoLandingPath } from "@/lib/demo-landings";
-import { DEMO_ROLE_IDS, type DemoRoleId } from "@/lib/demo-roles";
+import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
+import { demoLandingFrom, demoLandingPath } from "@/lib/demo/demo-landings";
+import { DEMO_ROLE_IDS, type DemoRoleId } from "@/lib/demo/demo-roles";
 import { eventSource } from "@/lib/funnel";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
@@ -126,7 +126,7 @@ function requestedDemoRole(formData?: FormData): DemoRoleId {
  * rather than sharing the canonical fixture (ADR 20260724-per-visitor-demo-shops);
  * a reaper clears them after 7 days with no sign-in or staff input. Forms may carry a hidden `source` field naming
  * the page the click came from, and a hidden `landing` naming the staff page
- * the door was about (`src/lib/demo-landings.ts`, a closed list) — a feature
+ * the door was about (`src/lib/demo/demo-landings.ts`, a closed list) — a feature
  * page about the gear register opens the demo on the gear register rather
  * than on Today. A diver has no staff page to land on, so `landing` means
  * nothing to that role.

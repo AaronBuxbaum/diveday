@@ -1,7 +1,7 @@
 import { stepUpChallengeUrl } from "../src/features/accounts/security-step-up";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { DEMO_BYPASS_PASSWORD } from "../src/lib/demo-bypass";
+import { DEMO_BYPASS_PASSWORD } from "../src/lib/demo/demo-bypass";
 import { enrollSignInChallenge } from "./auth-challenge";
 import { test as base, expect } from "./fixtures";
 import { signOut } from "./helpers";

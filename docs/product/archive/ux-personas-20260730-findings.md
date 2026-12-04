@@ -1023,7 +1023,7 @@ best asset — is sold as a blind button with no preview of what's inside.
     (`demo.roles.*`); surface them on the landing page as a role-picker under the demo CTA
     ("Enter as: Owner · Front desk · Captain…") wiring each to `enterDemoAction`. Turns a
     blind button into a menu.
-    **Done — this PR.** `src/lib/demo-roles.ts` extracted so the landing page and the demo
+    **Done — this PR.** `src/lib/demo/demo-roles.ts` extracted so the landing page and the demo
     banner share one source of role metadata. Conversion-reviewer pass still outstanding.
 104. **[S] Add canonicals + OpenGraph to the switching pages.** `/switching` and every
     `/switching/[competitor]` page lack canonical and OG metadata — these are the pages that

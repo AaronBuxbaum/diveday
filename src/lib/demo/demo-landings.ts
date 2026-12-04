@@ -1,12 +1,12 @@
-import { staffDestinationGates } from "./accounts/authz";
-import type { DemoRoleId } from "./demo-roles";
+import { staffDestinationGates } from "@/lib/accounts/authz";
 import {
   type StaffDestinationId,
   staffDestination,
   staffDestinationHref,
   staffShopRoot,
   visibleStaffDestinations,
-} from "./platform/staff-destinations";
+} from "@/lib/platform/staff-destinations";
+import type { DemoRoleId } from "./demo-roles";
 
 /**
  * **Where a marketing door drops a visitor inside the demo.** A feature page

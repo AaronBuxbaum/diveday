@@ -6,7 +6,7 @@ import {
   PENDING_SIGN_IN_ATTEMPTS,
   PENDING_SIGN_IN_TTL_SECONDS,
 } from "@/lib/accounts/pending-sign-in";
-import { demoBypassAccepted } from "@/lib/demo-bypass";
+import { demoBypassAccepted } from "@/lib/demo/demo-bypass";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { verifyAccountSecondFactor } from "./account-security";
 import type { AppTransaction, DbExecutor } from "./client";

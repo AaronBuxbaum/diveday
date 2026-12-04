@@ -71,12 +71,12 @@ import { fieldGuideCardsIn } from "@/i18n/marine-life-labels";
 import { canExportShopData, STAFF_ROLES } from "@/lib/accounts/authz";
 import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { splitCardsByKind } from "@/lib/certifications/card-ledger";
+import { withoutRehearsals } from "@/lib/demo/rehearsal-export";
 import {
   type DiverExportBundleInput,
   EXPORT_FILE_NOTES,
   type ExportBundleInput,
 } from "@/lib/export";
-import { withoutRehearsals } from "@/lib/rehearsal-export";
 import { nowDate } from "@/lib/time/clock";
 import { exportCountScope } from "./count-scope";
 import { readDepartureAuditExportContext } from "./departure-audit";

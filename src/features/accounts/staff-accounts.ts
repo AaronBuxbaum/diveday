@@ -19,7 +19,7 @@ import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
 import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
 import { hashPassword } from "@/lib/accounts/password-hashing";
 import { crewPublicNameToStore } from "@/lib/crew-and-boats/crew-public-name";
-import { isDemoAccountEmail } from "@/lib/demo-identity";
+import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
 import { isSpokenLanguageTag } from "@/lib/spoken-languages";
 import { nowDate } from "@/lib/time/clock";
 

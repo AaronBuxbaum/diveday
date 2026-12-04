@@ -15,7 +15,7 @@ import { DEFAULT_DIVER_LOCALE, toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { verifyAccountLinkPath } from "@/lib/accounts/account-tokens";
 import { getAuth } from "@/lib/accounts/auth";
-import { isDemoAccountEmail } from "@/lib/demo-identity";
+import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
 import { publicAppUrl } from "@/lib/notifications";
 import { onboardSchema } from "@/lib/onboarding";
 import { log } from "@/lib/platform/log";

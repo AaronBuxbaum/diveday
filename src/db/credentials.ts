@@ -3,7 +3,7 @@ import { compare } from "bcryptjs";
 import { and, eq, isNull } from "drizzle-orm";
 import { isStaff, type Role } from "@/lib/accounts/authz";
 import { hashPassword } from "@/lib/accounts/password-hashing";
-import { demoBypassAccepted } from "@/lib/demo-bypass";
+import { demoBypassAccepted } from "@/lib/demo/demo-bypass";
 import type { DbExecutor } from "./client";
 import { people, personRoles, shops, userAccounts } from "./schema";
 

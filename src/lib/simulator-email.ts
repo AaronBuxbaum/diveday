@@ -29,7 +29,7 @@
  * that was then mailed as written and bounced.
  *
  * Staff demo sign-ins are not here. They stay under `demo.invalid`
- * (`src/lib/demo-identity.ts`), because that domain is half of the demo
+ * (`src/lib/demo/demo-identity.ts`), because that domain is half of the demo
  * sign-in bypass and must never be an address anyone can receive mail at.
  */
 

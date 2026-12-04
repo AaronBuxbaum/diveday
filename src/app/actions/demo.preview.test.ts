@@ -12,7 +12,7 @@ import {
 import { DEMO_SHOP_BRAND } from "@/db/seed/shop-brand";
 import { findPreview, issuePreview, type PreviewInput } from "@/features/demo/demo-preview";
 import { QUIET_DEMO_COOKIE, quietDemoToken } from "@/features/demo/quiet-demo-device";
-import { DEMO_BYPASS_PASSWORD } from "@/lib/demo-bypass";
+import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
 import { ALERT_EMAIL } from "@/lib/platform/platform-mail";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

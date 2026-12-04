@@ -19,7 +19,7 @@
  *
  * **The seeded staffer signs in the way a visitor does on production**: the seed stores a random
  * hash for each demo login and admits the demo password through the demo bypass
- * (`src/lib/demo-bypass.ts`), which needs `NODE_ENV=production` (or development) and a shop still
+ * (`src/lib/demo/demo-bypass.ts`), which needs `NODE_ENV=production` (or development) and a shop still
  * marked `is_demo`. So this proves the account, its person, its shop and its staff role came back
  * together, through `verifyCredentials`, the same function sign-in calls. A bcrypt compare against
  * a real staffer's own password is the hand step in the runbook's first-run checklist.
@@ -40,7 +40,7 @@ import { liveTrip } from "@/db/trips-live";
 import { listShopDayDepartures } from "@/db/trips-queries";
 import { tomorrowNoon } from "@/features/day/today";
 import { isStaff, type Role } from "@/lib/accounts/authz";
-import { DEMO_BYPASS_PASSWORD, demoBypassEnabled } from "@/lib/demo-bypass";
+import { DEMO_BYPASS_PASSWORD, demoBypassEnabled } from "@/lib/demo/demo-bypass";
 import { nowDate } from "@/lib/time/clock";
 
 type Departure = { id: string; startsAt: Date };

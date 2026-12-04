@@ -1,9 +1,9 @@
 import { and, eq, inArray, isNull, lte, ne, or } from "drizzle-orm";
+import { REHEARSAL_KEPT_DAYS, rehearsalMayClear } from "@/lib/demo/rehearsal-clearing";
+import type { RehearsalIds } from "@/lib/demo/rehearsal-export";
 import type { Notification, NotificationDelivery } from "@/lib/notifications";
 import { log } from "@/lib/platform/log";
 import { isUuid } from "@/lib/platform/uuid";
-import { REHEARSAL_KEPT_DAYS, rehearsalMayClear } from "@/lib/rehearsal-clearing";
-import type { RehearsalIds } from "@/lib/rehearsal-export";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { releasePackageCoverageForBooking } from "./bookings";
 import type { AppDb, DbExecutor } from "./client";
@@ -312,7 +312,7 @@ export async function rehearsalsWithEvidence(
 
 /**
  * Every rehearsal this shop has held, and every seat on one, cleared or not:
- * what the export leaves out (`withoutRehearsals`, `src/lib/rehearsal-export.ts`).
+ * what the export leaves out (`withoutRehearsals`, `src/lib/demo/rehearsal-export.ts`).
  */
 export async function shopRehearsalIds(db: DbExecutor, shopId: string): Promise<RehearsalIds> {
   const rows = await db

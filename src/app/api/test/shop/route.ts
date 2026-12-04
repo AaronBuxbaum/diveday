@@ -15,7 +15,7 @@ import {
   testRouteRefused,
 } from "@/features/platform/e2e-test-routes";
 import { expireShopRowsCaches } from "@/features/platform/runtime-cache";
-import { DEMO_BYPASS_PASSWORD } from "@/lib/demo-bypass";
+import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
 import { nowDate } from "@/lib/time/clock";
 import { dropOnboardFixture } from "@/test/onboard-fixture";
 import { applyFacts, FactRefused, knownFactNames, resolveFacts } from "@/test/shop-facts/index";

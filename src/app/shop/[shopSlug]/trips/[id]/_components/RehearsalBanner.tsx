@@ -6,7 +6,7 @@ import { isRehearsalTrip, rehearsalsWithEvidence } from "@/db/rehearsals";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { REHEARSAL_KEPT_DAYS } from "@/lib/rehearsal-clearing";
+import { REHEARSAL_KEPT_DAYS } from "@/lib/demo/rehearsal-clearing";
 
 /**
  * **This departure is a rehearsal** (ADR 20261012-rehearsal-departures), said

@@ -49,7 +49,7 @@ Postgres/PGlite this app already runs. No new infrastructure.
   (`diveDayCredentialsPlugin`, `src/lib/accounts/auth.ts`) ports the old Credentials provider's
   `authorize()` body unchanged — rate limiting, the account-enumeration timing defense
   (`src/db/credentials.ts`'s decoy-hash compare), and the demo-bypass containment
-  (`src/lib/demo-bypass.ts`) all untouched — and calls Better Auth's own
+  (`src/lib/demo/demo-bypass.ts`) all untouched — and calls Better Auth's own
   `internalAdapter.createSession` + `setSessionCookie` primitives on success, the same ones its
   built-in `/sign-in/email` endpoint uses internally. Not the built-in endpoint itself: its
   `password.verify` hook only ever sees `{hash, password}`, with no way to reach the shop row

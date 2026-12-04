@@ -2,7 +2,7 @@ import { and, count, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { demoEntries, type SetupRequest, setupRequests } from "@/db/schema/index";
 import type { PricingPlan } from "@/lib/billing/pricing-plans";
-import type { DemoRoleId } from "@/lib/demo-roles";
+import type { DemoRoleId } from "@/lib/demo/demo-roles";
 import type { SourceCount } from "@/lib/founder-metrics";
 import type { FunnelSource } from "@/lib/funnel";
 import type { SetupRequestInput } from "@/lib/setup-requests";

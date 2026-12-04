@@ -13,7 +13,7 @@ import { openGraphSite, sharedLinkCardImage } from "@/lib/site-metadata";
  * every locale together.
  *
  * This file holds structure (grouping, ordering, the price figure), following
- * the same keys-not-copy pattern as `src/lib/demo-roles.ts`: `src/lib`
+ * the same keys-not-copy pattern as `src/lib/demo/demo-roles.ts`: `src/lib`
  * returns codes, the UI picks the words (ADR 20260731-domain-layer-copy-leaks).
  */
 

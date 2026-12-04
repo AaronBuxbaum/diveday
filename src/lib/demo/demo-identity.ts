@@ -35,7 +35,7 @@
  * `.invalid` is reserved by RFC 2606 and can never resolve, so no real shop
  * can ever own an address in here: onboarding and staff invites both mail the
  * address they are given, and an address under `.invalid` would silently drop
- * every message. That property is what lets `src/lib/demo-bypass.ts` treat
+ * every message. That property is what lets `src/lib/demo/demo-bypass.ts` treat
  * "the account lives in this namespace" as a second, independent condition on
  * the demo sign-in bypass — one that a flipped `shops.is_demo` column alone
  * cannot satisfy.

@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { isDemoAccountEmail } from "@/lib/demo-identity";
+import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
 import type { DbExecutor } from "./client";
 import { people, personRoles, shops, userAccounts } from "./schema";
 

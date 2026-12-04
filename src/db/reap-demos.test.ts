@@ -105,7 +105,7 @@ describe("createDemoShop", () => {
     // Force the exact collision the dropped random suffix made possible: the
     // next mint draws a name that already exists. It must recover with a fresh
     // identity rather than throwing the unique violation at the visitor.
-    const identity = await import("@/lib/demo-identity");
+    const identity = await import("@/lib/demo/demo-identity");
     const real = identity.generateDemoShopIdentity;
     const spy = vi
       .spyOn(identity, "generateDemoShopIdentity")
@@ -191,7 +191,7 @@ describe("createDemoShop", () => {
 
       // Cap is 2, so minting c evicts the oldest minted demo (a); b and c stay,
       // and the canonical demo is never a candidate. By id, not slug: a demo
-      // name carries no random suffix (src/lib/demo-identity.ts), so c can
+      // name carries no random suffix (src/lib/demo/demo-identity.ts), so c can
       // draw the very name a's eviction just freed, and a slug lookup would
       // then find c (the flake seen in full unit runs).
       const [stillA] = await db.select().from(shops).where(eq(shops.id, aId)).limit(1);

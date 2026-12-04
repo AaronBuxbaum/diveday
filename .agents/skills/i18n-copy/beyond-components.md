@@ -62,7 +62,7 @@ convention and needing no marker:
 Not exempt: marketing pages under `src/app`/`src/components`. They go through the diver bundle
 like everything else on those routes, with their words in `content/marketing.json` and
 `content/switching.json`. Also not exempt: **data modules that feed the UI.**
-`src/lib/marketing.ts`, `src/lib/migration-guides.ts`, and `src/lib/demo-roles.ts` are
+`src/lib/marketing.ts`, `src/lib/migration-guides.ts`, and `src/lib/demo/demo-roles.ts` are
 key registries — they hold `DiverMessageKey` values and structure (slugs, ordering, URLs,
 the price figure), and the words live in the bundles under `marketing.price/export/capabilities/
 featurePages/guides.*`. These files are listed in `check-domain-strings.mjs`'s `proseFreeFiles`

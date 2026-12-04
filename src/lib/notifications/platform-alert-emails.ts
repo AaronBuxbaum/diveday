@@ -1,4 +1,4 @@
-import type { DemoRoleId } from "@/lib/demo-roles";
+import type { DemoRoleId } from "@/lib/demo/demo-roles";
 import { getMigrationGuide } from "@/lib/migration-guides";
 import { escapeHtml } from "@/lib/platform/html";
 import type { SetupCurrentSystem } from "@/lib/setup-requests";

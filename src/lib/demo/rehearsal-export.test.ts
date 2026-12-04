@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ExportTable } from "./export";
+import type { ExportTable } from "@/lib/export";
 import { rehearsalExportColumns, withoutRehearsals } from "./rehearsal-export";
 
 const TRIP = "11111111-1111-4111-8111-111111111111";

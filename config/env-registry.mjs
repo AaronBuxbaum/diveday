@@ -422,7 +422,7 @@ export const ENV_GROUPS = [
     seam: null,
     doc: [
       "The demo sign-in switch (ADR 20260724-per-visitor-demo-shops; read in",
-      "src/lib/demo-bypass.ts). Unset, the shared demo password signs in to a demo",
+      "src/lib/demo/demo-bypass.ts). Unset, the shared demo password signs in to a demo",
       "shop's staff accounts, and only a demo shop's. `off` turns that off for a",
       "deployment that should never have a demo tenant (a self-hosted install, a",
       "compliance-scoped environment); `on` turns it back on. Anything else is read",

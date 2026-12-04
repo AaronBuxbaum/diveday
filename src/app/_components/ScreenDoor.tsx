@@ -4,7 +4,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import type { DemoRoleId } from "@/lib/demo-roles";
+import type { DemoRoleId } from "@/lib/demo/demo-roles";
 import type { FunnelSource } from "@/lib/funnel";
 
 /**

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { bindSignInToken } from "@/lib/accounts/magic-sign-in";
 import { totpCode } from "@/lib/accounts/totp";
-import { DEMO_BYPASS_ENV_VAR } from "@/lib/demo-bypass";
+import { DEMO_BYPASS_ENV_VAR } from "@/lib/demo/demo-bypass";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";

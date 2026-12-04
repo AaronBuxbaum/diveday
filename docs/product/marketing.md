@@ -76,7 +76,7 @@ and listed the rest in a closed index on `/product`.
   or dedicated export strip. Feature-specific payment explanations keep their accurate fee scope.
   The same sections and copy shape are held by `src/lib/feature-pages.test.ts`.
 - **The demo opens on the page's screen.** The hero's "Try the live demo" carries the page's role
-  and landing (`src/lib/demo-landings.ts`, a closed list the server action re-checks), so a reader
+  and landing (`src/lib/demo/demo-landings.ts`, a closed list the server action re-checks), so a reader
   of the gear page arrives on the gear register as the owner, not on Today. The two pages about what
   a diver sees (online booking, the website) open the demo shop's public schedule instead. The demo
   note under the first door says where it opens and as whom

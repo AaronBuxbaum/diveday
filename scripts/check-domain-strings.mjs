@@ -55,7 +55,7 @@ const copyProperties = ["message", "label", "text", "reason", "summary"];
 
 /**
  * Key-registry data modules: files whose entire job is to hold message-bundle
- * *keys* and structure (the `src/lib/demo-roles.ts` pattern). These get a
+ * *keys* and structure (the `src/lib/demo/demo-roles.ts` pattern). These get a
  * stricter rule than the property-name scan above — **no string literal
  * containing prose at all**, because in a registry any multi-word literal is a
  * sentence that bypassed the bundles (the leak that let the feature grid and
@@ -67,7 +67,7 @@ const copyProperties = ["message", "label", "text", "reason", "summary"];
 export const proseFreeFiles = [
   "src/lib/marketing.ts",
   "src/lib/migration-guides.ts",
-  "src/lib/demo-roles.ts",
+  "src/lib/demo/demo-roles.ts",
   "src/lib/feature-pages.ts",
 ];
 

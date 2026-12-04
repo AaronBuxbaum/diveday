@@ -10,8 +10,8 @@ import { FOUNDER_EMAIL } from "@/features/public-site/company-identity";
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import type { PlanTerms } from "@/lib/billing/pricing-plans";
-import type { DemoLanding } from "@/lib/demo-landings";
-import type { DemoRoleId } from "@/lib/demo-roles";
+import type { DemoLanding } from "@/lib/demo/demo-landings";
+import type { DemoRoleId } from "@/lib/demo/demo-roles";
 import { callHref, type FunnelSource, setUpHref } from "@/lib/funnel";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 

@@ -1,5 +1,5 @@
-import type { DemoLanding } from "./demo-landings";
-import type { DemoRoleId } from "./demo-roles";
+import type { DemoLanding } from "./demo/demo-landings";
+import type { DemoRoleId } from "./demo/demo-roles";
 
 /**
  * **The feature pages: one public page per job a shop hires DiveDay for**,
@@ -102,7 +102,7 @@ export interface FeaturePage {
   screen: FeatureScreen;
   /**
    * Where the page's demo doors drop the reader: as which role, and on which
-   * staff page (`src/lib/demo-landings.ts`). A diver lands on the public
+   * staff page (`src/lib/demo/demo-landings.ts`). A diver lands on the public
    * schedule of their own demo shop and has no staff page, so a diver door
    * names no landing; every other door names the owner unless it lands on
    * Today, which every role has.

@@ -13,7 +13,7 @@ import {
 import type { AppDb, DbExecutor } from "@/db/client";
 import { createDemoShop, DEMO_SHOP_TIMEZONE, enforceMintedDemoCap } from "@/db/seed";
 import { shopDayOf } from "@/lib/day/shop-day";
-import { generateDemoShopIdentity } from "@/lib/demo-identity";
+import { generateDemoShopIdentity } from "@/lib/demo/demo-identity";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 

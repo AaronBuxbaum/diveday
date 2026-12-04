@@ -136,7 +136,7 @@ import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { reusablePurposes } from "@/lib/accounts/capabilities";
 import { crewPublicNameToStore } from "@/lib/crew-and-boats/crew-public-name";
 import { shopDefaults } from "@/lib/curated-defaults";
-import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo-identity";
+import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo/demo-identity";
 import { demoEmail } from "@/lib/simulator-email";
 import { nowDate } from "@/lib/time/clock";
 import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
@@ -592,7 +592,7 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
  * `user_accounts.email` index. Sign-in for every role goes through the `isDemo`
  * bypass token (src/db/credentials.ts), so no real password is minted or stored.
  *
- * Demo names carry no random suffix any more (src/lib/demo-identity.ts): the
+ * Demo names carry no random suffix any more (src/lib/demo/demo-identity.ts): the
  * visitor sees a slug and a sign-in address a real shop could have. That trades
  * an astronomically-unlikely collision for a merely-rare one, so
  * `insertDemoShop` below retries on the unique violation instead of assuming it

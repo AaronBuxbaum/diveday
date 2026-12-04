@@ -26,7 +26,7 @@ import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { auth } from "@/lib/accounts/auth";
 import { isStaff, staffDestinationGates } from "@/lib/accounts/authz";
-import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo-roles";
+import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo/demo-roles";
 import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
 import { ALL_SWITCHES_ON, shopSwitchesOn } from "@/lib/shop-features";
 import { nowDate } from "@/lib/time/clock";

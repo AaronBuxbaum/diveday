@@ -180,7 +180,7 @@ describe("enterDemoAction instrumentation", () => {
     // The primary CTA sends no picker option and no tag; clamping happens in
     // the action, not the caller, so an unregistered tag can never open its own
     // bucket in the event stream (src/lib/funnel.ts). A landing off the closed
-    // list is clamped the same way, back to Today (src/lib/demo-landings.ts).
+    // list is clamped the same way, back to Today (src/lib/demo/demo-landings.ts).
     await useDb();
     const landing = await enterDemo(
       demoForm({ source: "not-a-real-page", landing: "../../settings/team" }),

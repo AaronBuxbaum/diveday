@@ -2,7 +2,7 @@ import { and, eq, getTableColumns, inArray, isNull, isTable, notInArray, or } fr
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { bookings, trips } from "@/db/schema";
-import { rehearsalExportColumns } from "@/lib/rehearsal-export";
+import { rehearsalExportColumns } from "@/lib/demo/rehearsal-export";
 
 /** SQL counterpart of withoutRehearsals, driven by its same file/header policy. */
 export function exportCountScope(

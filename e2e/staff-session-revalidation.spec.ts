@@ -1,5 +1,5 @@
-import { DEMO_BYPASS_PASSWORD } from "../src/lib/demo-bypass";
-import { DEMO_EMAIL_DOMAIN } from "../src/lib/demo-identity";
+import { DEMO_BYPASS_PASSWORD } from "../src/lib/demo/demo-bypass";
+import { DEMO_EMAIL_DOMAIN } from "../src/lib/demo/demo-identity";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import { signInAs } from "./helpers";
 

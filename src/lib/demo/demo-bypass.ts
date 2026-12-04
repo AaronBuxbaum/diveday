@@ -1,4 +1,4 @@
-import { isDemoAccountEmail } from "@/lib/demo-identity";
+import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 /**
