@@ -1,5 +1,5 @@
-import type { DepthUnit } from "@/lib/depth-units";
-import type { TemperatureUnit } from "@/lib/temperature-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import type { DiverTranslator } from "./messages";
 import type { ReaderUnits } from "./reader-units";
 import { depthText, temperatureText } from "./unit-labels";

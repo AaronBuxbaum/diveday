@@ -609,7 +609,7 @@ describe("booking delight planning", () => {
   });
 
   it("answers for water no recreational diver would call ordinary", () => {
-    // The entry form accepts -2°C to 40°C (src/lib/temperature-units.ts), so
+    // The entry form accepts -2°C to 40°C (src/lib/sites/temperature-units.ts), so
     // both ends have to land somewhere rather than fall off the table.
     expect(exposureSuitFor(-2)).toBe("drysuit");
     expect(exposureSuitFor(40)).toBe("swimwear");

@@ -7,11 +7,11 @@ import { MAX_PLANNING_NOTE_LENGTH, planningNoteIsFresh } from "@/features/sites/
 import type { TideStationEcho } from "@/features/sites/tide-stations";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
-import type { DepthUnit } from "@/lib/depth-units";
-import type { DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
-import type { DiveSiteLandmark } from "@/lib/dive-site-landmarks";
-import { DEFAULT_ROUTE_ZOOM, type RoutePoint } from "@/lib/dive-site-route";
-import type { TidePreference } from "@/lib/tides";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
+import type { DiveSiteLandmark } from "@/lib/sites/dive-site-landmarks";
+import { DEFAULT_ROUTE_ZOOM, type RoutePoint } from "@/lib/sites/dive-site-route";
+import type { TidePreference } from "@/lib/sites/tides";
 import { formatDateWithYear } from "@/lib/time/format";
 import { ClosedEditorSection, OpenEditorSection } from "./EditorSections";
 import {

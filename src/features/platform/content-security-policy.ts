@@ -1,5 +1,5 @@
-import { BASEMAP_TILE_HOSTS, VECTOR_LABEL_HOSTS } from "@/lib/basemap";
-import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "@/lib/maps";
+import { BASEMAP_TILE_HOSTS, VECTOR_LABEL_HOSTS } from "@/lib/sites/basemap";
+import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "@/lib/sites/maps";
 
 /**
  * The app's Content-Security-Policy.
@@ -171,13 +171,13 @@ function mediaRegionalImageHosts(region: string | null | undefined): string[] {
 
 /**
  * The meeting point's map on `/ready` frames an OpenStreetMap export embed
- * (`src/lib/maps.ts`).
+ * (`src/lib/sites/maps.ts`).
  */
 const MAP_FRAME_HOSTS = ["https://www.openstreetmap.org"];
 
 /**
  * The basemap's tile host, for every Leaflet map (ADR
- * 20261019-map-centric-dive-sites, `src/lib/basemap.ts`).
+ * 20261019-map-centric-dive-sites, `src/lib/sites/basemap.ts`).
  */
 const MAP_TILE_IMAGE_HOSTS: readonly string[] = BASEMAP_TILE_HOSTS;
 
@@ -382,7 +382,7 @@ export function enforcedPolicy(options: CspOptions): string {
         ...mediaRegionalImageHosts(options.mediaRegion),
         ...mediaPublicImageHosts(options.mediaPublicUrlBase),
         // The one-pixel reads the route maps make before showing their frame
-        // (`MAP_REACHABILITY_PROBES`, src/lib/maps.ts): frame hosts already.
+        // (`MAP_REACHABILITY_PROBES`, src/lib/sites/maps.ts): frame hosts already.
         ...MAP_PROBE_IMAGE_SOURCES,
         ...MAP_TILE_IMAGE_HOSTS,
       ],

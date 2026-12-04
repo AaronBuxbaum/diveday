@@ -4,7 +4,7 @@ import { staffDiveSiteDepthText } from "@/i18n/depth-labels";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { DepthUnit } from "@/lib/depth-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
 
 /**
  * **The site as a crew member reads it.** Editing the library is owner and

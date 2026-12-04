@@ -1,5 +1,5 @@
 import type { GlobalDiveSiteBriefing } from "@/db/schema";
-import { COURSE_DEPTHS } from "./courses";
+import { COURSE_DEPTHS } from "@/lib/courses";
 import { type DepthUnit, depthToMeters, metersToFeet } from "./depth-units";
 
 /**

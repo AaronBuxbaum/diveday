@@ -9,9 +9,9 @@ import type { RecapPageData } from "@/features/after-the-dive/recap";
 import type { AfterStateProps } from "@/features/after-the-dive/recap-after-state";
 import type { fieldGuideCards } from "@/i18n/marine-life-labels";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
-import { capturePhoto } from "@/lib/marine-life-tiles";
 import { currencySymbol, minorToMajor, type ShopCurrency } from "@/lib/money/money";
 import { MAX_IMAGE_MB } from "@/lib/platform/storage/limits";
+import { capturePhoto } from "@/lib/sites/marine-life-tiles";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { ShareWithBoatTick } from "./ShareWithBoatTick";
 import { TipAmountPicker } from "./TipAmountPicker";
@@ -362,7 +362,7 @@ export function FieldGuideDoor({
               {site.cards.map((card) => (
                 <li key={card.id} className="flex min-w-0 gap-3">
                   <StoredPhoto
-                    // Capture-only rewrite; `src/lib/marine-life-tiles.ts`.
+                    // Capture-only rewrite; `src/lib/sites/marine-life-tiles.ts`.
                     src={capturePhoto(card.imageUrl, 48)}
                     alt=""
                     className="size-12 shrink-0 rounded-inset"

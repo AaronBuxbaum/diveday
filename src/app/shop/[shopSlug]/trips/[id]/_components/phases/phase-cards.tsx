@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { GearToPack } from "@/features/trips/trip-prep";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { DepthUnit } from "@/lib/depth-units";
-import type { AutomatedMarineForecast } from "@/lib/marine-forecast";
-import type { TemperatureUnit } from "@/lib/temperature-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { AutomatedMarineForecast } from "@/lib/sites/marine-forecast";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import { formatTime } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { ConditionsOutlook } from "../ConditionsSection";

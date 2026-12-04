@@ -3,7 +3,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import { siteRunsLine } from "@/lib/site-runs";
+import { siteRunsLine } from "@/lib/sites/site-runs";
 import { arrivalCardFacts, arrivalDockCallLine } from "./arrival-card-facts";
 import { TripArrivalCard } from "./TripArrivalCard";
 
@@ -246,7 +246,7 @@ describe("the dock call", () => {
  *
  * It used to sit in a trailing "Your dive shop" card that also restated this
  * card's address, phone, email and map link. The frame moved here; the card it
- * came from is gone. It stays opt-in, because `src/lib/maps.ts` deliberately
+ * came from is gone. It stays opt-in, because `src/lib/sites/maps.ts` deliberately
  * decides nothing about *whether* a surface should draw a map, and it yields
  * to the shop's own arrival photo, since two
  * 16:9 blocks stacked is the card shouting and a photo of the dock answers

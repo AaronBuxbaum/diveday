@@ -13,7 +13,7 @@ import type { DiveSiteFitTone, DiveSpecialty } from "@/db/schema/index";
 import { certificationLevel, diveSiteFitTone, diveSites, diveSpecialty } from "@/db/schema/index";
 import { recordDiveSiteClosure } from "@/features/sites/dive-site-closures";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
-import { MAX_SITE_CREATURES } from "@/lib/dive-site-field-guide";
+import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
 import type {
   PreparedDiveSiteCreaturesImport,
   PreparedDiveSiteImport,

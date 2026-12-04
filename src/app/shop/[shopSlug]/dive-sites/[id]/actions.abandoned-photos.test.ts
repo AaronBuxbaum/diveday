@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { diveSites, mediaDeletionAttempts, shops } from "@/db/schema";
-import { depthInUnit } from "@/lib/depth-units";
+import { depthInUnit } from "@/lib/sites/depth-units";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 

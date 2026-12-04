@@ -959,7 +959,7 @@ export const ENV_GROUPS = [
     seam: "arcgis",
     doc: [
       "ArcGIS location services -- the maps' place names drawn as sharp vector text",
-      "(src/lib/basemap.ts). NEXT_PUBLIC_ because the browser sends it with every",
+      "(src/lib/sites/basemap.ts). NEXT_PUBLIC_ because the browser sends it with every",
       "label request; restrict the key to DiveDay's domains in the ArcGIS dashboard.",
       "Vercel needs it in Production and Preview: a preview build inlines it too.",
     ],

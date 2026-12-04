@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { VECTOR_LABEL_HOSTS } from "@/lib/basemap";
-import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "@/lib/maps";
+import { VECTOR_LABEL_HOSTS } from "@/lib/sites/basemap";
+import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "@/lib/sites/maps";
 import {
   CSP_REPORT_PATH,
   enforcedPolicy,
@@ -240,7 +240,7 @@ describe("the policy", () => {
     expect(MAP_REACHABILITY_PROBES.map((probe) => new URL(probe).origin)).toEqual([
       "https://server.arcgisonline.com",
     ]);
-    // The shared basemap's tiles (src/lib/basemap.ts).
+    // The shared basemap's tiles (src/lib/sites/basemap.ts).
     expect(imgSrc).toContain("https://server.arcgisonline.com");
     expect(imgSrc).not.toContain("https://*.basemaps.cartocdn.com");
     expect(imgSrc).not.toContain("https://*.tile.openstreetmap.org");

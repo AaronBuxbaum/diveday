@@ -1,8 +1,8 @@
 import type { BuddyAlert } from "@/lib/boarding/manifests";
 import type { PartyLeftReason } from "@/lib/boarding/party-teams";
 import { COURSE_PERSONAL_GEAR } from "@/lib/course-personal-gear";
-import type { PersonalGearCode } from "@/lib/diver-planning";
 import type { RecurrenceCadence } from "@/lib/recurrence";
+import type { PersonalGearCode } from "@/lib/sites/diver-planning";
 import { buddyAlertText, partyLeftReasonText } from "./buddy-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { diverTranslator } from "./messages";

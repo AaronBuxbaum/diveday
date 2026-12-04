@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DAY_MS } from "@/lib/time/clock";
 import {
   MAX_SEEN_CHIPS,
   MAX_SIGHTING_SPECIES,
@@ -9,7 +10,6 @@ import {
   sightingWindowStart,
   ticketSighting,
 } from "./sightings";
-import { DAY_MS } from "./time/clock";
 
 const NOW = new Date("2026-09-10T15:00:00Z");
 

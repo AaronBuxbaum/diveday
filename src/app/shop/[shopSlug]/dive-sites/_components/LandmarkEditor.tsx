@@ -17,7 +17,7 @@ import {
   type DiveSiteLandmarkKind,
   landmarkPhotoField,
   MAX_SITE_LANDMARKS,
-} from "@/lib/dive-site-landmarks";
+} from "@/lib/sites/dive-site-landmarks";
 
 export type LandmarkEditorCopy = {
   nameLabel: string;

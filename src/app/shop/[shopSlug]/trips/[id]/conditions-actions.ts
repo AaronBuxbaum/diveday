@@ -12,14 +12,14 @@ import { getShopById } from "@/db/shops";
 import { editTripConditions } from "@/db/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { depthToMeters, maxEnteredVisibility } from "@/lib/depth-units";
 import { noticeUrl } from "@/lib/platform/staff-notices";
+import { depthToMeters, maxEnteredVisibility } from "@/lib/sites/depth-units";
 import {
   maxEnteredTemperature,
   minEnteredTemperature,
   temperatureToCelsius,
   temperatureUnitFor,
-} from "@/lib/temperature-units";
+} from "@/lib/sites/temperature-units";
 import { nowDate } from "@/lib/time/clock";
 import { tripPath } from "./roster-booking";
 

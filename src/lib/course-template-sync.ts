@@ -4,7 +4,7 @@ import {
   type CertificationLevel,
 } from "./certifications/certification-levels";
 import type { CourseContent } from "./courses";
-import { sameTemplateValue } from "./template-value-comparison";
+import { sameTemplateValue } from "./sites/template-value-comparison";
 
 /**
  * Fields that a published course template owns. Media, prices, visibility, and

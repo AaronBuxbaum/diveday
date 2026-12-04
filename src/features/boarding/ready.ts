@@ -63,7 +63,7 @@ import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { type DiveDayMilestone, diveDayMilestone } from "@/lib/people/visit-milestones";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
 import { type ReEntryAsk, reEntryWindowOpen } from "@/lib/re-entry";
-import { type TicketSighting, ticketSighting } from "@/lib/sightings";
+import { type TicketSighting, ticketSighting } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import { shopWaiverStanding } from "@/lib/waivers";

@@ -10,13 +10,13 @@ import { controlClass, Field, FieldGrid, FormStatus, textareaClassFor } from "@/
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { ExecutedDive } from "@/db/schema";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
-import { type DepthUnit, maxEnteredDepth, metersToFeet } from "@/lib/depth-units";
 import { scopedId } from "@/lib/element-id";
 import {
   PLAN_CHANGE_NOTE_MAX,
   PLAN_CHANGE_REASONS,
   type PlanChangeReason,
 } from "@/lib/plan-change";
+import { type DepthUnit, maxEnteredDepth, metersToFeet } from "@/lib/sites/depth-units";
 import type { ExecutedDiveResult } from "../actions";
 import { DiveTimeFields } from "./DiveTimeFields";
 import { SpeciesPicker } from "./SpeciesPicker";

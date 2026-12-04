@@ -99,7 +99,7 @@ day where dive two is the deep one.
 
 An enum (`meters` | `feet`), defaulting to `meters` because every standard encoded above is
 published in metres. Storage is **always** metres, so flipping the setting reinterprets nothing
-and no stored depth moves. `src/lib/depth-units.ts` converts at the boundary and returns numbers
+and no stored depth moves. `src/lib/sites/depth-units.ts` converts at the boundary and returns numbers
 and unit codes, never sentences — the message bundle supplies "m" and "ft".
 
 The server **re-reads the shop** to learn the unit rather than trusting a form field. A hidden

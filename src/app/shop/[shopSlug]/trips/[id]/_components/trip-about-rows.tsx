@@ -12,15 +12,15 @@ import type { getTripOverview } from "@/features/trips/trip-overview";
 // 20260804-instant-navigation.
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { perDiverBookingPriceCents } from "@/lib/courses";
-import { type DepthUnit, depthInUnit } from "@/lib/depth-units";
 import { meetingPointLine, meetingPointOfRows } from "@/lib/meeting-point";
 import { toShopCurrency } from "@/lib/money/money";
 import { type FormNotice, noticeForForm, shopPath } from "@/lib/platform/staff-notices";
+import { type DepthUnit, depthInUnit } from "@/lib/sites/depth-units";
 import {
   type TemperatureUnit,
   temperatureInUnit,
   temperatureUnitFor,
-} from "@/lib/temperature-units";
+} from "@/lib/sites/temperature-units";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import {
   formatMoneyCents,

@@ -1,5 +1,5 @@
 import type { TripChangeEvent } from "@/db/trip-change-events";
-import { siteRunsLine } from "@/lib/site-runs";
+import { siteRunsLine } from "@/lib/sites/site-runs";
 import { tripSiteNames } from "@/lib/trip-change-events";
 import { type DiverTranslator, diverTranslator } from "./messages";
 

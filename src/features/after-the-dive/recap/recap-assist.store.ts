@@ -12,7 +12,7 @@ import { readAssistResult, recordAssistResult } from "@/features/ai/assist-resul
 import { type AssistOptions, runAssist, runAssistOutcome } from "@/features/ai/assists";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { sourceDigest } from "@/lib/ai/assists/shop-translate";
-import { temperatureInUnit, temperatureUnitFor } from "@/lib/temperature-units";
+import { temperatureInUnit, temperatureUnitFor } from "@/lib/sites/temperature-units";
 
 /**
  * **recap**: the recap's highlight line, drafted from what the crew logged on

@@ -65,7 +65,7 @@ import {
   refusal,
 } from "../src/content/photo-rules";
 import { MARINE_LIFE_CATALOG } from "../src/db/marine-life-catalog";
-import { MARINE_LIFE_TILE_WIDTHS } from "../src/lib/marine-life-tiles";
+import { MARINE_LIFE_TILE_WIDTHS } from "../src/lib/sites/marine-life-tiles";
 
 const ROOT = process.cwd();
 const PUBLIC = path.join(ROOT, "public");

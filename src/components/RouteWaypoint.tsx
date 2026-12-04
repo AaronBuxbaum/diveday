@@ -1,4 +1,4 @@
-import type { RoutePoint } from "@/lib/dive-site-route";
+import type { RoutePoint } from "@/lib/sites/dive-site-route";
 
 /**
  * **A waypoint on a drawn route: a dot, round in any frame** — the staff route
@@ -6,7 +6,7 @@ import type { RoutePoint } from "@/lib/dive-site-route";
  *
  * A route's line is drawn in a `0 0 100 100` SVG box stretched over the map
  * with `preserveAspectRatio="none"`, because its points are percentages of
- * the frame (`src/lib/dive-site-route.ts`), and that is right for a line. It is
+ * the frame (`src/lib/sites/dive-site-route.ts`), and that is right for a line. It is
  * wrong for a circle: stretched with the box, the editor's `r="2.4"` rendered
  * a 33×14px oval over a 698×288 frame (docs/design/pixel-craft.md, class 2;
  * K-413). So a waypoint is a box of its own, laid over the same frame at the

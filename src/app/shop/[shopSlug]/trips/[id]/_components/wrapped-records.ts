@@ -1,4 +1,4 @@
-import { seenSiteFor } from "@/lib/sightings";
+import { seenSiteFor } from "@/lib/sites/sightings";
 
 /**
  * **The records Wrapped up points to** (issue #4683): what the crew saw and

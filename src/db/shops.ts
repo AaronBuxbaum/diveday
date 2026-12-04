@@ -1,7 +1,5 @@
 import { and, eq, exists, gt, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { cache } from "react";
-import type { DepthUnit } from "@/lib/depth-units";
-import type { DockDayRhythm } from "@/lib/diver-planning";
 import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import type { RentalPricing } from "@/lib/gear/rentals";
 import type { CustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
@@ -17,7 +15,9 @@ import {
   type ShopFeature,
   type ShopFeatureColumn,
 } from "@/lib/shop-setup/shop-features";
-import type { TemperatureUnit } from "@/lib/temperature-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { DockDayRhythm } from "@/lib/sites/diver-planning";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { withdrawUnspentCapabilities } from "./capabilities";
@@ -497,7 +497,7 @@ export async function markShopUnitsConfirmed(db: AppDb, shopId: string, now = no
 
 /**
  * Sets the shop's whole dock-day rhythm — the arrival call and the five minute
- * amounts the rest of the day is laid out from (src/lib/diver-planning.ts).
+ * amounts the rest of the day is laid out from (src/lib/sites/diver-planning.ts).
  *
  * All six together, never a field at a time: the beats before departure are
  * clamped against the arrival call, so saving a briefing without the call it

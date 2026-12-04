@@ -32,7 +32,7 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
   `src/lib/boarding/ready-offline.ts`; the snapshot is built by `src/app/(token)/ready/[token]/offline/`); the staff
   registration at `/` never stores one.
 - **Dive-site difficulty**: `dive_sites.difficulty_level`, one of three codes
-  (`src/lib/dive-site-difficulty.ts`), worded by `src/i18n/dive-site-labels.ts`. Never free text
+  (`src/lib/sites/dive-site-difficulty.ts`), worded by `src/i18n/dive-site-labels.ts`. Never free text
   (ADR 20260813-dive-site-difficulty-is-a-code). `siteFit()` believes a chosen level outright and
   only falls back to its keyword sniff when there is none.
 - **Recurrence**: `src/lib/recurrence.ts` is a pure `seriesOccurrenceDates`; materialization lives in

@@ -8,8 +8,8 @@ import { ShopContactLinks } from "@/components/ShopContactLinks";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { SectionCard } from "@/components/ui/card";
 import { diverTranslator } from "@/i18n/messages";
-import { openMapsUrl } from "@/lib/maps";
-import { siteRunsLine } from "@/lib/site-runs";
+import { openMapsUrl } from "@/lib/sites/maps";
+import { siteRunsLine } from "@/lib/sites/site-runs";
 
 function ArrivalFact({ label, value }: { label: string; value: string }) {
   return (
@@ -46,7 +46,7 @@ export function TripArrivalCard({
   /**
    * Draw the meeting point on a map at the head of the card.
    *
-   * Opt-in, because `src/lib/maps.ts` is deliberately URL-only and nothing in
+   * Opt-in, because `src/lib/sites/maps.ts` is deliberately URL-only and nothing in
    * it decides *whether* a caller should draw a map — and because this frame
    * is a third party's, which only a caller can say is acceptable on its
    * surface. The diver's thread passes it: this is the one map that page has,

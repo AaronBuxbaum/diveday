@@ -15,7 +15,7 @@ import { publicAppUrl } from "@/lib/messages/notifications";
 import { firstNameOf } from "@/lib/people/person-name";
 import type { DiveDayMilestone } from "@/lib/people/visit-milestones";
 import { publicTripCalendarPath, publicTripPath } from "@/lib/public-site/public-routes";
-import type { TicketSighting } from "@/lib/sightings";
+import type { TicketSighting } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
 import {
   bindTitleDash,

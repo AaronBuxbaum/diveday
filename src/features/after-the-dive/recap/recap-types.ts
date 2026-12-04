@@ -1,12 +1,12 @@
 import type { Shop } from "@/db/schema/index";
 import type { DiveRecordComparison } from "@/features/after-the-dive/dive-record";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
-import type { ConservationFact } from "@/lib/conservation";
-import type { DepthUnit } from "@/lib/depth-units";
 import type { ShopCurrency } from "@/lib/money/money";
 import type { FlySafeResult } from "@/lib/safety/fly-safe";
 import type { BrandDisplayFontCode } from "@/lib/shop-setup/brand";
-import type { TemperatureUnit } from "@/lib/temperature-units";
+import type { ConservationFact } from "@/lib/sites/conservation";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 
 /**
  * A photo as the recap page renders it: the diver's own, the crew's, or one
@@ -92,8 +92,8 @@ export type RecapPageData = {
     divePackagesEnabled: boolean;
     /**
      * The shop's measurement settings, so the recap's conditions tiles read in
-     * the units the shop actually works in (src/lib/depth-units.ts,
-     * src/lib/temperature-units.ts). Two independent settings, not one — a
+     * the units the shop actually works in (src/lib/sites/depth-units.ts,
+     * src/lib/sites/temperature-units.ts). Two independent settings, not one — a
      * shop can publish feet and Celsius. Storage stays metric either way.
      */
     depthUnit: DepthUnit;

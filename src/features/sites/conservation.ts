@@ -5,7 +5,7 @@ import { shops, tripConservation, trips } from "@/db/schema/index";
 import { tripDetailsAreEditable } from "@/db/trip-editability";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { isStaff } from "@/lib/accounts/authz";
-import { type ConservationFact, conservationFactSchema } from "@/lib/conservation";
+import { type ConservationFact, conservationFactSchema } from "@/lib/sites/conservation";
 import { nowDate } from "@/lib/time/clock";
 
 async function conservationDeparture(db: DbExecutor, shopId: string, tripId: string) {

@@ -8,7 +8,7 @@ import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import type { DiverTranslator } from "@/i18n/messages";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { PACKET_PAPER, printSheetPageRule, storefrontAddress } from "@/lib/print-sheets";
-import { siteRunsLine } from "@/lib/site-runs";
+import { siteRunsLine } from "@/lib/sites/site-runs";
 import { formatDateTimeTz, formatDateWithYear, formatTimeRangeTz } from "@/lib/time/format";
 import { MastheadDays, type MastheadFacts, mastheadArrivalLine } from "./ReadyMasthead";
 

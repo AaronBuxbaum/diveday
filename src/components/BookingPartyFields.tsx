@@ -8,9 +8,9 @@ import { ChoicePill, ChoiceRow, controlClass, Field, FieldGrid } from "@/compone
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { juniorRuleForAge } from "@/lib/certifications/junior-rule";
-import type { DepthUnit } from "@/lib/depth-units";
 import { JUNIOR_MINIMUM_AGE } from "@/lib/people/age";
 import { suggestEmailTypo } from "@/lib/people/email-typo";
+import type { DepthUnit } from "@/lib/sites/depth-units";
 import { initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
 import { emptyMember, usePartyMembers } from "./use-party-members";
 

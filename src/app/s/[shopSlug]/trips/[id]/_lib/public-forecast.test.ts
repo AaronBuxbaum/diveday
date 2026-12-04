@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Trip } from "../_components/types";
 
 const outlook = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/marine-forecast", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/marine-forecast")>()),
+vi.mock("@/lib/sites/marine-forecast", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/sites/marine-forecast")>()),
   automatedForecastForDeparture: outlook,
 }));
 

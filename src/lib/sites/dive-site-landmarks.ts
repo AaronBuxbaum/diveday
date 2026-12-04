@@ -16,8 +16,8 @@
  * rendered as typed.
  */
 
-import { safeJson } from "./platform/safe-json";
-import { isManagedStorageUrl } from "./platform/storage/blob-host";
+import { safeJson } from "@/lib/platform/safe-json";
+import { isManagedStorageUrl } from "@/lib/platform/storage/blob-host";
 
 /**
  * The categorical "type" of a named landmark — a code, not a rendered word.

@@ -16,7 +16,7 @@ import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
 import { FIGURE_CLASS, FIGURE_INLINE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { routePathD } from "@/lib/dive-site-route";
+import { routePathD } from "@/lib/sites/dive-site-route";
 import {
   AppBar,
   MOCK_BODY,

@@ -30,7 +30,6 @@ import { type ProfileSample, profileStats, thinProfile } from "@/lib/after-the-d
 import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
 import type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-category";
 import { type SiteMarkCode, siteMarkFor } from "@/lib/after-the-dive/site-mark";
-import type { DepthUnit } from "@/lib/depth-units";
 import { packageOnSale } from "@/lib/money/dive-packages";
 import type { ShopCurrency } from "@/lib/money/money";
 import type { NextDivePick } from "@/lib/people/next-dive";
@@ -43,7 +42,8 @@ import {
 } from "@/lib/public-site/public-routes";
 import type { FlySafeAnchor, FlySafeReason } from "@/lib/safety/fly-safe";
 import type { BrandDisplayFontCode } from "@/lib/shop-setup/brand";
-import { type TemperatureUnit, temperatureUnitFor } from "@/lib/temperature-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { type TemperatureUnit, temperatureUnitFor } from "@/lib/sites/temperature-units";
 import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -501,7 +501,7 @@ export async function buildAfterStateProps(input: {
       slug: shop.slug,
       depthUnit: shop.depthUnit,
       // Stored metric, read in the units the shop actually works in — a shop
-      // publishing feet may still read Celsius (src/lib/temperature-units.ts).
+      // publishing feet may still read Celsius (src/lib/sites/temperature-units.ts).
       temperatureUnit: temperatureUnitFor(shop),
       reviewUrl: shop.reviewUrl,
       brandColor: shop.brandColor,

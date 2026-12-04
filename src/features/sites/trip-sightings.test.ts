@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { upsertExecutedDive } from "@/db/executed-dives";
 import { diveSites, people, personRoles, shops, tripSightings, trips } from "@/db/schema/index";
 import { createTrip } from "@/db/trips";
-import { SIGHTING_WINDOW_DAYS } from "@/lib/sightings";
+import { SIGHTING_WINDOW_DAYS } from "@/lib/sites/sightings";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

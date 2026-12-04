@@ -34,7 +34,7 @@ import { appNowTimestamp } from "./columns";
 /** Selects which diver medical questionnaire a shop presents (src/lib/medical.ts). */
 export const medicalJurisdiction = pgEnum("medical_jurisdiction", ["rstc", "uk"]);
 
-/** How a shop reads depth. Storage stays metres either way (src/lib/depth-units.ts). */
+/** How a shop reads depth. Storage stays metres either way (src/lib/sites/depth-units.ts). */
 export const depthUnit = pgEnum("depth_unit", ["meters", "feet"]);
 
 /**
@@ -56,7 +56,7 @@ export const brandDisplayFont = pgEnum("brand_display_font", [
 
 /**
  * How a shop reads water temperature. Storage stays Celsius either way
- * (src/lib/temperature-units.ts).
+ * (src/lib/sites/temperature-units.ts).
  */
 export const temperatureUnit = pgEnum("temperature_unit", ["celsius", "fahrenheit"]);
 
@@ -118,7 +118,7 @@ export const shops = pgTable(
      * ever moves, exactly like `depth_unit` above.
      *
      * Its own column rather than a reading of `depth_unit`, which is what
-     * src/lib/temperature-units.ts derived before this existed: the two
+     * src/lib/sites/temperature-units.ts derived before this existed: the two
      * genuinely come apart. A UK shop dives in metres and talks about the water
      * in Celsius; a US shop does feet and Fahrenheit; but plenty of shops in
      * between (Caribbean operators serving American divers, for one) publish
@@ -661,7 +661,7 @@ export const shops = pgTable(
      */
     deskPayment: deskPayment("desk_payment"),
     /**
-     * The rest of the shop's dock-day rhythm, in minutes (src/lib/diver-planning.ts).
+     * The rest of the shop's dock-day rhythm, in minutes (src/lib/sites/diver-planning.ts).
      * Before these columns existed the whole day was inferred from
      * `dock_call_minutes` alone — the briefing was half of it capped at 15, and
      * the two beats on the water were the trip window's own thirds — so a shop

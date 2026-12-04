@@ -576,7 +576,7 @@ export const trips = pgTable(
      * floating-point for the same reason `dive_sites.max_depth_meters` is:
      * crew type whole degrees in their own unit, and 76°F is 24.44°C. Stored
      * as an integer it read back as 76°F for one shop and 75°F for the next
-     * save; stored as a float it round-trips exactly (src/lib/temperature-units.ts).
+     * save; stored as a float it round-trips exactly (src/lib/sites/temperature-units.ts).
      */
     waterTemperatureC: doublePrecision("water_temperature_c"),
     /** Always metres regardless of `depth_unit`; floating-point for the same round-trip reason. */
@@ -867,7 +867,7 @@ export const tripDives = pgTable(
     // "Which departures dive this site" (dive-sites.ts), a read by site alone.
     index("trip_dives_dive_site_idx").on(table.diveSiteId),
     // The same bounds `DOCK_DAY_LIMITS.boatRideMinutes` puts on the shop-wide
-    // figure this falls back to (src/lib/diver-planning.ts), so an import or a
+    // figure this falls back to (src/lib/sites/diver-planning.ts), so an import or a
     // hand-written fix cannot write a leg the form would have refused.
     check(
       "trip_dives_travel_minutes_range",

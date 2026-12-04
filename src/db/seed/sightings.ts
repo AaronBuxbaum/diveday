@@ -11,7 +11,7 @@ import {
   trips,
 } from "@/db/schema";
 import { livePublicTripForShop, notRehearsal } from "@/db/trips-live";
-import { sightingWindowStart } from "@/lib/sightings";
+import { sightingWindowStart } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
 
 /**

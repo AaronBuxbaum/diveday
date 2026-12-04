@@ -7,12 +7,12 @@ import {
   BASEMAP_MAX_NATIVE_ZOOM,
   BASEMAP_MAX_ZOOM,
   vectorLabelsStyleUrl,
-} from "@/lib/basemap";
+} from "@/lib/sites/basemap";
 
 /**
  * **Every DiveDay Leaflet map starts here**, so the library, the catalog, the
  * route editor and the briefing share one basemap, one zoom range and one way
- * of following their box (`src/lib/basemap.ts`).
+ * of following their box (`src/lib/sites/basemap.ts`).
  *
  * **The map follows its own box, in the same frame.** Leaflet's own
  * `trackResize` listens to the window and answers a frame later, so for one

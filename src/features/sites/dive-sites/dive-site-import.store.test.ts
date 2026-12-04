@@ -5,11 +5,11 @@ import { diveSitePhotoUrlsHeldByShop } from "@/db/dive-site-photos";
 import { listDiveSiteCreatures, listDiveSites, replaceDiveSiteCreatures } from "@/db/dive-sites";
 import { loadShopExportBundleInput } from "@/db/export";
 import { diveSites, people, shops } from "@/db/schema/index";
-import { MAX_SITE_CREATURES } from "@/lib/dive-site-field-guide";
-import { DIVE_SITE_LANDMARK_KINDS, type DiveSiteLandmark } from "@/lib/dive-site-landmarks";
-import { MAX_ROUTE_POINTS } from "@/lib/dive-site-route";
 import { buildCsv } from "@/lib/records/export";
 import { MAX_IMPORT_BYTES, MAX_IMPORT_CELL_LENGTH, MAX_IMPORT_ROWS } from "@/lib/records/import";
+import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
+import { DIVE_SITE_LANDMARK_KINDS, type DiveSiteLandmark } from "@/lib/sites/dive-site-landmarks";
+import { MAX_ROUTE_POINTS } from "@/lib/sites/dive-site-route";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MAP_REACHABILITY_PROBES } from "@/lib/maps";
+import { MAP_REACHABILITY_PROBES } from "@/lib/sites/maps";
 import { MAP_GIVE_UP_MS, MapFrame } from "./MapFrame";
 
 // The map itself is Leaflet's; what is under test is when it may show.

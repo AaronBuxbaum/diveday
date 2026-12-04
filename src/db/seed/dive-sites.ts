@@ -35,7 +35,7 @@ export async function seedDiveSites(db: DbExecutor, shopId: string) {
         // The slugs are written out rather than derived: these are the URLs the
         // e2e and visual suites navigate to, and a fixture whose address is
         // computed moves the day the grammar does
-        // (`src/lib/dive-site-slug.ts`).
+        // (`src/lib/sites/dive-site-slug.ts`).
         sourceTemplateId: molassesTemplateId,
         sourceTemplateVersion: molassesTemplateId ? 1 : null,
         name: "Molasses Reef",

@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import type { ExecutedDive } from "@/db/schema";
 import type { listTripDives } from "@/db/trips";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type DepthUnit, depthInUnit } from "@/lib/depth-units";
+import { type DepthUnit, depthInUnit } from "@/lib/sites/depth-units";
 import { formatTime, formatTimeRange } from "@/lib/time/format";
 import type { ExecutedDiveLabels, ExecutedDiveLog } from "./ExecutedDiveLog";
 

@@ -1,10 +1,10 @@
 import type { CourseDepthFormat } from "@/lib/courses";
-import type { DepthUnit } from "@/lib/depth-units";
-import { depthInUnit, depthToMeters } from "@/lib/depth-units";
-import { siteDepthInUnit } from "@/lib/dive-site-depth";
-import type { SeaState, WindState } from "@/lib/marine-forecast";
-import type { TemperatureUnit } from "@/lib/temperature-units";
-import { temperatureInUnit } from "@/lib/temperature-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { depthInUnit, depthToMeters } from "@/lib/sites/depth-units";
+import { siteDepthInUnit } from "@/lib/sites/dive-site-depth";
+import type { SeaState, WindState } from "@/lib/sites/marine-forecast";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
+import { temperatureInUnit } from "@/lib/sites/temperature-units";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 
 /**
@@ -189,7 +189,7 @@ const SEA_STATE_DETAIL_KEYS: Record<SeaState, DiverMessageKey> = {
  * height is a statistic about the highest third of waves, a bearing answers a
  * question a diver on a booking page has not asked, and a period in seconds
  * means nothing without knowing what to compare it against. `seaStateReading`
- * (src/lib/marine-forecast.ts) does the comparing — height for the band,
+ * (src/lib/sites/marine-forecast.ts) does the comparing — height for the band,
  * period for how that band actually feels — and this turns its code into the
  * two lines a reader can act on: what the sea is, and what that means for
  * their day.

@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { MAX_ROUTE_POINTS } from "@/lib/dive-site-route";
+import { MAX_ROUTE_POINTS } from "@/lib/sites/dive-site-route";
 import type { RouteEditorCopy } from "./RouteEditor";
 
 /**

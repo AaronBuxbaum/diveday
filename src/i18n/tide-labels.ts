@@ -1,11 +1,11 @@
-import { type TidePreference, type TideWindow, tidePreferenceMet } from "@/lib/tides";
+import { type TidePreference, type TideWindow, tidePreferenceMet } from "@/lib/sites/tides";
 import type { StaffTranslator } from "./staff-messages";
 
 /**
  * **One sentence about the tide, worded once per bundle** — ADR
  * 20260907-noaa-tide-predictions.
  *
- * `src/lib/tides.ts` hands back codes (a phase, the nearest turn, whether the
+ * `src/lib/sites/tides.ts` hands back codes (a phase, the nearest turn, whether the
  * shop's preference is met); these two helpers are where the codes become the
  * sentence a captain reads on three staff surfaces. The phase and preference
  * words live inside the ICU `select`s rather than in a second map, so a

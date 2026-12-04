@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BASEMAP_CREDIT } from "@/lib/basemap";
+import { BASEMAP_CREDIT } from "@/lib/sites/basemap";
 import { MapFrame } from "./MapFrame";
 
 /**

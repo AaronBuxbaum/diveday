@@ -8,8 +8,8 @@ import type {
 import type { DiveRecencyBand } from "./certifications/dive-recency";
 import type { CourseCrewGap, CourseCrewRemedy, CourseRatioKind } from "./course-ratios";
 import type { DivemasterRatioGap } from "./crew-and-boats/divemaster-ratio";
-import type { DepthUnit } from "./depth-units";
 import type { MinimumSeatsState } from "./minimum-seats";
+import type { DepthUnit } from "./sites/depth-units";
 
 /**
  * **One vocabulary for everything DiveDay says about a seat or a departure.**

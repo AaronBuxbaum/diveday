@@ -11,8 +11,8 @@ import { parseMinTurnaroundMinutes } from "@/features/bookings/move-preflight";
 import { formValue, text } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";
 import { parseCrewLeadMinutes } from "@/lib/boarding/dock-call";
-import { DOCK_DAY_FIELDS, parseDockDayRhythm } from "@/lib/diver-planning";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
+import { DOCK_DAY_FIELDS, parseDockDayRhythm } from "@/lib/sites/diver-planning";
 import { SETTINGS_GATE } from "../action-gates";
 
 /** Each dock-day amount as posted, `null` when absent; `parseDockDayRhythm` holds the bounds. */

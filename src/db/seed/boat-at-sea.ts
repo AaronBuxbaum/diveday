@@ -32,7 +32,7 @@ import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { liveTrip } from "@/db/trips-live";
 import { getCurrentWaiverTemplate } from "@/db/waivers";
-import { depthToMeters } from "@/lib/depth-units";
+import { depthToMeters } from "@/lib/sites/depth-units";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { seedArrivals } from "./arrivals";

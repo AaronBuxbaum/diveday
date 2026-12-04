@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { DIVER_MESSAGES, diverTranslator } from "@/i18n/messages";
 import { DIVER_LOCALES } from "@/i18n/settings";
-import { MARINE_LIFE_TILE_WIDTHS } from "@/lib/marine-life-tiles";
+import { MARINE_LIFE_TILE_WIDTHS } from "@/lib/sites/marine-life-tiles";
 import { MARINE_LIFE_CATALOG, MARINE_LIFE_KINDS, marineLifeImage } from "./marine-life-catalog";
 
 /**
@@ -54,7 +54,7 @@ describe("the marine-life catalog", () => {
    * an e2e capture, so the miss is a broken image in a screenshot nobody reads
    * as a missing file — it reads as a surface that changed. Which is the exact
    * class of unexplained visual diff this whole mechanism exists to end
-   * (`src/lib/marine-life-tiles.ts`).
+   * (`src/lib/sites/marine-life-tiles.ts`).
    */
   it("has every capture variant on disk for every species", () => {
     const missing = MARINE_LIFE_CATALOG.flatMap((species) =>

@@ -1,4 +1,4 @@
-import { automatedForecastForDeparture, hasCrewPrediction } from "@/lib/marine-forecast";
+import { automatedForecastForDeparture, hasCrewPrediction } from "@/lib/sites/marine-forecast";
 import type { AutomatedForecast, Shop, Trip } from "../_components/types";
 
 /**

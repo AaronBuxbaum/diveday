@@ -5,20 +5,20 @@ import { INSET_NOTE_CLASS } from "@/components/ui/card";
 import { controlClass, Field, FieldGrid, FormStatus, textareaClassFor } from "@/components/ui/form";
 import { compassText } from "@/i18n/compass-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
+import type { FormNotice } from "@/lib/platform/staff-notices";
 import {
   type DepthUnit,
   depthInUnit,
   maxEnteredVisibility,
   waveHeightInUnit,
-} from "@/lib/depth-units";
-import { type AutomatedMarineForecast, hasCrewPrediction } from "@/lib/marine-forecast";
-import type { FormNotice } from "@/lib/platform/staff-notices";
+} from "@/lib/sites/depth-units";
+import { type AutomatedMarineForecast, hasCrewPrediction } from "@/lib/sites/marine-forecast";
 import {
   maxEnteredTemperature,
   minEnteredTemperature,
   type TemperatureUnit,
   temperatureInUnit,
-} from "@/lib/temperature-units";
+} from "@/lib/sites/temperature-units";
 import { formatDateTimeTz, formatTime } from "@/lib/time/format";
 import type { Trip } from "./types";
 

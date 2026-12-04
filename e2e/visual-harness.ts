@@ -420,7 +420,7 @@ for (const name of TABLET_SURFACES) {
  * handed the repository's own 640px file and picks its own decode scale; a JPEG
  * decoder can decode at N/8 of the stored size, so a source two or more times
  * the rendered box has more than one legal decode and the cache's state chooses
- * between them. `src/lib/marine-life-tiles.ts` closes it by serving every
+ * between them. `src/lib/sites/marine-life-tiles.ts` closes it by serving every
  * marine-life tile a committed variant whose width sits strictly inside
  * `(box/2, 2*box)` -- one legal decode, one fixed resample -- and only under
  * `DIVEDAY_E2E`, so production still renders the full-size source through the

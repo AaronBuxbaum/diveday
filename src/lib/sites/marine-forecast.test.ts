@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { nowDate } from "@/lib/time/clock";
 import {
   AUTOMATED_FORECAST_WINDOW_DAYS,
   automatedForecastForDeparture,
@@ -9,7 +10,6 @@ import {
   shouldShowAutomatedForecast,
   windReading,
 } from "./marine-forecast";
-import { nowDate } from "./time/clock";
 
 describe("shouldShowAutomatedForecast", () => {
   const now = new Date("2026-07-18T12:00:00Z");

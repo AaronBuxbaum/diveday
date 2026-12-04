@@ -1,7 +1,7 @@
 import { and, asc, eq, gte } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { tripDives, trips } from "@/db/schema";
-import { DEFAULT_DOCK_DAY_RHYTHM, dockDayOffsets } from "@/lib/diver-planning";
+import { DEFAULT_DOCK_DAY_RHYTHM, dockDayOffsets } from "@/lib/sites/diver-planning";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 

@@ -5,8 +5,8 @@ import {
   routeFocus,
   routeMapQuery,
   routePathD,
-} from "@/lib/dive-site-route";
-import { openMapsUrl } from "@/lib/maps";
+} from "@/lib/sites/dive-site-route";
+import { openMapsUrl } from "@/lib/sites/maps";
 import { MapEmbed } from "./MapEmbed";
 import { RouteWaypoint } from "./RouteWaypoint";
 
@@ -41,7 +41,7 @@ export function canDrawRoute(site: DiveSiteRouteMap): boolean {
  * three seeded ones are simply rows that carry a route like any other.
  *
  * The frame is the site's own coordinates at its stored zoom — never its name.
- * See `src/lib/dive-site-route.ts` for why that pairing is load-bearing rather
+ * See `src/lib/sites/dive-site-route.ts` for why that pairing is load-bearing rather
  * than a detail.
  *
  * **Restored, not new.** Slice 7c deleted the swipeable briefing deck this used
@@ -61,7 +61,7 @@ export function DiveSiteMap({ site, t }: { site: DiveSiteRouteMap; t: DiverTrans
   // editor's rule — so a short swim around one mooring lands in the middle
   // fifth of a picture that is mostly open water. One transform on the wrapper
   // moves the embed and the SVG together, which is what keeps a percentage
-  // pointing at the water it always pointed at (src/lib/dive-site-route.ts).
+  // pointing at the water it always pointed at (src/lib/sites/dive-site-route.ts).
   const focus = routeFocus(site.routePoints);
   // The crop magnifies the overlay along with the map, so the line and its two
   // end dots are divided back out — a `non-scaling-stroke` is constant in the

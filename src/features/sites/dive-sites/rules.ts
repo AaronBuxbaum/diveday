@@ -7,18 +7,23 @@ import {
   certificationRank,
   REQUIRABLE_CERTIFICATION_LEVELS,
 } from "@/lib/boarding/readiness";
-import { type DepthUnit, depthToMeters, MAX_ENTERED_DEPTH_METERS } from "@/lib/depth-units";
+import { type DepthUnit, depthToMeters, MAX_ENTERED_DEPTH_METERS } from "@/lib/sites/depth-units";
 import {
   type DiveSiteDifficulty,
   parseDiveSiteDifficulty,
   parseSnorkelSuitable,
   type SiteLibraryGroupLabel,
-} from "@/lib/dive-site-difficulty";
-import { parseFieldGuideSelection } from "@/lib/dive-site-field-guide";
-import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "@/lib/dive-site-landmarks";
-import { hasRoute, parseRoutePoints, parseRouteZoom, type RoutePoint } from "@/lib/dive-site-route";
-import { DOCK_DAY_LIMITS, type SiteFitTone } from "@/lib/diver-planning";
-import { isTideStationId, TIDE_PREFERENCES } from "@/lib/tides";
+} from "@/lib/sites/dive-site-difficulty";
+import { parseFieldGuideSelection } from "@/lib/sites/dive-site-field-guide";
+import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "@/lib/sites/dive-site-landmarks";
+import {
+  hasRoute,
+  parseRoutePoints,
+  parseRouteZoom,
+  type RoutePoint,
+} from "@/lib/sites/dive-site-route";
+import { DOCK_DAY_LIMITS, type SiteFitTone } from "@/lib/sites/diver-planning";
+import { isTideStationId, TIDE_PREFERENCES } from "@/lib/sites/tides";
 
 /**
  * How many photos one site's gallery may hold in total — uploaded ones now,
@@ -179,7 +184,7 @@ export const diveSiteFormSchema = z.object({
     z.enum(REQUIRABLE_CERTIFICATION_LEVELS).nullable(),
   ),
   // The route arrives as one JSON string from the editor's hidden input, and
-  // both it and the zoom are normalised by `src/lib/dive-site-route.ts` rather
+  // both it and the zoom are normalised by `src/lib/sites/dive-site-route.ts` rather
   // than described here: they are geometry with clamping and a cap, not a
   // shape Zod can express without repeating those rules in a second place.
   // Absent (an older form, a hand-rolled post) reads as "no route", which is

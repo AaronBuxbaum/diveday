@@ -2,8 +2,8 @@ import { oneWindowPerSite, tideWindowsForDeparture } from "@/features/sites/depa
 import type { getTripOverview } from "@/features/trips/trip-overview";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffTideStationText, staffTideWindowText } from "@/i18n/tide-labels";
-import { parseDockDayRhythm } from "@/lib/diver-planning";
-import { automatedForecastForDeparture } from "@/lib/marine-forecast";
+import { parseDockDayRhythm } from "@/lib/sites/diver-planning";
+import { automatedForecastForDeparture } from "@/lib/sites/marine-forecast";
 import { formatTime } from "@/lib/time/format";
 
 // `instant = true` asserts that navigating *into* this page paints

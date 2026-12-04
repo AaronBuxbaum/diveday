@@ -5,8 +5,8 @@ import {
   type TideStationEcho,
 } from "@/features/sites/tide-stations";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { DepthUnit } from "@/lib/depth-units";
-import { TIDE_PREFERENCES } from "@/lib/tides";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { TIDE_PREFERENCES } from "@/lib/sites/tides";
 import type { SiteFieldValues } from "./SiteFields";
 
 /**

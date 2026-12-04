@@ -1,5 +1,5 @@
-import type { DepthUnit } from "@/lib/depth-units";
-import type { TemperatureUnit } from "@/lib/temperature-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 
 /**
  * **The unit a visitor thinks in** (fifth-loop ideas, item 22). A Keys shop

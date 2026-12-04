@@ -12,7 +12,7 @@ import { type ShopAddressParts, shopAddressLines, shopMapQuery } from "./shop-se
  * shop's own address under the shop's name. `mapQuery` is null whenever an
  * honest query cannot be built (a label with no address and no shop address
  * behind it): a map link that centres on whatever the search half-matches is
- * worse than none (`src/lib/maps.ts`).
+ * worse than none (`src/lib/sites/maps.ts`).
  */
 export type MeetingPoint = {
   label: string;

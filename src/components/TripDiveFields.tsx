@@ -11,7 +11,7 @@ import {
   textareaClassFor,
 } from "@/components/ui/form";
 import { fill, pluralForm } from "@/i18n/fill";
-import { DOCK_DAY_LIMITS } from "@/lib/diver-planning";
+import { DOCK_DAY_LIMITS } from "@/lib/sites/diver-planning";
 import { MAX_COURSE_DIVES, MAX_TRIP_DIVES } from "@/lib/trip-dive-limits";
 
 type DiveOption = { id: string; name: string };

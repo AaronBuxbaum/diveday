@@ -53,7 +53,7 @@ export type SiteLibraryGroup = {
   sites: DiveSiteRow[];
 };
 export function groupSiteLibrary(rows: DiveSiteRow[]): SiteLibraryGroup[];
-// Group by `difficulty_level` (src/lib/dive-site-difficulty.ts's three codes), easiest first —
+// Group by `difficulty_level` (src/lib/sites/dive-site-difficulty.ts's three codes), easiest first —
 // beginner, intermediate, advanced — worded by the existing labels module
 // (src/i18n/dive-site-labels.ts's `site.difficulty.*` words). A site with no chosen level
 // renders in "unrated", last: `siteFit`'s keyword sniff yields a fit *tone*

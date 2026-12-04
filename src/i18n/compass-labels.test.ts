@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARDINAL_DIRECTIONS } from "@/lib/marine-forecast";
+import { CARDINAL_DIRECTIONS } from "@/lib/sites/marine-forecast";
 import { compassText } from "./compass-labels";
 import { staffTranslator } from "./staff-messages";
 

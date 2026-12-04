@@ -1,4 +1,4 @@
-import type { DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
+import type { DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
 
 /**
  * The slug of the shop's "Easygoing reef" word (`trip_lenses.slug`). A lens is

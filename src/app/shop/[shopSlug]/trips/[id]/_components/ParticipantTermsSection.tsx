@@ -5,7 +5,6 @@ import { staffParticipantTypeLabel } from "@/i18n/participant-labels";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { MAX_DIVER_SEATS } from "@/lib/bookings/participant-terms";
 import { diverSeatLimit } from "@/lib/bookings/participant-types";
-import { snorkelersOnUnsuitableSites } from "@/lib/dive-site-difficulty";
 import {
   currencyFractionDigits,
   maxPriceMajor,
@@ -14,6 +13,7 @@ import {
   toShopCurrency,
 } from "@/lib/money/money";
 import { type FormNotice, noticeForForm } from "@/lib/platform/staff-notices";
+import { snorkelersOnUnsuitableSites } from "@/lib/sites/dive-site-difficulty";
 import { formatMoneyCents } from "@/lib/time/format";
 import { saveParticipantTermsAction } from "../terms-actions";
 import type { TripAboutRow } from "./TripAboutSection";

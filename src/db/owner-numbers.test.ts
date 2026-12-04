@@ -8,7 +8,7 @@ import {
   getShopYear,
 } from "@/features/reports/reporting/store";
 import { summarizeShopYear } from "@/features/reports/shop-year";
-import { diveSiteSlugFrom } from "@/lib/dive-site-slug";
+import { diveSiteSlugFrom } from "@/lib/sites/dive-site-slug";
 import { unseededTestDb } from "@/test/db";
 import { weatherCallsInWindow } from "./blowouts";
 import type { AppDb } from "./client";

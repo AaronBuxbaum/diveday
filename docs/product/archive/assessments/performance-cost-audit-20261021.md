@@ -952,7 +952,7 @@ automatic suppression of critical service messages would need its own product po
 ### OPS-03 — Provision weather for commercial use and measure cache miss amplification (P1 decision, P2 optimization)
 
 **Confirmed endpoint/configuration gap; account entitlement and production usage unknown.**
-`src/lib/marine-forecast.ts:390-398` calls the public `marine-api.open-meteo.com` and
+`src/lib/sites/marine-forecast.ts:390-398` calls the public `marine-api.open-meteo.com` and
 `api.open-meteo.com` endpoints without an API key. The existing cost inventory calls this free.
 Current first-party pricing describes the free endpoint as non-commercial, with paid commercial
 access through customer endpoints. Verify the required plan and marine endpoint support before

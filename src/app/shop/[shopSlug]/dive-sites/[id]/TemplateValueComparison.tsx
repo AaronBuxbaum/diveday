@@ -6,8 +6,8 @@ import { marineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type DepthUnit, depthInUnit } from "@/lib/depth-units";
-import type { DiveSiteTemplateDiff } from "@/lib/dive-site-template-sync";
+import { type DepthUnit, depthInUnit } from "@/lib/sites/depth-units";
+import type { DiveSiteTemplateDiff } from "@/lib/sites/dive-site-template-sync";
 import { cachedFormatter, cachedListFormat } from "@/lib/time/intl-cache";
 import { TEMPLATE_FIELD_KEYS } from "./template-field-keys";
 

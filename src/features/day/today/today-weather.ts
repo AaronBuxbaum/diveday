@@ -10,7 +10,7 @@ import {
   fetchAutomatedMarineForecast,
   isHighWind,
   shouldShowAutomatedForecast,
-} from "@/lib/marine-forecast";
+} from "@/lib/sites/marine-forecast";
 import { filterActionsForRoles, type TodayAction } from "./today";
 import type { DepartureTrip } from "./today-departure-summaries";
 import { at } from "./today-shared";

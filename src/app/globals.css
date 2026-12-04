@@ -3527,7 +3527,7 @@ details[open]::details-content {
   width: 2px;
   height: var(--shop-stem-length, 0px);
   /* A light edge each side, so the stem reads over dark water as well as
-     over a reef flat (the basemap is imagery, src/lib/basemap.ts). */
+     over a reef flat (the basemap is imagery, src/lib/sites/basemap.ts). */
   box-sizing: content-box;
   border-inline: 1px solid var(--surface);
   transform: rotate(var(--shop-stem-angle, 0rad));
@@ -3711,7 +3711,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   border-left: 1px solid var(--border);
 }
 /* One short line, cut off where the sources run long and opened in full on
-   hover or focus (`BASEMAP_CREDIT`, src/lib/basemap.ts). */
+   hover or focus (`BASEMAP_CREDIT`, src/lib/sites/basemap.ts). */
 .leaflet-control-attribution {
   max-width: 15rem;
   overflow: hidden;

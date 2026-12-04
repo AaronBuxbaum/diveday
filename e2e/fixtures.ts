@@ -3,8 +3,8 @@ import type { Page, Request } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 import { DEV_STAFF_LOGINS } from "../src/db/dev-credentials";
 import { DEMO_SHOP_TIMEZONE } from "../src/db/seed/clock";
-import { BASEMAP_TILE_HOSTS } from "../src/lib/basemap";
-import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "../src/lib/maps";
+import { BASEMAP_TILE_HOSTS } from "../src/lib/sites/basemap";
+import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "../src/lib/sites/maps";
 import { shopDayBounds } from "../src/lib/time/zoned";
 import { BROWSER_CLOCK_COOKIE, pinBrowserClock } from "./browser-clock";
 import { currentStaffStorageStateGeneration, signInAs } from "./helpers";
@@ -954,7 +954,7 @@ export const test = base.extend<
       }),
     );
     // **Basemap tiles are answered here, never fetched** (#2930). Every
-    // Leaflet map draws on the shared basemap (src/lib/basemap.ts); a live
+    // Leaflet map draws on the shared basemap (src/lib/sites/basemap.ts); a live
     // tile is a capture that changes when the provider re-renders a coast, a
     // keyed provider's watermark when CI has no key, and a request that leaves
     // this worker. One flat sea tile stands in for all of them, so a map
@@ -966,7 +966,7 @@ export const test = base.extend<
       );
     }
     // The route maps' reachability reads (`MAP_REACHABILITY_PROBES` and
-    // `ARRIVAL_MAP_PROBES`, src/lib/maps.ts) are refused, so every capture
+    // `ARRIVAL_MAP_PROBES`, src/lib/sites/maps.ts) are refused, so every capture
     // draws the route alone over the panel, the way it reads where the map
     // cannot load. Later routes win, so these sit after the tile catch-all
     // above. A spec that wants the map answers them on its page

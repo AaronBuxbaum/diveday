@@ -11,7 +11,7 @@
  * shop's departures in that month logged the species; the denominator is how
  * many departures in that month left any record at all (a dive log or a
  * sighting), the same honest denominator the trip page's "Seen here this
- * month" uses (`src/lib/sightings.ts`). The words say "seen on 9 of the 14
+ * month" uses (`src/lib/sites/sightings.ts`). The words say "seen on 9 of the 14
  * March trips our crews logged" and never "you will see".
  *
  * **It stays silent without enough evidence.** See {@link MIN_MONTH_TRIPS}.

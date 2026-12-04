@@ -14,8 +14,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { DiveSiteLandmark } from "@/lib/dive-site-landmarks";
-import type { DiveSiteTemplateUndo } from "@/lib/dive-site-template-sync";
+import type { DiveSiteLandmark } from "@/lib/sites/dive-site-landmarks";
+import type { DiveSiteTemplateUndo } from "@/lib/sites/dive-site-template-sync";
 import { appNowTimestamp } from "./columns";
 import { type certificationLevel, type diveSpecialty, people, shops } from "./core";
 import { requirementColumns } from "./requirement";
@@ -37,7 +37,7 @@ export const diveSiteFitTone = pgEnum("dive_site_fit_tone", ["welcoming", "deman
  * When a site dives best, in the shop's own reading of its water: at the
  * turn, on the rising tide, on the falling one, or `any` — the default, and
  * the honest answer for a sheltered reef. Mirrors `TIDE_PREFERENCES` in
- * `src/lib/tides.ts`; the tide window informs and gates nothing (ADR
+ * `src/lib/sites/tides.ts`; the tide window informs and gates nothing (ADR
  * 20260907-noaa-tide-predictions).
  */
 export const diveSiteTidePreference = pgEnum("dive_site_tide_preference", [
@@ -101,7 +101,7 @@ export const diveSites = pgTable(
      * "Molasses reef" to "Molasses Reef" must not 404 the link a diver shared
      * yesterday or the result a search engine already indexed. Same contract,
      * and the same grammar, as `trip_lenses.slug`
-     * (`src/lib/dive-site-slug.ts`).
+     * (`src/lib/sites/dive-site-slug.ts`).
      */
     slug: text("slug").notNull(),
     description: text("description"),
@@ -210,7 +210,7 @@ export const diveSites = pgTable(
     /**
      * Which fit reading the briefing shows above the facts table — "Welcoming
      * dive" or "Best with recent experience". Null means *derive it* from
-     * `difficulty_level`/`max_depth_meters`/`depth_range`/`current_note` (`siteFit`, src/lib/diver-planning.ts),
+     * `difficulty_level`/`max_depth_meters`/`depth_range`/`current_note` (`siteFit`, src/lib/sites/diver-planning.ts),
      * which is what every site did before this column existed and is still the
      * ordinary case.
      *
@@ -236,7 +236,7 @@ export const diveSites = pgTable(
     fieldGuideTipsHeading: text("field_guide_tips_heading"),
     /**
      * Named things the crew points at, each with the shop's own note on it —
-     * `{ name, kind, note }` (src/lib/dive-site-landmarks.ts). Plain strings
+     * `{ name, kind, note }` (src/lib/sites/dive-site-landmarks.ts). Plain strings
      * are still read (that is all this column held until landmarks carried
      * their own words, and what the CSV import posts), as a name with nothing
      * said about it.
@@ -254,7 +254,7 @@ export const diveSites = pgTable(
      * `forecast_longitude` at `route_zoom`, which is why the editor never lets
      * the map be panned: a route saved against a view the viewer cannot
      * reproduce is a line drawn over the wrong water. See
-     * `src/lib/dive-site-route.ts`.
+     * `src/lib/sites/dive-site-route.ts`.
      */
     routePoints: jsonb("route_points").$type<{ x: number; y: number }[]>().notNull().default([]),
     /** What the route is called on the briefing ("Reef garden loop"). */
@@ -467,7 +467,7 @@ export const globalDiveSiteVersions = pgTable(
 /**
  * Which species a dive site's field guide shows, and in what order — the site's
  * own selection from DiveDay's catalog, chosen on the dive-site form
- * (`src/lib/dive-site-field-guide.ts`).
+ * (`src/lib/sites/dive-site-field-guide.ts`).
  *
  * A row is a slug and a position. Every word a person reads off it comes from
  * `marineLife.*` in *their* language, resolved at render by

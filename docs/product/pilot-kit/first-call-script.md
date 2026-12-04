@@ -167,7 +167,7 @@ Then three questions, in this order:
    describe somebody else's ocean?
 
 Write the answers down verbatim. If they move the numbers it is a small edit — three named constants
-in `src/lib/marine-forecast.ts` plus the boundary rows in its test, with any copy change landing in
+in `src/lib/sites/marine-forecast.ts` plus the boundary rows in its test, with any copy change landing in
 both locales together. If they confirm them, the win is being able to delete the "unreviewed" hedging
 from those comments and say the bands have a captain behind them.
 

@@ -33,7 +33,7 @@ decode is legal and the choice depends on what else has run in the browser proce
 arrived on five separate pull requests as one marine-life photograph reporting "changed" on pages
 nothing had touched (#1585, #1567, #1432, #1405, #1623).
 
-Nothing in a real deployment ever requests one: `src/lib/marine-life-tiles.ts` rewrites a photo URL
+Nothing in a real deployment ever requests one: `src/lib/sites/marine-life-tiles.ts` rewrites a photo URL
 only under `DIVEDAY_E2E`, and it is what defines the widths and the band they have to sit in.
 `pnpm content:photos` owns the files — a species gets its variants in the same `accept` as its
 source, and `pnpm content:photos tiles` re-derives the whole set from the sources on disk without

@@ -23,7 +23,7 @@ import {
   sanitizeScheduleDays,
   splitCourseImageUrls,
 } from "./courses";
-import { depthInUnit, feetToMeters, metersToFeet } from "./depth-units";
+import { depthInUnit, feetToMeters, metersToFeet } from "./sites/depth-units";
 
 const blankContent: CourseContent = {
   summary: null,

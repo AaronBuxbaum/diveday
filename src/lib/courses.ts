@@ -7,7 +7,7 @@ import {
   MAX_SCHEDULE_DAY_ITEMS,
   MAX_SCHEDULE_DAYS,
 } from "./course-limits";
-import type { DepthUnit } from "./depth-units";
+import type { DepthUnit } from "./sites/depth-units";
 import { cachedFormatter } from "./time/intl-cache";
 
 /**

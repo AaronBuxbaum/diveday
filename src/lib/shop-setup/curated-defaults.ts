@@ -1,6 +1,6 @@
-import type { DepthUnit } from "@/lib/depth-units";
 import { DEFAULT_SHOP_CURRENCY, isShopCurrency, type ShopCurrency } from "@/lib/money/money";
-import type { TemperatureUnit } from "@/lib/temperature-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import type { CuratedTimeZone } from "@/lib/time/timezones";
 
 /**

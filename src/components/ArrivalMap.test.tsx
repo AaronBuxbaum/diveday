@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MAP_REACHABILITY_PROBES } from "@/lib/maps";
+import { MAP_REACHABILITY_PROBES } from "@/lib/sites/maps";
 
 vi.mock("./map/ArrivalMapCanvas", () => ({
   ArrivalMapCanvas: ({ title }: { title: string }) => <section aria-label={title} />,

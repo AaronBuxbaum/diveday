@@ -151,7 +151,7 @@ export function publicCourseMedicalQuestionsPath(shopSlug: string, courseSlug: s
  * a diver can share and a search engine can index (N-48).
  *
  * The segment is `dive_sites.slug`, minted once from the name and never
- * rewritten (`src/lib/dive-site-slug.ts`), so a shop correcting its own
+ * rewritten (`src/lib/sites/dive-site-slug.ts`), so a shop correcting its own
  * spelling does not 404 the link somebody posted last week.
  */
 export function publicDiveSitePath(shopSlug: string, siteSlug: string): string {

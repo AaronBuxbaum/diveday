@@ -21,7 +21,7 @@ This required:
 1. **Direction and External Linkouts:**
    - Retain Google Maps (`googleMapsUrl`) and Apple Maps (`appleMapsUrl`) for user directions and external linking (`TripArrivalCard`, `DiveSiteMap`, `PublicShopChrome`, emails).
    - Default external directions links to Google Maps (or Apple Maps if requested/preferred).
-   - Provide `openStreetMapUrl` and `directionsUrl(query, provider)` in `src/lib/maps.ts`.
+   - Provide `openStreetMapUrl` and `directionsUrl(query, provider)` in `src/lib/sites/maps.ts`.
 
 2. **OpenStreetMap Embeds (`osmMapEmbedUrl`):**
    - Replace Google's `output=embed` frames with OpenStreetMap export embeds: `https://www.openstreetmap.org/export/embed.html?bbox=...&layer=mapnik&marker=...`.

@@ -16,15 +16,18 @@ import {
   sql,
 } from "drizzle-orm";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
-import type { DepthUnit } from "@/lib/depth-units";
+import { containsPattern } from "@/lib/platform/like-pattern";
+import { sellableSeats } from "@/lib/safety/boat-safety";
+import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
+import type { DepthUnit } from "@/lib/sites/depth-units";
 import {
   type DiveSiteDifficulty,
   SITE_LIBRARY_GROUPS,
   type SiteLibraryGroupLabel,
-} from "@/lib/dive-site-difficulty";
-import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "@/lib/dive-site-landmarks";
-import { DEFAULT_ROUTE_ZOOM, type RoutePoint } from "@/lib/dive-site-route";
-import { diveSiteSlugFrom } from "@/lib/dive-site-slug";
+} from "@/lib/sites/dive-site-difficulty";
+import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "@/lib/sites/dive-site-landmarks";
+import { DEFAULT_ROUTE_ZOOM, type RoutePoint } from "@/lib/sites/dive-site-route";
+import { diveSiteSlugFrom } from "@/lib/sites/dive-site-slug";
 import {
   type DiveSiteTemplateUndo,
   type DiveSiteTemplateUpdateMode,
@@ -32,13 +35,10 @@ import {
   diveSiteTemplateSnapshot,
   diveSiteTemplateSnapshotFromSite,
   mergedDiveSiteTemplateSnapshot,
-} from "@/lib/dive-site-template-sync";
-import type { DiveMode } from "@/lib/diver-planning";
-import { containsPattern } from "@/lib/platform/like-pattern";
-import { sellableSeats } from "@/lib/safety/boat-safety";
-import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
-import { briefingInUnit, SITE_PROSE_FIELDS, siteProseInUnit } from "@/lib/site-prose-units";
-import type { TidePreference } from "@/lib/tides";
+} from "@/lib/sites/dive-site-template-sync";
+import type { DiveMode } from "@/lib/sites/diver-planning";
+import { briefingInUnit, SITE_PROSE_FIELDS, siteProseInUnit } from "@/lib/sites/site-prose-units";
+import type { TidePreference } from "@/lib/sites/tides";
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { isMarineLifeSlug, type MarineLifeSlug } from "./marine-life-catalog";
@@ -92,23 +92,23 @@ export type DiveSiteInput = {
   imageUrls?: string[];
   marineLife?: string;
   marineLifeDescription?: string;
-  /** How demanding the site is, as a code (`src/lib/dive-site-difficulty.ts`). */
+  /** How demanding the site is, as a code (`src/lib/sites/dive-site-difficulty.ts`). */
   difficultyLevel?: DiveSiteDifficulty | null;
   /** Whether snorkelers get anything out of the site; null/undefined is "not said". */
   snorkelSuitable?: boolean | null;
 
   /** The shop's own words about depth; the two numbers below carry the range. */
   depthRange?: string;
-  /** The shallow end in metres; needs `maxDepthMeters`, never above it (src/lib/dive-site-depth.ts). */
+  /** The shallow end in metres; needs `maxDepthMeters`, never above it (src/lib/sites/dive-site-depth.ts). */
   depthMinMeters?: number | null;
-  /** Canonical metres, whatever unit the shop typed it in (src/lib/depth-units.ts). */
+  /** Canonical metres, whatever unit the shop typed it in (src/lib/sites/depth-units.ts). */
   maxDepthMeters?: number | null;
   /** This site's own time in the water; null/undefined leaves the shop's figure standing. */
   expectedBottomTimeMinutes?: number | null;
   currentNote?: string;
   divePlan?: string;
   conservationNote?: string;
-  /** Which fit reading the briefing shows; null/undefined derives it (src/lib/diver-planning.ts). */
+  /** Which fit reading the briefing shows; null/undefined derives it (src/lib/sites/diver-planning.ts). */
   fitTone?: DiveSiteFitTone | null;
   fitNote?: string;
   fieldGuideTipsHeading?: string;
@@ -125,7 +125,7 @@ export type DiveSiteInput = {
   minimumCertificationLevel?: CertificationLevel | null;
   requiredSpecialties?: DiveSpecialty[];
   requiresNitrox?: boolean;
-  /** Waypoints the shop clicked onto the satellite frame (src/lib/dive-site-route.ts). */
+  /** Waypoints the shop clicked onto the satellite frame (src/lib/sites/dive-site-route.ts). */
   routePoints?: RoutePoint[];
   routeLabel?: string;
   routeNote?: string;
@@ -527,7 +527,7 @@ export async function refusingNameClash<T>(
  * segment needs two *different* names that fold to the same slug, which the
  * `(shop_id, name)` unique index above already makes vanishingly rare — and
  * unlike a name clash there is nothing for a staffer to do about it, so it is
- * resolved here rather than reported (`src/lib/dive-site-slug.ts`).
+ * resolved here rather than reported (`src/lib/sites/dive-site-slug.ts`).
  */
 async function availableSiteSlug(db: DbExecutor, shopId: string, name: string): Promise<string> {
   const rows = await db

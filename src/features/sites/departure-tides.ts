@@ -1,7 +1,12 @@
 import { fetchTidePredictions } from "@/features/sites/tide-predictions";
 import { fetchTideStation, stationLabel } from "@/features/sites/tide-stations";
-import type { DiveMode, DockDayRhythm } from "@/lib/diver-planning";
-import { diveArrivalAt, type TidePreference, type TideWindow, tideWindowAt } from "@/lib/tides";
+import type { DiveMode, DockDayRhythm } from "@/lib/sites/diver-planning";
+import {
+  diveArrivalAt,
+  type TidePreference,
+  type TideWindow,
+  tideWindowAt,
+} from "@/lib/sites/tides";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";

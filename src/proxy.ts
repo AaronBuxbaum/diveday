@@ -27,7 +27,6 @@ import {
 } from "@/features/training/course-preview-gate";
 import { isStaff, type Role } from "@/lib/accounts/authz";
 import { readSessionCookieCache } from "@/lib/accounts/session-cookie-cache";
-import { arcgisApiKey } from "@/lib/basemap";
 import { log } from "@/lib/platform/log";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import {
@@ -50,6 +49,7 @@ import {
   REFERRAL_COOKIE_MAX_AGE,
   REFERRAL_COOKIE_PATH,
 } from "@/lib/public-site/referrals";
+import { arcgisApiKey } from "@/lib/sites/basemap";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 
 const STAFF_PREFIX = "/shop";

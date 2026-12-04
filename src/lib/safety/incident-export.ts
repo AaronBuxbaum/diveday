@@ -11,8 +11,8 @@ import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { isTurnAwayReason, type TurnAwayReason } from "@/lib/boarding/turn-away";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 import { countParticipants, type ParticipantCounts } from "@/lib/bookings/participant-types";
-import type { DepthUnit } from "@/lib/depth-units";
 import { type ActivityCode, activityParams } from "@/lib/records/activity";
+import type { DepthUnit } from "@/lib/sites/depth-units";
 import {
   isUnclearedReferral,
   type RecordWaiverStanding,

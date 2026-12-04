@@ -1,8 +1,8 @@
 import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type DepthUnit, depthInUnit, maxEnteredDepth } from "@/lib/depth-units";
-import { DIVE_SITE_DIFFICULTIES } from "@/lib/dive-site-difficulty";
-import { DOCK_DAY_LIMITS } from "@/lib/diver-planning";
+import { type DepthUnit, depthInUnit, maxEnteredDepth } from "@/lib/sites/depth-units";
+import { DIVE_SITE_DIFFICULTIES } from "@/lib/sites/dive-site-difficulty";
+import { DOCK_DAY_LIMITS } from "@/lib/sites/diver-planning";
 import type { SiteFieldValues } from "./SiteFields";
 
 /**

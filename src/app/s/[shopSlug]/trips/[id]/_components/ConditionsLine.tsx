@@ -4,8 +4,8 @@ import { conditionReadings } from "@/i18n/condition-labels";
 import { diverTranslator } from "@/i18n/messages";
 import type { ReaderUnits } from "@/i18n/reader-units";
 import { seaStateText, windText } from "@/i18n/unit-labels";
-import { seaStateReading, windReading } from "@/lib/marine-forecast";
-import { temperatureUnitFor } from "@/lib/temperature-units";
+import { seaStateReading, windReading } from "@/lib/sites/marine-forecast";
+import { temperatureUnitFor } from "@/lib/sites/temperature-units";
 import { formatDateTimeTz } from "@/lib/time/format";
 import type { AutomatedForecast, Shop, Trip } from "./types";
 
@@ -102,8 +102,8 @@ function ConditionsLineView({
   paper = false,
 }: ConditionsLineProps) {
   const t = diverTranslator(locale);
-  // Stored metric, displayed in the shop's own units (src/lib/depth-units.ts,
-  // src/lib/temperature-units.ts): a Florida shop set to feet was still being
+  // Stored metric, displayed in the shop's own units (src/lib/sites/depth-units.ts,
+  // src/lib/sites/temperature-units.ts): a Florida shop set to feet was still being
   // shown "24°C" and "12 m" on its own diver-facing trip page. The two units
   // are independent settings — a shop can publish feet and Celsius.
   const depthUnit = shop.depthUnit;
@@ -122,7 +122,7 @@ function ConditionsLineView({
   // The automated outlook is a band rather than the model's raw numbers:
   // significant wave height is a statistic about the highest third of waves and
   // a bearing answers a question nobody on a booking page asked.
-  // `seaStateReading` (src/lib/marine-forecast.ts) does the comparing and the
+  // `seaStateReading` (src/lib/sites/marine-forecast.ts) does the comparing and the
   // words come from the bundle.
   const seaState = crewPrediction ? null : seaStateReading(automatedForecast?.surface ?? null);
   const windState = crewPrediction ? null : windReading(automatedForecast?.wind ?? null);

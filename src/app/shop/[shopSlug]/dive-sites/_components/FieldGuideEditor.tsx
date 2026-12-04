@@ -7,7 +7,7 @@ import { RepeatingItemCard, repeatingItemRemoveClass } from "@/components/editor
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
-import { MAX_SITE_CREATURES } from "@/lib/dive-site-field-guide";
+import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
 
 /**
  * One catalog species as the picker needs it, already in the reader's language.

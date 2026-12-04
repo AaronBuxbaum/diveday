@@ -2,10 +2,10 @@ import { isMarineLifeSlug } from "@/db/marine-life-catalog";
 import { conditionReadings } from "@/i18n/condition-labels";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
-import type { DepthUnit } from "@/lib/depth-units";
-import { type CrewPrediction, hasCrewPrediction } from "@/lib/marine-forecast";
-import type { SiteSightings } from "@/lib/sightings";
-import { type TemperatureUnit, temperatureUnitFor } from "@/lib/temperature-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { type CrewPrediction, hasCrewPrediction } from "@/lib/sites/marine-forecast";
+import type { SiteSightings } from "@/lib/sites/sightings";
+import { type TemperatureUnit, temperatureUnitFor } from "@/lib/sites/temperature-units";
 
 /**
  * One earned fact: a near departure’s crew reading, otherwise an eligible

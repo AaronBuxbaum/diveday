@@ -10,12 +10,12 @@ import {
   resolveCourseDepths,
   resolveImageAlt,
 } from "@/lib/courses";
-import type { DepthUnit } from "@/lib/depth-units";
 import type { ShopCurrency } from "@/lib/money/money";
 import { embedTripPath } from "@/lib/public-site/embed-routes";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
-import type { SiteSightings } from "@/lib/sightings";
-import type { TemperatureUnit } from "@/lib/temperature-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { SiteSightings } from "@/lib/sites/sightings";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import {
   formatDayParts,
   formatMoneyScanned,

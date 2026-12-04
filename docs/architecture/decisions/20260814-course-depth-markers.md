@@ -11,7 +11,7 @@ A course page's prose — overview, day plan, includes, FAQ answers — is free 
 `courses` row, seeded from `src/db/course-templates.ts` and then rewritten by whoever runs the shop.
 Roughly thirty of those sentences name a depth.
 
-Nothing could reach them. `depthInUnit`/`depthText` (`src/lib/depth-units.ts`) convert a *stored
+Nothing could reach them. `depthInUnit`/`depthText` (`src/lib/sites/depth-units.ts`) convert a *stored
 number*; a sentence is not a number, and parsing depths back out of shop-edited prose is the obvious
 wrong turn — it would rewrite words a human typed. So a Key Largo shop set to feet, reading feet on
 every other surface in the app, was told "No deeper than 12 meters" by its own course page.

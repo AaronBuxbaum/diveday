@@ -1,5 +1,5 @@
 import type { TripDiveDraft } from "@/db/trips";
-import { DOCK_DAY_LIMITS } from "@/lib/diver-planning";
+import { DOCK_DAY_LIMITS } from "@/lib/sites/diver-planning";
 
 /**
  * A leg's stated minutes, or null for "the shop's ride-out figure is right".

@@ -1,5 +1,5 @@
 import type { DiveSpecialty } from "@/db/schema";
-import type { DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
+import type { DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
 
 /**
  * **What the dive-site library can be narrowed by**, all of it in the URL so a

@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { importGlobalDiveSiteTemplate, listGlobalDiveSiteTemplates } from "@/db/dive-sites";
 import { diveSites, shops } from "@/db/schema";
 import { getShopById, setShopDepthUnit } from "@/db/shops";
-import { briefingInUnit } from "@/lib/site-prose-units";
+import { briefingInUnit } from "@/lib/sites/site-prose-units";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

@@ -4,9 +4,9 @@ import { GroupLabel } from "@/components/ui/group-label";
 import type { getDiveSiteBySlug } from "@/db/dive-sites";
 import type { MarineLifeCard } from "@/i18n/marine-life-labels";
 import { diverTranslator } from "@/i18n/messages";
-import { type DiveSiteLandmarkKind, parseDiveSiteLandmarks } from "@/lib/dive-site-landmarks";
-import { siteFit } from "@/lib/diver-planning";
-import { capturePhoto } from "@/lib/marine-life-tiles";
+import { type DiveSiteLandmarkKind, parseDiveSiteLandmarks } from "@/lib/sites/dive-site-landmarks";
+import { siteFit } from "@/lib/sites/diver-planning";
+import { capturePhoto } from "@/lib/sites/marine-life-tiles";
 
 /** The site and reader-language field guide shared by the public site and trip views. */
 export type SiteBriefing = {
@@ -47,7 +47,7 @@ export function TripLookFor({ briefings, locale }: { briefings: SiteBriefing[]; 
         {cards.map((card) => (
           <li key={card.slug ?? card.name} className="flex min-w-0 gap-3">
             <StoredPhoto
-              // Capture-only rewrite; `src/lib/marine-life-tiles.ts`.
+              // Capture-only rewrite; `src/lib/sites/marine-life-tiles.ts`.
               src={capturePhoto(card.imageUrl, 48)}
               alt=""
               className="size-12 shrink-0 rounded-inset"
@@ -112,7 +112,7 @@ export function TripRoutes({ briefings, locale }: { briefings: SiteBriefing[]; l
 }
 
 /**
- * `siteFit` returns a tone, not prose (`src/lib/diver-planning.ts`) — this map
+ * `siteFit` returns a tone, not prose (`src/lib/sites/diver-planning.ts`) — this map
  * is where that tone becomes a word in the reader's own language. Spelled out
  * rather than built with a template literal so every key stays statically
  * visible to the message-key type checking.

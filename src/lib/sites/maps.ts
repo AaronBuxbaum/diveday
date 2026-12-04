@@ -2,7 +2,7 @@
  * Map URLs, built from a plain-text location query or coordinates.
  *
  * The meeting point and dive-site maps draw on the shared basemap
- * (`src/lib/basemap.ts`).
+ * (`src/lib/sites/basemap.ts`).
  */
 
 /**

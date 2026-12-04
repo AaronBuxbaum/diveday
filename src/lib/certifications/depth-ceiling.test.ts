@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Certification, SpecialtyCertification } from "@/db/schema";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
-import { feetToMeters } from "@/lib/depth-units";
+import { feetToMeters } from "@/lib/sites/depth-units";
 import { nowDate } from "@/lib/time/clock";
 import { checkDepthCeiling, diverDepthLimit, juniorAgeCeiling } from "./depth-ceiling";
 

@@ -5,8 +5,8 @@
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { depthText, temperatureText } from "@/i18n/unit-labels";
-import type { DepthUnit } from "@/lib/depth-units";
-import type { TemperatureUnit } from "@/lib/temperature-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**

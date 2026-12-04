@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MAP_REACHABILITY_PROBES } from "@/lib/maps";
+import { MAP_REACHABILITY_PROBES } from "@/lib/sites/maps";
 
 /**
  * **Has the map host answered?** One probe image per map host per mount, asked only once

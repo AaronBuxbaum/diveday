@@ -15,7 +15,7 @@ it were not.
 | --- | --- |
 | "Welcoming dive" | `siteFit()` — a regex over `difficulty`/`depth_range`/`current_note` |
 | the sentence under it | one of three canned lines in `diver.json`, keyed by that regex's answer |
-| the paragraph under each landmark | `landmarkDetails` in `src/lib/dive-site-landmarks.ts`, a table keyed by **site name** and **landmark name** |
+| the paragraph under each landmark | `landmarkDetails` in `src/lib/sites/dive-site-landmarks.ts`, a table keyed by **site name** and **landmark name** |
 | "Stoplight parrotfish", its photo, its description, its tip | `dive_site_creatures` rows written only by the demo seed |
 | "See more by slowing down" | `diver.json` |
 
@@ -87,7 +87,7 @@ written for another purpose, and there was no way for the shop to be right when 
 - One additive migration: three columns on `dive_sites`, two on `dive_site_creatures`, one enum. No
   DDL on `landmarks` — widening a `jsonb` `$type` is a TypeScript change, and the parser reads both
   shapes.
-- `src/lib/dive-site-landmarks.ts` no longer holds any English; `diver.json` loses
+- `src/lib/sites/dive-site-landmarks.ts` no longer holds any English; `diver.json` loses
   `site.landmarkDescriptions.*` in both locales.
 - The dive-site form grows two client editors (`LandmarkEditor`, `FieldGuideEditor`), both following
   `RouteEditor`'s shape: client state, one hidden JSON input, server-side normalisation. Their copy

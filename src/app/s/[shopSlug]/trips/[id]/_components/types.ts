@@ -5,7 +5,7 @@ import type { getTripWithBooked, listTripDives, listTripScheduleDays } from "@/d
 import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { MarineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverMessageKey } from "@/i18n/messages";
-import type { fetchAutomatedMarineForecast } from "@/lib/marine-forecast";
+import type { fetchAutomatedMarineForecast } from "@/lib/sites/marine-forecast";
 
 export type Shop = NonNullable<Awaited<ReturnType<typeof shopBySlugCached>>>;
 export type Trip = NonNullable<Awaited<ReturnType<typeof getTripWithBooked>>>;

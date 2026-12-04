@@ -21,12 +21,12 @@ import {
   formatScheduleDayTime,
   resolveCourseDepths,
 } from "@/lib/courses";
-import type { DepthUnit } from "@/lib/depth-units";
-import { type DiveMode, type DockDayRhythm, dockDayTimeline } from "@/lib/diver-planning";
 import type { RentableItemKind } from "@/lib/gear/rentals";
 import { publicDiveSitePath } from "@/lib/public-site/public-routes";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
-import type { SiteSightings } from "@/lib/sightings";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { type DiveMode, type DockDayRhythm, dockDayTimeline } from "@/lib/sites/diver-planning";
+import type { SiteSightings } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
 import { formatShortDate, formatTime } from "@/lib/time/format";
 import type { DiveBriefing, Shop, Trip } from "./types";

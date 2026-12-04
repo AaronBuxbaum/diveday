@@ -175,7 +175,7 @@ it("previews repeated and unplaced field-guide rows as skipped", async () => {
 
 it("previews the field-guide size limit in source position order", async () => {
   const { MARINE_LIFE_CATALOG } = await import("@/db/marine-life-catalog");
-  const { MAX_SITE_CREATURES } = await import("@/lib/dive-site-field-guide");
+  const { MAX_SITE_CREATURES } = await import("@/lib/sites/dive-site-field-guide");
   vi.mocked(previewDiveSiteImport).mockResolvedValueOnce([
     { rowNumber: 2, outcome: "create", issues: [] },
   ]);

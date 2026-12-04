@@ -5,8 +5,8 @@ import {
   holdsSpecialtyCard,
   validVerifiedCertification,
 } from "@/lib/boarding/readiness";
-import { type DepthUnit, depthInUnit } from "@/lib/depth-units";
 import { ADULT_AGE, ageOnDate, JUNIOR_AGE_END, JUNIOR_YOUNGEST_BAND_END } from "@/lib/people/age";
+import { type DepthUnit, depthInUnit } from "@/lib/sites/depth-units";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**

@@ -1,6 +1,6 @@
-import type { DepthUnit } from "@/lib/depth-units";
-import { siteDepthInUnit } from "@/lib/dive-site-depth";
 import type { DepthAdvisory } from "@/lib/findings";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { siteDepthInUnit } from "@/lib/sites/dive-site-depth";
 import type { StaffTranslator } from "./staff-messages";
 
 /**

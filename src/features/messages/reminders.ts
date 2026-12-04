@@ -57,7 +57,7 @@ import {
   TRIP_REMINDER_CADENCES,
 } from "@/lib/messages/reminders";
 import { log } from "@/lib/platform/log";
-import { temperatureUnitFor } from "@/lib/temperature-units";
+import { temperatureUnitFor } from "@/lib/sites/temperature-units";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 
 const REMINDER_KINDS: ReminderKind[] = TRIP_REMINDER_CADENCES.map((c) => c.kind);
@@ -881,8 +881,8 @@ export async function sendDueReminders(
             surfaceConditions: trip.surfaceConditions,
           },
           // Written in the shop's own units, so the brief agrees with the trip
-          // page the diver opens from it (src/lib/temperature-units.ts,
-          // src/lib/depth-units.ts). Storage stays Celsius and metres.
+          // page the diver opens from it (src/lib/sites/temperature-units.ts,
+          // src/lib/sites/depth-units.ts). Storage stays Celsius and metres.
           { temperature: temperatureUnitFor(shop), depth: shop.depthUnit },
         )
       : null;

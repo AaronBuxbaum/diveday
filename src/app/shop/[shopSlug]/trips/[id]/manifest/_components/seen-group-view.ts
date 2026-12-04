@@ -2,7 +2,7 @@ import type { listTripDives } from "@/db/trips";
 import type { listShopPickedSpecies, listTripSightings } from "@/features/sites/trip-sightings";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
-import { seenChipSlugs, seenSiteFor } from "@/lib/sightings";
+import { seenChipSlugs, seenSiteFor } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 import { deleteSightingAction, type ManifestActionContext, recordSightingAction } from "../actions";

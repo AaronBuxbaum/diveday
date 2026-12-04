@@ -1,4 +1,4 @@
-import { DAY_MS } from "./time/clock";
+import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * **What the crew saw, added up.**

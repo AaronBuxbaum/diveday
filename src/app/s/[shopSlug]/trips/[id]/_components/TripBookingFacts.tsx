@@ -2,9 +2,9 @@ import { arrivalCardFacts, arrivalCardShopOf } from "@/components/arrival-card-f
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import { PERSONAL_GEAR_KEYS, RENTAL_ITEM_KEYS } from "@/i18n/packing-labels";
-import { packingConfidence, rentalPriceLabel } from "@/lib/diver-planning";
 import { CORE_RENTAL_KINDS, offeredRentableItems, quoteRentalFit } from "@/lib/gear/rentals";
-import { openMapsUrl } from "@/lib/maps";
+import { packingConfidence, rentalPriceLabel } from "@/lib/sites/diver-planning";
+import { openMapsUrl } from "@/lib/sites/maps";
 import { formatMoneyCents } from "@/lib/time/format";
 import { PROVIDED_ITEM_KEYS } from "./PackingSection";
 import { TripTerms } from "./TripTerms";

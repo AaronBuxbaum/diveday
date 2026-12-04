@@ -2,7 +2,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import { routeFocus } from "@/lib/dive-site-route";
+import { routeFocus } from "@/lib/sites/dive-site-route";
 import { DiveSiteMap, type DiveSiteRouteMap } from "./DiveSiteMap";
 
 // Each render starts RouteFrameMap's lazy Leaflet import. Unmount first so its

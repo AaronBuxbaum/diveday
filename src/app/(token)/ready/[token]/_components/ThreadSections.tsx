@@ -107,7 +107,7 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
   const partySeats = partyClaimSeats(partySeatClaims);
   // Dive 1 first, in the dive plan's own order: where a site names its own
   // time in the water, that is what the day's rhythm counts rather than the
-  // shop-wide default (src/lib/diver-planning.ts).
+  // shop-wide default (src/lib/sites/diver-planning.ts).
   const siteBottomTimes = tripDives.map(({ diveSite }) => diveSite?.expectedBottomTimeMinutes);
   // ...and each leg of the run between them, same order: dock to the first
   // site, then site to site (ADR 20260815-per-leg-travel-minutes). The morning

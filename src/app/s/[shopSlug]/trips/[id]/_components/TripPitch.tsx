@@ -10,10 +10,10 @@ import {
 import { LedgerGroup } from "@/components/ui/ledger";
 import type { PublicCrewMember } from "@/db/trips";
 import { diverTranslator } from "@/i18n/messages";
-import { siteFit } from "@/lib/diver-planning";
-import { capturePhoto } from "@/lib/marine-life-tiles";
 import type { PublicStaffProfile } from "@/lib/public-site/public-staff-profile";
-import type { SiteSightings } from "@/lib/sightings";
+import { siteFit } from "@/lib/sites/diver-planning";
+import { capturePhoto } from "@/lib/sites/marine-life-tiles";
+import type { SiteSightings } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";
 import { PublicStaffProfiles } from "../../../_components/PublicStaffProfiles";

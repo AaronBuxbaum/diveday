@@ -25,7 +25,7 @@
  * Codes and geometry only, no sentences (AGENTS.md).
  */
 
-import { safeJson } from "./platform/safe-json";
+import { safeJson } from "@/lib/platform/safe-json";
 
 /** One waypoint, as a percentage of the satellite frame. */
 export type RoutePoint = { x: number; y: number };

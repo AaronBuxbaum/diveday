@@ -1,6 +1,6 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { openMapsUrl } from "../src/lib/maps";
+import { openMapsUrl } from "../src/lib/sites/maps";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,

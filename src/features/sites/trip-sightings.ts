@@ -17,7 +17,7 @@ import {
   type SiteSightings,
   type SiteSightingTally,
   sightingWindowStart,
-} from "@/lib/sightings";
+} from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips";
 

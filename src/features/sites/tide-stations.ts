@@ -1,6 +1,6 @@
-import type { DepthUnit } from "@/lib/depth-units";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { AsyncTtlCache } from "@/lib/platform/ttl-lru";
+import type { DepthUnit } from "@/lib/sites/depth-units";
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
 
 /**

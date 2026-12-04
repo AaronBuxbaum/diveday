@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_DOCK_DAY_RHYTHM } from "@/lib/diver-planning";
+import { DEFAULT_DOCK_DAY_RHYTHM } from "@/lib/sites/diver-planning";
 import { oneWindowPerSite, tideWindowsForDeparture } from "./departure-tides";
 
 const NOAA_PAYLOAD = {

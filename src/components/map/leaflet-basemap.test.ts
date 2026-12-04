@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BASEMAP_IMAGERY_URL, BASEMAP_LABELS_URL, vectorLabelsStyleUrl } from "@/lib/basemap";
+import { BASEMAP_IMAGERY_URL, BASEMAP_LABELS_URL, vectorLabelsStyleUrl } from "@/lib/sites/basemap";
 import { createBasemapMap, __resetForTests as forgetLabelStyle } from "./leaflet-basemap";
 
 /** The vector label layer, faked: jsdom has no WebGL for MapLibre to draw with. */

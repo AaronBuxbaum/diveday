@@ -6,7 +6,7 @@ import type {
   PreparedDiveSiteCreaturesImport,
   PreparedDiveSiteImport,
 } from "@/features/sites/dive-sites";
-import { MAX_SITE_CREATURES } from "@/lib/dive-site-field-guide";
+import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
 
 export type FileReviewRow = {
   rowNumber: number;

@@ -77,7 +77,7 @@ on a staff screen. `pnpm check:locale` guards the whole UI tree against a regres
 public schedule and its calendar, the trip page (header, packing, dive briefings, forecast, share
 controls, booking form, confirmation, rental fit), the course page, and all three capability pages
 (`/waivers`, `/ready`, `/recap`) read from the message bundles. Two `src/lib` helpers that used to
-return English prose — `dockDayTimeline` and `siteFit` in `src/lib/diver-planning.ts` — now return
+return English prose — `dockDayTimeline` and `siteFit` in `src/lib/sites/diver-planning.ts` — now return
 keys, because `src/lib` never renders and a compiled-in sentence there is exactly the string a diver
 on a Spanish page reads in English forever.
 

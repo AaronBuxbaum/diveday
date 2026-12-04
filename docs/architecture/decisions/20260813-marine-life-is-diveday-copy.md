@@ -44,7 +44,7 @@ message bundles, and resolved for whoever is reading.**
   `src/i18n/marine-life-labels.ts` can build `marineLife.species.${slug}.name` as a **typed** key.
   A species added without its copy, in either locale, is a compile error — not a slug rendered at a
   diver.
-- `parseFieldGuideSelection` (`src/lib/dive-site-field-guide.ts`) replaces
+- `parseFieldGuideSelection` (`src/lib/sites/dive-site-field-guide.ts`) replaces
   `parseDiveSiteCreatures`: a posted guide is a list of catalog slugs, deduped, capped at eight,
   with anything the catalog does not carry dropped at the boundary. It still reads the old
   `{ slug, name, … }` shape — for the slug only — so a stale open tab degrades rather than fails.

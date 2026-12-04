@@ -2,7 +2,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { depthInUnit, maxEnteredDepth } from "@/lib/depth-units";
+import { depthInUnit, maxEnteredDepth } from "@/lib/sites/depth-units";
 import { SiteDiveFields } from "./SiteDiveFields";
 import { STORED } from "./site-fields-test-fixtures";
 

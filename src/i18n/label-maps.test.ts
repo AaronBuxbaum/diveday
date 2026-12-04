@@ -19,10 +19,8 @@ import {
 import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
 import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
 import type { CertificationCardRowState } from "@/lib/certifications/certification-cards";
-import type { DepthUnit } from "@/lib/depth-units";
 import { DIVE_INTENTS } from "@/lib/dive-intent";
 import type { RentalItemKind } from "@/lib/dive-prep";
-import { DIVE_SITE_DIFFICULTIES } from "@/lib/dive-site-difficulty";
 import {
   GEAR_ITEM_STATUSES,
   type GearItemKind,
@@ -31,7 +29,6 @@ import {
 } from "@/lib/gear/gear";
 import { type RentableItemKind, SUIT_CHOICES } from "@/lib/gear/rentals";
 import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
-import { CARDINAL_DIRECTIONS, SEA_STATES, WIND_STATES } from "@/lib/marine-forecast";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
 import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
 import { PLAN_CHANGE_REASONS } from "@/lib/plan-change";
@@ -42,7 +39,10 @@ import {
   SHOP_ACTIVITY_KINDS,
   type TripChangeLineCode,
 } from "@/lib/shop-setup/shop-activity";
-import type { TemperatureUnit } from "@/lib/temperature-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { DIVE_SITE_DIFFICULTIES } from "@/lib/sites/dive-site-difficulty";
+import { CARDINAL_DIRECTIONS, SEA_STATES, WIND_STATES } from "@/lib/sites/marine-forecast";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import { stripComments } from "@/test/source";
 import { labelModuleSources, messageKeyMaps } from "../../scripts/label-map-source.mjs";
 import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "./activity-labels";

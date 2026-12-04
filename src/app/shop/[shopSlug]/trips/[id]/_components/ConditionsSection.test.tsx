@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { Suspense } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { INSET_NOTE_CLASS } from "@/components/ui/card";
-import type { AutomatedMarineForecast } from "@/lib/marine-forecast";
+import type { AutomatedMarineForecast } from "@/lib/sites/marine-forecast";
 import {
   ConditionsOutlook,
   ConditionsOutlookOnceAnswered,
