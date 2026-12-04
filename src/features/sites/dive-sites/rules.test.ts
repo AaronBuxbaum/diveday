@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITE_LIBRARY_GROUPS } from "../../../lib/dive-site-difficulty";
+import { SITE_LIBRARY_GROUPS } from "@/lib/dive-site-difficulty";
 import { parseDiveSiteForm, siteFitCutsAgainstGroup, siteLibraryRequirement } from "./rules";
 
 /** A minimal valid submission; every test below varies one field of it. */

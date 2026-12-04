@@ -70,7 +70,7 @@ describe("the previous session's tally", () => {
 
   it("words the line with the count, the hooks, and the papercut log", () => {
     expect(refusalLine({ count: 1, byHook: { "guard-read": 1 } })).toBe(
-      "1 hook refusal last session (guard-read 1): if one fought you, add a papercut (docs/agents/papercuts.md)",
+      "1 hook refusal last session (guard-read 1): if one fought you, file a papercut (docs/agents/papercuts.md)",
     );
     expect(refusalLine(null)).toBe("");
   });

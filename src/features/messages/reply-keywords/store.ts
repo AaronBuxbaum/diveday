@@ -1,4 +1,18 @@
 import { and, asc, count, desc, eq, gte, isNotNull, isNull, lte, ne, not, or } from "drizzle-orm";
+import { heldAtTheDoor } from "@/db/aboard-at-sea";
+import { seatCheckedIn } from "@/db/arrival-provenance";
+import { previewPartyCancel, selfCancelBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { getInboundMessage } from "@/db/inbound-messages";
+import {
+  bookings,
+  inboundMessages,
+  notificationDeliveries,
+  people,
+  shops,
+  trips,
+} from "@/db/schema/index";
+import { sendStaffReply } from "@/db/staff-reply";
 import { liveTrip } from "@/db/trips";
 import { markPersonRunningLate } from "@/features/boarding/running-late";
 import {
@@ -7,31 +21,17 @@ import {
 } from "@/features/bookings/booking-cancelled-notice";
 import { partyCounts, settleReleasedPartySeats } from "@/features/bookings/self-cancel-settle";
 import { refundCancelledSeat } from "@/features/money/owed-cancellation-refunds";
-import { hasSailed } from "@/lib/trips";
-import { heldAtTheDoor } from "../../../db/aboard-at-sea";
-import { seatCheckedIn } from "../../../db/arrival-provenance";
-import { previewPartyCancel, selfCancelBooking } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
-import { getInboundMessage } from "../../../db/inbound-messages";
-import {
-  bookings,
-  inboundMessages,
-  notificationDeliveries,
-  people,
-  shops,
-  trips,
-} from "../../../db/schema/index";
-import { sendStaffReply } from "../../../db/staff-reply";
-import { trackEvent } from "../../../lib/analytics";
-import { HOUR_MS, nowDate } from "../../../lib/clock";
-import { normalizeEmailAddress, normalizePhoneAddress } from "../../../lib/inbox";
-import { log } from "../../../lib/log";
+import { trackEvent } from "@/lib/analytics";
+import { HOUR_MS, nowDate } from "@/lib/clock";
+import { normalizeEmailAddress, normalizePhoneAddress } from "@/lib/inbox";
+import { log } from "@/lib/log";
 import {
   type NotificationProvider,
   type ReplyKeywordAnswer,
   replyKeywordText,
-} from "../../../lib/notifications/index";
-import { recipientLocale } from "../../../lib/notifications/kinds";
+} from "@/lib/notifications/index";
+import { recipientLocale } from "@/lib/notifications/kinds";
+import { hasSailed } from "@/lib/trips";
 
 import {
   CONFIRMATION_WINDOW_MS,

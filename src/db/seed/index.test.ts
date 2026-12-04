@@ -1,21 +1,9 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { STAFF_ROLES } from "@/lib/authz";
-import { reservedTestRecipientDelivery } from "@/lib/notifications/provider";
-import { DEMO_MAIL_DOMAIN } from "@/lib/simulator-email";
-import { fileScopedShopContext, unseededTestDb } from "@/test/db";
-import { fakePromotions } from "@/test/fakes";
-import { insertTip, tipsOf } from "@/test/tips";
-import { waiverTemplateHistory } from "@/test/waiver-history";
-import { inviteStaffMember } from "../../features/accounts/staff-accounts";
-import {
-  issueShoreAlertConfirmation,
-  issueShoreAlertStopToken,
-} from "../../features/safety/shore-alert-tokens";
-import { issueBookingCapability } from "../booking-capabilities";
-import { createBooking } from "../bookings";
-import { askForDeparture } from "../interests";
-import { shopSenderFor } from "../notifications";
+import { issueBookingCapability } from "@/db/booking-capabilities";
+import { createBooking } from "@/db/bookings";
+import { askForDeparture } from "@/db/interests";
+import { shopSenderFor } from "@/db/notifications";
 import {
   accountSessions,
   activityEvents,
@@ -35,17 +23,29 @@ import {
   todayReadMarkEvents,
   todayReadMarks,
   userAccounts,
-} from "../schema";
+} from "@/db/schema";
 import {
   createShopPromoCode,
   getShopPromoByCode,
   listShopPromoCodes,
   setShopPromoEnabled,
-} from "../shop-promos";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../stripe-accounts";
-import { listStaff } from "../trips";
-import { upcomingTripsWithCounts } from "../trips-queries.test-support";
-import { getCurrentWaiverTemplate, recordWaiverTemplate } from "../waivers";
+} from "@/db/shop-promos";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
+import { listStaff } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getCurrentWaiverTemplate, recordWaiverTemplate } from "@/db/waivers";
+import { inviteStaffMember } from "@/features/accounts/staff-accounts";
+import {
+  issueShoreAlertConfirmation,
+  issueShoreAlertStopToken,
+} from "@/features/safety/shore-alert-tokens";
+import { STAFF_ROLES } from "@/lib/authz";
+import { reservedTestRecipientDelivery } from "@/lib/notifications/provider";
+import { DEMO_MAIL_DOMAIN } from "@/lib/simulator-email";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { fakePromotions } from "@/test/fakes";
+import { insertTip, tipsOf } from "@/test/tips";
+import { waiverTemplateHistory } from "@/test/waiver-history";
 import { resetDemoSchedule, seedIfEmpty } from ".";
 
 // One seeded database for the file and a rolled-back transaction per test

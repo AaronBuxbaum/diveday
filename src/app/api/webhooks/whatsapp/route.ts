@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { getDb } from "@/db/client";
 import { recordInboundMessage } from "@/db/inbound-messages";
-import { applyProviderEmailEvent } from "@/db/notifications";
+import { applyProviderEmailEvent } from "@/db/notification-deliveries";
 import { shopIdForWhatsAppEvent } from "@/db/whatsapp-accounts";
 import { triageInboundMessagesSafely } from "@/features/ai/inbox-assists";
 import { pingDeskAfterHoursSafely } from "@/features/messages/desk-pings";

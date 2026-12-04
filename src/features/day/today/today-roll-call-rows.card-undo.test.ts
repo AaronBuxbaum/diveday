@@ -8,13 +8,13 @@ import {
   upsertTripRequirements,
 } from "@/db/readiness";
 import { bookings as bookingsTable } from "@/db/schema";
+import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
 import {
   boardAtDeparture,
   returnedTrip,
-} from "../../../test/substrate-fixtures/db/roll-call-test-fixtures";
-import { shopClock } from "../shop-clock";
+} from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import { getTodayWork } from "./today-reader";
 
 const EN = staffTranslator("en-US");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { snapshot } from "../test/substrate-fixtures/lib/offline-manifests-fixtures";
+import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import {
   latestOfflineArrival,
   latestOfflineChecklistCheck,

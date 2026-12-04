@@ -1,7 +1,7 @@
+import type { AppDb } from "@/db/client";
+import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "@/db/readiness";
+import { listTripPrepDivers } from "@/db/rental-fit";
 import { getTripWithBooked } from "@/db/trips";
-import type { AppDb } from "../../db/client";
-import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "../../db/readiness";
-import { listTripPrepDivers } from "../../db/rental-fit";
 
 /**
  * **The five reads the trip page's Overview and Guests both need**, read once

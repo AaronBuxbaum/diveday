@@ -1,12 +1,12 @@
 import { and, eq, gt, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { courseFormsAwaitingTextByCourse, listCourseForms } from "@/db/course-forms";
+import { listTripReadiness } from "@/db/readiness";
+import { bookings, courseFormRecords, courses, trips } from "@/db/schema";
 import { nowDate } from "@/lib/clock";
 import { courseFormAwaitingText } from "@/lib/course-forms";
 import { utcToWallTime } from "@/lib/zoned";
 import { seededShopContext } from "@/test/db";
-import { courseFormsAwaitingTextByCourse, listCourseForms } from "../course-forms";
-import { listTripReadiness } from "../readiness";
-import { bookings, courseFormRecords, courses, trips } from "../schema";
 import { DEMO_SHOP_TIMEZONE } from "./clock";
 import { guardianNameFor } from "./course-form-wording";
 

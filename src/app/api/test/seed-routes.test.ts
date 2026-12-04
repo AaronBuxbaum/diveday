@@ -25,7 +25,7 @@ vi.mock("@/db/shops", () => ({ getShopBySlug: vi.fn() }));
 const { getDb } = await import("@/db/client");
 const { getShopBySlug } = await import("@/db/shops");
 const shopDoor = await import("./shop/route");
-const { knownFactNames, resolveFacts } = await import("../../../test/shop-facts/index");
+const { knownFactNames, resolveFacts } = await import("@/test/shop-facts/index");
 
 const secret = "e2e-test-secret";
 

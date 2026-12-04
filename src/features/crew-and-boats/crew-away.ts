@@ -1,13 +1,13 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { acknowledgedKey, crewAwayAcknowledgedAt } from "@/db/crew-away-acknowledgements";
+import { listCrewAvailabilityBlocks } from "@/db/crew-requests";
+import { people, tripAssignments, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { tripMeetings } from "@/features/crew-and-boats/staffing";
 import type { TripMeeting } from "@/features/crew-and-boats/staffing-week";
-import type { AppDb } from "../../db/client";
-import { acknowledgedKey, crewAwayAcknowledgedAt } from "../../db/crew-away-acknowledgements";
-import { listCrewAvailabilityBlocks } from "../../db/crew-requests";
-import { people, tripAssignments, trips } from "../../db/schema/index";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { type AvailabilityBlock, overlappingBlocks } from "../../lib/crew-requests";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { type AvailabilityBlock, overlappingBlocks } from "@/lib/crew-requests";
 
 /** One crew member on a departure who told the shop they are away on a day it meets. */
 export type CrewAway = {

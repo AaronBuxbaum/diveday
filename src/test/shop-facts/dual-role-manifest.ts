@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { recordCrewRollCall, recordRollCall } from "../../db/manifests";
-import { boats, personRoles, tripAssignments } from "../../db/schema";
-import { listStaff, setTripCrew } from "../../db/trips";
+import type { AppDb } from "@/db/client";
+import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
+import { boats, personRoles, tripAssignments } from "@/db/schema";
+import { listStaff, setTripCrew } from "@/db/trips";
 import { seedOperationalTrust } from "./operational-trust";
 
 /** One private, bounded departure: four passengers, three crew roles, six people. */

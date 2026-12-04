@@ -1,0 +1,49 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b3d20b50-e6c2-4d4b-9f4a-57cb384205a7",
+  "prevIds": [
+    "11ab46c0-b9d9-41ee-b37b-d91d7dc54191"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "people",
+        "people_full_name_trgm_idx"
+      ],
+      "writes": [
+        "s|idx|public.people_full_name_trgm_idx",
+        "n|idx|public.people_full_name_trgm_idx",
+        "e|idx|public.people_full_name_trgm_idx",
+        "n|rel|public.people_full_name_trgm_idx"
+      ],
+      "reads": [
+        "n|tbl|public.people",
+        "n|sch|public"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "b193c48c9bdd2e46"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"people_full_name_trgm_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "immutable_unaccent(\"full_name\") gin_trgm_ops",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

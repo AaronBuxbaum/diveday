@@ -1,8 +1,8 @@
 import { and, count, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { standingArrivalStatus } from "../../db/arrival-provenance";
-import { createBooking } from "../../db/bookings";
-import { recordRollCall } from "../../db/manifests";
+import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { createBooking } from "@/db/bookings";
+import { recordRollCall } from "@/db/manifests";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -23,16 +23,16 @@ import {
   tripDives,
   tripRequirements,
   trips,
-} from "../../db/schema/index";
-import { createTrip, getTripRoster, listStaff, setTripCrew, setTripStatus } from "../../db/trips";
-import { seatHeld } from "../../db/trips-queries";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "../../db/waivers";
-import { MINUTE_MS, nowMs } from "../../lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
-import { fileScopedShopContext } from "../../test/db";
-import { departureInterest } from "../../test/interests";
-import { planDiveOne, siteOfTrip } from "../../test/substrate-fixtures/db/trip-dives-test-fixtures";
+} from "@/db/schema/index";
+import { createTrip, getTripRoster, listStaff, setTripCrew, setTripStatus } from "@/db/trips";
+import { seatHeld } from "@/db/trips-queries";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { MINUTE_MS, nowMs } from "@/lib/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { fileScopedShopContext } from "@/test/db";
+import { departureInterest } from "@/test/interests";
+import { planDiveOne, siteOfTrip } from "@/test/substrate-fixtures/db/trip-dives-test-fixtures";
 import { checkInBooking, undoCheckInBooking } from "./check-in/store";
 import { markBookingNoShow, noShowSalvage, undoBookingNoShow } from "./no-show";
 

@@ -34,19 +34,19 @@
  */
 
 import { and, asc, eq, lt } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { idempotencyKeyFor } from "../../db/payment-operations";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { idempotencyKeyFor } from "@/db/payment-operations";
 import {
   type ProcessorErasureObligation,
   type ProcessorErasureTarget,
   processorErasureObligations,
   shopStripeAccounts,
-} from "../../db/schema/index";
-import { customerProviderFromEnvironment } from "../../db/stripe-providers";
-import { nowDate } from "../../lib/clock";
-import { log } from "../../lib/log";
-import type { CustomerProvider } from "../../lib/payments/customers";
-import { ERASURE_FAILURE_DETAIL } from "../../lib/payments/erasure-failure";
+} from "@/db/schema/index";
+import { customerProviderFromEnvironment } from "@/db/stripe-providers";
+import { nowDate } from "@/lib/clock";
+import { log } from "@/lib/log";
+import type { CustomerProvider } from "@/lib/payments/customers";
+import { ERASURE_FAILURE_DETAIL } from "@/lib/payments/erasure-failure";
 
 /**
  * How many delete attempts a `stripe_customer` obligation gets from the

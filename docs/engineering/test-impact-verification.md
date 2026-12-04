@@ -7,7 +7,7 @@ would lose information rather than improve recall.
 
 ## Local command
 
-Run `pnpm verify:agent --plan`, then `pnpm verify:agent`. An explicit base can be supplied with
+Run `pnpm verify --plan`, then `pnpm verify`. An explicit base can be supplied with
 `--base <ref>`. Staged, unstaged and untracked inputs are included. Locale values come from the
 working tree rather than HEAD. Missing diff evidence refuses verification, never selects nothing.
 
@@ -46,14 +46,14 @@ not parallel job wall time. Missing reports and mismatched SHA evidence cannot r
 measurement. Unit and visual shadow coverage are not yet measured by this functional report.
 
 Historical evaluation must run the selector and test discovery in the historical checkout.
-`e2e:affected --commit` only chooses a diff; it does not time-travel the current source graph.
+`verify --plan --commit` only chooses a diff; it does not time-travel the current source graph.
 Do not report that convenience mode as historical recall.
 
 ## Incremental mode
 
-`pnpm test:incremental <file>` is the optional local unit-editing loop; see the
+`pnpm test <file> --since-last-run` is the optional local unit-editing loop; see the
 [commands and cache lifecycle](../agents/verifying.md#local-incremental-unit-loop). It does not
-replace any step of `verify:agent`, `test:affected`, `verify:push` or full CI. Use unconditional
+replace any step of `pnpm verify`, `pnpm verify --push` or full CI. Use unconditional
 focused tests for repeated flake validation, even after an incremental run passes.
 
 The [Vitest 5.1 evaluation](test-incremental-evaluation.md) includes a repeatable isolated probe

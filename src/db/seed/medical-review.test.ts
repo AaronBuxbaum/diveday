@@ -1,8 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { bookings, people, trips, waiverRecords } from "@/db/schema";
 import { nowMs } from "@/lib/clock";
 import { seededShopContext } from "@/test/db";
-import { bookings, people, trips, waiverRecords } from "../schema";
 import { createDemoShop } from ".";
 import { HELD_DIVER_WAIVER_IDS, seedMedicalReview } from "./medical-review";
 
@@ -10,7 +10,7 @@ import { HELD_DIVER_WAIVER_IDS, seedMedicalReview } from "./medical-review";
 const DEMO_MEDICAL_REVIEW_DIVER = "Morgan Vale";
 const DEMO_MEDICAL_REVIEW_TRIP = "Afternoon Two-Tank — French Reef";
 
-import { getCurrentWaiverTemplate } from "../waivers";
+import { getCurrentWaiverTemplate } from "@/db/waivers";
 
 describe("seeded medical-review training scenario", () => {
   it("blocks one synthetic, future-trip diver without storing medical answers", async () => {

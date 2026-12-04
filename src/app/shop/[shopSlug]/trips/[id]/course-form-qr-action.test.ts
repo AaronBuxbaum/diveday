@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { createCourseForm, setCourseFormRequirements } from "@/db/course-forms";
 import { bookings, people, trips } from "@/db/schema";
 import { listStaff } from "@/db/trips";
+import { issueCounterCourseForms } from "@/features/training/course-counter-qr";
 import { courseFormsLinkPath } from "@/lib/booking-capabilities";
 import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { staffSession } from "@/test/staff-session";
-import { issueCounterCourseForms } from "../../../../../features/training/course-counter-qr";
 
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -19,11 +19,11 @@ vi.mock("@/db/client", async (load) => ({
   ...(await load<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("../../../../../features/accounts/session", async () =>
+vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { issueCourseFormQrAction } = await import("./course-form-qr-action");
 const ctx = fileScopedShopContext();
 

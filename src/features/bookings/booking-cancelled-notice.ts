@@ -1,24 +1,24 @@
 import { and, eq } from "drizzle-orm";
-import { standingArrivalStatus } from "../../db/arrival-provenance";
-import { bookingRecipient } from "../../db/booking-address";
-import type { AppDb } from "../../db/client";
-import { withErasureCoordinatedBookingSend } from "../../db/erasure-coordinated-send";
-import { recordNotificationDelivery, sendAndRecordNotification } from "../../db/notifications";
-import { getBookingPayment } from "../../db/payments";
-import type { CancellationRefundOutcome } from "../../db/refunds";
-import type { Booking } from "../../db/schema/index";
-import { bookings, people, shops, trips } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
-import { log } from "../../lib/log";
+import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { bookingRecipient } from "@/db/booking-address";
+import type { AppDb } from "@/db/client";
+import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
+import { recordNotificationDelivery, sendAndRecordNotification } from "@/db/notifications";
+import { getBookingPayment } from "@/db/payments";
+import type { CancellationRefundOutcome } from "@/db/refunds";
+import type { Booking } from "@/db/schema/index";
+import { bookings, people, shops, trips } from "@/db/schema/index";
+import { nowDate } from "@/lib/clock";
+import { log } from "@/lib/log";
 import {
   type NotificationProvider,
   notificationProviderSignal,
   publicAppUrl,
-} from "../../lib/notifications/index";
-import { type Notification, recipientLocale } from "../../lib/notifications/kinds";
-import { isCapturedPaymentStatus, type PaymentStatusValue } from "../../lib/payment-source";
-import { hasArrived } from "../../lib/presence";
-import { publicSchedulePath } from "../../lib/public-routes";
+} from "@/lib/notifications/index";
+import { type Notification, recipientLocale } from "@/lib/notifications/kinds";
+import { isCapturedPaymentStatus, type PaymentStatusValue } from "@/lib/payment-source";
+import { hasArrived } from "@/lib/presence";
+import { publicSchedulePath } from "@/lib/public-routes";
 
 type CancellationMoney = Extract<Notification, { kind: "booking_cancelled" }>["money"];
 

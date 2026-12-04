@@ -1,7 +1,7 @@
 import { and, eq, gt, lte } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { formDrafts } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { formDrafts } from "@/db/schema/index";
+import { nowDate } from "@/lib/clock";
 import {
   type DraftFields,
   draftableFields,
@@ -9,7 +9,7 @@ import {
   draftIsFresh,
   FORM_DRAFT_TTL_MS,
   type FormDraftKind,
-} from "../../lib/form-drafts";
+} from "@/lib/form-drafts";
 
 /**
  * Staff form drafts (ADR 20260906-before-you-ask, decision 3): one row per

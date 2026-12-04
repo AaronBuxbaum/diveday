@@ -82,7 +82,7 @@ const PROBES: readonly Probe[] = [
     id: "transaction_isolation",
     asks: "which isolation level a transaction actually gets",
     matters:
-      "every `FOR UPDATE` guard in `src/db/bookings.ts` is designed against read committed. " +
+      "every `FOR UPDATE` guard in `src/db/bookings/` is designed against read committed. " +
       "If either engine silently granted something else, the oversell race tests would be " +
       "proving a different theorem than the one production runs.",
     query: sql`select current_setting('transaction_isolation') as v`,

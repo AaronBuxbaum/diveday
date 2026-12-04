@@ -1,8 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { nowDate, nowMs } from "@/lib/clock";
-import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
+import type { DbExecutor } from "@/db/client";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -12,7 +9,10 @@ import {
   paymentOperationIntents,
   people,
   personRoles,
-} from "../schema";
+} from "@/db/schema";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { nowDate, nowMs } from "@/lib/clock";
+import { demoEmail } from "@/lib/simulator-email";
 import { CAPTAIN_NAME, type Cast } from "./cast";
 import { at, dateAt, nextCreatedAt } from "./clock";
 

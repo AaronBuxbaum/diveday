@@ -130,7 +130,7 @@ export function primaryBlocker(blockers: readonly ReadinessBlocker[]): Readiness
  * where the link goes any more.
  *
  * Lives here, below Today (`src/features/day/today`), because the counter's and
- * the palette's fixes (`blockerFixFor`, `src/features/ai/palette-answer/rules.ts`) read it
+ * the palette's fixes (`blockerFixFor`, `src/features/day/palette-answer/rules.ts`) read it
  * from the substrate too, and nothing in `src/lib` may import a feature.
  */
 /**

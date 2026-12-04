@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { interests, people, shops } from "../../db/schema/index";
-import { getTripRoster } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { MINUTE_MS } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
-import { departureInterest } from "../../test/interests";
+import { interests, people, shops } from "@/db/schema/index";
+import { getTripRoster } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { MINUTE_MS } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { departureInterest } from "@/test/interests";
 import { noShowSalvage } from "./no-show";
 
 // Review 2026-10-23, item 5: a wait list switched off on the Features page is

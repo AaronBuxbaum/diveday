@@ -1,6 +1,4 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
-import { hasSailed } from "@/lib/trips";
 import {
   type BookingOutcome,
   createBooking,
@@ -9,28 +7,27 @@ import {
   type MoveBookingOutcome,
   moveBooking,
   moveParty as moveWholeParty,
-} from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import {
-  correctFlySafeForPerson,
-  type FlySafeCorrectionOutcome,
-} from "../../db/fly-safe-correction";
-import { publishManifestEvent } from "../../db/manifest-events";
-import { sendCourseSeatConfirmation, sendStaffSeatingConfirmation } from "../../db/notifications";
-import { recordSeatChange, type SeatChangeCode } from "../../db/operations";
-import { people, trips } from "../../db/schema/index";
-import { type SendRescheduleNoticesOptions, sendSeatMoveNotice } from "../../db/trip-rescheduled";
+} from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { correctFlySafeForPerson, type FlySafeCorrectionOutcome } from "@/db/fly-safe-correction";
+import { publishManifestEvent } from "@/db/manifest-events";
+import { sendCourseSeatConfirmation, sendStaffSeatingConfirmation } from "@/db/notifications";
+import { recordSeatChange, type SeatChangeCode } from "@/db/operations";
+import { people, trips } from "@/db/schema/index";
+import { type SendRescheduleNoticesOptions, sendSeatMoveNotice } from "@/db/trip-rescheduled";
+import { liveTrip } from "@/db/trips";
 import {
   type IssueAndDeliverWaiverResult,
   issueWaiverOnJoin,
   openJoinSignStep,
   settleJoinWaiverDelivery,
-} from "../../db/waiver-issue";
-import { trackEvent } from "../../lib/analytics";
-import { nowDate } from "../../lib/clock";
-import { log } from "../../lib/log";
-import type { ParticipantType } from "../../lib/participant-types";
-import type { TripAdmissionRefusal } from "../../lib/trip-admission";
+} from "@/db/waiver-issue";
+import { trackEvent } from "@/lib/analytics";
+import { nowDate } from "@/lib/clock";
+import { log } from "@/lib/log";
+import type { ParticipantType } from "@/lib/participant-types";
+import type { TripAdmissionRefusal } from "@/lib/trip-admission";
+import { hasSailed } from "@/lib/trips";
 import { textStaffSeatingConfirmation } from "./seat-confirmation-text";
 
 /**
@@ -575,7 +572,7 @@ async function departureOwesConfirmation(
   return Boolean(row) && !hasSailed(row.startsAt, now);
 }
 
-export type { MoveBookingRefusal as MoveSeatRefusal } from "../../db/bookings";
+export type { MoveBookingRefusal as MoveSeatRefusal } from "@/db/bookings";
 
 export type MoveSeatResult =
   | Exclude<MoveBookingOutcome, { ok: true }>

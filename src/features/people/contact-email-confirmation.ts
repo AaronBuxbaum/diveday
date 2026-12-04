@@ -1,4 +1,4 @@
-import { DAY_MS } from "../../lib/clock";
+import { DAY_MS } from "@/lib/clock";
 
 /**
  * The bearer link that proves a shop controls its front-desk address before

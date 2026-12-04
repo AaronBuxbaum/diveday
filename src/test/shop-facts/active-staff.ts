@@ -1,8 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { requireActiveStaffId } from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { people, personRoles } from "../../db/schema/index";
-import { STAFF_ROLES } from "../../lib/authz";
+import { requireActiveStaffId } from "@/db/authz";
+import type { AppDb } from "@/db/client";
+import { people, personRoles } from "@/db/schema/index";
+import { STAFF_ROLES } from "@/lib/authz";
 
 /**
  * **A staff person the app's own writers will accept as the author**, in a

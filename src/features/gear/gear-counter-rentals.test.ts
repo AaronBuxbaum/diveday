@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
 import {
   checkOutGearReservation,
   deleteGearItem,
@@ -15,10 +15,11 @@ import {
   reserveGearUnit,
   returnGearReservation,
   setGearItemStatus,
-} from "../../db/gear";
-import { gearItems, gearReservations, orders } from "../../db/schema/index";
-import { createTrip } from "../../db/trips-create";
-import { advanceClock } from "../../test/clock";
+} from "@/db/gear";
+import { gearItems, gearReservations, orders } from "@/db/schema/index";
+import { createTrip } from "@/db/trips-create";
+import { deleteDiver } from "@/features/people/divers/store";
+import { advanceClock } from "@/test/clock";
 import {
   heldBy,
   insertShop,
@@ -29,8 +30,7 @@ import {
   staffer,
   TODAY,
   unit,
-} from "../../test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
-import { deleteDiver } from "../people/divers/store";
+} from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import {
   COUNTER_RENTAL_MAX_UNITS,
   checkOutCounterRental,

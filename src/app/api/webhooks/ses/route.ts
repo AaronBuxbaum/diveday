@@ -1,6 +1,6 @@
 import { getDb } from "@/db/client";
 import { optOutAddressAfterComplaint } from "@/db/courtesy-email";
-import { applyProviderEmailEvent } from "@/db/notifications";
+import { applyProviderEmailEvent } from "@/db/notification-deliveries";
 import { recordEmailBounces } from "@/features/messages/email-bounces";
 import {
   parseSesEventData,

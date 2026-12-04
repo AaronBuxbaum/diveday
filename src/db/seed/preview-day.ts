@@ -1,13 +1,6 @@
 import { and, eq, gt, inArray, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
-import {
-  shiftInstantByWallTimeDelta,
-  utcToWallTime,
-  wallTimeDeltaMs,
-  wallTimeToUtc,
-} from "@/lib/zoned";
-import { realignTripLinkExpiry } from "../booking-capabilities";
-import type { DbExecutor } from "../client";
+import { realignTripLinkExpiry } from "@/db/booking-capabilities";
+import type { DbExecutor } from "@/db/client";
 import {
   boats,
   bookingArrivalEvents,
@@ -19,8 +12,15 @@ import {
   tripScheduleDays,
   tripStageEvents,
   trips,
-} from "../schema";
-import { liveTrip } from "../trips-live";
+} from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { nowDate } from "@/lib/clock";
+import {
+  shiftInstantByWallTimeDelta,
+  utcToWallTime,
+  wallTimeDeltaMs,
+  wallTimeToUtc,
+} from "@/lib/zoned";
 
 /**
  * **A preview's own day** (ADR 20261125-previews-wear-the-prospects-day): a

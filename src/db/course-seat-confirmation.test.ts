@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { seatDiver } from "@/features/bookings/seat-diver";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
-import { seatDiver } from "../features/bookings/seat-diver";
 import { createBooking } from "./bookings";
 import { recordCourseCodes } from "./course-codes";
 import { retryBookingConfirmation, sendCourseSeatConfirmation } from "./notifications";

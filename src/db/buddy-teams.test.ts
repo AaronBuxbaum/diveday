@@ -8,7 +8,7 @@ import {
   assignCrew,
   loadBuddyContext,
   buddyStateOf as stateOf,
-} from "../test/substrate-fixtures/db/buddy-teams-test-fixtures";
+} from "@/test/substrate-fixtures/db/buddy-teams-test-fixtures";
 import {
   addBuddyTeamMember,
   dissolveBuddyTeam,
@@ -820,7 +820,7 @@ describe("buddy teams (in-memory PGlite)", () => {
 
 /**
  * Security review of the live-roles work, following 40d0a09's fix to the three
- * roll-call writers in `src/db/manifests.ts`. `requireStaff` here was
+ * roll-call writers in `src/db/manifests/`. `requireStaff` here was
  * demonstrably a copy of that hand-rolled join — its docblock said so — filtering
  * `people.id` / `people.shopId` / `person_roles.role` and checking neither
  * `people.deleted_at` nor `user_accounts.status`. So the two cases

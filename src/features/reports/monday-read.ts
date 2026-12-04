@@ -1,3 +1,4 @@
+import type { AppDb } from "@/db/client";
 import { readAssistResult, recordAssistResult } from "@/features/ai/assist-results";
 import { type AssistOptions, runAssistOutcome } from "@/features/ai/assists";
 import {
@@ -7,9 +8,8 @@ import {
   mondayReadCall,
   mondaySectionFacts,
 } from "@/features/reports/monday-summary";
-import type { AppDb } from "../../db/client";
-import { sourceDigest } from "../../lib/assists/shop-translate";
-import type { WeeklyDigestEmailSection } from "../../lib/notifications/kinds";
+import { sourceDigest } from "@/lib/assists/shop-translate";
+import type { WeeklyDigestEmailSection } from "@/lib/notifications/kinds";
 
 /**
  * **monday**: the Monday email's opening sentences, written once per shop,

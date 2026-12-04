@@ -201,8 +201,8 @@ const nextConfig: NextConfig = {
     // matches its route path, which is the check the old key's comment
     // ("no route under `/shop/` renders an image") was missing.
     //
-    // The seventeen routes that do trace it are the five image routes
-    // (`link-card`, `pwa-icon-maskable`, and the `opengraph-image` cards at
+    // The sixteen routes that do trace it are the four image routes
+    // (`link-card` and the `opengraph-image` cards at
     // `/recap/[token]`, `/s/[shopSlug]` and `/s/[shopSlug]/trips/[id]`) and
     // the twelve pages under `/recap/[token]` and `/s/[shopSlug]` those cards'
     // metadata modules attach to, each reaching only its own subtree.

@@ -1,24 +1,24 @@
 import { and, asc, desc, eq, gt, isNull, lte, ne } from "drizzle-orm";
+import { bookingAddress } from "@/db/booking-address";
+import { issueBookingCapability } from "@/db/booking-capabilities";
+import type { AppDb } from "@/db/client";
+import { diveDay, numberedDiveDay } from "@/db/dive-days";
+import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
+import { sendAndRecordNotification } from "@/db/notifications";
+import { recapTokenFor } from "@/db/recap-links";
+import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
-import { bookingAddress } from "../../db/booking-address";
-import { issueBookingCapability } from "../../db/booking-capabilities";
-import type { AppDb } from "../../db/client";
-import { diveDay, numberedDiveDay } from "../../db/dive-days";
-import { withErasureCoordinatedBookingSend } from "../../db/erasure-coordinated-send";
-import { sendAndRecordNotification } from "../../db/notifications";
-import { recapTokenFor } from "../../db/recap-links";
-import { bookings, people, priorVisits, shops, trips } from "../../db/schema/index";
 
-import type { DiverLocale } from "../../i18n/settings";
-import { readinessLinkPath } from "../../lib/booking-capabilities";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { nowDate } from "../../lib/clock";
-import { DEPARTURE_BUFFER_MS } from "../../lib/departure-clock";
-import { publicAppUrl } from "../../lib/notifications/app-url";
-import { notificationProviderSignal } from "../../lib/notifications/index";
-import { recipientLocale } from "../../lib/notifications/kinds";
-import { diveDayOrdinal } from "../../lib/prior-visits";
-import { RECAP_TOKEN_MAX_AGE_MS } from "../../lib/recap-links";
+import type { DiverLocale } from "@/i18n/settings";
+import { readinessLinkPath } from "@/lib/booking-capabilities";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { publicAppUrl } from "@/lib/notifications/app-url";
+import { notificationProviderSignal } from "@/lib/notifications/index";
+import { recipientLocale } from "@/lib/notifications/kinds";
+import { diveDayOrdinal } from "@/lib/prior-visits";
+import { RECAP_TOKEN_MAX_AGE_MS } from "@/lib/recap-links";
 
 /**
  * **A regular's other days with the shop, from one booking's page** (fifth-loop

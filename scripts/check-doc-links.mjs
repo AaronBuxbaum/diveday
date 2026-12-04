@@ -1,4 +1,7 @@
 // Every relative Markdown link in the docs resolves to a file, and every `#anchor` to a heading in it.
+// Every backticked `src/`, `scripts/` or `e2e/` path in a living doc names something in the tree:
+// a doc that describes deleted code answers "is X shipped?" with a wrong yes. Records of a past
+// moment (ADRs, archives, dated canvases and audits, human decisions) keep the paths they had.
 
 import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -63,6 +66,45 @@ function anchorsIn(contents) {
   return anchors;
 }
 
+/** Docs that record a moment: their paths are history, not claims about today's tree. */
+const RECORD =
+  /^docs\/(?:architecture\/decisions|design\/canvases|engineering\/audits|product\/human-decisions)\/|(?:^|\/)archive\//;
+const codePath = /`((?:src|scripts|e2e)\/[^`\s]+)`/g;
+/** A placeholder, a glob or an elision is a pattern, not a path. */
+const pattern = /[*<>{}…$]|\.\.\./;
+
+export function backtickedPaths(contents) {
+  const paths = [];
+  const prose = contents.replace(/^\s*(```|~~~)[\s\S]*?^\s*\1[^\n]*$/gm, "");
+  for (const match of prose.matchAll(codePath)) {
+    let raw = match[1].replace(/(?::\d+(?:-\d+)?|#.*)$/, "").replace(/[.,;:]+$/, "");
+    const unbalanced = () => raw.split(")").length > raw.split("(").length;
+    while (raw.endsWith(")") && unbalanced()) raw = raw.slice(0, -1);
+    if (!pattern.test(raw)) paths.push(raw);
+  }
+  return paths;
+}
+
+/** Build output a doc may name: the root-anchored folders `.gitignore` lists. */
+const ignored = (await readFile(path.join(ROOT, ".gitignore"), "utf8").catch(() => ""))
+  .split("\n")
+  .filter((line) => /^\/[\w.-]+\/[\w./-]*$/.test(line.trim()))
+  .map((line) => line.trim().slice(1));
+
+async function existsInTree(relative) {
+  if (ignored.some((prefix) => relative.startsWith(prefix))) return true;
+  for (const candidate of [
+    relative,
+    ...[".ts", ".tsx", ".mjs", ".js", "/index.ts"].map((ext) => relative.replace(/\/$/, "") + ext),
+  ]) {
+    try {
+      await access(path.join(ROOT, candidate));
+      return true;
+    } catch {}
+  }
+  return false;
+}
+
 const broken = [];
 const files = [
   "README.md",
@@ -109,6 +151,15 @@ for (const file of files) {
   }
 }
 
+let codePaths = 0;
+for (const file of files) {
+  if (RECORD.test(file.split(path.sep).join("/"))) continue;
+  for (const raw of new Set(backtickedPaths(contentsByFile.get(file)))) {
+    codePaths += 1;
+    if (!(await existsInTree(raw))) broken.push(`${file}: \`${raw}\` is not in the tree`);
+  }
+}
+
 if (broken.length > 0) {
   console.error(
     `Broken internal documentation links:\n${broken.map((item) => `- ${item}`).join("\n")}`,
@@ -117,5 +168,5 @@ if (broken.length > 0) {
 }
 
 console.log(
-  `docs: ${files.length} Markdown files have valid internal links (${anchorLinks} with a verified heading anchor)`,
+  `docs: ${files.length} Markdown files have valid internal links (${anchorLinks} with a verified heading anchor) and ${codePaths} code paths that exist`,
 );

@@ -2,11 +2,11 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createDiver, editDiver } from "@/features/people/divers/store";
+import { registerDiverAtShop } from "@/features/people/self-registration";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { commitContactImport } from "@/test/words-wiring";
-import { createDiver, editDiver } from "../features/people/divers/store";
-import { registerDiverAtShop } from "../features/people/self-registration";
 import { createBooking } from "./bookings";
 import { DEV_STAFF_LOGINS } from "./dev-credentials";
 import { findOrCreatePerson } from "./people";

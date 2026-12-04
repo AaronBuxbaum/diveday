@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { type StripePayout, shopStripeAccounts, stripePayouts } from "@/db/schema/index";
 import type { PayoutSummaryLookup } from "@/features/money/payments";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { type StripePayout, shopStripeAccounts, stripePayouts } from "../../../db/schema/index";
 
 /** Stripe's terminal "this never reached the bank" statuses. */
 const FAILED = "failed";

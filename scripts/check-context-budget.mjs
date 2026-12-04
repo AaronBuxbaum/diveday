@@ -24,6 +24,11 @@
 // the session that actually needs it, since that session arrives knowing what it is
 // looking for.
 //
+// A third line holds what a session reads on demand: every page under docs/agents/ is one a red
+// guard or a rule sends a session to, and the guard write-ups grew into one 1,374-line page that
+// every failure pointed at. So no docs/agents page may pass AGENT_DOC_LINE_CAP lines; the ones
+// already over it are banked under `docLines` and may only shrink.
+//
 // `--report <path>` writes the current numbers. `--write` banks a reduction and refuses to
 // bank growth. Growth is not forbidden — documentation that may never grow is documentation
 // that goes stale — but it is never silent: `--absorb "<why>"` raises a budget to the current
@@ -41,6 +46,9 @@ const ROOT = process.cwd();
 // Just above the longest line as of the extraction above (226 words, the `pnpm e2e` row).
 // A cell that wants more than this is a document.
 export const LINE_WORD_CAP = 240;
+
+/** The most lines a page under docs/agents/ may hold: past it, split by topic and link. */
+export const AGENT_DOC_LINE_CAP = 300;
 
 // Roughly a word and a third per token for English prose with code spans; used only for
 // the human-readable report, never for a threshold.
@@ -195,6 +203,33 @@ export async function overlongLines(root = ROOT, cap = LINE_WORD_CAP) {
   return found;
 }
 
+/** Every page under docs/agents/ over `cap` lines, `{ file: lines }`. */
+export async function longAgentDocs(root = ROOT, cap = AGENT_DOC_LINE_CAP) {
+  const found = {};
+  const walk = async (relative) => {
+    for (const entry of await readdir(path.join(root, relative), { withFileTypes: true })) {
+      const file = `${relative}/${entry.name}`;
+      if (entry.isDirectory()) await walk(file);
+      else if (entry.name.endsWith(".md")) {
+        const lines = (await readFile(path.join(root, file), "utf8")).split("\n").length - 1;
+        if (lines > cap) found[file] = lines;
+      }
+    }
+  };
+  await walk("docs/agents");
+  return found;
+}
+
+/** A page over the cap that is not banked, or grew past its banked count. */
+export function docLineProblems(long, banked, cap = AGENT_DOC_LINE_CAP) {
+  return Object.entries(long)
+    .filter(([file, lines]) => lines > (banked[file] ?? cap))
+    .map(
+      ([file, lines]) =>
+        `${file}: ${lines} lines, over ${file in banked ? `its banked ${banked[file]}` : `the ${cap}-line cap for a docs/agents page`}. A session that lands here wanted one section: split the page by topic into files that link each other, and point the guard or rule at the one it means.`,
+    );
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const reportPath = args.includes("--report") ? args[args.indexOf("--report") + 1] : null;
@@ -257,13 +292,22 @@ async function main() {
     process.exit(0);
   }
 
+  const long = await longAgentDocs();
+  const bankedDocs = baseline.docLines ?? {};
+
   if (write) {
+    // Only a banked page is re-banked: a page newly over the cap is split, never banked.
+    const docLines = Object.fromEntries(
+      Object.entries(long)
+        .filter(([file]) => file in bankedDocs)
+        .map(([file, lines]) => [file, Math.min(lines, bankedDocs[file])]),
+    );
     const next = {};
     for (const [file, count] of Object.entries(measured)) {
       // A ratchet only ever turns one way: bank the fall, never the growth.
       next[file] = Math.min(count, budgets[file] ?? count);
     }
-    await writeRatchet(ROOT, "context-budget", { ...baseline, budgets: next });
+    await writeRatchet(ROOT, "context-budget", { ...baseline, budgets: next, docLines });
     const banked = Object.entries(next).filter(([file, count]) => count < (budgets[file] ?? count));
     console.log(
       banked.length > 0
@@ -286,6 +330,15 @@ async function main() {
     if (count > budget) {
       problems.push(
         `${file}: ${count} words, over its ${budget}-word budget by ${count - budget}. Every session pays for this file in full. Move the long half into docs/ and leave a link, or delete what stopped being true — do not compress the prose, which costs the reasoning and saves little.`,
+      );
+    }
+  }
+
+  problems.push(...docLineProblems(long, bankedDocs));
+  for (const file of Object.keys(bankedDocs)) {
+    if (!(file in long)) {
+      problems.push(
+        `${file}: at or under the ${AGENT_DOC_LINE_CAP}-line cap now, or gone — drop it from docLines (\`node scripts/check-context-budget.mjs --write\`)`,
       );
     }
   }

@@ -1,20 +1,20 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, max } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { people, safetyDrillParticipants, safetyDrills, shops } from "@/db/schema/index";
+import { listStaff } from "@/db/trips";
 import { canPersonViewShopReports } from "@/features/reports/reporting";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { people, safetyDrillParticipants, safetyDrills, shops } from "../../db/schema/index";
-import { listStaff } from "../../db/trips";
 import {
   calendarDateInTimezone,
   isValidCalendarDate,
   shiftCalendarDateMonths,
-} from "../../lib/calendar-date";
-import { nowDate } from "../../lib/clock";
+} from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
 import {
   DRILL_BACKDATE_MONTHS,
   DRILL_NOTE_MAX,
   type DrillKind,
   isDrillKind,
-} from "../../lib/safety-drills";
+} from "@/lib/safety-drills";
 
 /**
  * **The drill log's writer, its delete and its two readers** (loop 5, row 2;

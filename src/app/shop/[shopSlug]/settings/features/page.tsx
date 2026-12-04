@@ -11,6 +11,8 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { canPersonManageShopSettings, getFeaturesPage } from "@/features/shop-setup/features-page";
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
+import { formatCalendarDate } from "@/lib/calendar-date";
+import { formatMoneyCents } from "@/lib/format";
 import { shopOffers } from "@/lib/shop-features";
 import { type NoticeMessages, noticeFromParam } from "@/lib/staff-notices";
 import { settingsPaneClass } from "../_components/settings-pane";
@@ -147,10 +149,11 @@ export default async function FeaturesPage({
     allow: canPersonManageShopSettings,
     refusal: { notice: "settings-not-authorized" },
   });
-  const t = staffTranslator(await requestLocale(shop.defaultLocale));
+  const locale = await requestLocale(shop.defaultLocale);
+  const t = staffTranslator(locale);
   // Never the reason the page fails: a dark-reason read that throws comes back
   // "unread", which shows no line and no notes box.
-  const { can, dark } = await getFeaturesPage(db, shop.id, session.user.personId);
+  const { can, dark, allowance } = await getFeaturesPage(db, shop.id, session.user.personId);
   const gates = new Set<FeatureRowGate>(["settings"]);
   if (can.payments) gates.add("payments");
   if (can.team) gates.add("team");
@@ -180,7 +183,29 @@ export default async function FeaturesPage({
                       <input type="hidden" name={ROWS_FIELD} value={row.id} />
                       {switches(shop, row, t)}
                       {row.id === "claudeSuggestions" && darkKey && isOn(shop, row) ? (
-                        <p className="text-xs text-warning">{t(darkKey)}</p>
+                        <p className="text-xs text-warning">
+                          {t(darkKey, {
+                            date: allowance ? formatCalendarDate(allowance.resetsOn, locale) : "",
+                          })}
+                        </p>
+                      ) : null}
+                      {row.id === "claudeSuggestions" &&
+                      allowance &&
+                      (dark === null || dark === "over_cap") ? (
+                        <p className="text-xs text-muted">
+                          {t("settings.main.features.claudeSuggestions.allowance", {
+                            spent: formatMoneyCents(
+                              Math.round(allowance.spentMicroUsd / 10_000),
+                              "usd",
+                              locale,
+                            ),
+                            cap: formatMoneyCents(
+                              Math.round(allowance.capMicroUsd / 10_000),
+                              "usd",
+                              locale,
+                            ),
+                          })}
+                        </p>
                       ) : null}
                       {row.link && linkShown(shop, row) ? (
                         <Link

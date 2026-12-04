@@ -53,7 +53,7 @@ export type RentOutSearch = {
 
 /** The register's whole URL: its own reading, and the rent-out panel's. */
 export type RegisterSearch = RentOutSearch &
-  Partial<Record<"notice" | "page" | "kind" | "view" | "undoId", string>>;
+  Partial<Record<"notice" | "page" | "kind" | "view" | "undoId" | "find", string>>;
 
 /** The panel's own URL keys, which closing it drops. */
 const RENT_OUT_KEYS = ["personId", "q", "from", "until", "unit"] as const;

@@ -1,12 +1,8 @@
 import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
-import { notRehearsal, seatHeld } from "@/db/trips";
-import { shopClock } from "@/features/day/shop-clock";
-import { type ReminderLink, ReminderLinks } from "@/features/messages/reminder-links";
-import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
-import { bookingRecipient } from "../../db/booking-address";
-import { issueBookingCapabilities } from "../../db/booking-capabilities";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { withErasureCoordinatedBookingSend } from "../../db/erasure-coordinated-send";
+import { bookingRecipient } from "@/db/booking-address";
+import { issueBookingCapabilities } from "@/db/booking-capabilities";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import {
   correctFlySafeForBooking,
   deliveryCarriesFigure,
@@ -14,37 +10,33 @@ import {
   prepareFlySafeExposure,
   rememberFlySafeTold,
   retryOwedFlySafeCorrections,
-} from "../../db/fly-safe-correction";
-import { readReminderFlySafeHours } from "../../db/fly-safe-plan";
+} from "@/db/fly-safe-correction";
+import { readReminderFlySafeHours } from "@/db/fly-safe-plan";
 import {
   notificationProviderForDb,
   recordNotificationDelivery,
   sendNotification,
-} from "../../db/notifications";
-import { listTripsReadiness } from "../../db/readiness";
-import type { TripRequirement } from "../../db/schema/index";
-import {
-  bookings,
-  courses,
-  notificationDeliveries,
-  people,
-  shops,
-  trips,
-} from "../../db/schema/index";
-import { optedOutPhones, stopListedSmsProvider } from "../../db/sms-opt-outs";
-
-import { whatsAppProvidersForShops } from "../../db/whatsapp-accounts";
-import { readinessLinkPath, seatAddressIsLeadTyped } from "../../lib/booking-capabilities";
-import { HOUR_MS, nowDate } from "../../lib/clock";
-import { readLearningMaterials } from "../../lib/courses";
-import { log } from "../../lib/log";
-import { meetingPointForMessage, meetingPointOfRows } from "../../lib/meeting-point";
+} from "@/db/notifications";
+import { listTripsReadiness } from "@/db/readiness";
+import type { TripRequirement } from "@/db/schema/index";
+import { bookings, courses, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
+import { optedOutPhones, stopListedSmsProvider } from "@/db/sms-opt-outs";
+import { notRehearsal, seatHeld } from "@/db/trips";
+import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
+import { shopClock } from "@/features/day/shop-clock";
+import { type ReminderLink, ReminderLinks } from "@/features/messages/reminder-links";
+import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
+import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/booking-capabilities";
+import { HOUR_MS, nowDate } from "@/lib/clock";
+import { readLearningMaterials } from "@/lib/courses";
+import { log } from "@/lib/log";
+import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
 import {
   type CourtesyProvider,
   type CourtesyResult,
   sendCourtesyMessage,
-} from "../../lib/notifications/courtesy";
-import { inboundEmailDomain } from "../../lib/notifications/inbound-address";
+} from "@/lib/notifications/courtesy";
+import { inboundEmailDomain } from "@/lib/notifications/inbound-address";
 import {
   type Notification,
   type NotificationDelivery,
@@ -54,23 +46,23 @@ import {
   recipientLocale,
   reminderForecast,
   reminderTexts,
-} from "../../lib/notifications/index";
+} from "@/lib/notifications/index";
 import {
   type SmsProvider,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "../../lib/notifications/sms";
-import { isDiver, type ParticipantType } from "../../lib/participant-types";
-import type { ReadinessResult } from "../../lib/readiness";
-import { buildDiverChecklist, reminderReadiness } from "../../lib/readiness-summary";
+} from "@/lib/notifications/sms";
+import { isDiver, type ParticipantType } from "@/lib/participant-types";
+import type { ReadinessResult } from "@/lib/readiness";
+import { buildDiverChecklist, reminderReadiness } from "@/lib/readiness-summary";
 import {
   dueReminder,
   MAX_REMINDER_LEAD_HOURS,
   type ReminderKind,
   reminderEarnsItsSend,
   TRIP_REMINDER_CADENCES,
-} from "../../lib/reminders";
-import { temperatureUnitFor } from "../../lib/temperature-units";
+} from "@/lib/reminders";
+import { temperatureUnitFor } from "@/lib/temperature-units";
 
 const REMINDER_KINDS: ReminderKind[] = TRIP_REMINDER_CADENCES.map((c) => c.kind);
 

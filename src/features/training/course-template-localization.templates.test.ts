@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { COURSE_TEMPLATES } from "../../content/course-templates";
-import { COURSE_TEMPLATE_COPY_ES } from "../../content/course-templates-es";
+import { COURSE_TEMPLATES } from "@/content/course-templates";
+import { COURSE_TEMPLATE_COPY_ES } from "@/content/course-templates-es";
 import { withLocalizedTemplateCopy } from "./course-template-localization";
 
 // Issue #4915: a Spanish reader gets the template's Spanish wherever the course still says what the template said.

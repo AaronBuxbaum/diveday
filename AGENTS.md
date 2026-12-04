@@ -30,7 +30,7 @@ objective, output format and boundary, returning a path plus ten lines
 | Command | What |
 | --- | --- |
 | `pnpm dev` | dev server; wait for **`dev: serving … — warmed in Ns`**; one per checkout (**run** skill) |
-| `pnpm lint`, `pnpm typecheck`, `pnpm test <file>`, `pnpm e2e:affected`, `pnpm verify:push` | the **verify** skill's checklist |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test <file>`, `pnpm verify` (`--plan`, `--push`) | the **verify** skill's checklist |
 | `pnpm check:repo` | every static guard, each naming itself and the offending line ([repo-checks.md](docs/agents/repo-checks.md)) |
 | `pnpm agent:doctor`, `node scripts/stack-map.mjs` | what this environment trips you on; your stack's layers |
 
@@ -49,7 +49,7 @@ Core rows; every other area (auth, DB client, domain logic, glossary, ADRs) is i
 | DB schema (source of truth; never read `drizzle/`) | `src/db/schema/`, by Grep and range |
 | Queries and seed data | `src/db/shops.ts`; barrels `src/db/trips.ts` and `src/db/seed/` — import the barrel, edit the sibling; demo data is a new `src/db/seed/<scenario>.ts` |
 | Whether a diver may *buy* a seat vs. *board* | two gates: `src/lib/trip-admission.ts` (booking-time, weaker) and `src/lib/readiness.ts` (boarding-time); admission never refuses someone readiness would clear |
-| The booking transaction (capacity) | `src/db/bookings.ts` — tests first |
+| The booking transaction (capacity) | `src/db/bookings/` — tests first |
 | Copy and languages | `src/i18n/` — `locales/<locale>/diver.json` and `staff/<namespace>.json`, composed by `staff-messages.ts`; resolution order and switcher: `.claude/rules/i18n.md`; Spanish: `src/i18n/locales/es-ES/README.md` first |
 | An idea, question, risk, or cleanup you are **not** doing in this change | a `needs-triage` GitHub issue ([issue-tracker.md](docs/agents/issue-tracker.md), "Filing a follow-up"); `waiting-on-external` when nobody here can move it. Ideas: `docs/product/features/`; human-owned calls: `docs/product/human-decisions/README.md` |
 

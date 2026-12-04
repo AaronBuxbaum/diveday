@@ -1,9 +1,9 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { issueCapability, verifyCapability } from "../../../db/capabilities";
-import type { DbExecutor } from "../../../db/client";
-import { people, personRoles, shops, userAccounts } from "../../../db/schema/index";
-import { isStaff, type Role } from "../../../lib/authz";
-import { weeklyDigestWanted } from "../../../lib/weekly-digest";
+import { issueCapability, verifyCapability } from "@/db/capabilities";
+import type { DbExecutor } from "@/db/client";
+import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
+import { isStaff, type Role } from "@/lib/authz";
+import { weeklyDigestWanted } from "@/lib/weekly-digest";
 
 /**
  * **The Monday email's recipients and each staffer's answer** (market audit

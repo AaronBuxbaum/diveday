@@ -26,6 +26,7 @@ import { containsPattern } from "@/lib/like-pattern";
 import { fareCheckout } from "./checkout-purpose";
 import type { DbExecutor } from "./client";
 import type { ShopOrderFilter } from "./orders";
+import { personNameMatch } from "./person-search";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -85,15 +86,9 @@ function seatPaymentWhere(shopId: string, filter: ShopOrderFilter): SQL | undefi
     } else conditions.push(sql`false`);
   }
   if (filter.personId) conditions.push(eq(bookings.personId, filter.personId));
-  if (filter.personQuery)
-    conditions.push(ilike(people.fullName, containsPattern(filter.personQuery)));
+  if (filter.personQuery) conditions.push(personNameMatch(filter.personQuery));
   if (filter.q) {
-    conditions.push(
-      or(
-        ilike(people.fullName, containsPattern(filter.q)),
-        ilike(trips.title, containsPattern(filter.q)),
-      ),
-    );
+    conditions.push(or(personNameMatch(filter.q), ilike(trips.title, containsPattern(filter.q))));
   }
   if (filter.tripId) conditions.push(eq(bookingCheckouts.tripId, filter.tripId));
   if (filter.from) conditions.push(gte(bookingCheckouts.completedAt, filter.from));

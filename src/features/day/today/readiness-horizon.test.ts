@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { inHorizonReadiness } from "@/features/boarding/blockers";
+import { listCheckInQueue } from "@/features/boarding/check-in/store";
+import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/clock";
 import { arrivalsWindow } from "@/lib/departure-clock";
 import { type OperationalWindow, operationalWindow } from "@/lib/operational-window";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
-import { inHorizonReadiness } from "../../boarding/blockers";
-import { listCheckInQueue } from "../../boarding/check-in/store";
-import { shopClock } from "../shop-clock";
 import { countBlockedDiversNextBoatDay, getTodayWork } from "./index";
 
 const ctx = fileScopedShopContext();

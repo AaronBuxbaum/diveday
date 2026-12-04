@@ -1,3 +1,4 @@
+import { trimmedOrNull } from "@/lib/text";
 import { partitionImportRows } from "./import-identity";
 /**
  * Contact CSV importer — the intake side of the portability wedge
@@ -1487,11 +1488,6 @@ function isTrueish(raw: string | undefined): boolean {
 // silently mismatches an existing diver on dedup.
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function clean(value: string | undefined): string | null {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : null;
-}
-
 /** Free text copied verbatim onto a person, bounded to the hand-entry form's cap. */
 function freeText(value: string | null): string | null {
   if (!value) return null;
@@ -1851,7 +1847,7 @@ function waiverClaim(
   }: { today: CalendarDate; sourceLabel: string | null; issues: ImportIssue[] },
 ): PreparedWaiver | null {
   if (!isTrueish(cell("waiver_accepted"))) return null;
-  const signedAtRaw = clean(cell("waiver_signed_at"));
+  const signedAtRaw = trimmedOrNull(cell("waiver_signed_at"));
   let signedAt: string | null = null;
   if (signedAtRaw && isValidCalendarDate(signedAtRaw)) {
     if (signedAtRaw > today) {
@@ -1874,8 +1870,8 @@ function waiverClaim(
   return {
     signedAt,
     sourceLabel,
-    documentUrl: clean(cell("waiver_document_url")),
-    medicalDocumentUrl: clean(cell("medical_document_url")),
+    documentUrl: trimmedOrNull(cell("waiver_document_url")),
+    medicalDocumentUrl: trimmedOrNull(cell("medical_document_url")),
   };
 }
 
@@ -1990,12 +1986,12 @@ export function prepareContactImport(
     const rowNumber = bodyIndex + 1;
     const issues: ImportIssue[] = [];
 
-    const full = clean(at(cells, "full_name"));
-    const first = clean(at(cells, "first_name"));
-    const last = clean(at(cells, "last_name"));
+    const full = trimmedOrNull(at(cells, "full_name"));
+    const first = trimmedOrNull(at(cells, "first_name"));
+    const last = trimmedOrNull(at(cells, "last_name"));
     const fullName = full ?? [first, last].filter(Boolean).join(" ").trim();
 
-    let email = clean(at(cells, "email"));
+    let email = trimmedOrNull(at(cells, "email"));
     if (email) {
       email = email.toLowerCase();
       if (!EMAIL_SHAPE.test(email)) {
@@ -2011,7 +2007,7 @@ export function prepareContactImport(
     // Row-level provenance: the prior shop/system this record came from, if the
     // file named one. Shared by the card, nitrox card, and waiver record so an
     // imported card is stamped with where the shop verified it before.
-    const sourceLabel = clean(at(cells, "waiver_source_name"));
+    const sourceLabel = trimmedOrNull(at(cells, "waiver_source_name"));
 
     // The prior system's own verification column, when it has one. A card only
     // lands `verified` on the premise that the shop's system already checked it
@@ -2023,7 +2019,7 @@ export function prepareContactImport(
       issues.push({
         level: "warning",
         code: "card_marked_unverified",
-        params: { status: clean(statusRaw) ?? "" },
+        params: { status: trimmedOrNull(statusRaw) ?? "" },
       });
     }
     const cardStatus: PreparedCardStatus =
@@ -2032,10 +2028,10 @@ export function prepareContactImport(
     // can downgrade one.
     const nitroxStatus: PreparedCardStatus = cardStatus;
 
-    const levelRaw = clean(at(cells, "certification_level"));
-    const certNumber = cardNumber(clean(at(cells, "certification_number")));
+    const levelRaw = trimmedOrNull(at(cells, "certification_level"));
+    const certNumber = cardNumber(trimmedOrNull(at(cells, "certification_number")));
     const { agency, recognized: agencyKnown } = normalizeAgency(at(cells, "certification_agency"));
-    const specialtyRaw = clean(at(cells, "specialty"));
+    const specialtyRaw = trimmedOrNull(at(cells, "specialty"));
     // A specialty column, or a level/certification column that names one ("PADI
     // Deep Diver") — the shape a rival's certification export actually takes, one
     // row per card (ADR 20260725-import-specialty-cards).
@@ -2047,7 +2043,7 @@ export function prepareContactImport(
     // cards under that one number — a specialty card is keyed on the specialty
     // as well, and each lands with its gate held either way.
     const specialtyNumber =
-      cardNumber(clean(at(cells, "specialty_certification_number"))) ?? certNumber;
+      cardNumber(trimmedOrNull(at(cells, "specialty_certification_number"))) ?? certNumber;
     const namedSpecialties = specialtiesNamed(specialtySource);
     const specialties: PreparedSpecialty[] = [];
     if (specialtySource && namedSpecialties.length === 0) {
@@ -2162,8 +2158,8 @@ export function prepareContactImport(
     if (isTrueish(at(cells, "nitrox_certified")) || indexOf("nitrox_certification_number") >= 0) {
       const flagged =
         isTrueish(at(cells, "nitrox_certified")) ||
-        Boolean(clean(at(cells, "nitrox_certification_number")));
-      const nitroxNumber = cardNumber(clean(at(cells, "nitrox_certification_number")));
+        Boolean(trimmedOrNull(at(cells, "nitrox_certification_number")));
+      const nitroxNumber = cardNumber(trimmedOrNull(at(cells, "nitrox_certification_number")));
       if (flagged && nitroxNumber) {
         nitrox = { agency, identifier: nitroxNumber, sourceLabel, status: nitroxStatus };
         issues.push({
@@ -2197,7 +2193,7 @@ export function prepareContactImport(
     // and set the size by hand, and this is the moment they are looking.
     const declinedSizes: { kind: SizedRentalKind; value: string }[] = [];
     const sizeCell = (field: ImportField, kind: SizedRentalKind) => {
-      const raw = clean(at(cells, field));
+      const raw = trimmedOrNull(at(cells, field));
       const held = fitSize(raw);
       if (raw && !held) {
         // Kept, not only reported. The preview is the only place this value has
@@ -2236,7 +2232,7 @@ export function prepareContactImport(
     // course minimum-age gate, and a garbage year there is worse than the blank
     // the gate already fails open on.
     let dateOfBirth: string | null = null;
-    const dobRaw = clean(at(cells, "date_of_birth"));
+    const dobRaw = trimmedOrNull(at(cells, "date_of_birth"));
     if (dobRaw) {
       if (isValidCalendarDate(dobRaw) && isPlausibleDateOfBirth(dobRaw)) {
         dateOfBirth = dobRaw;
@@ -2256,11 +2252,11 @@ export function prepareContactImport(
     // water on a day nobody claimed. `parseCardDate` is reused deliberately, so
     // a shop's US-locale bookings export reads the same way its certification
     // export does rather than growing a second date dialect.
-    const visitDateRaw = clean(at(cells, "visit_date"));
-    const visitTitle = freeText(clean(at(cells, "visit_title")));
-    const visitStatus = freeText(clean(at(cells, "visit_status")));
-    const visitAmount = freeText(clean(at(cells, "visit_amount")));
-    const visitReference = freeText(clean(at(cells, "visit_reference")));
+    const visitDateRaw = trimmedOrNull(at(cells, "visit_date"));
+    const visitTitle = freeText(trimmedOrNull(at(cells, "visit_title")));
+    const visitStatus = freeText(trimmedOrNull(at(cells, "visit_status")));
+    const visitAmount = freeText(trimmedOrNull(at(cells, "visit_amount")));
+    const visitReference = freeText(trimmedOrNull(at(cells, "visit_reference")));
     const namesAVisit = Boolean(
       visitDateRaw || visitTitle || visitStatus || visitAmount || visitReference,
     );
@@ -2277,15 +2273,15 @@ export function prepareContactImport(
     // export contribute a clearly labelled, unverified source payment without
     // creating a local order.
     let paymentHistory: PreparedImportedPaymentHistory | null = null;
-    const paymentDateRaw = clean(at(cells, "payment_date"));
-    const paymentStatus = freeText(clean(at(cells, "payment_status"))) ?? visitStatus;
-    const paymentAmount = freeText(clean(at(cells, "payment_amount"))) ?? visitAmount;
-    const paymentCurrency = freeText(clean(at(cells, "payment_currency")));
-    const paymentDirectionLabel = freeText(clean(at(cells, "payment_direction")));
-    const paymentReference = freeText(clean(at(cells, "payment_reference")));
-    const receiptReference = freeText(clean(at(cells, "receipt_reference")));
-    const receiptDocumentUrl = clean(at(cells, "receipt_document_url"));
-    const stripeReference = freeText(clean(at(cells, "stripe_reference")));
+    const paymentDateRaw = trimmedOrNull(at(cells, "payment_date"));
+    const paymentStatus = freeText(trimmedOrNull(at(cells, "payment_status"))) ?? visitStatus;
+    const paymentAmount = freeText(trimmedOrNull(at(cells, "payment_amount"))) ?? visitAmount;
+    const paymentCurrency = freeText(trimmedOrNull(at(cells, "payment_currency")));
+    const paymentDirectionLabel = freeText(trimmedOrNull(at(cells, "payment_direction")));
+    const paymentReference = freeText(trimmedOrNull(at(cells, "payment_reference")));
+    const receiptReference = freeText(trimmedOrNull(at(cells, "receipt_reference")));
+    const receiptDocumentUrl = trimmedOrNull(at(cells, "receipt_document_url"));
+    const stripeReference = freeText(trimmedOrNull(at(cells, "stripe_reference")));
     const direction = importedPaymentDirection({
       directionLabel: paymentDirectionLabel,
       statusLabel: paymentStatus,
@@ -2387,11 +2383,11 @@ export function prepareContactImport(
       rowNumber,
       fullName,
       email,
-      phone: clean(at(cells, "phone")),
+      phone: trimmedOrNull(at(cells, "phone")),
       dateOfBirth,
-      emergencyContactName: clean(at(cells, "emergency_contact_name")),
-      emergencyContactPhone: clean(at(cells, "emergency_contact_phone")),
-      diveInsurance: freeText(clean(at(cells, "dive_insurance"))),
+      emergencyContactName: trimmedOrNull(at(cells, "emergency_contact_name")),
+      emergencyContactPhone: trimmedOrNull(at(cells, "emergency_contact_phone")),
+      diveInsurance: freeText(trimmedOrNull(at(cells, "dive_insurance"))),
       // A `merge` row writes its evidence (that is the point of it); only a
       // `skip` row contributes nothing at all.
       cert: action === "skip" ? null : cert,
@@ -2403,7 +2399,7 @@ export function prepareContactImport(
       visit: action === "skip" ? null : visit,
       bookingAfterToday: action === "skip" ? null : bookingAfterToday,
       paymentHistory: action === "skip" ? null : paymentHistory,
-      notes: action === "skip" ? null : clean(at(cells, "internal_notes")),
+      notes: action === "skip" ? null : trimmedOrNull(at(cells, "internal_notes")),
       action,
       mergedIntoRow,
       issues,

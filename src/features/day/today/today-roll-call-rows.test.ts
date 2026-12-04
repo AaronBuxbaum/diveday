@@ -6,6 +6,7 @@ import { crewSubject } from "@/db/roll-call-subject";
 import { rollCallEvents as rollCallEventsTable, tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips";
+import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowMs } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -13,8 +14,7 @@ import {
   boardAtDeparture,
   HOUR,
   returnedTrip,
-} from "../../../test/substrate-fixtures/db/roll-call-test-fixtures";
-import { shopClock } from "../shop-clock";
+} from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import type { TodayAction } from "./today";
 import { sortStationRows } from "./today";
 import { getTodayWork } from "./today-reader";

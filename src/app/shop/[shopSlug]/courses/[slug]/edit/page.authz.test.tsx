@@ -59,7 +59,7 @@ vi.mock("@/db/course-forms", () => ({
   listCourseFormAgeBounds: vi.fn(async () => new Map()),
   courseUpcomingEnrollment: vi.fn(async () => ({ students: 0, sessions: 0 })),
 }));
-vi.mock("../../../../../../features/training/courses/store", () => ({
+vi.mock("@/features/training/courses/store", () => ({
   getCourseBySlug: vi.fn(),
   courseIdsEverOnBoard: vi.fn(async () => new Set<string>()),
   getCourseTemplateUpdate: vi.fn(),
@@ -68,7 +68,7 @@ vi.mock("@/db/authz", () => ({
   canPersonEditCourseTemplates: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("../../../../../../features/accounts/session", () => ({
+vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(),
   requireStaffSession: vi.fn(),
 }));
@@ -87,12 +87,10 @@ vi.mock("@/i18n/staff-messages", () => ({
 
 const { canPersonEditCourseTemplates } = await import("@/db/authz");
 const { getCourseBySlug, getCourseTemplateUpdate } = await import(
-  "../../../../../../features/training/courses/store"
+  "@/features/training/courses/store"
 );
 const { setCourseVisibilityAction } = await import("./actions");
-const { requireShopSurface, requireStaffSession } = await import(
-  "../../../../../../features/accounts/session"
-);
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
 const { default: EditCoursePage } = await import("./page");
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";

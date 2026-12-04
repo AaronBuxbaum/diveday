@@ -1,15 +1,15 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { nowDate } from "@/lib/clock";
-import { fileScopedShopContext } from "@/test/db";
 import {
   addRecapPhoto,
   getRecapPageData,
   getRecapPageState,
   listRecapPhotosForTrips,
   unshareRecapPhoto,
-} from "../features/after-the-dive/recap/store";
+} from "@/features/after-the-dive/recap/store";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { createBookingParty } from "./bookings";
 import { bookings, people } from "./schema";
 import { listStaff } from "./trips";

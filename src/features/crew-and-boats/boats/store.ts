@@ -1,19 +1,19 @@
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { queueMediaDeletion, retryMediaDeletion } from "@/db/media-deletions";
+import { boats, trips } from "@/db/schema/index";
+import { recordShopActivityWithin } from "@/db/shop-activity";
 import { liveTrip } from "@/db/trips";
 import { tripHasStandingSailedRollCall } from "@/features/boarding/standing-sailed-roll-call";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { queueMediaDeletion, retryMediaDeletion } from "../../../db/media-deletions";
-import { boats, trips } from "../../../db/schema/index";
-import { recordShopActivityWithin } from "../../../db/shop-activity";
 import {
   type BoatPaperRecord,
   type BoatSeatsRefusal,
   boatPaperChanges,
   boatSeatsRefusal,
-} from "../../../lib/boat-safety";
-import { type CalendarDate, calendarDateInTimezone } from "../../../lib/calendar-date";
-import { nowDate } from "../../../lib/clock";
-import type { VesselIdentity } from "../../../lib/emergency-reference";
+} from "@/lib/boat-safety";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import type { VesselIdentity } from "@/lib/emergency-reference";
 
 export type Boat = typeof boats.$inferSelect;
 

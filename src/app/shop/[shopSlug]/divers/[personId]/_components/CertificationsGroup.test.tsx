@@ -10,6 +10,7 @@ import type { DiverProfile, Shop } from "./shared";
 // Every control in this group reaches a server action, and with it the whole
 // Next server runtime. The suite is about what the group *says*, so they are
 // stubbed rather than booted — the same call `WaiverGroup.test.tsx` makes.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("../agency-check-actions", () => ({
   addAgencyListedCardsAction: vi.fn(),
   agencyCheckAction: vi.fn(),
@@ -523,7 +524,7 @@ describe("the agency check, with the extension", () => {
   }
 
   function withExtension(run: () => void) {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     try {
       run();
     } finally {
@@ -650,7 +651,7 @@ describe("the agency check on a nitrox or specialty card", () => {
   });
 
   function withExtension(run: () => void) {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     try {
       run();
     } finally {

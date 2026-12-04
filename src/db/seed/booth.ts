@@ -1,14 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt } from "drizzle-orm";
-import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { rollCallCheckpoints } from "@/lib/roll-call";
-import { shopDayBounds, utcToWallTime } from "@/lib/zoned";
-import { seatCheckedIn } from "../arrival-provenance";
-import { levelCardLevel } from "../card-columns";
-import type { DbExecutor } from "../client";
-import { paymentEntries } from "../payments";
+import { seatCheckedIn } from "@/db/arrival-provenance";
+import { levelCardLevel } from "@/db/card-columns";
+import type { DbExecutor } from "@/db/client";
+import { paymentEntries } from "@/db/payments";
 import {
   boats,
   bookingPaymentEvents,
@@ -34,9 +29,14 @@ import {
   tripRequirements,
   tripScheduleDays,
   trips,
-} from "../schema";
-import { liveTrip } from "../trips-live";
-import { seatNotCancelled } from "../trips-queries";
+} from "@/db/schema";
+import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
+import { DAY_MS, nowDate } from "@/lib/clock";
+import { rollCallCheckpoints } from "@/lib/roll-call";
+import { shopDayBounds, utcToWallTime } from "@/lib/zoned";
 import { seedArrivals } from "./arrivals";
 import { CAPTAIN_NAME, LEAD_INSTRUCTOR_NAME, OWNER_NAME } from "./cast";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";

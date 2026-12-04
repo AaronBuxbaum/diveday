@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { repointHeldBooking } from "@/features/people/identity-repoint";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { HOUR_MS } from "@/lib/clock";
 import type { NotificationProvider } from "@/lib/notifications";
 import { fakeEmail } from "@/test/fakes";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { repointHeldBooking } from "../features/people/identity-repoint";
-import { anonymizeDiver } from "../features/records/anonymize";
 import { createBookingParty } from "./bookings";
 import {
   acknowledgeFlySafeFollowUp,

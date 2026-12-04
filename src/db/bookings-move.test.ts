@@ -1,14 +1,14 @@
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { moveSeat } from "@/features/bookings/seat-diver";
+import { initializeTodayCatchUp, readTodayCatchUp } from "@/features/day/today-catch-up";
 import { catchUpKind } from "@/lib/activity";
 import { nowDate, nowMs } from "@/lib/clock";
 import { tripRescheduledEmail } from "@/lib/notifications/email";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
-import { moveSeat } from "../features/bookings/seat-diver";
-import { initializeTodayCatchUp, readTodayCatchUp } from "../features/day/today-catch-up";
-import { addInterest } from "../test/substrate-fixtures/db/interest-dates-fixtures";
+import { addInterest } from "@/test/substrate-fixtures/db/interest-dates-fixtures";
 import { createBooking, listSeatMoveTargets, moveBooking } from "./bookings";
 import { formBuddyTeam } from "./buddy-teams";
 import type { AppDb } from "./client";

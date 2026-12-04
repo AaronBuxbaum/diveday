@@ -9,7 +9,7 @@ import {
   medicalReferralAnswers,
   recordMedicalEvaluationForShop,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { getBookingReadiness, listTripReadiness, upsertTripRequirements } from "./readiness";
 import { waiverRecords } from "./schema";
 import { WAIVER_SEALED_COLUMNS } from "./waiver-record-columns";

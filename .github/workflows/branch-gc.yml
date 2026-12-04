@@ -1,0 +1,29 @@
+name: Branch GC
+
+# Deletes remote `claude/*` and `codex/*` branches that no open pull request uses as head or base
+# and that have had no commit in 14 days (scripts/branch-gc.mjs). Merged branches already go on
+# merge; this takes the closed and abandoned ones every session start would otherwise fetch.
+on:
+  schedule:
+    # Mondays 05:30 UTC.
+    - cron: "30 5 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: branch-gc
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  branch-gc:
+    name: Delete dead agent branches
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node scripts/branch-gc.mjs --apply
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

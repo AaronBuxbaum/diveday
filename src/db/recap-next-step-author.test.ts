@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getRecapPageData } from "@/features/after-the-dive/recap/store";
+import { recordCourseNextStep } from "@/features/training/course-next-step";
 import { fileScopedShopContext } from "@/test/db";
-import { getRecapPageData } from "../features/after-the-dive/recap/store";
-import { recordCourseNextStep } from "../features/training/course-next-step";
 import { bookings, people, shops } from "./schema";
 import { getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

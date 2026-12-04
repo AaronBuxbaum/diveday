@@ -17,7 +17,7 @@ import {
   clearAnswers,
   now,
   waiverContextFor,
-} from "../../../../../../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 
 // The request's own headers, per test: the emergency read refuses a cross-site call.
 const request = vi.hoisted(() => ({ headers: new Headers() }));
@@ -39,11 +39,11 @@ vi.mock("@/db/operations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/operations")>();
   return { ...actual, recordDiverActivity: vi.fn(actual.recordDiverActivity) };
 });
-vi.mock("../../../../../../features/accounts/session", async () =>
+vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { recordDiverActivity } = await import("@/db/operations");
 const { emergencyShowSeatMedicalAlertAction, showSeatMedicalAlertAction } = await import(
   "./medical-alert-action"

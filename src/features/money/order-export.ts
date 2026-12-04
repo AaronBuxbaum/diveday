@@ -17,9 +17,9 @@
  * shop's main revenue stream.
  */
 import { and, asc, desc, eq } from "drizzle-orm";
-import type { DbExecutor } from "../../db/client";
-import { type ShopOrderFilter, shopOrderWhere } from "../../db/orders";
-import { bookings, orderLineItems, orders, people, trips } from "../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { type ShopOrderFilter, shopOrderWhere } from "@/db/orders";
+import { bookings, orderLineItems, orders, people, trips } from "@/db/schema/index";
 
 /**
  * The most rows one download will carry. A season of a busy shop is a few

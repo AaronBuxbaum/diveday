@@ -1,12 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { countOpenTripOrders } from "@/db/orders";
+import { listTripReadiness } from "@/db/readiness";
+import { orders } from "@/db/schema";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { BLOCKER_CATEGORY } from "@/lib/readiness";
 import { seededShopContext } from "@/test/db";
-
-import { countOpenTripOrders } from "../orders";
-import { listTripReadiness } from "../readiness";
-import { orders } from "../schema";
-import { upcomingTripsWithCounts } from "../trips-queries.test-support";
 import { OPEN_INVOICE_DESCRIPTION } from "./open-invoice";
 
 /**

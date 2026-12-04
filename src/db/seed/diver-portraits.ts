@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { people, shops } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { people, shops } from "@/db/schema";
 
 /** The freshly inserted fictional cast only; never match existing people by name. */
 export const DEMO_DIVER_PORTRAITS: Readonly<Record<string, string>> = {

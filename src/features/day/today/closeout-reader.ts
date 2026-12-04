@@ -167,7 +167,7 @@ async function dayTrips(
     // supersession every reader of that trail applies (newest event per
     // booking wins, a newest `cleared` drops out) and the cancelled-booking
     // guard, and a second copy of those rules beside the head count is the
-    // drift `src/db/manifests.ts` keeps warning about.
+    // drift `src/db/manifests/` keeps warning about.
     //
     // Pinned to `departure` is the whole of why this is safe: `not_boarded`
     // there means "never left the dock", and the same word at an after-dive

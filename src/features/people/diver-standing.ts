@@ -1,7 +1,7 @@
 import type { DiverProfile } from "@/features/people/diver-profile";
 import { bookingIsAhead } from "@/features/people/diver-status";
-import type { CalendarDate } from "../../lib/calendar-date";
-import { mergeShopHistory, priorVisitStanding } from "../../lib/prior-visits";
+import type { CalendarDate } from "@/lib/calendar-date";
+import { mergeShopHistory, priorVisitStanding } from "@/lib/prior-visits";
 
 /**
  * **Who this person is to the shop, in one line** (fifth-loop ideas, item 36):

@@ -11,7 +11,7 @@ import {
   SETUP_PICK,
   shopBooking,
   TODAY,
-} from "../test/substrate-fixtures/db/gear-test-fixtures";
+} from "@/test/substrate-fixtures/db/gear-test-fixtures";
 import type { AppDb } from "./client";
 import { createGearItem, deleteGearItem } from "./gear-items";
 import { listGearItems } from "./gear-register";

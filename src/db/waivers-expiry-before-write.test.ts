@@ -7,7 +7,7 @@ import {
   issueCounterLink,
   openOnDevice,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { people, waiverDrafts, waiverRecords } from "./schema";
 import { completeWaiver, recordWaiverDraft } from "./waivers-completion";
 import { issueWaiverRequest } from "./waivers-requests";

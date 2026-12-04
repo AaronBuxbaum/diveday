@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type ProviderEmailStatus, timestampFrom } from "../../../lib/notifications/index";
+import { type ProviderEmailStatus, timestampFrom } from "@/lib/notifications/index";
 
 /**
  * SMS delivery receipts from AWS SNS (docs ADR 20260802-sms-delivery-receipts).

@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { fileScopedShopContext } from "@/test/db";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   certificationForAgencyCheck,
   listAgencyCheckableCards,
   listedCardForAgencyCheck,
   undoAgencyCheck,
-} from "../features/certifications/agency-check";
+} from "@/features/certifications/agency-check";
+import { fileScopedShopContext } from "@/test/db";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import type { AppDb } from "./client";
 import { reviewNitroxCertification, unreviewNitroxCertification } from "./nitrox";
 import { reviewSpecialtyCertification, unreviewSpecialtyCertification } from "./readiness";

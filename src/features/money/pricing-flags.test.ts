@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_PRICING_CONFIG } from "../../lib/billing/pricing-plans";
+import { DEFAULT_PRICING_CONFIG } from "@/lib/billing/pricing-plans";
 import { pricingConfig, readPricingFlags } from "./pricing-flags";
 
 describe("readPricingFlags", () => {

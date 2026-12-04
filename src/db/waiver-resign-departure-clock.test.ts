@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
+import { getDiverProfile } from "@/features/people/divers/store";
 import { DAY_MS, nowDate, nowMs } from "@/lib/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers";
 import { fileScopedShopContext } from "@/test/db";
-import { issuePartySeatClaims } from "../features/bookings/seat-claims/store";
-import { getDiverProfile } from "../features/people/divers/store";
 import { createBookingParty } from "./bookings";
 import { listTripsReadiness, upsertTripRequirements } from "./readiness";
 import { bookings, trips, waiverRecords } from "./schema";

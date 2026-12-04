@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import type { PlatformComponent } from "@/features/platform/platform-status";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-import type { PlatformComponent } from "../../../../features/platform/platform-status";
 import { StatusReport, StatusReportFallback } from "./StatusReport";
 
 afterEach(cleanup);

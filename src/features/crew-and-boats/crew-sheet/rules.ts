@@ -1,7 +1,7 @@
-import { TRIP_CREW_ROLES, type TripCrewRole } from "../../../lib/crew-roles";
-import { buildCsv, type CsvValue } from "../../../lib/export";
-import { cachedCollator } from "../../../lib/intl-cache";
-import { minorToMajor } from "../../../lib/money";
+import { TRIP_CREW_ROLES, type TripCrewRole } from "@/lib/crew-roles";
+import { buildCsv, type CsvValue } from "@/lib/export";
+import { cachedCollator } from "@/lib/intl-cache";
+import { minorToMajor } from "@/lib/money";
 
 /**
  * **The crew sheet a bookkeeper reads** (N-43): per crew member, for one

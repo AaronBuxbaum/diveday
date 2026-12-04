@@ -1,18 +1,14 @@
 import { and, desc, eq, lt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { latestTripStage, readDepartureStage, recordTripStage } from "@/features/trips/trip-stages";
 import { nowDate, nowMs } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  latestTripStage,
-  readDepartureStage,
-  recordTripStage,
-} from "../features/trips/trip-stages";
 import {
   boardAtDeparture,
   HOUR,
   returnedTrip,
-} from "../test/substrate-fixtures/db/roll-call-test-fixtures";
+} from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import { tripAssignments, trips } from "./schema";
 import { resetDemoSchedule } from "./seed";
 import { liveTrip } from "./trips-live";

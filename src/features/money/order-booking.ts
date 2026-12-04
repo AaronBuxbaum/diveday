@@ -6,9 +6,9 @@
  * read that puts them back on the order.
  */
 import { and, eq } from "drizzle-orm";
-import type { DbExecutor } from "../../db/client";
-import { bookingPayments, bookings, courses, trips } from "../../db/schema/index";
-import { seatBalanceOwedCentsFromJoinedRow } from "../../db/seat-balance";
+import type { DbExecutor } from "@/db/client";
+import { bookingPayments, bookings, courses, trips } from "@/db/schema/index";
+import { seatBalanceOwedCentsFromJoinedRow } from "@/db/seat-balance";
 
 export type OrderBookingContext = {
   bookingId: string;

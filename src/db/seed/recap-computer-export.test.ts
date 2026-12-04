@@ -1,9 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { SAMPLE_PROFILE } from "@/lib/dive-profile-sample";
-import { seededShopContext } from "@/test/db";
-import { loadShopExportBundleInput } from "../export";
-import { table } from "../export/bundle-table.test-support";
+import { loadShopExportBundleInput } from "@/db/export";
+import { table } from "@/db/export/bundle-table.test-support";
 import {
   bookings,
   computerDiveProfiles,
@@ -12,7 +10,9 @@ import {
   executedDives,
   tripConservation,
   tripRecapPhotos,
-} from "../schema";
+} from "@/db/schema";
+import { SAMPLE_PROFILE } from "@/lib/dive-profile-sample";
+import { seededShopContext } from "@/test/db";
 import { DEMO_RECAP_BOOKING_ID } from "./identifiers";
 
 it("exports the demo recap diver's seeded computer import and profile", async () => {

@@ -3,7 +3,7 @@ import {
   calendarDateInTimezone,
   isValidCalendarDate,
   shiftCalendarDateMonths,
-} from "../../lib/calendar-date";
+} from "@/lib/calendar-date";
 
 /**
  * **The off-season as a designed state** (N-45).

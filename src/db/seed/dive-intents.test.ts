@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { bookings, trips } from "@/db/schema";
+import { staffDiveIntentLine } from "@/features/trips/dive-intent/labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { diveIntentTally } from "@/lib/dive-intent.test-support";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
-import { staffDiveIntentLine } from "../../features/trips/dive-intent/labels";
-import { bookings, trips } from "../schema";
 import { demoTodayDepartureStart } from "./clock";
 
 const ctx = fileScopedShopContext({ history: true });

@@ -169,6 +169,7 @@ export default async function TripManifestPage({
   const renderId = randomUUID();
   return (
     <RollCallCausalProvider
+      trip={{ tripId, checkpoint }}
       contexts={Object.fromEntries([
         ...manifest.divers.flatMap((row) =>
           row.rollCallContext ? [[`bookingId:${row.bookingId}`, row.rollCallContext]] : [],

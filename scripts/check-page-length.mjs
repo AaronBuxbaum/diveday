@@ -64,11 +64,11 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  * A function-only ratchet is met by splitting inside the file: `CommandPalette.tsx` stayed at
  * 1,017 lines after its one function was brought under the limit, and ten source files under
  * `src/app` and `src/components` stayed over the read guard. So the `file-length` section banks
- * every file under {@link FILE_ROOTS} (and every test file under `src/`) over
+ * every file under {@link FILE_ROOTS} (and every test file under {@link TEST_ROOTS}) over
  * {@link FILE_LINE_LIMIT} physical lines, the same number `scripts/guard-read.mjs` refuses to
  * hand an agent whole. Same mechanics again: a split moves code into a new file. The roots are
- * every folder that holds source, so `src/db`, `src/lib`, `src/features` and `src/i18n` are
- * held too: each file over the line may only shrink until it is split.
+ * every folder that holds code, `e2e/` and `scripts/` included; `src/content` is data and is
+ * left out. Each file over the line may only shrink until it is split.
  *
  * ### Near the limit
  *
@@ -93,7 +93,7 @@ const TEST_FILE = /\.test\.(?:ts|tsx|mjs|js)$/;
 const FILE_GUARD = "file-length";
 /** The read guard's own number: a file over it is never handed to an agent whole. */
 export const FILE_LINE_LIMIT = LARGE_FILE_LINES;
-/** Source files (tests excluded) measured whole; every test file under {@link TEST_ROOT} too. */
+/** Source files (tests excluded) measured whole; every test file under {@link TEST_ROOTS} too. */
 export const FILE_ROOTS = [
   "src/app",
   "src/components",
@@ -101,8 +101,12 @@ export const FILE_ROOTS = [
   "src/lib",
   "src/features",
   "src/i18n",
+  "src/worker",
+  "e2e",
+  "scripts",
 ];
-const TEST_ROOT = "src";
+/** Every test file under these is measured too. */
+const TEST_ROOTS = ["src", "scripts"];
 
 /** An unbanked entry this close to its limit is warned about, never refused. */
 export const NEAR_LIMIT_BAND = 20;
@@ -336,7 +340,7 @@ async function measureFiles() {
   const source = (name) => SOURCE_FILE.test(name) && !TEST_FILE.test(name);
   const files = [];
   for (const root of FILE_ROOTS) files.push(...(await walk(root, source)));
-  files.push(...(await walk(TEST_ROOT, (name) => TEST_FILE.test(name))));
+  for (const root of TEST_ROOTS) files.push(...(await walk(root, (name) => TEST_FILE.test(name))));
   const counts = new Map();
   for (const file of files) {
     counts.set(posix(file), countLines(await readFile(path.join(ROOT, file), "utf8")));
@@ -381,7 +385,7 @@ const HALVES = {
     limit: FILE_LINE_LIMIT,
     measure: measureFiles,
     compare: compareFileLengths,
-    note: `Line counts of the files under ${FILE_ROOTS.join(", ")} and the test files under ${TEST_ROOT} still over ${FILE_LINE_LIMIT} lines, the size scripts/guard-read.mjs refuses to read whole. Written by \`node scripts/check-page-length.mjs --write\`. Each number may only go down — see scripts/check-page-length.mjs.`,
+    note: `Line counts of the files under ${FILE_ROOTS.join(", ")} and the test files under ${TEST_ROOTS.join(", ")} still over ${FILE_LINE_LIMIT} lines, the size scripts/guard-read.mjs refuses to read whole. Written by \`node scripts/check-page-length.mjs --write\`. Each number may only go down — see scripts/check-page-length.mjs.`,
     refusal:
       'A file only gets shorter — move code into a sibling file (a rise from a merge is absorbed with `node scripts/check-page-length.mjs --absorb "<why>"`, which banks every half)',
     noun: "files",

@@ -24,7 +24,7 @@ export type SeatCount = {
  * (a course with no cap, a departure mid-setup), and `0/0` is `NaN`, which
  * CSS drops silently: the bar renders at its container's full width, so the
  * one departure nobody can book reads as the one that sold out. An overbooked
- * boat — a capacity lowered under a live roster, which `src/db/bookings.ts`
+ * boat — a capacity lowered under a live roster, which `src/db/bookings/`
  * permits because the alternative is refusing the shop its own hull — fills
  * the bar and no further; the *count* beside it still says 13 of 12, because
  * the bar is the glance and the number is the truth.

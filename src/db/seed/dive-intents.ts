@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { bookings, people, trips } from "@/db/schema";
 import type { DiveIntent } from "@/lib/dive-intent";
 import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
-import { bookings, people, trips } from "../schema";
 import { demoTodayDepartureStart } from "./clock";
 
 /**

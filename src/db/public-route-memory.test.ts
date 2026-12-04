@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { seededShopContext } from "@/test/db";
 import {
   forgetPublicRouteLookups,
   PUBLIC_ROUTE_LOOKUP_TTL_MS,
   rememberedPublicRouteLookup,
-} from "../features/public-site/public-route-existence";
+} from "@/features/public-site/public-route-existence";
+import { seededShopContext } from "@/test/db";
 import type { AppDb } from "./client";
 import { courses, shops } from "./schema";
 

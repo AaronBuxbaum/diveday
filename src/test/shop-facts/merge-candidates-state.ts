@@ -1,5 +1,5 @@
-import type { AppDb } from "../../db/client";
-import { people, personRoles } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { people, personRoles } from "@/db/schema/index";
 
 /** Nine divers who share a phone number, so the merge panel has a source and eight candidates. */
 export async function mergeCandidatesState(

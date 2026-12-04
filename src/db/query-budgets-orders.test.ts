@@ -1,13 +1,13 @@
 import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { people, trips, userAccounts } from "@/db/schema";
+import { getOrdersIndex } from "@/features/money/orders-index";
 import { countingShopContext } from "@/test/query-count";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
 } from "@/test/staff-session";
-import { getOrdersIndex } from "../features/money/orders-index";
 
 /**
  * What the Orders index costs (issue #2757): the page reads through one call,

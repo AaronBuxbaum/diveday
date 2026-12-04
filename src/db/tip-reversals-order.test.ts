@@ -2,10 +2,10 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { recordStripeDispute } from "@/features/money/payment-disputes";
+import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import { unseededTestDb } from "@/test/db";
 import { insertTip } from "@/test/tips";
-import { recordStripeDispute } from "../features/money/payment-disputes";
-import { recordStripeRefundFailure } from "../features/money/refund-failures";
 import type { AppDb } from "./client";
 import { recordStripeChargeRefund } from "./refunds";
 import { bookingCheckouts, bookings, people, shops, trips } from "./schema";

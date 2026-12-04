@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { paymentEntries } from "../payments";
+import type { DbExecutor } from "@/db/client";
+import { paymentEntries } from "@/db/payments";
 import {
   bookingPaymentEvents,
   bookings,
@@ -10,7 +10,7 @@ import {
   tripDives,
   tripRequirements,
   trips,
-} from "../schema";
+} from "@/db/schema";
 import { at } from "./clock";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
 

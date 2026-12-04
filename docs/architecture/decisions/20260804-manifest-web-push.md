@@ -358,3 +358,7 @@ manifest keeps refreshing exactly as it did before. That is also what makes it s
 20260804-manifest-push-transport's measurement lands — it does not foreclose any option in that record,
 and if push turns out to carry more of the load than expected, it strengthens the case for eventually
 holding fewer connections.
+
+**Amended 2026-12-04: the opt-in is per device per shop.** A device follows every departure its
+person crews, and an owner's follows every departure, derived at send time from the roster
+([20261204-staff-alerts-follow-the-person](20261204-staff-alerts-follow-the-person.md)).

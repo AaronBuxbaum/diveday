@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { boats, departureBoatSafetySnapshots, type trips } from "@/db/schema";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
-import type { DbExecutor } from "../client";
-import { boats, departureBoatSafetySnapshots, type trips } from "../schema";
 import { DEMO_SHOP_TIMEZONE } from "./clock";
 
 /**

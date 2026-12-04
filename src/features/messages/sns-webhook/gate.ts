@@ -1,5 +1,5 @@
 import { logWebhookRefusal } from "@/features/platform/webhook-refusal";
-import { log } from "../../../lib/log";
+import { log } from "@/lib/log";
 import {
   confirmSnsSubscription,
   readWebhookPayload,

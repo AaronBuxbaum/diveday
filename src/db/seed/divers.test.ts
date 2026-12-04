@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { verifiedNitroxPersonIds } from "@/db/nitrox";
+import { getBookingReadiness } from "@/db/readiness";
+import { bookings, cards, people, tripRequirements, waiverRecords } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
-import { verifiedNitroxPersonIds } from "../nitrox";
-import { getBookingReadiness } from "../readiness";
-import { bookings, cards, people, tripRequirements, waiverRecords } from "../schema";
 import { birthDateTurning } from "./clock";
 
 describe("seeded imported-card states", () => {

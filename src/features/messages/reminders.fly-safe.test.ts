@@ -1,14 +1,14 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "../../db/bookings";
-import { listShopFlySafeFollowUps, sendFlySafeCorrections } from "../../db/fly-safe-correction";
-import { openFlySafeExposures } from "../../db/fly-safe-exposures";
-import { bookings, people, trips } from "../../db/schema/index";
-import { createTrip } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import type { Notification, NotificationProvider } from "../../lib/notifications/index";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeEmail } from "../../test/fakes";
+import { createBookingParty } from "@/db/bookings";
+import { listShopFlySafeFollowUps, sendFlySafeCorrections } from "@/db/fly-safe-correction";
+import { openFlySafeExposures } from "@/db/fly-safe-exposures";
+import { bookings, people, trips } from "@/db/schema/index";
+import { createTrip } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail } from "@/test/fakes";
 import { sendDueReminders } from "./reminders";
 
 /**

@@ -4,7 +4,7 @@ import {
   completedWaiver,
   TRIP,
   verifiedCard,
-} from "../test/substrate-fixtures/lib/incident-export-test-fixtures";
+} from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
 import {
   buildIncidentExport,
   hasRollCallEntries,

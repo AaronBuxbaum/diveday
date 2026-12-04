@@ -1,14 +1,14 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { DbExecutor } from "../../../db/client";
-import { queryAll } from "../../../db/query-helpers";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/query-helpers";
 import {
   capabilities,
   shopBackupDestinations,
   shopIntegrations,
   shopStripeAccounts,
   shopWhatsappAccounts,
-} from "../../../db/schema/index";
-import { reusablePurposes } from "../../../lib/capabilities";
+} from "@/db/schema/index";
+import { reusablePurposes } from "@/lib/capabilities";
 import { type Connection, shopConnections } from "./rules";
 
 /**

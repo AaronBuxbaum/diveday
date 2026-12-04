@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, like } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/clock";
 import type { Notification, NotificationProvider } from "@/lib/notifications";
 import { seededShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
-import { anonymizeDiver } from "../features/records/anonymize";
 import { cancelBooking, createBooking } from "./bookings";
 import type { AppDb } from "./client";
 import { drainNotificationRetries, sendNotification } from "./notifications";

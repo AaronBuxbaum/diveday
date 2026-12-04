@@ -67,6 +67,8 @@ export type CourtesyMessage = {
   whatsAppBody?: string;
   /** The shop the message is from; WhatsApp templates name it, SMS bodies already embed it. */
   shopName: string;
+  /** The diver's language: WhatsApp wraps the body in the template in it, where the shop has one. */
+  locale?: string | null;
 };
 
 /**
@@ -152,7 +154,9 @@ export async function sendCourtesyMessage(
   const whatsAppDelivery =
     providers.whatsapp && !stopListed
       ? await providers.whatsapp.send(
-          courtesy.whatsAppBody ? { ...courtesy, body: courtesy.whatsAppBody } : courtesy,
+          courtesy.whatsAppBody
+            ? { ...courtesy, locale, body: courtesy.whatsAppBody }
+            : { ...courtesy, locale },
           { signal: channelSignal(options?.signal) },
         )
       : { status: "not_configured" as const };

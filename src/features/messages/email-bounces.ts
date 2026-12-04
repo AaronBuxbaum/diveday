@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { emailBounces, people, shops } from "@/db/schema/index";
 import type { SesBounceReport } from "@/features/messages/email-events";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { emailBounces, people, shops } from "../../db/schema/index";
 
 /**
  * Keep every bounce and complaint SES reported (`email_bounces`). A

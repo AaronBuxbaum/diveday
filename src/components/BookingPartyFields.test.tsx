@@ -8,11 +8,8 @@ import { SMS_CONSENT_ONCE_FILLED } from "@/components/SmsConsentNote";
 import { SEGMENT_CORNER, segmentedTrackClass } from "@/components/ui/segmented";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { nowDate } from "@/lib/clock";
-import {
-  loadReturningDiver,
-  RETURNING_DIVER_MEMORY_MS,
-  saveReturningDiver,
-} from "@/lib/returning-diver";
+import { RETURNING_DIVER_MEMORY_MS, saveReturningDiver } from "@/lib/returning-diver";
+import { loadReturningDiver } from "@/lib/returning-diver.test-support";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
 import { renderDiver } from "@/test/intl";
 import { BookingPartyFields } from "./BookingPartyFields";

@@ -8,11 +8,14 @@ import {
   count,
   desc,
   eq,
+  ilike,
   inArray,
   isNotNull,
   isNull,
   lte,
   notInArray,
+  or,
+  type SQL,
 } from "drizzle-orm";
 import type { CalendarDate } from "@/lib/calendar-date";
 import {
@@ -24,6 +27,7 @@ import {
   gearServiceState,
   pickDisplayReservation,
 } from "@/lib/gear";
+import { containsPattern } from "@/lib/like-pattern";
 import type { AppDb } from "./client";
 import {
   type GearServiceEventRow,
@@ -84,6 +88,21 @@ export type GearRegisterRow = {
 };
 
 /**
+ * A unit by the tag on it, its serial or its brand: the register's search box and ⌘K's gear
+ * group ask the same question. Undefined for a blank query, so it narrows nothing.
+ */
+export function gearUnitSearchMatch(rawQuery: string | undefined): SQL | undefined {
+  const query = rawQuery?.trim();
+  if (!query) return undefined;
+  const like = containsPattern(query);
+  return or(
+    ilike(gearItems.label, like),
+    ilike(gearItems.serialNumber, like),
+    ilike(gearItems.brandModel, like),
+  );
+}
+
+/**
  * One page of the fleet, each unit carrying its most urgent service clock and
  * the open reservation its row should talk about. Ordered by kind (the pg
  * enum's declaration order matches `GEAR_KIND_ORDER`) then label, so the
@@ -95,6 +114,8 @@ export async function listGearItems(
   options: {
     todayLocal: CalendarDate;
     kind?: GearItemKind;
+    /** The register's search box: tag, serial or brand ({@link gearUnitSearchMatch}). */
+    query?: string;
     page?: number;
     pageSize?: number;
     /**
@@ -111,6 +132,7 @@ export async function listGearItems(
     eq(gearItems.shopId, shopId),
     liveGearItem(),
     options.kind ? eq(gearItems.kind, options.kind) : undefined,
+    gearUnitSearchMatch(options.query),
     excluded.length > 0 ? notInArray(gearItems.id, [...excluded]) : undefined,
   );
   const pageSize = options.pageSize ?? 50;
@@ -185,7 +207,13 @@ export type GearRegisterGroups = {
 export async function gearRegisterGroups(
   db: AppDb,
   shopId: string,
-  options: { todayLocal: CalendarDate; kind?: GearItemKind; page?: number; pageSize?: number },
+  options: {
+    todayLocal: CalendarDate;
+    kind?: GearItemKind;
+    query?: string;
+    page?: number;
+    pageSize?: number;
+  },
 ): Promise<GearRegisterGroups> {
   const claimed = await db
     .select({ id: gearItems.id })
@@ -224,7 +252,7 @@ async function listClaimedGearRows(
   db: AppDb,
   shopId: string,
   itemIds: readonly string[],
-  options: { todayLocal: CalendarDate; kind?: GearItemKind },
+  options: { todayLocal: CalendarDate; kind?: GearItemKind; query?: string },
 ): Promise<GearRegisterRow[]> {
   const items = await db
     .select()
@@ -234,8 +262,9 @@ async function listClaimedGearRows(
         eq(gearItems.shopId, shopId),
         liveGearItem(),
         inArray(gearItems.id, [...itemIds]),
-        // The kind chips narrow every group, not just the wall.
+        // The kind chips and the search box narrow every group, not just the wall.
         options.kind ? eq(gearItems.kind, options.kind) : undefined,
+        gearUnitSearchMatch(options.query),
       ),
     )
     .orderBy(asc(gearItems.kind), asc(gearItems.label));

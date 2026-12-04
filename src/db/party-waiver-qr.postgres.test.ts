@@ -1,10 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
+import { issuePartyWaiver } from "@/features/waivers/party-waiver-queue";
 import { nowDate } from "@/lib/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
-import { issuePartyWaiver } from "../features/waivers/party-waiver-queue";
-import { clearAnswers, draftsOf } from "../test/substrate-fixtures/db/waivers-test-fixtures";
+import { clearAnswers, draftsOf } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { bookings, people, tripRequirements, trips, waiverRecords } from "./schema";
 import { completeWaiver, recordWaiverDraft } from "./waivers-completion";

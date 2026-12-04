@@ -5,11 +5,11 @@ import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { COURSE_TEMPLATES } from "@/content/course-templates";
+import { courseForms, courseFormVersions, courses } from "@/db/schema";
 import { nowDate } from "@/lib/clock";
 import { courseSlug } from "@/lib/courses";
 import { CORE_RENTAL_KINDS } from "@/lib/rentals";
 import { seededShopContext } from "@/test/db";
-import { courseForms, courseFormVersions, courses } from "../schema";
 import { courseTemplateDisplayTitle } from "./catalog";
 import { SEED_COURSE_ILLUSTRATIONS } from "./course-illustrations";
 

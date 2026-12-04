@@ -1,5 +1,5 @@
-import { type CalendarDate, calendarDateWeekday, shiftCalendarDate } from "../../lib/calendar-date";
-import { shopSeasonLabel } from "../../lib/season";
+import { type CalendarDate, calendarDateWeekday, shiftCalendarDate } from "@/lib/calendar-date";
+import { shopSeasonLabel } from "@/lib/season";
 
 /**
  * **The shop's year, read from the days it already has** (ADR

@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createBooking } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
-import { createNitroxCertification } from "../../../db/nitrox";
-import { bookings, cards, shops } from "../../../db/schema/index";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { nowDate } from "../../../lib/clock";
-import { fileScopedShopContext } from "../../../test/db";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { createNitroxCertification } from "@/db/nitrox";
+import { bookings, cards, shops } from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { HANDOFF_TTL_MS } from "./rules";
 import {
   consumeBookingHandoff,
@@ -35,13 +35,13 @@ const APP_ORIGIN = "https://diveday.test";
 const NOW = nowDate();
 
 const sent = vi.fn();
-vi.mock("../../../db/notifications", () => ({
+vi.mock("@/db/notifications", () => ({
   sendAndRecordNotification: async (db: AppDb, notification: Record<string, unknown>) => {
     sent(notification);
     // The real one records a delivery row, which is what the cooldown reads.
     // Hoisted factory: imports live here, not at the top of the file.
-    const { notificationDeliveries } = await import("../../../db/schema/index");
-    const { nowDate: clock } = await import("../../../lib/clock");
+    const { notificationDeliveries } = await import("@/db/schema/index");
+    const { nowDate: clock } = await import("@/lib/clock");
     await db.insert(notificationDeliveries).values({
       shopId: notification.shopId as string,
       bookingId: notification.bookingId as string,

@@ -69,7 +69,7 @@ export function MarkCertifiedControl({
   return (
     <>
       {state === "settled" ? null : (
-        <form action={formAction}>
+        <form action={formAction} data-mark-certified={certificationId}>
           <input type="hidden" name="certificationId" value={certificationId} />
           <input type="hidden" name="cardType" value={cardType} />
           <SubmitButton

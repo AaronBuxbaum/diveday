@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
-import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
+import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   people,
@@ -9,7 +8,8 @@ import {
   trips,
   waiverRecords,
   type waiverTemplates,
-} from "../schema";
+} from "@/db/schema";
+import { demoEmail } from "@/lib/simulator-email";
 import { nextCreatedAt } from "./clock";
 import { paperRelease } from "./paper-release";
 

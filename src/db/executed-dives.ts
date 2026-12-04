@@ -264,7 +264,7 @@ type ContestedSeat = { personId: string; tripId: string; exceedsNoDecoLimits: bo
 /**
  * Which people a standing roll-call result puts at sea on their contested
  * seat's departure. Both halves of the head count, as `onTheWaterByRollCall`
- * (src/db/manifests.ts) reads them: the diver trail answers for the seat, the
+ * (src/db/manifests/) reads them: the diver trail answers for the seat, the
  * crew trail for a staffer who holds a seat on a departure they also crew.
  *
  * One query per trail however many seats are contested, each reaching the

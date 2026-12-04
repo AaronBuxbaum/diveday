@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { activityEvents, type bookings, internalNotes, people, type trips } from "@/db/schema";
 import type { ActivityCode } from "@/lib/activity";
-import type { DbExecutor } from "../client";
-import { activityEvents, type bookings, internalNotes, people, type trips } from "../schema";
 import { at } from "./clock";
 
 /**

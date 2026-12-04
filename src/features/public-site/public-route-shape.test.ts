@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FEATURE_PAGE_SLUGS } from "../../lib/feature-pages";
+import { FEATURE_PAGE_SLUGS } from "@/lib/feature-pages";
 import { publicRouteShape } from "./public-route-shape";
 
 const SHOP = "blue-mantis";

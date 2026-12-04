@@ -3,8 +3,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { DiverStatusRow } from "@/features/people/diver-status";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { DiverStatusRow } from "../../../../../../features/people/diver-status";
 import { CertificationsGroup } from "./CertificationsGroup";
 import { DiverStatusLedger } from "./DiverStatusLedger";
 import type { DiverProfile, Shop } from "./shared";

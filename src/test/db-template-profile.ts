@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { closePglite } from "@/db/close-pglite";
 import { ensureTestDbTemplate, type TemplateTiming } from "./db-template";
 import { templateBytes, VARIANTS } from "./db-template-read";
@@ -32,7 +33,7 @@ async function main() {
     const hydration = await measurePhase(async () => {
       const client = new PGlite({
         loadDataDir: new Blob([bytes]),
-        extensions: { pg_trgm, btree_gist },
+        extensions: { pg_trgm, btree_gist, unaccent },
       });
       try {
         await client.waitReady;

@@ -7,9 +7,17 @@ export {
   fixtureMessage,
 } from "./e2e-fixtures";
 export { FRONT_FIXTURES } from "./front-fixtures";
-export type { AssistEnvironment, AssistOptions, AssistOutcome, RunAssistInput } from "./store";
+export type {
+  AssistEnvironment,
+  AssistGate,
+  AssistOptions,
+  AssistOutcome,
+  RunAssistInput,
+} from "./store";
 export {
+  assistAllowanceFor,
   assistDarkReasonFor,
+  assistGate,
   assistsAvailable,
   claudeSpendUsdBetween,
   demoClaudeSpendMicroUsd,

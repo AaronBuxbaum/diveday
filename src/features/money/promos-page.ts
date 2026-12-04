@@ -1,13 +1,13 @@
+import type { AppDb } from "@/db/client";
+import { listShopPromoCodes, shopPromoOutcomes } from "@/db/shop-promos";
+import { getShopStripeAccount } from "@/db/stripe-accounts";
 import {
   lastMinuteDealOutcomes,
   listOutstandingLastMinutePromos,
 } from "@/features/money/trip-promos";
-import type { AppDb } from "../../db/client";
-import { listShopPromoCodes, shopPromoOutcomes } from "../../db/shop-promos";
-import { getShopStripeAccount } from "../../db/stripe-accounts";
 
-export { canPersonManagePaymentSettings } from "../../db/authz";
-export { canAcceptPayments } from "../../db/stripe-accounts";
+export { canPersonManagePaymentSettings } from "@/db/authz";
+export { canAcceptPayments } from "@/db/stripe-accounts";
 
 /**
  * The promos page's question in one call: one page of codes, one page of

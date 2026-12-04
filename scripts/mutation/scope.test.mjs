@@ -74,11 +74,11 @@ describe("test selection", () => {
       "scripts/mutation/fixtures/pinned/adult.test.ts",
     ]);
   });
-  // src/db/bookings.ts is named by more test files than a run can finish: its baseline outran
+  // src/db/bookings/ is named by more test files than a run can finish: its baseline outran
   // five minutes on CI (#4904), so it is drilled against the tests named after it.
   it("drills a hub against the tests named after it, and leaves an ordinary module alone", () => {
     const select = buildTestIndex(ROOT);
-    const narrowed = select("src/db/bookings.ts");
+    const narrowed = select("src/db/bookings/create.ts");
     const hub = narrowed.files;
     expect(narrowed.narrowedFrom).toBeGreaterThan(HUB_TEST_LIMIT);
     expect(select("src/lib/trip-admission.ts").narrowedFrom).toBeUndefined();

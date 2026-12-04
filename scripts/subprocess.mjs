@@ -123,7 +123,7 @@ export const SUBPROCESS_TIMEOUTS = {
    */
   regenerateSnapshot: 300_000,
   /**
-   * One step of `pnpm verify:push` (`scripts/verify-push.mjs`): lint, typecheck, `check:repo`, a
+   * One step of `pnpm verify --push` (`scripts/verify-push.mjs`): lint, typecheck, `check:repo`, a
    * vitest selection, the e2e build, or the selected Playwright specs. The slowest honest one is
    * a `vitest --changed` over a wide diff on four cores, tens of minutes; an hour, so a wedged
    * step names itself rather than holding the session until the harness gives up.

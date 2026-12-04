@@ -1,11 +1,11 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { checkInBooking } from "@/features/boarding/check-in/store";
+import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";
 import { nowMs } from "@/lib/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { seatIsHeld } from "@/lib/no-show";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { checkInBooking } from "../features/boarding/check-in/store";
-import { markBookingNoShow, undoBookingNoShow } from "../features/boarding/no-show";
 import { cancelBooking, createBooking, setBookingParticipantType } from "./bookings";
 import type { AppDb } from "./client";
 import { departureRollCallForBooking, recordCrewRollCall, recordRollCall } from "./manifests";

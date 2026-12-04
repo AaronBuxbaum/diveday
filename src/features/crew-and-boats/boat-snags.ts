@@ -1,13 +1,13 @@
 import { and, asc, eq, gt, gte, inArray, isNull, lt, lte, ne, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { loadActiveStaffRoles } from "@/db/authz";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { publishManifestEvent } from "@/db/manifest-events";
+import { boatSnags, boats, people, preDepartureChecklistItems, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
-import { loadActiveStaffRoles } from "../../db/authz";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { publishManifestEvent } from "../../db/manifest-events";
-import { boatSnags, boats, people, preDepartureChecklistItems, trips } from "../../db/schema/index";
-import { isStaff } from "../../lib/authz";
-import { nowDate } from "../../lib/clock";
-import { SNAG_NOTE_MAX } from "../../lib/pre-departure-check";
+import { isStaff } from "@/lib/authz";
+import { nowDate } from "@/lib/clock";
+import { SNAG_NOTE_MAX } from "@/lib/pre-departure-check";
 
 /**
  * **Snags: what one crew tells the next about a boat** (fifth-loop ideas,

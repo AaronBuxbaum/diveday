@@ -134,6 +134,7 @@ describe("UnsavedChangesGuard", () => {
     window.sessionStorage.setItem(
       KEY,
       JSON.stringify([
+        { name: "expectedVersion", index: 0, value: "7", checked: false },
         { name: "subhead", index: 0, value: "Rewritten but never saved", checked: false },
         { name: "live", index: 0, value: "on", checked: true },
       ]),
@@ -306,6 +307,7 @@ describe("UnsavedChangesGuard", () => {
     window.sessionStorage.setItem(
       KEY,
       JSON.stringify([
+        { name: "expectedVersion", index: 0, value: "7", checked: false },
         { name: "subhead", index: 0, value: "Rewritten", checked: false },
         { name: "formsSection", index: 0, value: "0", checked: false },
         { name: "formId", index: 0, value: "medical", checked: false },

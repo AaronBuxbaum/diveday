@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { boats, cards, diveSites, people, tripDives, tripRequirements, trips } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { boats, cards, diveSites, people, tripDives, tripRequirements, trips } from "@/db/schema";
 import { at } from "./clock";
 import { HISTORY_DIVER_NAMES } from "./history";
 

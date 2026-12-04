@@ -13,7 +13,7 @@ that can be stated in one sentence and attacked with generated inputs.
 
 ## Decision
 
-Add `fast-check` 4.10.3 as an exact-pinned devDependency. `src/test/property.ts` wraps it:
+Add `fast-check` as an exact-pinned devDependency (a minor release can change which cases a seed generates, so a recorded `FC_SEED` would stop replaying; `EXACT_PINS` in `scripts/check-adrs.mjs` holds it). `src/test/property.ts` wraps it:
 `property(name, arbitraries, predicate, { runs })` registers a Vitest test with 300 runs by
 default, `FC_RUNS` multiplies them, `FC_SEED` replays one sequence, and a failure prints the shrunk
 counterexample and the exact `FC_SEED=<n> pnpm test <file>` rerun command. Shared arbitraries

@@ -1,42 +1,36 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../../db/client";
-import { createGearItem } from "../../../db/gear";
+import type { AppDb } from "@/db/client";
+import { createGearItem } from "@/db/gear";
 import {
   applyInvoicePaid,
   markOrderVoidedByInvoiceId,
   recordPaymentOnOpenOrder,
   refundOrder,
   voidCounterOrder,
-} from "../../../db/orders";
-import { markOrderPaidByInvoiceId } from "../../../db/orders.test-support";
-import {
-  customerGearItems,
-  customerGearNotices,
-  orders,
-  people,
-  shops,
-} from "../../../db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../../db/stripe-accounts";
-import { PAYMENT_CLAIM_STALE_AFTER_MS as CLAIM_MS } from "../../../lib/attempts";
-import { nowDate } from "../../../lib/clock";
-import type { Notification } from "../../../lib/notifications/index";
-import type { InvoicingProvider } from "../../../lib/payments/invoicing";
-import { fileScopedShopContext } from "../../../test/db";
-import { fakeCourtesy, fakeEmail, fakeSms } from "../../../test/fakes";
-import {
-  SEEDED_CAPTAIN_EMAIL,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-} from "../../../test/staff-session";
-import { createDiver } from "../../people/divers/store";
+} from "@/db/orders";
+import { markOrderPaidByInvoiceId } from "@/db/orders.test-support";
+import { customerGearItems, customerGearNotices, orders, people, shops } from "@/db/schema/index";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import {
   addCustomerGearItem,
   createWorkOrder,
   deleteCustomerGearItem,
   recordWorkOrder,
   setWorkOrderStatus,
-} from "../work-orders";
+} from "@/features/gear/work-orders";
+import { createDiver } from "@/features/people/divers/store";
+import { PAYMENT_CLAIM_STALE_AFTER_MS as CLAIM_MS } from "@/lib/attempts";
+import { nowDate } from "@/lib/clock";
+import type { Notification } from "@/lib/notifications/index";
+import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeCourtesy, fakeEmail, fakeSms } from "@/test/fakes";
+import {
+  SEEDED_CAPTAIN_EMAIL,
+  SEEDED_OWNER_EMAIL,
+  seededStaffPersonId,
+} from "@/test/staff-session";
 import {
   billWorkOrder,
   getWorkOrderBill,

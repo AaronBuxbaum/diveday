@@ -9,7 +9,7 @@ weekly digest, demand, and the year in review.
 - Summaries: `monday-read.ts`, `monday-summary.ts` (a prompt module), `weekly-digest/`,
   `shop-year.ts`, `year-card.ts` (a bitmap card).
 - Signals: `demand.ts`, `funnel.ts`, `lead-time.ts`, `season-scale.ts`, `founder-metrics.ts`.
-- The owner's stats tab (`owner-stats.ts`): repeat divers, the course funnel, medical review time, waivers by departure and by the day before, over the last 12 months.
+- The owner's stats under the year view (`owner-stats.ts`): repeat divers, the course funnel, medical review time, waivers by departure and by the day before, over the year so far.
 
 ## Does not own
 

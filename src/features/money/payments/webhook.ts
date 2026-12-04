@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { z } from "zod";
-import { nowMs } from "../../../lib/clock";
+import { nowMs } from "@/lib/clock";
 
 /**
  * Stripe Connect webhook verification (ADR 20261102-stripe-sdk-adapters).

@@ -6,7 +6,7 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
 /**
  * Locale guard contracts (details and ratchet history:
- * `docs/agents/repo-checks.md#locale-coverage`):
+ * `docs/agents/repo-checks/locale.md`):
  *
  * - UI under `guardedRoots` uses the negotiated locale for date, time and money
  *   formatting; each locale's bundles in `BUNDLES` match keys and ICU placeholders.

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { oldestMarkFirst } from "../roll-call-order";
-import { seatMarks } from "../roll-call-subject";
+import type { DbExecutor } from "@/db/client";
+import { oldestMarkFirst } from "@/db/roll-call-order";
+import { seatMarks } from "@/db/roll-call-subject";
 import {
   bookings,
   buddyTeamEvents,
@@ -9,7 +9,7 @@ import {
   people,
   rollCallEvents,
   trips,
-} from "../schema";
+} from "@/db/schema";
 import { DEMO_REEF_DIVER_INDEXES } from "./bookings";
 import { at, DEMO_DAWN_BOAT } from "./clock";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";

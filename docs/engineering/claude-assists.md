@@ -59,7 +59,10 @@ kept here so the ADR stays short.
   `callStructured` sends the stable context first under `cache_control`. A refusal, a truncation,
   invalid JSON, low confidence or a provider error each return `null`.
 - **The switch and the dark rules**: "Claude suggestions" is under Settings → Features, on by
-  default. A demo shop is dark because anyone can mint one. The $15 cap counts the UTC month.
+  default. A minted demo shares a small pooled allowance, counted by UTC month. A shop's own $15 cap
+  counts its own calendar month, from midnight where the shop is; Settings → Features shows the
+  month's spend, and once it is spent the reply composer and the waiver PDF draft keep their button,
+  disabled, with the shop's day it comes back (`assistGate`).
 - **Ledger**: a `claude_usage` row holds the shop, feature code, model, outcome code, token counts,
   cost in micro-USD at list price, the call's latency and Anthropic's request id. A price change
   updates `models.ts`, Haiku's long-prompt rate included.

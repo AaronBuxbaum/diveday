@@ -1,24 +1,20 @@
 import { and, eq, inArray } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/query-helpers";
+import { listTripsReadiness } from "@/db/readiness";
+import { recountApplies, recountKey, rollCallProjectionForDb } from "@/db/roll-call-causal-store";
+import { newestMarkFirst } from "@/db/roll-call-order";
+import { seatMarks } from "@/db/roll-call-subject";
+import { bookings, rollCallEvents, trips } from "@/db/schema/index";
+import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trip-meeting-windows";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { rosterRowIsBlocked } from "@/features/boarding/roster-filters";
 import { seatSailed } from "@/features/bookings/seat-sailed";
-import type { DbExecutor } from "../../db/client";
-import { queryAll } from "../../db/query-helpers";
-import { listTripsReadiness } from "../../db/readiness";
-import {
-  recountApplies,
-  recountKey,
-  rollCallProjectionForDb,
-} from "../../db/roll-call-causal-store";
-import { newestMarkFirst } from "../../db/roll-call-order";
-import { seatMarks } from "../../db/roll-call-subject";
-import { bookings, rollCallEvents, trips } from "../../db/schema/index";
-import { rollCallCurrentDayIndex, rollCallDayIndex } from "../../db/trip-meeting-windows";
 
-import { nowDate } from "../../lib/clock";
-import { seatIsHeld } from "../../lib/no-show";
-import type { ReadinessResult } from "../../lib/readiness";
-import { type RollCallCheckpoint, rollCallCheckpointOrdinal } from "../../lib/roll-call";
+import { nowDate } from "@/lib/clock";
+import { seatIsHeld } from "@/lib/no-show";
+import type { ReadinessResult } from "@/lib/readiness";
+import { type RollCallCheckpoint, rollCallCheckpointOrdinal } from "@/lib/roll-call";
 
 /**
  * **One departure's passenger count**, each number defined once (issue #2785).
@@ -116,7 +112,7 @@ type SeatWords = { dock: StandingResult | null; afterDive: Map<number, StandingR
  * reads it through `listTripsReadiness`, the roster's own pipeline.
  *
  * Every roll-call word follows the supersession every reader in
- * `src/db/manifests.ts` applies: the newest event per seat and checkpoint
+ * `src/db/manifests/` applies: the newest event per seat and checkpoint
  * stands, and a newest `cleared` takes that checkpoint's word away.
  */
 export async function departureCounts(

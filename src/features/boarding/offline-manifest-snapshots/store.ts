@@ -1,23 +1,23 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { getTripManifests } from "@/db/manifests";
 import { queryAll } from "@/db/query-helpers";
-import { liveTrip } from "@/db/trips";
-import { lockBoardingCertificationEvidence } from "../../../db/boarding-certification-snapshot";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { getTripManifests } from "../../../db/manifests";
 import {
   bookings,
   offlineManifestSnapshotRevisions,
   tripAssignments,
   tripScheduleDays,
   trips,
-} from "../../../db/schema/index";
-import { getShopOfflineErasureEpoch } from "../../../db/shops";
-import { signOfflineErasureEpoch } from "../../../lib/offline-erasure-epoch";
+} from "@/db/schema/index";
+import { getShopOfflineErasureEpoch } from "@/db/shops";
+import { liveTrip } from "@/db/trips";
+import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
 import {
   offlineRollCallWitnessEnabled,
   signRollCallWitness,
-} from "../../../lib/offline-roll-call-witness";
+} from "@/lib/offline-roll-call-witness";
 
 /**
  * Validate and lock the tenant-owned trip before touching its snapshot
@@ -228,7 +228,7 @@ export async function readOfflineManifestRosterWithWindows(
         .limit(1);
       if (!state) return null;
       await options?.afterScheduleRead?.();
-      const manifests = await getTripManifests(tx as unknown as AppDb, shopId, tripId);
+      const manifests = await getTripManifests(tx, shopId, tripId);
       if (!manifests) return null;
       if (
         offlineRollCallWitnessEnabled() &&

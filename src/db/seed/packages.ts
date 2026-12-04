@@ -1,5 +1,5 @@
-import type { DbExecutor } from "../client";
-import { divePackages } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { divePackages } from "@/db/schema";
 
 /**
  * **Two dive packages on sale**, so the demo's Packages tab, its public price

@@ -8,12 +8,12 @@
  * coverage test must learn every dynamic public route.
  */
 
-import { parseDiveSiteSlug } from "../../lib/dive-site-slug";
-import { EMBED_TRIP_SEGMENT, isEmbedSegment } from "../../lib/embed-routes";
-import { getFeaturePage } from "../../lib/feature-pages";
-import { getMigrationGuide } from "../../lib/migration-guides";
-import { PUBLIC_SHOP_PREFIX } from "../../lib/public-routes";
-import { uuidParam } from "../../lib/uuid";
+import { parseDiveSiteSlug } from "@/lib/dive-site-slug";
+import { EMBED_TRIP_SEGMENT, isEmbedSegment } from "@/lib/embed-routes";
+import { getFeaturePage } from "@/lib/feature-pages";
+import { getMigrationGuide } from "@/lib/migration-guides";
+import { PUBLIC_SHOP_PREFIX } from "@/lib/public-routes";
+import { uuidParam } from "@/lib/uuid";
 
 export type PublicRouteShape =
   | { kind: "shop"; shopSlug: string }

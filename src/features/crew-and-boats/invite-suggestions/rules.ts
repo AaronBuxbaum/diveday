@@ -1,4 +1,4 @@
-import { DAY_MS } from "../../../lib/clock";
+import { DAY_MS } from "@/lib/clock";
 
 /**
  * **Who to ask when a boat could use divers** (fifth-loop ideas, items 43 to

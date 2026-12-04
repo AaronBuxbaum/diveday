@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { listDiverMergeCandidates } from "../../db/diver-merge";
-import { people } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
-import { seededShopContext } from "../db";
+import { listDiverMergeCandidates } from "@/db/diver-merge";
+import { people } from "@/db/schema/index";
+import { nowDate } from "@/lib/clock";
+import { seededShopContext } from "@/test/db";
 import { applyFacts } from "./index";
 
 it("creates eight ranked duplicate candidates only when the fact is named", async () => {

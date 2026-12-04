@@ -69,7 +69,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
  * The one fetch a session makes on its own, at startup and resume: `main`, which
- * `verify:push`, `check:closing-keywords` and the migration guard all measure from, and the
+ * `verify --push`, `check:closing-keywords` and the migration guard all measure from, and the
  * all provider thread branches `stack-map.mjs` derives the stack from. A container's refs are
  * whatever its clone saw, and on 2026-10-10 that was an `origin/main` five days and 650 commits
  * old. `--prune` drops refs of merged-and-deleted branches, so a merged layer leaves the stack.
@@ -483,7 +483,7 @@ export function sessionBlock(
   }
   if (fetched === "failed") {
     lines.push(
-      "`git fetch origin main` failed or timed out at session start: origin/main may be stale, so `pnpm verify:push` and `check:closing-keywords` may measure from an old base.",
+      "`git fetch origin main` failed or timed out at session start: origin/main may be stale, so `pnpm verify --push` and `check:closing-keywords` may measure from an old base.",
     );
   }
   if (fastForwarded) {
@@ -539,8 +539,7 @@ export function sessionBlock(
   lines.push(...doctor);
   lines.push(
     "Path-scoped rules in .claude/rules/ load automatically only in supported hosts; otherwise read matching rules explicitly; the hooks in .claude/settings.json are described in docs/agents/session-hooks.md.",
-    // The papercuts log had one entry for a month of visible friction: nothing asked for them.
-    "If a guard or hook fights you this session, add a papercut: one file in docs/agents/papercuts/ (docs/agents/papercuts.md).",
+    'If a guard or hook fights you this session, file a papercut: `node scripts/file-follow-up.mjs --papercut <slug> --touches <path> --symptom "<text>" --fix "<text>"` (docs/agents/papercuts.md).',
   );
 
   if (source === "compact") {
@@ -555,18 +554,6 @@ export function sessionBlock(
     );
   }
   return lines.join("\n");
-}
-
-/** The repeated refusal, unless a papercut with its slug is already in the tree. */
-export function unwrittenPapercut(repeat, root, { list = readdirSync } = {}) {
-  if (!repeat) return null;
-  try {
-    const written = list(path.join(root, "docs/agents/papercuts"));
-    if (written.some((name) => name.endsWith(`-${repeat.slug}.md`))) return null;
-  } catch {
-    // No papercuts directory: nothing written yet.
-  }
-  return repeat;
 }
 
 function readPayload() {
@@ -623,7 +610,7 @@ function main() {
     const log = readLog({ root: cwd });
     const noted = log.some((e) => e.kind === "noted" && e.session === session);
     const summary = lastSessionRefusals(log, session);
-    const papercut = noted ? "" : papercutLine(unwrittenPapercut(repeatedRefusal(log), cwd));
+    const papercut = noted ? "" : papercutLine(repeatedRefusal(log));
     if (summary || papercut) {
       appendEntry({ session, hook: "session-context", kind: "noted" }, { root: cwd });
     }

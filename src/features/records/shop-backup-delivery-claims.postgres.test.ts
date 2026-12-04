@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { shopBackupDeliveries } from "../../db/schema/index";
-import { describePostgres, postgresTestDb } from "../../test/postgres";
-import { raceShop } from "../../test/postgres-shop";
+import { shopBackupDeliveries } from "@/db/schema/index";
+import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { raceShop } from "@/test/postgres-shop";
 import { claimShopBackupDelivery, finishShopBackupDelivery } from "./shop-backup-delivery-claims";
 
 describePostgres("shop backup delivery claims", () => {

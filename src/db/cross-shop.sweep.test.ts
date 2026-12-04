@@ -9,6 +9,7 @@ import {
   type DbFunction,
   dbModuleSources,
   importReader,
+  publicFolderFunctions,
   readFunctions,
 } from "@/test/cross-shop/discover";
 import { buildTwoShops, FILLABLE_NAMES, type TwoShops } from "@/test/cross-shop/fixture";
@@ -35,7 +36,10 @@ const ROOT = process.cwd();
 const COVERAGE_FILE = path.join(ROOT, "scripts/cross-shop-coverage.json");
 const ctx = fileScopedShopContext({ history: true });
 
-const functions = readFunctions(dbModuleSources(ROOT), importReader(ROOT));
+const functions = publicFolderFunctions(
+  ROOT,
+  readFunctions(dbModuleSources(ROOT), importReader(ROOT)),
+);
 const verdicts = classifyAll(functions, FILLABLE_NAMES, NOT_SHOP_SCOPED, HAND_FILLED);
 const of = <K extends Verdict["kind"]>(kind: K) =>
   verdicts.filter((verdict): verdict is Extract<Verdict, { kind: K }> => verdict.kind === kind);

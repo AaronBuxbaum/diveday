@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { bookingCheckoutBookings, bookingCheckouts, bookings, people, trips } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
-import { bookingCheckoutBookings, bookingCheckouts, bookings, people, trips } from "../schema";
 import { loadShopExportBundleInput, loadShopExportCounts } from ".";
 import { exportCountScope } from "./count-scope";
 

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import {
@@ -190,33 +190,114 @@ test("a referred signer sees the physician step before returning to their bookin
   await expect.poll(() => new URL(page.url()).pathname).toBe(readyPath);
 });
 
+/** The seeded crew member with no explicit after-dive result, read through the real staff API. */
+async function seededCrewToCount(request: APIRequestContext) {
+  const seed = await request.get("/api/offline-manifests/upcoming", {
+    headers: ROLL_CALL_PROTOCOL_HEADERS,
+  });
+  expect(seed.status(), await seed.text()).toBe(200);
+  const initial: OfflineManifestUpcomingResponse = await seed.json();
+  const payload = initial.payloads.find((entry) =>
+    entry.manifests.some((manifest) => manifest.trip.title === "Two-Tank Reef — Molasses & French"),
+  );
+  const checkpoint = payload?.manifests.find((manifest) => manifest.checkpoint === "after_dive_1");
+  const person = checkpoint?.crew.find((member) => !member.rollCall || member.rollCall.implied);
+  expect(person?.id, "seeded crew member has no explicit after-dive result").toBeTruthy();
+  if (!checkpoint || !person?.id) throw new Error("missing seeded crew checkpoint");
+  return { tripId: checkpoint.trip.id, person: { id: person.id, fullName: person.fullName } };
+}
+
+/** The worker is active and holds the saved-boats shell, so a launch with no signal has somewhere to go. */
+async function offlineShellReady(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(async (version) => {
+        const registration = await navigator.serviceWorker.getRegistration("/manifest-sw.js");
+        const base = `diveday-offline-manifest-shell-${version}`;
+        // Production names the cache by build too (`-<build id>`).
+        const name = (await caches.keys()).find((k) => k === base || k.startsWith(`${base}-`));
+        const cache = name ? await caches.open(name) : null;
+        return (
+          registration?.active?.state === "activated" &&
+          cache !== null &&
+          Boolean(await cache.match("/offline-manifest"))
+        );
+      }, OFFLINE_MANIFEST_SHELL_VERSION),
+    )
+    .toBe(true);
+}
+
 test.describe("touch manifest", () => {
   signedInAsOwner();
+
+  test("the installed app, opened with no signal, lands on the saved boats", async ({
+    page,
+    context,
+    request,
+  }) => {
+    const { tripId } = await seededCrewToCount(request);
+    await page.goto(`/shop/blue-mantis/trips/${tripId}/manifest`, {
+      waitUntil: "domcontentloaded",
+    });
+    await offlineCopySaved(page);
+    await offlineShellReady(page);
+    // The app is closed before signal drops, so no live manifest refresh can race the launch.
+    await page.goto("about:blank");
+    await context.setOffline(true);
+    // The manifest's start_url.
+    await page.goto("/shop");
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/offline-manifest");
+    // And a tap opens the boat from there, still with no signal.
+    await page.getByRole("link", { name: /Two-Tank Reef — Molasses & French/ }).tap();
+    await expect.poll(() => new URL(page.url()).searchParams.get("trip")).toBe(tripId);
+    await expect(page.getByText(/^Two-Tank Reef — Molasses & French · /)).toBeVisible();
+  });
+
+  test("a live Deck tap that loses signal is saved on this phone, then sends", async ({
+    page,
+    context,
+    request,
+  }) => {
+    const { tripId, person } = await seededCrewToCount(request);
+    await page.goto(`/shop/blue-mantis/trips/${tripId}/manifest?checkpoint=after_dive_1`, {
+      waitUntil: "domcontentloaded",
+    });
+    await offlineCopySaved(page);
+    await openDeckPerson(page, person.fullName);
+    await context.setOffline(true);
+    await page
+      .getByRole("button", {
+        name: staff("manifest.deck.record", { name: person.fullName }),
+        exact: true,
+      })
+      .tap();
+    const receipt = page.locator('[data-deck-screen="receipt"]');
+    await expect(
+      receipt.getByText(staff("manifest.deck.pendingReceipt"), { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText(staff("trips.rollCall.errorRefusal"))).toHaveCount(0);
+    await context.setOffline(false);
+    await expect
+      .poll(async () => {
+        const response = await request.get("/api/offline-manifests/upcoming", {
+          headers: ROLL_CALL_PROTOCOL_HEADERS,
+        });
+        const body: OfflineManifestUpcomingResponse = await response.json();
+        const recorded = body.payloads
+          .flatMap((entry) => entry.manifests)
+          .find((manifest) => manifest.trip.id === tripId && manifest.checkpoint === "after_dive_1")
+          ?.crew.find((member) => member.id === person.id);
+        return recorded?.rollCall?.implied ? null : recorded?.rollCall?.state;
+      })
+      .toBe("boarded");
+  });
 
   test("saved manifest reloads offline and reconciles a queued crew count", async ({
     page,
     context,
     request,
   }) => {
-    // Read the seeded scenario through the real staff API; walking the board
-    // is covered elsewhere and spends the offline journey's budget on setup.
-    const seed = await request.get("/api/offline-manifests/upcoming", {
-      headers: ROLL_CALL_PROTOCOL_HEADERS,
-    });
-    expect(seed.status(), await seed.text()).toBe(200);
-    const initial: OfflineManifestUpcomingResponse = await seed.json();
-    const payload = initial.payloads.find((entry) =>
-      entry.manifests.some(
-        (manifest) => manifest.trip.title === "Two-Tank Reef — Molasses & French",
-      ),
-    );
-    const checkpoint = payload?.manifests.find(
-      (manifest) => manifest.checkpoint === "after_dive_1",
-    );
-    const person = checkpoint?.crew.find((member) => !member.rollCall || member.rollCall.implied);
-    expect(person?.id, "seeded crew member has no explicit after-dive result").toBeTruthy();
-    if (!checkpoint || !person?.id) throw new Error("missing seeded crew checkpoint");
-    const tripId = checkpoint.trip.id;
+    const { tripId, person } = await seededCrewToCount(request);
     await page.goto(`/shop/blue-mantis/trips/${tripId}/manifest`, {
       waitUntil: "domcontentloaded",
     });
@@ -225,22 +306,7 @@ test.describe("touch manifest", () => {
     await page.getByRole("link", { name: "Open offline roll call" }).tap();
     await openDeckDetails(page);
     await expect(page.getByText("Offline manifest", { exact: true })).toBeVisible();
-    await expect
-      .poll(() =>
-        page.evaluate(async (version) => {
-          const registration = await navigator.serviceWorker.getRegistration("/manifest-sw.js");
-          const base = `diveday-offline-manifest-shell-${version}`;
-          // Production names the cache by build too (`-<build id>`).
-          const name = (await caches.keys()).find((k) => k === base || k.startsWith(`${base}-`));
-          const cache = name ? await caches.open(name) : null;
-          return (
-            registration?.active?.state === "activated" &&
-            cache !== null &&
-            Boolean(await cache.match("/offline-manifest"))
-          );
-        }, OFFLINE_MANIFEST_SHELL_VERSION),
-      )
-      .toBe(true);
+    await offlineShellReady(page);
     await context.setOffline(true);
     await page.reload();
     await openDeckDetails(page);

@@ -1,9 +1,9 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { AppDb } from "../../../db/client";
-import { authorizesNitroxFill } from "../../../db/nitrox";
-import { countOpenOrdersBySeat } from "../../../db/orders";
-import { bookings, cards, people, rentalFitProfiles, shops } from "../../../db/schema/index";
-import { rentalFitCompleteness } from "../../../lib/rentals";
+import type { AppDb } from "@/db/client";
+import { authorizesNitroxFill } from "@/db/nitrox";
+import { countOpenOrdersBySeat } from "@/db/orders";
+import { bookings, cards, people, rentalFitProfiles, shops } from "@/db/schema/index";
+import { rentalFitCompleteness } from "@/lib/rentals";
 import { seatUngatedNitrox } from "./rules";
 
 /**

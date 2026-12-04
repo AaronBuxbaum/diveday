@@ -7,10 +7,9 @@ import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
 import { createBooking } from "./bookings";
+import { applyProviderEmailEvent, listNotificationDeliveryIssues } from "./notification-deliveries";
 import {
-  applyProviderEmailEvent,
   drainNotificationRetries,
-  listNotificationDeliveryIssues,
   recordNotificationDelivery,
   retryBookingConfirmation,
   sendNotification,

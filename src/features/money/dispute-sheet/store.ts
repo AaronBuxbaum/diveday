@@ -1,9 +1,9 @@
 import { and, desc, eq, inArray, isNotNull, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { recordDiverActivity } from "../../../db/operations";
-import { queryAll } from "../../../db/query-helpers";
-import { seatMarks } from "../../../db/roll-call-subject";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { recordDiverActivity } from "@/db/operations";
+import { queryAll } from "@/db/query-helpers";
+import { seatMarks } from "@/db/roll-call-subject";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -14,13 +14,13 @@ import {
   rollCallEvents,
   trips,
   waiverRecords,
-} from "../../../db/schema/index";
-import { nowDate } from "../../../lib/clock";
-import { isUuid } from "../../../lib/uuid";
+} from "@/db/schema/index";
+import { nowDate } from "@/lib/clock";
+import { isUuid } from "@/lib/uuid";
 import { assembleDisputeSheet, DISPUTE_ACTIVITY_CODES, type DisputeSheet } from "./rules";
 
 /** The page's gate, re-exported so the sheet page reads through this one module. */
-export { canPersonExportDisputeSheet } from "../../../db/authz";
+export { canPersonExportDisputeSheet } from "@/db/authz";
 
 /**
  * **The reader behind a seat's dispute sheet** (issue #2390).

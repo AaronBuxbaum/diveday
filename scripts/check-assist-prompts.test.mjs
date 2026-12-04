@@ -141,4 +141,39 @@ describe("independent prompt concepts", () => {
       expect(result.stderr).toContain(`${file}:1: imports @/features/waivers/waivers-medical`);
     }
   });
+
+  describe("the index of what DiveDay sends Claude", () => {
+    const readme = (rows) =>
+      `# ai\n\n<!-- assist-index:start -->\n| Key | Prompt | Model | Most output |\n| --- | --- | --- | --- |\n${rows}\n<!-- assist-index:end -->\n`;
+    const sender =
+      'import { runAssist } from "@/features/ai/assists";\nawait runAssist(db, { feature: input.kind === "email" ? "booking_request" : "call_note" });\n';
+
+    it("passes when every key sent has a row and every row's prompt exists", () => {
+      const result = runGuard(GUARD, {
+        "src/features/ai/README.md": readme(
+          "| `booking_request` | `src/features/x/ask.ts` | quick | 1,000 |\n| `call_note` | `src/features/x/ask.ts` | quick | 1,000 |\n| `bench_note` | `src/features/gear/bench-note.ts` | quick | 500 |",
+        ),
+        "src/features/x/ask.ts": sender,
+        "src/features/gear/bench-note.ts": 'export const BENCH_NOTE_FEATURE = "bench_note";\n',
+      });
+      expect(result.stderr).toBe("");
+      expect(result.status).toBe(0);
+    });
+
+    it("refuses a key with no row, a row nothing sends, and a prompt file that moved", () => {
+      const result = runGuard(GUARD, {
+        "src/features/ai/README.md": readme(
+          "| `booking_request` | `src/features/x/ask.ts` | quick | 1,000 |\n| `old_key` | `src/features/x/gone.ts` | quick | 1,000 |",
+        ),
+        "src/features/x/ask.ts": sender,
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('src/features/x/ask.ts: sends "call_note", which has no row');
+      expect(result.stderr).toContain('"old_key" has a row, but nothing sends it');
+      expect(result.stderr).toContain(
+        '"old_key" names src/features/x/gone.ts, which does not exist',
+      );
+      expect(result.stderr).not.toContain('"email"');
+    });
+  });
 });

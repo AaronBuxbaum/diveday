@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CORE_RENTAL_KINDS } from "@/lib/rentals";
-import { fileScopedShopContext } from "../../../test/db";
+import { fileScopedShopContext } from "@/test/db";
 import { editCourse, getCourseBySlug } from "./store";
 
 // One seeded database for the file and a rolled-back transaction per test

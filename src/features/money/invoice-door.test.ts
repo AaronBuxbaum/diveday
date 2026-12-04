@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { DiverProfile } from "../people/diver-profile";
+import type { DiverProfile } from "@/features/people/diver-profile";
 import { canRaiseInvoiceFor } from "./invoice-door";
 
 /**

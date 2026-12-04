@@ -4,12 +4,12 @@ import { describe, expect, it } from "vitest";
 import { courses, diveSites, trips } from "@/db/schema";
 import { listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listBoats } from "@/features/crew-and-boats/boats/store";
+import { listTripLenses } from "@/features/trips/trip-lenses";
+import { getTripOverview } from "@/features/trips/trip-overview";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { CoursePricing } from "@/lib/courses";
 import { fileScopedShopContext } from "@/test/db";
-import { listBoats } from "../../../../../../features/crew-and-boats/boats/store";
-import { listTripLenses } from "../../../../../../features/trips/trip-lenses";
-import { getTripOverview } from "../../../../../../features/trips/trip-overview";
 import { tripAboutRows } from "./trip-about-rows";
 
 const ctx = fileScopedShopContext();

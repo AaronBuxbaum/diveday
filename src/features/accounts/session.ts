@@ -2,20 +2,20 @@ import { getSessionCookie } from "better-auth/cookies";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
+import { loadActiveStaffRoles, loadActiveStaffRolesByPerson } from "@/db/authz";
+import type { AppDb } from "@/db/client";
+import { getDb } from "@/db/client";
+import { type getShopById, shopByIdCached } from "@/db/shops";
 import { type ShopClock, shopClock } from "@/features/day/shop-clock";
-import { loadActiveStaffRoles, loadActiveStaffRolesByPerson } from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { getDb } from "../../db/client";
-import { type getShopById, shopByIdCached } from "../../db/shops";
-import { auth, type DiveDaySession } from "../../lib/auth";
-import { isStaff } from "../../lib/authz";
-import { reportRenderQueries } from "../../lib/observability/query-timing";
+import { auth, type DiveDaySession } from "@/lib/auth";
+import { isStaff } from "@/lib/authz";
+import { reportRenderQueries } from "@/lib/observability/query-timing";
 import {
   type LandedRefusalNotice,
   noticeUrl,
   shopPath,
   type TodayRefusalNotice,
-} from "../../lib/staff-notices";
+} from "@/lib/staff-notices";
 
 /**
  * Server-side staff gate for /shop surfaces. The proxy already blocks these

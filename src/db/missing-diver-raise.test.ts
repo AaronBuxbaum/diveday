@@ -7,7 +7,7 @@ import {
   complete,
   OTHER_SHOP,
   OTHER_TRIP,
-} from "../test/substrate-fixtures/db/incident-reports-test-fixtures";
+} from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
 import {
   type Fixture,
   MARKED_AT,
@@ -15,7 +15,7 @@ import {
   missingSeat,
   recorder,
   stateOf,
-} from "../test/substrate-fixtures/db/missing-diver-test-fixtures";
+} from "@/test/substrate-fixtures/db/missing-diver-test-fixtures";
 import type { AppDb } from "./client";
 import {
   discardIncidentDraft,

@@ -1,4 +1,22 @@
 import { and, asc, count, eq, gt, inArray, isNull, lt } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { courseCrewCountsByTrip, NO_SUPERVISION } from "@/db/course-crew-counts";
+import {
+  listCrewAssignmentRequests,
+  listPendingTimeOff,
+  readStaffingWeekAway,
+} from "@/db/crew-requests";
+import {
+  bookings,
+  courses,
+  people,
+  personRoles,
+  shops,
+  staffShifts,
+  tripAssignments,
+  tripScheduleDays,
+  trips,
+} from "@/db/schema/index";
 import {
   bookedDiversCount,
   listStaff,
@@ -12,30 +30,12 @@ import {
   type StaffGapCode,
   type TripMeeting,
 } from "@/features/crew-and-boats/staffing-week";
+import { STAFF_ROLES } from "@/lib/authz";
+import { HOUR_MS, nowDate } from "@/lib/clock";
+import { courseSession } from "@/lib/course-ratios";
+import type { InWaterCrewCount } from "@/lib/crew-roles";
+import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/divemaster-ratio";
 import { shiftsCoverWindow } from "@/lib/shift-coverage";
-import type { AppDb } from "../../../db/client";
-import { courseCrewCountsByTrip, NO_SUPERVISION } from "../../../db/course-crew-counts";
-import {
-  listCrewAssignmentRequests,
-  listPendingTimeOff,
-  readStaffingWeekAway,
-} from "../../../db/crew-requests";
-import {
-  bookings,
-  courses,
-  people,
-  personRoles,
-  shops,
-  staffShifts,
-  tripAssignments,
-  tripScheduleDays,
-  trips,
-} from "../../../db/schema/index";
-import { STAFF_ROLES } from "../../../lib/authz";
-import { HOUR_MS, nowDate } from "../../../lib/clock";
-import { courseSession } from "../../../lib/course-ratios";
-import type { InWaterCrewCount } from "../../../lib/crew-roles";
-import { DEFAULT_DIVERS_PER_DIVEMASTER } from "../../../lib/divemaster-ratio";
 
 /*
  * `capabilitiesForRoles` used to live here, deriving "Can teach" / "Can crew" /
@@ -68,7 +68,7 @@ import { DEFAULT_DIVERS_PER_DIVEMASTER } from "../../../lib/divemaster-ratio";
  * ADR 20260827-the-shops-shelves).
  *
  * Advisory throughout: booking-time ratio enforcement stays in
- * `createBookingRecord` (src/db/bookings.ts). Nothing here refuses anything.
+ * `createBookingRecord` (src/db/bookings/). Nothing here refuses anything.
  */
 export type StaffingCrewGaps = {
   /** Scheduled departures overlapping the window — the summary's denominator. */

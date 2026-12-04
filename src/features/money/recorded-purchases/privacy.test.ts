@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { createPerson } from "../../../db/people";
-import { collectionEntries, orders } from "../../../db/schema";
-import { fileScopedShopContext } from "../../../test/db";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "../../../test/staff-session";
-import { anonymizeDiver } from "../../records/anonymize";
+import { createPerson } from "@/db/people";
+import { collectionEntries, orders } from "@/db/schema";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { fileScopedShopContext } from "@/test/db";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { recordPurchase } from "./store";
 
 const context = fileScopedShopContext();

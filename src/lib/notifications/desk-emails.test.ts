@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deskAfterHoursEmail } from "./desk-emails";
-import { notificationIdempotencyKey, notificationIsQueueable, notificationSchema } from "./kinds";
+import { notificationIdempotencyKey, notificationIsQueueable } from "./kind-policy";
+import { notificationSchema } from "./kinds";
 import { messageFor } from "./render";
 
 const base = {

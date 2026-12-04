@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../../../db/client";
-import { shops, stripePayouts } from "../../../db/schema/index";
-import { disconnectShopStripeAccount, upsertShopStripeAccount } from "../../../db/stripe-accounts";
-import { fileScopedShopContext } from "../../../test/db";
-import type { PayoutSummary, PayoutSummaryLookup } from "../payments/payout-summary";
+import type { AppDb } from "@/db/client";
+import { shops, stripePayouts } from "@/db/schema/index";
+import { disconnectShopStripeAccount, upsertShopStripeAccount } from "@/db/stripe-accounts";
+import type { PayoutSummary, PayoutSummaryLookup } from "@/features/money/payments/payout-summary";
+import { fileScopedShopContext } from "@/test/db";
 import {
   latestShopPayouts,
   listShopPayoutsArriving,

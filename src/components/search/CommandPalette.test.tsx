@@ -2,8 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { SearchResults } from "@/lib/search-results";
 import type { StaffDestinationLabels } from "@/lib/staff-destinations";
-import type { SearchResults } from "../../lib/search-results";
 import { CommandPalette, type CommandPaletteCopy } from "./CommandPalette";
 
 const routerPush = vi.fn();
@@ -31,6 +31,7 @@ const COPY: CommandPaletteCopy = {
   groupCourses: "Courses",
   groupOrders: "Orders",
   groupGear: "Gear",
+  groupWorkOrders: "Work orders",
   gearStatuses: { in_service: "In service", needs_service: "Needs service" },
   groupGoTo: "Go to",
   groupRecent: "Recent",
@@ -65,6 +66,7 @@ function results(answer: SearchResults["answer"]): SearchResults {
     courses: [],
     orders: [],
     gear: [],
+    workOrders: [],
   };
 }
 

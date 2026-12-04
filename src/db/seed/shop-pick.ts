@@ -1,6 +1,6 @@
 import { and, eq, isNull, or, sql } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { courses, shops } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { courses, shops } from "@/db/schema";
 
 /** The course the demo shop features: the first-timer's door, the one a diver is most likely to want. */
 const PICKED_COURSE_TITLE = "Discover Scuba Diving";

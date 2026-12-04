@@ -4,7 +4,8 @@ import { MIN_PHONE_SEARCH_DIGITS, phoneDigits } from "@/lib/person-fields";
 import { people } from "./schema";
 
 /**
- * Literal, case-insensitive substring search across name, email and phone.
+ * Literal, case-insensitive substring search across name, email and phone; the name is
+ * also accent-blind ({@link personNameMatch}).
  * For phone needles at least {@link MIN_PHONE_SEARCH_DIGITS} digits long, match
  * both the raw stored value and its digits-only form. The raw arm preserves
  * extensions and other free text in `people.phone`; unanchored matching also
@@ -33,5 +34,19 @@ export function personSearchMatch(rawQuery: string): SQL | undefined {
           sql`regexp_replace(coalesce(${people.phone}, ''), '[^0-9]', '', 'g') like ${`%${digits}%`}`,
         )
       : ilike(people.phone, like);
-  return or(ilike(people.fullName, like), ilike(people.email, like), phoneMatch);
+  return or(personNameLike(like), ilike(people.email, like), phoneMatch);
+}
+
+/**
+ * Case- and accent-blind substring match on a person's name: "jose" finds José and "munoz"
+ * finds Muñoz, whichever side carries the accent. The expression must stay identical to
+ * `people_full_name_trgm_idx` in `src/db/schema/core.ts` (`src/db/search-indexes.test.ts`
+ * holds the two together), or Postgres scans every person on each keystroke.
+ */
+export function personNameMatch(rawQuery: string): SQL {
+  return personNameLike(containsPattern(rawQuery.trim()));
+}
+
+function personNameLike(like: string): SQL {
+  return sql`immutable_unaccent(${people.fullName}) ilike immutable_unaccent(${like})`;
 }

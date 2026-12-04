@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { addPartySeat, createBooking } from "../../db/bookings";
-import { getBookingPayment, setBookingPayment } from "../../db/payments";
-import { bookings, trips } from "../../db/schema/index";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../test/db";
+import { addPartySeat, createBooking } from "@/db/bookings";
+import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { bookings, trips } from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { fileScopedShopContext } from "@/test/db";
 import { markPartyPaid, previewPartyPayment } from "./payment-marks";
 
 // One seeded database for the file and a rolled-back transaction per test.
@@ -215,7 +215,7 @@ describe("markPartyPaid", () => {
 
   it("does not pay a cancelled seat", async () => {
     const { base, db, seatIds, shop } = await aPartyOfThree();
-    const { cancelBooking } = await import("../../db/bookings");
+    const { cancelBooking } = await import("@/db/bookings");
     await cancelBooking(db, shop.id, seatIds[1] as string);
     const result = await markPartyPaid(db, { ...base, amountCents: FARE * 3 });
     expect(result).toEqual({ kind: "over", owedCents: FARE * 2 });

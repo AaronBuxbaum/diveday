@@ -108,7 +108,7 @@ afterEach(() => {
 });
 
 function withExtension() {
-  document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+  document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
 }
 
 /** A departure of these cards, one row per diver, under one host. */

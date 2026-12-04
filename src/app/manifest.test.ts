@@ -51,17 +51,20 @@ describe("the web app manifest", () => {
     expect(manifest().start_url).not.toBe("/");
   });
 
-  it("points every icon at a file that exists, at the size it advertises", () => {
-    // The whole failure mode this file exists for is a manifest that *claims*
-    // sizes nothing renders. The icons were `ImageResponse` routes until issue
-    // #1361 and these two tests compared the manifest against the route's own
-    // size list; now the artwork is four committed PNGs, so the manifest is
-    // compared against the bytes on disk instead — which is the stronger claim
-    // the old pair was reaching for.
-    const nonMaskable = icons.filter((icon) => icon.purpose !== "maskable");
-    expect(nonMaskable.length).toBe(4);
+  it("keeps one identity and offers Today and the saved boats on a long press", () => {
+    expect(manifest().id).toBe("/shop");
+    expect((manifest().shortcuts ?? []).map((shortcut) => shortcut.url)).toEqual([
+      "/shop",
+      "/offline-manifest",
+    ]);
+  });
 
-    for (const icon of nonMaskable) {
+  it("points every icon at a file that exists, at the size it advertises", () => {
+    // The failure mode this file exists for is a manifest that *claims* sizes
+    // nothing renders, so the manifest is compared against the bytes on disk.
+    expect(icons.length).toBe(5);
+
+    for (const icon of icons) {
       const src = String(icon.src);
       // `icon.png` and `apple-icon.png` are Next's static metadata convention
       // and live beside this file; the other two are plain `public/` files.

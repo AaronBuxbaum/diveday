@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-vi.mock("../../../../features/platform/navigation", () => ({
+vi.mock("@/features/platform/navigation", () => ({
   revalidateAndRedirect: vi.fn((_path: string, to: string) => {
     throw new Error(`REDIRECT:${to}`);
   }),
@@ -29,7 +29,7 @@ vi.mock("@/db/shops", () => ({
   setShopPassThroughFee: mocks.setShopPassThroughFee,
   setShopBuddyCredit: mocks.setShopBuddyCredit,
 }));
-vi.mock("../../../../features/accounts/session", () => ({
+vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: mocks.requireStaffSession,
 }));
 vi.mock("@/db/authz", () => ({
