@@ -176,6 +176,13 @@
           "src/db/refunds/cancellation.ts": "0 -> 3",
           "src/db/refunds/external.ts": "0 -> 5"
         }
+      },
+      {
+        "why": "the Stripe webhook's handlers moved from the route into src/features/money/payments: the same comments, none added",
+        "files": {
+          "src/features/money/payments/payout-event.ts": "0 -> 1",
+          "src/features/money/payments/stripe-events.ts": "0 -> 7"
+        }
       }
     ],
     "src/app/_brand/colors.ts": 1,
@@ -347,8 +354,7 @@
     "src/app/api/webhooks/email-inbound/route.ts": 1,
     "src/app/api/webhooks/ses/route.ts": 1,
     "src/app/api/webhooks/sms/route.ts": 1,
-    "src/app/api/webhooks/stripe/payout-event.ts": 1,
-    "src/app/api/webhooks/stripe/route.ts": 9,
+    "src/app/api/webhooks/stripe/route.ts": 2,
     "src/app/api/webhooks/whatsapp/route.ts": 2,
     "src/app/calendar/[token]/route.ts": 1,
     "src/app/get-set-up/_components/SetupRequestForm.tsx": 2,
@@ -1565,7 +1571,9 @@
     "src/features/money/payment-disputes.ts": 4,
     "src/features/money/payment-marks.ts": 2,
     "src/features/money/payments/index.ts": 1,
+    "src/features/money/payments/payout-event.ts": 1,
     "src/features/money/payments/payout-summary.ts": 1,
+    "src/features/money/payments/stripe-events.ts": 7,
     "src/features/money/payouts/store.ts": 1,
     "src/features/money/promos-page.ts": 1,
     "src/features/money/refund-failures.ts": 4,
