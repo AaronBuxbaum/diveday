@@ -28,7 +28,7 @@ jobs:
   simulator:
     name: Build the Deck shell and photograph it
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -50,7 +50,7 @@ jobs:
           brew install facebook/fb/idb-companion
           pipx install fb-idb
       - name: Photograph iPhone and iPad, online and offline
-        timeout-minutes: 45
+        timeout-minutes: 80
         working-directory: native/deck
         run: node scripts/capture-simulator.mjs
       - name: Put the summary on the run

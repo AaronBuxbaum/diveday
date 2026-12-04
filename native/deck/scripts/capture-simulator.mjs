@@ -72,8 +72,8 @@ function startServer() {
   });
   const ready = new Promise((resolve, reject) => {
     const timer = setTimeout(
-      () => reject(new Error("pnpm dev did not warm in 15 minutes")),
-      15 * 60_000,
+      () => reject(new Error("pnpm dev did not warm in 40 minutes")),
+      40 * 60_000,
     );
     const watch = (chunk) => {
       process.stdout.write(chunk);
@@ -183,20 +183,21 @@ function statusBar(device, online) {
 
 mkdirSync(OUT, { recursive: true });
 const devices = pickDevices();
-// A fresh runner's first boot migrates data for minutes, so both boot at once
-// and each wait gets the time that first boot takes.
-for (const device of devices) {
-  if (device.state !== "Booted") simctl("boot", device.udid);
-}
-for (const device of devices) {
-  sh("xcrun", ["simctl", "bootstatus", device.udid, "-b"], 15 * 60_000);
-  sh("idb", ["connect", device.udid], 120_000);
-  simctl("install", device.udid, APP);
-  statusBar(device, true);
-}
-
+// A hosted Mac compiles the app for tens of minutes; it warms while the simulators boot.
 const { server, ready } = startServer();
+ready.catch(() => {}); // awaited below, after the boots; a failure then still throws
 try {
+  // A fresh runner's first boot migrates data for minutes, so both boot at once
+  // and each wait gets the time that first boot takes.
+  for (const device of devices) {
+    if (device.state !== "Booted") simctl("boot", device.udid);
+  }
+  for (const device of devices) {
+    sh("xcrun", ["simctl", "bootstatus", device.udid, "-b"], 15 * 60_000);
+    sh("idb", ["connect", device.udid], 120_000);
+    simctl("install", device.udid, APP);
+    statusBar(device, true);
+  }
   await ready;
   for (const pathname of ["/", "/offline-manifest"]) await warm(pathname);
 
