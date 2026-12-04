@@ -76,12 +76,7 @@ function statusBadge(
   };
 }
 
-/**
- * Display labels for every staff role, translated for this page only.
- * `STAFF_ROLE_LABELS` in `src/lib/authz.ts` also holds English role labels
- * (used by the invite email in `./actions.ts`) — out of this batch's scope,
- * flagged in the extraction report rather than changed here.
- */
+/** Display labels for every staff role, in the reader's language. */
 const roleLabels = staffRoleLabelRecord;
 const EMPTY_PRINT_ROW_CLASS = "mt-4";
 

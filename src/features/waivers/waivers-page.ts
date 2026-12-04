@@ -1,15 +1,15 @@
-import type { AppDb } from "../../db/client";
-import { courseFormResignImpact, listCourseForms } from "../../db/course-forms";
+import type { AppDb } from "@/db/client";
+import { courseFormResignImpact, listCourseForms } from "@/db/course-forms";
 import {
   getCurrentWaiverTemplate,
   getSignedWaiverRecordForShop,
   listWaiverIntegrityAudit,
   type SignedRecordView,
   standingWaiverExposure,
-} from "../../db/waivers";
+} from "@/db/waivers";
 
 /** The page's gate and its `?view=` narrowing, from the module that reads it. */
-export { canPersonManageWaiverTemplates, signedRecordViewParam } from "../../db/waivers";
+export { canPersonManageWaiverTemplates, signedRecordViewParam } from "@/db/waivers";
 
 /**
  * **The release setup in one wave** (issue #2757): the current release; what

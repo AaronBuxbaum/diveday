@@ -9,7 +9,7 @@ import { staffSession } from "@/test/staff-session";
  */
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("../../../../../features/platform/navigation", () => ({
+vi.mock("@/features/platform/navigation", () => ({
   revalidateAndRedirect: vi.fn((_path: string, to: string) => {
     throw new Error(`REDIRECT:${to}`);
   }),
@@ -18,20 +18,19 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn(async () => ({}) as never) };
 });
-vi.mock("../../../../../features/records/import/store", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../../../../features/records/import/store")>();
+vi.mock("@/features/records/import/store", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/records/import/store")>();
   return {
     ...actual,
     canPersonImportShopData: vi.fn(async () => true),
     commitContactImport: vi.fn(),
   };
 });
-vi.mock("../../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/db/shops", () => ({ getShopById: vi.fn() }));
 
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
-const { commitContactImport } = await import("../../../../../features/records/import/store");
+const { requireStaffSession } = await import("@/features/accounts/session");
+const { commitContactImport } = await import("@/features/records/import/store");
 const { getShopById } = await import("@/db/shops");
 const { importContactsAction } = await import("./actions");
 

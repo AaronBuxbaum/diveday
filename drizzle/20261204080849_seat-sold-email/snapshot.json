@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "60179339-88fe-4f1d-bcfa-3d40b53ae031",
+  "prevIds": [
+    "211c8e55-34d2-4f5d-8fc6-38bc6be16e2a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_accounts",
+        "seat_sold_email"
+      ],
+      "writes": [
+        "s|col|public.user_accounts.seat_sold_email",
+        "n|col|public.user_accounts.seat_sold_email",
+        "e|col|public.user_accounts.seat_sold_email"
+      ],
+      "reads": [
+        "n|tbl|public.user_accounts",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_accounts",
+        "name": "seat_sold_email",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

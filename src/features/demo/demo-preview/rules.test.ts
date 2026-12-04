@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_SHOP_BRAND } from "../../../db/seed/shop-brand";
+import { DEMO_SHOP_BRAND } from "@/db/seed/shop-brand";
 import {
   PREVIEW_TTL_MS,
   parseDepartureTime,
@@ -39,7 +39,18 @@ describe("parsePreviewInput", () => {
         position: null,
         departureTimes: [],
         boatNames: [],
+        logoUrl: null,
       },
+    });
+  });
+
+  it("keeps a logo only at an https address", () => {
+    const logoUrl = "https://media.example/shop-logos/reef-line.webp";
+    const parsed = parsePreviewInput({ name: "Reef Line Divers", logoUrl });
+    expect(parsed.ok && parsed.input.logoUrl).toBe(logoUrl);
+    expect(parsePreviewInput({ name: "Reef", logoUrl: "http://media.example/a.png" })).toEqual({
+      ok: false,
+      error: "invalid",
     });
   });
 

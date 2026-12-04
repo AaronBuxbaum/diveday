@@ -3,6 +3,7 @@ import { dockCallAt } from "@/lib/dock-call";
 import { formatTimeTz } from "@/lib/format";
 import { meetingPointOf } from "@/lib/meeting-point";
 import type { ShopAddressParts } from "@/lib/shop-address";
+import { trimmedOrNull } from "@/lib/text";
 
 export type ArrivalCardShop = {
   name: string;
@@ -63,10 +64,6 @@ export function arrivalCardShopOf(shop: {
   };
 }
 
-function clean(value: string | null | undefined): string | null {
-  return value?.trim() || null;
-}
-
 /** The arrival projection shared by the booked Ready view and saved card. */
 export function arrivalCardFacts(shop: ArrivalCardShop, trip: ArrivalCardTrip) {
   // One reading of "where to go", shared with the mail and the printed pass
@@ -87,13 +84,13 @@ export function arrivalCardFacts(shop: ArrivalCardShop, trip: ArrivalCardTrip) {
     // elsewhere has an address and no coordinates, so it gets the link to a map
     // app and no embedded map: a map that cannot find the place opens on the
     // whole world and shows nothing the diver can use.
-    mapCenter: clean(trip.meetingPointAddress) ? null : (shop.coordinates ?? null),
+    mapCenter: trimmedOrNull(trip.meetingPointAddress) ? null : (shop.coordinates ?? null),
     landmark: point.landmark,
     parkingNote: point.parking,
-    transitNote: clean(trip.arrivalTransitNote),
-    lookFor: clean(trip.arrivalLookFor),
-    firstInteraction: clean(trip.arrivalFirstInteraction),
-    photoUrl: clean(trip.arrivalPhotoUrl),
+    transitNote: trimmedOrNull(trip.arrivalTransitNote),
+    lookFor: trimmedOrNull(trip.arrivalLookFor),
+    firstInteraction: trimmedOrNull(trip.arrivalFirstInteraction),
+    photoUrl: trimmedOrNull(trip.arrivalPhotoUrl),
   };
 }
 

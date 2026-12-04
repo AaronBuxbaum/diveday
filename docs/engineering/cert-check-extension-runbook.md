@@ -7,7 +7,7 @@ criteria for "beta", and publishing to the Chrome Web Store.
 
 The extension carries words and decides nothing: it fills in the agency's own lookup form in the
 staffer's browser and hands the answer's text back, and `judgeAgencyPage`
-(`src/lib/agency-check.ts`) decides on the server. Decisions:
+(`src/lib/agency-check/`) decides on the server. Decisions:
 [H-20261008-cert-check-extension](../product/human-decisions/H-20261008-cert-check-extension.md) (the extension),
 [H-20261008-padi-elearning-check](../product/human-decisions/H-20261008-padi-elearning-check.md) (PADI eLearning),
 [H-20261014-padi-divechek](../product/human-decisions/H-20261014-padi-divechek.md) (PADI DiveChek and the beta switch).
@@ -57,28 +57,21 @@ Needs nobody else and no sign-in. Aaron can run it today.
 
 1. Load the extension unpacked ([extension/README.md](../../extension/README.md), "Try it locally"),
    in a browser that is **not** signed in to the PADI Pros' Site.
-2. In DiveDay, open Settings, Bookings. The **Card checks** row says "Added to
-   this browser (1.7.0)" (or "Not added", or "Update the extension: this browser has …"). Open
-   **Try the checks** in that row and press **Run the checks**. Its steps, **Extension**, **Sample lookups**,
-   **PADI Pros’ Site** and **Session report**, each say "Passed", "Failed" or "Not in this copy".
+2. In DiveDay, open Settings, Bookings, on a computer (a phone does not draw the row). The
+   **Card checks** row works out its line when the page loads: "Ready for SSI, NAUI, SDI, TDI, GUE,
+   CMAS · PADI: signed out" (or "Not added", or "Update the extension: this browser has …"). An
+   agency whose site Chrome keeps the extension off drops out of "Ready for" and gets its own line
+   under it, "Chrome keeps the extension off NAUI’s site…": turn site access back on in the
+   extension's Details. Open **Details** in that row and press **Run the checks**. Its steps,
+   **Sample lookups** and **PADI Pros’ Site**, each say "Passed", "Failed" or "Not in this copy".
    The sample lookups fill the extension's own sample page for each agency with a made-up diver.
    Here, not signed in to PADI, the PADI Pros’ Site step says "Signed out" or "No PADI tab open".
-   Each step also asks Chrome whether the extension may go on the agency's own site: a step that
-   fails with "Chrome keeps the extension off NAUI’s site…" (or "Not allowed on PADI’s site") means
-   site access was withheld in the extension's Details; turn it back on and run again.
 3. In the demo shop, on a made-up diver with a pending card at NAUI, SDI, GUE and CMAS in turn,
    press the card's check button ("Check with NAUI", "Search the CMAS portal"). Expected: "no
    record" on each. A page that has moved says "NAUI’s page has changed. Check on its page.": its
    shape is logged as `agency_check.page_shape`, at most 30 a staffer and 120 a shop an hour.
-4. Press **Copy report** and paste it into #2259. The report carries versions and each step's
-   outcome and reason; the test subject's name, birth date and number are replaced by placeholders
-   before it is built.
-
-Expected outcomes: NAUI says "No record was found." (`no_record`); SDI, GUE and CMAS's no-result
-wording is unseen, so `unreadable` there means `NO_RECORD_WORDS` needs their words (a test first,
-in `src/lib/agency-check.fixtures.test.ts`). A captcha shows as its own reason. A real match needs a
-diver with a card at that agency: the pilot shop's staff have those.
-
+4. Press **Send to DiveDay**. One `cert_check.try_report` log line carries versions and each
+   step's outcome and reason, with the shop off the session; no diver is in it.
 ## Before the PADI session
 
 - [ ] The extension the pilot installs is at or above DiveDay's minimum version (Settings shows
@@ -94,26 +87,26 @@ diver with a card at that agency: the pilot shop's staff have those.
 
 ## The PADI session: 30 minutes with the first pilot shop's Pro
 
-A screen-share, or the pilot alone with **Try the checks**: its steps are this session's script.
+A screen-share, or the pilot alone with the Card checks row's **Details**: its steps are this session's script.
 
 | Step | Expected | If not |
 | --- | --- | --- |
-| 1. Extension present and current | Settings: "Added to this browser (1.7.0)"; Try the checks: Extension "Passed" | "Not added" or "Update the extension: this browser has …": reinstall from the store link in Settings |
+| 1. Extension present and current | Settings, Card checks: "Ready for SSI, NAUI, SDI, TDI, GUE, CMAS · PADI: …" | "Not added" or "Update the extension: this browser has …": reinstall from the store link in Settings |
 | 2. A public agency, no record | `no_record` | Session 0 was skipped; run it |
-| 3. PADI, signed out | Try the checks: PADI Pros’ Site "Signed out"; a card's check: "Sign in to the PADI Pros’ Site first, then check again." | The page report names the host and path PADI sent the tab to: `SIGN_IN_PATH` in `extension/protocol.js`, or `PADI_ORIGINS` and the manifest's hosts in `extension/agencies.js` |
+| 3. PADI, signed out | Card checks: "PADI: signed out", with "Open the Pros’ Site"; a card's check: "Sign in to the PADI Pros’ Site first, then check again." | The page report names the host and path PADI sent the tab to: `SIGN_IN_PATH` in `extension/protocol.js`, or `PADI_ORIGINS` and the manifest's hosts in `extension/agencies.js` |
 | 4. PADI, signed in, **dry run** on the test subject's card | "Would mark certified: …" and nothing written | [Reading a report](#reading-a-report) |
 | 5. A common name, if the Pro knows one | "PADI lists more than one diver by this name." and nothing certified | [Reading a report](#reading-a-report) |
 | 6. The first real check on the test subject, then its Undo | Certified, then back to pending | [Reading a report](#reading-a-report) |
 | 7. The same for PADI eLearning on a student whose course is finished | Materials ticked, then Undo | `ELEARNING.padi` in `extension/agencies.js`, `PATTERNS.email` in `fill.js`, `judgeElearningPage` |
 
 Then ask the Pro to open the Pros' Site's terms (its footer or terms link, while signed in) and
-paste the text. What to paste back, all into #2259: the session report, the address bar at each
+paste the text. What to paste back, all into #2259 (the steps' outcomes arrive with **Send to DiveDay**): the address bar at each
 step, and the terms text. **Never a HAR file**: it carries the session's cookies and other divers'
 rows.
 
 What to send the pilot shop beforehand (one paragraph, to paste):
 
-Thanks for testing DiveDay’s PADI check with us. It takes about 30 minutes in your own browser, signed in to the PADI Pros’ Site as you normally are; nobody from DiveDay needs your PADI sign-in, ever. Please have one PADI diver who has agreed to be the test subject (a pending PADI card and their birth date on DiveDay), open Settings, Bookings, Certification checks, Try the checks, and press Run the checks. At the end press Copy report and send us what it copies, plus the text of the Pros’ Site terms page. Please do not send a browser network export (HAR): it holds your session and other divers’ details.
+Thanks for testing DiveDay’s PADI check with us. It takes about 30 minutes in your own browser, signed in to the PADI Pros’ Site as you normally are; nobody from DiveDay needs your PADI sign-in, ever. Please have one PADI diver who has agreed to be the test subject (a pending PADI card and their birth date on DiveDay), open Settings, Bookings, Card checks, Details, and press Run the checks. At the end press Send to DiveDay, and send us the text of the Pros’ Site terms page. Please do not send a browser network export (HAR): it holds your session and other divers’ details.
 
 ## Reading a report
 
@@ -124,12 +117,12 @@ Thanks for testing DiveDay’s PADI check with us. It takes about 30 minutes in 
 | `signed_out` while signed in | PADI sent the tab to a host or path the extension treats as a sign-in | `PADI_ORIGINS` in `extension/agencies.js`, `SIGN_IN_PATH` in `extension/protocol.js` |
 | `captcha`: "SSI is asking if you’re human. Check on its page." | The agency asks for a person on its lookup's own form (a captcha elsewhere on the page stops nothing) | Nothing to fix: the link stays beside the card |
 | `page_changed`: "SDI’s page has changed. Check on its page." | The page's boxes are not where they were | The `agency_check.page_shape` log line's shape against the agency's entry in `extension/agencies.js`; past 30 a staffer or 120 a shop an hour a report is dropped unread, so a quiet log is not proof |
-| Try the checks: "Chrome keeps the extension off SDI’s site…", or "Not allowed on PADI’s site" | Site access for the agency's host was withheld in the extension's Details | Nothing to fix: turn site access back on |
-| `unreadable` on a page that said no | Its no-result words are new | `NO_RECORD_WORDS` in `src/lib/agency-check.ts`, a fixture in `src/test/substrate-fixtures/lib/__fixtures__/agency-pages.ts` |
-| `level_unconfirmed` on a card the page shows | The agency's words for the level differ | `LEVEL_WORDING` in `src/lib/agency-check.ts` |
+| Card checks: "Chrome keeps the extension off SDI’s site…", or "PADI: not allowed" | Site access for the agency's host was withheld in the extension's Details | Nothing to fix: turn site access back on |
+| `unreadable` on a page that said no | Its no-result words are new | `NO_RECORD_WORDS` in `src/lib/agency-check/`, a fixture in `src/test/substrate-fixtures/lib/__fixtures__/agency-pages.ts` |
+| `level_unconfirmed` on a card the page shows | The agency's words for the level differ | `LEVEL_WORDING` in `src/lib/agency-check/` |
 | `no_record` or `namesake` for a diver the agency holds, after a search with the right name | The birth date was typed in the order the form does not take | `dateFormat` for that agency in `extension/agencies.js` |
 | `namesake` on the right diver | The page writes the birth date in the other order | `dates` for that agency in `AGENCY_CHECKS` |
-| `limited_card`, the limiting word is the agency's own page text (a note, a footer link, a search control) | The furniture is new | `PAGE_FURNITURE_WORDS` (read at the start of a line) or `SEARCH_CONTROL_LINES` (a whole line) in `src/lib/agency-check.ts`, with a fixture of the page |
+| `limited_card`, the limiting word is the agency's own page text (a note, a footer link, a search control) | The furniture is new | `PAGE_FURNITURE_WORDS` (read at the start of a line) or `SEARCH_CONTROL_LINES` (a whole line) in `src/lib/agency-check/`, with a fixture of the page |
 | `limited_card`, a trainer's title on a public lookup's record | Designed: whose rating is whose is a person's call | Nothing: leave it |
 
 A wrong verdict is fixed in the judge with the page's own shape as a new case: only the test

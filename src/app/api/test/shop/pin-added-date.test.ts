@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { people, shops } from "@/db/schema";
+import { createDiver } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { createDiver } from "../../../../features/people/divers/store";
 
 const ctx = fileScopedShopContext();
 

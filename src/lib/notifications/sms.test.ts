@@ -32,6 +32,12 @@ describe("smsPlainText and smsSegments (notifications-08)", () => {
     );
   });
 
+  it("folds the Spanish accents GSM-7 lacks and keeps the ones it has", () => {
+    const folded = smsPlainText("¿Llegas tarde? Sale mañana sáb. Preséntate allí, Ópera, Únete");
+    expect(folded).toBe("¿Llegas tarde? Sale mañana sab. Preséntate alli, Opera, Unete");
+    expect(smsSegments(folded).encoding).toBe("gsm7");
+  });
+
   it("counts 160 GSM-7 characters as one segment and 153 a part after that", () => {
     expect(smsSegments("a".repeat(160))).toEqual({ encoding: "gsm7", segments: 1 });
     expect(smsSegments("a".repeat(161))).toEqual({ encoding: "gsm7", segments: 2 });

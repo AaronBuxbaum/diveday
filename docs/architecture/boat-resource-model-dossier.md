@@ -43,7 +43,7 @@ therefore called a **buyout** everywhere below, so the existing vocabulary is no
 Everything that assumes trip-is-the-boat-day, with file references. Any boat model pays its
 migration cost against this list.
 
-### Schema (`src/db/schema.ts`)
+### Schema (`src/db/schema/`)
 
 | Table | The trip-is-the-boat-day assumption |
 | --- | --- |

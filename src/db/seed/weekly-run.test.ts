@@ -1,7 +1,5 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { divemastersNeeded } from "@/lib/divemaster-ratio";
-import { seededShopContext } from "@/test/db";
 import {
   personRoles,
   shops,
@@ -10,8 +8,10 @@ import {
   tripSeriesCrew,
   tripSeriesSkips,
   trips,
-} from "../schema";
-import { getTripSeriesSummary } from "../trips";
+} from "@/db/schema";
+import { getTripSeriesSummary } from "@/db/trips";
+import { divemastersNeeded } from "@/lib/divemaster-ratio";
+import { seededShopContext } from "@/test/db";
 import { DEMO_WEEKLY_RUN_TITLE, guideSeats, surveySaturday } from "./weekly-run";
 
 describe("surveySaturday", () => {

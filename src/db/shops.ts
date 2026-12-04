@@ -159,7 +159,7 @@ export function listedShopScope(db: AppDb) {
   );
 }
 
-export async function getShopById(db: AppDb, id: string) {
+export async function getShopById(db: DbExecutor, id: string) {
   const [shop] = await db.select().from(shops).where(eq(shops.id, id)).limit(1);
   return shop ?? null;
 }

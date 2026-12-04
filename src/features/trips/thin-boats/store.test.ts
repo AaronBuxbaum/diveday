@@ -1,16 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  bookings,
-  courses,
-  diveSites,
-  people,
-  shops,
-  tripDives,
-  trips,
-} from "../../../db/schema/index";
-import { DAY_MS, nowDate } from "../../../lib/clock";
-import { fileScopedShopContext } from "../../../test/db";
+import { bookings, courses, diveSites, people, shops, tripDives, trips } from "@/db/schema/index";
+import { DAY_MS, nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { listThinBoats } from "./store";
 
 const ctx = fileScopedShopContext();

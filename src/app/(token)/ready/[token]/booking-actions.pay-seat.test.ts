@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${path}`);
   }),
 }));
-vi.mock("../../../../features/money/party-seat-checkout", () => ({
+vi.mock("@/features/money/party-seat-checkout", () => ({
   startPartySeatCheckout: vi.fn(),
 }));
 vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
@@ -29,7 +29,7 @@ vi.mock("./action-helpers", async (importOriginal) => {
   return { ...actual, contextFor: vi.fn() };
 });
 
-const { startPartySeatCheckout } = await import("../../../../features/money/party-seat-checkout");
+const { startPartySeatCheckout } = await import("@/features/money/party-seat-checkout");
 const { checkRateLimit } = await import("@/lib/rate-limit");
 const { contextFor } = await import("./action-helpers");
 const { payForPartySeatFromReady } = await import("./booking-actions");

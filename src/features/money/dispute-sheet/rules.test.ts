@@ -216,7 +216,7 @@ describe("assembleDisputeSheet: what may appear", () => {
   });
 
   it("only allows codes that exist in the activity registry", async () => {
-    const { ACTIVITY_CODES } = await import("../../../lib/activity");
+    const { ACTIVITY_CODES } = await import("@/lib/activity");
     for (const code of DISPUTE_ACTIVITY_CODES) expect(ACTIVITY_CODES).toContain(code);
   });
 

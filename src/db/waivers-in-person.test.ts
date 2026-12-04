@@ -6,7 +6,7 @@ import {
   clearAnswers,
   now,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { getBookingReadiness } from "./readiness";
 import { bookings, people, personRoles, userAccounts, waiverRecords } from "./schema";
 import { listStaff } from "./trips";
@@ -232,7 +232,7 @@ describe("staff records a paper / in-person signature", () => {
 
 /**
  * Security review of the live-roles work, following 40d0a09's fix to the three
- * roll-call writers in `src/db/manifests.ts`. This writer authorized its
+ * roll-call writers in `src/db/manifests/`. This writer authorized its
  * attestor with the same hand-rolled `person_roles` join — `people.id` /
  * `people.shopId` / `person_roles.role` — and checked neither
  * `people.deleted_at` nor `user_accounts.status`. So the two cases

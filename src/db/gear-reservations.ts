@@ -14,11 +14,12 @@ import {
   gearServiceState,
   type ReservationWindow,
 } from "@/lib/gear";
+import { trimmedOrNull } from "@/lib/text";
 import type { AppDb, DbExecutor } from "./client";
 import { openServiceConcerns } from "./gear-availability";
 import { setGearItemStatus } from "./gear-items";
 import { latestServiceClocks } from "./gear-service";
-import { liveGearItem, openGearReservation, optional } from "./gear-shared";
+import { liveGearItem, openGearReservation } from "./gear-shared";
 import { recordDeskLine } from "./operations";
 import { violatesExclusionConstraint } from "./query-helpers";
 import { bookings, type GearReservation, gearItems, gearReservations } from "./schema";
@@ -312,7 +313,7 @@ export async function returnGearReservation(
     outcome?: GearReturnOutcome;
   },
 ): Promise<GearReservationActionOutcome> {
-  const note = optional(input.note);
+  const note = trimmedOrNull(input.note);
   if (input.outcome === "service_concern" && !note) {
     return { ok: false, reason: "concern_needs_words" };
   }
@@ -407,7 +408,7 @@ export async function returnTripGearSet(
     pullGearItemIds?: readonly string[];
   },
 ): Promise<GearSetReturnOutcome> {
-  const note = optional(input.note);
+  const note = trimmedOrNull(input.note);
   if (input.outcome === "service_concern" && !note) {
     return { ok: false, reason: "concern_needs_words" };
   }

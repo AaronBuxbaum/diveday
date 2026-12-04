@@ -9,11 +9,11 @@ import {
 } from "@/db/schema";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getStaffingView } from "@/features/crew-and-boats/staffing/store";
+import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowMs } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { getStaffingView } from "../../crew-and-boats/staffing/store";
-import { shopClock } from "../shop-clock";
 import type { TodayAction } from "./today";
 import { pushCrewGapRows } from "./today-crew-gap-rows";
 import { getTodayWork } from "./today-reader";

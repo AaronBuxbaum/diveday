@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { VECTOR_LABEL_HOSTS } from "../../lib/basemap";
-import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "../../lib/maps";
+import { VECTOR_LABEL_HOSTS } from "@/lib/basemap";
+import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "@/lib/maps";
 import {
   CSP_REPORT_PATH,
   enforcedPolicy,

@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courses, people, personRoles, shops, tripAssignments } from "../../db/schema/index";
-import { clearTrainingDive, dropTrainingMarkWithin } from "../../db/training-marks";
-import { fileScopedShopContext } from "../../test/db";
-import { charterContext, markSeat } from "../../test/training-mark-context";
-import { anonymizeDiver } from "../records/anonymize";
+import { courses, people, personRoles, shops, tripAssignments } from "@/db/schema/index";
+import { clearTrainingDive, dropTrainingMarkWithin } from "@/db/training-marks";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { fileScopedShopContext } from "@/test/db";
+import { charterContext, markSeat } from "@/test/training-mark-context";
 import { trainingPlanView } from "./training-plan-view";
 import { readTrainingPlan, setTrainingPlanAssignment } from "./training-plans";
 

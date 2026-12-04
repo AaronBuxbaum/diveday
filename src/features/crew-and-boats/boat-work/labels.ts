@@ -1,4 +1,4 @@
-import type { StaffMessageKey, StaffTranslator } from "../../../i18n/staff-messages";
+import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import type { BoatWorkCode, BoatWorkItem } from "./rules";
 
 /**

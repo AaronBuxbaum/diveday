@@ -1,6 +1,6 @@
-import type { BookableDiver, SimilarDiver } from "../../../lib/diver-choice-types";
+import type { BookableDiver, SimilarDiver } from "@/lib/diver-choice-types";
 
-export type { BookableDiver, SimilarDiver } from "../../../lib/diver-choice-types";
+export type { BookableDiver, SimilarDiver } from "@/lib/diver-choice-types";
 
 import {
   and,
@@ -20,22 +20,19 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { livePerson, seatNotCancelled } from "@/db/trips";
-import { friendsBroughtBy } from "@/features/bookings/buddy-referrals";
-import { releaseHelpRequestsOfPerson } from "@/features/messages/help-requests";
-import { revokePersonCapabilities } from "../../../db/capabilities";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { contactReplaced, revokeLinksSentToOldContact } from "../../../db/contact-change";
-import { diveDay, numberedDiveDay } from "../../../db/dive-days";
-import { listAfterDiveRollCallByTrip, listDepartureRollCallByTrip } from "../../../db/manifests";
-import { recordDiverActivity } from "../../../db/operations";
-import { listOrdersForPerson } from "../../../db/orders";
-import { offsetPage, PAGE_SIZE } from "../../../db/paging";
-import { listPersonBookingPayments } from "../../../db/payments";
-import { createPerson } from "../../../db/people";
-import { storedPhone } from "../../../db/person-phone";
-import { personSearchMatch } from "../../../db/person-search";
-import { isUniqueConstraintViolation } from "../../../db/query-helpers";
+import { revokePersonCapabilities } from "@/db/capabilities";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { contactReplaced, revokeLinksSentToOldContact } from "@/db/contact-change";
+import { diveDay, numberedDiveDay } from "@/db/dive-days";
+import { listAfterDiveRollCallByTrip, listDepartureRollCallByTrip } from "@/db/manifests";
+import { recordDiverActivity } from "@/db/operations";
+import { listOrdersForPerson } from "@/db/orders";
+import { offsetPage, PAGE_SIZE } from "@/db/paging";
+import { listPersonBookingPayments } from "@/db/payments";
+import { createPerson } from "@/db/people";
+import { storedPhone } from "@/db/person-phone";
+import { personSearchMatch } from "@/db/person-search";
+import { isUniqueConstraintViolation } from "@/db/query-helpers";
 import {
   bookings,
   cards,
@@ -48,9 +45,9 @@ import {
   shops,
   tripReviews,
   trips,
-} from "../../../db/schema/index";
-
-import { personSealFailed } from "../../../db/waiver-seal-checks";
+} from "@/db/schema/index";
+import { livePerson, seatNotCancelled } from "@/db/trips";
+import { personSealFailed } from "@/db/waiver-seal-checks";
 import {
   earlierReferralForOpenHold,
   getCurrentWaiverGeneration,
@@ -58,19 +55,21 @@ import {
   getDiverWaiverChannelStates,
   getDiverWaiverRequestStatus,
   listSignedWaiversByPerson,
-} from "../../../db/waivers";
-import { STAFF_ROLES } from "../../../lib/authz";
-import { personPurposesThatMerge } from "../../../lib/capabilities";
-import { asLevelCard, asNitroxCard, asSpecialtyCard } from "../../../lib/card-ledger";
-import { nowDate } from "../../../lib/clock";
-import { minorDeclaredOnLiveUpcomingSeat } from "../../../lib/guardian";
+} from "@/db/waivers";
+import { friendsBroughtBy } from "@/features/bookings/buddy-referrals";
+import { releaseHelpRequestsOfPerson } from "@/features/messages/help-requests";
+import { STAFF_ROLES } from "@/lib/authz";
+import { personPurposesThatMerge } from "@/lib/capabilities";
+import { asLevelCard, asNitroxCard, asSpecialtyCard } from "@/lib/card-ledger";
+import { nowDate } from "@/lib/clock";
+import { minorDeclaredOnLiveUpcomingSeat } from "@/lib/guardian";
 import {
   DID_NOT_HAPPEN_PATTERN,
   LAPSED_REGULAR_MIN_DAYS,
   lapsedRegularCutoff,
-} from "../../../lib/prior-visits";
-import { shopWaiverStanding, waiverClockInstant } from "../../../lib/waivers";
-import { shopDayBounds } from "../../../lib/zoned";
+} from "@/lib/prior-visits";
+import { shopWaiverStanding, waiverClockInstant } from "@/lib/waivers";
+import { shopDayBounds } from "@/lib/zoned";
 
 /**
  * The live person in this shop who owns an email, or null. The email is the

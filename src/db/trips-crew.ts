@@ -240,7 +240,7 @@ export type CrewClash = {
  * clock reaches it.
  */
 export async function crewClashes(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   tripId: string,
   now: Date = nowDate(),
@@ -272,7 +272,7 @@ export type CrewClashOnLegs = CrewClash & { legs: DepartureWindow[] };
  * subject's legs it falls on ({@link CrewClashOnLegs}), earliest first.
  */
 export async function crewClashesByTrip(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   tripIds: readonly string[],
   now: Date = nowDate(),

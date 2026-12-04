@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { bringDemoBoatsAtSeaHome } from "@/db/seed/boat-at-sea";
 import { e2eTestRouteAuthorized, testRouteRefused } from "@/features/platform/e2e-test-routes";
+import { moveServerClock } from "@/features/platform/test-clock";
 import { nowDate } from "@/lib/clock";
-import { moveServerClock } from "../../../../features/platform/test-clock";
 
 /**
  * Move this server's frozen clock — the one-day simulation's hand on time.

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { departureNotes, people, reviewReplies } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { departureNotes, people, reviewReplies } from "../schema";
 import { seedShopVoice } from "./shop-voice";
 
 const ctx = fileScopedShopContext();

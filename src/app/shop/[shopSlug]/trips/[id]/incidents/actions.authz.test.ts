@@ -19,7 +19,7 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import { complete } from "../../../../../../test/substrate-fixtures/db/incident-reports-test-fixtures";
+import { complete } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
@@ -44,11 +44,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("../../../../../../features/accounts/session");
+const { requireShopSurface } = await import("@/features/accounts/session");
 const {
   discardIncidentDraftAction,
   saveIncidentDraftAction,

@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { recordNotificationDelivery } from "../../db/notifications";
-import { bookings, people, trips } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { recordNotificationDelivery } from "@/db/notifications";
+import { bookings, people, trips } from "@/db/schema/index";
 
 /**
  * Three booking confirmations on the next departure that never arrived, so

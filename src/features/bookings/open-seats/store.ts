@@ -1,10 +1,10 @@
 import { and, desc, eq, gte, inArray, lt, max, notInArray, sql } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { bookings, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
 import { tripIdsNeverSentLastMinuteDeal } from "@/features/money/trip-promos";
-import type { AppDb } from "../../../db/client";
-import { bookings, trips } from "../../../db/schema/index";
 
-import { HOUR_MS, nowDate } from "../../../lib/clock";
+import { HOUR_MS, nowDate } from "@/lib/clock";
 import { departuresWithEmptySeats, type OpenSeatsDebrief, openSeatsDebrief } from "./rules";
 
 /**

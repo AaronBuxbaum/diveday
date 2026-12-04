@@ -1,6 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
-import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
+import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   interestReplies,
@@ -8,7 +7,8 @@ import {
   recapPulses,
   rollCallEvents,
   trips,
-} from "../schema";
+} from "@/db/schema";
+import { demoEmail } from "@/lib/simulator-email";
 import { at, dateAt } from "./clock";
 
 /** A few things the desk has already heard, answered, and followed up on. */

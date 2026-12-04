@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, expectTypeOf, it } from "vitest";
+import { turnBookingAway } from "@/features/boarding/turn-away";
+import { getIncidentExport } from "@/features/safety/incident-export";
 import { MINUTE_MS } from "@/lib/clock";
 import type { RosterChangeCode } from "@/lib/incident-export";
 import { turnAwayReasons } from "@/lib/turn-away";
 import { fileScopedShopContext } from "@/test/db";
-import { turnBookingAway } from "../features/boarding/turn-away";
-import { getIncidentExport } from "../features/safety/incident-export";
 import { cancelBooking, restoreBooking } from "./bookings";
 import { type RosterTripActivityEntry, recordTripActivity } from "./operations";
 import { getBookingReadiness } from "./readiness";

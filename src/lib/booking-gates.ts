@@ -2,7 +2,7 @@ import { offeredParticipantTypes, type ParticipantType } from "./participant-typ
 
 /**
  * **The booking door's own refusals, as pure decisions.** `createBookingRecord`
- * (`src/db/bookings.ts`) reads the rows under the trip lock and asks these;
+ * (`src/db/bookings/`) reads the rows under the trip lock and asks these;
  * nothing here reads the database, so each rule is tested on its own in
  * `booking-gates.test.ts` rather than only through a seeded booking
  * (fourth review, row 39). A course session's own gates (staffing, card, age,

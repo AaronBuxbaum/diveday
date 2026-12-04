@@ -1,19 +1,19 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { createBooking } from "../../db/bookings";
-import { readCertificationEvidence } from "../../db/certification-evidence";
-import { createPerson } from "../../db/people";
-import { createCertification, upsertTripRequirements } from "../../db/readiness";
-import { bookings, cards, courses, people, tripAssignments, trips } from "../../db/schema/index";
-import { createTrip, listStaff } from "../../db/trips";
-import { fileScopedShopContext } from "../../test/db";
-import { createTripLens } from "../trips/trip-lenses";
+import { createBooking } from "@/db/bookings";
+import { readCertificationEvidence } from "@/db/certification-evidence";
+import { createPerson } from "@/db/people";
+import { createCertification, upsertTripRequirements } from "@/db/readiness";
+import { bookings, cards, courses, people, tripAssignments, trips } from "@/db/schema/index";
+import { createTrip, listStaff } from "@/db/trips";
+import { createTripLens } from "@/features/trips/trip-lenses";
+import { fileScopedShopContext } from "@/test/db";
 import { bookedDepartures, nextDiveForBooking } from "./next-dive";
 
 // Spied rather than replaced: every case below still needs the real reads, and
 // the one thing being asserted is how many times they happen.
-vi.mock("../../db/certification-evidence", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../db/certification-evidence")>();
+vi.mock("@/db/certification-evidence", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/certification-evidence")>();
   return { ...actual, readCertificationEvidence: vi.fn(actual.readCertificationEvidence) };
 });
 

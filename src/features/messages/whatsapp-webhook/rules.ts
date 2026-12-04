@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { type ProviderEmailStatus, timestampFrom } from "../../../lib/notifications/index";
+import { type ProviderEmailStatus, timestampFrom } from "@/lib/notifications/index";
 
 /**
  * Meta's WhatsApp delivery webhook: signature verification and event parsing

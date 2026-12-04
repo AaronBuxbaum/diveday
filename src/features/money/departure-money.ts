@@ -9,7 +9,7 @@
  */
 
 import type { ReportTrip } from "@/features/reports/reporting";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
 
 type MoneyTrip = Pick<
   ReportTrip,

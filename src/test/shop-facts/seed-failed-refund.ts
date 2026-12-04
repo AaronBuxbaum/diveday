@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { orders, stripeRefundFailures } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { orders, stripeRefundFailures } from "@/db/schema/index";
 
 /**
  * A refund Stripe accepted and later reported failed (issue #2291): the diver

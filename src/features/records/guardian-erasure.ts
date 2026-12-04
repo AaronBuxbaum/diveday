@@ -1,9 +1,9 @@
 import { and, eq, exists, isNull, or, sql } from "drizzle-orm";
+import { canPersonErasePersonalData } from "@/db/authz";
+import type { AppDb } from "@/db/client";
+import { type WaiverRecord, waiverDrafts, waiverRecords } from "@/db/schema/index";
 import { forgetClaudeCallContent } from "@/features/ai/claude-call-content";
-import { canPersonErasePersonalData } from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { type WaiverRecord, waiverDrafts, waiverRecords } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
+import { nowDate } from "@/lib/clock";
 import {
   computeWaiverIntegrityHash,
   verifyWaiverIntegrity,
@@ -11,7 +11,7 @@ import {
   WAIVER_INTEGRITY_VERSION_MOVED,
   WAIVER_INTEGRITY_VERSION_SIGNED,
   waiverIntegrityVerdict,
-} from "../../lib/waiver-integrity";
+} from "@/lib/waiver-integrity";
 
 export type GuardianEmailErasure =
   | { ok: true; erased: number }

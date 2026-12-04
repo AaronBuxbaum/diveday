@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { manifestContext } from "../test/substrate-fixtures/db/manifests-test-fixtures";
+import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, recordCrewRollCall } from "./manifests";
 import { rollCallProjectionForDb } from "./roll-call-causal-store";
 import { rollCallEvents } from "./schema";

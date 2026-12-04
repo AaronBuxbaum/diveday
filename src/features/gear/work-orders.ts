@@ -1,8 +1,8 @@
 import { and, asc, count, desc, eq, inArray, isNull, max, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { recordGearService, setGearItemStatus } from "../../db/gear";
-import { personSearchMatch } from "../../db/person-search";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { recordGearService, setGearItemStatus } from "@/db/gear";
+import { personSearchMatch } from "@/db/person-search";
 import {
   type CustomerGearItem,
   customerGearItems,
@@ -21,11 +21,12 @@ import {
   workOrderLines,
   workOrderStatus,
   workOrders,
-} from "../../db/schema/index";
-import { STAFF_ROLES } from "../../lib/authz";
-import { type CalendarDate, isValidCalendarDate } from "../../lib/calendar-date";
-import { nowDate } from "../../lib/clock";
-import type { GearItemKind, GearItemStatus, GearServiceKind } from "../../lib/gear";
+} from "@/db/schema/index";
+import { STAFF_ROLES } from "@/lib/authz";
+import { type CalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import type { GearItemKind, GearItemStatus, GearServiceKind } from "@/lib/gear";
+import { trimmedOrNull } from "@/lib/text";
 import {
   canMoveWorkOrder,
   customerDueField,
@@ -36,12 +37,10 @@ import {
   type WorkOrderSubject,
   workOrderCareKinds,
   workOrderIsLate,
-  workOrderLineTotalCents,
   workOrderOutcomeNeedsNote,
   workOrderReturnsUnitToService,
-  workOrderStatusRank,
   workOrderTotalCents,
-} from "../../lib/work-orders";
+} from "@/lib/work-orders";
 
 /**
  * Reads and writes for service work orders (ADR 20261008-gear-work-orders).
@@ -74,18 +73,14 @@ import {
 // without the other is a compile error here, not a migration at 2am.
 workOrderStatus.enumValues satisfies readonly WorkOrderStatus[];
 
-function optional(value: string | undefined | null) {
-  return value?.trim() || null;
-}
-
 /** The live-rows filter every read that means "this shop's tickets" carries. */
-const liveWorkOrder = () => isNull(workOrders.deletedAt);
+export const liveWorkOrder = () => isNull(workOrders.deletedAt);
 
 /** The same, for a customer's own pieces. */
 const liveCustomerItem = () => isNull(customerGearItems.deletedAt);
 
 /** And for a line, which a staffer deletes when it was typed in error. */
-const liveLine = () => isNull(workOrderLines.deletedAt);
+export const liveLine = () => isNull(workOrderLines.deletedAt);
 
 /** Whose gear a ticket is about, read off the row. */
 function subjectOf(workOrder: Pick<WorkOrder, "gearItemId">): WorkOrderSubject {
@@ -145,9 +140,9 @@ function piecesDates(
   | "invalid_date" {
   const kept = customerDueFields(kind);
   const dates = {
-    serviceDueOn: kept.includes("serviceDueOn") ? optional(input.serviceDueOn) : null,
-    inspectionDueOn: kept.includes("inspectionDueOn") ? optional(input.inspectionDueOn) : null,
-    hydroDueOn: kept.includes("hydroDueOn") ? optional(input.hydroDueOn) : null,
+    serviceDueOn: kept.includes("serviceDueOn") ? trimmedOrNull(input.serviceDueOn) : null,
+    inspectionDueOn: kept.includes("inspectionDueOn") ? trimmedOrNull(input.inspectionDueOn) : null,
+    hydroDueOn: kept.includes("hydroDueOn") ? trimmedOrNull(input.hydroDueOn) : null,
   };
   for (const value of Object.values(dates)) {
     if (value && !isValidCalendarDate(value)) return "invalid_date";
@@ -197,9 +192,9 @@ export async function addCustomerGearItem(
         shopId: input.shopId,
         personId: input.personId,
         kind: input.kind,
-        brandModel: optional(input.brandModel),
-        serialNumber: optional(input.serialNumber),
-        note: optional(input.note),
+        brandModel: trimmedOrNull(input.brandModel),
+        serialNumber: trimmedOrNull(input.serialNumber),
+        note: trimmedOrNull(input.note),
         ...dates,
       })
       .returning();
@@ -342,7 +337,7 @@ export async function createWorkOrder(
 ): Promise<CreateWorkOrderOutcome> {
   const reportedProblem = input.reportedProblem.trim();
   if (!reportedProblem) return { ok: false, reason: "empty_problem" };
-  const promisedOn = optional(input.promisedOn);
+  const promisedOn = trimmedOrNull(input.promisedOn);
   if (promisedOn && !isValidCalendarDate(promisedOn)) return { ok: false, reason: "invalid_date" };
   if (input.personId && input.gearItemId) return { ok: false, reason: "two_subjects" };
   if (!input.personId && !input.gearItemId) return { ok: false, reason: "no_subject" };
@@ -578,7 +573,7 @@ export async function recordWorkOrder(
 ): Promise<SaveWorkOrderOutcome> {
   const reportedProblem = input.reportedProblem.trim();
   if (!reportedProblem) return { ok: false, reason: "empty_problem" };
-  const promisedOn = optional(input.promisedOn);
+  const promisedOn = trimmedOrNull(input.promisedOn);
   if (promisedOn && !isValidCalendarDate(promisedOn)) return { ok: false, reason: "invalid_date" };
 
   return db.transaction(async (tx) => {
@@ -614,8 +609,8 @@ export async function recordWorkOrder(
         reportedProblem,
         promisedOn,
         technicianPersonId: input.technicianPersonId,
-        technicianNotes: optional(input.technicianNotes),
-        workPerformed: optional(input.workPerformed),
+        technicianNotes: trimmedOrNull(input.technicianNotes),
+        workPerformed: trimmedOrNull(input.workPerformed),
         updatedAt: now,
       })
       .where(eq(workOrders.id, current.id))
@@ -679,7 +674,7 @@ function checkedCare(
     if (seen.has(key)) return "invalid_care";
     seen.add(key);
     const performedOn = row.performedOn.trim();
-    const nextDueOn = optional(row.nextDueOn);
+    const nextDueOn = trimmedOrNull(row.nextDueOn);
     if (!isValidCalendarDate(performedOn)) return "invalid_date";
     if (nextDueOn && !isValidCalendarDate(nextDueOn)) return "invalid_date";
     // Work recorded as done on a day still to come is a typo, and one that
@@ -732,7 +727,7 @@ export async function recordWorkOrderWork(
     actorPersonId?: string;
   },
 ): Promise<RecordWorkOrderWorkOutcome> {
-  const outcomeNote = optional(input.outcomeNote);
+  const outcomeNote = trimmedOrNull(input.outcomeNote);
   if (input.outcome === "done" && input.care.length === 0) return { ok: false, reason: "no_care" };
   if (input.outcome !== "done" && input.care.length > 0) {
     return { ok: false, reason: "care_on_not_done" };
@@ -815,7 +810,7 @@ export async function recordWorkOrderWork(
           kind: row.kind,
           passed: row.passed,
           performedOn: row.performedOn.trim(),
-          nextDueOn: row.passed ? optional(row.nextDueOn) : null,
+          nextDueOn: row.passed ? trimmedOrNull(row.nextDueOn) : null,
           nextDueDives: row.passed ? (row.nextDueDives ?? null) : null,
           createdAt: now,
         })),
@@ -859,7 +854,7 @@ export async function recordWorkOrderWork(
         if (!row.passed || !field || !row.customerGearItemId) continue;
         await tx
           .update(customerGearItems)
-          .set({ [field]: optional(row.nextDueOn), updatedAt: now })
+          .set({ [field]: trimmedOrNull(row.nextDueOn), updatedAt: now })
           .where(
             and(
               eq(customerGearItems.id, row.customerGearItemId),
@@ -1192,171 +1187,6 @@ export async function deleteWorkOrderLine(
 // ---------------------------------------------------------------------------
 // Reads
 // ---------------------------------------------------------------------------
-
-export type WorkOrderBoardRow = {
-  id: string;
-  /** The shop's ticket number, what the tag and a phone call use. */
-  number: number;
-  status: WorkOrderStatus;
-  /** How the job ended, once the Work done record says so. */
-  outcome: WorkOrderOutcome | null;
-  /** The diver whose gear it is, when the ticket is a customer's. */
-  personId: string | null;
-  personName: string | null;
-  /** The shop's own unit, when it is a bench ticket. */
-  gearItemId: string | null;
-  gearItemLabel: string | null;
-  reportedProblem: string;
-  promisedOn: CalendarDate | null;
-  late: boolean;
-  technicianName: string | null;
-  pieceCount: number;
-  totalCents: number;
-  receivedAt: Date;
-};
-
-export type WorkOrderBoardGroup = { status: WorkOrderStatus; rows: WorkOrderBoardRow[] };
-
-/**
- * The board: every open ticket grouped by status in counter order, then the
- * most recently collected ones.
- *
- * Open groups are **not paged**, because the open set is the shop's actual
- * bench and a shop with more tickets open than fit on a page has a problem a
- * pager would hide. The collected group is capped instead, which is the half
- * that grows without bound.
- */
-export async function workOrderBoard(
-  db: AppDb,
-  shopId: string,
-  options: { todayLocal: CalendarDate; collectedLimit?: number },
-): Promise<{ groups: WorkOrderBoardGroup[]; openCount: number }> {
-  const collectedLimit = options.collectedLimit ?? 20;
-  const technician = alias(people, "work_order_technician");
-  const rows = await db
-    .select({
-      id: workOrders.id,
-      number: workOrders.number,
-      status: workOrders.status,
-      outcome: workOrders.outcome,
-      personId: workOrders.personId,
-      personName: people.fullName,
-      gearItemId: workOrders.gearItemId,
-      gearItemLabel: gearItems.label,
-      reportedProblem: workOrders.reportedProblem,
-      promisedOn: workOrders.promisedOn,
-      technicianName: technician.fullName,
-      receivedAt: workOrders.receivedAt,
-    })
-    .from(workOrders)
-    // Every join is within the ticket's own shop, so a foreign id that ever
-    // reached a column renders as nobody rather than as somebody else's name.
-    .leftJoin(people, and(eq(people.id, workOrders.personId), eq(people.shopId, workOrders.shopId)))
-    .leftJoin(
-      gearItems,
-      and(eq(gearItems.id, workOrders.gearItemId), eq(gearItems.shopId, workOrders.shopId)),
-    )
-    .leftJoin(
-      technician,
-      and(
-        eq(technician.id, workOrders.technicianPersonId),
-        eq(technician.shopId, workOrders.shopId),
-      ),
-    )
-    .where(and(eq(workOrders.shopId, shopId), liveWorkOrder()))
-    // Only collected tickets have a pickup-order key. Open rows all tie on
-    // those keys and retain the existing intake order below.
-    .orderBy(
-      sql`case when ${workOrders.status} = 'picked_up' then ${workOrders.pickedUpAt} end desc nulls last`,
-      sql`case when ${workOrders.status} = 'picked_up' then ${workOrders.id} end asc`,
-      desc(workOrders.receivedAt),
-      asc(workOrders.reportedProblem),
-      asc(workOrders.id),
-    );
-
-  const open = rows.filter((row) => row.status !== "picked_up");
-  const collected = rows.filter((row) => row.status === "picked_up").slice(0, collectedLimit);
-  const shown = [...open, ...collected];
-  const ids = shown.map((row) => row.id);
-  const [totals, pieces] = await Promise.all([lineTotals(db, ids), pieceCounts(db, ids)]);
-
-  const assembled: WorkOrderBoardRow[] = shown.map((row) => ({
-    ...row,
-    late: workOrderIsLate({
-      status: row.status,
-      promisedOn: row.promisedOn,
-      todayLocal: options.todayLocal,
-    }),
-    pieceCount: pieces.get(row.id) ?? 0,
-    totalCents: totals.get(row.id) ?? 0,
-  }));
-
-  const groups: WorkOrderBoardGroup[] = [];
-  for (const status of [...new Set(assembled.map((row) => row.status))].sort(
-    (left, right) => workOrderStatusRank(left) - workOrderStatusRank(right),
-  )) {
-    groups.push({ status, rows: assembled.filter((row) => row.status === status) });
-  }
-  return { groups, openCount: open.length };
-}
-
-/** The deleted tickets, newest first — the way back from a mistaken delete. */
-export async function listDeletedWorkOrders(
-  db: AppDb,
-  shopId: string,
-  options: { limit?: number } = {},
-): Promise<{ id: string; reportedProblem: string; personName: string | null; deletedAt: Date }[]> {
-  const rows = await db
-    .select({
-      id: workOrders.id,
-      reportedProblem: workOrders.reportedProblem,
-      personName: people.fullName,
-      gearItemLabel: gearItems.label,
-      deletedAt: workOrders.deletedAt,
-    })
-    .from(workOrders)
-    .leftJoin(people, and(eq(people.id, workOrders.personId), eq(people.shopId, workOrders.shopId)))
-    .leftJoin(
-      gearItems,
-      and(eq(gearItems.id, workOrders.gearItemId), eq(gearItems.shopId, workOrders.shopId)),
-    )
-    .where(and(eq(workOrders.shopId, shopId), sql`${workOrders.deletedAt} is not null`))
-    .orderBy(desc(workOrders.deletedAt))
-    .limit(options.limit ?? 25);
-  return rows.map((row) => ({
-    id: row.id,
-    reportedProblem: row.reportedProblem,
-    personName: row.personName ?? row.gearItemLabel,
-    deletedAt: row.deletedAt ?? nowDate(),
-  }));
-}
-
-async function lineTotals(db: AppDb, workOrderIds: string[]): Promise<Map<string, number>> {
-  if (workOrderIds.length === 0) return new Map();
-  const rows = await db
-    .select({
-      workOrderId: workOrderLines.workOrderId,
-      quantityHundredths: workOrderLines.quantityHundredths,
-      unitAmountCents: workOrderLines.unitAmountCents,
-    })
-    .from(workOrderLines)
-    .where(and(inArray(workOrderLines.workOrderId, workOrderIds), liveLine()));
-  const totals = new Map<string, number>();
-  for (const row of rows) {
-    totals.set(row.workOrderId, (totals.get(row.workOrderId) ?? 0) + workOrderLineTotalCents(row));
-  }
-  return totals;
-}
-
-async function pieceCounts(db: AppDb, workOrderIds: string[]): Promise<Map<string, number>> {
-  if (workOrderIds.length === 0) return new Map();
-  const rows = await db
-    .select({ workOrderId: workOrderItems.workOrderId, value: count() })
-    .from(workOrderItems)
-    .where(inArray(workOrderItems.workOrderId, workOrderIds))
-    .groupBy(workOrderItems.workOrderId);
-  return new Map(rows.map((row) => [row.workOrderId, Number(row.value)]));
-}
 
 export type WorkOrderCustomer = {
   id: string;

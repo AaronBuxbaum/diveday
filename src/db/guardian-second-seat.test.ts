@@ -5,7 +5,7 @@ import {
   clearAnswers,
   now,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { getBookingReadiness } from "./readiness";
 import { bookings, people, trips } from "./schema";
 import { getWaiverSignerOnFile } from "./waiver-signing";

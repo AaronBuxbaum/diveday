@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { diveSites, shops } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
-import { diveSites, shops } from "../schema";
 import { createDemoShop } from ".";
 
 async function tideOf(

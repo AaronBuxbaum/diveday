@@ -10,7 +10,7 @@ paths:
 # Rules for `infra/` and configuration
 
 Loaded when the CDK stack, the env registry or a deploy script is read. The longer form of each
-rule, with its incidents: [docs/agents/repo-checks.md](../../docs/agents/repo-checks.md#the-infra-rules).
+rule, with its incidents: [docs/agents/repo-checks/rules-infra.md](../../docs/agents/repo-checks/rules-infra.md).
 
 - **Environment variables — adding one, or asking who supplies one**: one registry,
   `config/env-registry.mjs`: per key, who produces it (`stack` / `derived` / `manual`, or nobody:

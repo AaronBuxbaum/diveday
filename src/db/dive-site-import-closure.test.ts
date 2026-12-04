@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { buildCsv } from "@/lib/export";
-import { unseededTestDb } from "@/test/db";
 import {
   DIVE_SITE_IMPORT_COLUMNS,
   prepareDiveSiteImport,
-} from "../features/sites/dive-sites/dive-site-import.rules";
-import { commitDiveSiteImport } from "../features/sites/dive-sites/dive-site-import.store";
+} from "@/features/sites/dive-sites/dive-site-import.rules";
+import { commitDiveSiteImport } from "@/features/sites/dive-sites/dive-site-import.store";
+import { buildCsv } from "@/lib/export";
+import { unseededTestDb } from "@/test/db";
 import { diveSites, people, shops } from "./schema";
 
 async function bareContext() {

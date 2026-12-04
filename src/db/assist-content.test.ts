@@ -1,33 +1,33 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
-import { sourceDigest } from "@/lib/assists/shop-translate";
-import type { ClaudeProvider } from "@/lib/claude/provider";
-import type { WeeklyDigestEmailSection } from "@/lib/notifications/kinds";
-import { fileScopedShopContext } from "@/test/db";
-import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import {
   autoFillRecapLine,
   draftRecapLine,
   recapLogFor,
-} from "../features/after-the-dive/recap/recap-assist.store";
-import { readAssistResults } from "../features/ai/assist-results";
-import { runAssist } from "../features/ai/assists/store";
-import { readUnsurePair } from "../features/ai/desk-assists";
+} from "@/features/after-the-dive/recap/recap-assist.store";
+import { readAssistResults } from "@/features/ai/assist-results";
+import { runAssist } from "@/features/ai/assists/store";
+import { readUnsurePair } from "@/features/ai/desk-assists";
 import {
   flagWaitingReviews,
   readReviewFlags,
   readReviewThemes,
   refreshReviewThemes,
   themesMonth,
-} from "../features/ai/review-assists";
+} from "@/features/ai/review-assists";
 import {
   CERT_SCAN_FEATURE,
   certScanCall,
   certScanFields,
   scanCard,
-} from "../features/certifications/cert-scan";
-import { mondayReadFor } from "../features/reports/monday-read";
+} from "@/features/certifications/cert-scan";
+import { mondayReadFor } from "@/features/reports/monday-read";
+import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
+import { sourceDigest } from "@/lib/assists/shop-translate";
+import type { ClaudeProvider } from "@/lib/claude/provider";
+import type { WeeklyDigestEmailSection } from "@/lib/notifications/kinds";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import { deleteDiveSite } from "./dive-sites";
 import {
   assistResults,

@@ -20,15 +20,15 @@ vi.mock("@/db/checkouts", () => ({
   recordCheckoutStripeCustomer: vi.fn(),
   recordCheckoutPaymentIntent: vi.fn(),
 }));
-vi.mock("../../../../features/money/party-payment-receipt", () => ({
+vi.mock("@/features/money/party-payment-receipt", () => ({
   sendPartyPaymentReceipt: vi.fn(),
 }));
-vi.mock("../../../../features/platform/webhook-events", () => ({
+vi.mock("@/features/platform/webhook-events", () => ({
   claimStripeWebhookEvent: vi.fn(),
   hasNewerAccountUpdate: vi.fn(),
   releaseStripeWebhookEventClaim: vi.fn(),
 }));
-vi.mock("../../../../features/platform/sentry-dsn", () => ({
+vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
@@ -36,11 +36,9 @@ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 const { getDb } = await import("@/db/client");
 const { markCheckoutPaidBySessionId, recordCheckoutPaymentIntent, recordCheckoutStripeCustomer } =
   await import("@/db/checkouts");
-const { sendPartyPaymentReceipt } = await import(
-  "../../../../features/money/party-payment-receipt"
-);
+const { sendPartyPaymentReceipt } = await import("@/features/money/party-payment-receipt");
 const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEventClaim } =
-  await import("../../../../features/platform/webhook-events");
+  await import("@/features/platform/webhook-events");
 const { POST } = await import("./route");
 
 const secret = "whsec_test";

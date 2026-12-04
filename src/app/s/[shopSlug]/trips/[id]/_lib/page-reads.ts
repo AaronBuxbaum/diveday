@@ -5,7 +5,7 @@ import { getLatestCheckoutForBooking } from "@/db/checkouts";
 import { type AppDb, getDb } from "@/db/client";
 import { listDiveSiteBriefingExtras } from "@/db/dive-sites";
 import { getDepartureInterestForTrip } from "@/db/interests";
-import { bookingConfirmationMailState } from "@/db/notifications";
+import { bookingConfirmationMailState } from "@/db/notification-deliveries";
 import {
   getTripRequirements,
   getTripSiteRequirement,

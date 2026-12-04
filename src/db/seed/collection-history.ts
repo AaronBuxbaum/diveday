@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { collectionEntries, orders } from "@/db/schema";
 import { collectionShareCents } from "@/lib/collection-money";
-import type { DbExecutor } from "../client";
-import { collectionEntries, orders } from "../schema";
 
 /**
  * Orders are economic receipts; booking payment rows mirror them and are not a

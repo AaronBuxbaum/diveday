@@ -6,8 +6,9 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, sql } from "dr
 import { type CalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
 import type { GearServiceClock, GearServiceKind } from "@/lib/gear";
+import { trimmedOrNull } from "@/lib/text";
 import type { AppDb, DbExecutor } from "./client";
-import { liveGearItem, optional } from "./gear-shared";
+import { liveGearItem } from "./gear-shared";
 import {
   bookings,
   gearItems,
@@ -55,7 +56,7 @@ export async function recordGearService(
   },
 ): Promise<RecordGearServiceOutcome> {
   const servicedOn = input.servicedOn.trim();
-  const nextDueOn = optional(input.nextDueOn);
+  const nextDueOn = trimmedOrNull(input.nextDueOn);
   if (!isValidCalendarDate(servicedOn) || (nextDueOn && !isValidCalendarDate(nextDueOn))) {
     return { ok: false, reason: "invalid_date" };
   }
@@ -89,7 +90,7 @@ export async function recordGearService(
       servicedOn,
       nextDueOn,
       nextDueDives: nextDueDives ?? null,
-      note: optional(input.note),
+      note: trimmedOrNull(input.note),
       recordedByPersonId: input.recordedByPersonId ?? null,
       // The app clock, the one `returnedAt` is written from: a same-day
       // service answers a concern only when it was written after the return

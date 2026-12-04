@@ -39,6 +39,31 @@ export function undocumentedDependencies(names, adrTexts) {
   );
 }
 
+/**
+ * Packages pinned to one exact version on purpose, each with the ADR or decision that says why.
+ * Every other dependency takes a caret range; one of these drifting to a range is a decision
+ * quietly reversed, so `exactPinProblems` refuses it.
+ */
+export const EXACT_PINS = {
+  "fast-check": "docs/architecture/decisions/20261122-property-tests-with-fast-check.md",
+  "drizzle-orm": "docs/product/human-decisions/H-20261025-ga-migration-budget-pre.md",
+  "drizzle-kit": "docs/product/human-decisions/H-20261025-ga-migration-budget-pre.md",
+};
+
+/** One problem per `EXACT_PINS` package that package.json depends on through a range. */
+export function exactPinProblems(packageJson, pins = EXACT_PINS) {
+  const all = { ...packageJson.dependencies, ...packageJson.devDependencies };
+  return Object.entries(pins).flatMap(([name, why]) => {
+    const range = all[name];
+    if (range === undefined) return [];
+    return /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/.test(range)
+      ? []
+      : [
+          `package.json: ${name} is "${range}", but it is pinned exactly on purpose (${why}); write one version, no ^ or ~`,
+        ];
+  });
+}
+
 const historicalId = /^\d{4}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const parallelId = /^\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const validStatuses = new Set(["Proposed", "Accepted", "Deprecated", "Superseded"]);
@@ -150,9 +175,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (filenames.length > 1) failures.push(`duplicate ADR id ${id}: ${filenames.join(", ")}`);
   }
 
-  const dependencies = Object.keys(
-    JSON.parse(await readFile(path.join(root, "package.json"), "utf8")).dependencies ?? {},
-  );
+  const packageJson = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
+  failures.push(...exactPinProblems(packageJson));
+  const dependencies = Object.keys(packageJson.dependencies ?? {});
   const adrTexts = await Promise.all(
     entries.map((filename) => readFile(path.join(directory, filename), "utf8")),
   );

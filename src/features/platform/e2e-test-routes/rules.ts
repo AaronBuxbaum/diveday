@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { claudeFixturesArmed } from "@/features/ai/assists";
-import { runtimeMode } from "../../../lib/runtime-mode";
+import { runtimeMode } from "@/lib/runtime-mode";
 
 /**
  * Shared guard for every `/api/test/*` route (`reset`, `clock`, the `shop` door

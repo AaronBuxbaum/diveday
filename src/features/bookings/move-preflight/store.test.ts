@@ -1,8 +1,8 @@
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { recordRollCall } from "../../../db/manifests";
-import { countTripOrders } from "../../../db/orders";
-import { getBookingReadiness } from "../../../db/readiness";
+import { recordRollCall } from "@/db/manifests";
+import { countTripOrders } from "@/db/orders";
+import { getBookingReadiness } from "@/db/readiness";
 import {
   bookings,
   gearReservations,
@@ -11,11 +11,11 @@ import {
   rollCallEvents,
   shops,
   trips,
-} from "../../../db/schema/index";
-import { createTrip, getTripRoster, listStaff, moveTrip, setTripCrew } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../../test/db";
-import { createBoat } from "../../crew-and-boats/boats/store";
+} from "@/db/schema/index";
+import { createTrip, getTripRoster, listStaff, moveTrip, setTripCrew } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createBoat } from "@/features/crew-and-boats/boats/store";
+import { fileScopedShopContext } from "@/test/db";
 import { DELIVERY_KIND_CLASSIFICATION, getMovePreflight } from "./store";
 
 const ctx = fileScopedShopContext();

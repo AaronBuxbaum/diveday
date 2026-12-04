@@ -5,13 +5,13 @@ import { getDb } from "@/db/client";
 import { recordInboundMessage } from "@/db/inbound-messages";
 import { people } from "@/db/schema";
 import { getShopBySlug } from "@/db/shops";
+import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords/store";
 import {
   e2eTestRouteAuthorized,
   requireDemoTenant,
   testRouteRefused,
 } from "@/features/platform/e2e-test-routes";
 import { nowDate } from "@/lib/clock";
-import { handleInboundReplyKeyword } from "../../../../features/messages/reply-keywords/store";
 
 /**
  * **Delivers one inbound message as if a provider had** (ADR

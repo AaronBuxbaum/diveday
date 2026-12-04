@@ -20,7 +20,6 @@ import {
   SESSION_FETCH_ARGS,
   selectPinnedNode,
   sessionBlock,
-  unwrittenPapercut,
 } from "./session-context.mjs";
 
 /**
@@ -208,7 +207,7 @@ describe("the session-start block", () => {
 
   it("asks for a papercut when a guard or hook fights the session, on every start", () => {
     for (const source of ["startup", "resume", "compact"]) {
-      expect(sessionBlock(null, { source })).toContain("docs/agents/papercuts/");
+      expect(sessionBlock(null, { source })).toContain("file-follow-up.mjs --papercut");
     }
   });
 });
@@ -377,13 +376,6 @@ describe("the author's open pull requests on the prompt line", () => {
 });
 
 describe("the papercut ask on the prompt line", () => {
-  const repeat = {
-    hook: "guard-bash",
-    rule: "never pipe",
-    count: 3,
-    slug: "guard-bash-never-pipe",
-  };
-
   it("puts it on a line of its own, after the refusal tally", () => {
     const line = promptLine(checkoutState(tracked), {
       refusals: "3 hook refusals last session (guard-bash 3)",
@@ -391,14 +383,6 @@ describe("the papercut ask on the prompt line", () => {
     });
     expect(line.split("\n")).toHaveLength(3);
     expect(line.split("\n")[2]).toBe("write a papercut: …");
-  });
-
-  it("is dropped once a papercut with that slug is in the tree", () => {
-    expect(unwrittenPapercut(repeat, "/r", { list: () => ["2026-10-13-other.md"] })).toBe(repeat);
-    expect(
-      unwrittenPapercut(repeat, "/r", { list: () => ["2026-10-13-guard-bash-never-pipe.md"] }),
-    ).toBeNull();
-    expect(unwrittenPapercut(null, "/r")).toBeNull();
   });
 });
 

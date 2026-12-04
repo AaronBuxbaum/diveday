@@ -1,27 +1,27 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import type { AppDb } from "../../db/client";
-import { ownerLogins } from "../../db/owner-logins";
-import { userAccounts, weeklyDigestSends } from "../../db/schema/index";
-import { setShopShoreAlertContact } from "../../db/shops";
+import type { AppDb } from "@/db/client";
+import { ownerLogins } from "@/db/owner-logins";
+import { userAccounts, weeklyDigestSends } from "@/db/schema/index";
+import { setShopShoreAlertContact } from "@/db/shops";
 import {
   BOOKKEEPER_CONFIRMATION_TTL_MS,
   bookkeeperMonthOnSet,
-} from "../../features/money/bookkeeper/rules";
+} from "@/features/money/bookkeeper/rules";
 import {
   claimBookkeeperMonth,
   consumeBookkeeperConfirmation,
   issueBookkeeperConfirmation,
   setBookkeeper,
-} from "../../features/money/bookkeeper/store";
-import { issueWeeklyDigestUnsubscribeToken } from "../../features/reports/weekly-digest/store";
+} from "@/features/money/bookkeeper/store";
+import { issueWeeklyDigestUnsubscribeToken } from "@/features/reports/weekly-digest/store";
 import {
   issueShoreAlertConfirmation,
   issueShoreAlertStopToken,
-} from "../../features/safety/shore-alert-tokens";
-import { addMonths, monthKey, parseMonthKey } from "../../lib/calendar";
-import { CAPABILITY_POLICY } from "../../lib/capabilities";
-import { digestWeeks } from "../../lib/weekly-digest";
+} from "@/features/safety/shore-alert-tokens";
+import { addMonths, monthKey, parseMonthKey } from "@/lib/calendar";
+import { CAPABILITY_POLICY } from "@/lib/capabilities";
+import { digestWeeks } from "@/lib/weekly-digest";
 import { FactRefused } from "./refusal";
 
 export const visualLinkArgs = z

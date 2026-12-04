@@ -1,5 +1,6 @@
 import { inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createDiver, editDiver } from "@/features/people/divers/store";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
 import type { Notification } from "@/lib/notifications";
@@ -7,8 +8,6 @@ import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { prepareContactImport } from "@/test/import-fixture";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import { commitContactImport } from "@/test/words-wiring";
-import { createDiver, editDiver } from "../features/people/divers/store";
 import {
   clearAnswers,
   draftsOf,
@@ -16,7 +15,8 @@ import {
   openOnDevice,
   recordMedicalEvaluationForShop,
   shopStaffer,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import { commitContactImport } from "@/test/words-wiring";
 import { issueBookingCapability, verifyBookingCapability } from "./booking-capabilities";
 import { createBooking } from "./bookings";
 import { mergeDiverRecords } from "./diver-merge";

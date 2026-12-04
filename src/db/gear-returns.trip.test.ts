@@ -7,7 +7,7 @@ import {
   mustCreate,
   SETUP_PICK,
   shopBooking,
-} from "../test/substrate-fixtures/db/gear-test-fixtures";
+} from "@/test/substrate-fixtures/db/gear-test-fixtures";
 import { createGearItem } from "./gear-items";
 import { reserveGearUnit } from "./gear-reservations";
 import { listTripUnitsToCheckIn, returnTripGearUnit } from "./gear-returns";

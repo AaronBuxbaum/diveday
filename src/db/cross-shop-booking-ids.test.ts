@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
-import { insertShop } from "../test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
+import { insertShop } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import {
   issueBookingCapability,
   revokeBookingCapabilities,

@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { readActiveStaffRoles } from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { issueDiverSignIn } from "../../db/diver-sign-in";
-import { createPerson } from "../../db/people";
-import { shops } from "../../db/schema/index";
-import { getShopCurrency } from "../../db/stripe-accounts";
-import { createTrip, listStaff } from "../../db/trips";
-import { grantTripCredit } from "../../features/money/trip-credit";
-import { HOUR_MS } from "../../lib/clock";
+import { readActiveStaffRoles } from "@/db/authz";
+import type { AppDb } from "@/db/client";
+import { issueDiverSignIn } from "@/db/diver-sign-in";
+import { createPerson } from "@/db/people";
+import { shops } from "@/db/schema/index";
+import { getShopCurrency } from "@/db/stripe-accounts";
+import { createTrip, listStaff } from "@/db/trips";
+import { grantTripCredit } from "@/features/money/trip-credit";
+import { HOUR_MS } from "@/lib/clock";
 
 /**
  * **A signed-in diver with trip credit** (`signedInDiver`, ADR

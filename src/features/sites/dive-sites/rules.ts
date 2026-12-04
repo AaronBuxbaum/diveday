@@ -1,29 +1,24 @@
 import { z } from "zod";
+import type { MarineLifeSlug } from "@/db/marine-life-catalog";
+import type { DiveSpecialty } from "@/db/schema/index";
 import { MAX_PLANNING_NOTE_LENGTH } from "@/features/sites/dive-site-memory";
-import type { MarineLifeSlug } from "../../../db/marine-life-catalog";
-import type { DiveSpecialty } from "../../../db/schema/index";
-import { type DepthUnit, depthToMeters, MAX_ENTERED_DEPTH_METERS } from "../../../lib/depth-units";
+import { type DepthUnit, depthToMeters, MAX_ENTERED_DEPTH_METERS } from "@/lib/depth-units";
 import {
   type DiveSiteDifficulty,
   parseDiveSiteDifficulty,
   parseSnorkelSuitable,
   type SiteLibraryGroupLabel,
-} from "../../../lib/dive-site-difficulty";
-import { parseFieldGuideSelection } from "../../../lib/dive-site-field-guide";
-import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "../../../lib/dive-site-landmarks";
-import {
-  hasRoute,
-  parseRoutePoints,
-  parseRouteZoom,
-  type RoutePoint,
-} from "../../../lib/dive-site-route";
-import { DOCK_DAY_LIMITS, type SiteFitTone } from "../../../lib/diver-planning";
+} from "@/lib/dive-site-difficulty";
+import { parseFieldGuideSelection } from "@/lib/dive-site-field-guide";
+import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "@/lib/dive-site-landmarks";
+import { hasRoute, parseRoutePoints, parseRouteZoom, type RoutePoint } from "@/lib/dive-site-route";
+import { DOCK_DAY_LIMITS, type SiteFitTone } from "@/lib/diver-planning";
 import {
   type CertificationLevel,
   certificationRank,
   REQUIRABLE_CERTIFICATION_LEVELS,
-} from "../../../lib/readiness";
-import { isTideStationId, TIDE_PREFERENCES } from "../../../lib/tides";
+} from "@/lib/readiness";
+import { isTideStationId, TIDE_PREFERENCES } from "@/lib/tides";
 
 /**
  * How many photos one site's gallery may hold in total — uploaded ones now,

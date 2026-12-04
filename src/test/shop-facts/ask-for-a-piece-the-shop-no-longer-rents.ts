@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { people, rentalFitProfiles } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { people, rentalFitProfiles } from "@/db/schema/index";
 
 /**
  * **A fit that asks for a piece the shop's catalog does not offer** (issue

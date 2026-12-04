@@ -16,7 +16,7 @@
  * https://docs.stripe.com/currencies#zero-decimal
  */
 
-import { currencyFractionDigits } from "../money";
+import { currencyFractionDigits } from "@/lib/money";
 
 /** Currencies Stripe's API counts in whole units. */
 export const STRIPE_ZERO_DECIMAL = new Set([

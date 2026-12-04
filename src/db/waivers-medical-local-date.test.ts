@@ -7,7 +7,7 @@ import {
   medicalReferralAnswers,
   recordMedicalEvaluationForShop,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { listTripReadiness } from "./readiness";
 import { shops } from "./schema";
 import { listStaff } from "./trips";

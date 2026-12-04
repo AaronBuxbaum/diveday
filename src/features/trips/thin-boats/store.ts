@@ -1,4 +1,8 @@
 import { and, asc, count, eq, gt, lte } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/query-helpers";
+import { bookings, shops, trips } from "@/db/schema/index";
+import { tripPrimarySiteId } from "@/db/trip-primary-site";
 import {
   liveBookingJoin,
   liveTrip,
@@ -7,12 +11,8 @@ import {
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
 } from "@/db/trips";
-import type { DbExecutor } from "../../../db/client";
-import { queryAll } from "../../../db/query-helpers";
-import { bookings, shops, trips } from "../../../db/schema/index";
-import { tripPrimarySiteId } from "../../../db/trip-primary-site";
 
-import { sellableSeats } from "../../../lib/boat-safety";
+import { sellableSeats } from "@/lib/boat-safety";
 import {
   THIN_BOATS_HORIZON_MS,
   THIN_BOATS_SHOWN,

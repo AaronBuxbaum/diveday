@@ -1,16 +1,16 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking } from "../../db/bookings";
-import { askAnytime, askForDeparture } from "../../db/interests";
-import { cards, deals, people, shops } from "../../db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../db/stripe-accounts";
-import { getTripRoster } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { heldSendPayloadSchema } from "../../lib/held-sends";
-import { lastMinuteDealDiscount } from "../../lib/last-minute-list";
-import { fileScopedShopContext } from "../../test/db";
-import { sendDeal } from "../../test/deal";
-import { fakePromotions } from "../../test/fakes";
+import { cancelBooking } from "@/db/bookings";
+import { askAnytime, askForDeparture } from "@/db/interests";
+import { cards, deals, people, shops } from "@/db/schema/index";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
+import { getTripRoster } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { heldSendPayloadSchema } from "@/lib/held-sends";
+import { lastMinuteDealDiscount } from "@/lib/last-minute-list";
+import { fileScopedShopContext } from "@/test/db";
+import { sendDeal } from "@/test/deal";
+import { fakePromotions } from "@/test/fakes";
 import {
   getActiveTripPromoByCode,
   listOutstandingLastMinutePromos,
@@ -311,7 +311,7 @@ describe("the deal: an offer with a discount (in-memory PGlite)", () => {
       declaration: { level: "open_water", noCertification: false, nitrox: false },
     });
 
-    const { people } = await import("../../db/schema/index");
+    const { people } = await import("@/db/schema/index");
     const { eq } = await import("drizzle-orm");
     const [person1] = await db
       .select()

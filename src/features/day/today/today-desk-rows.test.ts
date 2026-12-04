@@ -3,12 +3,16 @@ import { describe, expect, it } from "vitest";
 import { lostItems, shops, trips as tripRows } from "@/db/schema";
 import { getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import {
+  countOpenLostItems,
+  openLostItemsByPerson,
+  recordLostItem,
+} from "@/features/day/lost-items/store";
+import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { fileScopedShopContext } from "@/test/db";
-import { countOpenLostItems, openLostItemsByPerson, recordLostItem } from "../lost-items/store";
-import { shopClock } from "../shop-clock";
 import { groupByDeparture } from "./today";
 import { getTodayWork } from "./today-reader";
 

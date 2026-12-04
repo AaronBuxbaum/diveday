@@ -1,18 +1,18 @@
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
-import { trainingAllocationPlan } from "@/features/training/training-allocation-plan";
-import { readTrainingPlan } from "@/features/training/training-plans";
-import type { DbExecutor } from "../../db/client";
-import { bookings, people, trips } from "../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { bookings, people, trips } from "@/db/schema/index";
 import {
   ratioRuleOf,
   readTrainingEnrollments,
   trustedCrewOfTrips,
-} from "../../db/training-mark-resolve";
+} from "@/db/training-mark-resolve";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
+import { trainingAllocationPlan } from "@/features/training/training-allocation-plan";
+import { readTrainingPlan } from "@/features/training/training-plans";
 
-import { inWaterCrewRole } from "../../lib/crew-roles";
-import type { ParticipantType } from "../../lib/participant-types";
-import { courseInstructorIdsAboard, trainingMarkProblem } from "../../lib/training-mark";
+import { inWaterCrewRole } from "@/lib/crew-roles";
+import type { ParticipantType } from "@/lib/participant-types";
+import { courseInstructorIdsAboard, trainingMarkProblem } from "@/lib/training-mark";
 
 /** A planning view only; it never changes the safety decision for a seat. */
 export async function trainingPlanView(db: DbExecutor, shopId: string, tripId: string) {

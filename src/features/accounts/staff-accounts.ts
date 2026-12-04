@@ -1,12 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { releaseHelpRequestsOfPerson } from "@/features/messages/help-requests";
-import { withdrawAccountTokens } from "../../db/account-tokens";
-import { revokePersonCapabilities } from "../../db/capabilities";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { lockDemoShopIdentityChanges } from "../../db/demo-account-guard";
-import { boundLockWaits } from "../../db/lock-bounds";
-import { createPerson, selectActivePersonByEmail } from "../../db/people";
+import { withdrawAccountTokens } from "@/db/account-tokens";
+import { revokePersonCapabilities } from "@/db/capabilities";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { lockDemoShopIdentityChanges } from "@/db/demo-account-guard";
+import { boundLockWaits } from "@/db/lock-bounds";
+import { createPerson, selectActivePersonByEmail } from "@/db/people";
 import {
   accountSessions,
   accountSignInChallenges,
@@ -14,14 +13,15 @@ import {
   personRoles,
   pushSubscriptions,
   userAccounts,
-} from "../../db/schema/index";
-import { type Role, STAFF_ROLES } from "../../lib/authz";
-import { personPurposesThatMerge } from "../../lib/capabilities";
-import { nowDate } from "../../lib/clock";
-import { crewPublicNameToStore } from "../../lib/crew-public-name";
-import { isDemoAccountEmail } from "../../lib/demo-identity";
-import { hashPassword } from "../../lib/password-hashing";
-import { isSpokenLanguageTag } from "../../lib/spoken-languages";
+} from "@/db/schema/index";
+import { releaseHelpRequestsOfPerson } from "@/features/messages/help-requests";
+import { type Role, STAFF_ROLES } from "@/lib/authz";
+import { personPurposesThatMerge } from "@/lib/capabilities";
+import { nowDate } from "@/lib/clock";
+import { crewPublicNameToStore } from "@/lib/crew-public-name";
+import { isDemoAccountEmail } from "@/lib/demo-identity";
+import { hashPassword } from "@/lib/password-hashing";
+import { isSpokenLanguageTag } from "@/lib/spoken-languages";
 
 export type StaffMember = {
   personId: string;

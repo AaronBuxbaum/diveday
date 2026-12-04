@@ -1,10 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { capabilities, people, personRoles, shops, userAccounts } from "@/db/schema";
-import type { Notification, NotificationProvider } from "@/lib/notifications";
-import { messageFor } from "@/lib/notifications/render";
-import { fileScopedShopContext } from "@/test/db";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   consumeBookkeeperConfirmation,
   issueBookkeeperConfirmation,
@@ -12,7 +8,11 @@ import {
   recordBookkeeperDeliveryOutcome,
   resolveBookkeeperStopToken,
   setBookkeeper,
-} from "../../../../features/money/bookkeeper/store";
+} from "@/features/money/bookkeeper/store";
+import type { Notification, NotificationProvider } from "@/lib/notifications";
+import { messageFor } from "@/lib/notifications/render";
+import { fileScopedShopContext } from "@/test/db";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { sendDueMonthEndEmails } from "./month-end-pass";
 
 // The window between the claim and the send is the files being built, so a

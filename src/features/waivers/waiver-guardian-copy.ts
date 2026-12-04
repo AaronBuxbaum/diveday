@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { withErasureCoordinatedPersonSend } from "../../db/erasure-coordinated-send";
-import { sendAndRecordNotification } from "../../db/notifications";
-import { people, shops, waiverRecords } from "../../db/schema/index";
-import { notificationProviderSignal } from "../../lib/notifications/index";
-import { recipientLocale } from "../../lib/notifications/kinds";
-import type { NotificationProvider } from "../../lib/notifications/provider";
+import type { AppDb } from "@/db/client";
+import { withErasureCoordinatedPersonSend } from "@/db/erasure-coordinated-send";
+import { sendAndRecordNotification } from "@/db/notifications";
+import { people, shops, waiverRecords } from "@/db/schema/index";
+import { notificationProviderSignal } from "@/lib/notifications/index";
+import { recipientLocale } from "@/lib/notifications/kinds";
+import type { NotificationProvider } from "@/lib/notifications/provider";
 
 /**
  * **The copy a co-signing parent gets of the release they just signed** (issue

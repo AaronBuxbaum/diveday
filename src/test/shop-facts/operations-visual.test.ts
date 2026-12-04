@@ -1,14 +1,14 @@
 import { expect, it } from "vitest";
-import { getTripBlowout } from "../../db/blowouts";
-import { getBookingPayment } from "../../db/payments";
-import { createPerson } from "../../db/people";
-import { readRecoveryActivities } from "../../db/recovery-activities";
-import { recordedPurchaseDay } from "../../features/money/recorded-purchases";
-import { readTripCredit, tripCreditBookingOptions } from "../../features/money/trip-credit";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../db";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "../staff-session";
+import { getTripBlowout } from "@/db/blowouts";
+import { getBookingPayment } from "@/db/payments";
+import { createPerson } from "@/db/people";
+import { readRecoveryActivities } from "@/db/recovery-activities";
+import { recordedPurchaseDay } from "@/features/money/recorded-purchases";
+import { readTripCredit, tripCreditBookingOptions } from "@/features/money/trip-credit";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { prepareOperationsVisual } from "./operations-visual";
 
 const context = fileScopedShopContext();

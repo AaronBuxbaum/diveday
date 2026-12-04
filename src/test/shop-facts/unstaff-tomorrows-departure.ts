@@ -1,8 +1,8 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { bookings, tripAssignments, trips } from "../../db/schema/index";
-import { seatNotCancelled } from "../../db/trips";
-import { HOUR_MS } from "../../lib/clock";
+import type { AppDb } from "@/db/client";
+import { bookings, tripAssignments, trips } from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips";
+import { HOUR_MS } from "@/lib/clock";
 
 /**
  * **A departure this week the shop no longer has crew for** — the loud state

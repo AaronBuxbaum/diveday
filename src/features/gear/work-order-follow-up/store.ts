@@ -1,9 +1,8 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
-import { shopClock } from "@/features/day/shop-clock";
-import { canPersonManageOrders } from "../../../db/authz";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { issuePersonCourtesyEmailUnsubscribeToken } from "../../../db/courtesy-email";
-import { notificationProviderForDb, sendNotification } from "../../../db/notifications";
+import { canPersonManageOrders } from "@/db/authz";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/courtesy-email";
+import { notificationProviderForDb, sendNotification } from "@/db/notifications";
 import {
   type CounterCollection,
   type CreateOrderOutcome,
@@ -12,8 +11,8 @@ import {
   recordCounterOrder,
   voidOrder,
   voidPaidCounterOrder,
-} from "../../../db/orders";
-import { queryAll } from "../../../db/query-helpers";
+} from "@/db/orders";
+import { queryAll } from "@/db/query-helpers";
 import {
   type CustomerGearNotice,
   type CustomerGearNoticeChannelValue,
@@ -30,35 +29,29 @@ import {
   workOrderEvents,
   workOrderItems,
   workOrders,
-} from "../../../db/schema/index";
-import { stopListedSmsProvider } from "../../../db/sms-opt-outs";
-import { canAcceptPayments, getShopStripeAccount } from "../../../db/stripe-accounts";
-import { invoicingProviderFromEnvironment } from "../../../db/stripe-providers";
-import { whatsAppProvidersForShops } from "../../../db/whatsapp-accounts";
-import {
-  type CalendarDate,
-  calendarDateInTimezone,
-  shiftCalendarDate,
-} from "../../../lib/calendar-date";
-import { nowDate } from "../../../lib/clock";
-import { type CourtesyProvider, sendCourtesyMessage } from "../../../lib/notifications/courtesy";
+} from "@/db/schema/index";
+import { stopListedSmsProvider } from "@/db/sms-opt-outs";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
+import { invoicingProviderFromEnvironment } from "@/db/stripe-providers";
+import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
+import { shopClock } from "@/features/day/shop-clock";
+import { type CalendarDate, calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import { type CourtesyProvider, sendCourtesyMessage } from "@/lib/notifications/courtesy";
 import {
   type NotificationDelivery,
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "../../../lib/notifications/index";
-import type { CustomerGearPiece } from "../../../lib/notifications/kinds";
+} from "@/lib/notifications/index";
+import type { CustomerGearPiece } from "@/lib/notifications/kinds";
 import {
   type SmsProvider,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "../../../lib/notifications/sms";
-import {
-  gearServiceDueText,
-  workOrderReadyText,
-} from "../../../lib/notifications/work-order-emails";
-import type { InvoicingProvider } from "../../../lib/payments/invoicing";
+} from "@/lib/notifications/sms";
+import { gearServiceDueText, workOrderReadyText } from "@/lib/notifications/work-order-emails";
+import type { InvoicingProvider } from "@/lib/payments/invoicing";
 import {
   customerGearDueDates,
   serviceReminderIsDue,
@@ -66,8 +59,8 @@ import {
   workOrderBillAllowsAnother,
   workOrderIsPastPromise,
   workOrderIsUncollected,
-} from "../../../lib/work-order-follow-up";
-import type { WorkOrderStatus } from "../../../lib/work-orders";
+} from "@/lib/work-order-follow-up";
+import type { WorkOrderStatus } from "@/lib/work-orders";
 
 /**
  * What the bench tells a customer and the money it raises (ADR

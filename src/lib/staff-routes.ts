@@ -97,6 +97,7 @@ export const STAFF_ROUTES = {
   "schedule/board": {},
   "schedule/boats": {},
   "schedule/day/[date]": { parent: BOARD },
+  "schedule/month": { parent: BOARD },
   // A run is opened from one of its dates' Edit trip, and goes back there.
   "schedule/series/[tripId]": { parent: "trips/[tripId]", upHash: "?view=edit" },
   settings: {},
@@ -121,7 +122,6 @@ export const STAFF_ROUTES = {
   "settings/whatsapp": {},
   staffing: {},
   "staffing/print": {},
-  stats: {},
   "trip-tags": { parent: SETTINGS },
   // `/trips` has no page: a departure is the board's detail view.
   "trips/[id]": { parent: BOARD },

@@ -6,7 +6,7 @@ import {
   recordGearService,
   reserveGearUnit,
   setGearItemStatus,
-} from "../../../db/gear";
+} from "@/db/gear";
 import {
   bookings,
   gearItems,
@@ -14,14 +14,14 @@ import {
   gearServiceEvents,
   rentalFitProfiles,
   shops,
-} from "../../../db/schema/index";
-import { listStaff, setTripCrew } from "../../../db/trips-crew";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { calendarDateInTimezone } from "../../../lib/calendar-date";
-import { nowDate } from "../../../lib/clock";
-import { tripReservationWindow } from "../../../lib/gear";
-import { fileScopedShopContext } from "../../../test/db";
-import { proposalKey } from "../../gear/gear-proposals";
+} from "@/db/schema/index";
+import { listStaff, setTripCrew } from "@/db/trips-crew";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { proposalKey } from "@/features/gear/gear-proposals";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import { tripReservationWindow } from "@/lib/gear";
+import { fileScopedShopContext } from "@/test/db";
 import { getTripPrep, screenGearPicks } from "./store";
 
 /** A setup reservation: a hand pick whose staffer already said "Assign anyway". */

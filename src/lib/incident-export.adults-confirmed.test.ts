@@ -3,7 +3,7 @@ import {
   baseInput,
   diver,
   manifestsFor,
-} from "../test/substrate-fixtures/lib/incident-export-test-fixtures";
+} from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
 import { buildIncidentExport } from "./incident-export";
 
 /**

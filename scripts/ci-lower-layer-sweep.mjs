@@ -46,7 +46,7 @@ export const STUCK_MINUTES = 20;
  * `latest` is the newest CI run on the top's current head; null when there is none yet.
  */
 export function topAction({ latest, now, labels }) {
-  if (!latest || latest.status !== "completed") return { do: "wait" };
+  if (latest?.status !== "completed") return { do: "wait" };
   if (latest.conclusion === "success") {
     return labels.includes(STUCK_LABEL) ? { do: "clear" } : { do: "wait" };
   }
@@ -91,6 +91,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     return method === "GET" ? response.json() : null;
   };
   const stacks = (await call("GET", "stacks?per_page=100")).filter((s) => s.open);
+  if (stacks.length === 0) {
+    console.log("No open stack.");
+    process.exit(0);
+  }
   const pulls = await call("GET", "pulls?state=open&per_page=100");
   const lines = [];
   for (const stack of stacks) {

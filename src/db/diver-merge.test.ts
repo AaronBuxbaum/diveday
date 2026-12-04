@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { getIncidentExport } from "@/features/safety/incident-export";
 import { nowDate } from "@/lib/clock";
 import {
   computeWaiverIntegrityHash,
@@ -9,14 +10,12 @@ import {
   WAIVER_INTEGRITY_VERSION_SIGNED,
 } from "@/lib/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
-import { getIncidentExport } from "../features/safety/incident-export";
 import { listTripBuddyTeams } from "./buddy-teams";
 import {
   DIVER_HISTORY_TABLES,
   DIVER_MERGE_COUNT_GROUPS,
   getDiverMergePreview,
   listDiverMergeCandidates,
-  listDiverMergeDuplicateIds,
   mergeDiverRecords,
 } from "./diver-merge";
 import { survivingPersonNames } from "./people";
@@ -108,9 +107,6 @@ describe("diver record merge", () => {
     const candidates = await listDiverMergeCandidates(db, shop.id, source.id);
     expect(candidates.find((candidate) => candidate.id === survivor.id)).toEqual(
       expect.objectContaining({ id: survivor.id, reasons: ["same_phone", "same_name"] }),
-    );
-    expect(await listDiverMergeDuplicateIds(db, shop.id)).toEqual(
-      expect.arrayContaining([source.id, survivor.id]),
     );
 
     const [phoneMatch] = await db

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Notification, notificationIdempotencyKey, notificationSchema } from "./kinds";
+import { notificationIdempotencyKey } from "./kind-policy";
+import { type Notification, notificationSchema } from "./kinds";
 import { messageFor } from "./render";
 import { weeklyDigestQuietWeekEmail } from "./weekly-digest-email";
 

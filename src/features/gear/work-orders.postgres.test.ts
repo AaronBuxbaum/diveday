@@ -1,18 +1,8 @@
 import { expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { createGearItem } from "../../db/gear-items";
-import {
-  describePostgres,
-  holdRowLock,
-  postgresTestDb,
-  waitForLockWaiters,
-} from "../../test/postgres";
-import {
-  insertInFlight,
-  raceShop,
-  shopCounterLock,
-  withinOrParked,
-} from "../../test/postgres-shop";
+import type { AppDb } from "@/db/client";
+import { createGearItem } from "@/db/gear-items";
+import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertInFlight, raceShop, shopCounterLock, withinOrParked } from "@/test/postgres-shop";
 import { createWorkOrder } from "./work-orders";
 
 /**

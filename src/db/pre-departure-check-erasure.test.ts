@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { nowDate } from "@/lib/clock";
-import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
-import { fileScopedShopContext } from "@/test/db";
 import {
   issueOfflineManifestSnapshot,
   readOfflineManifestRoster,
-} from "../features/boarding/offline-manifest-snapshots/store";
-import { anonymizeDiver } from "../features/records/anonymize";
+} from "@/features/boarding/offline-manifest-snapshots/store";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { nowDate } from "@/lib/clock";
+import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
+import { fileScopedShopContext } from "@/test/db";
 import { listChecklistItems, recordPreDepartureCheck } from "./pre-departure-check";
 import { preDepartureCheckEvents } from "./schema";
 import { getTripRoster, listStaff } from "./trips";

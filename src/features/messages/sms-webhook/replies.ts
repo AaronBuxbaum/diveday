@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseReplyKeyword } from "@/features/messages/reply-keywords";
-import { smsRecipient } from "../../../lib/notifications/index";
+import { smsRecipient } from "@/lib/notifications/index";
 
 /**
  * Replies to DiveDay's texting number (ADR 20261007-sms-stop-and-help).
@@ -15,10 +15,10 @@ import { smsRecipient } from "../../../lib/notifications/index";
  * HELP needs nothing from the app: the answer is AWS's to send, and it is the
  * same for every diver.
  *
- * One more word is read, and it is not a carrier's: `LATE` (J3), which the
+ * One more word is read, and it is not a carrier's: `LATE`, which the
  * day-before text teaches. It tells the arrivals list a diver is on the way
- * and behind, gates nothing and is answered by nobody, so it is the one thing
- * a reply here may say to a shop (`markPhoneRunningLate`). The token list is
+ * and behind and gates nothing, so it is the one thing a reply here may say to
+ * a shop (`markPhoneRunningLate`); the diver hears back (`answerLateByText`). The token list is
  * the reply keywords' own, so WhatsApp and SMS accept the same words.
  */
 

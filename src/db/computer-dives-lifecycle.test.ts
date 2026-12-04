@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/record.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -72,7 +73,7 @@ async function recording(
       personId,
       batchId: batch.id,
       fingerprint,
-      record: { localStart: "2026-01-02T23:50:00", startInstant: null },
+      record: storedDiveRecord({ localStart: "2026-01-02T23:50:00" }),
       annotation,
       deletedAt: nowDate(),
     })

@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../../db/client";
-import { createPerson } from "../../db/people";
-import { nowDate } from "../../lib/clock";
-import type { CertificationLevel } from "../../lib/readiness";
-import { fileScopedShopContext } from "../../test/db";
+import type { AppDb } from "@/db/client";
+import { createPerson } from "@/db/people";
+import { nowDate } from "@/lib/clock";
+import type { CertificationLevel } from "@/lib/readiness";
+import { fileScopedShopContext } from "@/test/db";
 
 const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));
 vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
@@ -28,9 +28,9 @@ import {
   trips as tripsTable,
   waiverRecords,
   waiverTemplates,
-} from "../../db/schema/index";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { levelShort } from "../../test/admission-refusals";
+} from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { levelShort } from "@/test/admission-refusals";
 import { seatDiver } from "./seat-diver";
 
 /** The same two seeded departures `bookings.test.ts` works against. */

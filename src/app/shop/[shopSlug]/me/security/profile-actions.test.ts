@@ -13,8 +13,8 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("../../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-const { requireShopSurface } = await import("../../../../../features/accounts/session");
+vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+const { requireShopSurface } = await import("@/features/accounts/session");
 const { saveStaffProfileAction } = await import("./staff-profile-actions");
 const { saveCrewPublicConsentAction } = await import("./profile-actions");
 const ctx = fileScopedShopContext();

@@ -2,8 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { queueMediaDeletion } from "@/db/media-deletions";
 import { mediaDeletionAttempts, people, personRoles } from "@/db/schema";
+import { createDiver } from "@/features/people/divers/store";
 import { fileScopedShopContext } from "@/test/db";
-import { createDiver } from "../people/divers/store";
 import { ANONYMIZED_PERSON_NAME } from "./anonymization";
 import { anonymizeDiver } from "./anonymize";
 

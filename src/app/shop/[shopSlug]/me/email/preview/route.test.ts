@@ -8,14 +8,14 @@ import { describe, expect, it, vi } from "vitest";
  * preview, and nothing is read.
  */
 
-vi.mock("../../../../../../features/accounts/session", () => ({
+vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(),
   isLiveShopStaff: vi.fn(async () => true),
 }));
 vi.mock("@/lib/notifications/app-url", () => ({ publicAppUrl: vi.fn(() => null) }));
 vi.mock("@/features/reports/weekly-digest", () => ({ previewWeeklyDigest: vi.fn() }));
 
-const { requireShopSurface } = await import("../../../../../../features/accounts/session");
+const { requireShopSurface } = await import("@/features/accounts/session");
 const { previewWeeklyDigest } = await import("@/features/reports/weekly-digest");
 const { GET } = await import("./route");
 

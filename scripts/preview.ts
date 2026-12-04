@@ -1,6 +1,6 @@
 /**
  * `pnpm preview build <site-url | none> [--name …] [--color …] [--town …]
- * [--region …] [--tagline …] [--times …] [--boats …]`, `pnpm preview batch
+ * [--region …] [--tagline …] [--times …] [--boats …] [--logo …]`, `pnpm preview batch
  * <file>` and `pnpm preview list` — build a demo shop dressed as one prospect
  * (or one per line of a file) and print the week-long link to send them, or
  * read what happened to every link (ADR 20261116-demo-previews).
@@ -11,10 +11,12 @@
  *
  * `build` requests the prospect's public home page and at most four of the
  * schedule or charter pages it links to, from this machine, and reads a name,
- * a main colour, a town, the times the boats leave and the boats' names out
- * of them (`scripts/preview-site.ts`). Every flag wins over what the pages
- * say, `none` in place of the address skips the requests, and `--times none`
- * or `--boats none` keeps the sample day's. Nothing is sent to the prospect:
+ * a main colour, a town, a logo, the times the boats leave and the boats'
+ * names out of them (`scripts/preview-site.ts`). The logo is copied once into
+ * DiveDay's own media, the way a pasted image address is, so the storefront
+ * never draws from the prospect's host. Every flag wins over what the pages
+ * say, `none` in place of the address skips the requests, and `--times none`,
+ * `--boats none` or `--logo none` keeps the sample day's or the name alone. Nothing is sent to the prospect:
  * the command prints the link and the founder writes the email.
  */
 import { readFileSync } from "node:fs";
@@ -29,11 +31,13 @@ import {
   parsePreviewInput,
   previewPath,
 } from "@/features/demo/demo-preview";
+import { ingestImageUrl } from "@/features/platform/storage";
 import { publicAppUrl } from "@/lib/notifications/app-url";
+import { storeShopLogoImage } from "@/lib/storage";
 import { readShopSite, type SiteFacts, schedulePageLinks } from "./preview-site";
 
 const USAGE = `Usage:
-  pnpm preview build <site-url | none> [--name "Shop"] [--color "#0a5c8f"] [--town "Key Largo"] [--region "FL"] [--tagline "…"] [--times "8:30 AM, 1:00 PM"] [--boats "Reef Runner, Sea Hunter"]
+  pnpm preview build <site-url | none> [--name "Shop"] [--color "#0a5c8f"] [--town "Key Largo"] [--region "FL"] [--tagline "…"] [--times "8:30 AM, 1:00 PM"] [--boats "Reef Runner, Sea Hunter"] [--logo "https://…/logo.png"]
   pnpm preview batch <file>    (one shop per line, written as after "pnpm preview build")
   pnpm preview list`;
 
@@ -45,6 +49,7 @@ const FLAGS = [
   "--tagline",
   "--times",
   "--boats",
+  "--logo",
 ] as const;
 type Flag = (typeof FLAGS)[number];
 type Flags = Partial<Record<Flag, string>>;
@@ -112,6 +117,7 @@ const NO_FACTS: SiteFacts = {
   longitude: null,
   departureTimes: [],
   boatNames: [],
+  logoUrl: null,
 };
 
 /** One request for one public page, as any browser would make it: its address after redirects and its HTML, or null. */
@@ -144,7 +150,27 @@ async function fetchSite(site: string): Promise<SiteFacts> {
     const page = await fetchPage(link);
     if (page) more.push(page.html);
   }
-  return readShopSite(home.html, more);
+  return readShopSite(home.html, more, home.url);
+}
+
+/**
+ * The prospect's logo, copied into DiveDay's media, or null with the reason
+ * said: the storefront then shows the name alone, as before.
+ */
+export async function copyLogo(
+  source: string | null,
+  ingest: (url: string) => ReturnType<typeof ingestImageUrl> = (url) =>
+    ingestImageUrl(url, (upload) => storeShopLogoImage(upload)),
+): Promise<string | null> {
+  if (!source || source === "none") return null;
+  const result = await ingest(source);
+  if (result.status === "stored" || result.status === "unchanged") return result.url;
+  console.warn(
+    result.status === "not_configured"
+      ? "Media storage is not set up here, so the logo was left off."
+      : `The logo at ${source} could not be copied, so it was left off.`,
+  );
+  return null;
 }
 
 /** "08:30" as the founder reads it: "8:30 AM". */
@@ -208,6 +234,7 @@ async function build(site: string | null, flags: Flags): Promise<Built> {
         ? (parseDepartureTimes(flags["--times"]) ?? [])
         : facts.departureTimes;
   const boats = listFlag(flags["--boats"], facts.boatNames);
+  const logoUrl = await copyLogo(flags["--logo"] ?? facts.logoUrl);
   if (times.length > PREVIEW_MAX_DEPARTURES) {
     console.warn(`Only the first ${PREVIEW_MAX_DEPARTURES} departure times are used.`);
   }
@@ -228,6 +255,7 @@ async function build(site: string | null, flags: Flags): Promise<Built> {
     longitude: facts.longitude ?? undefined,
     departureTimes: times.slice(0, PREVIEW_MAX_DEPARTURES),
     boatNames: boats.slice(0, PREVIEW_MAX_BOATS),
+    logoUrl: logoUrl ?? undefined,
   });
   if (!parsed.ok) {
     console.error(
@@ -252,6 +280,7 @@ async function build(site: string | null, flags: Flags): Promise<Built> {
     `  town    ${[input.locality, input.region].filter(Boolean).join(", ") || "the demo's own"}`,
   );
   console.log(`  line    ${input.tagline ?? "the demo's own"}`);
+  console.log(`  logo    ${input.logoUrl ?? "none, the name alone"}`);
   console.log(`  about   ${input.description ?? "none"}`);
   console.log(
     `  boats   ${input.departureTimes.length ? input.departureTimes.map(clock).join(", ") : "the demo's own times"}`,

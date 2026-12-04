@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, asc, eq, gt, inArray, isNull, ne, notInArray } from "drizzle-orm";
-import type { AppDb, AppTransaction, DbExecutor } from "../../../db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import {
   type IntegrationCredentials,
   type IntegrationProvider,
@@ -10,9 +10,9 @@ import {
   integrationSyncRecords,
   type ShopIntegration,
   shopIntegrations,
-} from "../../../db/schema/index";
-import { nowDate } from "../../../lib/clock";
-import { openSecret, resolveSecretKey, type SecretKey, sealSecret } from "../../../lib/secret-box";
+} from "@/db/schema/index";
+import { nowDate } from "@/lib/clock";
+import { openSecret, resolveSecretKey, type SecretKey, sealSecret } from "@/lib/secret-box";
 
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 

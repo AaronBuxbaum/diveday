@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { bookings, people, priorVisits, shops, trips } from "../../db/schema/index";
-import { unseededTestDb } from "../../test/db";
+import type { AppDb } from "@/db/client";
+import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
+import { unseededTestDb } from "@/test/db";
 import { createDiver } from "./divers/store";
 import { lastKnownDive, latestKnownDive, recordLastDive } from "./last-dive";
 

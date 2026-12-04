@@ -1,18 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { AppDb } from "@/db/client";
+import { claudeUsage } from "@/db/schema";
 import { getShopBySlug } from "@/db/shops";
 import {
   setShopCrewScheduleEnabled,
   setShopDivingOptions,
   setShopFeature,
 } from "@/db/shops.test-support";
+import { listShopStaff } from "@/features/accounts/staff-accounts";
 import type { DiveDaySession } from "@/lib/auth";
 import type { Role } from "@/lib/authz";
+import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements, hrefsIn, inputNamesIn } from "@/test/jsx-inspect";
 import { nextHeadersStub } from "@/test/next-headers";
-import { listShopStaff } from "../../../../../features/accounts/staff-accounts";
 
 const ctx = fileScopedShopContext();
 
@@ -215,6 +217,48 @@ describe("the Features page", () => {
       setShopFeature(db, shopId, "claudeSuggestions", false).then(() => undefined),
     );
     expect(lines(off).join(" ")).not.toMatch(/stay hidden/);
+  });
+});
+
+describe("the AI allowance", () => {
+  const lit = () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-anthropic-key");
+    vi.stubEnv("DIVEDAY_DISABLE_EXTERNAL_HTTP", "0");
+  };
+  const spent = (costMicroUsd: number) => async (db: AppDb, shopId: string) => {
+    await setShopFeature(db, shopId, "claudeSuggestions", true);
+    await db.insert(claudeUsage).values({
+      shopId,
+      feature: "inbox_draft",
+      model: "claude-sonnet-5-5",
+      outcome: "ok",
+      costMicroUsd,
+      createdAt: nowDate(),
+    });
+  };
+  const lines = (page: unknown) =>
+    findElements<{ children?: unknown }>(page, "p").map((p) => String(p.props.children));
+
+  it("says what this month has spent of the cap", async () => {
+    lit();
+    try {
+      const page = await renderFeatures("owner", spent(4_100_000));
+      expect(lines(page)).toContain("This month: $4.10 of $15.00");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("names the shop's own day the suggestions come back once the month is spent", async () => {
+    lit();
+    try {
+      const page = await renderFeatures("owner", spent(15_000_000));
+      const text = lines(page).join(" ");
+      expect(text).toMatch(/Suggestions come back on [A-Z][a-z]{2}\s1,\s\d{4}\./);
+      expect(text).not.toMatch(/UTC/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

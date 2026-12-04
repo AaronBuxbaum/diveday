@@ -1,9 +1,9 @@
+import { certificationLevel } from "@/db/schema";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { type AwayNoteReader, awayNoteFor } from "@/lib/crew-requests";
 import { EXPORT_FILE_NOTES } from "@/lib/export";
 import { privatePersonPhotoId } from "@/lib/person-photo";
 import { WEEKDAY_EXPORT_CODES, weekdaysIn } from "@/lib/recurrence";
-import { certificationLevel } from "../schema";
 import type { ShopExportContext } from ".";
 import { CREW_ROLL_CALL_CSV } from "./crew-roll-call";
 import {

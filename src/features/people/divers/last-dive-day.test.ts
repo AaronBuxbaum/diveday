@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
 import {
   bookingArrivalEvents,
   bookings,
@@ -9,9 +9,9 @@ import {
   people,
   personRoles,
   trips,
-} from "../../../db/schema/index";
-import { nowMs } from "../../../lib/clock";
-import { fileScopedShopContext } from "../../../test/db";
+} from "@/db/schema/index";
+import { nowMs } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { createDiver, findSimilarDivers, lastDiveDaysHere } from "./store";
 
 /**

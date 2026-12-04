@@ -148,7 +148,40 @@ export function findTransactionFanOut(contents, { jsx = false } = {}) {
   const templateBraces = [];
   // `SyntaxKind.EndOfFile`, not the classic `EndOfFileToken` — that name reads
   // `undefined` in TypeScript 7, and a loop testing against it never ends.
+  // A bare scanner reads every `/` as division, so a regex literal (`/^#?\d+$/`) is scanned
+  // as operators, and TypeScript 7's scanner stops advancing on the `#` it then meets. Where a
+  // value cannot end, a `/` opens a regex: re-read it as one, the way the parser does.
+  const endsValue = new Set([
+    SyntaxKind.Identifier,
+    SyntaxKind.NumericLiteral,
+    SyntaxKind.BigIntLiteral,
+    SyntaxKind.StringLiteral,
+    SyntaxKind.RegularExpressionLiteral,
+    SyntaxKind.NoSubstitutionTemplateLiteral,
+    SyntaxKind.TemplateTail,
+    SyntaxKind.CloseParenToken,
+    SyntaxKind.CloseBracketToken,
+    SyntaxKind.CloseBraceToken,
+  ]);
+  let previous = null;
+  let lastStart = -1;
   for (let kind = scanner.scan(); kind !== SyntaxKind.EndOfFile; kind = scanner.scan()) {
+    if (
+      (kind === SyntaxKind.SlashToken || kind === SyntaxKind.SlashEqualsToken) &&
+      !endsValue.has(previous)
+    ) {
+      kind = scanner.reScanSlashToken();
+    }
+    const start = scanner.getTokenStart();
+    if (
+      start <= lastStart &&
+      kind !== SyntaxKind.TemplateMiddle &&
+      kind !== SyntaxKind.TemplateTail
+    ) {
+      throw new Error(`the scanner stopped advancing at offset ${start}`);
+    }
+    lastStart = start;
+    if (kind < SyntaxKind.FirstTriviaToken || kind > SyntaxKind.LastTriviaToken) previous = kind;
     if (kind === SyntaxKind.OpenBraceToken) {
       braceDepth += 1;
     } else if (kind === SyntaxKind.CloseBraceToken) {

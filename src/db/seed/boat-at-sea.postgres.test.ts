@@ -1,10 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { nowDate } from "@/lib/clock";
-import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { crewSubject } from "../roll-call-subject";
+import { crewSubject } from "@/db/roll-call-subject";
 import {
   executedDives,
   people,
@@ -14,7 +11,10 @@ import {
   tripAssignments,
   trips,
   userAccounts,
-} from "../schema";
+} from "@/db/schema";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { nowDate } from "@/lib/clock";
+import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { AT_SEA_DAY_TITLE, bringDemoBoatsAtSeaHome } from "./boat-at-sea";
 
 /**

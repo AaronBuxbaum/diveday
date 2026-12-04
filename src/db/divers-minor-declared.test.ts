@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { counterRentalWaiverStandings } from "@/features/gear/gear-counter-rentals";
+import { getDiverProfile } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { fileScopedShopContext } from "@/test/db";
-import { counterRentalWaiverStandings } from "../features/gear/gear-counter-rentals";
-import { getDiverProfile } from "../features/people/divers/store";
 import { createBookingParty } from "./bookings";
 import { bookings, people, shops, trips } from "./schema";
 import { listStaff } from "./trips";

@@ -275,7 +275,7 @@ The rollout plan is concrete, and the recruiting kit that turns it into phone ca
 ## 2. Architecture & code quality
 
 **Strengths.** Layering enforced and green; exceptional type discipline (no `as any`/`@ts-ignore`
-anywhere); reason codes not sentences; `src/db/bookings.ts` carries its reasoning inline to an
+anywhere); reason codes not sentences; `src/db/bookings/` carries its reasoning inline to an
 unusual standard; 130+ ADRs with honest supersession records, including one deliberately left at
 **Proposed** because a human gate has not cleared.
 

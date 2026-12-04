@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { addedDiveSitePhotos, uploadDiveSitePhotos } from "./dive-site-photos";
 
 const storeDiveSiteImage = vi.hoisted(() => vi.fn());
-vi.mock("../../../lib/storage/index", () => ({ storeDiveSiteImage }));
+vi.mock("@/lib/storage/index", () => ({ storeDiveSiteImage }));
 
 function pick(name: string): File {
   return new File([new Uint8Array([1, 2, 3])], name, { type: "image/jpeg" });

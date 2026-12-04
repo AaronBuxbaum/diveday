@@ -6,7 +6,7 @@ import {
   SES_SENDER_TAG,
   SES_SHOP_TAG,
   timestampFrom,
-} from "../../../lib/notifications/index";
+} from "@/lib/notifications/index";
 
 /**
  * Turns a verified SES event (the JSON carried inside an SNS `Notification`

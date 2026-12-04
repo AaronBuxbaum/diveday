@@ -2,16 +2,16 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { canPersonExportShopData } from "@/db/export";
 import { activityEvents, people, shops } from "@/db/schema";
-import type { Notification } from "@/lib/notifications";
-import { rateLimitKey } from "@/lib/rate-limit";
-import { fileScopedShopContext } from "@/test/db";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 import {
   consumeBookkeeperConfirmation,
   issueBookkeeperConfirmation,
   readBookkeeper,
   setBookkeeper,
-} from "../../../../features/money/bookkeeper/store";
+} from "@/features/money/bookkeeper/store";
+import type { Notification } from "@/lib/notifications";
+import { rateLimitKey } from "@/lib/rate-limit";
+import { fileScopedShopContext } from "@/test/db";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
@@ -31,11 +31,11 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("../../../../features/accounts/step-up", () => ({
+vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/step-up", () => ({
   hasRequiredStepUp: vi.fn(async () => true),
 }));
-vi.mock("../../../../features/accounts/security-step-up", () => ({
+vi.mock("@/features/accounts/security-step-up", () => ({
   stepUpChallengeUrl: vi.fn(() => "/step-up"),
 }));
 const sent = vi.hoisted(() => ({ list: [] as Notification[] }));
@@ -65,8 +65,8 @@ vi.mock("@/lib/notifications", async (importOriginal) => {
   return { ...actual, publicAppUrl: () => "https://diveday.example" };
 });
 
-const { requireShopSurface } = await import("../../../../features/accounts/session");
-const { hasRequiredStepUp } = await import("../../../../features/accounts/step-up");
+const { requireShopSurface } = await import("@/features/accounts/session");
+const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
 const { saveBookkeeperAction } = await import("./bookkeeper-actions");
 
 const idle = { status: "idle" } as const;

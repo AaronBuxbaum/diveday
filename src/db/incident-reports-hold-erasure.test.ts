@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
-import { anonymizeDiver } from "../features/records/anonymize";
-import { complete, fixture } from "../test/substrate-fixtures/db/incident-reports-test-fixtures";
+import { complete, fixture } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
 import {
   fileIncidentReport,
   getIncidentReport,

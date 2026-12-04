@@ -9,18 +9,18 @@ import {
   readTables,
   rows,
   type Table,
-} from "../../db/catalog";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { DemoSightingCleanupBlocked } from "../../db/demo-sighting-guard";
-import { DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED } from "../../db/private-photo-demo-guard";
+} from "@/db/catalog";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { DemoSightingCleanupBlocked } from "@/db/demo-sighting-guard";
+import { DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED } from "@/db/private-photo-demo-guard";
 import {
   clearDemoSchedule,
   deleteDemoShopCascade,
   purgeMintedDemoShops,
   resetDemoSchedule,
-} from "../../db/seed";
-import { nowMs } from "../../lib/clock";
-import { log } from "../../lib/log";
+} from "@/db/seed";
+import { nowMs } from "@/lib/clock";
+import { log } from "@/lib/log";
 
 /**
  * The e2e fleet's demo reset, replayed from a copy instead of re-seeded

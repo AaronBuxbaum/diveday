@@ -1,20 +1,17 @@
 import { and, eq, gt, isNull, notInArray, or } from "drizzle-orm";
+import { bookingAddress } from "@/db/booking-address";
+import { issueBookingCapability, staleReadinessBookingForResend } from "@/db/booking-capabilities";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
+import { sendAndRecordNotification } from "@/db/notifications";
+import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips";
-import { bookingAddress } from "../../db/booking-address";
-import {
-  issueBookingCapability,
-  staleReadinessBookingForResend,
-} from "../../db/booking-capabilities";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { withErasureCoordinatedBookingSend } from "../../db/erasure-coordinated-send";
-import { sendAndRecordNotification } from "../../db/notifications";
-import { bookings, notificationDeliveries, people, shops, trips } from "../../db/schema/index";
-import type { DiverLocale } from "../../i18n/settings";
-import { readinessLinkPath } from "../../lib/booking-capabilities";
-import { nowDate } from "../../lib/clock";
-import { publicAppUrl } from "../../lib/notifications/app-url";
-import { notificationProviderSignal } from "../../lib/notifications/index";
-import { recipientLocale } from "../../lib/notifications/kinds";
+import type { DiverLocale } from "@/i18n/settings";
+import { readinessLinkPath } from "@/lib/booking-capabilities";
+import { nowDate } from "@/lib/clock";
+import { publicAppUrl } from "@/lib/notifications/app-url";
+import { notificationProviderSignal } from "@/lib/notifications/index";
+import { recipientLocale } from "@/lib/notifications/kinds";
 
 /**
  * What a rescue attempt answers with — a **code**, never a sentence, and never

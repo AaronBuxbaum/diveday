@@ -1,9 +1,5 @@
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { diverCrewWithAway } from "@/features/crew-and-boats/crew-away-diver";
-import { inWaterCrewRole } from "@/lib/crew-roles";
-import { utcToWallTime } from "@/lib/zoned";
-import { seededShopContext } from "@/test/db";
 import {
   courses,
   people,
@@ -13,10 +9,14 @@ import {
   tripDives,
   tripScheduleDays,
   trips,
-} from "../schema";
-import { crewClashes, setTripCrew } from "../trips-crew";
-import { listUpcomingSessionsForCourse } from "../trips-queries";
-import { tripPublicCrew } from "../trips-record";
+} from "@/db/schema";
+import { crewClashes, setTripCrew } from "@/db/trips-crew";
+import { listUpcomingSessionsForCourse } from "@/db/trips-queries";
+import { tripPublicCrew } from "@/db/trips-record";
+import { diverCrewWithAway } from "@/features/crew-and-boats/crew-away-diver";
+import { inWaterCrewRole } from "@/lib/crew-roles";
+import { utcToWallTime } from "@/lib/zoned";
+import { seededShopContext } from "@/test/db";
 import { createDemoShop, resetDemoSchedule } from ".";
 import { LEAD_INSTRUCTOR_NAME, RELIEF_INSTRUCTOR_NAME } from "./cast";
 import { DEMO_TODAY_TRIP_ID } from "./identifiers";

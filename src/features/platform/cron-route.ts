@@ -1,8 +1,8 @@
 import { requireCronSecret } from "@/features/platform/cron-auth";
 import { flushLogs } from "@/features/platform/log-shipping";
 import { sentry } from "@/features/platform/sentry-server";
-import { errorClassToken, errorCodeToken } from "../../lib/error-token";
-import { log } from "../../lib/log";
+import { errorClassToken, errorCodeToken } from "@/lib/error-token";
+import { log } from "@/lib/log";
 
 /**
  * **A scheduled route is a name, a schedule and a body** (issue #2780).

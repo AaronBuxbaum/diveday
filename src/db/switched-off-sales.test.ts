@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
 import type { InvoicingProvider } from "@/lib/payments/invoicing";
 import { fileScopedShopContext } from "@/test/db";
 import { sendDeal } from "@/test/deal";
 import { fakePromotions } from "@/test/fakes";
-import { getActiveTripPromoByCode } from "../features/money/trip-promos";
 import { createDivePackage } from "./dive-packages";
 import { askAnytime } from "./interests";
 import { createDiverPackageOrder } from "./orders";

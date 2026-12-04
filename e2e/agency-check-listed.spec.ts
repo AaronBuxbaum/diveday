@@ -36,7 +36,7 @@ const ADDED = "Added";
 async function installFakeExtension(page: Page) {
   await page.addInitScript(() => {
     const announce = () => {
-      document.documentElement.setAttribute("data-diveday-cert-check", "1.7.0");
+      document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
       window.dispatchEvent(new Event("diveday-cert-check-ready"));
     };
     if (document.readyState === "loading") {

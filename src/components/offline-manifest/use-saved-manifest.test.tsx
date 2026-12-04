@@ -302,7 +302,8 @@ describe("useSavedManifest on a trip", () => {
     const first = at("trip=trip-1");
     await waitFor(() => expect(first.result.current.storeRead).toBe(true));
     const firstMessage = first.result.current.tripNoteLossMessage;
-    expect(firstMessage.split("\n")).toHaveLength(5);
+    // One line says what happened, one line per mark.
+    expect(firstMessage.split("\n")).toHaveLength(4);
     expect(firstMessage.split("\n").every((line) => line.length > 0)).toBe(true);
     expect(firstMessage).toContain("ef123456");
     expect(firstMessage).toContain("afterDive");
@@ -749,7 +750,7 @@ describe("useSavedManifest on the list", () => {
     const first = at("");
     await waitFor(() => expect(first.result.current.storeRead).toBe(true));
     const firstMessage = first.result.current.message;
-    expect(firstMessage).toContain(line("noteDiscardedList"));
+    expect(firstMessage).toContain(line("noteRemovedList"));
     expect(firstMessage).toContain(line("noteTripReference"));
     expect(firstMessage).toContain("12345678");
     expect(firstMessage).toContain("87654321");
@@ -778,7 +779,7 @@ describe("useSavedManifest on the list", () => {
 
     const { result } = at("");
     await waitFor(() => expect(result.current.list?.[0]).toBe(syncedWithLoss));
-    await waitFor(() => expect(result.current.message).toContain(line("noteDiscardedList")));
+    await waitFor(() => expect(result.current.message).toContain(line("noteRemovedList")));
     expect(result.current.message).toContain("12345678");
     expect(result.current.message).toContain("abcdef01");
     expect(result.current.message).toContain("fedcba98");

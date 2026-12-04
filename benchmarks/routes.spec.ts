@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { expect, STUB_BASEMAP_TILE, signedInAsOwner, test } from "../e2e/fixtures";
 import { manifestRow } from "../e2e/helpers";
 import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
@@ -269,9 +271,18 @@ for (const [name, [route, sourceRoute]] of Object.entries(routes)) {
       });
     }
     await cdp.send("Fetch.disable");
-    await testInfo.attach(`${name}-baseline`, {
-      body: JSON.stringify({ route, viewport: 390, cpuSlowdown: 4, blockedPrefetches, samples }),
-      contentType: "application/json",
+    const body = JSON.stringify({
+      route,
+      viewport: 390,
+      cpuSlowdown: 4,
+      blockedPrefetches,
+      samples,
     });
+    await testInfo.attach(`${name}-baseline`, { body, contentType: "application/json" });
+    // One file per route at a fixed path, which scripts/perf-regression.mjs
+    // compares with the last weekly runs.
+    const results = path.join("benchmark-results", "routes");
+    mkdirSync(results, { recursive: true });
+    writeFileSync(path.join(results, `${name}.json`), body);
   });
 }

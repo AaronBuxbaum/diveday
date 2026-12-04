@@ -66,7 +66,7 @@ export const cardDeletionKind = pgEnum("card_deletion_kind", ["staff", "system"]
  */
 /**
  * What an agency check last came to, short of a match (extension-certs-12):
- * the verdict codes of `judgeAgencyPage` (src/lib/agency-check.ts) but
+ * the verdict codes of `judgeAgencyPage` (src/lib/agency-check/) but
  * `match`, which certifies the card instead. A code, never the page's words.
  */
 export const agencyCheckVerdict = pgEnum("agency_check_verdict", [

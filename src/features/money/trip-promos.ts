@@ -11,10 +11,9 @@ import {
   isNull,
   sql,
 } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
-import type { DbExecutor } from "../../db/client";
-import { offsetPage, PAGE_SIZE } from "../../db/paging";
-import { queryAll } from "../../db/query-helpers";
+import type { DbExecutor } from "@/db/client";
+import { offsetPage, PAGE_SIZE } from "@/db/paging";
+import { queryAll } from "@/db/query-helpers";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -25,8 +24,9 @@ import {
   people,
   shops,
   trips,
-} from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
+} from "@/db/schema/index";
+import { liveTrip } from "@/db/trips";
+import { nowDate } from "@/lib/clock";
 
 /**
  * **A last-minute deal**: a `deals` row sent for one departure

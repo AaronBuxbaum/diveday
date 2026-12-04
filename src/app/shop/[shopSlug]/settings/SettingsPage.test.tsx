@@ -10,6 +10,8 @@ import type { AppDb } from "@/db/client";
 import { boats, mediaDeletionAttempts, processorErasureObligations, shops } from "@/db/schema";
 import { getShopBySlug } from "@/db/shops";
 import { setShopCrewScheduleEnabled, setShopDivingOptions } from "@/db/shops.test-support";
+import { listShopStaff } from "@/features/accounts/staff-accounts";
+import { CONNECTION_PROVIDERS, CONNECTION_STATES } from "@/features/shop-setup/connections/rules";
 import type { DiveDaySession } from "@/lib/auth";
 import type { Role } from "@/lib/authz";
 import { SUPPORT_EMAIL } from "@/lib/platform-mail";
@@ -24,11 +26,6 @@ import {
 } from "@/test/jsx-inspect";
 import { nextHeadersStub } from "@/test/next-headers";
 import { demoteOwnerToManager } from "@/test/staff-session";
-import { listShopStaff } from "../../../../features/accounts/staff-accounts";
-import {
-  CONNECTION_PROVIDERS,
-  CONNECTION_STATES,
-} from "../../../../features/shop-setup/connections/rules";
 import { SettingsSelection } from "./_components/SettingsSelection";
 import { CounterQrCard } from "./CounterQrCard";
 import { SETTINGS_RAIL_ROWS, type SectionId, settingsSectionFragment } from "./settings-groups";

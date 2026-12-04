@@ -1,6 +1,5 @@
 {
-  "figuresLabel": "The last 12 months",
-  "basis": "Departures that have left in the last 12 months.",
+  "figuresLabel": "Divers and waivers",
   "none": "—",
   "repeat": {
     "label": "Repeat divers",
@@ -24,11 +23,6 @@
     "title": "Courses",
     "asked": "{count, plural, one {# asked} other {# asked}}",
     "booked": "{count, plural, one {# seated} other {# seated}}",
-    "certified": "{count, plural, one {# certified} other {# certified}}",
-    "empty": "No course activity in the last 12 months."
-  },
-  "empty": {
-    "title": "Nothing to count yet",
-    "body": "These fill in as departures leave."
+    "certified": "{count, plural, one {# certified} other {# certified}}"
   }
 }

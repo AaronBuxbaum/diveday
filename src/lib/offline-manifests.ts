@@ -1684,7 +1684,7 @@ export function isOfflineManifestExpired(
 
 /**
  * The real fail-closed authority for offline roll call, independent of the
- * UI. Mirrors `recordRollCall`'s server-side gate exactly (src/db/manifests.ts:
+ * UI. Mirrors `recordRollCall`'s server-side gate exactly (src/db/manifests/:
  * `if (input.status === "boarded" && checkpoint === "departure")`): readiness
  * blocks boarding only at the "departure" checkpoint. After any numbered dive,
  * boarding is a pure head count — a diver already aboard is recorded present

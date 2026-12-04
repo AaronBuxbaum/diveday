@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
+import { people, personRoles } from "@/db/schema/index";
+import { fileScopedShopContext } from "@/test/db";
 import { listShopRolesPresent } from "./shop-roles";
 
 const ctx = fileScopedShopContext();

@@ -38,7 +38,7 @@ describe("which reviewer a diff needs", () => {
       "src/db/schema/certifications.ts",
       "src/components/MedicalClearanceControl.tsx",
       "src/features/bookings/seat-diver.ts",
-      "src/db/bookings.ts",
+      "src/db/bookings/create.ts",
       "src/db/waivers.ts",
       "src/lib/waivers.ts",
       "src/db/waivers-medical.ts",

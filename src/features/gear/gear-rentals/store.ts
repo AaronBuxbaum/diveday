@@ -1,9 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
-import { counterRentalWaiverStandings } from "@/features/gear/gear-counter-rentals";
-import type { AppDb } from "../../../db/client";
-import { openGearReservation } from "../../../db/gear";
-import { type OffsetPage, offsetPage } from "../../../db/paging";
+import type { AppDb } from "@/db/client";
+import { openGearReservation } from "@/db/gear";
+import { type OffsetPage, offsetPage } from "@/db/paging";
 import {
   bookingPayments,
   bookings,
@@ -14,13 +12,15 @@ import {
   type PaymentStatus,
   people,
   trips,
-} from "../../../db/schema/index";
-import type { CalendarDate } from "../../../lib/calendar-date";
+} from "@/db/schema/index";
+import { liveTrip } from "@/db/trips";
+import { counterRentalWaiverStandings } from "@/features/gear/gear-counter-rentals";
+import type { CalendarDate } from "@/lib/calendar-date";
 import {
   type CounterRentalWaiverStanding,
   counterRentalWaiverStanding,
-} from "../../../lib/counter-rentals";
-import type { GearItemKind } from "../../../lib/gear";
+} from "@/lib/counter-rentals";
+import type { GearItemKind } from "@/lib/gear";
 import { type GearRentalHolder, groupGearRentals } from "./rules";
 
 /**

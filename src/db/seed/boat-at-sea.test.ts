@@ -1,9 +1,7 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { nowDate } from "@/lib/clock";
-import { fileScopedShopContext } from "@/test/db";
-import { getTripManifest } from "../manifests";
-import { listTripReadiness } from "../readiness";
+import { getTripManifest } from "@/db/manifests";
+import { listTripReadiness } from "@/db/readiness";
 import {
   boats,
   buddyTeamMembers,
@@ -14,8 +12,10 @@ import {
   tripLenses,
   tripStageEvents,
   trips,
-} from "../schema";
-import { crewClashes } from "../trips-crew";
+} from "@/db/schema";
+import { crewClashes } from "@/db/trips-crew";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { AT_SEA_ABOARD, AT_SEA_DAY_TITLE, AT_SEA_STILL_DOWN } from "./boat-at-sea";
 import { OWNER_NAME } from "./cast";
 

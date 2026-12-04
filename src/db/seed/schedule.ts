@@ -1,9 +1,9 @@
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { boats, crewAvailabilityBlocks, people, personRoles, shops } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/authz";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import type { DbExecutor } from "../client";
-import { DEMO_SHOP_SLUG } from "../demo-shop";
-import { boats, crewAvailabilityBlocks, people, personRoles, shops } from "../schema";
 import { seedBoatAtSea } from "./boat-at-sea";
 import { seedBookingCollections } from "./booking-collections";
 import { seedBookings } from "./bookings";

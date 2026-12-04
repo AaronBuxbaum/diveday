@@ -12,13 +12,10 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { liveTrip, notRehearsal } from "@/db/trips";
-import { type BuddyReferrer, buddyReferrersForWindow } from "@/features/bookings/buddy-referrals";
-import { listShopPayoutsArriving, type ShopPayout } from "@/features/money/payouts";
-import { fareCheckout } from "../../../db/checkout-purpose";
-import type { DbExecutor } from "../../../db/client";
-import { packageOrderStillBacks } from "../../../db/dive-packages";
-import { queryAll } from "../../../db/query-helpers";
+import { fareCheckout } from "@/db/checkout-purpose";
+import type { DbExecutor } from "@/db/client";
+import { packageOrderStillBacks } from "@/db/dive-packages";
+import { queryAll } from "@/db/query-helpers";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -32,8 +29,11 @@ import {
   paymentDisputes,
   trips,
   workOrderBills,
-} from "../../../db/schema/index";
-import { calendarDateInTimezone } from "../../../lib/calendar-date";
+} from "@/db/schema/index";
+import { liveTrip, notRehearsal } from "@/db/trips";
+import { type BuddyReferrer, buddyReferrersForWindow } from "@/features/bookings/buddy-referrals";
+import { listShopPayoutsArriving, type ShopPayout } from "@/features/money/payouts";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
 import {
   checkoutKeptRatio,
   counterReceiptRevenueParts,

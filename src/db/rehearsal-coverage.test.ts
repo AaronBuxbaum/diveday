@@ -3,10 +3,10 @@ import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { getMonthlyReport } from "@/features/reports/reporting/store";
 import { HOUR_MS } from "@/lib/clock";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/fly-safe";
 import { fileScopedShopContext } from "@/test/db";
-import { getMonthlyReport } from "../features/reports/reporting/store";
 import { createBookingParty } from "./bookings";
 import { countSpendableDives, createDivePackage, grantPackageEntitlements } from "./dive-packages";
 import { peopleWhoDivedBefore } from "./executed-dives";
@@ -148,12 +148,12 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "no link-preview card names it",
   },
   {
-    file: "src/db/bookings.ts",
+    file: "src/db/bookings/seat-write.ts",
     holds: 'actor === "staff" || !trip.isRehearsal',
     why: "only staff seat anyone on a rehearsal",
   },
   {
-    file: "src/db/bookings.ts",
+    file: "src/db/bookings/packages.ts",
     holds: "input.trip.isRehearsal",
     why: "`settlePackageCoverage`: a rehearsal seat spends no prepaid dive",
   },
@@ -283,7 +283,7 @@ const SENDERS: Record<string, string> = {
   "src/lib/notifications/web-push.ts": "the push primitive; its one caller is push-subscriptions",
   "src/db/notifications.ts": "the chokepoint itself",
   "src/db/push-subscriptions.ts":
-    "`pushManifestChanged` reads the departure with `notRehearsal()`; `pushTripAlert`'s one caller is roll-call-alerts",
+    "`followersOf` reads the departure with `notRehearsal()`, so no push of any kind",
   "src/features/boarding/roll-call-alerts/store.ts":
     "the candidate scan carries `notRehearsal()`, so no email or push",
   "src/db/manifest-events.ts": "calls `pushManifestChanged`, which reads with `notRehearsal()`",

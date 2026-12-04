@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { pruneExpiredRecords } from "@/features/records/retention/store";
 import { nowDate, nowMs } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { demoteOwnerToManager } from "@/test/staff-session";
-import { anonymizeDiver } from "../features/records/anonymize";
-import { pruneExpiredRecords } from "../features/records/retention/store";
 import {
   blank,
   complete,
@@ -13,7 +13,7 @@ import {
   OCCURRED_AT,
   OTHER_SHOP,
   OTHER_TRIP,
-} from "../test/substrate-fixtures/db/incident-reports-test-fixtures";
+} from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
 import { loadShopExportBundleInput } from "./export";
 import {
   addIncidentAddendum,

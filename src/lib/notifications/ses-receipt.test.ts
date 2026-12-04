@@ -11,7 +11,7 @@ vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => ({
   },
 }));
 const { notify, sesNotificationProvider } = await import("./index");
-const { notificationIsQueueable } = await import("./kinds");
+const { notificationIsQueueable } = await import("./kind-policy");
 const { shopVoiceOf } = await import("./shop-voice");
 const config = {
   region: "us-east-1",

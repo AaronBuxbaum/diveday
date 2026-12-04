@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles, safetyDrills, shops, userAccounts } from "../../db/schema/index";
-import { listStaff } from "../../db/trips";
-import { calendarDateInTimezone, shiftCalendarDateMonths } from "../../lib/calendar-date";
-import { DAY_MS, nowDate, nowMs } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+import { people, personRoles, safetyDrills, shops, userAccounts } from "@/db/schema/index";
+import { listStaff } from "@/db/trips";
+import { calendarDateInTimezone, shiftCalendarDateMonths } from "@/lib/calendar-date";
+import { DAY_MS, nowDate, nowMs } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import {
   deleteSafetyDrill,
   lastSafetyDrills,

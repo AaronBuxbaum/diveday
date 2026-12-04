@@ -2,13 +2,10 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ledgerRowBoxClass, ledgerRowRoomClass } from "@/components/ui/ledger";
+import type { WeekGap, WeekPerson } from "@/features/crew-and-boats/staffing-week/rules";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { CrewAssignmentRequest } from "@/lib/crew-requests";
 import { rendersFlush } from "@/test/button-flush";
-import type {
-  WeekGap,
-  WeekPerson,
-} from "../../../../../features/crew-and-boats/staffing-week/rules";
 import { weekTailRowClass } from "./StaffingWeek";
 import { KEIKO, renderWeek, THURSDAY, WORDS } from "./staffing-week-test-fixtures";
 

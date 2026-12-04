@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import { describe, expect, it, vi } from "vitest";
-import type { LogbookTokens } from "../provider";
+import type { LogbookTokens } from "@/features/after-the-dive/logbook-connections/provider";
 import { suuntoProvider } from "./suunto";
 
 const config = {

@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { and, eq, gt, gte, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { bookings, cards, people, trips } from "@/db/schema";
 import { nowDate } from "@/lib/clock";
 import { seededShopContext } from "@/test/db";
-import type { AppDb } from "../client";
-import { bookings, cards, people, trips } from "../schema";
 
 /**
  * **A verified card names who checked it, and when** — across the whole seeded

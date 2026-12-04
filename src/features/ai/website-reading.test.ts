@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStructuredRequest } from "../../lib/claude/structured";
+import { buildStructuredRequest } from "@/lib/claude/structured";
 import {
   readSetupLines,
   setupLines,

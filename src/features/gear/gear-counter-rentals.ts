@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { AppDb, DbExecutor } from "../../db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import {
   type GearReservationActionOutcome,
   type GearSetReturnOutcome,
@@ -8,17 +8,17 @@ import {
   openGearReservation,
   openServiceConcerns,
   pullReturnedUnitsForService,
-} from "../../db/gear";
-import { peopleMinorDeclared } from "../../db/minor-declared";
-import { authorizesNitroxFill } from "../../db/nitrox";
-import { queryAll, violatesExclusionConstraint } from "../../db/query-helpers";
+} from "@/db/gear";
+import { peopleMinorDeclared } from "@/db/minor-declared";
+import { authorizesNitroxFill } from "@/db/nitrox";
+import { queryAll, violatesExclusionConstraint } from "@/db/query-helpers";
 import {
   type CertificationReviewRefusal,
   createCertification,
   createSpecialtyCertification,
   reviewCertification,
   reviewSpecialtyCertification,
-} from "../../db/readiness";
+} from "@/db/readiness";
 import {
   type CertificationAgency,
   cards,
@@ -27,12 +27,12 @@ import {
   orders,
   people,
   shops,
-} from "../../db/schema/index";
-import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "../../db/waivers";
-import { type CalendarDate, calendarDateInTimezone } from "../../lib/calendar-date";
-import { splitCardsByKind } from "../../lib/card-ledger";
-import type { CertificationLevel } from "../../lib/certification-levels";
-import { nowDate } from "../../lib/clock";
+} from "@/db/schema/index";
+import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "@/db/waivers";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
+import { splitCardsByKind } from "@/lib/card-ledger";
+import type { CertificationLevel } from "@/lib/certification-levels";
+import { nowDate } from "@/lib/clock";
 import {
   type CounterRentalCardRefusal,
   type CounterRentalWindowRefusal,
@@ -44,7 +44,7 @@ import {
   fillO2CleanGap,
   isEnrichedFill,
   isLifeSupportKind,
-} from "../../lib/counter-rentals";
+} from "@/lib/counter-rentals";
 import {
   type GearItemKind,
   type GearReturnOutcome,
@@ -52,9 +52,9 @@ import {
   gearServiceState,
   type O2CleanStanding,
   o2CleanStanding,
-} from "../../lib/gear";
-import type { NitroxFillMethod } from "../../lib/nitrox-fill";
-import { type ShopWaiverStanding, shopWaiverStanding } from "../../lib/waivers";
+} from "@/lib/gear";
+import type { NitroxFillMethod } from "@/lib/nitrox-fill";
+import { type ShopWaiverStanding, shopWaiverStanding } from "@/lib/waivers";
 
 /**
  * **Counter rentals**: units lent to a person who is not on a boat that day

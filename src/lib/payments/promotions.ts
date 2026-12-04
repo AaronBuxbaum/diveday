@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { PromoDiscount } from "../promo-codes";
+import type { PromoDiscount } from "@/lib/promo-codes";
 import { toStripeAmount } from "./stripe-amounts";
 import { type StripeRequest, stripeAnsweredStatus, stripeRequest } from "./stripe-client";
 import { type StripeKeySource, secretKeyForCall } from "./stripe-keys";

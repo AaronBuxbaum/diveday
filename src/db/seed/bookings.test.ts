@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { trips } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
-import { trips } from "../schema";
 import { DEMO_REEF_DIVER_INDEXES } from "./bookings";
 import { customerDefs } from "./cast";
 import { DEMO_SHOP_TIMEZONE, demoTodayDepartureStart, sailsAfterDayBoats } from "./clock";

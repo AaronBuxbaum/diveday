@@ -18,15 +18,12 @@ import {
   sql,
   sum,
 } from "drizzle-orm";
-import { liveTrip, notRehearsal } from "@/db/trips";
-import { buddyReferredSeatsForWindow } from "@/features/bookings/buddy-referrals";
-import type { ShopYearDay, ShopYearInput } from "@/features/reports/shop-year";
-import { readActiveStaffRoles } from "../../../db/authz";
-import { levelCardLevel } from "../../../db/card-columns";
-import { fareCheckout, tipCheckout, tipNetCents } from "../../../db/checkout-purpose";
-import type { DbExecutor } from "../../../db/client";
-import { offsetPage, PAGE_SIZE } from "../../../db/paging";
-import { queryAll } from "../../../db/query-helpers";
+import { readActiveStaffRoles } from "@/db/authz";
+import { levelCardLevel } from "@/db/card-columns";
+import { fareCheckout, tipCheckout, tipNetCents } from "@/db/checkout-purpose";
+import type { DbExecutor } from "@/db/client";
+import { offsetPage, PAGE_SIZE } from "@/db/paging";
+import { queryAll } from "@/db/query-helpers";
 import {
   boats,
   bookingCheckoutBookings,
@@ -44,16 +41,19 @@ import {
   tripLenses,
   trips,
   waiverRecords,
-} from "../../../db/schema/index";
-import { canViewShopReports } from "../../../lib/authz";
-import type { MonthRef } from "../../../lib/calendar";
-import { type CalendarDate, calendarDateInTimezone } from "../../../lib/calendar-date";
-import type { CertificationLevel } from "../../../lib/certification-levels";
-import { nowDate } from "../../../lib/clock";
-import { DEPARTURE_BUFFER_MS } from "../../../lib/departure-clock";
-import { seatListPriceCents } from "../../../lib/deposits";
-import { emptyParticipantCounts } from "../../../lib/participant-types";
-import { shopDaysBounds, shopMonthBounds, wallTimeToUtc } from "../../../lib/zoned";
+} from "@/db/schema/index";
+import { liveTrip, notRehearsal } from "@/db/trips";
+import { buddyReferredSeatsForWindow } from "@/features/bookings/buddy-referrals";
+import type { ShopYearDay, ShopYearInput } from "@/features/reports/shop-year";
+import { canViewShopReports } from "@/lib/authz";
+import type { MonthRef } from "@/lib/calendar";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
+import type { CertificationLevel } from "@/lib/certification-levels";
+import { nowDate } from "@/lib/clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { seatListPriceCents } from "@/lib/deposits";
+import { emptyParticipantCounts } from "@/lib/participant-types";
+import { shopDaysBounds, shopMonthBounds, wallTimeToUtc } from "@/lib/zoned";
 import type { MonthlyReportInput, ReportTrip } from "./rules";
 
 /**

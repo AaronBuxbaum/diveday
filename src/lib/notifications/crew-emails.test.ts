@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { crewScheduleChangeEmail } from "./crew-emails";
-import { notificationIdempotencyKey, notificationIsQueueable, notificationSchema } from "./kinds";
+import { notificationIdempotencyKey, notificationIsQueueable } from "./kind-policy";
+import { notificationSchema } from "./kinds";
 import { messageFor } from "./render";
 
 const SATURDAY = new Date("2026-10-17T12:00:00Z");

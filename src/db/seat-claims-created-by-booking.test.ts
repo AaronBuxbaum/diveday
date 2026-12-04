@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { issuePartySeatClaims, openMinorSeatWaiver } from "@/features/bookings/seat-claims/store";
 import { fileScopedShopContext } from "@/test/db";
-import { issuePartySeatClaims, openMinorSeatWaiver } from "../features/bookings/seat-claims/store";
 import { createBookingParty } from "./bookings";
 import type { AppDb } from "./client";
 import { mergeDiverRecords } from "./diver-merge";

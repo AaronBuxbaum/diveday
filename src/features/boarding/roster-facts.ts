@@ -1,12 +1,11 @@
 import { and, eq, inArray } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { bookings, orders, people, priorVisits, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { sharedInHorizonReadiness } from "@/features/boarding/blockers";
+import { nowDate } from "@/lib/clock";
+import { type AboardBlockerKind, aboardBlockerKind } from "@/lib/readiness";
 import { hasSailed } from "@/lib/trips";
-import type { AppDb } from "../../db/client";
-import { bookings, orders, people, priorVisits, trips } from "../../db/schema/index";
-
-import { nowDate } from "../../lib/clock";
-import { type AboardBlockerKind, aboardBlockerKind } from "../../lib/readiness";
 
 /**
  * **The four facts a roster row carries beside a name** — ADR

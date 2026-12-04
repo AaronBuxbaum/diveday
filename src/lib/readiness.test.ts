@@ -729,7 +729,7 @@ describe("calculateReadiness — the guardian co-signature", () => {
 
 /**
  * The shared clearance predicate: course admission (`createBookingRecord`,
- * src/db/bookings.ts) and final trip readiness both ask this one question, so
+ * src/db/bookings/) and final trip readiness both ask this one question, so
  * a shop can never enrol a diver its own manifest would later block. Tested
  * directly here rather than only through those two callers, because both of
  * them can refuse for half a dozen other reasons — a gate that quietly stopped
@@ -1267,7 +1267,7 @@ describe("the medical block on a departure that does not require the waiver", ()
 
 /**
  * `identity_unconfirmed` has two raisers — the by-email reuse and the counter's
- * name-match prompt (issue #1556) — and `src/db/bookings.ts` documents both
+ * name-match prompt (issue #1556) — and `src/db/bookings/` documents both
  * where it sets the flag. The module that turns the flag into a boarding
  * blocker described only the by-email one, which is the doc a staffer's
  * question ("how did a tap at the counter produce this?") lands on

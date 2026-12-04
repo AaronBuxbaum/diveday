@@ -7,7 +7,6 @@ import {
   agencyCheckQuery,
 } from "@/lib/agency-check";
 import { needsImportConfirm } from "@/lib/certification-cards";
-import { formatDateTimeTz } from "@/lib/format";
 import { needsCardSighting } from "@/lib/readiness";
 import { addAgencyListedCardsAction, agencyCheckAction } from "../agency-check-actions";
 import type { Shop } from "./shared";
@@ -78,11 +77,9 @@ export function levelCardCheck(
       agencyCheckVerdictAt: card.agencyCheckVerdictAt ?? null,
       agencyCheckVerdictByName: card.agencyCheckVerdictByName ?? null,
     }),
-    // The last check's time in the shop's zone, and the diver it looked for.
-    lastCheckedAt: card.agencyCheckVerdictAt
-      ? formatDateTimeTz(card.agencyCheckVerdictAt, shop.locale, shop.timezone)
-      : null,
     diverName: person.fullName,
+    locale: shop.locale,
+    timeZone: shop.timezone,
   };
 }
 
@@ -103,7 +100,7 @@ function listedCardCheck(
     reviewedAt: Date | null;
   },
   person: { fullName: string; dateOfBirth: string | null },
-  shop: Shop,
+  shop: Shop & { locale: string },
   kind: { id: string; type: "nitrox" | "specialty"; kind: AgencyListedKind },
   actions: ReturnType<typeof agencyCheckActions>,
 ) {
@@ -114,6 +111,9 @@ function listedCardCheck(
     awaiting: card.status === "pending" || needsImportConfirm(card),
     query: sightedFirst ? null : offeredCheckQuery(card, person, shop),
     switchedOff: !sightedFirst && !agencyCheckOffered(card.agency, shop),
+    diverName: person.fullName,
+    locale: shop.locale,
+    timeZone: shop.timezone,
     ...actions,
   };
 }
@@ -121,7 +121,7 @@ function listedCardCheck(
 /** The listed-card check, bound to this diver and shop once, so a row names only its card and kind. */
 export function listedChecks(
   person: { fullName: string; dateOfBirth: string | null },
-  shop: Shop,
+  shop: Shop & { locale: string },
   actions: ReturnType<typeof agencyCheckActions>,
 ) {
   return (

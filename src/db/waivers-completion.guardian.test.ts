@@ -1,17 +1,17 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { isMinorOnDate } from "@/lib/age";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
 import { verifyWaiverIntegrity } from "@/lib/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
-import { charterContext, markSeat } from "@/test/training-mark-context";
-import { anonymizeDiver } from "../features/records/anonymize";
 import {
   clearAnswers,
   now,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import { charterContext, markSeat } from "@/test/training-mark-context";
 import { getTripManifest } from "./manifests";
 import { getBookingReadiness } from "./readiness";
 import { bookings, people, trips, waiverRecords } from "./schema";

@@ -35,7 +35,7 @@ describe("OfflineTenantVerificationScreen", () => {
         name: t("shared.offlineManifest.single.tenantChangedHeading"),
       }),
     ).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain("Pending changes remain saved");
+    expect(screen.getByRole("status").textContent).toContain("unsent marks stay saved here");
     expect(screen.queryByRole("button")).toBeNull();
   });
 });

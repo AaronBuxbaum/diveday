@@ -4,15 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { listOpenDateInterests } from "@/db/interest-dates";
 import { courses, shops } from "@/db/schema";
+import { getCourseBySlug } from "@/features/training/courses/store";
+import { classroomFixture } from "@/features/trips/recovery-activities/fixture.test-support";
+import { transitionRecoveryActivity } from "@/features/trips/recovery-activities/store";
 import { diverTranslator } from "@/i18n/messages";
 import { nowDate } from "@/lib/clock";
 import type { InquiryFormState } from "@/lib/course-inquiry";
+import { notificationSchema } from "@/lib/notifications/kinds";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
-import { getCourseBySlug } from "../../features/training/courses/store";
-import { classroomFixture } from "../../features/trips/recovery-activities/fixture.test-support";
-import { transitionRecoveryActivity } from "../../features/trips/recovery-activities/store";
-import { notificationSchema } from "../../lib/notifications/kinds";
 
 const ctx = fileScopedShopContext();
 

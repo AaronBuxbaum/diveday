@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, cards, shops } from "../../../db/schema/index";
-import { getTripRoster } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { DAY_MS, nowDate } from "../../../lib/clock";
-import { fileScopedShopContext } from "../../../test/db";
+import { bookings, cards, shops } from "@/db/schema/index";
+import { getTripRoster } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { DAY_MS, nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { readBoatWork } from "./store";
 
 const ctx = fileScopedShopContext();

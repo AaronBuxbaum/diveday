@@ -1,18 +1,18 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking, createBookingParty } from "../../db/bookings";
+import { cancelBooking, createBookingParty } from "@/db/bookings";
 import {
   markCheckoutExpiredBySessionId,
   markCheckoutPaidBySessionId,
   startBookingCheckout,
-} from "../../db/checkouts";
-import { bookingCheckoutBookings, bookingCheckouts, bookings, people } from "../../db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../db/stripe-accounts";
-import { editTrip } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeCheckout, fakeEmail } from "../../test/fakes";
+} from "@/db/checkouts";
+import { bookingCheckoutBookings, bookingCheckouts, bookings, people } from "@/db/schema/index";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
+import { editTrip } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeCheckout, fakeEmail } from "@/test/fakes";
 import { type ReportedSettlement, sendPartyPaymentReceipt } from "./party-payment-receipt";
 
 /**

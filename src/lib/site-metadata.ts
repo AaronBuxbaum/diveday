@@ -50,8 +50,7 @@ export const LINK_CARD_SIZE = { width: 1200, height: 630 } as const;
  * bundled font, `resvg.wasm` and `yoga.wasm` into the traced closure of every
  * route in the app — `/sign-in`, a staff settings form, every page that
  * renders no image at all. A route handler is its own closure and is attached
- * to nothing, which is why `src/app/pwa-icon-maskable/route.tsx` is one too
- * (ADR 20260804-og-svg-rasterizer's amendment).
+ * to nothing (ADR 20260804-og-svg-rasterizer's amendment).
  *
  * What naming it costs: Next's generated metadata URL carried a
  * `?<contenthash>` that a hand-written path cannot, so a chat client holding

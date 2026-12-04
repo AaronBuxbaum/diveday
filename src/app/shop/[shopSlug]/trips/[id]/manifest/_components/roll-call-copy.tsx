@@ -22,7 +22,13 @@ export function rollCallCopies(
   // reason the action collapses every server refusal into one: on a boat, the
   // only thing that matters is that the tap did not stick.
   const superseded = t("trips.rollCall.undoSuperseded");
-  const crewRollCallButtonCopy = { errorRefusal, blockedMessage: errorRefusal, superseded };
+  const savedOnPhone = t("manifest.deck.pendingReceipt");
+  const crewRollCallButtonCopy = {
+    errorRefusal,
+    blockedMessage: errorRefusal,
+    superseded,
+    savedOnPhone,
+  };
   // One `RollCallButtonCopy` per diver: the "not ready" refusal embeds a rich
   // link to that diver's own Guests anchor, so it is built here (server-side,
   // with `t.rich`) rather than reassembled from string fragments in the
@@ -32,6 +38,7 @@ export function rollCallCopies(
       errorRefusal,
       boatFull: t("trips.rollCall.boatFull"),
       superseded,
+      savedOnPhone,
       blockedMessage: t.rich("trips.rollCall.stillBlocked", {
         tripLink: (chunks) => (
           <Link href={`${shopPath(shopSlug, "trips", tripId)}#booking-${bookingId}`}>{chunks}</Link>

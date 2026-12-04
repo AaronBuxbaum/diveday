@@ -1,3 +1,4 @@
+import type { AppDb } from "@/db/client";
 import { counterRentalTicketIdForOrder } from "@/features/gear/gear-counter-rentals";
 import {
   type LostPaymentDispute,
@@ -6,7 +7,6 @@ import {
   type OpenPaymentDispute,
 } from "@/features/money/payment-disputes";
 import { canPersonViewShopReports } from "@/features/reports/reporting";
-import type { AppDb } from "../../db/client";
 
 /**
  * What the order header reads beyond the order row: the counter-rental ticket an invoice billed

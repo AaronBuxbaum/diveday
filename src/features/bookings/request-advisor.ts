@@ -1,5 +1,5 @@
-import type { CourseInquiryExperience } from "../../lib/course-inquiry";
-import { divemastersNeeded } from "../../lib/divemaster-ratio";
+import type { CourseInquiryExperience } from "@/lib/course-inquiry";
+import { divemastersNeeded } from "@/lib/divemaster-ratio";
 
 /**
  * The request planner's deliberately boring input. It is a planning hint, not

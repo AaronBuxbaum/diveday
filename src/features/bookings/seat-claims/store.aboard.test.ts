@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { createBookingParty, previewPartyCancel } from "@/db/bookings";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createBookingParty, previewPartyCancel } from "../../../db/bookings";
-import { listStaff } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../../test/db";
+import { listStaff } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { fileScopedShopContext } from "@/test/db";
 import { issuePartySeatClaims } from "./store";
 
 // One seeded database for the file and a rolled-back transaction per test

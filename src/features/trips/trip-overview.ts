@@ -1,4 +1,14 @@
+import { canPersonConfigureTrips } from "@/db/authz";
+import { tripBlowoutCause } from "@/db/blowouts";
+import { openBoardingObservationsByTrip } from "@/db/boarding-observations";
+import type { AppDb } from "@/db/client";
+import { listCrewAwayAcknowledgements } from "@/db/crew-away-acknowledgements";
 import { listCrewAvailabilityBlocks } from "@/db/crew-requests";
+import { listDiveSites } from "@/db/dive-sites";
+import { flySafeToldUncorrected } from "@/db/fly-safe-correction";
+import { personClashesByTrip } from "@/db/person-clashes";
+import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "@/db/readiness";
+import { ratingCredentialsByPerson } from "@/db/staff-credentials";
 import {
   boatClashes,
   bookedDiverLanguages,
@@ -18,21 +28,9 @@ import { shopCrewTarget } from "@/features/crew-and-boats/crew-schedule";
 import { crewShiftCoverage } from "@/features/crew-and-boats/staffing";
 import { type DepartureCount, departureCounts } from "@/features/trips/departure-counts";
 import type { TripSharedReads } from "@/features/trips/trip-shared-reads";
-import { hasReturned } from "@/lib/trips";
-import { canPersonConfigureTrips } from "../../db/authz";
-import { tripBlowoutCause } from "../../db/blowouts";
-import { openBoardingObservationsByTrip } from "../../db/boarding-observations";
-import type { AppDb } from "../../db/client";
-import { listCrewAwayAcknowledgements } from "../../db/crew-away-acknowledgements";
-import { listDiveSites } from "../../db/dive-sites";
-import { flySafeToldUncorrected } from "../../db/fly-safe-correction";
-import { personClashesByTrip } from "../../db/person-clashes";
-import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "../../db/readiness";
-import { ratingCredentialsByPerson } from "../../db/staff-credentials";
-
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { nowDate } from "../../lib/clock";
-import { courseCrewGap, courseSession } from "../../lib/course-ratios";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import { courseCrewGap, courseSession } from "@/lib/course-ratios";
 import {
   countBothClaims,
   lapsedRungs,
@@ -40,11 +38,12 @@ import {
   narrowedByLapse,
   rungLostToUnverified,
   unverifiedRungs,
-} from "../../lib/crew-roles";
-import { divemasterRatioGap, inWaterDivemasterCount } from "../../lib/divemaster-ratio";
-import { summarizeTripDiveSites } from "../../lib/trip-dives";
+} from "@/lib/crew-roles";
+import { divemasterRatioGap, inWaterDivemasterCount } from "@/lib/divemaster-ratio";
+import { summarizeTripDiveSites } from "@/lib/trip-dives";
+import { hasReturned } from "@/lib/trips";
 
-import { shopDayBounds, utcToWallTime } from "../../lib/zoned";
+import { shopDayBounds, utcToWallTime } from "@/lib/zoned";
 
 /**
  * Everything the trip's Overview page is about, in one call — the third of the

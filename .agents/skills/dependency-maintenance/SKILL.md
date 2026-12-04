@@ -10,6 +10,12 @@ sole prerelease exception.** Migrate a pinned prerelease when a compatible stabl
 available. The durable decision is
 [H-20261025-ga-migration-budget-pre](../../../docs/product/human-decisions/H-20261025-ga-migration-budget-pre.md).
 
+**Exact pins are deliberate.** Every dependency takes a caret range except the ones in
+`EXACT_PINS` (`scripts/check-adrs.mjs`), each naming the decision that pins it: `fast-check`
+(a recorded property-test seed must keep replaying) and `drizzle-orm`/`drizzle-kit` (the
+prerelease exception). An upgrade of one of them writes the new exact version; `pnpm check:adrs`
+refuses a range.
+
 1. Identify direct users with `rg` and read the installed package's changelog/docs for the target version. Confirm the Node and package-manager pins first.
 2. Change the smallest compatible dependency group. New runtime dependencies need an ADR; upgrades must explain breaking API or configuration changes.
 3. Use the existing package manager to update the lockfile; never read the generated lockfile whole or hand-edit resolutions.

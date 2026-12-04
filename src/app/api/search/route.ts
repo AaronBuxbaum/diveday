@@ -5,7 +5,7 @@ import {
   paletteAnswerFacts,
   paletteAnswerView,
   paletteQueryNames,
-} from "@/features/ai/palette-answer";
+} from "@/features/day/palette-answer";
 import { EMPTY_RESULTS, resolveRecentRecords, searchShop } from "@/features/platform/search";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";

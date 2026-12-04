@@ -20,10 +20,6 @@ GEAR_KIND_ORDER satisfies readonly (typeof gearItemKind.enumValues)[number][];
 gearServiceKind.enumValues satisfies readonly GearServiceKind[];
 GEAR_SERVICE_KINDS satisfies readonly (typeof gearServiceKind.enumValues)[number][];
 
-export function optional(value: string | undefined) {
-  return value?.trim() || null;
-}
-
 /**
  * The register's own live-rows filter (ADR 20260820-every-delete-is-soft).
  * Every read that means "the fleet" carries it; the three that deliberately do

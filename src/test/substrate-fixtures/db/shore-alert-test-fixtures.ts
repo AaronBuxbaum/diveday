@@ -1,5 +1,5 @@
-import type { DbExecutor } from "../../../db/client";
-import { capabilities } from "../../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { capabilities } from "@/db/schema/index";
 
 /**
  * One `shore_alert_stop` capability (issue #3721) for the retention guard: the

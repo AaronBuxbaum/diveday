@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
 import {
   bookings,
   courses,
@@ -9,11 +9,11 @@ import {
   personRoles,
   staffShifts,
   tripAssignments,
-} from "../../../db/schema/index";
-import { createTrip, listStaff, setTripCrew } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { DAY_MS, HOUR_MS, nowMs } from "../../../lib/clock";
-import { fileScopedShopContext } from "../../../test/db";
+} from "@/db/schema/index";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { DAY_MS, HOUR_MS, nowMs } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { createStaffShift, crewShiftCoverage, getStaffingView, tripMeetings } from "./store";
 import { seatDiver } from "./store.fixtures";
 

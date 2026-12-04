@@ -6,7 +6,7 @@ import {
   medicalReferralAnswers,
   now,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { getBookingReadiness, listTripReadiness } from "./readiness";
 import { waiverRecords } from "./schema";
 import { listStaff } from "./trips";

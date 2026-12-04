@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { departureTimes, readShopSite, schedulePageLinks } from "./preview-site.ts";
 
 const PAGE = `<!doctype html><html><head>
@@ -22,7 +22,39 @@ describe("readShopSite", () => {
       longitude: -80.63,
       departureTimes: [],
       boatNames: [],
+      logoUrl: null,
     });
+  });
+
+  it("takes the touch icon for the logo, then the share image, as an absolute https address", () => {
+    const icons = `<link rel="icon" href="/favicon.ico">
+      <link rel="apple-touch-icon" sizes="180x180" href="/img/touch-180.png">
+      <meta property="og:image" content="https://cdn.reefline.example/share.jpg">`;
+    expect(readShopSite(icons, [], "https://reefline.example/home").logoUrl).toBe(
+      "https://reefline.example/img/touch-180.png",
+    );
+    const shared = `<meta property="og:image" content="//cdn.reefline.example/share.jpg">`;
+    expect(readShopSite(shared, [], "https://reefline.example/").logoUrl).toBe(
+      "https://cdn.reefline.example/share.jpg",
+    );
+  });
+
+  it("finds no logo on plain http, a data address, or without the page's own address", () => {
+    expect(
+      readShopSite(
+        `<link rel="apple-touch-icon" href="http://reefline.example/t.png">`,
+        [],
+        "http://reefline.example/",
+      ).logoUrl,
+    ).toBeNull();
+    expect(
+      readShopSite(
+        `<meta property="og:image" content="data:image/png;base64,AAAA">`,
+        [],
+        "https://reefline.example/",
+      ).logoUrl,
+    ).toBeNull();
+    expect(readShopSite(`<link rel="apple-touch-icon" href="/t.png">`).logoUrl).toBeNull();
   });
 
   it("falls back to the title's shop part and the colour the styles use most", () => {
@@ -168,7 +200,7 @@ describe("parsePreviewArgs", () => {
       [],
       ["build"],
       ["build", "--name", "Reef Line"],
-      ["build", "reefline.example", "--logo", "x"],
+      ["build", "reefline.example", "--photo", "x"],
       ["build", "reefline.example", "--name"],
       ["build", "reefline.example", "--name", "a", "--name", "b"],
       ["list", "extra"],
@@ -178,6 +210,33 @@ describe("parsePreviewArgs", () => {
       ["batch", "a", "b"],
     ]) {
       expect(parsePreviewArgs(argv)).toBeNull();
+    }
+  });
+});
+
+describe("copyLogo", () => {
+  it("keeps the copy in DiveDay's media, and leaves the logo off when it cannot be copied", async () => {
+    const { copyLogo } = await import("./preview.ts");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const stored = "https://media.example/shop-logos/a.webp";
+      expect(
+        await copyLogo("https://reefline.example/t.png", async () => ({
+          status: "stored",
+          url: stored,
+        })),
+      ).toBe(stored);
+      expect(
+        await copyLogo("https://reefline.example/t.png", async () => ({ status: "failed" })),
+      ).toBeNull();
+      expect(
+        await copyLogo("https://10.0.0.1/t.png", async () => ({ status: "blocked" })),
+      ).toBeNull();
+      expect(await copyLogo("none", async () => ({ status: "stored", url: stored }))).toBeNull();
+      expect(await copyLogo(null)).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(2);
+    } finally {
+      warn.mockRestore();
     }
   });
 });

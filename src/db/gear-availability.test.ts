@@ -10,7 +10,7 @@ import {
   SETUP_PICK,
   shopBooking,
   TODAY,
-} from "../test/substrate-fixtures/db/gear-test-fixtures";
+} from "@/test/substrate-fixtures/db/gear-test-fixtures";
 import { listAvailableGearUnits, listTripGearAssignments } from "./gear-availability";
 import { createGearItem, deleteGearItem, setGearItemStatus } from "./gear-items";
 import { listGearItems } from "./gear-register";

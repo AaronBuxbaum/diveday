@@ -2,7 +2,7 @@
 // is src/lib/cert-check-extension.ts; src/lib/cert-check-extension.test.ts
 // fails if the two drift.
 globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
-  VERSION: "1.7.0",
+  VERSION: "1.8.0",
   SSI_MANUAL_REQUEST_TYPE: "ssi-manual-fill",
   MARKER_ATTRIBUTE: "data-diveday-cert-check",
   READY_EVENT: "diveday-cert-check-ready",
@@ -12,18 +12,21 @@ globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
   ELEARNING_REQUEST_TYPE: "elearning-check",
   // The page asks which copy is here: its version and the agencies it checks.
   HELLO_REQUEST_TYPE: "hello",
-  // Settings' "Try the checks": fill a sample page this extension carries, or
+  // Settings' Card checks Details: fill a sample page this extension carries, or
   // say whether a PADI Pros' Site tab is signed in. Neither opens an agency.
   DRY_RUN_REQUEST_TYPE: "dry-run",
   PADI_SESSION_REQUEST_TYPE: "padi-session",
   RESULT_TYPE: "agency-check-result",
+  // The SSI tab a manual check opened was closed: the page that asked is
+  // brought back to the front and told which request it was.
+  SSI_RETURNED_TYPE: "ssi-returned",
   PAGE_TEXT_MAX_LENGTH: 50000,
   // An address that signs in, signs up or manages an account, never a lookup:
   // the one rule the service worker and the form filler both read (the filler
   // is handed it, since an injected function sees nothing outside itself).
   SIGN_IN_PATH: "log-?in|sign-?in|sign-?up|register|account|auth|profile",
   // How the DiveDay server reads a DiveChek record (DIVECHEK_RECORD in
-  // src/lib/agency-check.ts): the excerpt (fill.js) ends each record of the
+  // src/lib/agency-check/): the excerpt (fill.js) ends each record of the
   // diver's where the server ends it, so no neighbour's line comes back.
   // src/lib/cert-check-extension-excerpt.test.ts fails if the two drift.
   DIVECHEK_RECORD: {

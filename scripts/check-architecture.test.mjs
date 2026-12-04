@@ -3,7 +3,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { auditBaseline, collectViolations, importsOf } from "./check-architecture.mjs";
+import {
+  auditBaseline,
+  collectViolations,
+  importsOf,
+  renderRuleSplit,
+  ruleSplit,
+} from "./check-architecture.mjs";
 
 // ---------------------------------------------------------------------------
 // Throwaway trees shaped like the repo, because the thing under test is
@@ -544,4 +550,34 @@ it("allows a native Node import of a concept folder's explicit index", async () 
     "scripts/states.mjs": 'import { states } from "../src/features/day/world/index.ts";',
   });
   expect(flat(await collectViolations(root))).toEqual([]);
+});
+
+describe("ruleSplit", () => {
+  const door = (file, module) =>
+    `${file}: imports @/${module}/x — src/${module} is a module, reach it through "@/${module}" (its index.ts)`;
+
+  it("splits the banked violations by rule, largest first, with the modules reached past", () => {
+    const violations = new Map([
+      ["src/a.ts", [door("src/a.ts", "lib/notifications"), door("src/a.ts", "lib/storage")]],
+      [
+        "src/b.ts",
+        [
+          door("src/b.ts", "lib/notifications"),
+          "src/b.ts: value-imports @/db/client — src/lib is the framework-free domain layer",
+        ],
+      ],
+    ]);
+    const split = ruleSplit(violations);
+    expect(split.map(({ count }) => count)).toEqual([3, 1]);
+    expect(split[0].modules).toEqual([
+      ["src/lib/notifications", 2],
+      ["src/lib/storage", 1],
+    ]);
+    expect(renderRuleSplit(split)[0]).toContain("most reached: src/lib/notifications 2");
+    expect(renderRuleSplit(split)[1]).toBe("- 1: src/lib is the framework-free domain layer");
+  });
+
+  it("says nothing for a clean tree", () => {
+    expect(ruleSplit(new Map())).toEqual([]);
+  });
 });

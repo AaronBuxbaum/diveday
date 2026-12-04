@@ -1,7 +1,7 @@
+import type { DbExecutor } from "@/db/client";
+import { gearItems, gearServiceEvents } from "@/db/schema";
 import { calendarDateInTimezone, shiftCalendarDateMonths } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
-import type { DbExecutor } from "../client";
-import { gearItems, gearServiceEvents } from "../schema";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
 
 /** Enough cylinders and sized rental kit to serve the shop's two boats. */

@@ -64,7 +64,7 @@ export {
  * A `cleared` event is an explicit undo — "the diver returns to awaiting"
  * (`RollCallState`, this file). Roll-call events are append-only (a clear
  * inserts a new row, it never replaces the boarded/not_boarded row it
- * undoes — `recordRollCall`, src/db/manifests.ts), so "does history include
+ * undoes — `recordRollCall`, src/db/manifests/), so "does history include
  * a cleared event" is the wrong question; the right one, mirroring
  * `listLatestRollCallsByCheckpoint`'s own "clear undoes to awaiting" semantics,
  * is "for this diver at this checkpoint, does their *latest* event still
@@ -328,7 +328,7 @@ export type ManifestDiverInput = {
    * Display and head-count input only, and **never a gate**: nothing on the
    * boarding path refuses. If the diver walks up after all the crew board
    * them, and the rail takes the released seat back (`reclaimReleasedSeat`,
-   * src/db/manifests.ts) — which is also why this flag goes false on the next
+   * src/db/manifests/) — which is also why this flag goes false on the next
    * read rather than needing a rule of its own.
    *
    * Optional, and absent means false: a manifest assembled by hand, or a
@@ -1124,7 +1124,7 @@ export type TripManifest = {
      *
      * It exists because nothing on the boarding path refuses: a diver marked
      * not here has a released seat a walk-in can buy, and boarding them at the
-     * rail takes it back (`reclaimReleasedSeat`, src/db/manifests.ts) rather
+     * rail takes it back (`reclaimReleasedSeat`, src/db/manifests/) rather
      * than refusing a body the crew is looking at. Over-capacity is the
      * consequence that must then be *said*, since it is no longer prevented.
      * Attention state only — it gates nothing, here or anywhere.

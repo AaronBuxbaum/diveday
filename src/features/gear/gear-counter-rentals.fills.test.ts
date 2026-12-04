@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { cards } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { cards } from "@/db/schema/index";
 import {
   heldBy,
   insertShop,
@@ -11,7 +11,7 @@ import {
   rented,
   staffer,
   unit,
-} from "../../test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
+} from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import {
   checkOutCounterRental,
   correctCounterTankFill,

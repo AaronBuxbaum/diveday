@@ -1,9 +1,9 @@
 import { and, asc, eq, gte } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { tripDives, trips } from "@/db/schema";
 import { nowDate } from "@/lib/clock";
 import { DEFAULT_DOCK_DAY_RHYTHM, dockDayOffsets } from "@/lib/diver-planning";
 import { seededShopContext } from "@/test/db";
-import { tripDives, trips } from "../schema";
 
 async function legsOf(
   db: Awaited<ReturnType<typeof seededShopContext>>["db"],

@@ -3,20 +3,20 @@ import {
   calendarDateInTimezone,
   isCalendarDateExpired,
   isValidCalendarDate,
-} from "../../../lib/calendar-date";
-import type { CrewCredentialSnapshot } from "../../../lib/crew-credential-snapshot";
+} from "@/lib/calendar-date";
+import type { CrewCredentialSnapshot } from "@/lib/crew-credential-snapshot";
 import {
   isCredentialedRole,
   lastDayOfDeparture,
   rolesMissingCredential,
   type TripCrewRole,
-} from "../../../lib/crew-roles";
-import { rollCallCheckpoints } from "../../../lib/roll-call";
+} from "@/lib/crew-roles";
+import { rollCallCheckpoints } from "@/lib/roll-call";
 import {
   inAfterDivePopulation,
   isAccountedForAfterDive,
   type RollCallState,
-} from "../../../lib/roll-call-population";
+} from "@/lib/roll-call-population";
 
 /**
  * **The month's safety, read from what the shop already records** (the

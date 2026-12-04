@@ -7,7 +7,7 @@ paths:
 # Rules for `src/app/` and `src/components/`
 
 Each rule names what enforces it; the reasoning, the ADRs and the longer form of every row are in
-[docs/agents/repo-checks.md](../../docs/agents/repo-checks.md#the-surfaces-rules).
+[docs/agents/repo-checks/rules-surfaces.md](../../docs/agents/repo-checks/rules-surfaces.md).
 
 ## Where things are
 
@@ -23,7 +23,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 - **A staff page opens with** `requireShopSurface` (`src/features/accounts/session.ts`); every refusal throws, a
   cross-tenant miss is `notFound()` (`src/features/accounts/session.test.ts`).
 - **A retired staff URL is deleted, not redirected** (H-20260815-no-legacy); the full rule is in
-  [repo checks](../../docs/agents/repo-checks.md#there-is-no-legacy-delete-it).
+  [repo checks](../../docs/agents/repo-checks/rules-db.md#there-is-no-legacy-delete-it).
 - **Server actions**: a sibling `*-actions.ts` with file-level `"use server"`, `src/app/actions/`
   when shared; inline is the exception and names why (ADR 20260803-invoicing-role-gate). A staff
   mutation is a `defineAction` declaration (`src/features/platform/server-action.ts`) where its area moved;

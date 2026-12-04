@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { markBookingNoShow } from "@/features/boarding/no-show";
+import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { nowMs } from "@/lib/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
-import { markBookingNoShow } from "../features/boarding/no-show";
-import { issuePartySeatClaims } from "../features/bookings/seat-claims/store";
 import { createBookingParty } from "./bookings";
 import type { AppDb } from "./client";
 import { bookings } from "./schema";

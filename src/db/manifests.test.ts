@@ -1,6 +1,9 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { checkInBooking, undoCheckInBooking } from "@/features/boarding/check-in/store";
+import { markBookingNoShow } from "@/features/boarding/no-show";
+import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { ageOnDate, birthdayCallout } from "@/lib/age";
 import { STAFF_ROLES } from "@/lib/authz";
 import { isWaiverCode } from "@/lib/blockers";
@@ -12,15 +15,12 @@ import { type RollCallCheckpoint, rollCallCompleteness } from "@/lib/manifests";
 import { serializeManifests } from "@/lib/offline-manifests";
 import type { RollCallCausalContext } from "@/lib/roll-call-causality";
 import { markArrived } from "@/test/arrivals";
-import { checkInBooking, undoCheckInBooking } from "../features/boarding/check-in/store";
-import { markBookingNoShow } from "../features/boarding/no-show";
-import { listRollCallGaps } from "../features/boarding/roll-call-gaps";
 import {
   clearAnswers,
   ctx,
   manifestContext,
   manifestCrewSeat,
-} from "../test/substrate-fixtures/db/manifests-test-fixtures";
+} from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { standingArrivalStatus } from "./arrival-provenance";
 import { listAvailableGearUnits, reserveGearUnit } from "./gear";
 import { subscribeManifestEvents } from "./manifest-events";

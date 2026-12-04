@@ -3,6 +3,18 @@
 // "Repository safeguards" in its check name, and history before 2026-10-07 was squashed, so no
 // guard's value could be measured (test review 2026-10-14).
 
+/** Where a guard's reasoning is written up, one short file per guard. */
+export const GUARD_DOCS = "docs/agents/repo-checks";
+
+/**
+ * The line a failing guard ends with: the path of its own write-up, when it has one. A red guard
+ * sends a session to that one file, never to the whole set.
+ */
+export function guardDocLine(label, exists) {
+  const doc = `${GUARD_DOCS}/${label}.md`;
+  return exists(doc) ? `why: ${doc}` : "";
+}
+
 /** The JSON record of one run: every guard's name and whether it passed. */
 export function checkRepoRecord(results, { sha = "", ref = "", at = new Date() } = {}) {
   return {

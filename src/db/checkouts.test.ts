@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
 import { nowDate } from "@/lib/clock";
 import type { CheckoutSessionLookupResult, CheckoutSessionSnapshot } from "@/lib/payments/checkout";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { sendDeal } from "@/test/deal";
 import { fakeCheckout, fakeEmail, fakePromotions, recordingCheckout } from "@/test/fakes";
-import { getActiveTripPromoByCode } from "../features/money/trip-promos";
 import { cancelBooking, createBookingParty } from "./bookings";
 import {
   getLatestCheckoutForBooking,

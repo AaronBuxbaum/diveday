@@ -18,7 +18,7 @@ connection primitive — and the surface being refreshed is specifically the *of
 where the whole point is tolerating unreliable signal. A push channel only helps a connected device; it
 cannot replace the reconnect/visibility/interval fallback a boat losing signal still needs.
 
-`recordRollCall` (`src/db/manifests.ts`) is the single choke point for every roll-call write — both the
+`recordRollCall` (`src/db/manifests/`) is the single choke point for every roll-call write — both the
 live manifest page's server action and the offline-sync API route (`src/app/api/offline-manifests/sync`)
 call it. It is the one place "the live manifest changed" can be raised for every writer at once.
 
