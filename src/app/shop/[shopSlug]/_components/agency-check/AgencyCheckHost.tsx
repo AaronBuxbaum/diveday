@@ -203,6 +203,7 @@ export function AgencyCheckHost({
   action,
   addListedAction,
   offersAt = "row",
+  toastPlacement = "fixed",
   copies,
   pauseMs = AGENCY_CHECK_QUEUE_PAUSE_MS,
   locale,
@@ -216,6 +217,8 @@ export function AgencyCheckHost({
   /** Without it, a match's other cards are not offered. */
   addListedAction?: AgencyListedHostAction;
   offersAt?: "row" | "slot";
+  /** "inline" keeps a match's Undo in the page's flow, under the card, where the record has room for it. */
+  toastPlacement?: "fixed" | "inline";
   copies: Partial<Record<CheckableAgency, AgencyCheckAgencyCopy>>;
   /** The pause between two lookups of a "Check all"; a test shortens it. */
   pauseMs?: number;
@@ -477,6 +480,7 @@ export function AgencyCheckHost({
           pendingLabel={toastCopy.undoPending}
           undoLabel={toastCopy.undo}
           dismissLabel={toastCopy.dismiss}
+          placement={toastPlacement}
         />
       ) : null}
     </HostContext.Provider>

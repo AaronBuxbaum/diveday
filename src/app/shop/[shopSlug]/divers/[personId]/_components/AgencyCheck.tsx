@@ -129,6 +129,7 @@ export function AgencyCheck({
       action={hostAction}
       addListedAction={hostAddListed}
       copies={copies}
+      toastPlacement="inline"
       locale={locale}
       timeZone={timeZone}
     >

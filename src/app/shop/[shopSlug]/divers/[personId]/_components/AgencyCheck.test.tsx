@@ -288,6 +288,25 @@ describe("AgencyCheck when the browser is in the way", () => {
   });
 });
 
+describe("AgencyCheck's match", () => {
+  it("draws its Undo toast in the card's flow, not over the record", async () => {
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
+    vi.mocked(requestAgencyPage).mockResolvedValue({ ok: true, pageText: "page" });
+    const action: Props["action"] = async () => ({
+      ok: true,
+      verdict: "match",
+      effect: "certified",
+      undo: { certificationId: "c-1" },
+    });
+    renderCard("ssi", { query: LENA }, { action });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Check with SSI" }));
+    });
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    expect(undo.closest(".fixed")).toBeNull();
+  });
+});
+
 describe("AgencyCheck and the diver's name", () => {
   /** extension-certs-10: "María García López" is tried as García López when López finds nobody. */
   it("tries the rest of a three-word name as the family name once, and posts the names it typed", async () => {
