@@ -38,6 +38,8 @@ export type ShopSectionNavCopy = {
   navAriaLabel: string;
   sections: Record<StaffSection, string>;
   more: string;
+  /** More's last row: the boats saved on this phone, `/offline-manifest` (mobile-dock-06). */
+  savedBoats: string;
   /** The blocked count's noun, already pluralised for the number it carries. */
   blockedLabel: string;
 };
@@ -413,6 +415,17 @@ function MoreMenu({
               </li>
             );
           })}
+          <li>
+            {/* Outside the shop's routes: the copy lives on this phone, not under a shop. */}
+            <Link
+              href="/offline-manifest"
+              onClick={close}
+              className={`flex min-h-11 items-center gap-3 ${SEGMENT_CORNER} px-3 text-sm font-medium text-foreground`}
+            >
+              <DiveDayIcon name="boat" className="size-5" />
+              {copy.savedBoats}
+            </Link>
+          </li>
         </ul>
       ) : null}
     </div>

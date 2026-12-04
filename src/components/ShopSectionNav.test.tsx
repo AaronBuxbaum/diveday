@@ -50,6 +50,7 @@ const props = {
       settings: "Settings",
     },
     more: "More",
+    savedBoats: "Saved boats",
     blockedLabel: "blocked",
   } satisfies ShopSectionNavCopy,
 };
