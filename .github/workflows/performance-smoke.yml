@@ -17,6 +17,7 @@ on:
       - "benchmarks/**"
       - "playwright.benchmarks.config.ts"
       - "scripts/perf-budget*"
+      - "scripts/perf-regression*"
       - ".github/workflows/performance-smoke.yml"
 
 concurrency:
@@ -25,6 +26,8 @@ concurrency:
 
 permissions:
   contents: read
+  # Reads the last scheduled run's timing history (scripts/perf-regression.mjs).
+  actions: read
 
 jobs:
   smoke:
@@ -39,6 +42,24 @@ jobs:
       - uses: ./.github/actions/playwright-shell
       - run: pnpm e2e:build
       - run: pnpm exec playwright test --config playwright.benchmarks.config.ts
+      # The last scheduled run's history of the eight weekly timings. None yet,
+      # or expired: the comparison starts quiet and builds it again.
+      - name: Fetch the timing history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow performance-smoke.yml --event schedule --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run_id" ]; then gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n perf-history -D perf-history || true; fi
+      # Fails the weekly run when a page's cold load or navigation is 30% over its median.
+      - name: Compare with the last eight weekly runs
+        run: node scripts/perf-regression.mjs ${{ github.event_name == 'schedule' && '--fail --record' || '' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && github.event_name == 'schedule'
+        with:
+          name: perf-history
+          path: perf-history/
+          if-no-files-found: ignore
+          retention-days: 90
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
