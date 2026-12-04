@@ -12,8 +12,13 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { catchUpKind, DESK_FLAGGED_CODES, DESK_SEAT_CODES, deskCodesFeeding } from "@/lib/activity";
 import type { CatchUpEvent } from "@/lib/day/catch-up";
+import {
+  catchUpKind,
+  DESK_FLAGGED_CODES,
+  DESK_SEAT_CODES,
+  deskCodesFeeding,
+} from "@/lib/records/activity";
 import { nowDate } from "@/lib/time/clock";
 import { seatCheckedIn } from "./arrival-provenance";
 import type { AppDb, DbExecutor } from "./client";
@@ -26,7 +31,7 @@ import { seatNotCancelled } from "./trips-queries";
  * #2701): where each person had read up to on a departure, and the desk lines
  * after it.
  *
- * A desk line is an `activity_events` row whose code `src/lib/activity.ts`
+ * A desk line is an `activity_events` row whose code `src/lib/records/activity.ts`
  * flags for the desk (`catchUpKind`): a desk-only code, or a trail code such as
  * a check-in whose one row both the trail and the strip read. The strip's
  * staff-only rows sit in the trail's table, so every read here is staff-only

@@ -1,6 +1,6 @@
 import type { MonthMoneyDetail } from "@/features/reports/report-lines";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { buildCsv, type CsvValue } from "@/lib/export";
+import { buildCsv, type CsvValue } from "@/lib/records/export";
 import { BY_LINE_KEYS } from "../_components/MonthMoneyDetail";
 
 /**

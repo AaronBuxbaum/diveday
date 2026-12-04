@@ -1,4 +1,4 @@
-import type { ExportTable } from "@/lib/export";
+import type { ExportTable } from "@/lib/records/export";
 
 /**
  * **A rehearsal is not in the export** (ADR 20261012-rehearsal-departures).

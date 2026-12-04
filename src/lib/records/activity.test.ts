@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CATCH_UP_KINDS } from "@/lib/day/catch-up";
 import {
   ACTIVITY_CODES,
   ACTIVITY_REDACTED,
@@ -12,7 +13,6 @@ import {
   isActivityCode,
   isDeskOnlyCode,
 } from "./activity";
-import { CATCH_UP_KINDS } from "./day/catch-up";
 
 describe("an activity code read back from the table", () => {
   it("knows every code it declares, once", () => {

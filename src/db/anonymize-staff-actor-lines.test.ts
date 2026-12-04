@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { ACTIVITY_REDACTED } from "@/lib/activity";
+import { ACTIVITY_REDACTED } from "@/lib/records/activity";
 import { fileScopedShopContext } from "@/test/db";
 import { activityEvents, bookings, people, personRoles } from "./schema";
 

@@ -1,7 +1,7 @@
 import type { reviewModerationEvents } from "@/db/schema";
 import { verifyCourseFormIntegrity } from "@/lib/course-form-integrity";
-import type { CsvValue } from "@/lib/export";
-import { EXPORT_FILE_NOTES } from "@/lib/export";
+import type { CsvValue } from "@/lib/records/export";
+import { EXPORT_FILE_NOTES } from "@/lib/records/export";
 import type { DiverExportContext, ShopExportContext } from ".";
 import type { ExportFileSpec } from "./tables";
 

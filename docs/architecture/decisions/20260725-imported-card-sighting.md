@@ -96,6 +96,6 @@ surface listing every card awaiting a sighting), not a bulk tap.
 
 Escape hatch: drop `cardSighted` from both signatures and the two `card_sighting_required` branches to
 return to a one-tap confirm; the UI control and the notice are the only other places to touch. For the
-ladder guard, `TECHNICAL_CERT`/`DISCIPLINE_QUALIFIER` are two constants in `src/lib/import/cards.ts` —
+ladder guard, `TECHNICAL_CERT`/`DISCIPLINE_QUALIFIER` are two constants in `src/lib/records/import/cards.ts` —
 loosening either widens what maps to a rung, and both are covered by `normalizeLevel` tests that name
 the real agency certifications they stand for.

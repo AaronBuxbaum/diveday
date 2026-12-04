@@ -9,8 +9,8 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { canPersonImportShopData } from "@/features/records/import";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import { IMPORT_HONESTY_TABLE, type ImportScopeRowId } from "@/lib/import";
 import { getMigrationGuide } from "@/lib/public-site/migration-guides";
+import { IMPORT_HONESTY_TABLE, type ImportScopeRowId } from "@/lib/records/import";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { DiveSiteImportPanel } from "./DiveSiteImportPanel";
 import { GearImportPanel } from "./GearImportPanel";
@@ -48,7 +48,7 @@ function importTab(what: string | undefined): ImportTab {
  * This surface's words for {@link IMPORT_HONESTY_TABLE}'s rows — the staff
  * bundle's map, mirroring the diver-bundle `IMPORT_SCOPE_ROW_KEYS` the
  * /switching pages use (one bundle per surface; the table's rows and buckets
- * stay the single source in src/lib/import/).
+ * stay the single source in src/lib/records/import/).
  */
 const SCOPE_ROW_KEYS: Record<ImportScopeRowId, { what: StaffMessageKey; detail: StaffMessageKey }> =
   {

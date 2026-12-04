@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it, onTestFinished } from "vitest";
-import { prepareContactImport } from "@/lib/import";
+import { prepareContactImport } from "@/lib/records/import";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { commitContactImport } from "@/test/words-wiring";
 import { DEV_STAFF_LOGINS } from "./dev-credentials";

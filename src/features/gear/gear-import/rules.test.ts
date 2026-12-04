@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_IMPORT_BYTES, MAX_IMPORT_CELL_LENGTH, MAX_IMPORT_COLUMNS } from "@/lib/import";
+import { MAX_IMPORT_BYTES, MAX_IMPORT_CELL_LENGTH, MAX_IMPORT_COLUMNS } from "@/lib/records/import";
 import { MAX_GEAR_IMPORT_ROWS, prepareGearImport } from "./rules";
 
 /**

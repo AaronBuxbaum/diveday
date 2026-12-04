@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { csvCell } from "@/lib/export";
+import { csvCell } from "@/lib/records/export";
 import { unguardFormula } from "./csv-formula";
 
 describe("unguardFormula", () => {

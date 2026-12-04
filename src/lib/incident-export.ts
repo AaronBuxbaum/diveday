@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import type { Certification, NitroxCertification, SpecialtyCertification } from "@/db/schema";
-import { type ActivityCode, activityParams } from "./activity";
 import {
   isTurnedAwayOffBoat,
   type RollCallCheckpoint,
@@ -21,6 +20,7 @@ import { withholdHeldSeatParticulars } from "./bookings/held-seat";
 import { countParticipants, type ParticipantCounts } from "./bookings/participant-types";
 import type { DepthUnit } from "./depth-units";
 import type { IncidentKind, IncidentSeverity } from "./incident-reports";
+import { type ActivityCode, activityParams } from "./records/activity";
 import {
   isUnclearedReferral,
   type RecordWaiverStanding,

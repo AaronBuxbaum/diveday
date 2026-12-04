@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shops";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { DiveDaySession } from "@/lib/accounts/auth";
-import { IMPORT_HONESTY_TABLE } from "@/lib/import";
+import { IMPORT_HONESTY_TABLE } from "@/lib/records/import";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";

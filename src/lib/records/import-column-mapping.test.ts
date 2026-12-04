@@ -47,7 +47,7 @@ describe("explicit lossless import mapping", () => {
 it("bundles positional mapping and correction downloads for a browser", async () => {
   const { build } = await import("esbuild");
   const result = await build({
-    entryPoints: ["src/lib/import-column-mapping.ts"],
+    entryPoints: ["src/lib/records/import-column-mapping.ts"],
     bundle: true,
     platform: "browser",
     write: false,

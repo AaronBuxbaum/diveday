@@ -105,8 +105,8 @@ import {
   workOrderLines,
   workOrders,
 } from "@/db/schema";
-import { DESK_ONLY_CODES } from "@/lib/activity";
-import type { CsvValue, ExportTable } from "@/lib/export";
+import { DESK_ONLY_CODES } from "@/lib/records/activity";
+import type { CsvValue, ExportTable } from "@/lib/records/export";
 
 /**
  * **The tables the export bundles read whole**, one entry per table: which

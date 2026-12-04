@@ -1832,7 +1832,7 @@
     "src/i18n/welcome-cue-labels.ts": 4,
     "src/instrumentation.ts": 1,
     "src/lib/accounts/account-tokens.ts": 2,
-    "src/lib/activity.ts": 50,
+    "src/lib/records/activity.ts": 50,
     "src/lib/platform/add-panel.ts": 1,
     "src/lib/address-lookup.ts": 1,
     "src/lib/people/age.ts": 1,
@@ -1907,7 +1907,7 @@
     "src/lib/public-site/embed-snippets.ts": 1,
     "src/lib/emergency-reference.ts": 5,
     "src/lib/platform/error-token.ts": 1,
-    "src/lib/export.ts": 2,
+    "src/lib/records/export.ts": 2,
     "src/lib/feature-coverage.ts": 1,
     "src/lib/public-site/feature-pages.ts": 2,
     "src/lib/fly-safe.ts": 8,
@@ -1919,11 +1919,11 @@
     "src/lib/bookings/held-seat.ts": 6,
     "src/lib/messages/held-sends.ts": 7,
     "src/lib/people/identity-match.ts": 3,
-    "src/lib/import/cards.ts": 6,
-    "src/lib/import/cells.ts": 4,
-    "src/lib/import/contacts.ts": 3,
-    "src/lib/import/fields.ts": 1,
-    "src/lib/import/types.ts": 2,
+    "src/lib/records/import/cards.ts": 6,
+    "src/lib/records/import/cells.ts": 4,
+    "src/lib/records/import/contacts.ts": 3,
+    "src/lib/records/import/fields.ts": 1,
+    "src/lib/records/import/types.ts": 2,
     "src/lib/in-training.ts": 1,
     "src/lib/messages/inbox.ts": 2,
     "src/lib/incident-export.ts": 32,
@@ -2755,7 +2755,7 @@
     "src/lib/certifications/agency-check.test.ts": 925,
     "src/lib/dive-prep.test.ts": 1935,
     "src/lib/dive-prep.ts": 1199,
-    "src/lib/import.test.ts": 1386,
+    "src/lib/records/import.test.ts": 1386,
     "src/lib/incident-export.test.ts": 1067,
     "src/lib/incident-export.ts": 1428,
     "src/lib/boarding/manifests.test.ts": 1019,
@@ -2776,9 +2776,9 @@
     "//": "Code lines (blank and comment lines left out) of the top-level functions under src/app, src/components, src/features, src/db, src/lib still over 300, keyed <file>#<name>. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
     "//absorbed": [
       {
-        "why": "split of src/lib/import.ts into src/lib/import/: prepareContactImport moved file unchanged",
+        "why": "split of src/lib/records/import.ts into src/lib/records/import/: prepareContactImport moved file unchanged",
         "files": {
-          "src/lib/import/contacts.ts#prepareContactImport": "0 -> 429"
+          "src/lib/records/import/contacts.ts#prepareContactImport": "0 -> 429"
         }
       }
     ],
@@ -2787,7 +2787,7 @@
     "src/db/seed/history.ts#seedHistory": 631,
     "src/db/seed/more-trips.ts#seedMoreTrips": 607,
     "src/db/seed/trips.ts#seedTrips": 327,
-    "src/lib/import/contacts.ts#prepareContactImport": 429
+    "src/lib/records/import/contacts.ts#prepareContactImport": 429
   },
   "live-people": {
     "//": "Reads of `people` written before scripts/check-live-people.mjs that carry no `livePerson()`, per file. Most are right (a by-id read in a transaction, a name for an activity line); a count may only fall. Written by `node scripts/check-live-people.mjs --write`."

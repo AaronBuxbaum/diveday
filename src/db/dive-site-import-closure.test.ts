@@ -5,7 +5,7 @@ import {
   prepareDiveSiteImport,
 } from "@/features/sites/dive-sites/dive-site-import.rules";
 import { commitDiveSiteImport } from "@/features/sites/dive-sites/dive-site-import.store";
-import { buildCsv } from "@/lib/export";
+import { buildCsv } from "@/lib/records/export";
 import { unseededTestDb } from "@/test/db";
 import { diveSites, people, shops } from "./schema";
 

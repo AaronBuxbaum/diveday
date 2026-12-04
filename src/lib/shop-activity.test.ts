@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTIVITY_CODES } from "./activity";
+import { ACTIVITY_CODES } from "./records/activity";
 import {
   ACTIVITY_CODE_KINDS,
   activityCodesOfKind,

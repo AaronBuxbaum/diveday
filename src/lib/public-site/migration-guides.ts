@@ -1,5 +1,5 @@
 import type { DiverMessageKey } from "@/i18n/messages";
-import type { ImportScopeRowId } from "@/lib/import";
+import type { ImportScopeRowId } from "@/lib/records/import";
 
 /**
  * Published switching guides: an outcome to try, an honest fit comparison and
@@ -146,7 +146,7 @@ export type MigrationGuide = {
 
 /**
  * The diver-bundle words for {@link IMPORT_HONESTY_TABLE}'s rows
- * (src/lib/import/), one entry per row id. Every switching page — the
+ * (src/lib/records/import/), one entry per row id. Every switching page — the
  * incumbent guides and /switching/spreadsheet — renders the table through this
  * one map, so the scope statement stays verbatim-identical across guides; the
  * staff importer renders the same rows through its own staff-bundle map
@@ -224,7 +224,7 @@ export const IMPORT_SCOPE_ROW_KEYS: Record<
  * verified against the importer's actual behavior, not aspirational: the
  * re-import claim matches `findOrCreatePerson`'s email-match update-in-place
  * (src/features/records/import/store.ts) and `priorVisitDedupeKey`'s idempotent history key
- * (src/lib/import/).
+ * (src/lib/records/import/).
  *
  * `crewFirst` leads, and is deliberately not called `step5` even though it is
  * the fifth step this section grew (the 2026-08-27 conversion review, "help

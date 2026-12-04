@@ -14,9 +14,9 @@ import {
 } from "@/features/records/import";
 import { declinedSizeNote } from "@/i18n/import-notes";
 import { parseImportAssist } from "@/lib/ai/assists/import-mapping";
-import type { ImportFatalCode, ImportFatalParams } from "@/lib/import";
-import { prepareContactImport } from "@/lib/import";
-import { parseManualImportMapping } from "@/lib/import-manual-mapping";
+import type { ImportFatalCode, ImportFatalParams } from "@/lib/records/import";
+import { prepareContactImport } from "@/lib/records/import";
+import { parseManualImportMapping } from "@/lib/records/import-manual-mapping";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 

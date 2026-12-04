@@ -4,7 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
 import { Table, TBody, Td, THead, Th } from "@/components/ui/table";
 import { fill, pluralForm } from "@/i18n/fill";
-import type { ImportIssue, ManualImportMapping, PreparedImport } from "@/lib/import";
+import type { ImportIssue, ManualImportMapping, PreparedImport } from "@/lib/records/import";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import type { ImportActionState } from "./actions";
 import type { ImportWizardCopy } from "./import-wizard-copy";
@@ -27,7 +27,7 @@ function issueTemplate(template: string | { one: string; other: string }, count?
 /**
  * One issue's placeholder values, with `field` resolved from the `ImportField`
  * code to the column label this staffer is already reading on the mapping
- * table above. `src/lib/import/` emits codes and never words, so the label
+ * table above. `src/lib/records/import/` emits codes and never words, so the label
  * can only be looked up here, where the translated copy is.
  */
 function issueValues(

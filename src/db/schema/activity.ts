@@ -14,8 +14,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { DESK_ONLY_CODES } from "@/lib/activity";
 import type { DraftFields } from "@/lib/platform/form-drafts";
+import { DESK_ONLY_CODES } from "@/lib/records/activity";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
@@ -78,7 +78,7 @@ export const internalNotes = pgTable(
  * **Who may read a line** (issue #2701, the #1202 disclosure boundary): `staff`
  * is every staff-facing trail line and every desk line the crew's catch-up
  * strip reads; `diver` is a line a diver-facing surface may print. Set by the
- * recorder from the code (`activityAudience` in `src/lib/activity.ts`), and
+ * recorder from the code (`activityAudience` in `src/lib/records/activity.ts`), and
  * `staff` by default, so a writer that forgets it fails closed.
  */
 export const activityAudience = pgEnum("activity_audience", ["staff", "diver"]);
@@ -113,7 +113,7 @@ export const activityEvents = pgTable(
     actorPersonId: uuid("actor_person_id").references(() => people.id),
     /**
      * **Why the system acted**, as a code from `SYSTEM_REASONS` in
-     * `src/lib/activity.ts` (`minimum_not_met`), set exactly when there is no
+     * `src/lib/records/activity.ts` (`minimum_not_met`), set exactly when there is no
      * actor. Never a sentence: the words come from the activity labels bundle.
      */
     systemReason: text("system_reason"),
@@ -148,7 +148,7 @@ export const activityEvents = pgTable(
      */
     orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
     /**
-     * **What happened**, as a code from `src/lib/activity.ts` — never a
+     * **What happened**, as a code from `src/lib/records/activity.ts` — never a
      * sentence.
      *
      * This column used to be `message`, holding English built in `src/db` and

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { DESK_ONLY_CODES, type DeskOnlyCode } from "@/lib/activity";
+import { DESK_ONLY_CODES, type DeskOnlyCode } from "@/lib/records/activity";
 import { fileScopedShopContext } from "@/test/db";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from "./export";
 import {

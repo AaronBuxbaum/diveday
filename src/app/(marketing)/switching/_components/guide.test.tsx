@@ -412,7 +412,7 @@ describe("guide contents and import reference", () => {
     expect(reference?.textContent).toContain("Comes across");
     expect(reference?.textContent).toContain("Stays behind");
     // Every row remains in the detailed reference, from the importer-owned registry.
-    const { IMPORT_HONESTY_TABLE } = await import("@/lib/import");
+    const { IMPORT_HONESTY_TABLE } = await import("@/lib/records/import");
     expect(reference?.querySelectorAll("li")).toHaveLength(IMPORT_HONESTY_TABLE.length);
   });
 });

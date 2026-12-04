@@ -12,7 +12,7 @@ import {
   exportMediaFiles,
   fetchExportPhotos,
   zipExportBundle,
-} from "@/lib/export";
+} from "@/lib/records/export";
 
 /**
  * One shop's backup bundle: the same zip the staff export download produces

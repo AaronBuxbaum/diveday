@@ -101,7 +101,7 @@
  * a clock does not govern. `waiver_records` and course-form records remain
  * unresolved under H-20260730-evidence-retention-period-deletion.
  */
-import { isDeskOnlyCode } from "@/lib/activity";
+import { isDeskOnlyCode } from "@/lib/records/activity";
 import { DAY_MS } from "@/lib/time/clock";
 
 /**
@@ -254,7 +254,7 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
    * (one short row per operational act).
    *
    * It is also the longest window on personal data anywhere here: `params`
-   * holds the actor's and the diver's names as words (`src/lib/activity.ts`),
+   * holds the actor's and the diver's names as words (`src/lib/records/activity.ts`),
    * not ids resolved live. Erasure redacts them on request, by id and by name
    * (`src/features/records/anonymize.ts`); this window bounds only what nobody asked to
    * erase. ADR 20260803-append-only-retention says the same.
@@ -540,7 +540,7 @@ export function dietaryNoteCutoff(now: Date): Date {
 /**
  * **30 days for a desk-only line**, and the shortness *is* the feature
  * (issues #1202, #1187, #2701). A desk-only line (`DESK_ONLY_CODES` in
- * `src/lib/activity.ts`) is a same-day handoff: a unit swapped, a pickup set,
+ * `src/lib/records/activity.ts`) is a same-day handoff: a unit swapped, a pickup set,
  * a diver asking the crew for a hand. Nothing reads one after the boat is
  * home, and a per-person catch-up that could still be replayed a season later
  * is precisely the surveillance feed #1202's boundary refuses. The row carries

@@ -1,8 +1,8 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { people, priorVisits } from "@/db/schema";
-import type { PreparedImport } from "@/lib/import";
-import { importIdentityConflicts } from "@/lib/import-identity";
+import type { PreparedImport } from "@/lib/records/import";
+import { importIdentityConflicts } from "@/lib/records/import-identity";
 
 export type VisitImportOutcome = "add" | "existing" | "duplicate" | "skip";
 export type ImportMatchRow = {

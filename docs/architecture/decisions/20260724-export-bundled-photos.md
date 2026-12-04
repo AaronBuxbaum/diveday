@@ -23,7 +23,7 @@ practical — no background job or async delivery is needed.
   `image_urls[]` value referenced anywhere in the bundle's rows into a deduped, sorted
   `photoUrls: string[]` on `ExportBundleInput`.
 - The download route (`src/app/shop/[shopSlug]/settings/export/download/route.ts`) calls the new
-  `fetchExportPhotos` (`src/lib/export.ts`) after the CSVs are built, and zips each fetched photo
+  `fetchExportPhotos` (`src/lib/records/export.ts`) after the CSVs are built, and zips each fetched photo
   into the bundle at `photos${new URL(url).pathname}` — the same path segment the URL already
   carries (`cards/`, `recap/`, `dive-sites/`, `courses/`), so a reader can always find a CSV's
   `image_url` at the matching `photos/...` path with no lookup table.

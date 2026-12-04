@@ -55,7 +55,7 @@ describe("import roster match preview", () => {
 
 it("rechecks advisory matches at commit and repeats a manually mapped file without duplicate evidence, notes, or fit profiles", async () => {
   const { db, shop } = ctx;
-  const { prepareContactImport: prepare } = await import("@/lib/import");
+  const { prepareContactImport: prepare } = await import("@/lib/records/import");
   const { commitContactImport } = await import("@/test/words-wiring");
   const { userAccounts, cards, waiverRecords, internalNotes, rentalFitProfiles } = await import(
     "@/db/schema"
@@ -97,7 +97,7 @@ it("rechecks advisory matches at commit and repeats a manually mapped file witho
 it.each(["recognized", "assisted", "manual"] as const)(
   "shows %s name conflicts and revalidates roster changes",
   async (mode) => {
-    const { prepareContactImport: prepare } = await import("@/lib/import");
+    const { prepareContactImport: prepare } = await import("@/lib/records/import");
     const { commitContactImport } = await import("@/test/words-wiring");
     const { userAccounts } = await import("@/db/schema");
     const { DEV_STAFF_LOGINS } = await import("@/db/dev-credentials");

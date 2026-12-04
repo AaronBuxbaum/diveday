@@ -1,4 +1,4 @@
-import { normalizeImportKey } from "@/lib/import-key";
+import { normalizeImportKey } from "@/lib/records/import-key";
 import { isTechnicalCertName } from "./cards";
 import {
   HEADER_ALIASES,

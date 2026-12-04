@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { certificationAgency, certificationLevel } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
+import { IMPORT_SCOPE_ROW_KEYS } from "@/lib/public-site/migration-guides";
 import { INTERNAL_VOCABULARY } from "@/test/copy";
 import { prepareContactImport } from "@/test/import-fixture";
-import { RENTAL_FIT_TEXT_LIMITS } from "./gear/rentals";
 import {
   IMPORT_AGENCIES,
   IMPORT_FIELDS,
@@ -22,7 +23,6 @@ import {
   parseImportedMoney,
   priorVisitDedupeKey,
 } from "./import";
-import { IMPORT_SCOPE_ROW_KEYS } from "./public-site/migration-guides";
 
 describe("enum arrays stay in step with the schema", () => {
   it("agencies and levels mirror the pg enums", () => {

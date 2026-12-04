@@ -141,7 +141,7 @@ gear_reservations
   and falls back to sizes-only with no data loss — reservations simply stop being made. If nobody
   ever adopts it, the cost of leaving is two dormant tables.
 - **On acceptance (not before):** move roadmap §3 from "open work" to "in progress," and add
-  `gear_items.csv` / `gear_reservations.csv` to `src/lib/export.ts`'s manifest.
+  `gear_items.csv` / `gear_reservations.csv` to `src/lib/records/export.ts`'s manifest.
 
 ## 2026-08-20 amendment — what the build extended or corrected
 

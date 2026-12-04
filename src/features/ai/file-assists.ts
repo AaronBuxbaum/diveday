@@ -12,7 +12,7 @@ import {
   importAssistSample,
   importMappingCall,
 } from "@/lib/ai/assists/import-mapping";
-import type { ImportAssist } from "@/lib/import";
+import type { ImportAssist } from "@/lib/records/import";
 
 /**
  * **The two assists that read a file the owner brought** (ADR

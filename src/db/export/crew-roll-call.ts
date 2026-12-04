@@ -1,4 +1,4 @@
-import { EXPORT_FILE_NOTES } from "@/lib/export";
+import { EXPORT_FILE_NOTES } from "@/lib/records/export";
 import type { ShopExportContext } from ".";
 import type { ExportFileSpec } from "./tables";
 

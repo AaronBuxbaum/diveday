@@ -13,7 +13,7 @@
 
 DiveDay's platform backup runs weekly and stores per-shop export bundles. Those bundles are built
 from the **export** seam — the code path that exists so a shop can *leave* — and `NOT_INCLUDED` in
-`src/lib/export.ts` deliberately withholds login accounts and password hashes, email-verification /
+`src/lib/records/export.ts` deliberately withholds login accounts and password hashes, email-verification /
 password-reset / invite tokens, and staff calendar-subscription links. That is correct for
 portability: a shop walking away must not receive password hashes.
 

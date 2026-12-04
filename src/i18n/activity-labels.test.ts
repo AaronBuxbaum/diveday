@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ACTIVITY_CODES, activityParams, isActivityCode } from "@/lib/activity";
+import { ACTIVITY_CODES, activityParams, isActivityCode } from "@/lib/records/activity";
 import { activityLine, SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "./activity-labels";
 import { staffTranslator } from "./staff-messages";
 
 /**
  * **The union and the bundles, held together.**
  *
- * `src/lib/activity.ts` closes the set of things the trail can say; the bundles
+ * `src/lib/records/activity.ts` closes the set of things the trail can say; the bundles
  * carry the sentences. A code with no sentence renders as a raw key on a shop's
  * screen, and a sentence with no code is copy nobody will ever read — so both
  * directions are checked here, in both languages, which is the whole reason the

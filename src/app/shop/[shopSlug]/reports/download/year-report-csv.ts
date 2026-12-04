@@ -1,5 +1,5 @@
 import { formatPercent, type MonthlyReport } from "@/features/reports/reporting";
-import { buildCsv } from "@/lib/export";
+import { buildCsv } from "@/lib/records/export";
 import { type MonthRef, monthKey } from "@/lib/time/calendar";
 
 const HEADER = [

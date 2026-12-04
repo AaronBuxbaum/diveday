@@ -97,7 +97,7 @@ Applied:
   working cards no shop has ever sold a departure against.
 
 **And a caution about the importer's word list**, because it reads like a roadmap and is not:
-`DISCIPLINE_QUALIFIER` in `src/lib/import/cards.ts` is a **disambiguation vocabulary** — a word is on it so
+`DISCIPLINE_QUALIFIER` in `src/lib/records/import/cards.ts` is a **disambiguation vocabulary** — a word is on it so
 that "Advanced Sidemount" is not read as the AOW rung, not because a shop gates on it.
 
 **Three reasons a longer list is actively worse**, none about any individual value:

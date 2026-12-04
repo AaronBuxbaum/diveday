@@ -26,8 +26,8 @@ vi.mock("@/db/operations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/operations")>();
   return { ...actual, recordMedicalAnswersExported: vi.fn(actual.recordMedicalAnswersExported) };
 });
-vi.mock("@/lib/export", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/export")>();
+vi.mock("@/lib/records/export", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/records/export")>();
   return {
     ...actual,
     zipExportBundle: vi.fn(actual.zipExportBundle),
@@ -42,7 +42,7 @@ const { getDb } = await import("@/db/client");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { recordMedicalAnswersExported } = await import("@/db/operations");
 const { GET } = await import("./route");
-const { zipExportBundle, ExportResourceLimitError } = await import("@/lib/export");
+const { zipExportBundle, ExportResourceLimitError } = await import("@/lib/records/export");
 
 const ctx = fileScopedShopContext();
 

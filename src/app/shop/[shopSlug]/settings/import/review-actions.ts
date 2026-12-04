@@ -23,9 +23,9 @@ import {
   prepareDiveSiteCreaturesImport,
   prepareDiveSiteImport,
 } from "@/features/sites/dive-sites";
-import { MAX_IMPORT_BYTES } from "@/lib/import";
-import { mapImportColumns, parseImportColumnMapping } from "@/lib/import-column-mapping";
 import { shopPath } from "@/lib/platform/staff-notices";
+import { MAX_IMPORT_BYTES } from "@/lib/records/import";
+import { mapImportColumns, parseImportColumnMapping } from "@/lib/records/import-column-mapping";
 
 export type FileImportReview = {
   error?: string;

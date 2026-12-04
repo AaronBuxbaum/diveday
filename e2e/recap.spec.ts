@@ -510,7 +510,7 @@ test("a private pulse reaches the shop, appears nowhere public, and can be taken
     // can't see it", which a security pass over this slice caught as an
     // over-promise: a withdrawn row is deliberately kept in the shop's export
     // bundle, because the shop may already have read and acted on it
-    // (src/lib/export.ts says so at the file note). What the withdrawal
+    // (src/lib/records/export.ts says so at the file note). What the withdrawal
     // actually does is take it off the panel below, which is what the next two
     // lines prove.
     await expect(page.getByText(/can.t see it/)).toHaveCount(0);

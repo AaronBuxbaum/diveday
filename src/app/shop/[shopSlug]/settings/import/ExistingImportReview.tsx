@@ -6,9 +6,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
-import { MAX_IMPORT_BYTES, parseCsv } from "@/lib/import";
-import { importCorrectionCsv, mapImportColumns } from "@/lib/import-column-mapping";
-import { normalizeImportKey } from "@/lib/import-key";
+import { MAX_IMPORT_BYTES, parseCsv } from "@/lib/records/import";
+import { importCorrectionCsv, mapImportColumns } from "@/lib/records/import-column-mapping";
+import { normalizeImportKey } from "@/lib/records/import-key";
 import { type FileImportReview, reviewExistingImportAction } from "./review-actions";
 
 export type ExistingImportCopy = {

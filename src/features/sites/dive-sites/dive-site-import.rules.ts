@@ -4,6 +4,8 @@ import { DIVE_SITE_DIFFICULTIES, type DiveSiteDifficulty } from "@/lib/dive-site
 import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "@/lib/dive-site-landmarks";
 import { parseRoutePoints, parseRouteZoom, type RoutePoint } from "@/lib/dive-site-route";
 import { DOCK_DAY_LIMITS } from "@/lib/diver-planning";
+import { unguardFormula } from "@/lib/platform/csv-formula";
+import { isManagedStorageUrl } from "@/lib/platform/storage/blob-host";
 import {
   MAX_IMPORT_BYTES,
   MAX_IMPORT_CELL_LENGTH,
@@ -11,10 +13,8 @@ import {
   MAX_IMPORT_ROWS,
   parseCsv,
   widestRow,
-} from "@/lib/import";
-import { normalizeImportKey } from "@/lib/import-key";
-import { unguardFormula } from "@/lib/platform/csv-formula";
-import { isManagedStorageUrl } from "@/lib/platform/storage/blob-host";
+} from "@/lib/records/import";
+import { normalizeImportKey } from "@/lib/records/import-key";
 import { parseServiceWindow, type ServiceWindow } from "@/lib/service-window";
 import { TIDE_PREFERENCES, type TidePreference } from "@/lib/tides";
 import { MAX_SITE_IMAGES } from "./rules";
@@ -185,7 +185,7 @@ type Column = (typeof DIVE_SITE_IMPORT_COLUMNS)[number];
 /**
  * One cell as the shop typed it: our export guards text that would open as a
  * formula with a leading apostrophe, and `parseCsv` turned the carriage return
- * that guard can precede into a line feed (see `src/lib/import/`).
+ * that guard can precede into a line feed (see `src/lib/records/import/`).
  */
 function readCell(value: string | undefined): string | undefined {
   return value === undefined ? undefined : unguardFormula(value.replace(/^'\n/, "'\r"));

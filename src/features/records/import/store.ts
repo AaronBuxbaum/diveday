@@ -1,7 +1,7 @@
 /**
  * Applies a prepared contact import to one shop (ADR 20260723-contact-importer,
  * ADR 20260724-import-waiver-acceptance). The safety normalization already
- * happened in src/lib/import/ — this layer only writes what that plan
+ * happened in src/lib/records/import/ — this layer only writes what that plan
  * allows, and never more:
  *   - cards insert `verified` and flagged imported (`importedAt`), awaiting a
  *     one-tap staff confirm — DiveDay trusts a card the shop's own system
@@ -56,13 +56,13 @@ import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { canImportShopData } from "@/lib/accounts/authz";
 import type { RentalItemKind } from "@/lib/dive-prep";
 import { NOTHING_RENTED } from "@/lib/gear/rentals";
-import { type PreparedImport, type PreparedRow, parseImportedMoney } from "@/lib/import";
-import { importIdentityConflicts, sameImportIdentity } from "@/lib/import-identity";
 import { phoneForStorage } from "@/lib/people/phone";
 import {
   storeImportReceiptDocument,
   storeImportWaiverDocument,
 } from "@/lib/platform/storage/index";
+import { type PreparedImport, type PreparedRow, parseImportedMoney } from "@/lib/records/import";
+import { importIdentityConflicts, sameImportIdentity } from "@/lib/records/import-identity";
 import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent, isUnclearedReferral } from "@/lib/waivers";

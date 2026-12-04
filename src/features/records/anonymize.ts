@@ -159,7 +159,6 @@ import {
 } from "@/features/records/processor-erasure";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
-import { ACTIVITY_REDACTED, DESK_ONLY_CODES } from "@/lib/activity";
 import {
   COURSE_FORM_INTEGRITY_VERSION_ERASED,
   courseFormSeal,
@@ -167,6 +166,7 @@ import {
 } from "@/lib/course-form-integrity";
 import type { CustomerProvider } from "@/lib/money/payments/customers";
 import { log } from "@/lib/platform/log";
+import { ACTIVITY_REDACTED, DESK_ONLY_CODES } from "@/lib/records/activity";
 import { nowDate } from "@/lib/time/clock";
 import {
   computeWaiverIntegrityHash,

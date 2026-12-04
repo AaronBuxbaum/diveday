@@ -1,5 +1,5 @@
-import { EXPORT_FILE_NOTES } from "@/lib/export";
 import { privatePersonPhotoId } from "@/lib/people/person-photo";
+import { EXPORT_FILE_NOTES } from "@/lib/records/export";
 import type { DiverExportContext } from ".";
 import {
   BOOKING_ARRIVAL_EVENTS_CSV,

@@ -1,7 +1,7 @@
 import { certificationLevel } from "@/db/schema";
 import { type AwayNoteReader, awayNoteFor } from "@/lib/crew-and-boats/crew-requests";
-import { EXPORT_FILE_NOTES } from "@/lib/export";
 import { privatePersonPhotoId } from "@/lib/people/person-photo";
+import { EXPORT_FILE_NOTES } from "@/lib/records/export";
 import { WEEKDAY_EXPORT_CODES, weekdaysIn } from "@/lib/recurrence";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import type { ShopExportContext } from ".";
@@ -64,7 +64,7 @@ const EXPORT_AWAY_NOTE_READER: AwayNoteReader = { personId: undefined, canReadCr
  * each entry below takes only the reads it names.
  *
  * The order of this list is the order of the files in the bundle, and
- * `EXPORT_FILE_NOTES` (src/lib/export.ts) is the same list again for the
+ * `EXPORT_FILE_NOTES` (src/lib/records/export.ts) is the same list again for the
  * settings page and the README — `index.test.ts` holds the three together.
  */
 

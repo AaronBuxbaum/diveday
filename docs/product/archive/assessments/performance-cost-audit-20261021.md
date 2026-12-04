@@ -279,8 +279,8 @@ Compare last successful backup age per shop, not just latest bucket write. Effor
 **Confirmed code; resource failure threshold needs measurement.**
 `src/db/export/index.ts:273` and its table readers materialize the whole shop.
 `src/features/records/backup-export/bundle.ts:53-79` retains bundle input, all photo bytes, generated
-files, and the zip result. `src/lib/export.ts:430-435` synchronously compresses everything
-with `zipSync`. `src/lib/export.ts:467-485` launches a fetch for every unique managed photo
+files, and the zip result. `src/lib/records/export.ts:430-435` synchronously compresses everything
+with `zipSync`. `src/lib/records/export.ts:467-485` launches a fetch for every unique managed photo
 in one `Promise.all` and reads each full `arrayBuffer`. The ten-second per-photo timeout
 bounds individual waits, not simultaneous sockets, total bytes, or peak RSS. Photo growth
 therefore increases memory, bandwidth, compression CPU, and request failure risk together.

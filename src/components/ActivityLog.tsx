@@ -12,7 +12,7 @@ export type ActivityLogEntry = { id: string; message: string; occurredAt: Date }
  * The shop's own account of what has been done, rendered the one way.
  *
  * `message` arrives **already in the reader's language**. A row holds a code
- * and the names its sentence needs (`src/lib/activity.ts`), and the Server
+ * and the names its sentence needs (`src/lib/records/activity.ts`), and the Server
  * Component above this one turns the pair into words through
  * `src/i18n/activity-labels.ts` — the staff bundle never crosses to the client,
  * so the resolution cannot happen here. Until issue #1655 the sentence was

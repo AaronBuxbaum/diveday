@@ -1,18 +1,18 @@
 import {
-  importFieldForHeader,
-  MAX_IMPORT_BYTES,
-  MAX_IMPORT_CELL_LENGTH,
-  MAX_IMPORT_COLUMNS,
-  parseCsv,
-  widestRow,
-} from "@/lib/import";
-import {
   DIVER_NAME_MAX,
   DIVER_PHONE_MAX,
   diverEmailSchema,
   phoneDigits,
 } from "@/lib/people/person-fields";
 import { unguardFormula } from "@/lib/platform/csv-formula";
+import {
+  importFieldForHeader,
+  MAX_IMPORT_BYTES,
+  MAX_IMPORT_CELL_LENGTH,
+  MAX_IMPORT_COLUMNS,
+  parseCsv,
+  widestRow,
+} from "@/lib/records/import";
 
 /**
  * **A trip's passenger list, pasted onto one departure** ("Try it Saturday",

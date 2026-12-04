@@ -15,8 +15,8 @@ import {
   type ManualImportMapping,
   type PreparedImport,
   prepareContactImport,
-} from "@/lib/import";
-import { importRecoveryCsv, manualImportColumns } from "@/lib/import-manual-mapping";
+} from "@/lib/records/import";
+import { importRecoveryCsv, manualImportColumns } from "@/lib/records/import-manual-mapping";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {

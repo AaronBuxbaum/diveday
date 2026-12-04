@@ -451,7 +451,7 @@ export const priorVisits = pgTable(
     sourceReference: text("source_reference"),
     /**
      * What re-running the same import twice keys on. Derived in
-     * `src/lib/import/payments.ts` (`priorVisitDedupeKey`): the source's booking/order id
+     * `src/lib/records/import/payments.ts` (`priorVisitDedupeKey`): the source's booking/order id
      * when the file has one, otherwise the row's own date/title/amount. A second
      * import of the same file must not double a diver's history, and an orders
      * export is exactly the file an owner re-runs as their roster grows.

@@ -1,5 +1,5 @@
-import { activityParams, isActivityCode } from "@/lib/activity";
 import type { CatchUpGroup, CatchUpKind } from "@/lib/day/catch-up";
+import { activityParams, isActivityCode } from "@/lib/records/activity";
 import type {
   ReviewModerationLineCode,
   ShopActivityKind,
@@ -13,7 +13,7 @@ import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
  * **The trail, put into words.**
  *
  * `activity_events` rows hold a code and the names the sentence needs
- * (`src/lib/activity.ts`); this is the one place those become a sentence a
+ * (`src/lib/records/activity.ts`); this is the one place those become a sentence a
  * staffer reads. Before issue #1655 the sentence was built in `src/db` and
  * printed verbatim, so the shop's whole history read English whichever language
  * the staffer had chosen — on a surface a Spanish-speaking shop reads all day.

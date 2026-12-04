@@ -10,7 +10,7 @@
   what happened (for example, “Maya added a private note about Dana”), with the time it happened.
   Activity uses shop language, never table names or record identifiers. Each one has an
   **audience**: `staff`, or `diver` for a line a diver-facing surface may print (none yet; the
-  #1202 boundary). A code can be flagged for the desk (`src/lib/activity.ts`): a **desk line** is
+  #1202 boundary). A code can be flagged for the desk (`src/lib/records/activity.ts`): a **desk line** is
   what the crew's catch-up strip reads, either a trail line it also says (a check-in, a seat
   added) or a **desk-only line** the trail never shows (a pickup set, a diver asking for a hand),
   kept 30 days rather than the trail's three years (issue #2701).

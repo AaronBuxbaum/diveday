@@ -9,8 +9,8 @@ import {
 } from "@/features/reports/reporting";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { exportDateStamp } from "@/lib/export";
 import { toShopCurrency } from "@/lib/money/money";
+import { exportDateStamp } from "@/lib/records/export";
 import { currentShopSeason, shopSeasonOf } from "@/lib/season";
 import { type MonthRef, parseMonthKey } from "@/lib/time/calendar";
 import { nowDate } from "@/lib/time/clock";
@@ -28,7 +28,7 @@ import { yearReportCsv } from "./year-report-csv";
  *
  * One tidy table (`monthReportCsv`): the headline numbers, the money by line
  * (the page's own query, issue #2305) and the trip breakdown, one fact per
- * row under one header, through buildCsv (src/lib/export.ts) rather than a
+ * row under one header, through buildCsv (src/lib/records/export.ts) rather than a
  * second serializer. `?month=` is read directly, not re-clamped to
  * the shop's own earliest month the way the page's picker is: a hand-edited
  * out-of-range month downloads an honest, empty report rather than a page

@@ -7,7 +7,7 @@ How DiveDay's production data is protected and how it comes back. Three DiveDay-
    §1.
 2. **A scheduled logical export** built on the existing per-shop export seam
    (`loadShopExportBundleInput` in `src/db/export/index.ts` → `buildExportBundle` → `zipExportBundle` in
-   `src/lib/export.ts`) written to the private, versioned `DatabaseBackupBucket` in
+   `src/lib/records/export.ts`) written to the private, versioned `DatabaseBackupBucket` in
    `infra/lib/infra-stack.ts` §11. §2. The reasoning for both of the above is
    [ADR 20260802-backup-and-restore-posture](../architecture/decisions/20260802-backup-and-restore-posture.md).
 3. **A weekly full-cluster `pg_dump`** into its own bucket (`diveday-database-dumps`) under `dumps/`,
@@ -138,7 +138,7 @@ rather than a backup-only path that rots.
 
 ### The two gaps, stated plainly
 
-**Credentials are deliberately excluded.** `NOT_INCLUDED` in `src/lib/export.ts` says it outright:
+**Credentials are deliberately excluded.** `NOT_INCLUDED` in `src/lib/records/export.ts` says it outright:
 login accounts, password hashes, email-verification/password-reset/invite tokens, and staff
 calendar-subscription links are never exported. That is *correct* for a portability export — a shop
 walking away should not receive password hashes — and it is a **genuine hole for disaster
@@ -712,11 +712,11 @@ It should take under an hour.
 | Symptom | Look at |
 | --- | --- |
 | The branch you need is older than Neon will go | The PITR window at the top of this file — if it is unrecorded, that is the finding. Fall back to the newest export bundle in S3 and accept its gaps (no credentials, possibly missing photos) |
-| Restored app boots but nobody can sign in | Expected when restoring from export bundles alone: `user_accounts` and the account tokens in `capabilities` are never exported (`NOT_INCLUDED`, `src/lib/export.ts`). Restore the newest dump from `s3://diveday-database-dumps/dumps/` first (§2c) and layer the bundles on top; re-inviting staff and forcing password resets is now the fallback for when no dump is available, not the standard procedure |
+| Restored app boots but nobody can sign in | Expected when restoring from export bundles alone: `user_accounts` and the account tokens in `capabilities` are never exported (`NOT_INCLUDED`, `src/lib/records/export.ts`). Restore the newest dump from `s3://diveday-database-dumps/dumps/` first (§2c) and layer the bundles on top; re-inviting staff and forcing password resets is now the fallback for when no dump is available, not the standard procedure |
 | No dump in `diveday-database-dumps` at all | Either the `diveday/database-url-unpooled` secret was never filled in, so every build refused (§2c, and the weekly watchdog alarms on exactly this — check the `diveday-database-dump` project's last build log for the named refusal), or no dump has run since the 2026-08-15 bucket split. Start one by hand; do **not** reach for `s3://diveday-backups/dumps/`, whose contents are abandoned pre-split dumps of demo data (§2c) |
 | `pg_restore` fails on ownership or grants | The dump is taken `--no-owner --no-privileges`; pass both on the way in too — the target branch's roles are not the source cluster's |
 | A waiver renders but its integrity hash does not verify | Compare `waiver_templates.csv`'s `body` for that `template_version` against what the app is rendering — a restore that mixed a current template with an old record is the usual cause |
-| `photos/` is short of what the CSVs reference | `fetchExportPhotos` dropped them silently (`src/lib/export.ts`). Check whether the blob objects still exist; if they do, re-run the export for that shop, if they do not, the document is gone and the incident is a data-loss incident |
-| Export bundle is missing a table you expected | The table was never added to the export (`src/db/export/tables.ts` for the read, `src/db/export/shop-files.ts` for the file). Confirm against `EXPORT_FILE_NOTES` in `src/lib/export.ts` — a table absent there is absent from every historical bundle too |
+| `photos/` is short of what the CSVs reference | `fetchExportPhotos` dropped them silently (`src/lib/records/export.ts`). Check whether the blob objects still exist; if they do, re-run the export for that shop, if they do not, the document is gone and the incident is a data-loss incident |
+| Export bundle is missing a table you expected | The table was never added to the export (`src/db/export/tables.ts` for the read, `src/db/export/shop-files.ts` for the file). Confirm against `EXPORT_FILE_NOTES` in `src/lib/records/export.ts` — a table absent there is absent from every historical bundle too |
 | App still points at the old database after a cutover | `DATABASE_URL`/`DATABASE_URL_UNPOOLED` are read at boot in `src/db/client.ts`; changing them in Vercel requires a redeploy, not just a save |
 | `cdk destroy` ran and you need the backups | They are still there — `RemovalPolicy.RETAIN` leaves **both** `DatabaseBackupBucket` and `DatabaseDumpBucket` behind on purpose. Re-adopt them by name (`backup-bucket-readoption` in [manual-actions.md](manual-actions.md)) or read them directly from the console |

@@ -8,16 +8,16 @@
 
 import { createHash } from "node:crypto";
 import { strToU8, zipSync } from "fflate";
-import { buildCsv, type CsvValue } from "./platform/csv";
+import { buildCsv, type CsvValue } from "@/lib/platform/csv";
 
-export { buildCsv, type CsvValue, csvCell } from "./platform/csv";
+export { buildCsv, type CsvValue, csvCell } from "@/lib/platform/csv";
 
 import {
   isManagedStorageUrl,
   mediaStorageConfigFromEnvironment,
   readS3Object,
-} from "./platform/storage";
-import { cachedFormatter } from "./time/intl-cache";
+} from "@/lib/platform/storage";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 
 export type ExportTable = {
   /** File name inside the bundle, e.g. "people.csv". */

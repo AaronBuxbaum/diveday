@@ -521,7 +521,7 @@ test.describe("contact import — explicit bounds (CR-016)", () => {
       "data-hydrated",
       "true",
     );
-    // MAX_IMPORT_COLUMNS is 64 in src/lib/import/fields.ts (raised for the column-heavy
+    // MAX_IMPORT_COLUMNS is 64 in src/lib/records/import/fields.ts (raised for the column-heavy
     // bookings exports prior visits read) — 66 headers trips the limit without
     // needing a slow multi-megabyte fixture.
     const headers = ["full_name", ...Array.from({ length: 65 }, (_, i) => `col${i}`)].join(",");

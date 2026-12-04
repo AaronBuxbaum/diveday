@@ -11,15 +11,15 @@ import {
   normalizeLevel,
   parseCsv,
   unclaimedImportHeaders,
-} from "@/lib/import";
-import { normalizeImportKey } from "@/lib/import-key";
+} from "@/lib/records/import";
+import { normalizeImportKey } from "@/lib/records/import-key";
 
 /**
  * **Matching an old system's export to DiveDay's import** (ADR
  * 20261018-claude-assists; the `import` assist). Claude sees the headers the
  * aliases did not know, a few masked sample values from each, and the level
  * spellings `normalizeLevel` could not read. It answers a column-to-field
- * table and a spelling-to-rung table; the importer in `src/lib/import/`
+ * table and a spelling-to-rung table; the importer in `src/lib/records/import/`
  * applies them to every row in code, and the preview and confirm step stays.
  *
  * **What is sent is minimised, not the file.** At most the first

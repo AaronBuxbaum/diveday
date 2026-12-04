@@ -70,7 +70,7 @@ it("keeps recovery row numbers aligned with blank rows and quoted multiline valu
 it("bundles local mapping and recovery for a browser without server-only dependencies", async () => {
   const { build } = await import("esbuild");
   const result = await build({
-    entryPoints: ["src/lib/import-manual-mapping.ts"],
+    entryPoints: ["src/lib/records/import-manual-mapping.ts"],
     bundle: true,
     platform: "browser",
     write: false,

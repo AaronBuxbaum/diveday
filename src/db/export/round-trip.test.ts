@@ -5,7 +5,7 @@ import {
   prepareDiveSiteImport,
 } from "@/features/sites/dive-sites/dive-site-import.rules";
 import { commitDiveSiteImport } from "@/features/sites/dive-sites/dive-site-import.store";
-import { buildCsv, type CsvValue } from "@/lib/export";
+import { buildCsv, type CsvValue } from "@/lib/records/export";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { commitContactImport } from "@/test/words-wiring";

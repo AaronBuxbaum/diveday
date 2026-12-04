@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { buildCsv } from "@/lib/platform/csv";
 import {
   type ImportField,
   MANUAL_MAPPABLE_FIELDS,
@@ -8,7 +9,6 @@ import {
   parseCsv,
   unclaimedImportHeaders,
 } from "./import";
-import { buildCsv } from "./platform/csv";
 
 const input = z.record(
   z.string().trim().min(1).max(200),

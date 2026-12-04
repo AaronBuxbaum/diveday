@@ -1,4 +1,4 @@
-import type { ActivityCode } from "./activity";
+import type { ActivityCode } from "./records/activity";
 
 /**
  * **The shop's activity log, as a domain** — what each line is about, and the

@@ -5,7 +5,7 @@
  * 20260904-reef-all-the-way-down, slice 16d).
  *
  * The strip reads desk lines: `activity_events` rows whose code is flagged
- * for the desk in `src/lib/activity.ts` (`catchUpKind`, issue #2701). A kind
+ * for the desk in `src/lib/records/activity.ts` (`catchUpKind`, issue #2701). A kind
  * here is the sentence a line feeds, not a stored value.
  *
  * Framework-free, and **codes and names only — not one sentence**. The words

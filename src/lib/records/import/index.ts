@@ -70,7 +70,7 @@
  * The published honesty table (IMPORT_HONESTY_TABLE) states the same scope in
  * the shop owner's language; keep the two in step.
  *
- * The door: everything outside this folder imports `@/lib/import`; the
+ * The door: everything outside this folder imports `@/lib/records/import`; the
  * siblings import each other by file.
  *
  * | Sibling | What lives there |

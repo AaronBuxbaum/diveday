@@ -6,7 +6,7 @@
 
 ## Context
 
-`parseCsv` in `src/lib/import/csv.ts` was a hand-written state machine, and it now reads every import
+`parseCsv` in `src/lib/records/import/csv.ts` was a hand-written state machine, and it now reads every import
 family: contacts, dive sites and their creatures, gear, and the assist mapping sample. It runs in
 the browser preview and again on the server, so both must read a file the same way. Issue #3239
 compared Papa Parse 5.7.0 and csv-parse 7.0.3: on a 20,000 × 64 synthetic grid Papa took ~24 ms /
@@ -29,7 +29,7 @@ coercion and no worker. Kept outside the library, in our code:
   leading CR reads as LF), every tenant and safety rule.
 
 Malformed quoting is read leniently and never refused, so the preview shows exactly what the
-server imports. `src/lib/import-csv.test.ts` pins the policy, including where it differs from the old
+server imports. `src/lib/records/import-csv.test.ts` pins the policy, including where it differs from the old
 reader: a quote inside an unquoted cell is literal (`Bob "Bobby" Smith`), text after a closing
 quote keeps the quote and reads on to the next quote that closes a cell, a doubled quote after an
 unclosed quote stays doubled, and a quoted CRLF becomes LF. An unclosed quote still takes the rest

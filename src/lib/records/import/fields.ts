@@ -1,6 +1,6 @@
 import type { CertificationAgency } from "@/db/schema";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
-import { normalizeImportKey } from "@/lib/import-key";
+import { normalizeImportKey } from "@/lib/records/import-key";
 
 /**
  * Sized for the largest file the switching guides actually ask an owner to

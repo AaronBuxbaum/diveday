@@ -45,8 +45,8 @@ import {
   whatsAppDeliveredUsage,
 } from "@/db/schema/index";
 import { purposesNaming } from "@/lib/accounts/capabilities";
-import { DESK_ONLY_CODES } from "@/lib/activity";
 import { log } from "@/lib/platform/log";
+import { DESK_ONLY_CODES } from "@/lib/records/activity";
 import { nowDate } from "@/lib/time/clock";
 import {
   ACCOUNT_TOKEN_RETENTION_DAYS,

@@ -7,7 +7,7 @@ import {
   type ImportAssist,
   type ImportField,
   type ImportIssueCode,
-} from "@/lib/import";
+} from "@/lib/records/import";
 import { type ImportActionErrorCode, previewContactImportAction } from "./actions";
 import { ImportWizard } from "./ImportWizard";
 
@@ -221,7 +221,7 @@ function chooseFile(input: HTMLElement, text: string, name = "contacts.csv") {
 
 describe("a row's issues", () => {
   it("names the column an issue is about, in the words the mapping table uses", async () => {
-    // `src/lib/import/` emits codes and never words, so an issue that is
+    // `src/lib/records/import/` emits codes and never words, so an issue that is
     // about one column carries the `ImportField` and the label is resolved
     // here (`dive-domain-expert` review). Rendering the code itself would put
     // `wetsuit_size` on a staffer's screen.

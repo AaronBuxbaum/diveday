@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { ImportField, ImportIssueCode } from "@/lib/import";
+import type { ImportField, ImportIssueCode } from "@/lib/records/import";
 import type { ImportActionErrorCode } from "./actions";
 
 /**
@@ -78,7 +78,7 @@ export type ImportWizardCopy = {
   submitOne: string;
   submitOther: string;
   submitting: string;
-  /** Every `ImportIssueCode` `src/lib/import/types.ts` can raise, resolved to its raw ICU
+  /** Every `ImportIssueCode` `src/lib/records/import/types.ts` can raise, resolved to its raw ICU
    * template — `fill()` interpolates each issue's `params` once the row is known
    * (only client-side, since the CSV preview never touches the server). */
   /**
