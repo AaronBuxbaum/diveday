@@ -54,12 +54,9 @@ describe("OfflineTripHeader", () => {
 
     const { container } = render(<OfflineTripHeader view={noteLossView} controls={controls()} />);
 
-    expect(container.textContent).toContain("Fresh manifest · older notes removed");
+    expect(container.textContent).toContain("Fresh copy · some notes taken off");
     expect(container.textContent).toContain(
-      "The saved manifest is current. Readiness reflects that moment, and we’ll re-check everything once you’re back in signal. Older offline note text was removed after a data erasure; see the notice below.",
-    );
-    expect(container.textContent).toContain(
-      "Older offline note text was removed after a data erasure",
+      "The saved manifest is current. Readiness reflects that moment, and we’ll re-check everything once you’re back in signal. Some offline notes were taken off; see below.",
     );
     expect(container.textContent).not.toContain("Everything’s sent.");
     expect(container.textContent).not.toContain("0 waiting to send · 0 need a look");

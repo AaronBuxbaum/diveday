@@ -2,7 +2,7 @@ import type { OfflineTripControls } from "./controls";
 import { ReviewObservation } from "./ReviewObservation";
 import type { OfflineTripView } from "./trip-view";
 
-/** Identify each refused mark without changing the causal roll-call rows. */
+/** Each refused or unsent mark by name and checkpoint; its references wait behind Details. */
 export function MissingRollCallRefusals({
   view,
   controls,
@@ -46,23 +46,25 @@ export function MissingRollCallRefusals({
                     ? "shared.offlineManifest.single.reviewPendingRollCall"
                     : "shared.offlineManifest.single.refusedMissingRollCall",
                   {
-                    reference: (event.bookingId ?? event.crewPersonId ?? event.clientEventId).slice(
-                      -8,
-                    ),
+                    name:
+                      originalName ??
+                      controls.t(
+                        event.bookingId
+                          ? "shared.offlineManifest.single.unnamedDiver"
+                          : "shared.offlineManifest.single.unnamedCrew",
+                      ),
                     checkpoint,
                   },
                 )}
               </p>
-              {event.reviewRequired && (
-                <p>
-                  {originalName
-                    ? controls.t("shared.offlineManifest.single.reviewOriginalSubjectName", {
-                        name: originalName,
-                        reference: event.bookingId ?? event.crewPersonId ?? event.clientEventId,
-                      })
-                    : controls.t("shared.offlineManifest.single.reviewOriginalSubjectUnknown", {
-                        reference: event.bookingId ?? event.crewPersonId ?? event.clientEventId,
-                      })}{" "}
+              <details className="text-sm text-muted">
+                <summary className="cursor-pointer">
+                  {controls.t("shared.offlineManifest.single.reviewDetails")}
+                </summary>
+                <p className="mt-2">
+                  {controls.t("shared.offlineManifest.single.reviewReference", {
+                    reference: event.bookingId ?? event.crewPersonId ?? event.clientEventId,
+                  })}{" "}
                   {originalManifest
                     ? controls.t("shared.offlineManifest.single.reviewSavedTrip", {
                         trip: originalManifest.trip.title,
@@ -71,7 +73,7 @@ export function MissingRollCallRefusals({
                         reference: event.tripId,
                       })}{" "}
                   {event.meetingDay === undefined
-                    ? controls.t("shared.offlineManifest.single.reviewUnknownDay")
+                    ? null
                     : controls.t("shared.offlineManifest.single.reviewOriginalDay", {
                         day: event.meetingDay + 1,
                       })}{" "}
@@ -87,7 +89,7 @@ export function MissingRollCallRefusals({
                     ),
                   })}
                 </p>
-              )}
+              </details>
               {event.reviewRequired && <ReviewObservation event={event} controls={controls} />}
             </li>
           );

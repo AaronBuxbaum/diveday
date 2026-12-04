@@ -95,10 +95,10 @@ test("a conflict stays for review while an independent observation syncs", async
         staff("shared.offlineManifest.single.reviewOriginalNameOnline", { name: "Diego Alvarez" }),
       ),
     ).toBeVisible();
-    await expect(attention.getByText(/current seat names Diego Alvarez/)).toBeVisible();
+    await expect(attention.getByText(/This seat is now Diego Alvarez/)).toBeVisible();
     await expect(attention.getByText(/Tom Okafor.*Boarded/)).toBeVisible();
     await attention.getByLabel("Boarded", { exact: true }).check();
-    await attention.getByRole("button", { name: "Confirm new live mark" }).click();
+    await attention.getByRole("button", { name: "Save mark" }).click();
     await expect(attention.getByText(/remains on this device/)).toHaveCount(0);
     const current = await page.evaluate(async (tripId) => {
       const response = await fetch(`/api/offline-manifests/review?tripId=${tripId}`);

@@ -845,7 +845,7 @@
     "reconcilePendingOne": "1 cambio pendiente de envío.",
     "reconcilePendingOther": "{count} cambios pendientes de envío.",
     "reconcileCaughtUp": "Todo enviado.",
-    "reconcileErrorFallback": "No se pudo contactar con DiveDay ahora mismo. Tus cambios sin conexión siguen guardados aquí e intentarán enviarse de nuevo al reconectar.",
+    "reconcileErrorFallback": "No se pudo contactar con DiveDay. Tus cambios están guardados en este teléfono. Abre DiveDay cuando tengas señal para enviarlos.",
     "savingMessage": "Guardando el manifiesto más reciente en este dispositivo…",
     "saveErrorFallback": "Este dispositivo no pudo guardar el manifiesto. Lo intentará de nuevo en cuanto haya señal.",
     "offlineWithSavedCopy": "Sin conexión. Mostrando la última copia guardada.",

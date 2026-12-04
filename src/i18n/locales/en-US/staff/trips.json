@@ -845,7 +845,7 @@
     "reconcilePendingOne": "1 change waiting to send.",
     "reconcilePendingOther": "{count} changes waiting to send.",
     "reconcileCaughtUp": "Everything’s sent.",
-    "reconcileErrorFallback": "Couldn’t reach DiveDay just now. Your offline changes are still saved here and will try to send again on reconnect.",
+    "reconcileErrorFallback": "Couldn’t reach DiveDay. Your changes are saved on this phone. Open DiveDay when you have signal to send them.",
     "savingMessage": "Saving the latest manifest to this device…",
     "saveErrorFallback": "This device couldn’t save the manifest. It’ll try again once you have signal.",
     "offlineWithSavedCopy": "Offline. Showing the last saved copy.",
