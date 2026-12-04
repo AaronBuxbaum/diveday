@@ -1,9 +1,9 @@
 import { and, asc, eq, lte, sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { boundLockWaits } from "@/db/lock-bounds";
+import { bookings, trips } from "@/db/schema";
+import { seatHeld } from "@/db/trips-queries";
 import { nowDate } from "@/lib/clock";
-import type { AppDb, DbExecutor } from "../client";
-import { boundLockWaits } from "../lock-bounds";
-import { bookings, trips } from "../schema";
-import { seatHeld } from "../trips-queries";
 import { cancelBookingRow } from "./cancel";
 
 /** The caller holds the departure lock; every expiry also locks the seat before reading payment. */

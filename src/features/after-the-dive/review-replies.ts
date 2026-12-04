@@ -1,10 +1,10 @@
 import { and, eq, isNull } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { reviewReplies, tripReviews } from "../../db/schema/index";
-import { recordShopActivity } from "../../db/shop-activity";
-import { nowDate } from "../../lib/clock";
-import { normalizeReviewReply } from "../../lib/reviews";
-import { isUuid } from "../../lib/uuid";
+import type { AppDb } from "@/db/client";
+import { reviewReplies, tripReviews } from "@/db/schema/index";
+import { recordShopActivity } from "@/db/shop-activity";
+import { nowDate } from "@/lib/clock";
+import { normalizeReviewReply } from "@/lib/reviews";
+import { isUuid } from "@/lib/uuid";
 
 /**
  * **The shop's public reply under a review** (batch 4, K2; glossary "Review

@@ -12,11 +12,11 @@ vi.mock("@/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("../../../../../../features/accounts/session", async () =>
+vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { setTripStageAction } = await import("./actions");
 const zone = "America/New_York";
 const form = (stage: string) => {

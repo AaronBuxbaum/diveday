@@ -1,8 +1,8 @@
 // i18n-exempt-file: seeded demo shop's own checklist wording — DiveDay
 // authors none of this (ADR 20260824-pre-departure-safety-check); it exists
 // only so the shape reads on first look at the demo shop.
-import type { DbExecutor } from "../client";
-import { preDepartureChecklistItems } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { preDepartureChecklistItems } from "@/db/schema";
 import { at } from "./clock";
 
 /**

@@ -6,30 +6,27 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 vi.mock("@/db/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
 vi.mock("@/db/sms-opt-outs", () => ({ recordSmsKeyword: vi.fn() }));
-vi.mock("../../../../features/boarding/running-late", () => ({ markPhoneRunningLate: vi.fn() }));
-vi.mock("../../../../features/messages/sms-sender", () => ({ shopForSmsSender: vi.fn() }));
-vi.mock("../../../../features/messages/sms-webhook/cancel-by-text", () => ({
+vi.mock("@/features/boarding/running-late", () => ({ markPhoneRunningLate: vi.fn() }));
+vi.mock("@/features/messages/sms-sender", () => ({ shopForSmsSender: vi.fn() }));
+vi.mock("@/features/messages/sms-webhook/cancel-by-text", () => ({
   noteCancelByText: vi.fn(async () => ({ seats: 1 })),
 }));
-vi.mock("../../../../features/messages/sms-webhook/late-answer", () => ({
+vi.mock("@/features/messages/sms-webhook/late-answer", () => ({
   answerLateByText: vi.fn(async () => "answered"),
 }));
-vi.mock("../../../../features/messages/sns-webhook/rules", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../../../features/messages/sns-webhook/rules")>();
+vi.mock("@/features/messages/sns-webhook/rules", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/messages/sns-webhook/rules")>();
   return { ...actual, verifySnsMessage: vi.fn(), confirmSnsSubscription: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
 const { applyProviderEmailEvent } = await import("@/db/notification-deliveries");
 const { recordSmsKeyword } = await import("@/db/sms-opt-outs");
-const { markPhoneRunningLate } = await import("../../../../features/boarding/running-late");
-const { shopForSmsSender } = await import("../../../../features/messages/sms-sender");
-const { verifySnsMessage } = await import("../../../../features/messages/sns-webhook/rules");
-const { noteCancelByText } = await import(
-  "../../../../features/messages/sms-webhook/cancel-by-text"
-);
-const { answerLateByText } = await import("../../../../features/messages/sms-webhook/late-answer");
+const { markPhoneRunningLate } = await import("@/features/boarding/running-late");
+const { shopForSmsSender } = await import("@/features/messages/sms-sender");
+const { verifySnsMessage } = await import("@/features/messages/sns-webhook/rules");
+const { noteCancelByText } = await import("@/features/messages/sms-webhook/cancel-by-text");
+const { answerLateByText } = await import("@/features/messages/sms-webhook/late-answer");
 const { POST } = await import("./route");
 
 const FAKE_DB = { fake: "db" };

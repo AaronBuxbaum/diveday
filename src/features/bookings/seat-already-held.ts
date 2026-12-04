@@ -1,15 +1,15 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { bookingRecipient } from "@/db/booking-address";
+import type { AppDb } from "@/db/client";
+import { sendNotification } from "@/db/notifications";
+import { bookings, people, shops, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
-import { bookingRecipient } from "../../db/booking-address";
-import type { AppDb } from "../../db/client";
-import { sendNotification } from "../../db/notifications";
-import { bookings, people, shops, trips } from "../../db/schema/index";
 
-import type { DiverLocale } from "../../i18n/settings";
-import { nowDate } from "../../lib/clock";
-import { log } from "../../lib/log";
-import { type NotificationProvider, recipientLocale } from "../../lib/notifications/index";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "../../lib/rate-limit";
+import type { DiverLocale } from "@/i18n/settings";
+import { nowDate } from "@/lib/clock";
+import { log } from "@/lib/log";
+import { type NotificationProvider, recipientLocale } from "@/lib/notifications/index";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
 
 /**
  * **Tell the holder of a seat that the booking form was tried with their

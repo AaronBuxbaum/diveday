@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cards, courses, people, shops, trips } from "../../db/schema/index";
-import { DAY_MS, nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+import { cards, courses, people, shops, trips } from "@/db/schema/index";
+import { DAY_MS, nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import {
   cardIsLate,
   issuedCardsForTrip,

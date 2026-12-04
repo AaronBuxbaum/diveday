@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { undoAgencyCheck } from "@/features/certifications/agency-check";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import { undoAgencyCheck } from "../features/certifications/agency-check";
 import { createBookingParty } from "./bookings";
 import { subscribeManifestEvents } from "./manifest-events";
 import {

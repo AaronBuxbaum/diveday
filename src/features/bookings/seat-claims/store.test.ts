@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issueBookingCapability, verifyBookingCapability } from "../../../db/booking-capabilities";
-import { cancelBooking, createBookingParty } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
-import { mergeDiverRecords } from "../../../db/diver-merge";
-import { getBookingReadiness } from "../../../db/readiness";
+import { issueBookingCapability, verifyBookingCapability } from "@/db/booking-capabilities";
+import { cancelBooking, createBookingParty } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { mergeDiverRecords } from "@/db/diver-merge";
+import { getBookingReadiness } from "@/db/readiness";
 import {
   bookingCapabilities,
   bookings,
@@ -17,17 +17,17 @@ import {
   tripRequirements,
   trips,
   waiverRecords,
-} from "../../../db/schema/index";
-import { createTrip, listStaff, setTripCrew } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { getWaiverSignerOnFile } from "../../../db/waiver-signing";
-import { issueWaiverRequest, recordWaiverTemplate } from "../../../db/waivers";
-import { getWaiverForToken } from "../../../db/waivers-completion";
-import { nowMs } from "../../../lib/clock";
-import type { CertificationLevel } from "../../../lib/readiness";
-import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "../../../lib/waivers";
-import { fileScopedShopContext } from "../../../test/db";
-import { createDiver } from "../../people/divers/store";
+} from "@/db/schema/index";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getWaiverSignerOnFile } from "@/db/waiver-signing";
+import { issueWaiverRequest, recordWaiverTemplate } from "@/db/waivers";
+import { getWaiverForToken } from "@/db/waivers-completion";
+import { createDiver } from "@/features/people/divers/store";
+import { nowMs } from "@/lib/clock";
+import type { CertificationLevel } from "@/lib/readiness";
+import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers";
+import { fileScopedShopContext } from "@/test/db";
 import {
   claimPartySeat,
   getClaimPageData,

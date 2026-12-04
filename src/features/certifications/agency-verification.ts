@@ -1,4 +1,4 @@
-import type { CERTIFICATION_AGENCIES } from "../../lib/certification-options";
+import type { CERTIFICATION_AGENCIES } from "@/lib/certification-options";
 
 type CertificationAgency = (typeof CERTIFICATION_AGENCIES)[number];
 

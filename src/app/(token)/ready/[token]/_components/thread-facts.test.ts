@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { TripRequirement } from "@/db/schema";
+import type { ReadyPageData } from "@/features/boarding/ready";
 import { diverTranslator } from "@/i18n/messages";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { nowDate } from "@/lib/clock";
 import type { ThreadStep } from "@/lib/thread-steps";
-import type { ReadyPageData } from "../../../../../features/boarding/ready";
 import { boatStageLine, readyBoatStageLine, readyStepLine, readyThreadFacts } from "./thread-facts";
 
 const [ENGLISH] = DIVER_LOCALES;

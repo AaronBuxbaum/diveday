@@ -1,16 +1,11 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { isPlausibleDateOfBirth } from "@/lib/age";
-import { isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { type HeldContactChoice, heldContactCarry, movingHeldContact } from "@/lib/held-seat";
-import { hasReturned } from "@/lib/trips";
-import { revokeBookingCapabilities } from "../booking-capabilities";
-import type { AppDb, DbExecutor } from "../client";
-import { nextOfflineGeneration } from "../offline-generation";
-import { recordDiverActivity, recordTripActivity } from "../operations";
-import { createPerson } from "../people";
-import { storedPhone } from "../person-phone";
-import { isUniqueConstraintViolation } from "../query-helpers";
+import { revokeBookingCapabilities } from "@/db/booking-capabilities";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { nextOfflineGeneration } from "@/db/offline-generation";
+import { recordDiverActivity, recordTripActivity } from "@/db/operations";
+import { createPerson } from "@/db/people";
+import { storedPhone } from "@/db/person-phone";
+import { isUniqueConstraintViolation } from "@/db/query-helpers";
 import {
   bookings,
   courses,
@@ -20,12 +15,20 @@ import {
   people,
   trips,
   waiverRecords,
-} from "../schema";
-import { type SendRescheduleNoticesOptions, sendMissedRescheduleNotice } from "../trip-rescheduled";
-import { liveTrip } from "../trips-live";
-import { seatNotCancelled } from "../trips-queries";
-import { clearWaiverDrafts } from "../waiver-drafts";
-import { WAIVER_STATE_COLUMNS } from "../waiver-record-columns";
+} from "@/db/schema";
+import {
+  type SendRescheduleNoticesOptions,
+  sendMissedRescheduleNotice,
+} from "@/db/trip-rescheduled";
+import { liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
+import { clearWaiverDrafts } from "@/db/waiver-drafts";
+import { WAIVER_STATE_COLUMNS } from "@/db/waiver-record-columns";
+import { isPlausibleDateOfBirth } from "@/lib/age";
+import { isValidCalendarDate } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import { type HeldContactChoice, heldContactCarry, movingHeldContact } from "@/lib/held-seat";
+import { hasReturned } from "@/lib/trips";
 import { settleConfirmedPackageCoverage } from "./packages";
 import { bookingDiverName } from "./reads";
 

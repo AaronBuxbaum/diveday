@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { hashBearerToken } from "@/lib/bearer-tokens";
 import { DIVER_SESSION_TTL_MS, DIVER_SIGN_IN_TTL_MS } from "@/lib/capabilities";
 import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { anonymizeDiver } from "../features/records/anonymize";
 import { mergeDiverRecords } from "./diver-merge";
 import {
   endDiverSession,

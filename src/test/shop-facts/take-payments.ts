@@ -1,30 +1,23 @@
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { startBookingCheckout } from "../../db/checkouts";
-import type { AppDb } from "../../db/client";
-import { DEMO_SHOP_SLUG } from "../../db/demo-shop";
-import { createDivePackage } from "../../db/dive-packages";
-import { createOrder } from "../../db/orders";
-import { ownerLogins } from "../../db/owner-logins";
-import {
-  bookings,
-  orderLineItems,
-  orders,
-  people,
-  personRoles,
-  shops,
-} from "../../db/schema/index";
+import { startBookingCheckout } from "@/db/checkouts";
+import type { AppDb } from "@/db/client";
+import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { createDivePackage } from "@/db/dive-packages";
+import { createOrder } from "@/db/orders";
+import { ownerLogins } from "@/db/owner-logins";
+import { bookings, orderLineItems, orders, people, personRoles, shops } from "@/db/schema/index";
 import {
   canAcceptPayments,
   getShopStripeAccount,
   setShopStripeAccountStatus,
   upsertShopStripeAccount,
-} from "../../db/stripe-accounts";
-import { seatNotCancelled } from "../../db/trips-queries";
-import type { CheckoutProvider, InvoicingProvider } from "../../features/money/payments/index";
-import { createDiver } from "../../features/people/divers/store";
-import { holdNonDemoFixture } from "../../features/platform/e2e-test-routes/rules";
-import { DAY_MS } from "../../lib/clock";
+} from "@/db/stripe-accounts";
+import { seatNotCancelled } from "@/db/trips-queries";
+import type { CheckoutProvider, InvoicingProvider } from "@/features/money/payments/index";
+import { createDiver } from "@/features/people/divers/store";
+import { holdNonDemoFixture } from "@/features/platform/e2e-test-routes/rules";
+import { DAY_MS } from "@/lib/clock";
 import { FactRefused } from "./refusal";
 
 /**

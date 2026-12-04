@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { recordCrewAvailabilityBlock } from "../../db/crew-requests";
-import { createTrip, listStaff, setTripCrew } from "../../db/trips";
-import { fileScopedShopContext } from "../../test/db";
+import { recordCrewAvailabilityBlock } from "@/db/crew-requests";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips";
+import { fileScopedShopContext } from "@/test/db";
 import { crewAwayByTrip } from "./crew-away";
 
 const ctx = fileScopedShopContext();

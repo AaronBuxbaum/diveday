@@ -1,4 +1,4 @@
-import type { AgencyCheckVerdict, judgeAgencyPage } from "../../../../lib/agency-check";
+import type { AgencyCheckVerdict, judgeAgencyPage } from "@/lib/agency-check";
 
 /**
  * **Public lookup pages as the extension would read them** (round 3, idea 7),

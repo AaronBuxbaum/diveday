@@ -8,7 +8,7 @@ import {
   assignCrew,
   loadBuddyContext,
   buddyStateOf as stateOf,
-} from "../test/substrate-fixtures/db/buddy-teams-test-fixtures";
+} from "@/test/substrate-fixtures/db/buddy-teams-test-fixtures";
 import {
   addBuddyTeamMember,
   dissolveBuddyTeam,

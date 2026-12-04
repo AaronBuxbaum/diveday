@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createBooking, createBookingParty } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { recordInboundMessage } from "@/db/inbound-messages";
+import { bookings, inboundMessages, people, staffReplies, trips } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createBooking, createBookingParty } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
-import { recordInboundMessage } from "../../../db/inbound-messages";
-import { bookings, inboundMessages, people, staffReplies, trips } from "../../../db/schema/index";
-import { listStaff } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import type { Notification, NotificationProvider } from "../../../lib/notifications/index";
-import { fileScopedShopContext } from "../../../test/db";
+import { listStaff } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import { fileScopedShopContext } from "@/test/db";
 import { CONFIRMATION_WINDOW_MS, confirmationCode } from "./rules";
 import { handleInboundReplyKeyword } from "./store";
 

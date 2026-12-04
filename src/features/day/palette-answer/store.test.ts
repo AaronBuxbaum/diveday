@@ -1,15 +1,15 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, shops, trips } from "../../../db/schema/index";
-import { createTrip, listStaff, setTripCrew, setTripStatus } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { calendarDateInTimezone } from "../../../lib/calendar-date";
-import { HOUR_MS } from "../../../lib/clock";
-import { shopDaysBounds } from "../../../lib/zoned";
-import { markArrived } from "../../../test/arrivals";
-import { fileScopedShopContext } from "../../../test/db";
-import { createBoat } from "../../crew-and-boats/boats/store";
-import { searchShop } from "../../platform/search";
+import { bookings, people, shops, trips } from "@/db/schema/index";
+import { createTrip, listStaff, setTripCrew, setTripStatus } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createBoat } from "@/features/crew-and-boats/boats/store";
+import { searchShop } from "@/features/platform/search";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { HOUR_MS } from "@/lib/clock";
+import { shopDaysBounds } from "@/lib/zoned";
+import { markArrived } from "@/test/arrivals";
+import { fileScopedShopContext } from "@/test/db";
 import { paletteAnswerFacts } from "./store";
 
 const ctx = fileScopedShopContext();

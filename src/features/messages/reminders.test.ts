@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "../../db/bookings";
+import { createBookingParty } from "@/db/bookings";
 import {
   createCertification,
   deleteCertification,
   getBookingReadiness,
   reviewCertification,
-} from "../../db/readiness";
+} from "@/db/readiness";
 import {
   bookingCapabilities,
   bookings,
@@ -15,17 +15,17 @@ import {
   people,
   shops,
   trips,
-} from "../../db/schema/index";
-import { setShopDockDayRhythm } from "../../db/shops";
-import { recordSmsKeyword } from "../../db/sms-opt-outs";
-import { editTrip, listStaff, moveTrip } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "../../db/waivers";
-import { DEFAULT_DOCK_DAY_RHYTHM } from "../../lib/diver-planning";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
-import { fileScopedShopContext, seededShopContext } from "../../test/db";
-import { fakeEmail, fakeSms, fakeCourtesy as fakeWhatsApp } from "../../test/fakes";
-import { recordCourseMaterialsDone } from "../training/course-materials";
+} from "@/db/schema/index";
+import { setShopDockDayRhythm } from "@/db/shops";
+import { recordSmsKeyword } from "@/db/sms-opt-outs";
+import { editTrip, listStaff, moveTrip } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { recordCourseMaterialsDone } from "@/features/training/course-materials";
+import { DEFAULT_DOCK_DAY_RHYTHM } from "@/lib/diver-planning";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { fakeEmail, fakeSms, fakeCourtesy as fakeWhatsApp } from "@/test/fakes";
 import { sendDueReminders } from "./reminders";
 
 // The seeded shop already has bookings on several future trips, so

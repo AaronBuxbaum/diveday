@@ -1,6 +1,6 @@
+import type { AppDb } from "@/db/client";
 import { findSimilarDivers } from "@/features/people/divers";
 import { readFormDraft } from "@/features/platform/form-drafts";
-import type { AppDb } from "../../db/client";
 
 /**
  * **The new-diver form's reads** (issue #2757): what this person had typed

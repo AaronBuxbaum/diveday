@@ -1,9 +1,8 @@
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, ne } from "drizzle-orm";
 import { z } from "zod";
-import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import type { AppDb } from "../../db/client";
-import { oldestMarkFirst } from "../../db/roll-call-order";
-import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "../../db/roll-call-subject";
+import type { AppDb } from "@/db/client";
+import { oldestMarkFirst } from "@/db/roll-call-order";
+import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "@/db/roll-call-subject";
 import {
   bookings,
   diveSites,
@@ -16,15 +15,16 @@ import {
   tripAssignments,
   tripDives,
   trips,
-} from "../../db/schema/index";
-import { bringDemoBoatsAtSeaHome } from "../../db/seed/boat-at-sea";
-import { listStaff, liveTrip, seatNotCancelled } from "../../db/trips";
-import { recordTripStage } from "../../features/trips/trip-stages";
-import { HOUR_MS, nowDate } from "../../lib/clock";
-import { tripReservationWindow } from "../../lib/gear";
-import { SIZED_RENTAL_FIT_COLUMN, sizedRentalKindOfGearKind } from "../../lib/rentals";
-import { rollCallCheckpoints } from "../../lib/roll-call";
-import { shopDayBounds } from "../../lib/zoned";
+} from "@/db/schema/index";
+import { bringDemoBoatsAtSeaHome } from "@/db/seed/boat-at-sea";
+import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { listStaff, liveTrip, seatNotCancelled } from "@/db/trips";
+import { recordTripStage } from "@/features/trips/trip-stages";
+import { HOUR_MS, nowDate } from "@/lib/clock";
+import { tripReservationWindow } from "@/lib/gear";
+import { SIZED_RENTAL_FIT_COLUMN, sizedRentalKindOfGearKind } from "@/lib/rentals";
+import { rollCallCheckpoints } from "@/lib/roll-call";
+import { shopDayBounds } from "@/lib/zoned";
 import { FactRefused } from "./refusal";
 
 /** Every seeded departure gets the same length here — the shape is the point, not the duration. */

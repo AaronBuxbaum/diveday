@@ -1,6 +1,13 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courseTemplateSnapshot, getCourseTemplate } from "@/content/course-templates";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import {
+  coursesAwaitingFormText,
+  getCourseBySlug,
+  pagedCourses,
+  pullCourseTemplateUpdates,
+} from "@/features/training/courses/store";
 import {
   calendarDateInTimezone,
   shiftCalendarDate,
@@ -9,13 +16,6 @@ import {
 import { nowDate } from "@/lib/clock";
 import { verifyCourseFormIntegrity } from "@/lib/course-form-integrity";
 import { fileScopedShopContext } from "@/test/db";
-import { anonymizeDiver } from "../features/records/anonymize";
-import {
-  coursesAwaitingFormText,
-  getCourseBySlug,
-  pagedCourses,
-  pullCourseTemplateUpdates,
-} from "../features/training/courses/store";
 import type { AppDb } from "./client";
 import {
   attachStandardCourseForms,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { setupRequests } from "../../db/schema/index";
-import { unseededTestDb } from "../../test/db";
+import { setupRequests } from "@/db/schema/index";
+import { unseededTestDb } from "@/test/db";
 import {
   countSetupRequestsSince,
   deleteSetupRequestsByEmail,

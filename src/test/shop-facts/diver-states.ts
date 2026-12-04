@@ -1,14 +1,14 @@
 import { and, asc, desc, eq, gte, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
-import type { AppDb } from "../../db/client";
-import { askAnytime } from "../../db/interests";
-import { bookings, people, rentalFitProfiles, trips } from "../../db/schema/index";
-import { liveTrip, seatNotCancelled } from "../../db/trips";
-import { handoffHref } from "../../features/bookings/booking-handoff/rules";
-import { issueBookingHandoff } from "../../features/bookings/booking-handoff/store";
-import { DAY_MS } from "../../lib/clock";
-import { diveDeclarationSchema, toDiveDeclaration } from "../../lib/dive-declaration";
-import { publicTripPath } from "../../lib/public-routes";
+import type { AppDb } from "@/db/client";
+import { askAnytime } from "@/db/interests";
+import { bookings, people, rentalFitProfiles, trips } from "@/db/schema/index";
+import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { handoffHref } from "@/features/bookings/booking-handoff/rules";
+import { issueBookingHandoff } from "@/features/bookings/booking-handoff/store";
+import { DAY_MS } from "@/lib/clock";
+import { diveDeclarationSchema, toDiveDeclaration } from "@/lib/dive-declaration";
+import { publicTripPath } from "@/lib/public-routes";
 import { FactRefused } from "./refusal";
 
 /** One of the shop's live people, by email, or the refusal that names who is missing. */

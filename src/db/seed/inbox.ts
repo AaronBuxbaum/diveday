@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { inboundMessages, type people, shops, staffReplies } from "@/db/schema";
 import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
-import { inboundMessages, type people, shops, staffReplies } from "../schema";
 import { hoursFromNow } from "./clock";
 import { DEMO_SHOP_REPLY_NOTES } from "./reply-notes";
 

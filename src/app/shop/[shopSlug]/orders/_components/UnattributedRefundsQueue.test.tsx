@@ -21,7 +21,7 @@ vi.mock("../actions", () => ({
 }));
 
 const { UnattributedRefundsQueue } = await import("./OwedMoneyQueues");
-const { readBackOffice } = await import("../../../../../features/money/orders-index");
+const { readBackOffice } = await import("@/features/money/orders-index");
 
 const ctx = fileScopedShopContext();
 const t = staffTranslator("en-US");

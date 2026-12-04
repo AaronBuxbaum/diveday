@@ -5,7 +5,7 @@ import {
   crewMember,
   notBoardedAt,
   trip,
-} from "../test/substrate-fixtures/lib/manifest-test-fixtures";
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { EMPTY_EMERGENCY_REFERENCE } from "./emergency-reference";
 import {
   buddyAlertFor,

@@ -1,8 +1,8 @@
 import { and, eq, gte, inArray, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { enqueueOrderIntegrationEvent } from "../../db/integration-events";
-import { recordRollCall } from "../../db/manifests";
-import { paymentEntries } from "../../db/payments";
+import { enqueueOrderIntegrationEvent } from "@/db/integration-events";
+import { recordRollCall } from "@/db/manifests";
+import { paymentEntries } from "@/db/payments";
 import {
   authProviderAccounts,
   authVerifications,
@@ -33,14 +33,14 @@ import {
   waiverDeliveries,
   waiverRecords,
   waiverTemplates,
-} from "../../db/schema/index";
-import { upsertShopStripeAccount } from "../../db/stripe-accounts";
-import { listUnfinished } from "../../db/unfinished";
-import { STAFF_ROLES } from "../../lib/authz";
-import type { DeleteCustomerResult } from "../../lib/payments/customers";
-import { fileScopedShopContext } from "../../test/db";
-import { insertTip, tipsOf } from "../../test/tips";
-import { recordShopIntegration } from "../shop-setup/integrations/store";
+} from "@/db/schema/index";
+import { upsertShopStripeAccount } from "@/db/stripe-accounts";
+import { listUnfinished } from "@/db/unfinished";
+import { recordShopIntegration } from "@/features/shop-setup/integrations/store";
+import { STAFF_ROLES } from "@/lib/authz";
+import type { DeleteCustomerResult } from "@/lib/payments/customers";
+import { fileScopedShopContext } from "@/test/db";
+import { insertTip, tipsOf } from "@/test/tips";
 import { anonymizeDiver } from "./anonymize";
 
 const fileCtx = fileScopedShopContext({ history: true });

@@ -22,9 +22,9 @@ vi.mock("@/db/client", async (original) => ({
   ...(await original<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("../../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { saveTripDefaultsAction } = await import("./actions");
 
 async function signIn(email: string) {

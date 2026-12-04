@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
-import { createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { bookings, courses } from "../../db/schema/index";
-import { markTrainingDive } from "../../db/training-marks";
-import { createTrip, listStaff } from "../../db/trips";
-import { HOUR_MS } from "../../lib/clock";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { bookings, courses } from "@/db/schema/index";
+import { markTrainingDive } from "@/db/training-marks";
+import { createTrip, listStaff } from "@/db/trips";
+import { HOUR_MS } from "@/lib/clock";
 
 /**
  * **A charter carrying two students of different courses** (`mixedDepth`),

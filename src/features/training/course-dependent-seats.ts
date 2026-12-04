@@ -1,14 +1,14 @@
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
+import { readCertificationEvidence } from "@/db/certification-evidence";
+import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/query-helpers";
+import { tripRequirementSummaries } from "@/db/readiness";
+import { bookings, trips } from "@/db/schema/index";
 import { liveTrip, seatHeld } from "@/db/trips";
-import { readCertificationEvidence } from "../../db/certification-evidence";
-import { listCourseSeatsInTraining } from "../../db/certifications-in-training";
-import type { DbExecutor } from "../../db/client";
-import { queryAll } from "../../db/query-helpers";
-import { tripRequirementSummaries } from "../../db/readiness";
-import { bookings, trips } from "../../db/schema/index";
 
-import { inTrainingBefore } from "../../lib/in-training";
-import { decideTripAdmission } from "../../lib/trip-admission";
+import { inTrainingBefore } from "@/lib/in-training";
+import { decideTripAdmission } from "@/lib/trip-admission";
 
 /** A charter seat that was sold on a course seat, named for the confirm. */
 export type DependentCharter = {

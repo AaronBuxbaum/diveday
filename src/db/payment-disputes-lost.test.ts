@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
-import { fileScopedShopContext } from "@/test/db";
 import {
   type DisputeEvent,
   listLostDisputes,
   recordStripeDispute,
-} from "../features/money/payment-disputes";
-import { getMonthMoneyDetail } from "../features/reports/report-lines/store";
+} from "@/features/money/payment-disputes";
+import { getMonthMoneyDetail } from "@/features/reports/report-lines/store";
+import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
+import { fileScopedShopContext } from "@/test/db";
 import type { AppDb } from "./client";
 import { orders, people } from "./schema";
 

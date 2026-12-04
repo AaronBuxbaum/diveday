@@ -1,17 +1,16 @@
 import { and, asc, desc, eq, gt, gte, inArray, lte, ne, or } from "drizzle-orm";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
-import { seatCheckedIn } from "../../../db/arrival-provenance";
-import { requireActiveStaffId } from "../../../db/authz";
-import type { AppDb, DbExecutor } from "../../../db/client";
+import { seatCheckedIn } from "@/db/arrival-provenance";
+import { requireActiveStaffId } from "@/db/authz";
+import type { AppDb, DbExecutor } from "@/db/client";
 import {
   departureRollCallForBooking,
   listAfterDiveRollCallByTrip,
   listDepartureBoardedBookingIds,
   type OnTheWater,
-} from "../../../db/manifests";
-import { recordActivityRow } from "../../../db/operations";
-import { personSearchMatch } from "../../../db/person-search";
-import { getBookingReadiness, listTripsReadiness } from "../../../db/readiness";
+} from "@/db/manifests";
+import { recordActivityRow } from "@/db/operations";
+import { personSearchMatch } from "@/db/person-search";
+import { getBookingReadiness, listTripsReadiness } from "@/db/readiness";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -19,23 +18,24 @@ import {
   people,
   priorVisits,
   trips,
-} from "../../../db/schema/index";
-import { lockSeatDeparture } from "../../../db/seat-locks";
+} from "@/db/schema/index";
+import { lockSeatDeparture } from "@/db/seat-locks";
+import { liveTrip, seatNotCancelled } from "@/db/trips";
 
-import { ARRIVAL_RETRACTION_SUPERSEDED } from "../../../lib/arrival";
-import { nowDate } from "../../../lib/clock";
-import { arrivalsWindow } from "../../../lib/departure-clock";
+import { ARRIVAL_RETRACTION_SUPERSEDED } from "@/lib/arrival";
+import { nowDate } from "@/lib/clock";
+import { arrivalsWindow } from "@/lib/departure-clock";
 import {
   OFFLINE_EVENT_SKEW_MS,
   offlineEventInstant,
   offlineEventOutOfBounds,
-} from "../../../lib/offline-events";
-import { hasArrived, type StandingArrival } from "../../../lib/presence";
-import { priorVisitStanding } from "../../../lib/prior-visits";
-import type { ReadinessResult } from "../../../lib/readiness";
-import { runningLateShown } from "../../../lib/running-late";
-import type { TurnAwayReason } from "../../../lib/turn-away";
-import { isUuid } from "../../../lib/uuid";
+} from "@/lib/offline-events";
+import { hasArrived, type StandingArrival } from "@/lib/presence";
+import { priorVisitStanding } from "@/lib/prior-visits";
+import type { ReadinessResult } from "@/lib/readiness";
+import { runningLateShown } from "@/lib/running-late";
+import type { TurnAwayReason } from "@/lib/turn-away";
+import { isUuid } from "@/lib/uuid";
 
 export type CheckInQueueRow = {
   bookingId: string;

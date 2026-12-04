@@ -1,4 +1,4 @@
-import { toE164 } from "../../lib/phone";
+import { toE164 } from "@/lib/phone";
 
 /** E.164 as SNS dials it: a `+`, no leading zero, seven to fifteen digits. */
 const DIALABLE = /^\+[1-9]\d{6,14}$/;

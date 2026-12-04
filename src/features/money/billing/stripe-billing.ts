@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { isTodaysPrice, type PlanTerms } from "../../../lib/billing/pricing-plans";
+import { isTodaysPrice, type PlanTerms } from "@/lib/billing/pricing-plans";
 import {
   stripeAnsweredStatus,
   stripeErrorTokens,
   stripeRequest,
-} from "../../../lib/payments/stripe-client";
+} from "@/lib/payments/stripe-client";
 
 /**
  * DiveDay's own subscription on DiveDay's own Stripe account — the money a

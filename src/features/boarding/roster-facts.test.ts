@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { orders, priorVisits, trips } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
-import { createDiver } from "../people/divers/store";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { orders, priorVisits, trips } from "@/db/schema/index";
+import { createDiver } from "@/features/people/divers/store";
+import { fileScopedShopContext } from "@/test/db";
 import { rosterFacts } from "./roster-facts";
 
 // One seeded database for the file and a rolled-back transaction per test

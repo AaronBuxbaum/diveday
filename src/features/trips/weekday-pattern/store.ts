@@ -1,10 +1,10 @@
 import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { tripAssignments, tripDives, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
-import type { AppDb } from "../../../db/client";
-import { tripAssignments, tripDives, trips } from "../../../db/schema/index";
-import { calendarDateInTimezone, calendarDateWeekday } from "../../../lib/calendar-date";
-import { DAY_MS, nowDate } from "../../../lib/clock";
-import { cachedFormatter } from "../../../lib/intl-cache";
+import { calendarDateInTimezone, calendarDateWeekday } from "@/lib/calendar-date";
+import { DAY_MS, nowDate } from "@/lib/clock";
+import { cachedFormatter } from "@/lib/intl-cache";
 import { PATTERN_WEEKS, type WeekdayDeparture, type WeekdayPattern, weekdayPattern } from "./rules";
 
 /** `HH:MM` on the shop's own clock, for a stored instant. */

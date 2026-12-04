@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../../../db/client";
-import { shops } from "../../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { shops } from "@/db/schema/index";
 import {
   connectShopWhatsAppAccount,
   getShopWhatsAppAccount,
@@ -10,8 +10,8 @@ import {
   openRegistrationPin,
   shopIdForWhatsAppEvent,
   whatsAppProviderForAccount,
-} from "../../../db/whatsapp-accounts";
-import { fileScopedShopContext } from "../../../test/db";
+} from "@/db/whatsapp-accounts";
+import { fileScopedShopContext } from "@/test/db";
 import { completeWhatsAppSignup } from "./store";
 
 // One seeded database for the file and a rolled-back transaction per test

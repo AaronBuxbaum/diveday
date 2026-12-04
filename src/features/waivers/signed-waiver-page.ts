@@ -3,9 +3,9 @@ import {
   canPersonReadMedicalAnswers,
   canPersonReadMedicalClearanceDocument,
   canPersonReadShopAnswers,
-} from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { getSignedRecordShopAnswers, getSignedWaiverForDiver } from "../../db/waivers";
+} from "@/db/authz";
+import type { AppDb } from "@/db/client";
+import { getSignedRecordShopAnswers, getSignedWaiverForDiver } from "@/db/waivers";
 
 /**
  * **One signed release, as this reader may see it** (issue #2757). What they

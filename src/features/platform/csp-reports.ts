@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { redactCapabilityUrl } from "../../lib/capability-urls";
+import { redactCapabilityUrl } from "@/lib/capability-urls";
 
 /**
  * Parsing for the two wire formats a browser posts a CSP violation in, and the

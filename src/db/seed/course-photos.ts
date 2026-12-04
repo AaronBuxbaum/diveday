@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { courses, shops } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { courses, shops } from "@/db/schema";
 import { SEED_COURSE_ILLUSTRATIONS } from "./course-illustrations";
 
 // Fictional scenes made for the demo's Open Water course, not operator photos.

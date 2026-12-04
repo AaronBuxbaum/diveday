@@ -10,17 +10,11 @@
  * need it, and nothing in `src/db` may import a feature.
  */
 import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
 import { standingNotMadeDivesOf } from "@/db/dive-not-made";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
-import { hasReturned } from "@/lib/trips";
-import type { AppDb } from "../../db/client";
-import {
-  recountApplies,
-  recountKey,
-  rollCallProjectionForDb,
-} from "../../db/roll-call-causal-store";
-import { oldestMarkFirst } from "../../db/roll-call-order";
-import { asCrewMark, asSeatMark, crewMarks, seatMarks } from "../../db/roll-call-subject";
+import { recountApplies, recountKey, rollCallProjectionForDb } from "@/db/roll-call-causal-store";
+import { oldestMarkFirst } from "@/db/roll-call-order";
+import { asCrewMark, asSeatMark, crewMarks, seatMarks } from "@/db/roll-call-subject";
 import {
   bookings,
   courses,
@@ -28,16 +22,17 @@ import {
   tripAssignments,
   tripScheduleDays,
   trips,
-} from "../../db/schema/index";
-import { rollCallDayIndex } from "../../db/trip-meeting-windows";
-
-import { HOUR_MS, nowDate } from "../../lib/clock";
-import { perDiverBookingPriceCents } from "../../lib/courses";
-import { isTurnedAwayOffBoat, isTurnedAwaySeat, rollCallCheckpoints } from "../../lib/manifests";
-import { type DayMark, seenAfter, standingByDay } from "../../lib/roll-call-days";
-import type { RollCallGapReason } from "../../lib/roll-call-gaps";
-import { inAfterDivePopulation, isAccountedForAfterDive } from "../../lib/roll-call-population";
-import { meetingDayWindows, rollCallDayStarts } from "../../lib/trip-days";
+} from "@/db/schema/index";
+import { rollCallDayIndex } from "@/db/trip-meeting-windows";
+import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { HOUR_MS, nowDate } from "@/lib/clock";
+import { perDiverBookingPriceCents } from "@/lib/courses";
+import { isTurnedAwayOffBoat, isTurnedAwaySeat, rollCallCheckpoints } from "@/lib/manifests";
+import { type DayMark, seenAfter, standingByDay } from "@/lib/roll-call-days";
+import type { RollCallGapReason } from "@/lib/roll-call-gaps";
+import { inAfterDivePopulation, isAccountedForAfterDive } from "@/lib/roll-call-population";
+import { meetingDayWindows, rollCallDayStarts } from "@/lib/trip-days";
+import { hasReturned } from "@/lib/trips";
 
 /**
  * How long an unclosed head count is still *dock work* (DOM-H3). Two days: long

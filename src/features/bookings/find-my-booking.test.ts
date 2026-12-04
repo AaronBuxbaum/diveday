@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cancelBooking, createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
+import { cancelBooking, createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
 import {
   activityEvents,
   bookings,
@@ -10,11 +10,11 @@ import {
   people,
   shops,
   trips,
-} from "../../db/schema/index";
-import { createTrip, setTripStatus } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import { createTrip, setTripStatus } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { sendFindMyBookingLinks } from "./find-my-booking";
 
 const failBooking = vi.hoisted(() => ({ id: null as string | null }));
@@ -24,8 +24,8 @@ const failBooking = vi.hoisted(() => ({ id: null as string | null }));
 // for — everything else (including `hasLiveDeliveredReadinessLink` and
 // `revokeBookingCapabilities`, which most tests below still use directly)
 // passes through to the real module untouched.
-vi.mock("../../db/booking-capabilities", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../db/booking-capabilities")>();
+vi.mock("@/db/booking-capabilities", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/booking-capabilities")>();
   return {
     ...actual,
     issueBookingCapability: vi.fn(async (db: unknown, input: { bookingId: string }) => {
@@ -36,7 +36,7 @@ vi.mock("../../db/booking-capabilities", async (importOriginal) => {
 });
 
 const { hasLiveDeliveredReadinessLink, issueBookingCapability, revokeBookingCapabilities } =
-  await import("../../db/booking-capabilities");
+  await import("@/db/booking-capabilities");
 
 /**
  * **What "Can't find your link?" is allowed to do, and what it must not**
@@ -50,7 +50,7 @@ const { hasLiveDeliveredReadinessLink, issueBookingCapability, revokeBookingCapa
 const APP_ORIGIN = "https://diveday.test";
 
 const sent = vi.fn();
-vi.mock("../../db/notifications", () => ({
+vi.mock("@/db/notifications", () => ({
   sendAndRecordNotification: (_db: unknown, notification: unknown) => {
     sent(notification);
     return Promise.resolve({ status: "sent", providerMessageId: "test" });
@@ -61,15 +61,15 @@ vi.mock("../../db/notifications", () => ({
 // process-wide in-memory bucket keyed by email) is out of scope for most of
 // these tests — mocked to always-allow here, and overridden per-test below
 // for the two tests that are specifically about this limiter.
-vi.mock("../../lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../lib/rate-limit")>();
+vi.mock("@/lib/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
   return {
     ...actual,
     checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
   };
 });
 
-const { checkRateLimit } = await import("../../lib/rate-limit");
+const { checkRateLimit } = await import("@/lib/rate-limit");
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.

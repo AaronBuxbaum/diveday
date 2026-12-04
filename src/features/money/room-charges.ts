@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, lt, sql } from "drizzle-orm";
-import type { DbExecutor } from "../../db/client";
-import { orders } from "../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { orders } from "@/db/schema/index";
 
 export type RoomChargeTotal = {
   /** The hotel the rooms belong to; null where the shop named none. */

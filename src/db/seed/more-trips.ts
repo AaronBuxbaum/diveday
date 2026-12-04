@@ -1,10 +1,7 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
-import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { rollCallCheckpoints } from "@/lib/roll-call";
-import type { DbExecutor } from "../client";
-import { paymentEntries } from "../payments";
-import { listTripReadiness } from "../readiness";
+import type { DbExecutor } from "@/db/client";
+import { paymentEntries } from "@/db/payments";
+import { listTripReadiness } from "@/db/readiness";
 import {
   boats,
   bookingPaymentEvents,
@@ -26,8 +23,11 @@ import {
   tripScheduleDays,
   trips,
   waiverRecords,
-} from "../schema";
-import { seatHeld } from "../trips-queries";
+} from "@/db/schema";
+import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { seatHeld } from "@/db/trips-queries";
+import { rollCallCheckpoints } from "@/lib/roll-call";
 import { seedArrivals } from "./arrivals";
 import { seedDepartureBoatSafetySnapshot } from "./boat-safety-snapshot";
 import { at, DEMO_DAWN_BOAT, nextCreatedAt } from "./clock";

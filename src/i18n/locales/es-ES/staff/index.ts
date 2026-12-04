@@ -22,7 +22,7 @@ import computerDives from "./computerDives.json";
 // pnpm check:locale proves the file sets match across locales and that every
 // file is imported here, so a stray or orphaned namespace cannot ship.
 
-import words from "../words.json";
+import words from "@/i18n/locales/es-ES/words.json";
 import activity from "./activity.json";
 import assistsFront from "./assistsFront.json";
 import backup from "./backup.json";

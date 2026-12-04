@@ -9,7 +9,7 @@ import { diverTranslator } from "@/i18n/messages";
  */
 
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("../../../../../features/platform/shops-cached", () => ({
+vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn(async () => ({
     id: "shop-1",
     slug: "blue-mantis",
@@ -21,7 +21,7 @@ vi.mock("../../../../../features/platform/shops-cached", () => ({
     coursesEnabled: true,
   })),
 }));
-vi.mock("../../../../../features/crew-and-boats/boats/store", () => ({
+vi.mock("@/features/crew-and-boats/boats/store", () => ({
   listBoats: vi.fn(async () => []),
 }));
 vi.mock("@/db/trips", () => ({

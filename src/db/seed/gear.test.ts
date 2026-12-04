@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { listAvailableGearUnits } from "@/db/gear-availability";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { nowDate } from "@/lib/clock";
 import { seededShopContext } from "@/test/db";
-import { listAvailableGearUnits } from "../gear-availability";
 
 /**
  * **The demo's EANx warning tells tanks apart** (issue #2719, domain review

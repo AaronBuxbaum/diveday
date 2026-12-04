@@ -67,32 +67,19 @@ import {
   sql,
 } from "drizzle-orm";
 import { type AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
-import { forgetClaudeCallContent } from "@/features/ai/claude-call-content";
-import { voidWalletPassesForPerson } from "@/features/boarding/wallet-pass";
-import { BOOKKEEPER_CLEARED, tellOwnersAboutBookkeeper } from "@/features/money/bookkeeper";
-import {
-  ANONYMIZED_PERSON_NAME,
-  REDACTED_TEXT,
-  redactedUniqueValue,
-} from "@/features/records/anonymization";
-import {
-  attemptProcessorErasures,
-  type ProcessorErasureTargetInput,
-  recordProcessorErasureObligations,
-} from "@/features/records/processor-erasure";
-import { canPersonErasePersonalData } from "../../db/authz";
+import { canPersonErasePersonalData } from "@/db/authz";
 import {
   lockBoardingCertificationEvidence,
   rewriteBoardingSnapshotReviewer,
-} from "../../db/boarding-certification-snapshot";
-import type { AppDb, AppTransaction } from "../../db/client";
-import { boundLockWaits } from "../../db/lock-bounds";
-import { type DeleteFn, queueMediaDeletion, retryMediaDeletion } from "../../db/media-deletions";
-import { erasedPersonRowDeletes } from "../../db/person-columns";
-import { retireRecapLinks } from "../../db/recap-links";
-import { crewMarks, seatMarks } from "../../db/roll-call-subject";
-import type { ProcessorErasureObligation } from "../../db/schema/index";
-import * as schema from "../../db/schema/index";
+} from "@/db/boarding-certification-snapshot";
+import type { AppDb, AppTransaction } from "@/db/client";
+import { boundLockWaits } from "@/db/lock-bounds";
+import { type DeleteFn, queueMediaDeletion, retryMediaDeletion } from "@/db/media-deletions";
+import { erasedPersonRowDeletes } from "@/db/person-columns";
+import { retireRecapLinks } from "@/db/recap-links";
+import { crewMarks, seatMarks } from "@/db/roll-call-subject";
+import type { ProcessorErasureObligation } from "@/db/schema/index";
+import * as schema from "@/db/schema/index";
 import {
   accountPasskeyChallenges,
   accountPasskeys,
@@ -153,27 +140,40 @@ import {
   waiverSealAcknowledgements,
   workOrderLines,
   workOrders,
-} from "../../db/schema/index";
-import { customerProviderFromEnvironment } from "../../db/stripe-providers";
-import { forgetTrainingPlanPeople } from "../../db/training-plan-privacy";
-import { clearWaiverDrafts } from "../../db/waiver-drafts";
-import { ACTIVITY_REDACTED, DESK_ONLY_CODES } from "../../lib/activity";
-import { STAFF_ROLES } from "../../lib/authz";
-import { personPurposesThatMerge } from "../../lib/capabilities";
-import { nowDate } from "../../lib/clock";
+} from "@/db/schema/index";
+import { customerProviderFromEnvironment } from "@/db/stripe-providers";
+import { forgetTrainingPlanPeople } from "@/db/training-plan-privacy";
+import { clearWaiverDrafts } from "@/db/waiver-drafts";
+import { forgetClaudeCallContent } from "@/features/ai/claude-call-content";
+import { voidWalletPassesForPerson } from "@/features/boarding/wallet-pass";
+import { BOOKKEEPER_CLEARED, tellOwnersAboutBookkeeper } from "@/features/money/bookkeeper";
+import {
+  ANONYMIZED_PERSON_NAME,
+  REDACTED_TEXT,
+  redactedUniqueValue,
+} from "@/features/records/anonymization";
+import {
+  attemptProcessorErasures,
+  type ProcessorErasureTargetInput,
+  recordProcessorErasureObligations,
+} from "@/features/records/processor-erasure";
+import { ACTIVITY_REDACTED, DESK_ONLY_CODES } from "@/lib/activity";
+import { STAFF_ROLES } from "@/lib/authz";
+import { personPurposesThatMerge } from "@/lib/capabilities";
+import { nowDate } from "@/lib/clock";
 import {
   COURSE_FORM_INTEGRITY_VERSION_ERASED,
   courseFormSeal,
   verifyCourseFormIntegrity,
-} from "../../lib/course-form-integrity";
-import { log } from "../../lib/log";
-import type { CustomerProvider } from "../../lib/payments/customers";
+} from "@/lib/course-form-integrity";
+import { log } from "@/lib/log";
+import type { CustomerProvider } from "@/lib/payments/customers";
 import {
   computeWaiverIntegrityHash,
   verifyWaiverIntegrity,
   WAIVER_INTEGRITY_VERSION_ERASED,
   waiverIntegrityVerdict,
-} from "../../lib/waiver-integrity";
+} from "@/lib/waiver-integrity";
 
 export type AnonymizeDiverRefusal =
   /** No live person with this id at this shop. */

@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import { anonymizeDiver } from "../features/records/anonymize";
 import { loadShopExportBundleInput } from "./export";
 import { people, personRoles, shops, staffCredentialHistory, staffCredentials } from "./schema";
 import {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fileScopedShopContext } from "../../test/db";
+import { fileScopedShopContext } from "@/test/db";
 import { shopForSmsSender } from "./sms-sender";
 
 const ctx = fileScopedShopContext();

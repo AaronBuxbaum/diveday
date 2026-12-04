@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import type { LogbookProviderConfig, LogbookTokens } from "../provider";
+import type {
+  LogbookProviderConfig,
+  LogbookTokens,
+} from "@/features/after-the-dive/logbook-connections/provider";
 import { garminProvider } from "./garmin";
 
 const config: LogbookProviderConfig = {

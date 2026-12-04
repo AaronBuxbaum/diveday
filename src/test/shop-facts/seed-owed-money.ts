@@ -1,4 +1,4 @@
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import { seedFailedRefund } from "./seed-failed-refund";
 import { seedOwedAfterCancel } from "./seed-owed-after-cancel";
 import { seedPaidAfterClose } from "./seed-paid-after-close";

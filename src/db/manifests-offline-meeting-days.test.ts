@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { nowMs } from "@/lib/clock";
 import { log } from "@/lib/log";
-import { manifestContext } from "../test/substrate-fixtures/db/manifests-test-fixtures";
+import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
 import { rollCallEvents, tripAssignments, tripScheduleDays } from "./schema";
 

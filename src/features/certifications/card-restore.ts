@@ -1,16 +1,16 @@
 import { and, eq, gte, isNull, sql } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { publishManifestEventsForPerson } from "@/db/manifest-events";
+import { isUniqueConstraintViolation } from "@/db/query-helpers";
+import { activityEvents, cards, people } from "@/db/schema/index";
 import { livePerson } from "@/db/trips";
 import {
   type CardUndoRefusal,
   cardUndoCutoff,
   cardUndoRefusal,
 } from "@/features/certifications/card-undo";
-import type { AppDb } from "../../db/client";
-import { publishManifestEventsForPerson } from "../../db/manifest-events";
-import { isUniqueConstraintViolation } from "../../db/query-helpers";
-import { activityEvents, cards, people } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
-import { isUuid } from "../../lib/uuid";
+import { nowDate } from "@/lib/clock";
+import { isUuid } from "@/lib/uuid";
 
 /** What a card's Undo did. Codes, never sentences. */
 export type CardRestoreOutcome =

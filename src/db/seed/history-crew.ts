@@ -1,12 +1,7 @@
 import { and, asc, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { rollCallCheckpoints } from "@/lib/manifests";
-import { hasReturned } from "@/lib/trips";
-import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
-import type { DbExecutor } from "../client";
-import { crewWithScheduledShifts } from "../crew-shift-scheduling";
-import { crewMarks } from "../roll-call-subject";
+import type { DbExecutor } from "@/db/client";
+import { crewWithScheduledShifts } from "@/db/crew-shift-scheduling";
+import { crewMarks } from "@/db/roll-call-subject";
 import {
   crewAvailabilityBlocks,
   people,
@@ -14,9 +9,14 @@ import {
   rollCallEvents,
   tripAssignments,
   trips,
-} from "../schema";
-import { crewBusyElsewhere } from "../trips-crew";
-import { liveTrip } from "../trips-live";
+} from "@/db/schema";
+import { crewBusyElsewhere } from "@/db/trips-crew";
+import { liveTrip } from "@/db/trips-live";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import { rollCallCheckpoints } from "@/lib/manifests";
+import { hasReturned } from "@/lib/trips";
+import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
 import { withDemoCrewEvidence } from "./crew-evidence";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "./roll-call-evidence";
 

@@ -1,6 +1,5 @@
 import { and, eq, gt, inArray, lt } from "drizzle-orm";
-import { liveTrip, seatHeld } from "@/db/trips";
-import type { AppDb } from "../../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   bookings,
   courses,
@@ -9,10 +8,11 @@ import {
   tripAssignments,
   tripScheduleDays,
   trips,
-} from "../../../db/schema/index";
+} from "@/db/schema/index";
+import { liveTrip, seatHeld } from "@/db/trips";
 
-import { courseRatioKind } from "../../../lib/course-ratios";
-import { groupCrewAssignments, inWaterCrewRole } from "../../../lib/crew-roles";
+import { courseRatioKind } from "@/lib/course-ratios";
+import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-roles";
 import { mixedTrainingCandidates, type TrainingSession } from "./rules";
 
 /** A possible overlap, not evidence that these students are on the same boat or in one group. */

@@ -1,4 +1,12 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { readCertificationEvidence } from "@/db/certification-evidence";
+import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/query-helpers";
+import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
+import { cards, courses, people, personRoles, shops, tripAssignments, trips } from "@/db/schema";
+import { markableTrainingDives, trainingDiveReachOn } from "@/db/training-mark-resolve";
+import { liveTrip } from "@/db/trips-live";
 import type { BookingActor } from "@/lib/booking-gates";
 import { calendarDateInTimezone } from "@/lib/calendar-date";
 import { asLevelCard } from "@/lib/card-ledger";
@@ -24,14 +32,6 @@ import {
   type TripAdmissionEvidence,
 } from "@/lib/trip-admission";
 import type { TripDiveMode } from "@/lib/trip-details";
-import { readCertificationEvidence } from "../certification-evidence";
-import { listCourseSeatsInTraining } from "../certifications-in-training";
-import type { DbExecutor } from "../client";
-import { queryAll } from "../query-helpers";
-import { getTripRequirements, getTripSiteRequirement } from "../readiness";
-import { cards, courses, people, personRoles, shops, tripAssignments, trips } from "../schema";
-import { markableTrainingDives, trainingDiveReachOn } from "../training-mark-resolve";
-import { liveTrip } from "../trips-live";
 
 /**
  * The instructors and certified assistants currently assigned to a trip, as the

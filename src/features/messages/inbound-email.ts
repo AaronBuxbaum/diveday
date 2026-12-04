@@ -1,5 +1,5 @@
 import PostalMime, { addressParser, type Email, type PostalMimeOptions } from "postal-mime";
-import { log } from "../../lib/log";
+import { log } from "@/lib/log";
 
 /**
  * What the inbox reads off a raw RFC 5322 reply: who sent it, what it answers,

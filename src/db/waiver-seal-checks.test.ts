@@ -1,12 +1,12 @@
 import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
-import { anonymizeDiver } from "../features/records/anonymize";
 import {
   clearAnswers,
   now,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { people, shops, waiverRecords, waiverTemplates } from "./schema";
 import { recheckWaiverSeals, waiverSealPassHealthy } from "./waiver-seal-checks";
 import { listWaiverIntegrityAudit } from "./waivers-audit";

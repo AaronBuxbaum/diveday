@@ -1,6 +1,6 @@
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { csvCell } from "../../lib/export";
-import { utcToWallTime } from "../../lib/zoned";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { csvCell } from "@/lib/export";
+import { utcToWallTime } from "@/lib/zoned";
 
 /**
  * **The diver's log entry as a file** (loop 5, row 13; glossary "Log entry

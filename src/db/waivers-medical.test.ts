@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { verifyWaiverIntegrity } from "@/lib/waiver-integrity";
 import {
@@ -10,14 +11,13 @@ import {
   waiverStanding,
 } from "@/lib/waivers";
 import { fileScopedShopContext } from "@/test/db";
-import { anonymizeDiver } from "../features/records/anonymize";
 import {
   clearAnswers,
   medicalReferralAnswers,
   now,
   recordMedicalEvaluationForShop as recordMedicalEvaluation,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { getBookingReadiness, listTripReadiness } from "./readiness";
 import { bookings, people, personRoles, shops, userAccounts, waiverRecords } from "./schema";
 import { createTrip, listStaff } from "./trips";

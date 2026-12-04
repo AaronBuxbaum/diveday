@@ -13,14 +13,13 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { livePerson, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
-import { readCertificationEvidenceFor } from "../../../db/certification-evidence";
-import { listCourseSeatsInTraining } from "../../../db/certifications-in-training";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { departureOpenToDiver } from "../../../db/interest-offers";
-import { ensureDepartureInterest } from "../../../db/interests";
-import { queryAll } from "../../../db/query-helpers";
-import { getTripRequirements, getTripSiteRequirement } from "../../../db/readiness";
+import { readCertificationEvidenceFor } from "@/db/certification-evidence";
+import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { departureOpenToDiver } from "@/db/interest-offers";
+import { ensureDepartureInterest } from "@/db/interests";
+import { queryAll } from "@/db/query-helpers";
+import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import {
   bookings,
   courses,
@@ -30,15 +29,16 @@ import {
   personRoles,
   trips,
   waiverRecords,
-} from "../../../db/schema/index";
-import { tripPrimarySiteId, tripVisitsSite } from "../../../db/trip-primary-site";
+} from "@/db/schema/index";
+import { tripPrimarySiteId, tripVisitsSite } from "@/db/trip-primary-site";
+import { livePerson, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
 
-import { WAIVER_STATE_COLUMNS } from "../../../db/waiver-record-columns";
-import { nowDate } from "../../../lib/clock";
-import { DEPARTURE_BUFFER_MS } from "../../../lib/departure-clock";
-import { inTrainingBefore } from "../../../lib/in-training";
-import { requirementDemandsNothing, unionRequirements } from "../../../lib/requirement";
-import { decideTripAdmission, type TripAdmissionEvidence } from "../../../lib/trip-admission";
+import { WAIVER_STATE_COLUMNS } from "@/db/waiver-record-columns";
+import { nowDate } from "@/lib/clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { inTrainingBefore } from "@/lib/in-training";
+import { requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
+import { decideTripAdmission, type TripAdmissionEvidence } from "@/lib/trip-admission";
 import { INVITE_SUGGESTIONS_SHOWN, inviteCooldownStart } from "./rules";
 
 /**

@@ -1,14 +1,14 @@
 import { and, eq, inArray } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { recordTripActivity } from "@/db/operations";
+import { createPerson, findOrCreatePerson } from "@/db/people";
+import { bookings, type people, trips } from "@/db/schema";
+import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
+import { liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
 import { nowDate } from "@/lib/clock";
 import { groupHoldDeadline } from "@/lib/group-holds";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
-import type { AppDb, DbExecutor } from "../client";
-import { recordTripActivity } from "../operations";
-import { createPerson, findOrCreatePerson } from "../people";
-import { bookings, type people, trips } from "../schema";
-import { recordSelfDeclaredCards } from "../self-declared-cards";
-import { liveTrip } from "../trips-live";
-import { seatNotCancelled } from "../trips-queries";
 import {
   bookingOrigin,
   createBookingRecord,

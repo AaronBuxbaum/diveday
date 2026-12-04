@@ -1,5 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { assert, describe, expect, it, vi } from "vitest";
+import { recordStripeDispute } from "@/features/money/payment-disputes";
+import { editCourse } from "@/features/training/courses/store";
 import { nowDate } from "@/lib/clock";
 import { courseTotalCents } from "@/lib/courses";
 import type {
@@ -17,8 +19,6 @@ import {
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
 } from "@/test/staff-session";
-import { recordStripeDispute } from "../features/money/payment-disputes";
-import { editCourse } from "../features/training/courses/store";
 import { createBooking } from "./bookings";
 import { countSpendableDives, createDivePackage, deleteDivePackage } from "./dive-packages";
 import {

@@ -1,29 +1,19 @@
 import { and, asc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
-import { sellableSeats } from "@/lib/boat-safety";
-import { participantTypeRefusal } from "@/lib/booking-gates";
-import { nowDate } from "@/lib/clock";
-import type { CourseAdmissionRefusal } from "@/lib/course-admission";
-import { seatListPriceCents } from "@/lib/deposits";
-import { isDiver, seatRefusal } from "@/lib/participant-types";
-import { isCapturedPaymentStatus } from "@/lib/payment-source";
-import { hasArrived } from "@/lib/presence";
-import type { TripAdmissionRefusal } from "@/lib/trip-admission";
-import { hasSailed } from "@/lib/trips";
-import { arrivalTrailHighWater, standingArrivalStatus } from "../arrival-provenance";
-import { realignTripLinkExpiry } from "../booking-capabilities";
-import { fareCheckout } from "../checkout-purpose";
-import type { AppDb, DbExecutor } from "../client";
+import { arrivalTrailHighWater, standingArrivalStatus } from "@/db/arrival-provenance";
+import { realignTripLinkExpiry } from "@/db/booking-capabilities";
+import { fareCheckout } from "@/db/checkout-purpose";
+import type { AppDb, DbExecutor } from "@/db/client";
 import {
   dateRequestOfferBookingFor,
   lockDateRequestOffer,
   moveDateRequestOfferBooking,
-} from "../date-request-offer-bookings";
-import { releaseUnclaimedGearReservations } from "../gear";
-import { nextOfflineGeneration } from "../offline-generation";
-import { recordSeatChange } from "../operations";
-import { getBookingPayment } from "../payments";
-import { rearmTripReminders } from "../reminder-rearm";
-import { seatMarks } from "../roll-call-subject";
+} from "@/db/date-request-offer-bookings";
+import { releaseUnclaimedGearReservations } from "@/db/gear";
+import { nextOfflineGeneration } from "@/db/offline-generation";
+import { recordSeatChange } from "@/db/operations";
+import { getBookingPayment } from "@/db/payments";
+import { rearmTripReminders } from "@/db/reminder-rearm";
+import { seatMarks } from "@/db/roll-call-subject";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -34,8 +24,8 @@ import {
   rollCallEvents,
   tripHelpRequests,
   trips,
-} from "../schema";
-import { liveTrip } from "../trips-live";
+} from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
 import {
   heldSeatCounts,
   liveBookingJoin,
@@ -44,7 +34,17 @@ import {
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
-} from "../trips-queries";
+} from "@/db/trips-queries";
+import { sellableSeats } from "@/lib/boat-safety";
+import { participantTypeRefusal } from "@/lib/booking-gates";
+import { nowDate } from "@/lib/clock";
+import type { CourseAdmissionRefusal } from "@/lib/course-admission";
+import { seatListPriceCents } from "@/lib/deposits";
+import { isDiver, seatRefusal } from "@/lib/participant-types";
+import { isCapturedPaymentStatus } from "@/lib/payment-source";
+import { hasArrived } from "@/lib/presence";
+import type { TripAdmissionRefusal } from "@/lib/trip-admission";
+import { hasSailed } from "@/lib/trips";
 import { courseSeatRefusal, tripAdmissionFor } from "./course-seats";
 import { releasePackageCoverageForBooking, settlePackageCoverage } from "./packages";
 import { tripTakesSeatFrom } from "./seat-write";

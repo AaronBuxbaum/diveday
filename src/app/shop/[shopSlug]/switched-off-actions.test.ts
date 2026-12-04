@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { getShopById } from "@/db/shops";
 import { createTrip } from "@/db/trips";
+import { recordLostItem } from "@/features/day/lost-items/store";
 import { nowDate } from "@/lib/clock";
 import type { ShopFeature } from "@/lib/shop-features";
 import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-features";
@@ -25,7 +26,6 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import { recordLostItem } from "../../../features/day/lost-items/store";
 
 /**
  * **A switched-off feature's actions write nothing** (the Features page).
@@ -47,15 +47,13 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../features/accounts/session", () => ({
+vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: vi.fn(),
   requireShopSurface: vi.fn(),
 }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession, requireShopSurface } = await import(
-  "../../../features/accounts/session"
-);
+const { requireStaffSession, requireShopSurface } = await import("@/features/accounts/session");
 const { createWorkOrderAction } = await import("./gear/work-orders/actions");
 const { resendReadyNoticeAction } = await import("./gear/work-orders/follow-up-actions");
 const { createPromoAction } = await import("./promos/actions");

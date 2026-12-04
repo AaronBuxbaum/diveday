@@ -1,4 +1,18 @@
 import { and, asc, eq, isNull, not, sql } from "drizzle-orm";
+import { type AboardHold, aboardAtSeaBookingIds } from "@/db/aboard-at-sea";
+import { seatCheckedIn, standingArrivalStatus } from "@/db/arrival-provenance";
+import { bookingAddress } from "@/db/booking-address";
+import { revokeBookingCapabilities } from "@/db/booking-capabilities";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { releaseUnclaimedGearReservations } from "@/db/gear";
+import { publishManifestEvent } from "@/db/manifest-events";
+import { nextOfflineGeneration } from "@/db/offline-generation";
+import { recordDeskLine, recordSeatChange } from "@/db/operations";
+import { getBookingPayment } from "@/db/payments";
+import { bookings, people, trips } from "@/db/schema";
+import { lockSeatDeparture } from "@/db/seat-locks";
+import { liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/attempts";
 import { nowDate } from "@/lib/clock";
 import { seatName } from "@/lib/held-seat";
@@ -6,20 +20,6 @@ import { normalizeEmailAddress } from "@/lib/inbox";
 import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { hasArrived } from "@/lib/presence";
 import { hasSailed } from "@/lib/trips";
-import { type AboardHold, aboardAtSeaBookingIds } from "../aboard-at-sea";
-import { seatCheckedIn, standingArrivalStatus } from "../arrival-provenance";
-import { bookingAddress } from "../booking-address";
-import { revokeBookingCapabilities } from "../booking-capabilities";
-import type { AppDb, DbExecutor } from "../client";
-import { releaseUnclaimedGearReservations } from "../gear";
-import { publishManifestEvent } from "../manifest-events";
-import { nextOfflineGeneration } from "../offline-generation";
-import { recordDeskLine, recordSeatChange } from "../operations";
-import { getBookingPayment } from "../payments";
-import { bookings, people, trips } from "../schema";
-import { lockSeatDeparture } from "../seat-locks";
-import { liveTrip } from "../trips-live";
-import { seatNotCancelled } from "../trips-queries";
 import { releasePackageCoverageForBooking } from "./packages";
 
 /**
@@ -107,7 +107,7 @@ export async function cancelBookingRow(
       if (isCapturedPaymentStatus(payment?.status) || payment?.status === "waived")
         return { ok: false, reason: "not_found" };
       if (prior.pendingCheckoutIntentId) {
-        const { paymentOperationIntents } = await import("../schema");
+        const { paymentOperationIntents } = await import("@/db/schema");
         const [intent] = await tx
           .select({
             status: paymentOperationIntents.status,
@@ -156,7 +156,7 @@ export async function cancelBookingRow(
     // capabilities are still live.
     await revokeBookingCapabilities(tx, { shopId, bookingId, now });
     if (expireHold) {
-      const { expirePendingCheckoutsForBooking } = await import("../checkouts");
+      const { expirePendingCheckoutsForBooking } = await import("@/db/checkouts");
       await expirePendingCheckoutsForBooking(tx, shopId, bookingId);
     }
     // And the units the diver never collected: a cancelled booking must not

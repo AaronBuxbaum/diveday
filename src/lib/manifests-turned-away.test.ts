@@ -3,7 +3,7 @@ import {
   boardedAt,
   notBoardedAt,
   trip,
-} from "../test/substrate-fixtures/lib/manifest-test-fixtures";
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import {
   buildTripManifest,
   isTurnedAwayOffBoat,

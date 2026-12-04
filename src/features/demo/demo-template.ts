@@ -9,13 +9,13 @@ import {
   readTables,
   rows,
   type Table,
-} from "../../db/catalog";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { createDemoShop, DEMO_SHOP_TIMEZONE, enforceMintedDemoCap } from "../../db/seed";
-import { nowDate } from "../../lib/clock";
-import { generateDemoShopIdentity } from "../../lib/demo-identity";
-import { log } from "../../lib/log";
-import { shopDayOf } from "../../lib/shop-day";
+} from "@/db/catalog";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { createDemoShop, DEMO_SHOP_TIMEZONE, enforceMintedDemoCap } from "@/db/seed";
+import { nowDate } from "@/lib/clock";
+import { generateDemoShopIdentity } from "@/lib/demo-identity";
+import { log } from "@/lib/log";
+import { shopDayOf } from "@/lib/shop-day";
 
 /**
  * A visitor's demo shop, minted by copying a shop this process already built

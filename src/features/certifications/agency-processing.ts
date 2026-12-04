@@ -1,8 +1,7 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
-import { livePerson } from "@/db/trips";
-import { levelCardLevel, specialtyCardSpecialty } from "../../db/card-columns";
-import type { DbExecutor } from "../../db/client";
-import { queryAll } from "../../db/query-helpers";
+import { levelCardLevel, specialtyCardSpecialty } from "@/db/card-columns";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/query-helpers";
 import {
   type Card,
   type Certification,
@@ -10,8 +9,9 @@ import {
   people,
   type SpecialtyCertification,
   trips,
-} from "../../db/schema/index";
-import { DAY_MS } from "../../lib/clock";
+} from "@/db/schema/index";
+import { livePerson } from "@/db/trips";
+import { DAY_MS } from "@/lib/clock";
 
 /**
  * **"Processed with PADI"** (fifth-loop ideas, item 46): whether the shop has

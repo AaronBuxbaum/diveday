@@ -1,10 +1,10 @@
 import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { DAY_MS, nowDate } from "@/lib/clock";
 import { shopDayBounds } from "@/lib/zoned";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
-import { createBoat } from "../features/crew-and-boats/boats/store";
 import { captureDepartureBoatSafety } from "./boat-safety";
 import type { AppDb } from "./client";
 import {

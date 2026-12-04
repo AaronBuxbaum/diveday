@@ -7,7 +7,7 @@ import {
   clearAnswers,
   now,
   waiverContextFor,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import type { AppDb } from "./client";
 import { getTripManifest } from "./manifests";
 import {

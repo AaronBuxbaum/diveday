@@ -1,4 +1,4 @@
-import { FLY_SAFE_EXPORT_EXCLUSIONS } from "../../export-fly-safe-exclusions";
+import { FLY_SAFE_EXPORT_EXCLUSIONS } from "@/test/export-fly-safe-exclusions";
 import { GLOBAL_SEQ_TABLES } from "./export-table-classification.test-support";
 import { ROLL_CALL_SPLIT } from "./export-test-fixtures";
 

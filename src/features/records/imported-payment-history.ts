@@ -6,11 +6,11 @@
  */
 
 import { and, asc, count, desc, eq, gte, lte } from "drizzle-orm";
-import type { DbExecutor } from "../../db/client";
-import { offsetPage, PAGE_SIZE } from "../../db/paging";
-import { personNameMatch } from "../../db/person-search";
-import { importedPaymentHistory, people } from "../../db/schema/index";
-import type { CalendarDate } from "../../lib/calendar-date";
+import type { DbExecutor } from "@/db/client";
+import { offsetPage, PAGE_SIZE } from "@/db/paging";
+import { personNameMatch } from "@/db/person-search";
+import { importedPaymentHistory, people } from "@/db/schema/index";
+import type { CalendarDate } from "@/lib/calendar-date";
 
 /** A second bounded list inside Orders; source history can span decades. */
 export const IMPORTED_PAYMENT_HISTORY_PAGE_SIZE = PAGE_SIZE.list;

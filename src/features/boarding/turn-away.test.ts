@@ -1,9 +1,9 @@
 import { and, count, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { standingArrivalStatus } from "../../db/arrival-provenance";
-import { moveBooking, splitBookingIdentity } from "../../db/bookings";
-import { getTripManifest, recordRollCall } from "../../db/manifests";
-import { getBookingReadiness } from "../../db/readiness";
+import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { moveBooking, splitBookingIdentity } from "@/db/bookings";
+import { getTripManifest, recordRollCall } from "@/db/manifests";
+import { getBookingReadiness } from "@/db/readiness";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -13,16 +13,16 @@ import {
   people,
   shops,
   trips,
-} from "../../db/schema/index";
-import { getTripRoster, listStaff } from "../../db/trips";
-import { seatHeld } from "../../db/trips-queries";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "../../db/waivers";
-import { HOUR_MS, MINUTE_MS, nowMs } from "../../lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
-import { turnAwayReasons } from "../../lib/turn-away";
-import { markArrived } from "../../test/arrivals";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import { getTripRoster, listStaff } from "@/db/trips";
+import { seatHeld } from "@/db/trips-queries";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { turnAwayReasons } from "@/lib/turn-away";
+import { markArrived } from "@/test/arrivals";
+import { fileScopedShopContext } from "@/test/db";
 import { listCheckInQueue } from "./check-in/store";
 import { markBookingNoShow, undoBookingNoShow } from "./no-show";
 import { turnBookingAway } from "./turn-away";

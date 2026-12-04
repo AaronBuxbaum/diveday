@@ -33,13 +33,12 @@
 
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { ingestImageUrl } from "@/features/platform/storage";
-import { readActiveStaffRoles } from "../../../db/authz";
-import { specialtyCardSpecialty } from "../../../db/card-columns";
-import type { AppDb } from "../../../db/client";
-import { contactReplaced, revokeLinksSentToOldContact } from "../../../db/contact-change";
-import { createPerson } from "../../../db/people";
-import { isUniqueConstraintViolation } from "../../../db/query-helpers";
+import { readActiveStaffRoles } from "@/db/authz";
+import { specialtyCardSpecialty } from "@/db/card-columns";
+import type { AppDb } from "@/db/client";
+import { contactReplaced, revokeLinksSentToOldContact } from "@/db/contact-change";
+import { createPerson } from "@/db/people";
+import { isUniqueConstraintViolation } from "@/db/query-helpers";
 import {
   bookings,
   cards,
@@ -50,19 +49,20 @@ import {
   rentalFitProfiles,
   shops,
   waiverRecords,
-} from "../../../db/schema/index";
-import { getCurrentWaiverTemplate } from "../../../db/waivers";
-import { DEFAULT_DIVER_LOCALE } from "../../../i18n/settings";
-import { canImportShopData } from "../../../lib/authz";
-import { calendarDateToUtcMidnight } from "../../../lib/calendar-date";
-import { nowDate } from "../../../lib/clock";
-import type { RentalItemKind } from "../../../lib/dive-prep";
-import { type PreparedImport, type PreparedRow, parseImportedMoney } from "../../../lib/import";
-import { importIdentityConflicts, sameImportIdentity } from "../../../lib/import-identity";
-import { phoneForStorage } from "../../../lib/phone";
-import { NOTHING_RENTED } from "../../../lib/rentals";
-import { storeImportReceiptDocument, storeImportWaiverDocument } from "../../../lib/storage/index";
-import { isCompletedWaiverCurrent, isUnclearedReferral } from "../../../lib/waivers";
+} from "@/db/schema/index";
+import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { ingestImageUrl } from "@/features/platform/storage";
+import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
+import { canImportShopData } from "@/lib/authz";
+import { calendarDateToUtcMidnight } from "@/lib/calendar-date";
+import { nowDate } from "@/lib/clock";
+import type { RentalItemKind } from "@/lib/dive-prep";
+import { type PreparedImport, type PreparedRow, parseImportedMoney } from "@/lib/import";
+import { importIdentityConflicts, sameImportIdentity } from "@/lib/import-identity";
+import { phoneForStorage } from "@/lib/phone";
+import { NOTHING_RENTED } from "@/lib/rentals";
+import { storeImportReceiptDocument, storeImportWaiverDocument } from "@/lib/storage/index";
+import { isCompletedWaiverCurrent, isUnclearedReferral } from "@/lib/waivers";
 
 export type ImportSummary = {
   peopleCreated: number;

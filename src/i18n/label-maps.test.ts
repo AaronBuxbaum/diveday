@@ -2,6 +2,14 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { MediaDeletionKind, PaymentOperationKind, WorkOrderLineKindValue } from "@/db/schema";
+import { boatWorkText } from "@/features/crew-and-boats/boat-work/labels";
+import type { BoatWorkCode } from "@/features/crew-and-boats/boat-work/rules";
+import {
+  DIVER_DIVE_INTENT_KEYS,
+  DIVER_RE_ENTRY_KEYS,
+  STAFF_RE_ENTRY_KEYS,
+  staffDiveIntentLine,
+} from "@/features/trips/dive-intent/labels";
 import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/boat-safety";
 import type { CertificationCardRowState } from "@/lib/certification-cards";
 import type { DepthUnit } from "@/lib/depth-units";
@@ -37,14 +45,6 @@ import type { TemperatureUnit } from "@/lib/temperature-units";
 import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/work-orders";
 import { stripComments } from "@/test/source";
 import { labelModuleSources, messageKeyMaps } from "../../scripts/label-map-source.mjs";
-import { boatWorkText } from "../features/crew-and-boats/boat-work/labels";
-import type { BoatWorkCode } from "../features/crew-and-boats/boat-work/rules";
-import {
-  DIVER_DIVE_INTENT_KEYS,
-  DIVER_RE_ENTRY_KEYS,
-  STAFF_RE_ENTRY_KEYS,
-  staffDiveIntentLine,
-} from "../features/trips/dive-intent/labels";
 import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "./activity-labels";
 import { boatSafetyNoticeText } from "./boat-safety-labels";
 import {

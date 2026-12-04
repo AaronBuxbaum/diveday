@@ -2,8 +2,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { StaffReview } from "@/features/after-the-dive/reviews/store";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { StaffReview } from "../../../../../features/after-the-dive/reviews/store";
 import { ReviewLedgerRow } from "./ReviewLedgerRow";
 import type { ReviewRowCopy } from "./ReviewRowActions";
 import { ReviewRowProvider } from "./ReviewRowActions";

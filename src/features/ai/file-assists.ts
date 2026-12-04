@@ -1,3 +1,4 @@
+import type { AppDb } from "@/db/client";
 import { type AssistOptions, runAssist, runAssistOutcome } from "@/features/ai/assists";
 import {
   type LeftOutParagraph,
@@ -6,13 +7,12 @@ import {
   waiverDraftBody,
   waiverDraftCall,
 } from "@/features/waivers/waiver-draft";
-import type { AppDb } from "../../db/client";
 import {
   importAssistFrom,
   importAssistSample,
   importMappingCall,
-} from "../../lib/assists/import-mapping";
-import type { ImportAssist } from "../../lib/import";
+} from "@/lib/assists/import-mapping";
+import type { ImportAssist } from "@/lib/import";
 
 /**
  * **The two assists that read a file the owner brought** (ADR

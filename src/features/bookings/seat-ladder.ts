@@ -1,7 +1,7 @@
 import { seatSailed } from "@/features/bookings/seat-sailed";
-import { nowDate } from "../../lib/clock";
-import { recapIsDue } from "../../lib/departure-clock";
-import { hasReturned } from "../../lib/trips";
+import { nowDate } from "@/lib/clock";
+import { recapIsDue } from "@/lib/departure-clock";
+import { hasReturned } from "@/lib/trips";
 
 /**
  * **The seat ladder: one reading of where a seat stands on the day**

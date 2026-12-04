@@ -15,13 +15,13 @@ import {
 import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips";
+import { addCrewRecapPhoto } from "@/features/after-the-dive/recap/store";
+import { markBookingNoShow } from "@/features/boarding/no-show";
+import { getTripOpenSeatsDebrief } from "@/features/bookings/open-seats/store";
 import { nowMs } from "@/lib/clock";
 import { rollCallCheckpoints } from "@/lib/roll-call";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
-import { addCrewRecapPhoto } from "../../after-the-dive/recap/store";
-import { markBookingNoShow } from "../../boarding/no-show";
-import { getTripOpenSeatsDebrief } from "../../bookings/open-seats/store";
 import { assembleEveningClose } from "./closeout";
 import { getDayCloseout, listHeadCountCloses } from "./closeout-reader";
 

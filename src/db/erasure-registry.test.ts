@@ -3,16 +3,16 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/record.test-support";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { schemaTableNameOf } from "@/test/schema-tables";
-import { anonymizeDiver } from "../features/records/anonymize";
-import { ERASURE_KEEPS } from "../test/substrate-fixtures/db/erasure-coverage-keeps.test-support";
+import { ERASURE_KEEPS } from "@/test/substrate-fixtures/db/erasure-coverage-keeps.test-support";
 import {
   erasureSweepText,
   registryDeletesRun,
   stripCommentsAndStrings,
-} from "../test/substrate-fixtures/db/erasure-source.test-support";
+} from "@/test/substrate-fixtures/db/erasure-source.test-support";
 import {
   erasedPersonRowDeletes,
   eraseFate,

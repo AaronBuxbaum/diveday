@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, lt, or, SQL, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
-import type { AppDb } from "../../../db/client";
-import { boundLockWaits } from "../../../db/lock-bounds";
+import type { AppDb } from "@/db/client";
+import { boundLockWaits } from "@/db/lock-bounds";
 import {
   accountPasskeyChallenges,
   accountSessions,
@@ -43,11 +43,11 @@ import {
   websiteSetupDrafts,
   weeklyDigestSends,
   whatsAppDeliveredUsage,
-} from "../../../db/schema/index";
-import { DESK_ONLY_CODES } from "../../../lib/activity";
-import { purposesNaming } from "../../../lib/capabilities";
-import { nowDate } from "../../../lib/clock";
-import { log } from "../../../lib/log";
+} from "@/db/schema/index";
+import { DESK_ONLY_CODES } from "@/lib/activity";
+import { purposesNaming } from "@/lib/capabilities";
+import { nowDate } from "@/lib/clock";
+import { log } from "@/lib/log";
 import {
   ACCOUNT_TOKEN_RETENTION_DAYS,
   deskLineRetentionCutoff,

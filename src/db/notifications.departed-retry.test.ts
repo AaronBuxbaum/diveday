@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { HOUR_MS } from "../lib/clock";
-import type { Notification } from "../lib/notifications";
-import { fileScopedShopContext } from "../test/db";
-import { fakeEmail } from "../test/fakes";
+import { HOUR_MS } from "@/lib/clock";
+import type { Notification } from "@/lib/notifications";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail } from "@/test/fakes";
 import { createBookingParty } from "./bookings";
 import { drainNotificationRetries, sendNotification } from "./notifications";
 import { notificationSendQueue, people } from "./schema/index";

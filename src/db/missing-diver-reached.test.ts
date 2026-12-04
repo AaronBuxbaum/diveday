@@ -9,7 +9,7 @@ import {
   missingSeat,
   recorder,
   stateOf,
-} from "../test/substrate-fixtures/db/missing-diver-test-fixtures";
+} from "@/test/substrate-fixtures/db/missing-diver-test-fixtures";
 import type { AppDb } from "./client";
 import { markMissingDiverFound, raiseMissingDiverAlert } from "./incident-reports";
 import { sendMissingDiverAlerts, sendMissingDiverAllClear } from "./missing-diver-alerts";

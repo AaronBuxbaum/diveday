@@ -1,5 +1,5 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js/mobile";
-import { CALLING_CODES } from "../../lib/phone";
+import { CALLING_CODES } from "@/lib/phone";
 
 /**
  * **Whether a stored number is a line a text reaches** (Aaron, 2026-10-13,

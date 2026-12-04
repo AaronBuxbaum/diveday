@@ -1,10 +1,10 @@
 // i18n-exempt-file: canned model answers for the browser fleet (e2e-fixtures.ts), never DiveDay copy
 
 import { SETUP_SYSTEM } from "@/features/ai/website-reading";
-import { MAPPING_SYSTEM } from "../../../lib/assists/import-mapping";
-import { DRAFT_SYSTEM, REPLY_TRANSLATION_SYSTEM, TRIAGE_SYSTEM } from "../../../lib/assists/inbox";
-import type { ClaudeRequest } from "../../../lib/claude/provider";
-import { ASSIST_MAPPABLE_FIELDS } from "../../../lib/import";
+import { MAPPING_SYSTEM } from "@/lib/assists/import-mapping";
+import { DRAFT_SYSTEM, REPLY_TRANSLATION_SYSTEM, TRIAGE_SYSTEM } from "@/lib/assists/inbox";
+import type { ClaudeRequest } from "@/lib/claude/provider";
+import { ASSIST_MAPPABLE_FIELDS } from "@/lib/import";
 
 /**
  * The front-of-house layer's canned answers (inbox sort and translate, the

@@ -1,3 +1,4 @@
+import type { AppDb } from "@/db/client";
 import { getMonthDeparturesWithEmptySeats } from "@/features/bookings/open-seats";
 import { getMonthMoneyDetail } from "@/features/reports/report-lines";
 import {
@@ -7,8 +8,7 @@ import {
   getMonthlyReport,
   pagedMonthlyReportTrips,
 } from "@/features/reports/reporting";
-import type { AppDb } from "../../db/client";
-import type { MonthRef } from "../../lib/calendar";
+import type { MonthRef } from "@/lib/calendar";
 
 export { canPersonViewShopReports } from "@/features/reports/reporting";
 

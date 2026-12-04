@@ -1,6 +1,6 @@
 import type { z } from "zod";
-import type { AppDb } from "../../db/client";
-import { HOUR_MS } from "../../lib/clock";
+import type { AppDb } from "@/db/client";
+import { HOUR_MS } from "@/lib/clock";
 import { addASiteItsStationIsNowhereNear } from "./add-a-site-its-station-is-nowhere-near";
 import { answerTheNewestReview } from "./answer-the-newest-review";
 import { askForAPieceTheShopNoLongerRents } from "./ask-for-a-piece-the-shop-no-longer-rents";

@@ -1,30 +1,30 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { nextOfflineGeneration } from "@/db/offline-generation";
-import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips";
-import { loadActiveStaffRoles } from "../../db/authz";
+import { loadActiveStaffRoles } from "@/db/authz";
 import {
   observationStanding,
   type RecordObservationOutcome,
   recordBoardingObservation,
   settleBoardingObservations,
-} from "../../db/boarding-observations";
-import { expirePendingCheckoutsForBooking } from "../../db/checkouts";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { departureOpenToDiver } from "../../db/interest-offers";
-import { listDepartureInterests } from "../../db/interests";
-import { publishManifestEvent } from "../../db/manifest-events";
-import { onTheWaterByRollCall } from "../../db/manifests";
-import { activityEvents, bookings, people, trips } from "../../db/schema/index";
-import { lockSeatDeparture } from "../../db/seat-locks";
-import { shopHasFeatureOn } from "../../db/shops";
-import { tripPrimarySiteId } from "../../db/trip-primary-site";
+} from "@/db/boarding-observations";
+import { expirePendingCheckoutsForBooking } from "@/db/checkouts";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { departureOpenToDiver } from "@/db/interest-offers";
+import { listDepartureInterests } from "@/db/interests";
+import { publishManifestEvent } from "@/db/manifest-events";
+import { onTheWaterByRollCall } from "@/db/manifests";
+import { nextOfflineGeneration } from "@/db/offline-generation";
+import { activityEvents, bookings, people, trips } from "@/db/schema/index";
+import { lockSeatDeparture } from "@/db/seat-locks";
+import { shopHasFeatureOn } from "@/db/shops";
+import { tripPrimarySiteId } from "@/db/trip-primary-site";
+import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips";
 
-import { isStaff } from "../../lib/authz";
-import type { BoardingObservationConflict } from "../../lib/boarding-observations";
-import { nowDate } from "../../lib/clock";
-import { seatName } from "../../lib/held-seat";
-import { type NoShowGate, noShowGate, type SalvageOffer, salvageOffer } from "../../lib/no-show";
-import { type SimilarDeparture, similarDepartures } from "../../lib/similar-departures";
+import { isStaff } from "@/lib/authz";
+import type { BoardingObservationConflict } from "@/lib/boarding-observations";
+import { nowDate } from "@/lib/clock";
+import { seatName } from "@/lib/held-seat";
+import { type NoShowGate, noShowGate, type SalvageOffer, salvageOffer } from "@/lib/no-show";
+import { type SimilarDeparture, similarDepartures } from "@/lib/similar-departures";
 
 /**
  * **The first writer of `bookings.status = "no_show"`** (issue #1209).

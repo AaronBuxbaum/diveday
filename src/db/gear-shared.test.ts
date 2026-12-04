@@ -6,7 +6,7 @@ import {
   gearShopContext,
   mustCreate,
   TODAY,
-} from "../test/substrate-fixtures/db/gear-test-fixtures";
+} from "@/test/substrate-fixtures/db/gear-test-fixtures";
 import { createGearItem, deleteGearItem } from "./gear-items";
 import { returnGearReservation } from "./gear-reservations";
 import { liveGearItem, openGearReservation } from "./gear-shared";

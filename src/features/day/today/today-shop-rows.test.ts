@@ -21,14 +21,14 @@ import {
 import { applyStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { getTripRoster, listStaff, setTripStatus } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { submitTripReview } from "@/features/after-the-dive/reviews/store";
+import { shopClock } from "@/features/day/shop-clock";
+import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { unansweredMessagesSubjectText } from "@/i18n/today-labels";
 import { nowDate, nowMs } from "@/lib/clock";
 import { formatShortDate } from "@/lib/format";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";
-import { submitTripReview } from "../../after-the-dive/reviews/store";
-import { recordStripeDispute } from "../../money/payment-disputes";
-import { shopClock } from "../shop-clock";
 import type { TodayAction } from "./today";
 import { getTodayWork } from "./today-reader";
 import { rowsContext } from "./today-rows-test-fixtures";

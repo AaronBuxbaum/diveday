@@ -1,16 +1,16 @@
 import { and, eq, sql } from "drizzle-orm";
+import { arrivalTrailHighWater } from "@/db/arrival-provenance";
+import type { AppDb } from "@/db/client";
+import { dateRequestOfferBookingFor, lockDateRequestOffer } from "@/db/date-request-offer-bookings";
+import { nextOfflineGeneration } from "@/db/offline-generation";
+import { recordSeatChange } from "@/db/operations";
+import { bookings, trips } from "@/db/schema";
+import { resetReturnedTripCreditForReopenedBooking } from "@/db/trip-credit-release";
+import { liveTrip } from "@/db/trips-live";
+import { heldSeatCounts, sellableCapacity } from "@/db/trips-queries";
 import { nowDate } from "@/lib/clock";
 import type { CourseAdmissionRefusal } from "@/lib/course-admission";
 import { isDiver, seatRefusal } from "@/lib/participant-types";
-import { arrivalTrailHighWater } from "../arrival-provenance";
-import type { AppDb } from "../client";
-import { dateRequestOfferBookingFor, lockDateRequestOffer } from "../date-request-offer-bookings";
-import { nextOfflineGeneration } from "../offline-generation";
-import { recordSeatChange } from "../operations";
-import { bookings, trips } from "../schema";
-import { resetReturnedTripCreditForReopenedBooking } from "../trip-credit-release";
-import { liveTrip } from "../trips-live";
-import { heldSeatCounts, sellableCapacity } from "../trips-queries";
 import { courseSeatRefusal } from "./course-seats";
 import { settlePackageCoverage } from "./packages";
 

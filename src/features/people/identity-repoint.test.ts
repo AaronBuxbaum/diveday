@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking, splitBookingIdentity } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { recordFlySafeTold, sendFlySafeCorrections } from "../../db/fly-safe-correction";
-import { listTripActivity, pagedDiverActivity } from "../../db/operations";
-import { getBookingReadiness } from "../../db/readiness";
+import { createBooking, splitBookingIdentity } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { recordFlySafeTold, sendFlySafeCorrections } from "@/db/fly-safe-correction";
+import { listTripActivity, pagedDiverActivity } from "@/db/operations";
+import { getBookingReadiness } from "@/db/readiness";
 import {
   bookings,
   lostItems,
@@ -14,15 +14,15 @@ import {
   shops,
   trips,
   waiverRecords,
-} from "../../db/schema/index";
-import { listStaff } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { issueWaiverRequest } from "../../db/waivers";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeEmail } from "../../test/fakes";
-import { draftsOf, halfTypedDrafts } from "../../test/substrate-fixtures/db/waivers-test-fixtures";
-import { recordLostItem, tellLostItemOwner } from "../day/lost-items/store";
+} from "@/db/schema/index";
+import { listStaff } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { issueWaiverRequest } from "@/db/waivers";
+import { recordLostItem, tellLostItemOwner } from "@/features/day/lost-items/store";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail } from "@/test/fakes";
+import { draftsOf, halfTypedDrafts } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { otherSameNamePeople, repointHeldBooking } from "./identity-repoint";
 
 // One seeded database for the file and a rolled-back transaction per test.

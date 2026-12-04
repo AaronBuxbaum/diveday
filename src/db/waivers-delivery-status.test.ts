@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { waiverDeliveries, waiverRecords } from "@/db/schema";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertShop } from "../test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
-import { waiverContextFor } from "../test/substrate-fixtures/db/waivers-test-fixtures";
+import { insertShop } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
+import { waiverContextFor } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import {
   getDiverWaiverChannelStates,
   getDiverWaiverRequestStatus,

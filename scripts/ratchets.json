@@ -2769,12 +2769,6 @@
         }
       },
       {
-        "why": "export/index.test.ts gains one FOLDED_TABLES entry for dive_not_made_events (#4681); the file is a table list, not a place to split",
-        "files": {
-          "src/db/export/index.test.ts": "939 -> 940"
-        }
-      },
-      {
         "why": "bookings gains the owed-after-cancel reason and who columns, and the export registry lists them",
         "files": {
           "src/db/export/shared-files.ts": "2043 -> 2053",
@@ -2783,7 +2777,7 @@
       }
     ],
     "src/app/api/webhooks/stripe/route.replay.test.ts": 1250,
-    "src/app/api/webhooks/stripe/route.test.ts": 1695,
+    "src/app/api/webhooks/stripe/route.test.ts": 1693,
     "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.test.tsx": 923,
     "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": 1029,
     "src/app/shop/[shopSlug]/orders/page.test.tsx": 926,
@@ -2807,7 +2801,7 @@
     "src/db/diver-merge.test.ts": 1154,
     "src/db/diver-merge.ts": 1326,
     "src/db/executed-dives.test.ts": 1085,
-    "src/db/export/index.test.ts": 940,
+    "src/db/export/index.test.ts": 937,
     "src/db/export/index.ts": 1633,
     "src/db/export/shared-files.ts": 2053,
     "src/db/export/shop-files.ts": 2825,
@@ -2856,14 +2850,14 @@
     "src/db/waivers-medical.test.ts": 1001,
     "src/db/waivers-medical.ts": 1219,
     "src/features/after-the-dive/recap/store.test.ts": 2139,
-    "src/features/after-the-dive/recap/store.ts": 2164,
+    "src/features/after-the-dive/recap/store.ts": 2163,
     "src/features/after-the-dive/reviews/store.test.ts": 998,
     "src/features/after-the-dive/reviews/store.ts": 1151,
     "src/features/boarding/check-in/store.test.ts": 1198,
     "src/features/boarding/check-in/store.ts": 949,
     "src/features/boarding/no-show.test.ts": 1151,
     "src/features/boarding/ready.ts": 1069,
-    "src/features/boarding/roll-call-gaps.ts": 1070,
+    "src/features/boarding/roll-call-gaps.ts": 1065,
     "src/features/bookings/seat-claims/store.test.ts": 1525,
     "src/features/bookings/seat-claims/store.ts": 1178,
     "src/features/crew-and-boats/staffing-week/rules.test.ts": 1125,
@@ -2873,14 +2867,14 @@
     "src/features/day/today/today.test.ts": 1274,
     "src/features/day/today/today.ts": 1506,
     "src/features/gear/gear-counter-rentals.ts": 1122,
-    "src/features/gear/work-order-follow-up/store.test.ts": 1177,
-    "src/features/gear/work-order-follow-up/store.ts": 983,
+    "src/features/gear/work-order-follow-up/store.test.ts": 1171,
+    "src/features/gear/work-order-follow-up/store.ts": 976,
     "src/features/gear/work-orders.test.ts": 1396,
     "src/features/gear/work-orders.ts": 1470,
-    "src/features/messages/reminders.ts": 996,
+    "src/features/messages/reminders.ts": 988,
     "src/features/money/checkout-recovery/store.test.ts": 901,
-    "src/features/people/divers/store.test.ts": 2759,
-    "src/features/people/divers/store.ts": 1307,
+    "src/features/people/divers/store.test.ts": 2756,
+    "src/features/people/divers/store.ts": 1306,
     "src/features/records/anonymize.test.ts": 1549,
     "src/features/records/anonymize.ts": 3291,
     "src/features/records/import/store.test.ts": 1074,

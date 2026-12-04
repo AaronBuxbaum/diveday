@@ -1,9 +1,9 @@
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
-import { fareCheckout } from "../../db/checkout-purpose";
-import { lockSeatsInOrder } from "../../db/checkouts";
-import type { AppDb } from "../../db/client";
-import { heldUnattributedRefund } from "../../db/payment-operations";
-import { setBookingPayment } from "../../db/payments";
+import { fareCheckout } from "@/db/checkout-purpose";
+import { lockSeatsInOrder } from "@/db/checkouts";
+import type { AppDb } from "@/db/client";
+import { heldUnattributedRefund } from "@/db/payment-operations";
+import { setBookingPayment } from "@/db/payments";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -12,11 +12,11 @@ import {
   paymentOperationIntents,
   people,
   trips,
-} from "../../db/schema/index";
-import { recordShopActivityWithin } from "../../db/shop-activity";
-import { nowDate } from "../../lib/clock";
-import { capturedPaymentStatuses } from "../../lib/payment-source";
-import { isUuid } from "../../lib/uuid";
+} from "@/db/schema/index";
+import { recordShopActivityWithin } from "@/db/shop-activity";
+import { nowDate } from "@/lib/clock";
+import { capturedPaymentStatuses } from "@/lib/payment-source";
+import { isUuid } from "@/lib/uuid";
 
 /**
  * **A dashboard refund on a party checkout, waiting for staff to name the

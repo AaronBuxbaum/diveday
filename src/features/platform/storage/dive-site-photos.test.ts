@@ -8,7 +8,7 @@ import { supersededDiveSitePhotos, uploadDiveSitePhotos } from "./dive-site-phot
  * remove box means, what the six-photo cap does — rather than about uploading.
  */
 const storeDiveSiteImage = vi.hoisted(() => vi.fn());
-vi.mock("../../../lib/storage/index", () => ({ storeDiveSiteImage }));
+vi.mock("@/lib/storage/index", () => ({ storeDiveSiteImage }));
 
 /** A picked file, as the browser posts one. */
 function pick(name: string): File {

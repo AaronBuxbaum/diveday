@@ -4,14 +4,14 @@ import { upsertExecutedDive } from "@/db/executed-dives";
 import { crewSubject } from "@/db/roll-call-subject";
 import { tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { nowDate, nowMs } from "@/lib/clock";
 import { advanceClock } from "@/test/clock";
-import { nowDate, nowMs } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+import { fileScopedShopContext } from "@/test/db";
 import {
   boardAtDeparture,
   HOUR,
   returnedTrip,
-} from "../../test/substrate-fixtures/db/roll-call-test-fixtures";
+} from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import {
   listRollCallGaps,
   openAfterDiveRollCalls,

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { diveSites, shops } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
-import { diveSites, shops } from "../schema";
 
 /**
  * **The demo's depths are numbers in metres, read in the demo's unit** (issue

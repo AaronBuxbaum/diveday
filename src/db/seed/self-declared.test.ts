@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { bookings, interests, people } from "@/db/schema";
+import { listCertificationSummaries } from "@/db/self-declared-cards";
 import { seededShopContext } from "@/test/db";
-import { bookings, interests, people } from "../schema";
-import { listCertificationSummaries } from "../self-declared-cards";
 
 /**
  * The seeded declarations exist so a mark that is only ever rendered in jsdom

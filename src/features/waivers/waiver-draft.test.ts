@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildStructuredRequest, callStructured } from "../../lib/claude/structured";
-import { fakeClaude, fakeClaudeMessage } from "../../test/fakes";
-import { reservedMicroUsd } from "../ai/assists/store";
+import { reservedMicroUsd } from "@/features/ai/assists/store";
+import { buildStructuredRequest, callStructured } from "@/lib/claude/structured";
+import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import { looksLikePdf, pdfInputTokens, waiverDraftBody, waiverDraftCall } from "./waiver-draft";
 
 const kept = (text: string) => ({ text, leftOut: "no" as const });

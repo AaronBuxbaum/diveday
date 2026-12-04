@@ -7,7 +7,7 @@ import {
   clearAnswers,
   openOnDevice,
   shopStaffer,
-} from "../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { mintCapability } from "./capabilities";
 import { activityEvents, bookings, capabilities, people, waiverRecords } from "./schema";
 import { getTripRoster } from "./trips";

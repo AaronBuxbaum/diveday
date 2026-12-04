@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { prepareContactImport } from "@/test/import-fixture";
-import { prepareGearImport } from "../features/gear/gear-import/rules";
+import { prepareGearImport } from "@/features/gear/gear-import/rules";
 import {
   DIVE_SITE_CREATURE_IMPORT_COLUMNS,
   prepareDiveSiteCreaturesImport,
   prepareDiveSiteImport,
-} from "../features/sites/dive-sites/dive-site-import.rules";
+} from "@/features/sites/dive-sites/dive-site-import.rules";
+import { prepareContactImport } from "@/test/import-fixture";
 import { MAX_IMPORT_COLUMNS } from "./import";
 
 /**

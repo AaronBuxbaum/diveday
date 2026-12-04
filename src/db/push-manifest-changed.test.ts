@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
-import { listShopStaff } from "../features/accounts/staff-accounts";
 import { pushSubscriptions, trips } from "./schema";
 
 // Mocked at the transport boundary: everything above it (claiming, coalescing,

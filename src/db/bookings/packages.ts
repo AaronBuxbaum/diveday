@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { consumeEntitlementsForBooking, releaseEntitlementsForBooking } from "@/db/dive-packages";
+import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { bookingPayments, bookings, trips } from "@/db/schema";
+import { getShopCurrency } from "@/db/stripe-accounts";
+import { releaseTripCreditForBooking } from "@/db/trip-credit-release";
 import { isDiver, type ParticipantType } from "@/lib/participant-types";
-import type { DbExecutor } from "../client";
-import { consumeEntitlementsForBooking, releaseEntitlementsForBooking } from "../dive-packages";
-import { getBookingPayment, setBookingPayment } from "../payments";
-import { bookingPayments, bookings, trips } from "../schema";
-import { getShopCurrency } from "../stripe-accounts";
-import { releaseTripCreditForBooking } from "../trip-credit-release";
 
 export async function settlePackageCoverage(
   tx: DbExecutor,

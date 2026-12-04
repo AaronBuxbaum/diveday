@@ -1,5 +1,5 @@
-import { authSecret } from "../../lib/auth-secret";
-import { deriveLabelKey, signPayload, tagMatches } from "../../lib/signed-token";
+import { authSecret } from "@/lib/auth-secret";
+import { deriveLabelKey, signPayload, tagMatches } from "@/lib/signed-token";
 
 type Scope = { shopId: string; personId: string; dayStart: string; mode: "initialize" | "ack" };
 const uuidShape = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

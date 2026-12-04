@@ -1,27 +1,27 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { notificationProviderForDb, sendNotification } from "@/db/notifications";
+import { certificationAgency, courses, people, shops, trips } from "@/db/schema/index";
+import { stopListedSmsProvider } from "@/db/sms-opt-outs";
 import { liveTrip, notRehearsal } from "@/db/trips";
-import type { AppDb } from "../../db/client";
-import { notificationProviderForDb, sendNotification } from "../../db/notifications";
-import { certificationAgency, courses, people, shops, trips } from "../../db/schema/index";
-import { stopListedSmsProvider } from "../../db/sms-opt-outs";
-import { whatsAppProvidersForShops } from "../../db/whatsapp-accounts";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import type { CertificationLevel } from "../../lib/certification-levels";
-import { canonicalAgency } from "../../lib/courses";
-import { isJuniorOnDate } from "../../lib/depth-ceiling";
-import { courseCertifiedText } from "../../lib/notifications/course-certified";
-import { type CourtesyProvider, sendCourtesyMessage } from "../../lib/notifications/courtesy";
+import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import type { CertificationLevel } from "@/lib/certification-levels";
+import { canonicalAgency } from "@/lib/courses";
+import { isJuniorOnDate } from "@/lib/depth-ceiling";
+import { courseCertifiedText } from "@/lib/notifications/course-certified";
+import { type CourtesyProvider, sendCourtesyMessage } from "@/lib/notifications/courtesy";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "../../lib/notifications/index";
+} from "@/lib/notifications/index";
 import {
   type SmsProvider,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "../../lib/notifications/sms";
-import { publicCoursePath } from "../../lib/public-routes";
+} from "@/lib/notifications/sms";
+import { publicCoursePath } from "@/lib/public-routes";
 
 /**
  * **Becoming certified is told to the student** (third UX review, item 14).

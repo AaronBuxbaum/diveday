@@ -1,28 +1,28 @@
 import { desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import {
   addIncidentAddendum,
   fileIncidentReport,
   recordIncidentDraft,
   startIncidentReport,
-} from "../../db/incident-reports";
-import { getTripManifest, recordCrewRollCall, recordRollCall } from "../../db/manifests";
+} from "@/db/incident-reports";
+import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import {
   createChecklistItem,
   deleteChecklistItem,
   listChecklistItems,
   recordPreDepartureCheck,
-} from "../../db/pre-departure-check";
-import { createCertification, reviewCertification } from "../../db/readiness";
-import { activityEvents, shops, waiverRecords, waiverTemplates } from "../../db/schema/index";
-import { createTrip, getTripRoster, listStaff } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "../../db/waivers";
-import { nowDate } from "../../lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
-import { WAIVER_SIGNATURE_VALIDITY_MS } from "../../lib/waivers";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/pre-departure-check";
+import { createCertification, reviewCertification } from "@/db/readiness";
+import { activityEvents, shops, waiverRecords, waiverTemplates } from "@/db/schema/index";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { createTrip, getTripRoster, listStaff } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { nowDate } from "@/lib/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers";
+import { fileScopedShopContext } from "@/test/db";
 import { getIncidentExport } from "./incident-export";
 
 const clearAnswers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);

@@ -1,5 +1,4 @@
-import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
+import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   type diveSites,
@@ -11,7 +10,8 @@ import {
   tripRequirements,
   tripScheduleDays,
   trips,
-} from "../schema";
+} from "@/db/schema";
+import { demoEmail } from "@/lib/simulator-email";
 import { at, nextCreatedAt } from "./clock";
 
 /**

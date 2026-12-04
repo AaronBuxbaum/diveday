@@ -1,14 +1,14 @@
 import { and, eq, inArray } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { recordDeskLine } from "@/db/operations";
+import { bookings, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
 import { nowDate } from "@/lib/clock";
 import type { DiveIntent } from "@/lib/dive-intent";
 import type { DiveRecencyBand } from "@/lib/dive-recency";
 import { cleanDietaryNote } from "@/lib/lunch-aboard";
 import type { ReEntryAsk } from "@/lib/re-entry";
-import type { AppDb, DbExecutor } from "../client";
-import { recordDeskLine } from "../operations";
-import { bookings, trips } from "../schema";
-import { liveTrip } from "../trips-live";
-import { seatNotCancelled } from "../trips-queries";
 
 /**
  * **What this dive is for, changed from the diver's own `/ready` page** (ADR

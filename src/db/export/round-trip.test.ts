@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { people, shops } from "@/db/schema";
+import {
+  prepareDiveSiteCreaturesImport,
+  prepareDiveSiteImport,
+} from "@/features/sites/dive-sites/dive-site-import.rules";
+import { commitDiveSiteImport } from "@/features/sites/dive-sites/dive-site-import.store";
 import { buildCsv, type CsvValue } from "@/lib/export";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { commitContactImport } from "@/test/words-wiring";
-import {
-  prepareDiveSiteCreaturesImport,
-  prepareDiveSiteImport,
-} from "../../features/sites/dive-sites/dive-site-import.rules";
-import { commitDiveSiteImport } from "../../features/sites/dive-sites/dive-site-import.store";
-import { people, shops } from "../schema";
 import { loadShopExportBundleInput } from ".";
 
 /**

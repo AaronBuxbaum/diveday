@@ -1,8 +1,8 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { standingArrivalStatus } from "../../../db/arrival-provenance";
-import { listDepartureBoardedBookingIds, recordRollCall } from "../../../db/manifests";
-import { listTripsReadiness } from "../../../db/readiness";
+import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { listDepartureBoardedBookingIds, recordRollCall } from "@/db/manifests";
+import { listTripsReadiness } from "@/db/readiness";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -13,16 +13,16 @@ import {
   rollCallEvents,
   trips,
   userAccounts,
-} from "../../../db/schema/index";
-import { getTripRoster, listStaff } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "../../../db/waivers";
-import { STAFF_ROLES } from "../../../lib/authz";
-import { nowDate } from "../../../lib/clock";
-import { displayStoredPhone } from "../../../lib/forgiving-fields";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../../lib/medical";
-import { markArrived } from "../../../test/arrivals";
-import { fileScopedShopContext, seededShopContext } from "../../../test/db";
+} from "@/db/schema/index";
+import { getTripRoster, listStaff } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { STAFF_ROLES } from "@/lib/authz";
+import { nowDate } from "@/lib/clock";
+import { displayStoredPhone } from "@/lib/forgiving-fields";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { markArrived } from "@/test/arrivals";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { checkInBooking, listCheckInQueue, undoCheckInBooking } from "./store";
 
 const clearAnswers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);

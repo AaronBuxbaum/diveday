@@ -1,8 +1,6 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { DAY_MS } from "@/lib/clock";
-import { rollCallCheckpoints } from "@/lib/roll-call";
-import type { DbExecutor } from "../client";
-import { paymentEntries } from "../payments";
+import type { DbExecutor } from "@/db/client";
+import { paymentEntries } from "@/db/payments";
 import {
   bookingPaymentEvents,
   bookings,
@@ -12,9 +10,11 @@ import {
   people,
   trips,
   waiverRecords,
-} from "../schema";
-import { seatNotCancelled } from "../trips-queries";
-import { getCurrentWaiverTemplate } from "../waivers";
+} from "@/db/schema";
+import { seatNotCancelled } from "@/db/trips-queries";
+import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { DAY_MS } from "@/lib/clock";
+import { rollCallCheckpoints } from "@/lib/roll-call";
 import { seedArrivals } from "./arrivals";
 import { at, withinDeskHours } from "./clock";
 import { salesTaxCents } from "./history";

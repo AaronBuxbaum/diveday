@@ -1,9 +1,9 @@
 import { and, asc, desc, eq, isNull, lt } from "drizzle-orm";
 import { z } from "zod";
-import type { AppDb } from "../../db/client";
-import { bookings, people, shops, tripReviews, trips } from "../../db/schema/index";
-import { seatNotCancelled } from "../../db/trips-queries";
-import { armClaudeFixtures } from "../../features/ai/assists/e2e-fixtures";
+import type { AppDb } from "@/db/client";
+import { bookings, people, shops, tripReviews, trips } from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips-queries";
+import { armClaudeFixtures } from "@/features/ai/assists/e2e-fixtures";
 
 export const claudeAssistsArgs = z.object({ review: z.boolean().optional() }).strict();
 

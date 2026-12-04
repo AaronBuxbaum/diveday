@@ -5,9 +5,9 @@ import {
   issueBookingCapability,
   revokeBookingCapabilities,
   staleReadinessBookingForResend,
-} from "../../db/booking-capabilities";
-import { cancelBooking, createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
+} from "@/db/booking-capabilities";
+import { cancelBooking, createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
 import {
   bookingCapabilities,
   bookings,
@@ -15,11 +15,11 @@ import {
   notificationDeliveries,
   people,
   trips,
-} from "../../db/schema/index";
-import { setTripStatus } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import { setTripStatus } from "@/db/trips";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import {
   emailFreshReadinessLink,
   planReadinessLinkRescue,
@@ -38,13 +38,13 @@ import {
 
 const APP_ORIGIN = "https://diveday.test";
 
-vi.mock("../../lib/notifications/app-url", () => ({
+vi.mock("@/lib/notifications/app-url", () => ({
   publicAppUrl: () => APP_ORIGIN,
 }));
 
 const sent = vi.fn();
 const delivery = vi.hoisted(() => ({ status: "sent" as "sent" | "failed" }));
-vi.mock("../../db/notifications", () => ({
+vi.mock("@/db/notifications", () => ({
   // Records the delivery row as the real one does: the rescue's cooldown reads it.
   sendAndRecordNotification: async (
     db: AppDb,

@@ -1,7 +1,7 @@
+import type { DbExecutor } from "@/db/client";
+import { interests, people, personRoles } from "@/db/schema";
+import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
 import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
-import { interests, people, personRoles } from "../schema";
-import { recordSelfDeclaredCards } from "../self-declared-cards";
 import { dateAt, nextCreatedAt } from "./clock";
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rungOffsetMs } from "../../../lib/departure-clock";
+import { rungOffsetMs } from "@/lib/departure-clock";
 import { recapAutoSendAt, unpauseRecapAutoSendAt } from "./recap-schedule";
 
 describe("recapAutoSendAt", () => {

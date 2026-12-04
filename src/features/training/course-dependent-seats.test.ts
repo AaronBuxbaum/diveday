@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { upsertTripRequirements } from "../../db/readiness";
-import { bookings, cards, courses, people, tripAssignments } from "../../db/schema/index";
-import { createTrip, listStaff } from "../../db/trips";
-import { nowDate, nowMs } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { upsertTripRequirements } from "@/db/readiness";
+import { bookings, cards, courses, people, tripAssignments } from "@/db/schema/index";
+import { createTrip, listStaff } from "@/db/trips";
+import { nowDate, nowMs } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { chartersRelyingOnCourseSeats } from "./course-dependent-seats";
 
 // One seeded database for the file and a rolled-back transaction per test.

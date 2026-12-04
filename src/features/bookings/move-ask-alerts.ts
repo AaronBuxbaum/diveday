@@ -1,17 +1,17 @@
 import { and, eq, isNull } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { sendNotification } from "@/db/notifications";
+import { roleLogins } from "@/db/owner-logins";
+import { bookings, inboundMessages, shops, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips";
-import type { AppDb } from "../../db/client";
-import { sendNotification } from "../../db/notifications";
-import { roleLogins } from "../../db/owner-logins";
-import { bookings, inboundMessages, shops, trips } from "../../db/schema/index";
-import { moveAskAlertDue } from "../../lib/inbox";
-import { log } from "../../lib/log";
+import { moveAskAlertDue } from "@/lib/inbox";
+import { log } from "@/lib/log";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "../../lib/notifications/index";
-import { shopPath } from "../../lib/staff-notices";
+} from "@/lib/notifications/index";
+import { shopPath } from "@/lib/staff-notices";
 
 export type MoveAskAlertOutcome =
   | { status: "not_soon" | "demo" | "no_origin" | "not_found" | "failed" }

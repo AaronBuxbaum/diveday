@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseReplyKeyword } from "@/features/messages/reply-keywords";
-import { smsRecipient } from "../../../lib/notifications/index";
+import { smsRecipient } from "@/lib/notifications/index";
 
 /**
  * Replies to DiveDay's texting number (ADR 20261007-sms-stop-and-help).

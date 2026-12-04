@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   boats,
   bookings,
@@ -11,10 +11,10 @@ import {
   shops,
   trips,
   userAccounts,
-} from "../../db/schema/index";
-import type * as Seed from "../../db/seed";
-import { nowDate } from "../../lib/clock";
-import { seededShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import type * as Seed from "@/db/seed";
+import { nowDate } from "@/lib/clock";
+import { seededShopContext } from "@/test/db";
 import type * as Snapshot from "./demo-reset-snapshot";
 
 /**
@@ -225,7 +225,7 @@ async function freshModules(): Promise<{ snapshot: typeof Snapshot; seed: typeof
   vi.resetModules();
   return {
     snapshot: await import("./demo-reset-snapshot"),
-    seed: await import("../../db/seed"),
+    seed: await import("@/db/seed"),
   };
 }
 

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { createDiver } from "@/features/people/divers/store";
 import { nowDate, nowMs } from "@/lib/clock";
 import type { CertificationLevel } from "@/lib/readiness";
 import {
@@ -11,9 +12,8 @@ import {
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
-import { createDiver } from "../features/people/divers/store";
-import { setDiveOneSite } from "../test/substrate-fixtures/db/trip-dives-test-fixtures";
-import { draftsOf, halfTypedDrafts } from "../test/substrate-fixtures/db/waivers-test-fixtures";
+import { setDiveOneSite } from "@/test/substrate-fixtures/db/trip-dives-test-fixtures";
+import { draftsOf, halfTypedDrafts } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { standingArrivalStatus } from "./arrival-provenance";
 import * as bookingCapabilitiesModule from "./booking-capabilities";
 import {

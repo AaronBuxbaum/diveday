@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { latestServiceClocks, recordGearService } from "../../db/gear";
+import { createBooking } from "@/db/bookings";
+import type { AppDb } from "@/db/client";
+import { latestServiceClocks, recordGearService } from "@/db/gear";
 import {
   cards,
   type GearItemKindValue,
@@ -10,8 +10,8 @@ import {
   people,
   personRoles,
   userAccounts,
-} from "../../db/schema/index";
-import { createTrip } from "../../db/trips-create";
+} from "@/db/schema/index";
+import { createTrip } from "@/db/trips-create";
 import {
   completeWaiver,
   issueWaiverRequest,
@@ -19,12 +19,12 @@ import {
   recordMedicalEvaluation,
   recordWaiverTemplate,
   retireMedicalRefusal,
-} from "../../db/waivers";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { nowMs } from "../../lib/clock";
-import { counterRentalWaiverFlag } from "../../lib/counter-rentals";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
-import { advanceClock } from "../../test/clock";
+} from "@/db/waivers";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { nowMs } from "@/lib/clock";
+import { counterRentalWaiverFlag } from "@/lib/counter-rentals";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { advanceClock } from "@/test/clock";
 import {
   heldBy,
   insertShop,
@@ -35,7 +35,7 @@ import {
   staffer,
   TODAY,
   unit,
-} from "../../test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
+} from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import {
   checkOutCounterRental,
   counterRentalsHeldDuring,

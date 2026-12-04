@@ -1,4 +1,20 @@
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
+import { arrivalTrailHighWater } from "@/db/arrival-provenance";
+import type { DbExecutor } from "@/db/client";
+import {
+  completeDateRequestOfferParty,
+  dateRequestOfferBookingFor,
+  lockDateRequestOffer,
+  recordDateRequestOfferBooking,
+} from "@/db/date-request-offer-bookings";
+import { boundLockWaits } from "@/db/lock-bounds";
+import { nextOfflineGeneration } from "@/db/offline-generation";
+import type { CreatePersonInput } from "@/db/people";
+import { storedPhone } from "@/db/person-phone";
+import { bookings, people, personRoles, trips } from "@/db/schema";
+import { resetReturnedTripCreditForReopenedBooking } from "@/db/trip-credit-release";
+import { liveTrip } from "@/db/trips-live";
+import { heldSeatCounts, sellableCapacity } from "@/db/trips-queries";
 import {
   bookingIdentityColumns,
   type IdentityClaim,
@@ -15,22 +31,6 @@ import {
 import { personNamesMatch } from "@/lib/person-name";
 import { partnerReferralSlug } from "@/lib/referrals";
 import { hasSailed } from "@/lib/trips";
-import { arrivalTrailHighWater } from "../arrival-provenance";
-import type { DbExecutor } from "../client";
-import {
-  completeDateRequestOfferParty,
-  dateRequestOfferBookingFor,
-  lockDateRequestOffer,
-  recordDateRequestOfferBooking,
-} from "../date-request-offer-bookings";
-import { boundLockWaits } from "../lock-bounds";
-import { nextOfflineGeneration } from "../offline-generation";
-import type { CreatePersonInput } from "../people";
-import { storedPhone } from "../person-phone";
-import { bookings, people, personRoles, trips } from "../schema";
-import { resetReturnedTripCreditForReopenedBooking } from "../trip-credit-release";
-import { liveTrip } from "../trips-live";
-import { heldSeatCounts, sellableCapacity } from "../trips-queries";
 import {
   type CourseSessionRead,
   courseSeatRefusal,

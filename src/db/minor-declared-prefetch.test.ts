@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
-import { now, waiverContextFor } from "../test/substrate-fixtures/db/waivers-test-fixtures";
+import { now, waiverContextFor } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { peopleMinorDeclared } from "./minor-declared";
 import { bookings, trips } from "./schema";
 import { listTripsWaiverStatuses } from "./waivers-trip-status";

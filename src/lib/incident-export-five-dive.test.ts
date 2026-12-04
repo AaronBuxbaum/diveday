@@ -3,7 +3,7 @@ import {
   baseInput,
   diver,
   TRIP,
-} from "../test/substrate-fixtures/lib/incident-export-test-fixtures";
+} from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
 import { buildIncidentExport } from "./incident-export";
 import { buildTripManifest, rollCallCheckpoints } from "./manifests";
 

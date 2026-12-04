@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${path}`);
   }),
 }));
-vi.mock("../../../../features/bookings/seat-claims/store", () => ({
+vi.mock("@/features/bookings/seat-claims/store", () => ({
   openMinorSeatWaiver: vi.fn(),
 }));
 vi.mock("./action-helpers", async (importOriginal) => {
@@ -19,7 +19,7 @@ vi.mock("./action-helpers", async (importOriginal) => {
   return { ...actual, contextFor: vi.fn() };
 });
 
-const { openMinorSeatWaiver } = await import("../../../../features/bookings/seat-claims/store");
+const { openMinorSeatWaiver } = await import("@/features/bookings/seat-claims/store");
 const { contextFor } = await import("./action-helpers");
 const { signMinorWaiverAction } = await import("./party-actions");
 

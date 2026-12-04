@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { shops, workOrders } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
-import { createDiver } from "../people/divers/store";
+import { shops, workOrders } from "@/db/schema/index";
+import { createDiver } from "@/features/people/divers/store";
+import { fileScopedShopContext } from "@/test/db";
 import { collectedWorkOrdersPage, workOrderBoard } from "./work-orders-board";
 
 const ctx = fileScopedShopContext();

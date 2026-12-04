@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { BOOKKEEPER_CRON_CRONTAB } from "../features/money/bookkeeper/rules";
-import { DIETARY_RETENTION_CRONTAB } from "../features/records/retention/rules";
+import { BOOKKEEPER_CRON_CRONTAB } from "@/features/money/bookkeeper/rules";
+import { DIETARY_RETENTION_CRONTAB } from "@/features/records/retention/rules";
 import { PRICING_CLOSE_CRONTAB } from "./billing/pricing-plans";
 import {
   DAILY_TICK_CRONTAB,

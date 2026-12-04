@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import { forgetThisDevice } from "@/components/forget-device";
 import type { LanguageChoice } from "@/components/LanguageChoices";
 import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import { GroupLabel } from "@/components/ui/group-label";
@@ -10,6 +11,7 @@ import { LayerScrim } from "@/components/ui/layer";
 import { useDialogBehaviour } from "@/components/ui/useDialogBehaviour";
 import type { GearItemStatus } from "@/lib/gear";
 import { motionMs } from "@/lib/motion";
+import type { SearchResults } from "@/lib/search-results";
 import {
   type StaffDestinationGates,
   type StaffDestinationLabels,
@@ -17,8 +19,6 @@ import {
   staffDestinationHref,
   staffPaletteDestinations,
 } from "@/lib/staff-destinations";
-import type { SearchResults } from "../../lib/search-results";
-import { forgetThisDevice } from "../forget-device";
 import { PaletteGlyph } from "./PaletteGlyph";
 import { hintKeyClass, PaletteLegend } from "./PaletteLegend";
 import { PaletteSearchField } from "./PaletteSearchField";

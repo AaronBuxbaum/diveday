@@ -1291,7 +1291,7 @@ export const people = pgTable(
     publicStaffProfileEnabled: boolean("public_staff_profile_enabled").notNull().default(false),
     publicStaffProfile:
       jsonb("public_staff_profile").$type<
-        import("../../lib/public-staff-profile").PublicStaffProfile
+        import("@/lib/public-staff-profile").PublicStaffProfile
       >(),
     /**
      * Set once this person self-serves out of courtesy email — every kind

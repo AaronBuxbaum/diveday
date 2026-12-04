@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { counterIsDone, isNoShowAtCounter, isSettledAtCounter } from "../../../lib/check-in";
+import { counterIsDone, isNoShowAtCounter, isSettledAtCounter } from "@/lib/check-in";
 import { counterIsClear, counterTally, isBlockedAtCounter, isTurnedAwayAtCounter } from "./rules";
 
 const seat = (bookingStatus: string, status: "ready" | "blocked" = "ready", checkedIn = false) => ({

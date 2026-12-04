@@ -12,7 +12,7 @@ import {
 } from "@/lib/offline-manifests";
 import { clientRollCallEvidenceId } from "@/lib/roll-call-causality";
 import { advanceClock } from "@/test/clock";
-import { manifestContext } from "../test/substrate-fixtures/db/manifests-test-fixtures";
+import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
 import { manifestCausalContexts } from "./roll-call-causal-store";
 import { rollCallEvents, tripScheduleDays } from "./schema";

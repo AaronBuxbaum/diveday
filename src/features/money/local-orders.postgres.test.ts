@@ -1,14 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { createPerson } from "../../db/people";
-import { activityEvents, collectionEntries, orders, shops, userAccounts } from "../../db/schema";
-import {
-  describePostgres,
-  holdRowLock,
-  postgresTestDb,
-  waitForLockWaiters,
-} from "../../test/postgres";
+import { createPerson } from "@/db/people";
+import { activityEvents, collectionEntries, orders, shops, userAccounts } from "@/db/schema";
+import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { createLocalOrder, recordLocalOrderReceipt } from "./local-orders";
 
 describePostgres("local ancillary receipt concurrency", () => {

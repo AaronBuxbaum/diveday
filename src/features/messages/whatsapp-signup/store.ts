@@ -1,4 +1,4 @@
-import type { AppDb } from "../../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   claimWhatsAppNumber,
   connectShopWhatsAppAccount,
@@ -8,7 +8,7 @@ import {
   SETUP_INCOMPLETE_TEMPLATE,
   type WhatsAppConnectRefusal,
   type WhatsAppSenderOptions,
-} from "../../../db/whatsapp-accounts";
+} from "@/db/whatsapp-accounts";
 import {
   type CourtesyTemplateCopy,
   confirmNumberInWaba,

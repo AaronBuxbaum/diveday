@@ -2,7 +2,7 @@ import { and, eq, getTableColumns, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { fileScopedShopContext } from "@/test/db";
-import { now, waiverContextFor } from "../test/substrate-fixtures/db/waivers-test-fixtures";
+import { now, waiverContextFor } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { people, waiverRecords, waiverTemplates } from "./schema";
 import { setTripStatus } from "./trips";
 import { completeWaiver, getWaiverForToken, threadWaiverKey } from "./waivers-completion";

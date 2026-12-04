@@ -1,4 +1,29 @@
 import { and, eq, inArray } from "drizzle-orm";
+import { fareCheckout } from "@/db/checkout-purpose";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { releaseUnclaimedGearReservations } from "@/db/gear";
+import { publishManifestEvent } from "@/db/manifest-events";
+import { recordDeskLine, recordTripActivity } from "@/db/operations";
+import { getBookingPayment } from "@/db/payments";
+import { getBookingReadiness } from "@/db/readiness";
+import { effectiveCausalRowsForDb } from "@/db/roll-call-causal-store";
+import { newestMarkFirst } from "@/db/roll-call-order";
+import { seatMarks } from "@/db/roll-call-subject";
+import {
+  bookingCheckoutBookings,
+  bookingCheckouts,
+  bookings,
+  buddyTeamMembers,
+  gearItemKind,
+  people,
+  rollCallEvents,
+  trips,
+} from "@/db/schema";
+import { dropTrainingMarkWithin } from "@/db/training-marks";
+import { currentTripCreditCoverage } from "@/db/trip-credit-ledger";
+import { rollCallDayIndex } from "@/db/trip-meeting-windows";
+import { liveTrip } from "@/db/trips-live";
+import { heldSeatCounts } from "@/db/trips-queries";
 import { participantTypeRefusal } from "@/lib/booking-gates";
 import { nowDate } from "@/lib/clock";
 import { seatListPriceCents } from "@/lib/deposits";
@@ -12,31 +37,6 @@ import { isCapturedPaymentStatus } from "@/lib/payment-source";
 import { BLOCKER_CATEGORY } from "@/lib/readiness";
 import type { TripAdmissionRefusal } from "@/lib/trip-admission";
 import { hasReturned } from "@/lib/trips";
-import { fareCheckout } from "../checkout-purpose";
-import type { AppDb, DbExecutor } from "../client";
-import { releaseUnclaimedGearReservations } from "../gear";
-import { publishManifestEvent } from "../manifest-events";
-import { recordDeskLine, recordTripActivity } from "../operations";
-import { getBookingPayment } from "../payments";
-import { getBookingReadiness } from "../readiness";
-import { effectiveCausalRowsForDb } from "../roll-call-causal-store";
-import { newestMarkFirst } from "../roll-call-order";
-import { seatMarks } from "../roll-call-subject";
-import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
-  bookings,
-  buddyTeamMembers,
-  gearItemKind,
-  people,
-  rollCallEvents,
-  trips,
-} from "../schema";
-import { dropTrainingMarkWithin } from "../training-marks";
-import { currentTripCreditCoverage } from "../trip-credit-ledger";
-import { rollCallDayIndex } from "../trip-meeting-windows";
-import { liveTrip } from "../trips-live";
-import { heldSeatCounts } from "../trips-queries";
 import { tripAdmissionFor } from "./course-seats";
 import { releasePackageCoverageForBooking, settleConfirmedPackageCoverage } from "./packages";
 

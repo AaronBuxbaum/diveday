@@ -1,4 +1,4 @@
-import { HOUR_MS } from "../../lib/clock";
+import { HOUR_MS } from "@/lib/clock";
 
 /**
  * **How soon a Today row's work is due**, read off the departure it belongs to.

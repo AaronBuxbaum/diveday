@@ -1,12 +1,12 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { levelCardLevel, specialtyCardSpecialty } from "../../db/card-columns";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { publishManifestEventsForPerson } from "../../db/manifest-events";
-import { reverseNitroxReview } from "../../db/nitrox";
-import { isUniqueConstraintViolation, queryAll } from "../../db/query-helpers";
-import { reverseCertificationReview, reverseSpecialtyReview } from "../../db/readiness";
-import { type Card, type Certification, cards, people, shops } from "../../db/schema/index";
+import { levelCardLevel, specialtyCardSpecialty } from "@/db/card-columns";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { publishManifestEventsForPerson } from "@/db/manifest-events";
+import { reverseNitroxReview } from "@/db/nitrox";
+import { isUniqueConstraintViolation, queryAll } from "@/db/query-helpers";
+import { reverseCertificationReview, reverseSpecialtyReview } from "@/db/readiness";
+import { type Card, type Certification, cards, people, shops } from "@/db/schema/index";
 import {
   AGENCY_CHECKS,
   type AgencyCheckQuery,
@@ -17,11 +17,11 @@ import {
   agencyCheckQuery,
   isAgencyCheckableLevel,
   isCheckableAgency,
-} from "../../lib/agency-check";
-import type { AgencyCheckableCard } from "../../lib/agency-check-queue";
-import { needsImportConfirm } from "../../lib/certification-cards";
-import { nowDate } from "../../lib/clock";
-import { isUnsightedSelfDeclaration, needsCardSighting } from "../../lib/readiness";
+} from "@/lib/agency-check";
+import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
+import { needsImportConfirm } from "@/lib/certification-cards";
+import { nowDate } from "@/lib/clock";
+import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/readiness";
 
 /**
  * One level card the DiveDay browser extension may check with its agency

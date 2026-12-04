@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { people, shops } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
-import { people, shops } from "../schema";
 import { customerDefs } from "./cast";
 import { DEMO_DIVER_PORTRAITS, seedDiverPortraits } from "./diver-portraits";
 

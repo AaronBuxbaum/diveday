@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_SHOP_BRAND } from "../../../db/seed/shop-brand";
+import { DEMO_SHOP_BRAND } from "@/db/seed/shop-brand";
 import {
   PREVIEW_TTL_MS,
   parseDepartureTime,

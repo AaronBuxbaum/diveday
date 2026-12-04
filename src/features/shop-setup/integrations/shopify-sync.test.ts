@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { shops } from "../../../db/schema/index";
-import { fileScopedShopContext } from "../../../test/db";
+import { shops } from "@/db/schema/index";
+import { fileScopedShopContext } from "@/test/db";
 import { syncShopifyCatalog } from "./shopify";
 import {
   getIntegrationSyncRecord,

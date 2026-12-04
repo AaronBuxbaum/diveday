@@ -1,9 +1,9 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { tripAssignments, trips } from "../../db/schema/index";
-import { moveTrip } from "../../db/trips";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { HOUR_MS } from "../../lib/clock";
+import type { AppDb } from "@/db/client";
+import { tripAssignments, trips } from "@/db/schema/index";
+import { moveTrip } from "@/db/trips";
+import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { HOUR_MS } from "@/lib/clock";
 
 /**
  * **One divemaster on two hulls at the same hours** (issue #1695) — the state

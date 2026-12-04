@@ -1,5 +1,5 @@
-import type { StaffTranslator } from "../../../i18n/staff-messages";
-import { cachedListFormat } from "../../../lib/intl-cache";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { cachedListFormat } from "@/lib/intl-cache";
 import type { OpenSeatsDebrief } from "./rules";
 
 /**

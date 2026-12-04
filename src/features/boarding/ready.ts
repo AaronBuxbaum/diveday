@@ -1,29 +1,20 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
+import { heldAtTheDoor } from "@/db/aboard-at-sea";
+import { seatCheckedIn } from "@/db/arrival-provenance";
+import type { AppDb } from "@/db/client";
 import { courseCodesByBooking } from "@/db/course-codes";
-import {
-  type CarriedPreparation,
-  carriedPreparation,
-} from "@/features/boarding/carried-preparation";
-import { getHelpRequestForBooking, type HelpRequest } from "@/features/messages/help-requests";
-import { siteSightings } from "@/features/sites/trip-sightings";
-import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
-import { firstActiveIntroCourse, hasActiveRefresherCourse } from "@/features/training/courses";
-import type { CoursePersonalGear } from "@/lib/course-personal-gear";
-import { heldAtTheDoor } from "../../db/aboard-at-sea";
-import { seatCheckedIn } from "../../db/arrival-provenance";
-import type { AppDb } from "../../db/client";
-import { getPendingMoveAsk, type PendingMoveAsk } from "../../db/inbound-messages";
-import { peopleMinorDeclared } from "../../db/minor-declared";
-import { nitroxCardOnFilePersonIds, verifiedNitroxPersonIds } from "../../db/nitrox";
-import { getBookingPayment } from "../../db/payments";
-import { type BookingReadinessDetail, getBookingReadinessDetail } from "../../db/readiness";
+import { getPendingMoveAsk, type PendingMoveAsk } from "@/db/inbound-messages";
+import { peopleMinorDeclared } from "@/db/minor-declared";
+import { nitroxCardOnFilePersonIds, verifiedNitroxPersonIds } from "@/db/nitrox";
+import { getBookingPayment } from "@/db/payments";
+import { type BookingReadinessDetail, getBookingReadinessDetail } from "@/db/readiness";
 import {
   type DiverRentalFit,
   fitConfirmationForDiver,
   getRentalFit,
   type RentalFitItem,
   toDiverRentalFit,
-} from "../../db/rental-fit";
+} from "@/db/rental-fit";
 import {
   bookings,
   cards,
@@ -32,41 +23,50 @@ import {
   shops,
   tripScheduleDays,
   trips,
-} from "../../db/schema/index";
-import { canAcceptPayments, getShopStripeAccount } from "../../db/stripe-accounts";
-import { getTripWithBookedOnce, listTripDives } from "../../db/trips";
-import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "../../db/waivers";
-import { diveDayCountForSeat, welcomeCueInputsByBooking } from "../../db/welcome-cues";
-import { asLevelCard } from "../../lib/card-ledger";
-import { nowDate } from "../../lib/clock";
+} from "@/db/schema/index";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
+import { getTripWithBookedOnce, listTripDives } from "@/db/trips";
+import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "@/db/waivers";
+import { diveDayCountForSeat, welcomeCueInputsByBooking } from "@/db/welcome-cues";
+import {
+  type CarriedPreparation,
+  carriedPreparation,
+} from "@/features/boarding/carried-preparation";
+import { getHelpRequestForBooking, type HelpRequest } from "@/features/messages/help-requests";
+import { siteSightings } from "@/features/sites/trip-sightings";
+import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
+import { firstActiveIntroCourse, hasActiveRefresherCourse } from "@/features/training/courses";
+import { asLevelCard } from "@/lib/card-ledger";
+import { nowDate } from "@/lib/clock";
+import type { CoursePersonalGear } from "@/lib/course-personal-gear";
 import {
   type CourseLearningMaterial,
   type CourseScheduleDay,
   courseDaysForMeetings,
   readLearningMaterials,
-} from "../../lib/courses";
-import { seatListPriceCents, withinCancellationWindow } from "../../lib/deposits";
-import type { DeskPayment } from "../../lib/desk-payment";
-import type { DiveIntent } from "../../lib/dive-intent";
-import type { DiveRecencyBand } from "../../lib/dive-recency";
-import { seatIsHeld } from "../../lib/no-show";
-import { publicAppUrl } from "../../lib/notifications/index";
-import type { ParticipantType } from "../../lib/participant-types";
-import { isCapturedPaymentStatus } from "../../lib/payment-source";
-import { publicCoursePath } from "../../lib/public-routes";
-import { type ReEntryAsk, reEntryWindowOpen } from "../../lib/re-entry";
-import { noCertificationStands } from "../../lib/readiness";
-import type { RentableItemKind, RentalPricing } from "../../lib/rentals";
-import { canSayRunningLate, runningLateShown } from "../../lib/running-late";
-import { type TicketSighting, ticketSighting } from "../../lib/sightings";
-import { hasSailed } from "../../lib/trips";
-import { type DiveDayMilestone, diveDayMilestone } from "../../lib/visit-milestones";
-import { shopWaiverStanding } from "../../lib/waivers";
+} from "@/lib/courses";
+import { seatListPriceCents, withinCancellationWindow } from "@/lib/deposits";
+import type { DeskPayment } from "@/lib/desk-payment";
+import type { DiveIntent } from "@/lib/dive-intent";
+import type { DiveRecencyBand } from "@/lib/dive-recency";
+import { seatIsHeld } from "@/lib/no-show";
+import { publicAppUrl } from "@/lib/notifications/index";
+import type { ParticipantType } from "@/lib/participant-types";
+import { isCapturedPaymentStatus } from "@/lib/payment-source";
+import { publicCoursePath } from "@/lib/public-routes";
+import { type ReEntryAsk, reEntryWindowOpen } from "@/lib/re-entry";
+import { noCertificationStands } from "@/lib/readiness";
+import type { RentableItemKind, RentalPricing } from "@/lib/rentals";
+import { canSayRunningLate, runningLateShown } from "@/lib/running-late";
+import { type TicketSighting, ticketSighting } from "@/lib/sightings";
+import { hasSailed } from "@/lib/trips";
+import { type DiveDayMilestone, diveDayMilestone } from "@/lib/visit-milestones";
+import { shopWaiverStanding } from "@/lib/waivers";
 import {
   type OfferableWelcomeCue,
   offerableWelcomeCue,
   type WelcomeHello,
-} from "../../lib/welcome-cue";
+} from "@/lib/welcome-cue";
 
 /**
  * **What `/ready` says in the first paint after a booking**, and nothing else

@@ -1,11 +1,6 @@
 import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
-import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { rollCallCheckpoints } from "@/lib/manifests";
-import { demoEmail } from "@/lib/simulator-email";
-import { utcToWallTime } from "@/lib/zoned";
-import type { DbExecutor } from "../client";
-import { paymentEntries } from "../payments";
+import type { DbExecutor } from "@/db/client";
+import { paymentEntries } from "@/db/payments";
 import {
   boats,
   bookingPaymentEvents,
@@ -24,9 +19,14 @@ import {
   tripReviews,
   trips,
   waiverRecords,
-} from "../schema";
-import { recordSeedTips, type SeedTip } from "../tips";
-import { getCurrentWaiverTemplate } from "../waivers";
+} from "@/db/schema";
+import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { recordSeedTips, type SeedTip } from "@/db/tips";
+import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { DAY_MS, nowDate } from "@/lib/clock";
+import { rollCallCheckpoints } from "@/lib/manifests";
+import { demoEmail } from "@/lib/simulator-email";
+import { utcToWallTime } from "@/lib/zoned";
 import { seedArrivals } from "./arrivals";
 import { CAPTAIN_NAME } from "./cast";
 import { at, DEMO_SHOP_TIMEZONE, nextCreatedAt, withinDeskHours } from "./clock";

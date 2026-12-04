@@ -1,15 +1,11 @@
+import type { AppDb } from "@/db/client";
+import { listDateInterestsByIds, listOpenDateInterestsForDates } from "@/db/interest-dates";
+import { PAGE_SIZE } from "@/db/paging";
 import { offsetUpcomingTripsWithCounts } from "@/db/trips";
 import { readFormDraft } from "@/features/platform/form-drafts";
+import { type CalendarDate, calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
+import { FLEXIBLE_WINDOW_DAYS } from "@/lib/date-requests";
 import { seatsOnSale } from "@/lib/trips";
-import type { AppDb } from "../../db/client";
-import { listDateInterestsByIds, listOpenDateInterestsForDates } from "../../db/interest-dates";
-import { PAGE_SIZE } from "../../db/paging";
-import {
-  type CalendarDate,
-  calendarDateInTimezone,
-  shiftCalendarDate,
-} from "../../lib/calendar-date";
-import { FLEXIBLE_WINDOW_DAYS } from "../../lib/date-requests";
 
 /**
  * How many departures the picker offers at once. A page, not a shop's whole

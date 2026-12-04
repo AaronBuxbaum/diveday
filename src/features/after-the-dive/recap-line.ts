@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { fillFacts, hasNumberWord, promptLanguage, VOICE_RULES } from "../../lib/assists/facts";
-import type { StructuredCall } from "../../lib/claude/structured";
+import { fillFacts, hasNumberWord, promptLanguage, VOICE_RULES } from "@/lib/assists/facts";
+import type { StructuredCall } from "@/lib/claude/structured";
 
 /**
  * **recap**: from the crew's logged sightings and the sites and conditions they

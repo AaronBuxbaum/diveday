@@ -1,10 +1,10 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { bookings, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import type { ReferralPaper } from "@/features/training/referral-student";
-import type { AppDb } from "../../db/client";
-import { bookings, trips } from "../../db/schema/index";
 
-import { nowDate } from "../../lib/clock";
+import { nowDate } from "@/lib/clock";
 
 export type ReferralOutcome =
   | { ok: true }

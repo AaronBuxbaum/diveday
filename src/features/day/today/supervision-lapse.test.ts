@@ -12,15 +12,15 @@ import {
   tripAssignments,
 } from "@/db/schema";
 import { createTrip } from "@/db/trips";
+import { getStaffingView } from "@/features/crew-and-boats/staffing/store";
+import { shopClock } from "@/features/day/shop-clock";
+import { getTripOverview } from "@/features/trips/trip-overview";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
 import { HOUR_MS, nowMs } from "@/lib/clock";
 import { lastDayOfDeparture } from "@/lib/crew-roles";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
 import { fileScopedShopContext } from "@/test/db";
-import { getStaffingView } from "../../crew-and-boats/staffing/store";
-import { getTripOverview } from "../../trips/trip-overview";
-import { shopClock } from "../shop-clock";
 import { getTodayWork } from "./index";
 
 // One seeded database for the file and a rolled-back transaction per test

@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/clock";
 import {
   isOnceOnlyDeliveryKind,
@@ -8,7 +9,6 @@ import {
 } from "@/lib/once-only-delivery-kinds";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { anonymizeDiver } from "../features/records/anonymize";
 import { createBooking } from "./bookings";
 import type { AppDb } from "./client";
 import { latestDeliveryOnly } from "./latest-delivery";

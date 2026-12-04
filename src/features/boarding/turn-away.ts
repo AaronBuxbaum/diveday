@@ -1,20 +1,20 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { expirePendingCheckoutsForBooking } from "@/db/checkouts";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { publishManifestEvent } from "@/db/manifest-events";
+import { onTheWaterByRollCall } from "@/db/manifests";
 import { nextOfflineGeneration } from "@/db/offline-generation";
+import { getBookingReadiness } from "@/db/readiness";
+import { activityEvents, bookings, people, trips } from "@/db/schema/index";
+import { lockSeatDeparture } from "@/db/seat-locks";
 import { liveTrip, seatHeld, seatNotCancelled } from "@/db/trips";
 import { activeStaffRecorderId } from "@/features/boarding/no-show";
-import { standingArrivalStatus } from "../../db/arrival-provenance";
-import { expirePendingCheckoutsForBooking } from "../../db/checkouts";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { publishManifestEvent } from "../../db/manifest-events";
-import { onTheWaterByRollCall } from "../../db/manifests";
-import { getBookingReadiness } from "../../db/readiness";
-import { activityEvents, bookings, people, trips } from "../../db/schema/index";
-import { lockSeatDeparture } from "../../db/seat-locks";
 
-import { nowDate } from "../../lib/clock";
-import { seatName } from "../../lib/held-seat";
-import { isCheckedIn } from "../../lib/presence";
-import { type TurnAwayGate, type TurnAwayReason, turnAwayGate } from "../../lib/turn-away";
+import { nowDate } from "@/lib/clock";
+import { seatName } from "@/lib/held-seat";
+import { isCheckedIn } from "@/lib/presence";
+import { type TurnAwayGate, type TurnAwayReason, turnAwayGate } from "@/lib/turn-away";
 
 /**
  * **"Turned away" at the desk** (safety sheet 2026-10-15, item 6; H-20261015-who-may-turn-someone): the

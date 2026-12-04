@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createDiver } from "@/features/people/divers/store";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
-import { createDiver } from "../features/people/divers/store";
-import { anonymizeDiver } from "../features/records/anonymize";
 import {
   addInterest,
   interestRow,
   ownerId,
-} from "../test/substrate-fixtures/db/interest-dates-fixtures";
+} from "@/test/substrate-fixtures/db/interest-dates-fixtures";
 import { askForDate, attachDateInterestsToDeparture } from "./interests";
 import { interests, shops } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

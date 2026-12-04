@@ -7,13 +7,13 @@ import {
   type ResolveHost,
   resolveHost,
 } from "@/features/platform/net";
+import { externalHttpBlocked, type Fetch } from "@/lib/seam";
 import {
   type ImageUpload,
   isManagedStorageUrl,
   MAX_IMAGE_BYTES,
   type StoredImage,
 } from "@/lib/storage";
-import { externalHttpBlocked, type Fetch } from "../../../lib/seam";
 
 /**
  * Fetches a staff-pasted third-party image URL once, server-side, and hands

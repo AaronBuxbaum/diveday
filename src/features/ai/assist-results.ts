@@ -1,7 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { assistResults } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
+import type { AppDb } from "@/db/client";
+import { assistResults } from "@/db/schema/index";
+import { nowDate } from "@/lib/clock";
 
 /**
  * Reads and writes `assist_results`: what an assist answered, keyed by shop,

@@ -1,10 +1,10 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createBooking } from "../../db/bookings";
-import * as capabilitiesDb from "../../db/capabilities";
-import * as operationsDb from "../../db/operations";
-import * as readinessDb from "../../db/readiness";
-import { listTripReadiness } from "../../db/readiness";
+import { createBooking } from "@/db/bookings";
+import * as capabilitiesDb from "@/db/capabilities";
+import * as operationsDb from "@/db/operations";
+import * as readinessDb from "@/db/readiness";
+import { listTripReadiness } from "@/db/readiness";
 import {
   activityEvents,
   bookings,
@@ -12,29 +12,25 @@ import {
   people,
   personRoles,
   waiverRecords,
-} from "../../db/schema/index";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import * as completionDb from "../../db/waivers-completion";
-import {
-  completeWaiver,
-  doorNeedsDeskGuardian,
-  getWaiverForToken,
-} from "../../db/waivers-completion";
-import * as medicalDb from "../../db/waivers-medical";
-import { recordMedicalEvaluation } from "../../db/waivers-medical";
-import * as requestsDb from "../../db/waivers-requests";
-import { hashBearerToken } from "../../lib/bearer-tokens";
-import { calendarDateInTimezone, shiftCalendarDate } from "../../lib/calendar-date";
-import * as clockLib from "../../lib/clock";
-import { nowDate } from "../../lib/clock";
-import { signingDate } from "../../lib/guardian";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import * as completionDb from "@/db/waivers-completion";
+import { completeWaiver, doorNeedsDeskGuardian, getWaiverForToken } from "@/db/waivers-completion";
+import * as medicalDb from "@/db/waivers-medical";
+import { recordMedicalEvaluation } from "@/db/waivers-medical";
+import * as requestsDb from "@/db/waivers-requests";
+import { seatParty } from "@/features/bookings/seat-diver";
+import { hashBearerToken } from "@/lib/bearer-tokens";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
+import * as clockLib from "@/lib/clock";
+import { nowDate } from "@/lib/clock";
+import { signingDate } from "@/lib/guardian";
+import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,
   medicalReferralAnswers,
   openOnDevice,
-} from "../../test/substrate-fixtures/db/waivers-test-fixtures";
-import { seatParty } from "../bookings/seat-diver";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import {
   getCounterDoctorReferral,
   getPartyWaiverQueue,

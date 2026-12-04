@@ -1,4 +1,7 @@
 import { and, asc, eq, gte } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { listTripReadiness } from "@/db/readiness";
+import { bookings, trips } from "@/db/schema/index";
 import {
   liveTrip,
   seatNotCancelled,
@@ -6,11 +9,8 @@ import {
   tripCrewByTrip,
   tripSellableSeatsSql,
 } from "@/db/trips";
-import type { AppDb } from "../../../db/client";
-import { listTripReadiness } from "../../../db/readiness";
-import { bookings, trips } from "../../../db/schema/index";
 
-import { HOUR_MS, nowDate } from "../../../lib/clock";
+import { HOUR_MS, nowDate } from "@/lib/clock";
 import type { PaletteAnswerFacts, PaletteNaming } from "./rules";
 
 /**

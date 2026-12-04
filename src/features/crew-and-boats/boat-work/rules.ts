@@ -1,5 +1,5 @@
 import { urgencyFor } from "@/features/day/today-urgency";
-import { isDiver, type ParticipantType } from "../../../lib/participant-types";
+import { isDiver, type ParticipantType } from "@/lib/participant-types";
 
 /**
  * **A boat's work, in one vocabulary** (third review, item 4). The jobs a

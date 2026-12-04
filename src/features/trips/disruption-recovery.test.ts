@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { callTripBlowout, getTripBlowout } from "../../db/blowouts";
-import { createBooking } from "../../db/bookings";
-import { createPerson } from "../../db/people";
+import { callTripBlowout, getTripBlowout } from "@/db/blowouts";
+import { createBooking } from "@/db/bookings";
+import { createPerson } from "@/db/people";
 import {
   bookings,
   disruptionRecoveryEvents,
@@ -11,13 +11,13 @@ import {
   personRoles,
   trips,
   userAccounts,
-} from "../../db/schema";
-import { createTrip } from "../../db/trips";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeEmail } from "../../test/fakes";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "../../test/staff-session";
-import { anonymizeDiver } from "../records/anonymize";
+} from "@/db/schema";
+import { createTrip } from "@/db/trips";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { nowDate } from "@/lib/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail } from "@/test/fakes";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { recordRecoveryFollowUp } from "./disruption-recovery";
 
 const context = fileScopedShopContext();

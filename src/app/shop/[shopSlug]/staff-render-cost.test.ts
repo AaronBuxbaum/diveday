@@ -14,26 +14,26 @@ import { getShopStripeAccount } from "@/db/stripe-accounts";
 import { listTripChangeEvents } from "@/db/trip-change-events";
 import { createTrip, getTripWithBooked, listTripDives } from "@/db/trips";
 import { liveTrip } from "@/db/trips-live";
+import { inHorizonReadiness } from "@/features/boarding/blockers";
+import { getReadyPageData } from "@/features/boarding/ready";
+import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
+import { diverCrewWithAway } from "@/features/crew-and-boats/crew-away-diver";
+import { shopClock } from "@/features/day/shop-clock";
 import {
   countBlockedDiversNextBoatDay,
   getShopDayDepartures,
   getTodayWork,
   todayNextDepartureTripId,
 } from "@/features/day/today";
+import { getTripGuests } from "@/features/trips/trip-guests/store";
+import { getTripOverview } from "@/features/trips/trip-overview";
+import { loadTripSharedReads } from "@/features/trips/trip-shared-reads";
+import { latestTripStage } from "@/features/trips/trip-stages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/clock";
 import { queryTimingLogger, withQueryStats } from "@/lib/observability/query-timing";
 import { seededShopContext } from "@/test/db";
 import { phaseCountingDb, report } from "@/test/render-phases";
-import { inHorizonReadiness } from "../../../features/boarding/blockers";
-import { getReadyPageData } from "../../../features/boarding/ready";
-import { issuePartySeatClaims } from "../../../features/bookings/seat-claims/store";
-import { diverCrewWithAway } from "../../../features/crew-and-boats/crew-away-diver";
-import { shopClock } from "../../../features/day/shop-clock";
-import { getTripGuests } from "../../../features/trips/trip-guests/store";
-import { getTripOverview } from "../../../features/trips/trip-overview";
-import { loadTripSharedReads } from "../../../features/trips/trip-shared-reads";
-import { latestTripStage } from "../../../features/trips/trip-stages";
 
 /**
  * **What the three busiest staff renders cost, in statements** — the evidence
@@ -74,7 +74,7 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { auth } = await import("@/lib/auth");
-const { requireShopSurface } = await import("../../../features/accounts/session");
+const { requireShopSurface } = await import("@/features/accounts/session");
 
 async function timedSeededShop() {
   const { db: plain, shop } = await seededShopContext();

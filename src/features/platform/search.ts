@@ -1,4 +1,4 @@
-import type { CourseHit, DiveSiteHit, SearchResults } from "../../lib/search-results";
+import type { CourseHit, DiveSiteHit, SearchResults } from "@/lib/search-results";
 
 export type {
   CourseHit,
@@ -8,14 +8,13 @@ export type {
   OrderHit,
   SearchResults,
   TripHit,
-} from "../../lib/search-results";
+} from "@/lib/search-results";
 
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { gearUnitSearchMatch } from "@/db/gear";
+import { personNameMatch, personSearchMatch } from "@/db/person-search";
 import type { GearItemStatus } from "@/db/schema";
-import { liveTrip } from "@/db/trips";
-import type { AppDb } from "../../db/client";
-import { gearUnitSearchMatch } from "../../db/gear";
-import { personNameMatch, personSearchMatch } from "../../db/person-search";
 import {
   courses,
   diveSites,
@@ -24,13 +23,14 @@ import {
   people,
   trips,
   workOrders,
-} from "../../db/schema/index";
-import { tripPrimarySiteId } from "../../db/trip-primary-site";
-import { staffTranslator } from "../../i18n/staff-messages";
-import { nowDate } from "../../lib/clock";
-import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "../../lib/format";
-import { containsPattern } from "../../lib/like-pattern";
-import type { RecentRef } from "../../lib/recent-refs";
+} from "@/db/schema/index";
+import { tripPrimarySiteId } from "@/db/trip-primary-site";
+import { liveTrip } from "@/db/trips";
+import { staffTranslator } from "@/i18n/staff-messages";
+import { nowDate } from "@/lib/clock";
+import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "@/lib/format";
+import { containsPattern } from "@/lib/like-pattern";
+import type { RecentRef } from "@/lib/recent-refs";
 
 const PER_GROUP = 8;
 /** One character matches everything; wait for a real query. */
