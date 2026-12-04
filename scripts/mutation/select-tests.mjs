@@ -130,13 +130,17 @@ export function buildTestIndex(root) {
     const importers = entries.filter((entry) => entry.reached.has(target) || sibling(entry.file));
     // The tests named after the module (`readiness.test.ts`, `readiness-edges.test.ts`) are the
     // likeliest to catch a break, so the runner tries them first.
-    const near = (file) =>
-      path.posix.dirname(file) === dir &&
-      /^[.-]/.test(path.posix.basename(file).slice(name.length)) &&
-      path.posix.basename(file).startsWith(name);
-    const named = importers.filter((entry) => near(entry.file));
-    const narrowed = importers.length > HUB_TEST_LIMIT && named.length > 0;
-    const chosen = narrowed ? named : importers;
+    // A folder module (`src/db/bookings/`) is also named by the tests beside the folder
+    // (`src/db/bookings.test.ts`, `src/db/bookings-capacity.test.ts`).
+    const folder = path.posix.basename(dir);
+    const named = (file, stem, where) =>
+      path.posix.dirname(file) === where &&
+      /^[.-]/.test(path.posix.basename(file).slice(stem.length)) &&
+      path.posix.basename(file).startsWith(stem);
+    const near = (file) => named(file, name, dir) || named(file, folder, path.posix.dirname(dir));
+    const nearTests = importers.filter((entry) => near(entry.file));
+    const narrowed = importers.length > HUB_TEST_LIMIT && nearTests.length > 0;
+    const chosen = narrowed ? nearTests : importers;
     return {
       // How many test files name a hub, when only the ones named after it run: the run says so.
       narrowedFrom: narrowed ? importers.length : undefined,

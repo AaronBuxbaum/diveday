@@ -17,7 +17,7 @@ const SUBJECT = "00000000-0000-4000-8000-000000000001";
 const COPY: RollCallButtonCopy = {
   errorRefusal: "That didn’t save. Check your connection and tap again.",
   blockedMessage: "Diver is still blocked.",
-  savedOnPhone: "Saved on this phone · sends when back in signal",
+  savedOnPhone: "Saved here · sends with signal",
 };
 const QUEUED = {
   ok: true as const,
@@ -67,7 +67,9 @@ describe("a live roll-call tap with no signal", () => {
     renderLive();
     await userEvent.click(screen.getByRole("button", { name: "Board" }));
 
+    // The tap's own id rides along, so a replay of a tap whose reply was lost is one event.
     expect(queueRollCallOnPhone).toHaveBeenCalledWith({
+      clientEventId: expect.any(String),
       tripId: "trip-1",
       checkpoint: "after_dive_1",
       subject: { bookingId: SUBJECT },
