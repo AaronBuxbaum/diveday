@@ -1,4 +1,5 @@
 import { getDb } from "@/db/client";
+import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
 import {
   billingProviderFromEnvironment,
   percentBillingFromEnvironment,
@@ -15,8 +16,9 @@ export const maxDuration = 300;
 /**
  * **The percent plan's monthly close** (ADR 20261022-pricing-ab-test): last
  * month's statement for each percent-plan shop, and its fee reported to
- * Stripe's meter (`closePercentMonths`). Idempotent, so the 3rd's run retries
- * what the 2nd could not report and changes nothing else.
+ * Stripe's meter (`closePercentMonths`). Idempotent, so each later run retries
+ * what an earlier one could not report and changes nothing else. A run that
+ * left any month unreported checks in as an error, so Sentry pages.
  */
 export const GET = cronRoute({
   id: "pricing-volume",
@@ -27,5 +29,7 @@ export const GET = cronRoute({
       config: pricingConfig(),
       provider: billingProviderFromEnvironment(),
       percent: percentBillingFromEnvironment(),
+      checkout: checkoutProviderFromEnvironment(),
     }),
+  healthy: (summary) => summary.failed === 0,
 });

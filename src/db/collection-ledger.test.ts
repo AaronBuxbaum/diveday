@@ -355,6 +355,64 @@ describe("received-money collection ledger", () => {
     expect(await db.select().from(collectionEntries)).toHaveLength(0);
   });
 
+  it("clears the review hold when a later read of Stripe agrees with itself, so billing can close the month", async () => {
+    const { db, shop, booking } = await fixture();
+    const [checkout] = await db
+      .insert(bookingCheckouts)
+      .values({
+        shopId: shop.id,
+        tripId: booking.tripId,
+        stripeAccountId: "acct_reread",
+        stripeSessionId: "cs_reread",
+        currency: "usd",
+        totalCents: 10_000,
+        amountPerDiverCents: 10_000,
+        taxEnabled: true,
+      })
+      .returning();
+    if (!checkout) throw new Error("checkout missing");
+    const read = async () =>
+      (await db.select().from(bookingCheckouts).where(eq(bookingCheckouts.id, checkout.id)))[0];
+    await markCheckoutPaidBySessionId(db, "cs_reread", "acct_reread", null, 12_000);
+    expect(await read()).toMatchObject({ collectionNeedsReview: true });
+
+    // The re-read (`recheckCollectionReview`) hands the completion Stripe's own figures.
+    await markCheckoutPaidBySessionId(db, "cs_reread", "acct_reread", 11_000, 1_000);
+    expect(await read()).toMatchObject({
+      status: "completed",
+      settledTotalCents: 11_000,
+      taxCents: 1_000,
+      collectionNeedsReview: false,
+    });
+    const receipt = await db.select().from(collectionEntries);
+    expect(receipt).toHaveLength(1);
+    expect(receipt[0]).toMatchObject({ sourceId: checkout.id, amountCents: 10_000 });
+  });
+
+  it("keeps the hold when Stripe still reports more than DiveDay asked: a person decides", async () => {
+    const { db, shop, booking } = await fixture();
+    const [checkout] = await db
+      .insert(bookingCheckouts)
+      .values({
+        shopId: shop.id,
+        tripId: booking.tripId,
+        stripeAccountId: "acct_over",
+        stripeSessionId: "cs_over",
+        currency: "usd",
+        totalCents: 10_000,
+        amountPerDiverCents: 10_000,
+      })
+      .returning();
+    if (!checkout) throw new Error("checkout missing");
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await markCheckoutPaidBySessionId(db, "cs_over", "acct_over", 15_000, null);
+      expect(
+        (await db.select().from(bookingCheckouts).where(eq(bookingCheckouts.id, checkout.id)))[0],
+      ).toMatchObject({ collectionNeedsReview: true });
+    }
+    expect(await db.select().from(collectionEntries)).toHaveLength(0);
+  });
+
   it("refuses an unknown currency and a source from another shop without a partial append", async () => {
     const { db, shop, booking } = await fixture();
     const [other] = await db

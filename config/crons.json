@@ -58,7 +58,7 @@
     },
     {
       "path": "/api/cron/pricing-volume",
-      "schedule": "8 14,18,22 2,3 * *"
+      "schedule": "8 14,18,22 2-31 * *"
     },
     {
       "path": "/api/cron/wallet-passes",
