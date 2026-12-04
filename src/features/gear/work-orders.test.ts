@@ -27,7 +27,6 @@ import { anonymizeDiver } from "../records/anonymize";
 import {
   addCustomerGearItem,
   addWorkOrderLine,
-  countWorkOrders,
   createWorkOrder,
   deleteCustomerGearItem,
   deleteWorkOrder,
@@ -1306,15 +1305,12 @@ describe("the board", () => {
     expect(board.groups[0].rows[0].totalCents).toBe(12000);
   });
 
-  it("counts live tickets for the nav, and leaves a deleted one out", async () => {
+  it("leaves a deleted ticket off the board", async () => {
     const { db, shop } = await workOrderShopContext();
     const maya = await diver(db, shop.id, "Maya Pressure");
     const piece = await customerPiece(db, shop.id, maya.id);
     const ticket = await customerTicket(db, shop.id, maya.id, piece.id);
-    expect(await countWorkOrders(db, shop.id)).toBe(1);
-
     expect((await deleteWorkOrder(db, { shopId: shop.id, workOrderId: ticket.id })).ok).toBe(true);
-    expect(await countWorkOrders(db, shop.id)).toBe(0);
     const board = await workOrderBoard(db, shop.id, { todayLocal: TODAY });
     expect(board.groups).toEqual([]);
     expect((await listDeletedWorkOrders(db, shop.id)).map((row) => row.id)).toEqual([ticket.id]);
@@ -1346,7 +1342,7 @@ describe("the board", () => {
     ).toEqual({ ok: false, reason: "not_found" });
 
     expect((await restoreWorkOrder(db, { shopId: shop.id, workOrderId: ticket.id })).ok).toBe(true);
-    expect(await countWorkOrders(db, shop.id)).toBe(1);
+    expect((await listDeletedWorkOrders(db, shop.id)).map((row) => row.id)).toEqual([]);
   });
 
   it("lists a diver's own tickets on their record", async () => {
@@ -1373,7 +1369,6 @@ describe("the board", () => {
       .returning();
     if (!rival) throw new Error("rival shop insert failed");
     expect((await workOrderBoard(db, rival.id, { todayLocal: TODAY })).groups).toEqual([]);
-    expect(await countWorkOrders(db, rival.id)).toBe(0);
     expect(await listWorkOrdersForPerson(db, rival.id, maya.id, { todayLocal: TODAY })).toEqual([]);
   });
 

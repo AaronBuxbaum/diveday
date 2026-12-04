@@ -1193,15 +1193,6 @@ export async function deleteWorkOrderLine(
 // Reads
 // ---------------------------------------------------------------------------
 
-/** Live tickets, for the nav's presence check — gear shows for a shop with either. */
-export async function countWorkOrders(db: AppDb, shopId: string): Promise<number> {
-  const [row] = await db
-    .select({ value: count() })
-    .from(workOrders)
-    .where(and(eq(workOrders.shopId, shopId), liveWorkOrder()));
-  return row?.value ?? 0;
-}
-
 export type WorkOrderBoardRow = {
   id: string;
   /** The shop's ticket number, what the tag and a phone call use. */

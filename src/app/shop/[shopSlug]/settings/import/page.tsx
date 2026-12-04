@@ -173,13 +173,13 @@ export default async function ImportPage({
 
       {tab === "gear" ? (
         <div className="space-y-6">
-          <GearImportPanel t={t} notice={notice} />
+          <GearImportPanel t={t} />
         </div>
       ) : tab === "website" ? (
         <WebsiteSetupTab db={db} shop={shop} t={t} locale={locale} notice={notice} />
       ) : tab === "dive-sites" ? (
         <div className="space-y-6">
-          <DiveSiteImportPanel t={t} notice={notice} />
+          <DiveSiteImportPanel t={t} />
         </div>
       ) : (
         diversTab({

@@ -13,7 +13,7 @@ import {
 } from "@/test/staff-session";
 import { crewThanksChoice } from "../../../../features/after-the-dive/crew-thanks-choice";
 import { submitRecapPulse } from "../../../../features/after-the-dive/recap/recap-pulses.store";
-import { liveReviewReply } from "../../../../features/after-the-dive/review-replies";
+import { liveReviewReply } from "@/features/after-the-dive/review-replies.test-support";
 import {
   setReviewPublished,
   submitTripReview,

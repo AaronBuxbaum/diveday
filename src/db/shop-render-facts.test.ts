@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 import { fileScopedShopContext, unseededTestDb } from "../test/db";
 import { countGearItems } from "./gear";
-import { shopHasEverTakenAnOrder } from "./orders";
 import { shops } from "./schema";
 import { shopRenderFacts } from "./shop-render-facts";
 import { countShopTrips } from "./trips";
@@ -15,7 +14,7 @@ describe("shopRenderFacts", () => {
     const facts = await shopRenderFacts(db, shop.id);
     expect(facts).toEqual({
       tripCount: await countShopTrips(db, shop.id),
-      everTakenAnOrder: await shopHasEverTakenAnOrder(db, shop.id),
+      everTakenAnOrder: true,
       gearItemCount: await countGearItems(db, shop.id),
     });
     expect(facts.tripCount).toBeGreaterThan(0);

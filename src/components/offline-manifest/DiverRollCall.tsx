@@ -1,7 +1,6 @@
 import { RollCallMark } from "@/components/RollCallMark";
 import { RollCallMarkTap, rollCallMarkState } from "@/components/RollCallMarkTap";
 import { ROLL_CALL_ROW_TONE } from "@/components/row-tones";
-import { sectionCardClass } from "@/components/ui/card";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import { ridingOnlyMedicalSentences } from "@/i18n/manifest-labels";
@@ -19,40 +18,6 @@ import {
   reTap,
 } from "./shared";
 import type { OfflineTripView } from "./trip-view";
-
-/**
- * The diver roll call at this checkpoint — one row per diver, each with its
- * one tap and its exception panel (#1840).
- */
-export function OfflineDiverRollCall({
-  view,
-  controls,
-}: {
-  view: OfflineTripView;
-  controls: OfflineTripControls;
-}) {
-  const { manifest } = view;
-  return (
-    <ul
-      id="offline-roll-call"
-      tabIndex={-1}
-      className={sectionCardClass({
-        padding: "none",
-        className: "mt-4 divide-y divide-border overflow-hidden outline-none",
-      })}
-    >
-      {manifest.divers.map((diver, index) => (
-        <OfflineDiverRow
-          key={diver.bookingId}
-          diver={diver}
-          index={index}
-          view={view}
-          controls={controls}
-        />
-      ))}
-    </ul>
-  );
-}
 
 /**
  * One diver's roll-call row: their state at this checkpoint, the circle that

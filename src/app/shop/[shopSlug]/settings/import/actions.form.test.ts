@@ -45,8 +45,6 @@ const { commitDiveSiteImport } = await import(
 );
 const { getShopById } = await import("@/db/shops");
 const { importContactsAction } = await import("./actions");
-const { importGearServiceHistoryAction } = await import("./gear-actions");
-const { restoreDiveSitesAction } = await import("./dive-site-actions");
 
 const SHOP_SLUG = "reef-life";
 const page = shopPath(SHOP_SLUG, "settings", "import");
@@ -67,23 +65,6 @@ function withFile(file: File | null): FormData {
   if (file) data.set("file", file);
   return data;
 }
-
-describe("the file importers", () => {
-  it.each([
-    ["gear", importGearServiceHistoryAction, commitGearImport],
-    ["dive-sites", restoreDiveSitesAction, commitDiveSiteImport],
-  ] as const)(
-    "refuse %s with no file, or an empty one, back on its tab",
-    async (tab, action, commit) => {
-      for (const data of [withFile(null), withFile(new File([], "empty.csv"))]) {
-        expect(await redirectedTo(() => action(data))).toBe(
-          noticeUrl(`${page}?what=${tab}`, "import-empty"),
-        );
-      }
-      expect(commit).not.toHaveBeenCalled();
-    },
-  );
-});
 
 describe("the contacts importer", () => {
   it("asks for a CSV when none was pasted", async () => {

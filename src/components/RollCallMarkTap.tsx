@@ -6,7 +6,7 @@ import type { RollCallRowState } from "@/lib/manifests";
  * **The roll call's one tap, shared by both manifests** (#1840). The live
  * manifest submits it to the server (`RollCallMarkButton` under
  * `/manifest`); the offline copy queues it on this phone
- * (`offline-manifest/DiverRollCall.tsx`, `CrewRollCall.tsx`). What a crew
+ * (`offline-manifest/DeckRollCall.tsx`, `CrewRollCall.tsx`). What a crew
  * member sees and where their thumb lands is this file, so the control they
  * learned at the rail is the one they meet the moment the signal drops.
  *

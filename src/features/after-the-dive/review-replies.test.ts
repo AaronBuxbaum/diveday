@@ -6,7 +6,8 @@ import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
 import { MAX_REVIEW_REPLY_LENGTH } from "../../lib/reviews";
 import { fileScopedShopContext } from "../../test/db";
 import { anonymizeDiver } from "../records/anonymize";
-import { deleteReviewReply, liveReviewReply, writeReviewReply } from "./review-replies";
+import { deleteReviewReply, writeReviewReply } from "./review-replies";
+import { liveReviewReply } from "./review-replies.test-support";
 import {
   listPublishedShopReviews,
   listShopReviewsForStaff,

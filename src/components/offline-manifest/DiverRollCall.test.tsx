@@ -2,13 +2,37 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { OfflineCounter } from "./Counter";
-import { OfflineDiverRollCall } from "./DiverRollCall";
+import type { OfflineTripControls } from "./controls";
+import { OfflineDiverRow } from "./DiverRollCall";
 import { controls, savedCopy, view } from "./section-fixtures";
-import { offlineTripView } from "./trip-view";
+import { type OfflineTripView, offlineTripView } from "./trip-view";
 
 afterEach(cleanup);
 
-describe("OfflineDiverRollCall", () => {
+/** The Deck's diver rows, one after another, as `DeckRollCall` lists them. */
+function OfflineDiverRollCall({
+  view,
+  controls,
+}: {
+  view: OfflineTripView;
+  controls: OfflineTripControls;
+}) {
+  return (
+    <ul>
+      {view.manifest.divers.map((diver, index) => (
+        <OfflineDiverRow
+          key={diver.bookingId}
+          diver={diver}
+          index={index}
+          view={view}
+          controls={controls}
+        />
+      ))}
+    </ul>
+  );
+}
+
+describe("OfflineDiverRow", () => {
   it("does not present an older training clearance as boardable", () => {
     const copy = savedCopy();
     const [diver] = copy.snapshot.manifests[0]?.divers ?? [];
