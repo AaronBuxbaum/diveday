@@ -39,13 +39,13 @@ import {
   useSavedManifestList,
   useTripPendingManifestInventory,
 } from "./use-saved-manifest-list";
-
 import {
   createSelectedTripStorageState,
   type SelectedTripStorageState,
   useSelectedTripPurgeState,
   useSelectedTripStorage,
 } from "./use-selected-trip-storage";
+import { useSerializedReconcile } from "./use-serialized-reconcile";
 
 const EMPTY_SAVED_COPY = {
   envelope: null,
@@ -701,31 +701,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
   // **One sync at a time, at most one waiting** (captain review S2): repeated
   // taps during the `SYNC_TIMEOUT_MS` pass could otherwise POST identical
   // pending events. Queue one follow-up pass; the live page uses this pattern too.
-  const reconcileInFlight = useRef<Promise<void> | null>(null);
-  const reconcileQueued = useRef(false);
-  const reconcile = useCallback(async () => {
-    if (reconcileInFlight.current) {
-      reconcileQueued.current = true;
-      return reconcileInFlight.current;
-    }
-    // The pass lets go in the same step that finds nothing queued, with no
-    // await between them: an ask can only find a pass still running, which
-    // takes it, or none, and starts one (re-review N10). Letting go after
-    // `await run` left a microtask or two where an ask joined a pass that had
-    // already finished, and sat pending until the next tap.
-    const run = (async () => {
-      try {
-        do {
-          reconcileQueued.current = false;
-          await reconcileOnce();
-        } while (reconcileQueued.current);
-      } finally {
-        reconcileInFlight.current = null;
-      }
-    })();
-    reconcileInFlight.current = run;
-    await run;
-  }, [reconcileOnce]);
+  const reconcile = useSerializedReconcile(reconcileOnce);
 
   const reconcileList = useSavedManifestList({
     tenantSlugRef,

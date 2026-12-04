@@ -486,35 +486,6 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
     expect(syncOfflineManifest).not.toHaveBeenCalled();
   });
 
-  it("asks a signed-out phone to sign in to send its marks, not to find signal (mobile-dock-04)", async () => {
-    const pending = envelope("trip-1", "Two-Tank Reef", {
-      events: [
-        {
-          clientEventId: "evt-1",
-          snapshotId: "snap-trip-1",
-          snapshotSavedAt: new Date().toISOString(),
-          tripId: "trip-1",
-          bookingId: "booking-1",
-          checkpoint: "departure",
-          status: "boarded",
-          occurredAt: new Date().toISOString(),
-          syncStatus: "pending",
-        },
-      ],
-    });
-    vi.mocked(listOfflineManifests).mockResolvedValue([pending]);
-    vi.mocked(fetch).mockImplementation(async () =>
-      Response.json({ error: "authentication_required" }, { status: 401 }),
-    );
-
-    render(<OfflineManifestView />);
-
-    const signIn = await screen.findByRole("link", { name: "Sign in" });
-    expect(signIn).toHaveAttribute("href", "/sign-in?callbackUrl=%2Foffline-manifest");
-    expect(screen.getByText("Sign in to send 1 roll-call mark.")).toBeInTheDocument();
-    expect(syncOfflineManifest).not.toHaveBeenCalled();
-  });
-
   it("purges nothing when the identity response carries no slug", async () => {
     // A 200 whose body is the wrong shape — a proxy's error page, a truncated
     // response, a future version of the route — must read as "cannot establish

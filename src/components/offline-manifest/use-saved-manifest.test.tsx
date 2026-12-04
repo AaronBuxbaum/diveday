@@ -59,12 +59,17 @@ vi.mock("./use-offline-tenant", () => {
   const invalidateTenantLookup = () => {
     tenantSlugRef.current = null;
   };
+  const signedOutRef = { current: false };
+  const noteSignedOut = () => {};
   return {
     useOfflineTenant: () => ({
       tenantSlugRef,
       getTenantRound,
       resolveTenant,
       invalidateTenantLookup,
+      signedOut: false,
+      signedOutRef,
+      noteSignedOut,
     }),
   };
 });
