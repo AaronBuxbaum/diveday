@@ -1,4 +1,4 @@
-import type { CourseCrewGap } from "@/lib/course-ratios";
+import type { CourseCrewGap } from "@/lib/training/course-ratios";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 type OverRatio = Extract<CourseCrewGap, { code: "over_ratio" }>;

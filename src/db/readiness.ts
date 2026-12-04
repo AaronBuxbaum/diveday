@@ -30,21 +30,25 @@ import {
   splitCardsByKind,
 } from "@/lib/certifications/card-ledger";
 import { checkDepthCeiling, diverDepthLimit } from "@/lib/certifications/depth-ceiling";
-import { outstandingCourseForms } from "@/lib/course-forms";
 import { type BookingAdvisory, depthFinding } from "@/lib/findings";
-import { type CourseSeatInTraining, courseEndedBefore, inTrainingBefore } from "@/lib/in-training";
 import { guardianSignatureMissing } from "@/lib/people/guardian";
 import { isUuid } from "@/lib/platform/uuid";
 import { parseRequirement, requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { outstandingCourseForms } from "@/lib/training/course-forms";
+import {
+  type CourseSeatInTraining,
+  courseEndedBefore,
+  inTrainingBefore,
+} from "@/lib/training/in-training";
 import {
   type TrainingMarkState,
   trainingDiveAsksNoCardForSite,
   trainingDiveLevel,
   trainingDiveReach,
   trainingSiteAttributionKnown,
-} from "@/lib/training-mark";
+} from "@/lib/training/training-mark";
 import {
   bookingRecordLapsed,
   effectiveReleaseForRiderSeat,
@@ -398,7 +402,7 @@ export async function createCertification(db: AppDb, input: NewCertification) {
 
 /**
  * `courses.agency` is shop-typed free text (`normalizeAgency` in
- * src/lib/course-ratios.ts is its lowercase/trim twin for ratio matching);
+ * src/lib/training/course-ratios.ts is its lowercase/trim twin for ratio matching);
  * `cards.agency` is the fixed enum every readiness gate reads. A
  * shop that typed "PADI ", a typo, or an agency DiveDay's enum does not carry
  * (SEI, for one) must still get a real row rather than an uncaught cast

@@ -1,6 +1,5 @@
 import { and, asc, eq, gte, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import { canManageStaffAccounts, canReadCrewAwayNote, STAFF_ROLES } from "@/lib/accounts/authz";
-import { courseCrewGap, courseSession } from "@/lib/course-ratios";
 import {
   type AvailabilityBlock,
   type AwayNoteReader,
@@ -16,6 +15,7 @@ import {
 } from "@/lib/crew-and-boats/crew-roles";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { courseCrewGap, courseSession } from "@/lib/training/course-ratios";
 import { loadActiveStaffRoles } from "./authz";
 import type { AppDb, DbExecutor } from "./client";
 import { courseCrewCountsByTrip } from "./course-crew-counts";
@@ -459,7 +459,7 @@ async function shopRolesByPerson(
  * because the honest sentence is about the session, and a second instructor
  * approved in the same minute must not leave this saying the wrong thing.
  *
- * Composed from `courseCrewGap` (src/lib/course-ratios.ts) and Today's own crew
+ * Composed from `courseCrewGap` (src/lib/training/course-ratios.ts) and Today's own crew
  * counter — never a second ratio detector.
  */
 export async function tripRatioGapNeedsInstructor(

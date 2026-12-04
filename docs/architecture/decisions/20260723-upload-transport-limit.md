@@ -52,7 +52,7 @@ publicly reachable callback URL to function. It was set aside for now rather tha
   round trip) and server-side in `saveCourseContentAction` (authoritative — a tampered client can't
   bypass it). This is what keeps the global body limit from having to absorb an unbounded multi-file
   body (up to eight photos × 5 MB = 40 MB) — the specific amplifying case the review named. It is
-  unrelated to `MAX_COURSE_IMAGES = 8` in `src/lib/courses.ts`, which bounds the gallery's total size,
+  unrelated to `MAX_COURSE_IMAGES = 8` in `src/lib/training/courses.ts`, which bounds the gallery's total size,
   not one upload; reaching eight photos from empty takes four saves instead of one, which is the
   accepted cost of keeping the transport limit small.
 - **This is deliberately conservative for the public surface it also covers.** The same global limit

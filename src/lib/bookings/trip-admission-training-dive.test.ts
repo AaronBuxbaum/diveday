@@ -13,7 +13,7 @@ import {
   trainingDiveAsksNoCardForSite,
   trainingDiveReach,
   trainingSiteAttributionKnown,
-} from "@/lib/training-mark";
+} from "@/lib/training/training-mark";
 import { levelShort, noSpecialty } from "@/test/admission-refusals";
 import { decideTripAdmission, type TripAdmissionEvidence } from "./trip-admission";
 

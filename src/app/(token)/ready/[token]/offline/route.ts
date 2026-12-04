@@ -8,11 +8,11 @@ import { getReadyPageData } from "@/features/boarding/ready";
 import { requestLocale } from "@/i18n/request";
 import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
 import { theBoatIsHome } from "@/lib/boarding/thread-steps";
-import { courseDaysForMeetings } from "@/lib/courses";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
 import { packingConfidence } from "@/lib/sites/diver-planning";
 import { nowMs } from "@/lib/time/clock";
+import { courseDaysForMeetings } from "@/lib/training/courses";
 import { buildReadySnapshot } from "./ready-snapshot";
 
 /**

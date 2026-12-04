@@ -36,7 +36,7 @@ export type CertificationLevel = (typeof CERTIFICATION_LEVELS)[number];
  *
  * Deliberately a different set from {@link CertificationLevel}, which is what a
  * person can *hold*. Divemaster and Instructor are working ratings: crew hold
- * them, `src/lib/course-ratios.ts` counts them, and an instructor-led session
+ * them, `src/lib/training/course-ratios.ts` counts them, and an instructor-led session
  * is gated on one being assigned. None of that is a shop telling a paying
  * diver to hold a professional rating to board a charter, which is the only
  * thing this list is for (issue #630).

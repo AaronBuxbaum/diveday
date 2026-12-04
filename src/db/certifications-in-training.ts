@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
-import type { CourseSeatInTraining } from "@/lib/in-training";
+import type { CourseSeatInTraining } from "@/lib/training/in-training";
 import type { DbExecutor } from "./client";
 import { bookings, courses, trips } from "./schema";
 import { liveTrip } from "./trips-live";
@@ -13,7 +13,7 @@ import { seatHeld } from "./trips-queries";
  * course's template and owned by it, so no editor changes it; a course a shop
  * built without a template issues nothing and never counts). One row per session, so
  * a caller measures each against the trip it is deciding: only a session that
- * ends before that trip starts counts (`inTrainingBefore`, src/lib/in-training.ts).
+ * ends before that trip starts counts (`inTrainingBefore`, src/lib/training/in-training.ts).
  *
  * Read by both gates, and by neither as evidence. Admission sells the seat on
  * it (`src/lib/bookings/trip-admission.ts`); readiness words the blocker more softly

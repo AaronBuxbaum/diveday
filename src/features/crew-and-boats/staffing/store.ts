@@ -31,11 +31,11 @@ import {
   type TripMeeting,
 } from "@/features/crew-and-boats/staffing-week";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
-import { courseSession } from "@/lib/course-ratios";
 import type { InWaterCrewCount } from "@/lib/crew-and-boats/crew-roles";
 import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/crew-and-boats/divemaster-ratio";
 import { shiftsCoverWindow } from "@/lib/crew-and-boats/shift-coverage";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { courseSession } from "@/lib/training/course-ratios";
 
 /*
  * `capabilitiesForRoles` used to live here, deriving "Can teach" / "Can crew" /
@@ -58,7 +58,7 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
  * the roster's rows dead-ended on a link. What survived that is this summary,
  * composed from the same readers Today's detection runs on
  * (`courseCrewCountsByTrip`, src/db/course-crew-counts.ts + `courseCrewGap`,
- * src/lib/course-ratios.ts + `divemasterRatioGap`,
+ * src/lib/training/course-ratios.ts + `divemasterRatioGap`,
  * src/lib/crew-and-boats/divemaster-ratio.ts). There is still no second detector, and still no
  * second set of words: {@link StaffingGapTrip} hands back the very departures
  * this walk counted, in Today's own codes, so the staffing week can put each

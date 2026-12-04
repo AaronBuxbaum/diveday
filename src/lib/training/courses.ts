@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { OrderLineItemKind } from "@/db/schema";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import {
   LEARNING_MATERIAL_LIMITS,
   MAX_FAQS,
@@ -7,8 +9,6 @@ import {
   MAX_SCHEDULE_DAY_ITEMS,
   MAX_SCHEDULE_DAYS,
 } from "./course-limits";
-import type { DepthUnit } from "./sites/depth-units";
-import { cachedFormatter } from "./time/intl-cache";
 
 /**
  * A course's agency, canonicalised: `" PADI "` and `"padi"` are one agency.

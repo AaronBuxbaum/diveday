@@ -2,9 +2,9 @@ import { z } from "zod";
 import {
   CERTIFICATION_LEVELS,
   type CertificationLevel,
-} from "./certifications/certification-levels";
+} from "@/lib/certifications/certification-levels";
+import { sameTemplateValue } from "@/lib/sites/template-value-comparison";
 import type { CourseContent } from "./courses";
-import { sameTemplateValue } from "./sites/template-value-comparison";
 
 /**
  * Fields that a published course template owns. Media, prices, visibility, and

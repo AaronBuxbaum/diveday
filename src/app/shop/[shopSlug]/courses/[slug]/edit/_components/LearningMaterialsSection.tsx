@@ -1,6 +1,6 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { MAX_LEARNING_MATERIALS } from "@/lib/course-limits";
-import { readLearningMaterials } from "@/lib/courses";
+import { MAX_LEARNING_MATERIALS } from "@/lib/training/course-limits";
+import { readLearningMaterials } from "@/lib/training/courses";
 import { CourseSection, type CourseSectionRef } from "./CourseSection";
 import { LearningMaterialsEditor } from "./LearningMaterialsEditor";
 

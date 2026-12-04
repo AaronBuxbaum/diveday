@@ -8,8 +8,8 @@ import {
 } from "@/components/editor/RepeatingItemCard";
 import { controlClass, DateField, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
 import { fill, pluralForm } from "@/i18n/fill";
-import { MAX_SCHEDULE_DAY_ITEMS, MAX_SCHEDULE_DAYS } from "@/lib/course-limits";
-import type { CourseScheduleDay } from "@/lib/courses";
+import { MAX_SCHEDULE_DAY_ITEMS, MAX_SCHEDULE_DAYS } from "@/lib/training/course-limits";
+import type { CourseScheduleDay } from "@/lib/training/courses";
 import { draftFieldValue } from "./UnsavedChangesGuard";
 
 /**
@@ -59,7 +59,7 @@ function countItems(items: string[]): number {
  * implicit "Day 1 — 8:15am–5:30pm" formatting convention. State lives here and
  * serializes to one hidden JSON field on every change — the surrounding
  * `<form>` (edit/page.tsx) submits it like any other field; `sanitizeScheduleDays`
- * (src/lib/courses.ts) validates it server-side.
+ * (src/lib/training/courses.ts) validates it server-side.
  */
 export function DayByDayEditor({
   initialDays,
@@ -111,7 +111,7 @@ export function DayByDayEditor({
    * Split without trimming or dropping blanks: the textarea's value is rebuilt
    * from this array on every keystroke, so filtering here would delete the
    * newline a staffer just pressed before they could type the next item.
-   * `sanitizeScheduleDays` (src/lib/courses.ts) does the trimming and blank-line
+   * `sanitizeScheduleDays` (src/lib/training/courses.ts) does the trimming and blank-line
    * dropping server-side, where it cannot fight the cursor.
    */
   function updateItems(dayIndex: number, value: string) {

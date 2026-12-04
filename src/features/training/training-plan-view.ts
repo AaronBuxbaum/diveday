@@ -11,7 +11,7 @@ import { trainingAllocationPlan } from "@/features/training/training-allocation-
 import { readTrainingPlan } from "@/features/training/training-plans";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
-import { courseInstructorIdsAboard, trainingMarkProblem } from "@/lib/training-mark";
+import { courseInstructorIdsAboard, trainingMarkProblem } from "@/lib/training/training-mark";
 
 /** A planning view only; it never changes the safety decision for a seat. */
 export async function trainingPlanView(db: DbExecutor, shopId: string, tripId: string) {

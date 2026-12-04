@@ -200,7 +200,7 @@
   "src/lib/certifications/certification-levels.ts": 100,
   "src/lib/certifications/certification-options.ts": 100,
   "src/lib/boarding/check-in.ts": 100,
-  "src/lib/course-admission.ts": 100,
+  "src/lib/training/course-admission.ts": 100,
   "src/lib/certifications/depth-ceiling.ts": 100,
   "src/lib/boarding/effective-roll-call.ts": 91.66,
   "src/lib/people/guardian.ts": 100,

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { Course } from "@/db/schema";
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatScheduleDayTime } from "@/lib/courses";
 import type { ShopCurrency } from "@/lib/money/money";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
 import {
@@ -11,6 +10,7 @@ import {
   formatTimeTz,
 } from "@/lib/time/format";
 import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
+import { formatScheduleDayTime } from "@/lib/training/courses";
 import { capacityLabel } from "@/lib/trips";
 import {
   type PaperShop,

@@ -6,7 +6,7 @@ import { diverTranslator } from "@/i18n/messages";
 /**
  * **A framed course reads in the shop's unit, never as a marker** (K-376).
  * A course's prose carries its depths as `{depth18}`-style placeholders that a
- * rendering page resolves into the shop's unit (src/lib/courses.ts). The
+ * rendering page resolves into the shop's unit (src/lib/training/courses.ts). The
  * widgets rendered `course.summary` raw, so a blog post framing the course
  * list showed "How to dive between {depth18n} and {depth40}…", and once the
  * phone clamp let the summary run to two lines the markers reached every

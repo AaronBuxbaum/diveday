@@ -16,7 +16,7 @@ import { isDiver } from "@/lib/bookings/participant-types";
 import { DIVE_RECENCY_BANDS } from "@/lib/certifications/dive-recency";
 import { DIVE_INTENTS } from "@/lib/dive-intent";
 import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
-import { reEntryOffersFor } from "@/lib/re-entry";
+import { reEntryOffersFor } from "@/lib/training/re-entry";
 import { saveDayOfDetailsFromReady } from "../day-of-actions";
 
 /** One radio, worded on its right. */

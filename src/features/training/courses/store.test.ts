@@ -28,8 +28,8 @@ import {
   setTripCrew,
 } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { canonicalAgency } from "@/lib/courses";
 import { nowDate, nowMs } from "@/lib/time/clock";
+import { canonicalAgency } from "@/lib/training/courses";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import {
   courseIdsEverOnBoard,
@@ -185,7 +185,7 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
     }
   }
 
-  // PADI's published entry-level in-water ratio (H-20260724-certification-levels-agency-rules, src/lib/course-ratios.ts):
+  // PADI's published entry-level in-water ratio (H-20260724-certification-levels-agency-rules, src/lib/training/course-ratios.ts):
   // 8 students per solo instructor, no certified assistant. Open Water training
   // dives, *not* DSD — see the intro-session test below for that stricter cap.
   it("caps an entry-level session's bookings at the instructor ratio, independent of trip capacity", async () => {
@@ -506,7 +506,7 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
     });
   });
 
-  // The sourced ratio (src/lib/course-ratios.ts) is a PADI figure; DiveDay does
+  // The sourced ratio (src/lib/training/course-ratios.ts) is a PADI figure; DiveDay does
   // not have an independently-sourced SSI (or other agency) number, so the
   // gate must not apply PADI's ratio to a course whose own agency isn't PADI.
   it("does not ratio-gate an ungated course from a non-PADI agency", async () => {

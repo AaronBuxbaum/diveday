@@ -1,8 +1,8 @@
 import { COURSE_TEMPLATES } from "@/content/course-templates";
 import { COURSE_TEMPLATE_COPY_ES } from "@/content/course-templates-es";
 import { courseTemplateCopyPairs } from "@/content/course-templates-es/types";
-import { parseCourseTemplateSnapshot } from "@/lib/course-template-sync";
-import type { CourseFaq } from "@/lib/courses";
+import { parseCourseTemplateSnapshot } from "@/lib/training/course-template-sync";
+import type { CourseFaq } from "@/lib/training/courses";
 
 type TemplateBackedCourseCopy = {
   sourceTemplateSlug: string | null;

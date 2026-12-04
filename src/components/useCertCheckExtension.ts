@@ -30,7 +30,7 @@ import {
   SSI_RETURNED_TYPE,
   versionAtLeast,
 } from "@/lib/certifications/cert-check-extension";
-import type { ElearningQuery } from "@/lib/elearning-check";
+import type { ElearningQuery } from "@/lib/training/elearning-check";
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(EXTENSION_READY_EVENT, onChange);

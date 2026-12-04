@@ -472,7 +472,7 @@ export function shopOffersNitrox(rentalItems: readonly string[]): boolean {
  * charter is exactly what this gate has always been. The course argument is
  * structurally typed rather than the `courses` row so a joined projection, a
  * form value and a test fixture can each pass their own shape, the same way
- * `CourseCrewGapCourse` does in src/lib/course-ratios.ts.
+ * `CourseCrewGapCourse` does in src/lib/training/course-ratios.ts.
  *
  * Every nitrox-request surface reads this — the booking page's gear fields,
  * the pre-trip "ready" form, and the server actions behind both — so a diver

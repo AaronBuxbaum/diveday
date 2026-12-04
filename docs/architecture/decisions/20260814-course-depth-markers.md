@@ -32,7 +32,7 @@ Course prose carries **depth markers**, resolved into `shops.depth_unit` at rend
 - **The grammar is two forms and nothing else.** `{depth18}` renders "18 meters" or "60 feet";
   `{depth18n}` renders the bare number, for a range ("to `{depth30n}`–`{depth40}`"). No arguments,
   no nesting, no options.
-- **Resolution is a lookup, not a conversion.** `COURSE_DEPTHS` (`src/lib/courses.ts`) holds the
+- **Resolution is a lookup, not a conversion.** `COURSE_DEPTHS` (`src/lib/training/courses.ts`) holds the
   five recreational pairs — 12/40, 18/60, 21/70, 30/100, 40/130 — the same table `DepthCeiling`
   (`src/lib/certifications/depth-ceiling.ts`) holds, so a course page and a roster warning can never quote
   different limits. Converting instead would print "59 ft", the number that produced the false

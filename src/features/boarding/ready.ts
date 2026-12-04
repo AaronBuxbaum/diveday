@@ -42,13 +42,6 @@ import { canSayRunningLate, runningLateShown } from "@/lib/boarding/running-late
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { asLevelCard } from "@/lib/certifications/card-ledger";
 import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
-import type { CoursePersonalGear } from "@/lib/course-personal-gear";
-import {
-  type CourseLearningMaterial,
-  type CourseScheduleDay,
-  courseDaysForMeetings,
-  readLearningMaterials,
-} from "@/lib/courses";
 import {
   type OfferableWelcomeCue,
   offerableWelcomeCue,
@@ -62,9 +55,16 @@ import type { DeskPayment } from "@/lib/money/desk-payment";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { type DiveDayMilestone, diveDayMilestone } from "@/lib/people/visit-milestones";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
-import { type ReEntryAsk, reEntryWindowOpen } from "@/lib/re-entry";
 import { type TicketSighting, ticketSighting } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
+import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
+import {
+  type CourseLearningMaterial,
+  type CourseScheduleDay,
+  courseDaysForMeetings,
+  readLearningMaterials,
+} from "@/lib/training/courses";
+import { type ReEntryAsk, reEntryWindowOpen } from "@/lib/training/re-entry";
 import { hasSailed } from "@/lib/trips";
 import { shopWaiverStanding } from "@/lib/waivers";
 

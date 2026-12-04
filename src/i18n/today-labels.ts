@@ -532,7 +532,7 @@ export function ratingUnverifiedDetailText(
 }
 
 /**
- * The `over_ratio` half of `courseCrewGap` (src/lib/course-ratios.ts) — an
+ * The `over_ratio` half of `courseCrewGap` (src/lib/training/course-ratios.ts) — an
  * instructor is on the crew, but not enough for the booked count.
  *
  * Two functions, because the two ratios need different words: the entry-level

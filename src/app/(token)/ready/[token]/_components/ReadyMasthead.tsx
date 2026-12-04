@@ -10,7 +10,6 @@ import { marineLifeCard } from "@/i18n/marine-life-labels";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
-import { courseDaysForMeetings } from "@/lib/courses";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { firstNameOf } from "@/lib/people/person-name";
 import type { DiveDayMilestone } from "@/lib/people/visit-milestones";
@@ -25,6 +24,7 @@ import {
   formatTime,
   formatTimeRangeTz,
 } from "@/lib/time/format";
+import { courseDaysForMeetings } from "@/lib/training/courses";
 import { SaveTicket } from "./SaveTicket";
 import { TicketMark } from "./TicketMark";
 

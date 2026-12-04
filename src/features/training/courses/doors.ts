@@ -1,5 +1,5 @@
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
-import { isRefresherCourse } from "@/lib/re-entry";
+import { isRefresherCourse } from "@/lib/training/re-entry";
 
 type DoorCourse = {
   isActive: boolean;

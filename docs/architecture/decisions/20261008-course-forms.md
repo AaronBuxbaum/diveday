@@ -51,7 +51,7 @@ or changing a crew never rewrites what was agreed to. Any other brace is left as
 booking, the same person and a version the session asks for, plus a guardian co-signature when the
 student was a minor on the day they signed (ADR 20260907-guardian-co-signature, measured in the
 shop's zone, or on the paper's own date when staff gave one). `signatureSatisfies` in
-`src/lib/course-forms.ts` checks all of this and fails closed. Signing a form on one course never
+`src/lib/training/course-forms.ts` checks all of this and fails closed. Signing a form on one course never
 carries over to the next course.
 
 A minor's signature without a guardian is its own blocker, `course_form_guardian_missing`, because
@@ -123,7 +123,7 @@ sent, owed or blocking. The waivers page marks it "Needs your text", and the cou
 course list say "Paste the agency's wording". Pasting the text in is a normal save, a new version
 that names the staffer who saved it, and from that moment it is asked like any other form.
 
-**Gating is one switch.** `COURSE_FORMS_BLOCK_BOARDING` in `src/lib/course-forms.ts` is `true`.
+**Gating is one switch.** `COURSE_FORMS_BLOCK_BOARDING` in `src/lib/training/course-forms.ts` is `true`.
 An unsigned required form then adds the `course_form_unsigned` blocker (or
 `course_form_guardian_missing`) and the student reads as Blocked, using the words in
 `src/i18n/readiness-labels.ts`. With the switch at `false`, the form is still owed and still named
@@ -191,7 +191,7 @@ Risks Acknowledgment (10615) at 11.
   one (issue #790) and forms could take the same one later.
 - Form records carry the release's integrity seal (issue #2266): `integrity_hash` and
   `integrity_version` over the signed evidence, version 2 after erasure, re-sealed only over a
-  record whose seal verified the moment before (`src/lib/course-form-integrity.ts`). `person_id`
+  record whose seal verified the moment before (`src/lib/training/course-form-integrity.ts`). `person_id`
   is inside it, so a diver merge moves the records through `refileCourseFormRecords`, which
   re-seals only a record that verified before the move. Records signed before the seal shipped
   read `unsealed`; there is no backfill.

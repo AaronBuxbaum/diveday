@@ -64,7 +64,7 @@ async function readinessWith(
     ...(await importOriginal<typeof import("./course-forms")>()),
     COURSE_FORMS_BLOCK_BOARDING: blocks,
   }));
-  const { calculateReadiness } = await import("./boarding/readiness");
+  const { calculateReadiness } = await import("@/lib/boarding/readiness");
   return calculateReadiness({
     requirement,
     waiver,

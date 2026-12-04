@@ -1,4 +1,4 @@
-import type { DateRequestCopy } from "@/lib/course-inquiry";
+import type { DateRequestCopy } from "@/lib/training/course-inquiry";
 import type { DiverTranslator } from "./messages";
 
 /**

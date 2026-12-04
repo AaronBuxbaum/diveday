@@ -10,7 +10,7 @@ import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
 import { isNotBackAboard, rollCallLabel } from "@/lib/boarding/manifests";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 import { formatDateTimeTz } from "@/lib/time/format";
-import { mixedTrainingDepthAdvisory } from "@/lib/training-mark";
+import { mixedTrainingDepthAdvisory } from "@/lib/training/training-mark";
 import { RollCallButton } from "../../_components/RollCallButton";
 import { CrewRollCall } from "./CrewRollCall";
 import { diverBlockerText } from "./DiverFacts";

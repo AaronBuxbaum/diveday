@@ -94,9 +94,9 @@ const helpers = new Map([
 /** The import graph `e2e-affected.mjs` builds, by hand: two pages and what they import. */
 const graph = new Map([
   ["src/app/shop/[shopSlug]/gear/page.tsx", new Set(["src/lib/gear/gear.ts"])],
-  ["src/app/s/[shopSlug]/courses/[slug]/page.tsx", new Set(["src/lib/courses.ts"])],
+  ["src/app/s/[shopSlug]/courses/[slug]/page.tsx", new Set(["src/lib/training/courses.ts"])],
   ["src/lib/gear/gear.ts", new Set()],
-  ["src/lib/courses.ts", new Set()],
+  ["src/lib/training/courses.ts", new Set()],
   ["src/lib/orphan.ts", new Set()],
 ]);
 
@@ -115,7 +115,7 @@ describe("what a pull request captures", () => {
   });
 
   it("follows a module's importers to the pages that draw it", () => {
-    expect(picked(["src/lib/courses.ts"])).toEqual([
+    expect(picked(["src/lib/training/courses.ts"])).toEqual([
       "the day spine renders true to the design (light)",
       "the public course page renders true to the design (light)",
       "the walk-in counter renders true to the design (light)",
@@ -216,7 +216,7 @@ const tree = new Map([
   [
     "src/app/s/[shopSlug]/courses/[slug]/page.tsx",
     [
-      'import { courseTitle } from "@/lib/courses";',
+      'import { courseTitle } from "@/lib/training/courses";',
       "export default function Page() {",
       "  return courseTitle();",
       "}",
@@ -236,11 +236,14 @@ const tree = new Map([
       "}", // 9
     ].join("\n"),
   ],
-  ["src/lib/courses.ts", 'export function courseTitle() {\n  return "course";\n}'],
+  ["src/lib/training/courses.ts", 'export function courseTitle() {\n  return "course";\n}'],
   ["src/lib/platform/text.ts", "export function slugify(s) {\n  return s;\n}"],
   ["src/lib/orphan.ts", "export const unused = 1;"],
   ["src/i18n/index.ts", "export function t(key) {\n  return key;\n}"],
-  ["src/proxy.ts", 'import { courseTitle } from "@/lib/courses";\nexport const x = courseTitle;'],
+  [
+    "src/proxy.ts",
+    'import { courseTitle } from "@/lib/training/courses";\nexport const x = courseTitle;',
+  ],
   [
     "src/db/seed/index.ts",
     [
@@ -397,7 +400,7 @@ describe("following an edit name by name", () => {
   });
 
   it("captures everything when an edit reaches the proxy or the seed", () => {
-    expect(bySymbol(["src/lib/courses.ts"]).all).toMatch(/src\/proxy\.ts/);
+    expect(bySymbol(["src/lib/training/courses.ts"]).all).toMatch(/src\/proxy\.ts/);
     const lines = new Map([["src/lib/platform/text.ts", new Set([2])]]);
     expect(bySymbol(["src/lib/platform/text.ts"], { lines }).all).toMatch(
       /src\/db\/seed\/index\.ts/,

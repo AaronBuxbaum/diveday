@@ -7,7 +7,6 @@ import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, ChoicePill } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
 import type { DiverMessageKey } from "@/i18n/messages";
-import type { CoursePersonalGear } from "@/lib/course-personal-gear";
 import {
   chargedRentalKinds,
   defaultSuitChoice,
@@ -24,6 +23,7 @@ import {
 } from "@/lib/gear/rentals";
 import type { ShopCurrency } from "@/lib/money/money";
 import { formatMoneyCents } from "@/lib/time/format";
+import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
 import { GearSourceChoice, useGearSource } from "./GearSourceChoice";
 import { CourseGearLine, GearStatus } from "./RentalFitParts";
 import {

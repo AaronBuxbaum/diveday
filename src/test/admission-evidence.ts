@@ -1,7 +1,7 @@
 import type { Certification } from "@/db/schema";
 import type { SiteCertRequirement } from "@/lib/boarding/readiness";
 import type { TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
-import type { TripLevelRequirement } from "@/lib/training-mark";
+import type { TripLevelRequirement } from "@/lib/training/training-mark";
 
 /**
  * The admission tests' evidence and requirement builders: a verified card, the

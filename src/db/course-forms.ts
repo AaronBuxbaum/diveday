@@ -3,24 +3,6 @@ import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, ne } from "dri
 import { authSecret } from "@/lib/accounts/auth-secret";
 import { canManageWaiverTemplates, isStaff } from "@/lib/accounts/authz";
 import {
-  COURSE_FORM_INTEGRITY_VERSION_ERASED,
-  COURSE_FORM_INTEGRITY_VERSION_SIGNED,
-  courseFormSeal,
-  verifyCourseFormIntegrity,
-} from "@/lib/course-form-integrity";
-import {
-  type CourseFormContext,
-  type CourseFormGap,
-  type CourseFormSignature,
-  courseFormAwaitingText,
-  courseFormGaps,
-  courseFormTextChanged,
-  fillCourseFormText,
-  isYouthForm,
-  normalizeCourseFormText,
-  type RequiredCourseForm,
-} from "@/lib/course-forms";
-import {
   type GuardianRelationship,
   guardianSignatureRequired,
   isGuardianRelationship,
@@ -39,6 +21,24 @@ import {
   isValidCalendarDate,
 } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import {
+  COURSE_FORM_INTEGRITY_VERSION_ERASED,
+  COURSE_FORM_INTEGRITY_VERSION_SIGNED,
+  courseFormSeal,
+  verifyCourseFormIntegrity,
+} from "@/lib/training/course-form-integrity";
+import {
+  type CourseFormContext,
+  type CourseFormGap,
+  type CourseFormSignature,
+  courseFormAwaitingText,
+  courseFormGaps,
+  courseFormTextChanged,
+  fillCourseFormText,
+  isYouthForm,
+  normalizeCourseFormText,
+  type RequiredCourseForm,
+} from "@/lib/training/course-forms";
 import { hasReturned } from "@/lib/trips";
 import { loadActiveStaffRoles } from "./authz";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
@@ -67,7 +67,7 @@ import { seatNotCancelled } from "./trips-queries";
 
 /**
  * **Course forms**, the stateful half (ADR 20261008-course-forms). The rule
- * for "which forms does this enrollment still owe" is `src/lib/course-forms.ts`;
+ * for "which forms does this enrollment still owe" is `src/lib/training/course-forms.ts`;
  * this module reads the rows that rule weighs and writes the four tables.
  *
  * Every read and write is scoped by the caller's `shopId`, and every id that

@@ -8,10 +8,10 @@ import {
 import type { DbExecutor } from "@/db/client";
 import { attachStandardCourseForms } from "@/db/course-forms";
 import { courseForms, courseFormVersions, courses } from "@/db/schema";
-import { COURSE_PERSONAL_GEAR } from "@/lib/course-personal-gear";
-import { courseSlug } from "@/lib/courses";
 import { CORE_RENTAL_KINDS } from "@/lib/gear/rentals";
 import { nowDate } from "@/lib/time/clock";
+import { COURSE_PERSONAL_GEAR } from "@/lib/training/course-personal-gear";
+import { courseSlug } from "@/lib/training/courses";
 
 /**
  * **One display title per course, disambiguated by agency where two agencies

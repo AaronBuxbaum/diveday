@@ -1,10 +1,10 @@
-import type { CourseDepthFormat } from "@/lib/courses";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { depthInUnit, depthToMeters } from "@/lib/sites/depth-units";
 import { siteDepthInUnit } from "@/lib/sites/dive-site-depth";
 import type { SeaState, WindState } from "@/lib/sites/marine-forecast";
 import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import { temperatureInUnit } from "@/lib/sites/temperature-units";
+import type { CourseDepthFormat } from "@/lib/training/courses";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 
 /**
@@ -131,7 +131,7 @@ export function depthRangeText(
  * abbreviations above stay abbreviated because they sit in fact strips and
  * table cells, which is a different register.
  *
- * `src/lib/courses.ts` does the substitution and never sees a word — it hands
+ * `src/lib/training/courses.ts` does the substitution and never sees a word — it hands
  * this the number already chosen from the agency pair (AGENTS.md — the domain
  * returns values, the UI picks the copy).
  */

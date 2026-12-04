@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { perDiverBookingPriceCents } from "@/lib/courses";
+import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import { fileScopedShopContext } from "@/test/db";
 import { courses, trips } from "./schema";
 import { weekBoard } from "./trips";

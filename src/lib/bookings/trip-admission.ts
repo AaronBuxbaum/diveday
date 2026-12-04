@@ -19,7 +19,7 @@ import {
   type TrainingDiveCourse,
   type TrainingDiveReach,
   type TripLevelRequirement,
-} from "@/lib/training-mark";
+} from "@/lib/training/training-mark";
 import { isDiver, type ParticipantType } from "./participant-types";
 
 /**

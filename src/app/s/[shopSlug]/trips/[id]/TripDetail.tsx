@@ -16,7 +16,6 @@ import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLocale, requestReaderUnits } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
 import { auth } from "@/lib/accounts/auth";
-import { perDiverBookingPriceCents } from "@/lib/courses";
 import { shopDayOf } from "@/lib/day/shop-day";
 import { minimumSeatsState } from "@/lib/minimum-seats";
 import { checkoutSeatTerms } from "@/lib/money/deposits";
@@ -28,6 +27,7 @@ import { unionRequirements } from "@/lib/requirement";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { boatToName, conditionsChangedSinceBooking } from "@/lib/sites/diver-planning";
 import { nowDate } from "@/lib/time/clock";
+import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import { isFull, schedulePartySize, spotsRemaining } from "@/lib/trips";
 import { BookingFinePrint } from "./_components/BookingFinePrint";
 import { BookingSentLanding } from "./_components/BookingSentLanding";
@@ -225,7 +225,7 @@ export async function TripDetailPage({
   const perDiverPriceCents = perDiverBookingPriceCents(trip, trip.course);
   const { stripeAccount, payAtBooking, offerCodeField } = payment;
   // The money lines the form's one block states, resolved here so the deposit
-  // and course-fee arithmetic (src/lib/money/deposits.ts, src/lib/courses.ts) never
+  // and course-fee arithmetic (src/lib/money/deposits.ts, src/lib/training/courses.ts) never
   // ships to the browser — the same reason `TripTerms` is a server component.
   const { courseFeeCents, eLearningFeeCents } = bookingCourseFees(trip);
   // **What this trip asks of anybody**, read for every visitor rather than only

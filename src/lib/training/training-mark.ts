@@ -1,9 +1,9 @@
-import type { ParticipantType } from "./bookings/participant-types";
-import { isDiver } from "./bookings/participant-types";
-import type { CertificationLevel } from "./certifications/certification-levels";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
+import { isDiver } from "@/lib/bookings/participant-types";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import { inWaterCrewRole, type TripCrewAssignment } from "@/lib/crew-and-boats/crew-roles";
+import { type Requirement, requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import { type CourseRatioRule, courseRatioCapacity } from "./course-ratios";
-import { inWaterCrewRole, type TripCrewAssignment } from "./crew-and-boats/crew-roles";
-import { type Requirement, requirementDemandsNothing, unionRequirements } from "./requirement";
 
 /**
  * **A training mark** (issue #2275, ADR

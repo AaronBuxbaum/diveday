@@ -1,6 +1,6 @@
 import type { AppDb } from "@/db/client";
 import { pagedUpcomingTripsWithCounts } from "@/db/trips";
-import { isRefresherCourse } from "@/lib/re-entry";
+import { isRefresherCourse } from "@/lib/training/re-entry";
 import { seatsOnSale, spotsRemaining } from "@/lib/trips";
 import { firstBoatAfterwards } from "./first-boat-pick";
 import { listTripLenses } from "./trip-lenses";

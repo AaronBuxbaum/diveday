@@ -7,11 +7,11 @@ import { LedgerRow } from "@/components/ui/ledger";
 import { menuRowClass } from "@/components/ui/menu";
 import type { DateInterestRow } from "@/db/interest-dates";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import type { CourseInquiryExperience } from "@/lib/course-inquiry";
 import { callPanelHref } from "@/lib/messages/took-a-call";
 import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatMoneyScanned, formatShortDate } from "@/lib/time/format";
+import type { CourseInquiryExperience } from "@/lib/training/course-inquiry";
 import {
   type RequestQuoteField,
   type RequestReplyCopy,

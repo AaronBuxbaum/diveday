@@ -36,9 +36,9 @@ import { livePerson, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips
 import { WAIVER_STATE_COLUMNS } from "@/db/waiver-record-columns";
 import { decideTripAdmission, type TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
-import { inTrainingBefore } from "@/lib/in-training";
 import { requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import { nowDate } from "@/lib/time/clock";
+import { inTrainingBefore } from "@/lib/training/in-training";
 import { INVITE_SUGGESTIONS_SHOWN, inviteCooldownStart } from "./rules";
 
 /**

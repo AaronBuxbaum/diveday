@@ -25,7 +25,10 @@ import type { Course } from "@/db/schema/index";
 import { courses, shops, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
-import { type CoursePersonalGear, toCoursePersonalGear } from "@/lib/course-personal-gear";
+import { type RentableItemKind, toIncludedRentalKinds } from "@/lib/gear/rentals";
+import { containsPattern } from "@/lib/platform/like-pattern";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { type CoursePersonalGear, toCoursePersonalGear } from "@/lib/training/course-personal-gear";
 import {
   type CourseTemplateDiff,
   type CourseTemplateSnapshot,
@@ -35,12 +38,9 @@ import {
   courseTemplateSnapshotFromCourse,
   mergedCourseTemplateSnapshot,
   parseCourseTemplateSnapshot,
-} from "@/lib/course-template-sync";
-import { type CourseContent, canonicalAgency } from "@/lib/courses";
-import { type RentableItemKind, toIncludedRentalKinds } from "@/lib/gear/rentals";
-import { containsPattern } from "@/lib/platform/like-pattern";
-import { REFRESHER_TEMPLATE_SLUGS } from "@/lib/re-entry";
-import { HOUR_MS, nowDate } from "@/lib/time/clock";
+} from "@/lib/training/course-template-sync";
+import { type CourseContent, canonicalAgency } from "@/lib/training/courses";
+import { REFRESHER_TEMPLATE_SLUGS } from "@/lib/training/re-entry";
 
 export type NewCourse = {
   shopId: string;
@@ -84,7 +84,7 @@ export type CoursePatch = Pick<
  * that is the shape a published template carries, but it is not prose a shop
  * writes: DiveDay ships the catalogue and knows which entries are tasters, and
  * the flag picks the tighter in-water ratio a taster is held to
- * (src/lib/course-ratios.ts). Out of the patch means the page editor cannot
+ * (src/lib/training/course-ratios.ts). Out of the patch means the page editor cannot
  * send it at all — a safety cap is not a side effect of saving marketing copy.
  */
 export type CourseContentPatch = Omit<CourseContent, "minimumAge" | "isIntroCourse">;
@@ -92,7 +92,7 @@ export type CourseContentPatch = Omit<CourseContent, "minimumAge" | "isIntroCour
 /**
  * Course agency is imported shop data; one stable key per company. The
  * TypeScript twin the roster groups by is `canonicalAgency`
- * (`src/lib/courses.ts`) — the two spell the same rule and must not drift.
+ * (`src/lib/training/courses.ts`) — the two spell the same rule and must not drift.
  */
 const canonicalAgencyExpression = sql<string>`lower(trim(${courses.agency}))`;
 

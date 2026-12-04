@@ -1,8 +1,8 @@
 import { and, asc, countDistinct, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
-import { trainingCourseRatioRule } from "@/lib/course-ratios";
 import { groupCrewAssignments } from "@/lib/crew-and-boats/crew-roles";
+import { trainingCourseRatioRule } from "@/lib/training/course-ratios";
 import {
   type CrewMember,
   type TrainingDiveCourse,
@@ -13,7 +13,7 @@ import {
   trainingDiveReach,
   trainingMarkProblem,
   trainingRoom,
-} from "@/lib/training-mark";
+} from "@/lib/training/training-mark";
 import type { DbExecutor } from "./client";
 import { queryAll } from "./query-helpers";
 import { recountApplies, rollCallProjectionForDb } from "./roll-call-causal-store";

@@ -65,7 +65,7 @@ export const courseForms = pgTable(
  * One version of a form's words. Inserted on every edit that changes the title
  * or the body; never updated. The highest `version` for a form is its current
  * text, and only a signature against the current version satisfies the course
- * (`src/lib/course-forms.ts`): a student who signed different words has not
+ * (`src/lib/training/course-forms.ts`): a student who signed different words has not
  * agreed to these.
  */
 export const courseFormVersions = pgTable(
@@ -220,7 +220,7 @@ export const courseFormRecords = pgTable(
      * the form version, the booking, who signed, how and when, and a
      * guardian's co-signature, so an edit made afterwards by anyone with
      * database access reads as `invalid` rather than as what was signed
-     * (`src/lib/course-form-integrity.ts`). Version 1 is the record as signed;
+     * (`src/lib/training/course-form-integrity.ts`). Version 1 is the record as signed;
      * version 2 is the record after erasure, sealed over what survives it plus
      * who erased it and when. Written in the transaction that writes the
      * evidence, and checked on export (`integrity_check` in

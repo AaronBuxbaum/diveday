@@ -12,9 +12,9 @@ import {
   uncrewedCourseDetailText,
   uncrewedDepartureDetailText,
 } from "@/i18n/today-labels";
-import { courseSession } from "@/lib/course-ratios";
 import type { InWaterCrewCount } from "@/lib/crew-and-boats/crew-roles";
 import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/crew-and-boats/divemaster-ratio";
+import { courseSession } from "@/lib/training/course-ratios";
 import type { TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
 

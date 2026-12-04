@@ -4,12 +4,6 @@ import type { listTripLenses } from "@/features/trips/trip-lenses";
 import type { DiverTranslator } from "@/i18n/messages";
 import { tripRequirementMarkers } from "@/i18n/readiness-labels";
 import { courseDepthFormat } from "@/i18n/unit-labels";
-import {
-  courseTotalCents,
-  perDiverBookingPriceCents,
-  resolveCourseDepths,
-  resolveImageAlt,
-} from "@/lib/courses";
 import type { ShopCurrency } from "@/lib/money/money";
 import { embedTripPath } from "@/lib/public-site/embed-routes";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
@@ -23,6 +17,12 @@ import {
   formatTimeRange,
 } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
+import {
+  courseTotalCents,
+  perDiverBookingPriceCents,
+  resolveCourseDepths,
+  resolveImageAlt,
+} from "@/lib/training/courses";
 import type { listedDepartureSummaries } from "./schedule-reads";
 import { scheduleRowFact } from "./schedule-row-facts";
 import {

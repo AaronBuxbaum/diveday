@@ -54,7 +54,7 @@ export const interestClosedAs = pgEnum("interest_closed_as", [
 /**
  * The one question that changes what the shop replies with to a date request:
  * enrollment, referral to an earlier course, or a card the desk reviews first.
- * Mirrors `CourseInquiryExperience` in src/lib/course-inquiry.ts.
+ * Mirrors `CourseInquiryExperience` in src/lib/training/course-inquiry.ts.
  */
 export const interestExperience = pgEnum("interest_experience", [
   "never",

@@ -17,7 +17,7 @@ free-form image URLs from the certification forms?
 
 - **Typed sections, not a block builder.** `courses` gains named columns and `jsonb` arrays for the
   page (`summary`, `overview`, `schedule_days`, `includes`, `excludes`, `faqs`, `image_urls`, the
-  spec chips). Shapes and their textarea parsers live in `src/lib/courses.ts`. Repeatable sections
+  spec chips). Shapes and their textarea parsers live in `src/lib/training/courses.ts`. Repeatable sections
   are edited as blank-line-separated blocks in a `<textarea>` — the same server-rendered shape
   `dive_sites.landmarks` already uses, and no client-side reordering UI.
   _Amended 2026-08-06 (review finding DATA-L4): the gallery is one `gallery_photos` array of

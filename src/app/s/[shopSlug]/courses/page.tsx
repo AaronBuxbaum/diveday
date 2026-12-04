@@ -19,7 +19,6 @@ import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
 import { type CertificationLevel, certificationRank } from "@/lib/boarding/readiness";
-import { courseTotalCents, resolveCourseContentDepths } from "@/lib/courses";
 import { toShopCurrency } from "@/lib/money/money";
 import {
   publicCoursePath,
@@ -28,6 +27,7 @@ import {
 } from "@/lib/public-site/public-routes";
 import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
 import { formatMoneyScanned } from "@/lib/time/format";
+import { courseTotalCents, resolveCourseContentDepths } from "@/lib/training/courses";
 import { requestedAgencyFrom } from "./agency-param";
 import { CourseDates } from "./CourseDates";
 import { courseRowDate } from "./course-row-date";
@@ -122,7 +122,7 @@ export default async function PublicCoursesPage({
     requestedAgency && agencies.includes(requestedAgency) ? requestedAgency : (agencies[0] ?? null);
   // `{depth18}` markers in the shop's own prose resolve into the shop's unit
   // before anything on this page reads a field — the same one-shot pass the
-  // course page itself makes (src/lib/courses.ts).
+  // course page itself makes (src/lib/training/courses.ts).
   const depthFormat = courseDepthFormat(t, shop.depthUnit);
   const catalog = activeCourses.map((course) =>
     resolveCourseContentDepths(withLocalizedTemplateCopy(course, locale), depthFormat),

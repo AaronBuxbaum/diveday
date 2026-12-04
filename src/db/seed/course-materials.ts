@@ -3,7 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { bookings, courses, people, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
-import type { CourseLearningMaterial } from "@/lib/courses";
+import type { CourseLearningMaterial } from "@/lib/training/courses";
 import { at } from "./clock";
 
 /**

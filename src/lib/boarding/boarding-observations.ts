@@ -1,4 +1,4 @@
-import type { CourseAdmissionRefusal } from "@/lib/course-admission";
+import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
 import { hasSailed } from "@/lib/trips";
 
 /**

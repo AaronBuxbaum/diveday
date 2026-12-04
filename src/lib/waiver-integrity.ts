@@ -358,7 +358,7 @@ function waiverIntegrityMetadata(
 
 /**
  * The keyed digest every signed-evidence seal is made of: the release's here,
- * and a course form record's (`src/lib/course-form-integrity.ts`). One signing registry and
+ * and a course form record's (`src/lib/training/course-form-integrity.ts`). One signing registry and
  * one canonical serialization, so the two cannot drift apart; each field set
  * carries its own domain-separating key so a digest of one kind can never
  * verify as the other.

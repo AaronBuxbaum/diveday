@@ -8,8 +8,8 @@ import {
 } from "@/components/editor/RepeatingItemCard";
 import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
 import { fill, pluralForm } from "@/i18n/fill";
-import { MAX_FAQS } from "@/lib/course-limits";
-import type { CourseFaq } from "@/lib/courses";
+import { MAX_FAQS } from "@/lib/training/course-limits";
+import type { CourseFaq } from "@/lib/training/courses";
 import { draftFieldValue } from "./UnsavedChangesGuard";
 
 /**
@@ -45,7 +45,7 @@ type Row = CourseFaq & { key: number };
  *
  * State lives here and serializes to one hidden JSON field on every change —
  * the surrounding `<form>` submits it like any other field, and
- * `sanitizeFaqs` (src/lib/courses.ts) validates it server-side. Rows carry a
+ * `sanitizeFaqs` (src/lib/training/courses.ts) validates it server-side. Rows carry a
  * `key` of their own rather than using the array index, so removing the first
  * of three does not make React re-use its DOM node for the second and move the
  * cursor out from under whoever was typing.

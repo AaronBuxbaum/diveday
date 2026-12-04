@@ -1,8 +1,8 @@
 // i18n-exempt-file: shop-editable starter course content, not app UI copy — see CourseContent's doc comment
 
 import type { CertificationLevel } from "@/lib/boarding/readiness";
-import { courseTemplateSnapshot } from "@/lib/course-template-sync";
-import type { CourseContent, CourseGalleryPhoto } from "@/lib/courses";
+import { courseTemplateSnapshot } from "@/lib/training/course-template-sync";
+import type { CourseContent, CourseGalleryPhoto } from "@/lib/training/courses";
 
 /**
  * DiveDay's published course pages: the words a shop starts from, not the words
@@ -21,7 +21,7 @@ import type { CourseContent, CourseGalleryPhoto } from "@/lib/courses";
  * "18 meters (60 feet)".** The prose lands in the shop's own row as free text,
  * and a Florida shop reading feet on every other surface in the app was being
  * told "No deeper than 12 meters" by its own course page. `{depth18}` resolves
- * at render through `resolveCourseContentDepths` (src/lib/courses.ts) into the
+ * at render through `resolveCourseContentDepths` (src/lib/training/courses.ts) into the
  * shop's `shops.depth_unit`, so the same row reads "18 meters" in Cozumel and
  * "60 feet" in Key Largo.
  *

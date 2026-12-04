@@ -8,12 +8,6 @@ import type {
 } from "@/db/schema";
 import { isDiver, isHeldToMedical, type ParticipantType } from "@/lib/bookings/participant-types";
 import { AGENCY_CHECKS, isCheckableAgency } from "@/lib/certifications/agency-check";
-import {
-  COURSE_FORMS_BLOCK_BOARDING,
-  type CourseFormSignature,
-  courseFormGaps,
-  type RequiredCourseForm,
-} from "@/lib/course-forms";
 import { findingsStatus } from "@/lib/findings";
 import { checkMinimumAge } from "@/lib/people/age";
 import { guardianSignatureMissing } from "@/lib/people/guardian";
@@ -26,10 +20,16 @@ import {
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {
+  COURSE_FORMS_BLOCK_BOARDING,
+  type CourseFormSignature,
+  courseFormGaps,
+  type RequiredCourseForm,
+} from "@/lib/training/course-forms";
+import {
   markedTrainingRequirement,
   type TrainingDiveCourse,
   type TrainingDiveReach,
-} from "@/lib/training-mark";
+} from "@/lib/training/training-mark";
 import { type ReleaseLapse, type WaiverStateFields, waiverStanding } from "@/lib/waivers";
 
 /**
@@ -455,7 +455,7 @@ export type ReadinessInput = {
   certificationsInTraining?: readonly CertificationInTraining[];
   /**
    * Course sessions this diver sat that certify a level and have **already
-   * ended** before this trip (`courseEndedBefore`, src/lib/in-training.ts).
+   * ended** before this trip (`courseEndedBefore`, src/lib/training/in-training.ts).
    * Never evidence: they only name, on a blocker that stands anyway, the
    * session whose result is the fix (issue #2058).
    */

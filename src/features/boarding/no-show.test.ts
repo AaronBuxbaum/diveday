@@ -737,7 +737,7 @@ describe("undoBookingNoShow", () => {
   /**
    * **The boat is not the tightest limit a seat can hit.** An intro session
    * seats two students per instructor whatever the boat holds (DOM-H2,
-   * `src/lib/course-ratios.ts`), and an undo is a seat-granting write like
+   * `src/lib/training/course-ratios.ts`), and an undo is a seat-granting write like
    * every other one: capacity alone reads room on a twelve-seat hull while the
    * instructor has none, and the morning it costs somebody looks like this —
    * a late participant marked not here as the boat pulls out, a walk-up seated

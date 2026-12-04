@@ -13,7 +13,7 @@ The other was a per-departure **coverage table**: every scheduled trip in the wi
 "Covered" or "N gaps", with a bulleted list of what was missing. It was a second rendering of a
 fact Today already owns, and the code said so out loud in both directions:
 
-- `courseCrewGap` (`src/lib/course-ratios.ts`) was called in **two** readers —
+- `courseCrewGap` (`src/lib/training/course-ratios.ts`) was called in **two** readers —
   `src/features/crew-and-boats/staffing/store.ts` and `src/features/day/today/today-reader.ts` — and the comment at each call site referred the
   reader to the other one, on the theory that naming the twin keeps it honest.
 - The twins had **different vocabularies** for the one verdict. Today files it as

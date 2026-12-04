@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { CourseCrewGapCourse } from "@/lib/course-ratios";
 import type { CrewAssignmentRequest } from "@/lib/crew-and-boats/crew-requests";
+import type { CourseCrewGapCourse } from "@/lib/training/course-ratios";
 import {
   crewGapFor,
   GAP_TONE,

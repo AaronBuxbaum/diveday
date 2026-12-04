@@ -12,7 +12,6 @@ import {
   type DepthCeilingCheck,
   diverDepthLimit,
 } from "./certifications/depth-ceiling";
-import { courseCrewGap } from "./course-ratios";
 import { divemasterRatioGap } from "./crew-and-boats/divemaster-ratio";
 import {
   ADVISORY_CODES,
@@ -30,6 +29,7 @@ import {
   preDepartureFinding,
 } from "./findings";
 import { minimumSeatsState } from "./minimum-seats";
+import { courseCrewGap } from "./training/course-ratios";
 
 const BLOCKER_CODES = Object.keys(BLOCKER_CATEGORY) as ReadinessBlockerCode[];
 

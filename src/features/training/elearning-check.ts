@@ -5,7 +5,7 @@ import { liveTrip, seatHeld } from "@/db/trips";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 
 import { agencyCheckOffered } from "@/lib/certifications/agency-check";
-import { type ElearningQuery, elearningCheckQuery } from "@/lib/elearning-check";
+import { type ElearningQuery, elearningCheckQuery } from "@/lib/training/elearning-check";
 
 /**
  * One course seat the DiveDay browser extension may check against the

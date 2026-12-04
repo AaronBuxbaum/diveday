@@ -7,7 +7,7 @@ import { rollCallCheckpointText } from "@/i18n/manifest-labels";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 import { scopedId } from "@/lib/element-id";
 import { crewDives, needsDecompressionCardReminder } from "@/lib/safety/decompression-reminder";
-import { mixedTrainingDepthAdvisory } from "@/lib/training-mark";
+import { mixedTrainingDepthAdvisory } from "@/lib/training/training-mark";
 import { DiverRollCallRow } from "./DiverRollCallRow";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
 import { HoldPlace } from "./HoldPlace";

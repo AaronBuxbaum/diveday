@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AGENCY_VERIFICATION_PAGES } from "@/features/certifications/agency-verification";
-import { ELEARNING_AGENCIES } from "@/lib/elearning-check";
+import { ELEARNING_AGENCIES } from "@/lib/training/elearning-check";
 import { AGENCY_CHECKS, PAGE_TEXT_MAX_LENGTH } from "./agency-check";
 import {
   CHECK_REQUEST_TYPE,

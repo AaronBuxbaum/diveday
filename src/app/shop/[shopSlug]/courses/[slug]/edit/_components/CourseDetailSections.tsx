@@ -82,7 +82,7 @@ export function CourseEnrollSection({
                 published templates, src/content/course-templates.ts): Discover
                 Scuba and Try Scuba are, and an Advanced Open Water is not.
                 Worse, it was a safety control wearing a checkbox: the flag
-                picks the tighter 2:1 in-water ratio (src/lib/course-ratios.ts,
+                picks the tighter 2:1 in-water ratio (src/lib/training/course-ratios.ts,
                 HD-6), so the box existed only to let someone quietly turn that
                 cap off on a course full of people who have never breathed
                 underwater. The column stays; the way to set it is to be one of

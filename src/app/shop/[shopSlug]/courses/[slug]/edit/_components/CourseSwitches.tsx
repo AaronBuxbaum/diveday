@@ -2,13 +2,13 @@ import { ChoiceFieldset, ChoiceRow } from "@/components/ui/form";
 import { COURSE_PERSONAL_GEAR_STAFF_KEYS } from "@/i18n/packing-labels";
 import { rentableItemLabel } from "@/i18n/rental-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { COURSE_PERSONAL_GEAR, type CoursePersonalGear } from "@/lib/course-personal-gear";
 import {
   type RentableItemKind,
   SCUBA_UNIT_PRESET,
   toIncludedRentalKinds,
   toRentableKinds,
 } from "@/lib/gear/rentals";
+import { COURSE_PERSONAL_GEAR, type CoursePersonalGear } from "@/lib/training/course-personal-gear";
 
 /** One checkbox named by its label and described by its hint, as a `Field`'s control is. */
 function CourseSwitch({

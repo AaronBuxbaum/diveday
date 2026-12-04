@@ -2,7 +2,6 @@ import { deskPaymentSentence } from "@/i18n/desk-payment-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { type CourseLearningMaterial, isLearningMaterialLink } from "@/lib/courses";
 import type { DeskPayment } from "@/lib/money/desk-payment";
 import { escapeHtml } from "@/lib/platform/html";
 import { openMapsUrl } from "@/lib/sites/maps";
@@ -12,6 +11,7 @@ import {
   formatShortDate,
   formatTimeRangeTz,
 } from "@/lib/time/format";
+import { type CourseLearningMaterial, isLearningMaterialLink } from "@/lib/training/courses";
 import { emailButton, emailPanel, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 

@@ -21,7 +21,6 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import { SEAT_WAITING_CONFLICTS } from "@/lib/boarding/boarding-observations";
 import type { SeatCounts } from "@/lib/bookings/participant-types";
-import { perDiverBookingPriceCents } from "@/lib/courses";
 import { shiftWeek, weekDates } from "@/lib/crew-and-boats/week-board";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
 import { sellableSeats } from "@/lib/safety/boat-safety";
@@ -37,6 +36,7 @@ import {
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds, shopDaysBounds, wallTimeToUtc } from "@/lib/time/zoned";
+import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import {
   summarizeTripDiveSites,
   type TripDiveSiteRef,

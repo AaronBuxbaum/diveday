@@ -2,7 +2,7 @@ import { and, eq, inArray, isNotNull, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { seatStandsAhead } from "@/lib/people/guardian";
-import { trainingMarkProblem } from "@/lib/training-mark";
+import { trainingMarkProblem } from "@/lib/training/training-mark";
 import { hasReturned } from "@/lib/trips";
 import type { DbExecutor } from "./client";
 import { bookings, trips } from "./schema";

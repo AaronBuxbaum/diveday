@@ -78,7 +78,7 @@ divemaster."
 
 A support-diver requirement changes what a departure needs, and it feeds the ratio arithmetic **as
 information**. `src/lib/crew-and-boats/divemaster-ratio.ts` is the model: it shows the target beside what is
-rostered and binds nothing. `src/lib/course-ratios.ts` is not touched — those are agency standards
+rostered and binds nothing. `src/lib/training/course-ratios.ts` is not touched — those are agency standards
 that really do refuse a seat, and no diver's support needs may move one.
 
 ### What it never does
@@ -144,7 +144,7 @@ departure's total in-water support requirement is stated on prep beside nothing 
 locales the copy.
 
 **All four refusals hold.** Nothing in `src/lib/boarding/readiness.ts`, `src/lib/bookings/trip-admission.ts`, or
-`src/lib/course-ratios.ts` reads this record or imports its module; nothing about it appears on the
+`src/lib/training/course-ratios.ts` reads this record or imports its module; nothing about it appears on the
 public booking form; every column asks about the dive; nothing went in `src/lib/public-site/marketing.ts`.
 
 ### What the two reviews changed

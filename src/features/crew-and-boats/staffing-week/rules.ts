@@ -1,4 +1,3 @@
-import { type CourseCrewGap, type CourseCrewGapCourse, courseCrewGap } from "@/lib/course-ratios";
 import {
   type AvailabilityBlock,
   blockCoversDay,
@@ -14,6 +13,11 @@ import {
 } from "@/lib/crew-and-boats/divemaster-ratio";
 import { weekDates } from "@/lib/crew-and-boats/week-board";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import {
+  type CourseCrewGap,
+  type CourseCrewGapCourse,
+  courseCrewGap,
+} from "@/lib/training/course-ratios";
 import { hasReturned } from "@/lib/trips";
 
 /**
@@ -52,7 +56,7 @@ import { hasReturned } from "@/lib/trips";
 
 /**
  * Why a departure in this week is short-handed, in the vocabulary of the two
- * surfaces that can *fix* it: `courseCrewGap` (src/lib/course-ratios.ts) for
+ * surfaces that can *fix* it: `courseCrewGap` (src/lib/training/course-ratios.ts) for
  * the agency training ratio, and `divemasterRatioGap`
  * (src/lib/crew-and-boats/divemaster-ratio.ts) for the shop's own target, whose two cases
  * Today already words as `uncrewed_departure` and `crew_below_target`.
@@ -77,7 +81,7 @@ export type StaffGapCode =
   // An entry-level session booked past its **per-instructor ceiling** (12
   // students per instructor, whatever the assistants): an assistant buys no
   // seat there either, so it is the instructor's phone call, like the intro
-  // cap (`remedy`, src/lib/course-ratios.ts; dive-domain review of #1677).
+  // cap (`remedy`, src/lib/training/course-ratios.ts; dive-domain review of #1677).
   | "over_ratio_instructor"
   // A course session with nobody in the water: both `no_instructor` and the
   // zero-crew case at once (issue #1338). It is its own code rather than
@@ -113,7 +117,7 @@ export const GAP_TONE: Record<StaffGapCode, "warning" | "neutral"> = {
 /**
  * The one place a course gap's *ratio kind* becomes a chip code.
  *
- * `courseCrewGap` (src/lib/course-ratios.ts) has always carried `ratio` on
+ * `courseCrewGap` (src/lib/training/course-ratios.ts) has always carried `ratio` on
  * `over_ratio` — the entry-level rule and the far tighter intro one measure
  * different things — and every caller but this surface already words the two
  * apart (`trips.detail.overRatioWarningIntro`, and `overRatioIntroDetailText`
@@ -175,7 +179,7 @@ export type CrewGap = {
  *
  * Two things this is safe because of. Neither ratio code can be suppressed by
  * the zero-crew case: both require `instructorCount >= 1`
- * (src/lib/course-ratios.ts), which forces a non-zero in-water count. And the
+ * (src/lib/training/course-ratios.ts), which forces a non-zero in-water count. And the
  * shop's `diversPerDivemaster` cannot route a departure between the rows: with
  * divers aboard and nobody in the water, `ceil(divers / ratio) >= 1` across the
  * whole legal range, so `under_target` always holds and only the two

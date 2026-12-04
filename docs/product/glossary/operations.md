@@ -462,7 +462,7 @@
   "Over student ratio: add a DM or AI", "Over student ratio: add an instructor" and "Over intro
   ratio: add an instructor". "Student" says the agency cap rather than the target two rows down;
   each over-ratio chip names who a manager goes to find, which is the gap's `remedy`
-  (`src/lib/course-ratios.ts`): a divemaster or assistant instructor raises the student cap 2 at a
+  (`src/lib/training/course-ratios.ts`): a divemaster or assistant instructor raises the student cap 2 at a
   time, but never past 12 per instructor, so past that ceiling only another instructor adds a seat,
   and an intro session credits an assistant nothing at all. All seven share the same 135px column of
   the staffing week (issues #1125, #1338, #1339, #1677).

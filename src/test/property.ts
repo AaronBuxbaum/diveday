@@ -13,7 +13,7 @@ import {
 } from "@/lib/certifications/certification-levels";
 import type { Requirement } from "@/lib/requirement";
 import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
-import type { TrainingDiveCourse } from "@/lib/training-mark";
+import type { TrainingDiveCourse } from "@/lib/training/training-mark";
 import { TEST_FROZEN_CLOCK } from "./frozen-clock";
 
 /**

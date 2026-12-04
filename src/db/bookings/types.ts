@@ -4,9 +4,9 @@ import {
   type SelfDeclaration,
   type TripAdmissionRefusal,
 } from "@/lib/bookings/trip-admission";
-import type { CourseAdmissionRefusal } from "@/lib/course-admission";
 import type { DiveIntent } from "@/lib/dive-intent";
-import type { ReEntryAsk } from "@/lib/re-entry";
+import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
+import type { ReEntryAsk } from "@/lib/training/re-entry";
 
 /**
  * A booking names its diver one of two ways: a walk-in supplies a name (and,

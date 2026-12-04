@@ -17,6 +17,10 @@ import {
   type TripAdmissionEvidence,
 } from "@/lib/bookings/trip-admission";
 import { asLevelCard } from "@/lib/certifications/card-ledger";
+import { countInWaterCrew, groupCrewAssignments } from "@/lib/crew-and-boats/crew-roles";
+import { requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   type CourseAdmissionRefusal,
   type CourseAdmissionRule,
@@ -24,13 +28,9 @@ import {
   type CourseDiver,
   courseStudentCap,
   decideCourseAdmission,
-} from "@/lib/course-admission";
-import { countInWaterCrew, groupCrewAssignments } from "@/lib/crew-and-boats/crew-roles";
-import { inTrainingBefore } from "@/lib/in-training";
-import { requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
-import { calendarDateInTimezone } from "@/lib/time/calendar-date";
-import { nowDate } from "@/lib/time/clock";
-import type { TrainingDiveCourse } from "@/lib/training-mark";
+} from "@/lib/training/course-admission";
+import { inTrainingBefore } from "@/lib/training/in-training";
+import type { TrainingDiveCourse } from "@/lib/training/training-mark";
 import type { TripDiveMode } from "@/lib/trip-details";
 
 /**
@@ -109,7 +109,7 @@ type CourseSessionTrip = {
 
 /**
  * **A course session's rule and rostered crew**, the rows every door hands
- * `decideCourseAdmission` (`src/lib/course-admission.ts`). Read under the
+ * `decideCourseAdmission` (`src/lib/training/course-admission.ts`). Read under the
  * caller's trip-row lock, so a crew edit and a seat serialize. A departure
  * that is no course session, or whose course row this shop cannot see, reads
  * as no rule at all, and the course gates stand down.

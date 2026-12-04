@@ -6,7 +6,6 @@ import {
   dateRequestMatchFor,
   FLEXIBLE_WINDOW_DAYS,
 } from "@/lib/bookings/date-requests";
-import type { CourseInquiryExperience } from "@/lib/course-inquiry";
 import { normalizeEmailAddress } from "@/lib/messages/inbox";
 import { sellableSeats } from "@/lib/safety/boat-safety";
 import {
@@ -15,6 +14,7 @@ import {
   shiftCalendarDate,
 } from "@/lib/time/calendar-date";
 import { wallTimeToUtc } from "@/lib/time/zoned";
+import type { CourseInquiryExperience } from "@/lib/training/course-inquiry";
 import type { DbExecutor } from "./client";
 import { type OffsetPage, offsetPage, PAGE_SIZE } from "./paging";
 import { bookings, courses, interestReplies, interests, people, shops, trips } from "./schema";

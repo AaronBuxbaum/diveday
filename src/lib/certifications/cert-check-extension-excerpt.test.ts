@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { judgeElearningPage } from "@/lib/elearning-check";
+import { judgeElearningPage } from "@/lib/training/elearning-check";
 import { DIVECHEK_RECORD, judgeAgencyPage, RECORD_LINES } from "./agency-check";
 
 /**

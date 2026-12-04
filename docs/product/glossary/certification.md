@@ -16,7 +16,7 @@
   agency-specific but levels are broadly equivalent across agencies. Two different fields carry an agency name and they
   must not be confused: `certification_agency` is a **pg enum** — the agencies a diver's *card* may
   be recorded under — while `courses.agency` is **free text a shop types** for a course it teaches,
-  and is the one `src/lib/course-ratios.ts` reads. Nothing in readiness, trip admission, or the
+  and is the one `src/lib/training/course-ratios.ts` reads. Nothing in readiness, trip admission, or the
   nitrox fill gate reads either one; a card clears on its level and its verification state. See
   **Other agency** for what the enum still cannot say.
 - **C-card** — the certification card (physical or digital) a diver presents as proof. Has an
@@ -214,7 +214,7 @@
   card, age and ratio are the student's, and a priced snorkeler or rider beside the class is asked
   none of them. The card gate fails *closed*, the age gate fails open and is staff's alone. The
   boat's own limits are asked first, so a full boat is refused as full. One pure function,
-  `decideCourseAdmission` (`src/lib/course-admission.ts`). Distinct from **Trip admission**, which
+  `decideCourseAdmission` (`src/lib/training/course-admission.ts`). Distinct from **Trip admission**, which
   stands down on a course session.
 - **Course ladder** — the Courses page's "N did Discover Scuba in the last 12 months · M went on to Open Water",
   with the names of those who did not and an Invite to the next course's soonest session with a
@@ -263,7 +263,7 @@
   instructor who has not tapped both need somebody to act; the blocker then names that session
   (`endedCourseTripId`, `courseEndedBefore`) and the diver record's fix opens its roster. Every door
   that asks admission (booking, seat claims, blow-out offers, the next-dive card) reads the same
-  window (`src/lib/in-training.ts`), and Today says "Check the course result". A charter seat sold
+  window (`src/lib/training/in-training.ts`), and Today says "Check the course result". A charter seat sold
   only on a course seat is named in that course seat's Remove confirm and its move, and only there:
   a no-show, a type change or the course ending says nothing of it
   (`chartersRelyingOnCourseSeats`, issue #2058); it stays booked, a warning and never a gate, and
@@ -753,7 +753,7 @@
   water, tightening to 2 students per instructor for the open-water dive**, with **no assistant
   bonus** (PADI publishes none for DSD). A session on a pool departure (`trips.dive_mode = 'pool'`)
   is confined water and takes the 4:1 figure (`POOL_INTRO_COURSE_RATIO`); every other intro
-  session takes the 2:1 open-water figure (`INTRO_COURSE_RATIO`), both in `src/lib/course-ratios.ts`
+  session takes the 2:1 open-water figure (`INTRO_COURSE_RATIO`), both in `src/lib/training/course-ratios.ts`
   and derived from `DSD_RATIO` (Aaron, issue #4633, 2026-11-16). The pool session of an Open Water
   course keeps the entry-level ratio below. A DSD that also dives in open water is a boat or shore
   departure (2:1); the pool mode reads "Pool only (confined water)" in the builder. A certified assistant aboard
@@ -765,14 +765,14 @@
   an SSI Try Scuba and a NAUI intro session take the same cap. An intro session stays gated **even
   if a `minimum_certification_level` was typed onto its course row**: nobody on a DSD holds a card,
   so a stray value must not switch the tightest cap in the product off.
-  See `src/lib/course-ratios.ts`,
+  See `src/lib/training/course-ratios.ts`,
   [20260802-dsd-instructor-manual-ratio](../../architecture/decisions/20260802-dsd-instructor-manual-ratio.md),
   and [20260724-course-admission-standards](../../architecture/decisions/20260724-course-admission-standards.md).
   Before HD-6 resolved, DSD was mistakenly held to the looser 8→12:1 Open Water figure.
 - **Entry-level in-water ratio** — PADI's published maximum for **Open Water Diver training
   dives**: **8 students per instructor**, extendable by **2 per certified assistant** (a Divemaster
   or an Assistant Instructor, in DiveDay's role model) to a ceiling of **12 per instructor**. Enforced as a
-  booking gate (`src/lib/course-ratios.ts`, H-20260724-certification-levels-agency-rules) on a **PADI** course session that carries no
+  booking gate (`src/lib/training/course-ratios.ts`, H-20260724-certification-levels-agency-rules) on a **PADI** course session that carries no
   `minimum_certification_level` **and is not an intro course** — intro sessions take the tighter,
   agency-independent DSD rule above. The PADI scoping belongs to this figure only: 8/+2/12 is
   PADI's published number, and applying it to an SSI or NAUI course would be a

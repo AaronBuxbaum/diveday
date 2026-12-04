@@ -4,7 +4,7 @@
  * Framework-free and pure so both callers can be tested without a request.
  */
 
-import type { CourseScheduleDay } from "@/lib/courses";
+import type { CourseScheduleDay } from "@/lib/training/courses";
 
 type CalendarTrip = {
   title: string;

@@ -25,7 +25,7 @@ an object the shop does not have — there is no hull to fill twice, only more o
 water.
 
 Sitting beside all this, and easy to confuse with it, are the **agency course ratios** in
-`src/lib/course-ratios.ts`: PADI's published 8/+2/12 for Open Water training dives and the tighter
+`src/lib/training/course-ratios.ts`: PADI's published 8/+2/12 for Open Water training dives and the tighter
 Discover Scuba figure (H-20260724-certification-levels-agency-rules, HD-6). Those are safety caps sourced from an instructor manual, and
 they really do refuse a seat in `createBookingRecord`.
 

@@ -8,7 +8,7 @@ import { listBoats } from "@/features/crew-and-boats/boats/store";
 import { listTripLenses } from "@/features/trips/trip-lenses";
 import { getTripOverview } from "@/features/trips/trip-overview";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { CoursePricing } from "@/lib/courses";
+import type { CoursePricing } from "@/lib/training/courses";
 import { fileScopedShopContext } from "@/test/db";
 import { tripAboutRows } from "./trip-about-rows";
 

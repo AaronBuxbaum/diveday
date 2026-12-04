@@ -22,10 +22,10 @@ import {
 import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { courseTotalCents } from "@/lib/courses";
 import { toShopCurrency } from "@/lib/money/money";
 import { publicCoursesPath } from "@/lib/public-site/public-routes";
 import { formatMoneyScanned, formatShortDate, joinFacts } from "@/lib/time/format";
+import { courseTotalCents } from "@/lib/training/courses";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";
 import { LadderNotice } from "./_components/CourseFollowUps";
 import { CourseRoster, type CourseRosterRow } from "./_components/CourseRoster";

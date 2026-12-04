@@ -11,7 +11,6 @@ import type { getTripOverview } from "@/features/trips/trip-overview";
 // shell and its own reads are the only ones the reader waits on. See ADR
 // 20260804-instant-navigation.
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { perDiverBookingPriceCents } from "@/lib/courses";
 import { meetingPointLine, meetingPointOfRows } from "@/lib/meeting-point";
 import { toShopCurrency } from "@/lib/money/money";
 import { type FormNotice, noticeForForm, shopPath } from "@/lib/platform/staff-notices";
@@ -29,6 +28,7 @@ import {
   formatWeekdayTime,
 } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
+import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import { laterMeetingDates, laterMeetingHours } from "@/lib/trip-days";
 import { clearConditionsAction, saveConditionsAction } from "../conditions-actions";
 import { moveTripCrewAction, updateTripCrewAction } from "../crew-actions";

@@ -1,7 +1,7 @@
-import type { CoursePersonalGear } from "@/lib/course-personal-gear";
 import { type RentableItemKind, SCUBA_UNIT_KINDS, SCUBA_UNIT_PRESET } from "@/lib/gear/rentals";
 import type { PersonalGearCode } from "@/lib/sites/diver-planning";
 import { cachedListFormat } from "@/lib/time/intl-cache";
+import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
 import type { DiverMessageKey } from "./messages";
 import type { StaffMessageKey } from "./staff-messages";
 

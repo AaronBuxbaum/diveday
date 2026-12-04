@@ -20,9 +20,9 @@ import { getShopById } from "@/db/shops";
 import { diverGuardianRelationshipOptions } from "@/i18n/guardian-labels";
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { isYouthForm } from "@/lib/course-forms";
 import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
+import { isYouthForm } from "@/lib/training/course-forms";
 import { signCourseFormFromReady } from "../paperwork-actions";
 
 export async function generateMetadata(): Promise<Metadata> {

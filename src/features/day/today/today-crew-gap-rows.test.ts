@@ -598,7 +598,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
 
   /**
    * The boundary the mark must never cross. An agency training ratio is a
-   * safety cap that really does refuse a seat (`src/lib/course-ratios.ts`), and
+   * safety cap that really does refuse a seat (`src/lib/training/course-ratios.ts`), and
    * no shop may switch one off by ticking a box on the departure.
    */
   it("still flags a course session's missing instructor when the departure is self-guided", async () => {

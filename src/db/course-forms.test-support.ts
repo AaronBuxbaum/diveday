@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { fillCourseFormText } from "@/lib/course-forms";
+import { fillCourseFormText } from "@/lib/training/course-forms";
 import { issueBookingCapability } from "./booking-capabilities";
 import type { AppDb } from "./client";
 import {

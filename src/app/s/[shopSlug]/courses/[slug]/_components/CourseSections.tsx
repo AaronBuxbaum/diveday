@@ -10,7 +10,7 @@ import {
   type CourseScheduleDay,
   formatScheduleDayTime,
   resolveImageAlt,
-} from "@/lib/courses";
+} from "@/lib/training/courses";
 
 export function CourseOverview({ overview, t }: { overview: string | null; t: DiverTranslator }) {
   if (!overview?.trim()) return null;

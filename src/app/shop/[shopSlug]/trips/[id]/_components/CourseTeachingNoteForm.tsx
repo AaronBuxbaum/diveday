@@ -7,7 +7,7 @@ import { UndoToast } from "@/components/UndoToast";
 import { buttonClass } from "@/components/ui/button";
 import { Field, FieldActions, FormStatus, textareaClassFor } from "@/components/ui/form";
 import type { CourseTeachingNoteResult } from "@/features/training/course-pulse";
-import { COURSE_TEACHING_NOTE_MAX } from "@/lib/course-pulse";
+import { COURSE_TEACHING_NOTE_MAX } from "@/lib/training/course-pulse";
 
 export function CourseTeachingNoteForm({
   note,

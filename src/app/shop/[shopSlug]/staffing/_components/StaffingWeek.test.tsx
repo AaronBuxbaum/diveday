@@ -213,7 +213,7 @@ describe("StaffingWeek", () => {
    *
    * **The sentence claims the ratio, never the shop's options.** It shipped as
    * "Only another instructor closes this gap", which is false: the gap is
-   * `booked > capacity` (src/lib/course-ratios.ts), so a manager also closes
+   * `booked > capacity` (src/lib/training/course-ratios.ts), so a manager also closes
    * it by moving one intro participant to the afternoon — which is exactly
    * what a one-instructor shop with three walk-ups does at 07:00. Told "only
    * another instructor" with no other instructor within forty minutes, a crew

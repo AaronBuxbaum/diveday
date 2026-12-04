@@ -17,13 +17,13 @@ import { StatusInView } from "@/components/ui/StatusInView";
 import type { NoticeTone } from "@/components/ui/tone";
 import type { CourseFormImpact, CourseFormSummary } from "@/db/course-forms";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { formatShortDate } from "@/lib/time/format";
 import {
   COURSE_FORM_BODY_MAX,
   COURSE_FORM_BODY_MIN,
   COURSE_FORM_TITLE_MAX,
   courseFormAwaitingText,
-} from "@/lib/course-forms";
-import { formatShortDate } from "@/lib/time/format";
+} from "@/lib/training/course-forms";
 import { deleteCourseFormAction, saveCourseFormAction } from "../actions";
 
 /** A course-form outcome, and which form on the page it belongs beside. */

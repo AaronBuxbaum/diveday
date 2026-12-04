@@ -15,7 +15,7 @@ import { canConfigureTrips } from "@/lib/accounts/authz";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { nowDate } from "@/lib/time/clock";
-import { trainingMarkProblem } from "@/lib/training-mark";
+import { trainingMarkProblem } from "@/lib/training/training-mark";
 import { hasReturned } from "@/lib/trips";
 
 type Subject = { kind: "assistant"; personId: string } | { kind: "student"; bookingId: string };

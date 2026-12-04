@@ -14,7 +14,7 @@ import { openSettingsRow, openTripAbout, seededTripId } from "./helpers";
  * refuses nothing — the crew panel still edits, the roster still seats.
  *
  * That second half is the whole difference between this and the agency course
- * ratios beside it (`src/lib/course-ratios.ts`), which really do refuse a seat.
+ * ratios beside it (`src/lib/training/course-ratios.ts`), which really do refuse a seat.
  *
  * It takes a shop of its own (`privateShop`, ADR
  * 20260815-per-test-private-shops): `divers_per_divemaster` is a `shops`

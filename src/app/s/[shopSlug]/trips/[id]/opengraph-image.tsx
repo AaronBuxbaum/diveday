@@ -5,10 +5,10 @@ import { getShopBySlug } from "@/db/shops";
 import { getTripWithBooked } from "@/db/trips";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 import { diverTranslator } from "@/i18n/messages";
-import { perDiverBookingPriceCents } from "@/lib/courses";
 import { toShopCurrency } from "@/lib/money/money";
 import { uuidParam } from "@/lib/platform/uuid";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
+import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import { seatsOnSale, spotsRemaining } from "@/lib/trips";
 
 // i18n-exempt-file: link-preview card rendered for crawlers with no visitor

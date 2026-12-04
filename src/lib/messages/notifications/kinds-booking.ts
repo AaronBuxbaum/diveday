@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_ELEARNING_CODE_LENGTH } from "@/lib/course-codes";
+import { MAX_ELEARNING_CODE_LENGTH } from "@/lib/training/course-codes";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
 import {
   centsSchema,

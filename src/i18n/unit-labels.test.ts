@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { resolveCourseDepths } from "@/lib/courses";
 import { SEA_STATES } from "@/lib/sites/marine-forecast";
+import { resolveCourseDepths } from "@/lib/training/courses";
 import { diverTranslator } from "./messages";
 import { staffTranslator } from "./staff-messages";
 import {

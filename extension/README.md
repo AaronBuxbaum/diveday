@@ -35,7 +35,7 @@ The PADI page is a best guess (#2259). To test it for real:
 1. Load the extension as above and sign in to the PADI Pros' Site in the same browser.
 2. Open a PADI course session with learning materials, and a student whose eLearning you know is finished. Open their row's details and press "Check eLearning with PADI".
 3. If it answers "Couldn't read PADI's page" or "PADI's page has changed", the `agency_check.page_shape` log line for it holds the page's boxes and buttons; open `https://pro.padi.com/` yourself, find where a student's eLearning is searched, and correct `ELEARNING.padi` in `agencies.js` (the page address) and, if the search box is not found, `PATTERNS.email` in `fill.js`.
-4. If it reads the page but gets the answer wrong, copy the page's text into a new case in `src/lib/elearning-check.test.ts` and fix `judgeElearningPage`.
+4. If it reads the page but gets the answer wrong, copy the page's text into a new case in `src/lib/training/elearning-check.test.ts` and fix `judgeElearningPage`.
 
 ## Test DiveChek against the real page
 

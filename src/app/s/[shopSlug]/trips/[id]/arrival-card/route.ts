@@ -8,7 +8,6 @@ import { getTripWithBooked, listTripScheduleDays } from "@/db/trips";
 import { arrivalCardDocument, escapeHtml } from "@/features/boarding/arrival-card-document";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { courseDaysForMeetings } from "@/lib/courses";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
@@ -16,6 +15,7 @@ import { uuidParam } from "@/lib/platform/uuid";
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { type ShopAddressParts, shopAddressLines } from "@/lib/shop-setup/shop-address";
 import { formatShortDate, formatTime, formatTimeRangeTz } from "@/lib/time/format";
+import { courseDaysForMeetings } from "@/lib/training/courses";
 
 /**
  * A deliberately boring HTML download: it is a saved post-booking place card,

@@ -26,7 +26,7 @@ import {
  * two students' worth of capacity, and a shop-wide instructor rostered as deck
  * crew was worth eight and cleared a course's "unstaffed" gap on his own.
  *
- * `src/lib/course-ratios.test.ts` exercises the arithmetic from bare numbers
+ * `src/lib/training/course-ratios.test.ts` exercises the arithmetic from bare numbers
  * and never touches the role→count mapping. This is that mapping.
  */
 describe("inWaterCrewRole", () => {

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { COURSE_FORM_TITLE_MAX } from "@/lib/course-forms";
+import { COURSE_FORM_TITLE_MAX } from "@/lib/training/course-forms";
 import {
   COURSE_CONTENT_LIMITS,
   type CourseDepthFormat,
   courseDepthPlaceholderIssues,
   resolveCourseContentDepths,
-} from "@/lib/courses";
+} from "@/lib/training/courses";
 import { COURSE_TEMPLATES } from "./course-templates";
 
 describe("standard course forms", () => {

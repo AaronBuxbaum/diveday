@@ -18,8 +18,14 @@ import {
   pullCourseTemplateUpdates,
   setCourseVisibility,
 } from "@/features/training/courses";
-import { parseElearningCodes } from "@/lib/course-codes";
-import { toCoursePersonalGear } from "@/lib/course-personal-gear";
+import { toIncludedRentalKinds } from "@/lib/gear/rentals";
+import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money/money";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { storeCourseImage } from "@/lib/platform/storage";
+import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/platform/storage/limits";
+import { publicCoursePath } from "@/lib/public-site/public-routes";
+import { parseElearningCodes } from "@/lib/training/course-codes";
+import { toCoursePersonalGear } from "@/lib/training/course-personal-gear";
 import {
   COURSE_CONTENT_LIMITS,
   courseDepthPlaceholderIssues,
@@ -29,13 +35,7 @@ import {
   sanitizeLearningMaterials,
   sanitizeScheduleDays,
   splitCourseImageUrls,
-} from "@/lib/courses";
-import { toIncludedRentalKinds } from "@/lib/gear/rentals";
-import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money/money";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
-import { storeCourseImage } from "@/lib/platform/storage";
-import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/platform/storage/limits";
-import { publicCoursePath } from "@/lib/public-site/public-routes";
+} from "@/lib/training/courses";
 import { planSpanishBoxes, writeSpanishBoxes } from "../../../dive-sites/spanish-boxes";
 import {
   planCourseFormRequirements,

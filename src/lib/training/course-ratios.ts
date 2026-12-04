@@ -1,4 +1,4 @@
-import type { TripDiveMode } from "./trip-details";
+import type { TripDiveMode } from "@/lib/trip-details";
 
 /** The shape of an in-water ratio: a base, an assistant bonus, and a ceiling. */
 export type CourseRatioRule = {

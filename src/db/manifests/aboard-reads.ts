@@ -15,7 +15,7 @@ import {
 import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
 import { type DayMark, unaccountedSubjects } from "@/lib/boarding/roll-call-days";
 import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
-import type { TrainingMarkState } from "@/lib/training-mark";
+import type { TrainingMarkState } from "@/lib/training/training-mark";
 import {
   type AfterDiveRow,
   listDepartureBoardedByTrip,

@@ -40,7 +40,7 @@ export type TripCrewRole = (typeof TRIP_CREW_ROLES)[number];
  * What a crew member contributes to the in-water supervision ratio.
  *
  * `certified_assistant` is the concept the ratio rules call an "assistant"
- * (`assistantBonusPerInstructor`, src/lib/course-ratios.ts): a Divemaster **or
+ * (`assistantBonusPerInstructor`, src/lib/training/course-ratios.ts): a Divemaster **or
  * an Assistant Instructor** in the water, worth extra students per instructor.
  * It had no name in `src/lib` at all before this.
  */

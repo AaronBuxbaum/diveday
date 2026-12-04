@@ -8,10 +8,10 @@ import { groupLabelClass } from "@/components/ui/group-label";
 import { FIGURE_CLASS } from "@/components/ui/typography";
 import type { Course } from "@/db/schema";
 import type { DiverTranslator } from "@/i18n/messages";
-import { resolveImageAlt } from "@/lib/courses";
 import { minorToMajor, type ShopCurrency } from "@/lib/money/money";
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { cachedFormatter } from "@/lib/time/intl-cache";
+import { resolveImageAlt } from "@/lib/training/courses";
 import { isFull } from "@/lib/trips";
 import { type CourseSession, firstBookableCourseSession, sessionFacts } from "./CourseSessions";
 

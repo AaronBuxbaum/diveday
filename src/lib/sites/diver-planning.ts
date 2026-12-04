@@ -1,6 +1,6 @@
-import type { CoursePersonalGear } from "@/lib/course-personal-gear";
 import { CORE_RENTAL_KINDS, type RentableItemKind, SCUBA_UNIT_KINDS } from "@/lib/gear/rentals";
 import type { DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
+import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
 
 /**
  * The beats of a dock day; the component looks each one up in

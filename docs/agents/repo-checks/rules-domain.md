@@ -38,7 +38,7 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
 - **Recurrence**: `src/lib/recurrence.ts` is a pure `seriesOccurrenceDates`; materialization lives in
   `src/db/trips-series.ts` (see the db rules).
 - **Retention windows**: `src/features/records/retention/rules.ts` — `RETENTION_DAYS` is the one table a human edits.
-- **Course content**: shapes and parsers in `src/lib/courses.ts`. A depth in course prose is a
+- **Course content**: shapes and parsers in `src/lib/training/courses.ts`. A depth in course prose is a
   **marker**, not words: `{depth18}` reads "18 meters" or "60 feet" by the shop's `depth_unit`,
   resolved once per page by `resolveCourseContentDepths` as a lookup into the agency pairs. A
   *broken* marker is refused when the editor saves (`courseDepthPlaceholderIssues`), never rendered

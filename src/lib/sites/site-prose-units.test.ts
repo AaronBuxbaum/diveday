@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COURSE_DEPTHS } from "@/lib/courses";
+import { COURSE_DEPTHS } from "@/lib/training/courses";
 import { siteProseInUnit } from "./site-prose-units";
 
 describe("siteProseInUnit", () => {

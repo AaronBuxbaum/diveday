@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { TripRequirement, WaiverRecord } from "@/db/schema";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { aboardBlockerKind, BLOCKER_CATEGORY, calculateReadiness } from "./boarding/readiness";
-import { buildDiverChecklist } from "./boarding/readiness-summary";
+import { aboardBlockerKind, BLOCKER_CATEGORY, calculateReadiness } from "@/lib/boarding/readiness";
+import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
+import type { GuardianSigner } from "@/lib/people/guardian";
 import {
   COURSE_FORMS_BLOCK_BOARDING,
   type CourseFormSignature,
@@ -14,7 +15,6 @@ import {
   outstandingCourseForms,
   type RequiredCourseForm,
 } from "./course-forms";
-import type { GuardianSigner } from "./people/guardian";
 
 const SHOP = "00000000-0000-4000-8000-000000000001";
 const OTHER_SHOP = "00000000-0000-4000-8000-000000000002";

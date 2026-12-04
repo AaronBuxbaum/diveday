@@ -5,8 +5,8 @@ import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow, controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
 import { guardianRelationshipText } from "@/i18n/guardian-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { isYouthForm, type RequiredCourseForm } from "@/lib/course-forms";
 import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
+import { isYouthForm, type RequiredCourseForm } from "@/lib/training/course-forms";
 import { CourseFormsQrButton } from "./CourseFormsQr";
 
 /**

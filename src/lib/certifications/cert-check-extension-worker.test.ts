@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ELEARNING_AGENCIES } from "@/lib/elearning-check";
+import { ELEARNING_AGENCIES } from "@/lib/training/elearning-check";
 import { AGENCY_CHECKS } from "./agency-check";
 import {
   dryRunPassed,

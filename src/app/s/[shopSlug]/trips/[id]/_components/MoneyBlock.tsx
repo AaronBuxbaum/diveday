@@ -35,7 +35,7 @@ export type MoneyBlockSeatLine = {
  * supporting line at `text-sm`.
  *
  * It computes nothing the checkout does not: the caller hands it per-diver
- * amounts already resolved by `src/lib/courses.ts` and `src/lib/money/deposits.ts`,
+ * amounts already resolved by `src/lib/training/courses.ts` and `src/lib/money/deposits.ts`,
  * and this file only multiplies by the party and lays the rows out. That is
  * deliberate — a second implementation of the fare arithmetic living in a
  * render is exactly how a quoted total and a charged one drift apart.

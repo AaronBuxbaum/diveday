@@ -5,8 +5,8 @@ import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
 import { bookings, people, personRoles, tripAssignments, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips";
 import { seatDiver } from "@/features/bookings/seat-diver";
-import { courseRatioCapacity, INTRO_COURSE_RATIO } from "@/lib/course-ratios";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { courseRatioCapacity, INTRO_COURSE_RATIO } from "@/lib/training/course-ratios";
 
 /**
  * **An intro session past its ratio, with a divemaster asking to work it**

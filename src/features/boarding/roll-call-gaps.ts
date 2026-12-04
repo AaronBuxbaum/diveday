@@ -36,8 +36,8 @@ import {
   inAfterDivePopulation,
   isAccountedForAfterDive,
 } from "@/lib/boarding/roll-call-population";
-import { perDiverBookingPriceCents } from "@/lib/courses";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import { meetingDayWindows, rollCallDayStarts } from "@/lib/trip-days";
 import { hasReturned } from "@/lib/trips";
 

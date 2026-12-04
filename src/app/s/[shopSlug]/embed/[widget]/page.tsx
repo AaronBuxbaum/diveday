@@ -17,11 +17,6 @@ import { withLocalizedTemplateCopy } from "@/features/training/course-template-l
 import { activeCourseAgencies, listActiveCourses } from "@/features/training/courses";
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
-import {
-  courseTotalCents,
-  perDiverBookingPriceCents,
-  resolveCourseContentDepths,
-} from "@/lib/courses";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { toShopCurrency } from "@/lib/money/money";
 import { uuidParam } from "@/lib/platform/uuid";
@@ -36,6 +31,11 @@ import {
 import { nowDate } from "@/lib/time/clock";
 import { formatMoneyScanned, formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 import { cachedFormatter } from "@/lib/time/intl-cache";
+import {
+  courseTotalCents,
+  perDiverBookingPriceCents,
+  resolveCourseContentDepths,
+} from "@/lib/training/courses";
 import { acceptsNewDivers, capacityLabel, seatsOnSale } from "@/lib/trips";
 import { DepartureCard } from "./_components/DepartureCard";
 import { EmbedHeightReporter } from "./_components/EmbedHeightReporter";
@@ -95,7 +95,7 @@ export default async function EmbedWidgetPage({
   const tz = shop.timezone;
   // `{depth18}` markers in the shop's own course prose resolve into the shop's
   // unit before a card reads a field, the same one-shot pass the course
-  // catalog makes (src/lib/courses.ts). Rendered raw, a framed summary read
+  // catalog makes (src/lib/training/courses.ts). Rendered raw, a framed summary read
   // "How to dive between {depth18n} and {depth40}…" (K-376).
   const depthFormat = courseDepthFormat(t, shop.depthUnit);
   // **One agency's ladder, as the catalog opens.** The public courses page

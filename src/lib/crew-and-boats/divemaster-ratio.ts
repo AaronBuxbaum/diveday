@@ -10,7 +10,7 @@ import type { InWaterCrewCount } from "./crew-roles";
  * suggests the divemaster count a day's requests imply. No booking is refused
  * by anything in this file, and no manifest is held up by it.
  *
- * That is the whole distinction from `src/lib/course-ratios.ts`, which looks
+ * That is the whole distinction from `src/lib/training/course-ratios.ts`, which looks
  * similar and is not: those are **agency-published in-water ratios** for
  * entry-level and intro training (PADI's 8/+2/12 and the DSD figure), they are
  * safety caps rather than preferences, and they really do refuse a seat in

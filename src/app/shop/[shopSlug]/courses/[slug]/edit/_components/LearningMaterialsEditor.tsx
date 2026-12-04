@@ -8,7 +8,7 @@ import {
 } from "@/components/editor/RepeatingItemCard";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
-import { LEARNING_MATERIAL_LIMITS, MAX_LEARNING_MATERIALS } from "@/lib/course-limits";
+import { LEARNING_MATERIAL_LIMITS, MAX_LEARNING_MATERIALS } from "@/lib/training/course-limits";
 import { draftFieldValue } from "./UnsavedChangesGuard";
 
 /**
@@ -46,7 +46,7 @@ const fromStored = (material: { name: string; url?: string; note?: string }): Ma
  *
  * The FAQ editor's shape exactly: state lives here and serializes to one
  * hidden JSON field on every change, the server validates it
- * (`sanitizeLearningMaterials`, src/lib/courses.ts), and rows carry a key of
+ * (`sanitizeLearningMaterials`, src/lib/training/courses.ts), and rows carry a key of
  * their own so removing the first does not move the cursor out of the second.
  * The link box is `type="url"`, so a phone offers the right keyboard; the
  * server is still what refuses anything that is not `https:`.

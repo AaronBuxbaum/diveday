@@ -28,7 +28,6 @@ import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
 import { auth } from "@/lib/accounts/auth";
-import { courseTotalCents, resolveCourseContentDepths, resolveCourseDepths } from "@/lib/courses";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { toShopCurrency } from "@/lib/money/money";
 import {
@@ -39,6 +38,11 @@ import {
 import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
 import { coursePageJsonLd } from "@/lib/public-site/structured-data";
 import { nowDate } from "@/lib/time/clock";
+import {
+  courseTotalCents,
+  resolveCourseContentDepths,
+  resolveCourseDepths,
+} from "@/lib/training/courses";
 import { PublicStaffProfiles } from "../../_components/PublicStaffProfiles";
 import { CourseAdmission, CourseHero, courseHeroDate } from "./_components/CourseHero";
 import { CoursePaperSheet } from "./_components/CoursePaperSheet";
@@ -146,7 +150,7 @@ export default async function CoursePage({
   // here, once, before anything reads a field — a component that reached past
   // this for `stored.overview` would be publishing the raw marker. The whole
   // row is resolved rather than the fields this page happens to render, so a
-  // new prose field cannot quietly opt out (src/lib/courses.ts).
+  // new prose field cannot quietly opt out (src/lib/training/courses.ts).
   // Open Water's own earlier wording first, which only its saved baseline can tell apart; then every
   // template's Spanish twin for what the shop has not edited (issue #4915).
   const openWater =

@@ -5,8 +5,8 @@ import {
   seatRefusal,
 } from "./bookings/participant-types";
 import { decideTripAdmission, type TripAdmissionEvidence } from "./bookings/trip-admission";
-import { type CourseSeatInTraining, inTrainingBefore } from "./in-training";
-import type { TripLevelRequirement } from "./training-mark";
+import { type CourseSeatInTraining, inTrainingBefore } from "./training/in-training";
+import type { TripLevelRequirement } from "./training/training-mark";
 
 /**
  * **Which departures a blown-out diver should actually be offered.**

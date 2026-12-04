@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { depthInUnit, feetToMeters, metersToFeet } from "@/lib/sites/depth-units";
 import {
   bookingInvoiceLines,
   COURSE_DEPTHS,
@@ -23,7 +24,6 @@ import {
   sanitizeScheduleDays,
   splitCourseImageUrls,
 } from "./courses";
-import { depthInUnit, feetToMeters, metersToFeet } from "./sites/depth-units";
 
 const blankContent: CourseContent = {
   summary: null,

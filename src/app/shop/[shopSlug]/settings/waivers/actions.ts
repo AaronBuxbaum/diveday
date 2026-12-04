@@ -17,12 +17,12 @@ import {
   text,
 } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import {
   COURSE_FORM_BODY_MAX,
   COURSE_FORM_BODY_MIN,
   COURSE_FORM_TITLE_MAX,
-} from "@/lib/course-forms";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+} from "@/lib/training/course-forms";
 import { readPostedShopQuestions, type ShopQuestion } from "@/lib/waiver-questions";
 import {
   type ReleaseFormRefusal,

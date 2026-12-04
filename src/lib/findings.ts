@@ -6,10 +6,10 @@ import type {
   JuniorVerificationReason,
 } from "./certifications/depth-ceiling";
 import type { DiveRecencyBand } from "./certifications/dive-recency";
-import type { CourseCrewGap, CourseCrewRemedy, CourseRatioKind } from "./course-ratios";
 import type { DivemasterRatioGap } from "./crew-and-boats/divemaster-ratio";
 import type { MinimumSeatsState } from "./minimum-seats";
 import type { DepthUnit } from "./sites/depth-units";
+import type { CourseCrewGap, CourseCrewRemedy, CourseRatioKind } from "./training/course-ratios";
 
 /**
  * **One vocabulary for everything DiveDay says about a seat or a departure.**
@@ -46,7 +46,7 @@ import type { DepthUnit } from "./sites/depth-units";
  *
  * Strictness here is about **boarding**. A course's agency ratio is also a
  * *sale* cap that refuses a seat in `createBookingRecord`
- * (`src/lib/course-ratios.ts`); that refusal happens before a booking exists,
+ * (`src/lib/training/course-ratios.ts`); that refusal happens before a booking exists,
  * and `course_over_ratio` is what is left to say about a session crewed below
  * it afterwards.
  *

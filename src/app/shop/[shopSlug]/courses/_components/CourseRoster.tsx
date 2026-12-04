@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
-import { canonicalAgency } from "@/lib/courses";
+import { canonicalAgency } from "@/lib/training/courses";
 
 /**
  * **The course roster as one ledger, grouped by agency** — ADR

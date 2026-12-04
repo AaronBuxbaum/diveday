@@ -17,7 +17,6 @@ import {
   textareaClassFor,
 } from "@/components/ui/form";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import { perDiverBookingPriceCents } from "@/lib/courses";
 import { WETSUIT_THICKNESS_MM } from "@/lib/gear/gear";
 import { offeredRentableItems } from "@/lib/gear/rentals";
 import {
@@ -31,6 +30,7 @@ import type { FormNotice } from "@/lib/platform/staff-notices";
 import { MAX_IMAGE_MB } from "@/lib/platform/storage/limits";
 import { formatMoneyCents } from "@/lib/time/format";
 import { toDateInputValue, toTimeInputValue, type WallTime } from "@/lib/time/zoned";
+import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import type { MeetingDayHours } from "@/lib/trip-days";
 import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trip-days";
 import { maxPlannedDives } from "@/lib/trip-dive-limits";

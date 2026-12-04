@@ -5,7 +5,7 @@ import { COURSE_TEMPLATES } from "@/content/course-templates";
 import type { Course, Shop } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { courseTemplateSnapshot } from "@/lib/course-template-sync";
+import { courseTemplateSnapshot } from "@/lib/training/course-template-sync";
 
 const request = vi.hoisted(() => ({ locale: "en-US" as DiverLocale }));
 

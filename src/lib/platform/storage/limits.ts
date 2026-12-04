@@ -38,7 +38,7 @@ export const MAX_IMAGE_MB = Math.round(MAX_IMAGE_BYTES / (1024 * 1024));
  * having to absorb an unbounded multi-file body — the amplifying case CR-011
  * exists to close — while still letting staff add more than one photo at a
  * time. The existing eight-photo total cap (`MAX_COURSE_IMAGES` in
- * `src/lib/courses.ts`) is unrelated: this bounds one upload, not the gallery.
+ * `src/lib/training/courses.ts`) is unrelated: this bounds one upload, not the gallery.
  */
 export const MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION = 2;
 

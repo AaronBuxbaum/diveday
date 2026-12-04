@@ -67,7 +67,7 @@ Alternatives/Consequences for why, and what would be needed to add them.
 > exclusion, reference data) stands unchanged.
 
 **Enforce the entry-level in-water ratio as a real booking gate, scoped to PADI courses only.**
-`src/lib/course-ratios.ts` encodes `entryLevelCourseCapacity(instructorCount, assistantCount)`: 8
+`src/lib/training/course-ratios.ts` encodes `entryLevelCourseCapacity(instructorCount, assistantCount)`: 8
 students per instructor, +2 per certified assistant (a Divemaster assigned as trip crew, in
 DiveDay's role model), capped at 12 per instructor. **As of
 [20260802-dsd-instructor-manual-ratio](20260802-dsd-instructor-manual-ratio.md), this 8→12:1 figure
@@ -192,7 +192,7 @@ scope and machinery around that figure, not the figure itself.
 
 - A course session whose course row has **`courses.is_intro_course`** set (DSD, Try Scuba) is
   gated at the DSD open-water figure — **2 students per instructor with no assistant bonus** —
-  encoded as `INTRO_COURSE_RATIO` in `src/lib/course-ratios.ts`, *derived from* `DSD_RATIO` so the
+  encoded as `INTRO_COURSE_RATIO` in `src/lib/training/course-ratios.ts`, *derived from* `DSD_RATIO` so the
   one sourced number and the rule that enforces it cannot drift apart. A certified assistant buys
   an intro session nothing.
 - **The intro cap applies to every agency**, unlike the entry-level figure. The DSD number is
@@ -328,7 +328,7 @@ every unmarked uncertified diver.
 On a departure of two or more planned dives the mark cannot name the training dive, so it lowers
 **only the default**, and every site keeps its own stated level unlowered (issue #3910, Aaron
 2026-11-05, option B): a trip-wide default with no level of its own never outranks the course
-instructor's judgment on any dive of the day. `trainingDiveReach` (`src/lib/training-mark.ts`)
+instructor's judgment on any dive of the day. `trainingDiveReach` (`src/lib/training/training-mark.ts`)
 names the reach, and readiness and the sale both fold through `markedTrainingRequirement`.
 Following option B and the dock review of #3910, a one-dive departure at a known site that states
 no level lowers only the default too, the same as two dives, and a departure with **no site

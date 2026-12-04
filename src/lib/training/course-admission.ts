@@ -1,10 +1,10 @@
 import type { Certification } from "@/db/schema";
-import { hasVerifiedCertificationAtLeast } from "./boarding/readiness";
-import type { BookingActor } from "./bookings/booking-gates";
-import type { CertificationLevel } from "./certifications/certification-levels";
+import { hasVerifiedCertificationAtLeast } from "@/lib/boarding/readiness";
+import type { BookingActor } from "@/lib/bookings/booking-gates";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import { checkMinimumAge } from "@/lib/people/age";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 import { courseSeatCapacity } from "./course-ratios";
-import { checkMinimumAge } from "./people/age";
-import type { CalendarDate } from "./time/calendar-date";
 
 /**
  * **Whether a course session may take this seat, as one pure decision**
@@ -160,7 +160,7 @@ export function courseEnrollmentRefusal(input: {
 /**
  * The in-water ratio cap a course session carries, after the boat's own
  * limits have passed. Null cap means the session carries no ratio and the
- * trip's capacity alone decides (`courseRatioKind`, `src/lib/course-ratios.ts`).
+ * trip's capacity alone decides (`courseRatioKind`, `src/lib/training/course-ratios.ts`).
  */
 export function courseRatioRefusal(
   studentsHeld: number,

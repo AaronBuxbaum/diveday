@@ -562,7 +562,7 @@ export const trips = pgTable(
      * reef charter on Saturday and an unguided shore dive on Sunday.
      *
      * **It reaches the shop's own advisory target and nothing else.** Agency
-     * training ratios (`src/lib/course-ratios.ts`) are safety caps that really
+     * training ratios (`src/lib/training/course-ratios.ts`) are safety caps that really
      * do refuse a seat, and no shop may switch one off by ticking a box: a
      * course session short of its instructor still raises `instructor_missing`
      * with this set. Readiness, admission and capacity are all untouched.
@@ -988,7 +988,7 @@ export const tripRequirements = pgTable(
      * The level is the Open Water default `insertTripInstance` writes on a
      * non-course departure, not one a person chose (issue #3872). The gates
      * read such a level as the site's, so a training mark may lower it
-     * where a site states a level (`tripAndSiteSides`, src/lib/training-mark.ts).
+     * where a site states a level (`tripAndSiteSides`, src/lib/training/training-mark.ts).
      * Changing the level on the requirements form clears it; a duplicate or a
      * series roll carries its source's; every other writer leaves it false,
      * which keeps the level.

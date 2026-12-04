@@ -7,7 +7,6 @@ import { liveTrip, notRehearsal } from "@/db/trips";
 import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { isJuniorOnDate } from "@/lib/certifications/depth-ceiling";
-import { canonicalAgency } from "@/lib/courses";
 import {
   type CourtesyProvider,
   courseCertifiedText,
@@ -21,6 +20,7 @@ import {
 } from "@/lib/messages/notifications";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { canonicalAgency } from "@/lib/training/courses";
 
 /**
  * **Becoming certified is told to the student** (third UX review, item 14).

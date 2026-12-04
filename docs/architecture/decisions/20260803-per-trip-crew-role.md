@@ -36,7 +36,7 @@ Two write paths could silently discard a new column: `setTripCrew` is delete-all
 
 2. **One definition, `src/lib/crew-and-boats/crew-roles.ts`.** `inWaterCrewRole` / `countInWaterCrew` decide who
    is an instructor and who is an in-water certified assistant, and it has its own direct tests
-   (`src/lib/course-ratios.test.ts` takes bare numbers and never exercised the role→count mapping —
+   (`src/lib/training/course-ratios.test.ts` takes bare numbers and never exercised the role→count mapping —
    that was the gap). `effectiveCrewRoles` is the display companion: what someone is doing on this
    sailing beats their standing list on a trip surface.
 

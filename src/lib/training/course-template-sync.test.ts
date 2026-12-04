@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CERTIFICATION_LEVELS } from "./certifications/certification-levels";
+import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import {
   type CourseTemplateSource,
   courseTemplateDatabaseFields,

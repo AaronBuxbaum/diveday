@@ -51,14 +51,14 @@ import {
   orderLastMinuteRecipients,
 } from "@/lib/bookings/interests";
 import { agencyCheckOffered } from "@/lib/certifications/agency-check";
-import { courseCertifiesStudents, readLearningMaterials } from "@/lib/courses";
 import { departureUnderway } from "@/lib/day-blowout";
 import { nitroxTanksApproved } from "@/lib/dive-prep";
-import { type ElearningQuery, elearningCheckQuery } from "@/lib/elearning-check";
 import { unionRequirements } from "@/lib/requirement";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
+import { courseCertifiesStudents, readLearningMaterials } from "@/lib/training/courses";
+import { type ElearningQuery, elearningCheckQuery } from "@/lib/training/elearning-check";
 import { isFull } from "@/lib/trips";
 import { fixListFacts } from "./fix-list-facts";
 

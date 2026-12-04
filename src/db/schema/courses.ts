@@ -11,15 +11,15 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { CoursePersonalGear } from "@/lib/course-personal-gear";
-import type { CourseTemplateSnapshot } from "@/lib/course-template-sync";
+import type { RentableItemKind } from "@/lib/gear/rentals";
+import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
+import type { CourseTemplateSnapshot } from "@/lib/training/course-template-sync";
 import type {
   CourseFaq,
   CourseGalleryPhoto,
   CourseLearningMaterial,
   CourseScheduleDay,
-} from "@/lib/courses";
-import type { RentableItemKind } from "@/lib/gear/rentals";
+} from "@/lib/training/courses";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { certificationLevel, people, shops } from "./core";
@@ -73,7 +73,7 @@ export const courses = pgTable(
     /**
      * The diver-facing page. These fields only ever render — the operational
      * course facts (prices, cert gate, isActive) stay above. Shapes and parsers
-     * live in src/lib/courses.ts.
+     * live in src/lib/training/courses.ts.
      */
     summary: text("summary"),
     overview: text("overview"),
@@ -131,7 +131,7 @@ export const courses = pgTable(
      * usually the shop's own (an affiliate link into the agency's store). That
      * is why it is absent from `COURSE_TEMPLATE_SYNC_FIELDS`. Written through
      * `sanitizeLearningMaterials`, read through `readLearningMaterials`
-     * (src/lib/courses.ts), so a non-https link never reaches a diver.
+     * (src/lib/training/courses.ts), so a non-https link never reaches a diver.
      */
     learningMaterials: jsonb("learning_materials")
       .$type<CourseLearningMaterial[]>()
@@ -141,7 +141,7 @@ export const courses = pgTable(
      * Two additive amounts, not a price and a bundle total: an enrollment
      * invoices as `price_cents` + `e_learning_price_cents` on one bill, so
      * either line can be cleared or refunded on its own (a student who already
-     * did the e-learning). See src/lib/courses.ts.
+     * did the e-learning). See src/lib/training/courses.ts.
      */
     priceCents: integer("price_cents"),
     eLearningPriceCents: integer("e_learning_price_cents"),
@@ -180,7 +180,7 @@ export const courses = pgTable(
      * the title at render time, which would pattern-match English words and
      * silently miss a differently-worded or translated one, and no longer
      * editable on the course page either: it selects the tighter 2:1 in-water
-     * ratio (src/lib/course-ratios.ts), which is not a claim a shop makes
+     * ratio (src/lib/training/course-ratios.ts), which is not a claim a shop makes
      * about itself while editing marketing copy.
      */
     isIntroCourse: boolean("is_intro_course").notNull().default(false),
@@ -269,7 +269,7 @@ export const courses = pgTable(
   },
   (table) => [
     uniqueIndex("courses_shop_title_unique").on(table.shopId, table.title),
-    // The three prices reach Stripe line items (`src/lib/courses.ts`) and nothing
+    // The three prices reach Stripe line items (`src/lib/training/courses.ts`) and nothing
     // else stops a negative one; `trips_price_nonnegative` is the same rule.
     check(
       "courses_price_nonnegative",

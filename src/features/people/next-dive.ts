@@ -8,10 +8,10 @@ import { liveTrip, pagedUpcomingTripsWithCounts, seatNotCancelled } from "@/db/t
 import { getTripLens } from "@/features/trips/trip-lenses";
 import { decideTripAdmission } from "@/lib/bookings/trip-admission";
 import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
-import { inTrainingBefore } from "@/lib/in-training";
 import type { NextDiveCandidate, NextDivePick } from "@/lib/people/next-dive";
 import { pickNextDive } from "@/lib/people/next-dive";
 import { nowDate } from "@/lib/time/clock";
+import { inTrainingBefore } from "@/lib/training/in-training";
 
 /** A departure this diver already holds a seat on, soonest first. */
 export type BookedDeparture = { tripId: string; title: string; startsAt: Date };

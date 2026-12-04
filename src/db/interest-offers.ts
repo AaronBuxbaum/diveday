@@ -18,7 +18,6 @@ import { hasVerifiedCertificationAtLeast } from "@/lib/boarding/readiness";
 import { offerMailClass } from "@/lib/bookings/interests";
 import { diverSeatLimit, seatRefusal } from "@/lib/bookings/participant-types";
 import { asLevelCard } from "@/lib/certifications/card-ledger";
-import { courseSeatCapacity, courseSession } from "@/lib/course-ratios";
 import {
   type NotificationDelivery,
   type NotificationProvider,
@@ -32,6 +31,7 @@ import { type PromoDiscount, promoDiscountColumns } from "@/lib/money/promo-code
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-setup/shop-features";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { courseSeatCapacity, courseSession } from "@/lib/training/course-ratios";
 import { hasSailed, spotsRemaining } from "@/lib/trips";
 import { courseStudentSeatCap, tripAdmissionFor, tripCourseCrewCounts } from "./bookings";
 import type { AppDb, DbExecutor } from "./client";

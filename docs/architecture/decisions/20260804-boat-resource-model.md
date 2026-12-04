@@ -37,7 +37,7 @@ Constraints a lower-context agent must not miss:
 - Admission (`src/lib/bookings/trip-admission.ts`), readiness (`src/lib/boarding/readiness.ts`), manifests, and roll
   call are the safety spine; no boat or buyout concept may weaken or even touch them.
 - Capacity already has two sources — stated `trips.capacity` and the crew-derived course ratio
-  (`src/lib/course-ratios.ts`, effective = min of both). Precedent, not a blank slate.
+  (`src/lib/training/course-ratios.ts`, effective = min of both). Precedent, not a blank slate.
 - Migrations are expand/contract
   ([deploy runbook](../../engineering/deploy-and-migrations-runbook.md)); the visual baselines and
   the clock-frozen seed make "does slice 1 move pixels?" a real cost.

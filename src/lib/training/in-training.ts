@@ -1,4 +1,4 @@
-import type { CertificationInTraining } from "./boarding/readiness";
+import type { CertificationInTraining } from "@/lib/boarding/readiness";
 
 /**
  * One course session a diver holds a seat on, and the level that course

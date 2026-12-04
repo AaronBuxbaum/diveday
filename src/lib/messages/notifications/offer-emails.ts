@@ -1,6 +1,5 @@
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { COURSE_INQUIRY_EXPERIENCE_KEYS, type CourseInquiryExperience } from "@/lib/course-inquiry";
 import { escapeHtml } from "@/lib/platform/html";
 import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 import {
@@ -10,6 +9,10 @@ import {
   formatTimeRangeTz,
 } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
+import {
+  COURSE_INQUIRY_EXPERIENCE_KEYS,
+  type CourseInquiryExperience,
+} from "@/lib/training/course-inquiry";
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 
@@ -287,7 +290,7 @@ type CourseInquiryEmailInput = {
   shopName: string;
   courseTitle: string;
   /** Every field the diver could have left blank — the shop's own inbox
-   *  shows "Not said" rather than an empty line (mirrors src/lib/course-inquiry.ts). */
+   *  shows "Not said" rather than an empty line (mirrors src/lib/training/course-inquiry.ts). */
   inquirerName?: string;
   inquirerEmail?: string;
   inquirerPhone?: string;

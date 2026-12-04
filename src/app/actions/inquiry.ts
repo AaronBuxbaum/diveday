@@ -12,11 +12,11 @@ import { publicRecoveryActivity } from "@/features/trips/recovery-activities";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { toDiverLocale } from "@/i18n/settings";
-import { COURSE_INQUIRY_EXPERIENCE, type InquiryFormState } from "@/lib/course-inquiry";
 import { deliverableShopContactEmail } from "@/lib/messages/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import { COURSE_INQUIRY_EXPERIENCE, type InquiryFormState } from "@/lib/training/course-inquiry";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
 
 /** A `<input type="date">` value, refused unless it is a date that exists. */

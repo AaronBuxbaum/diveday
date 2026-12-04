@@ -1,5 +1,5 @@
-import { foldText } from "./certifications/agency-check";
-import { escapeRegExp } from "./platform/escape-regexp";
+import { foldText } from "@/lib/certifications/agency-check";
+import { escapeRegExp } from "@/lib/platform/escape-regexp";
 
 /**
  * **Has a course student finished the agency's eLearning?** (H-20261008-padi-elearning-check, ADR

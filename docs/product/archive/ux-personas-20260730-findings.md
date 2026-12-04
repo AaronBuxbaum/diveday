@@ -341,7 +341,7 @@ and discover it at the dock.
 26. **[S] Replace the gift-detection regex with a course flag.** "Giving this dive as a gift?"
     triggers off `/discover scuba|try scuba/i` on the course title
     (`BookingSections.tsx`) — English-only. Add an `isIntroCourse`-style boolean to the course
-    content shape (`src/lib/courses.ts`, editor checkbox in `courses/[slug]/edit`) and use it.
+    content shape (`src/lib/training/courses.ts`, editor checkbox in `courses/[slug]/edit`) and use it.
     **Done — PR #273.**
 
 ---
@@ -399,7 +399,7 @@ unused. Booking validation errors are hardcoded English in the server action
 hardcoded USD across checkout, format defaults, and tip presets. Sentences are assembled from
 fragments in JSX ("Need help?" + link + suffix), which breaks word order in translation. Client
 validation in `ImageFileInput.tsx` is English on a localized page. Stripe line descriptions are
-built in English in the domain layer (`src/db/checkouts/`, `src/lib/courses.ts`).
+built in English in the domain layer (`src/db/checkouts/`, `src/lib/training/courses.ts`).
 
 ### Tasks
 
@@ -435,7 +435,7 @@ built in English in the domain layer (`src/db/checkouts/`, `src/lib/courses.ts`)
     **Deferred (Ingrid session, PR #272).** Cross-surface schema + payments-path change; scoped
     out of the i18n backlog pass to keep that PR reviewable. Needs its own ADR-led change.
 36. **[S] Move Stripe line descriptions out of the domain layer.** `` `Deposit — ${title}` `` in
-    `src/db/checkouts/` and `` `${course.title} — instruction` `` in `src/lib/courses.ts` are
+    `src/db/checkouts/` and `` `${course.title} — instruction` `` in `src/lib/training/courses.ts` are
     English sentences from `src/db`/`src/lib`. Return structured parts and compose the localized
     label at the call boundary.
     **Deferred (Ingrid session, PR #272).** Depends on task 35 landing currency handling first,
@@ -1429,7 +1429,7 @@ direction.
     each compute "no instructor" differently (only the trip page knows PADI ratios).
     Extract one helper in `src/lib/` consumed by all three, with the ratio logic; unit
     tests move with it.
-    **Done — UXP session, 2026-07-31.** Extracted to `src/lib/course-ratios.ts`.
+    **Done — UXP session, 2026-07-31.** Extracted to `src/lib/training/course-ratios.ts`.
 152. **[S] Shared flash-notice helper.** ~11 files re-implement the `?notice=` →
     `{tone, copy}` map with tone drift for the same outcomes. One `noticeFromParam` helper
     + shared banner component.

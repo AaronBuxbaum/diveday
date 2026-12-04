@@ -14,13 +14,6 @@ import { marineLifeCard } from "@/i18n/marine-life-labels";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { includedGearList, includesScubaUnitOnly } from "@/i18n/packing-labels";
 import { courseDepthFormat, diveSiteDepthText } from "@/i18n/unit-labels";
-import type { CoursePersonalGear } from "@/lib/course-personal-gear";
-import {
-  type CourseScheduleDay,
-  courseDaysForMeetings,
-  formatScheduleDayTime,
-  resolveCourseDepths,
-} from "@/lib/courses";
 import type { RentableItemKind } from "@/lib/gear/rentals";
 import { publicDiveSitePath } from "@/lib/public-site/public-routes";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
@@ -29,6 +22,13 @@ import { type DiveMode, type DockDayRhythm, dockDayTimeline } from "@/lib/sites/
 import type { SiteSightings } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
 import { formatShortDate, formatTime } from "@/lib/time/format";
+import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
+import {
+  type CourseScheduleDay,
+  courseDaysForMeetings,
+  formatScheduleDayTime,
+  resolveCourseDepths,
+} from "@/lib/training/courses";
 import type { DiveBriefing, Shop, Trip } from "./types";
 
 /**

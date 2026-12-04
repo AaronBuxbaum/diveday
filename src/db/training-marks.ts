@@ -1,9 +1,9 @@
 import { and, eq, gte, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { canConfigureTrips, canManageWaiverTemplates } from "@/lib/accounts/authz";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
-import { outstandingCourseForms } from "@/lib/course-forms";
 import { nowDate } from "@/lib/time/clock";
-import { type TrainingMarkProblem, trainingMarkProblem } from "@/lib/training-mark";
+import { outstandingCourseForms } from "@/lib/training/course-forms";
+import { type TrainingMarkProblem, trainingMarkProblem } from "@/lib/training/training-mark";
 import { hasReturned } from "@/lib/trips";
 import { loadActiveStaffRoles } from "./authz";
 import type { AppDb, DbExecutor } from "./client";

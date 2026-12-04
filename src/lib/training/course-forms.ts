@@ -1,6 +1,6 @@
-import { ageOnDate } from "./people/age";
-import { type GuardianSigner, guardianSignatureRequired, signingDate } from "./people/guardian";
-import type { CalendarDate } from "./time/calendar-date";
+import { ageOnDate } from "@/lib/people/age";
+import { type GuardianSigner, guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * **Course forms**, the pure half (ADR 20261008-course-forms).

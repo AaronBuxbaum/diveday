@@ -1,6 +1,6 @@
 import { and, asc, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
-import { parseElearningCodes } from "@/lib/course-codes";
 import { nowDate } from "@/lib/time/clock";
+import { parseElearningCodes } from "@/lib/training/course-codes";
 import type { DbExecutor } from "./client";
 import { bookings, courseElearningCodes, courses, trips } from "./schema/index";
 import { liveTrip, seatNotCancelled } from "./trips";

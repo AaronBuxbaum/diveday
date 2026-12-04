@@ -1,5 +1,4 @@
 import type { ParticipantPricing, ParticipantType } from "@/lib/bookings/participant-types";
-import type { CoursePricing } from "@/lib/courses";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/meeting-point";
 import {
   type CancellationTrip,
@@ -10,6 +9,7 @@ import {
 import type { DeskPayment } from "@/lib/money/desk-payment";
 import { toShopCurrency } from "@/lib/money/money";
 import { publicTripCalendarPath } from "@/lib/public-site/public-routes";
+import type { CoursePricing } from "@/lib/training/courses";
 import type { Notification } from "./kinds";
 
 type BookingConfirmation = Extract<Notification, { kind: "booking_confirmation" }>;

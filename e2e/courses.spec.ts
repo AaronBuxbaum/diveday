@@ -276,7 +276,7 @@ test("a diver with no workable date reaches the shop, and is offered flexible ti
   // they still submit; a spec that fills one opens it first.
   await openMoreDetails(page);
   // The option's value is now the code ("never"), not its rendered label —
-  // src/lib/course-inquiry.ts returns codes, and the diver bundle supplies
+  // src/lib/training/course-inquiry.ts returns codes, and the diver bundle supplies
   // the sentence.
   await page.getByLabel("Your diving experience").selectOption("never");
   await page.getByLabel("Anything else").fill("We are ashore only on the Tuesday.");

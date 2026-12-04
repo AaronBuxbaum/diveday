@@ -13,12 +13,12 @@ import {
 } from "@/lib/bookings/interests";
 import { seatRefusal } from "@/lib/bookings/participant-types";
 import type { DiveDeclaration } from "@/lib/certifications/dive-declaration";
-import { courseRatioRefusal } from "@/lib/course-admission";
-import type { CourseInquiryExperience } from "@/lib/course-inquiry";
 import { unionRequirements } from "@/lib/requirement";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
+import { courseRatioRefusal } from "@/lib/training/course-admission";
+import type { CourseInquiryExperience } from "@/lib/training/course-inquiry";
 import { hasSailed, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
 import { courseStudentSeatCap } from "./bookings";
 import { issueCapability, verifyCapability } from "./capabilities";

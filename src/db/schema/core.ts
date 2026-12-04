@@ -175,7 +175,7 @@ export const shops = pgTable(
      *
      * Off never loosens a safety cap. A course session still names its
      * instructor on the trip page, because the agency training ratio refuses
-     * seats from that count (`src/lib/course-ratios.ts`) whatever this says.
+     * seats from that count (`src/lib/training/course-ratios.ts`) whatever this says.
      */
     crewScheduleEnabled: boolean("crew_schedule_enabled").notNull().default(true),
     /**
@@ -1469,7 +1469,7 @@ export const personRoles = pgTable(
  * rather than something buried mid-list.
  *
  * `courses.agency` is a **different** field: free text a shop types, and the one
- * `src/lib/course-ratios.ts` reads for the PADI-only entry-level ratio cap. This
+ * `src/lib/training/course-ratios.ts` reads for the PADI-only entry-level ratio cap. This
  * enum does not reach it.
  */
 export const certificationAgency = pgEnum("certification_agency", CERTIFICATION_AGENCIES);

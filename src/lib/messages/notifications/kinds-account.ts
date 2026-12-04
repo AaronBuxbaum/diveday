@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { COURSE_INQUIRY_EXPERIENCE } from "@/lib/course-inquiry";
 import { DEMO_ROLE_IDS } from "@/lib/demo/demo-roles";
 import { ALERTING_LEVELS, CEILING_UNITS, COST_PROVIDERS } from "@/lib/platform/cost-guardrails";
 import { getMigrationGuide } from "@/lib/public-site/migration-guides";
@@ -9,6 +8,7 @@ import {
   SETUP_PHONE_MAX,
   SETUP_TEXT_MAX,
 } from "@/lib/shop-setup/setup-requests";
+import { COURSE_INQUIRY_EXPERIENCE } from "@/lib/training/course-inquiry";
 import { calendarDateSchema, emailAddressSchema, localeSchema } from "./kind-fields";
 
 // Account-lifecycle mail (20260725-account-lifecycle-emails): no bookingId,

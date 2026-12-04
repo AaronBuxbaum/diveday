@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LEAD_TITLE_CLASS, SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { DateRequestCopy, InquiryFormState } from "@/lib/course-inquiry";
+import type { DateRequestCopy, InquiryFormState } from "@/lib/training/course-inquiry";
 import { renderDiver } from "@/test/intl";
 import { DateRequestForm } from "./DateRequestForm";
 

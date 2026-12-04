@@ -15,7 +15,6 @@ import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { DiverLocale } from "@/i18n/settings";
 import { readinessLinkPath, readinessWaiverLinkPath } from "@/lib/bookings/booking-capabilities";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
-import { readLearningMaterials } from "@/lib/courses";
 import {
   type Notification,
   notificationProviderSignal,
@@ -25,6 +24,7 @@ import {
 import { confirmationExtras } from "@/lib/messages/notifications/confirmation-extras";
 import { log } from "@/lib/platform/log";
 import { packsLogbook } from "@/lib/sites/diver-planning";
+import { readLearningMaterials } from "@/lib/training/courses";
 
 function emailUrl(path: string): string | undefined {
   const origin = publicAppUrl();

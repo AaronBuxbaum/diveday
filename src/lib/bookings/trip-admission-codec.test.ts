@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Certification, DiveSpecialty } from "@/db/schema";
-import type { TripLevelRequirement } from "@/lib/training-mark";
+import type { TripLevelRequirement } from "@/lib/training/training-mark";
 import { levelShort, NO_NITROX, noLevel, noSpecialty } from "@/test/admission-refusals";
 import {
   decideTripAdmission,

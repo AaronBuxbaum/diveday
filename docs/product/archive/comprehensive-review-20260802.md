@@ -383,7 +383,7 @@ optimism; minors' ages purged from crew phones.
   `CourseSections.tsx`, which is keyed on the **free-text `courses.agency`**, not on the enum — so
   the product renders a polished full-name expansion on the **public course hero** for a RAID or GUE
   course, presenting a competence it does not have, while every non-intro entry-level session under
-  those agencies carries **no in-water ratio cap at all** (`src/lib/course-ratios.ts:167`, PADI-only
+  those agencies carries **no in-water ratio cap at all** (`src/lib/training/course-ratios.ts:167`, PADI-only
   by deliberate choice). That map was left at its current eight and its docblock now says it is not
   a mirror of the enum; BSAC was deliberately **not** added to it. The PADI-only ratio scope is
   itself unchanged and still recorded — widening the enum widens who that applies to without
