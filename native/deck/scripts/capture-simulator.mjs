@@ -183,9 +183,13 @@ function statusBar(device, online) {
 
 mkdirSync(OUT, { recursive: true });
 const devices = pickDevices();
+// A fresh runner's first boot migrates data for minutes, so both boot at once
+// and each wait gets the time that first boot takes.
 for (const device of devices) {
   if (device.state !== "Booted") simctl("boot", device.udid);
-  simctl("bootstatus", device.udid, "-b");
+}
+for (const device of devices) {
+  sh("xcrun", ["simctl", "bootstatus", device.udid, "-b"], 15 * 60_000);
   sh("idb", ["connect", device.udid], 120_000);
   simctl("install", device.udid, APP);
   statusBar(device, true);
