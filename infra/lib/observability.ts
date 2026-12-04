@@ -192,6 +192,9 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
       "cron_dietary_retention.clear_capped",
       "cron_usage.scan_failed",
       "cron_backup_export.scan_failed",
+      // One shop's weekly delivery failed while the pass itself succeeded: the
+      // route answers 200, so only this line reaches CloudWatch.
+      "cron_backup_export.delivery_failed",
       // Added to this signal rather than given its own: a new counted signal is
       // $0.40/month (see the pricing note at the top of this file), and "a
       // scheduled pass failed" is already exactly what this alarm means. The

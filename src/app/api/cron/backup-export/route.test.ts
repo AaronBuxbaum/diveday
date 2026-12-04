@@ -195,6 +195,18 @@ describe("GET /api/cron/backup-export — the weekly pass", () => {
     expect(summaryLine()).toEqual(
       expect.objectContaining({ failed: 1, failedShops: "broken-bucket" }),
     );
+    // CloudWatch counts this line (CronPassFailures): one shop's failed week
+    // alarms even though the pass itself answers 200. Ids and codes only.
+    const errorLines = vi
+      .mocked(console.error)
+      .mock.calls.map((call) => JSON.parse(call[0] as string) as Record<string, unknown>);
+    expect(errorLines).toContainEqual(
+      expect.objectContaining({
+        event: "cron_backup_export.delivery_failed",
+        shopId: "shop-broken-bucket",
+        errorCode: "upload_unauthorized",
+      }),
+    );
   });
 
   it("treats an already-delivered week as a clean no-op, not a failure", async () => {
