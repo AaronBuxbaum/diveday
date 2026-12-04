@@ -67,7 +67,8 @@ function anchorsIn(contents) {
 }
 
 /** Docs that record a moment: their paths are history, not claims about today's tree. */
-const RECORD = /^docs\/(?:architecture\/decisions|design\/canvases|engineering\/audits|product\/human-decisions)\/|(?:^|\/)archive\//;
+const RECORD =
+  /^docs\/(?:architecture\/decisions|design\/canvases|engineering\/audits|product\/human-decisions)\/|(?:^|\/)archive\//;
 const codePath = /`((?:src|scripts|e2e)\/[^`\s]+)`/g;
 /** A placeholder, a glob or an elision is a pattern, not a path. */
 const pattern = /[*<>{}…$]|\.\.\./;

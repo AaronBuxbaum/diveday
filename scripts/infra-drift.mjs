@@ -23,7 +23,7 @@ import { tracker as githubTracker } from "./tracker.mjs";
 
 export const ISSUE_TITLE = "Infra on main is not deployed";
 
-const ANSI = /\u001b\[[0-9;]*m/g;
+const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
 
 /**
  * The stacks whose `cdk diff` section shows a change. Throws on text that names no stack, so a
