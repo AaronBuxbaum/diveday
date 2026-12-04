@@ -43,7 +43,7 @@ describe("modules still mint and verify the tokens they always did", () => {
   });
 
   it("recap links", async () => {
-    const m = await import("@/lib/recap-links");
+    const m = await import("@/lib/after-the-dive/recap-links");
     expect(m.signRecapToken(BOOKING, 0)).toBe(MINTED.recap);
     expect(m.verifyRecapToken(MINTED.recap)).toEqual({ bookingId: BOOKING, epoch: 0 });
     expect(m.verifyRecapToken(`${MINTED.recap.slice(0, -1)}é`)).toBeNull();

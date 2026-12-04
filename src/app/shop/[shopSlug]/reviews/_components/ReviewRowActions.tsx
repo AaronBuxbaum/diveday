@@ -10,7 +10,7 @@ import { FormStatus } from "@/components/ui/form";
 import { ListItemActions } from "@/components/ui/list-item-actions";
 import { menuRowClass } from "@/components/ui/menu";
 import type { NoticeTone } from "@/components/ui/tone";
-import type { CrewThanksRuling } from "@/lib/reviews";
+import type { CrewThanksRuling } from "@/lib/after-the-dive/reviews";
 import { type ReviewActionResult, reviewRowAction } from "../actions";
 import { ReviewHideForm } from "./ReviewHideForm";
 

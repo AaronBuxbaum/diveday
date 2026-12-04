@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { requireShopSurface } from "@/features/accounts/session";
 import { recordDiveParticipation } from "@/features/after-the-dive/dive-participation";
-import { DIVE_PARTICIPATIONS } from "@/lib/dive-participation";
+import { DIVE_PARTICIPATIONS } from "@/lib/after-the-dive/dive-participation";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { rollCallCheckpointOrdinal } from "@/lib/roll-call";
 import type { ManifestActionContext } from "./actions";

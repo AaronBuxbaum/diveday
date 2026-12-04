@@ -9,7 +9,7 @@ import {
   POSTCARD_FRAME,
   type PostcardImage,
   type PostcardPalette,
-} from "@/lib/postcard-image";
+} from "@/lib/after-the-dive/postcard-image";
 
 /**
  * **The line a diver writes for themselves, and the picture it goes on** —
@@ -48,7 +48,7 @@ import {
  * way — that a shared picture should read the same in everybody's group chat —
  * is real and is written down in this slice's plan as an open question for the
  * owner; changing it is one line here and no change at all in
- * `src/lib/postcard-image.ts`, which decides no colours.
+ * `src/lib/after-the-dive/postcard-image.ts`, which decides no colours.
  *
  * **Two ways off the page, and the phone gets the better one** (issue #1407).
  * Where the browser will take a file — `navigator.canShare({ files })`, the

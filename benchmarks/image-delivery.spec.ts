@@ -1,6 +1,6 @@
 import { expect, test } from "../e2e/fixtures";
 import { DEMO_RECAP_BOOKING_ID } from "../src/db/seed/identifiers";
-import { signRecapToken } from "../src/lib/recap-links";
+import { signRecapToken } from "../src/lib/after-the-dive/recap-links";
 
 for (const width of [390, 1280]) {
   test(`optimized public fixture decodes at ${width}px, then recap card rasterizes`, async ({

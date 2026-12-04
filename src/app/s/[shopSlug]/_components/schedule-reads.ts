@@ -12,7 +12,7 @@ import { listBoats } from "@/features/crew-and-boats/boats";
 import { siteSightings } from "@/features/sites/trip-sightings";
 import { listShelfCourses } from "@/features/training/courses";
 import { listTripLenses } from "@/features/trips/trip-lenses";
-import { EMPTY_REVIEW_AGGREGATE } from "@/lib/reviews";
+import { EMPTY_REVIEW_AGGREGATE } from "@/lib/after-the-dive/reviews";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { resolveLens } from "@/lib/trip-lenses";
 import { seatsOnSale } from "@/lib/trips";

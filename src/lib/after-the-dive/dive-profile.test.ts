@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_PROFILE } from "@/lib/dive-profile-sample";
+import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
 import { profileStats, thinProfile } from "./dive-profile";
 
 describe("profileStats", () => {

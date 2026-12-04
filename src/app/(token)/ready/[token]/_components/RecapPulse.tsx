@@ -7,8 +7,8 @@ import {
 } from "@/features/after-the-dive/recap";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
 import { RECAP_PULSE_CATEGORY_KEYS } from "@/i18n/next-dive-labels";
+import type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-category";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
-import type { RecapPulseCategory } from "@/lib/recap-pulse-category";
 
 /**
  * **The other door** — delight report D40 (issue #1200), slice 16i of ADR

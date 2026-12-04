@@ -16,9 +16,9 @@ import {
 import { STAFF_PULSE_CATEGORY_KEYS } from "@/i18n/next-dive-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { ratingIsWithheld, reviewsToRepublishForRating } from "@/lib/after-the-dive/reviews";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { publicReviewsPath } from "@/lib/public-routes";
-import { ratingIsWithheld, reviewsToRepublishForRating } from "@/lib/reviews";
 import { nowDate } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
@@ -127,7 +127,7 @@ export default async function ReviewsPage({
   const canManageSettings = can.manageSettings;
   // Whether DiveDay has stopped publishing this shop's rating as a machine-readable claim. Not
   // the same as "the rating is unrepresentative": a shop with no reviews at all is also not
-  // representative and has nothing to be told about (src/lib/reviews.ts).
+  // representative and has nothing to be told about (src/lib/after-the-dive/reviews.ts).
   const ratingWithheld = ratingIsWithheld(aggregate);
   // `noticeFromParam`, never a bare lookup: the param is attacker-supplied.
   const pulseNotice = noticeFromParam(notice, PULSE_NOTICES);

@@ -1,7 +1,7 @@
 /**
  * The one shared secret behind every signed thing in this app: better-auth's
  * session cookies (`src/lib/accounts/auth.ts`), the `?gate=` HMAC
- * (`src/lib/trip-admission-gate.ts`), and recap links (`src/lib/recap-links.ts`)
+ * (`src/lib/trip-admission-gate.ts`), and recap links (`src/lib/after-the-dive/recap-links.ts`)
  * — each derives its own purpose-separated key from this via HKDF rather than
  * using it directly, so a token from one system is never interchangeable with
  * another's.

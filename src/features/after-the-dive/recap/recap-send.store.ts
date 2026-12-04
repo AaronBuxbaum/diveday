@@ -15,6 +15,7 @@ import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
 import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import { tripsWithSomebodyMissing } from "@/features/boarding/roll-call-gaps";
 import { shopClock } from "@/features/day/shop-clock";
+import { recapLinkPath } from "@/lib/after-the-dive/recap-links";
 import { rungOffsetMs } from "@/lib/departure-clock";
 import { DEFAULT_FLY_SAFE_HOURS, type FlySafeResult, flySafeFrom } from "@/lib/fly-safe";
 import {
@@ -30,7 +31,6 @@ import {
   smsRecipient,
 } from "@/lib/notifications";
 import { isDiver } from "@/lib/participant-types";
-import { recapLinkPath } from "@/lib/recap-links";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { autoFillRecapLine, type MarineLifeNamesIn, recapHighlights } from "./recap-assist.store";
 import { unpauseRecapAutoSendAt } from "./recap-schedule";

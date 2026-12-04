@@ -1,5 +1,5 @@
 import { DEMO_RECAP_BOOKING_ID } from "../src/db/seed/identifiers";
-import { signRecapToken } from "../src/lib/recap-links";
+import { signRecapToken } from "../src/lib/after-the-dive/recap-links";
 import { expect, test } from "./fixtures";
 import { signInAsOwner } from "./helpers";
 

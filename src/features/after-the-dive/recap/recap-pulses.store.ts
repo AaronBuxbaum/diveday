@@ -1,6 +1,6 @@
-import type { RecapPulseCategory } from "@/lib/recap-pulse-category";
+import type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-category";
 
-export type { RecapPulseCategory } from "@/lib/recap-pulse-category";
+export type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-category";
 
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";

@@ -405,21 +405,25 @@ describe("server-only modules stay out of client bundles", () => {
   const phone = 'import { parsePhoneNumberFromString } from "libphonenumber-js/mobile";\n';
   it("keeps the full computer-file decoder out of CSV setup client bundles", async () => {
     const root = await fixture({
-      "src/lib/computer-import/index.ts":
+      "src/lib/after-the-dive/computer-import/index.ts":
         "export const inspect = () => []; export type Mapping = string;",
-      "src/app/Form.tsx": '"use client";\nimport { inspect } from "@/lib/computer-import";',
+      "src/app/Form.tsx":
+        '"use client";\nimport { inspect } from "@/lib/after-the-dive/computer-import";',
     });
     expect(flat(await collectViolations(root))).toEqual([
-      expect.stringContaining("reaches server-only src/lib/computer-import/index.ts"),
+      expect.stringContaining(
+        "reaches server-only src/lib/after-the-dive/computer-import/index.ts",
+      ),
     ]);
   });
   it("permits computer-import types and a browser-safe CSV header primitive", async () => {
     const root = await fixture({
-      "src/lib/computer-import/index.ts":
+      "src/lib/after-the-dive/computer-import/index.ts":
         "export const inspect = () => []; export type Mapping = string;",
-      "src/lib/computer-csv-columns.ts": "export const inspectComputerCsvColumns = () => [];",
+      "src/lib/after-the-dive/computer-csv-columns.ts":
+        "export const inspectComputerCsvColumns = () => [];",
       "src/app/Form.tsx":
-        '"use client";\nimport type { Mapping } from "@/lib/computer-import";\nimport { inspectComputerCsvColumns } from "@/lib/computer-csv-columns";',
+        '"use client";\nimport type { Mapping } from "@/lib/after-the-dive/computer-import";\nimport { inspectComputerCsvColumns } from "@/lib/after-the-dive/computer-csv-columns";',
     });
     expect(flat(await collectViolations(root))).toEqual([]);
   });

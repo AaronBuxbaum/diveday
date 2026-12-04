@@ -27,7 +27,7 @@ The recap must not introduce a second scheduler or a new dedup mechanism.
   then `sendDueRecaps`, so a single daily tick covers a booking's whole run-up-and-after. No change to
   `vercel.json` or the `CRON_SECRET` fail-closed guard.
 - **The page is public via a purpose-separated signed token.** `/recap/[token]` renders from the same
-  source-of-truth trip and dive-site queries the staff and booking surfaces use. `src/lib/recap-links.ts`
+  source-of-truth trip and dive-site queries the staff and booking surfaces use. `src/lib/after-the-dive/recap-links.ts`
   mirrors the readiness-link HMAC but folds a `recap:` purpose prefix into the signed payload, so a
   readiness token cannot be replayed as a recap token or vice versa. The link is the whole point of the
   send, so a run with no resolvable app origin records `not_configured` rather than mailing a dead end.

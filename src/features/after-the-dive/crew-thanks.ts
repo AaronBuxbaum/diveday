@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gte, isNotNull, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { people, tripReviews, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
-import type { CrewThanksRuling } from "@/lib/reviews";
+import type { CrewThanksRuling } from "@/lib/after-the-dive/reviews";
 
 /**
  * **Thanks to the crew** (loop 5, row 6; glossary "Crew thanks"): the line a

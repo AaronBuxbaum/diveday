@@ -14,11 +14,11 @@ import { listPublicStaffProfiles } from "@/features/public-site/public-staff-pro
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import type { DiverTranslator } from "@/i18n/messages";
 import { requestTranslator } from "@/i18n/request";
+import type { ReviewAggregate } from "@/lib/after-the-dive/reviews";
 import { perDiverBookingPriceCents } from "@/lib/courses";
 import { toShopCurrency } from "@/lib/money";
 import { publicAppUrl } from "@/lib/notifications";
 import { publicAvailabilityPath, publicCoursesPath, publicSchedulePath } from "@/lib/public-routes";
-import type { ReviewAggregate } from "@/lib/reviews";
 import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
 import { absoluteUrl, scheduleJsonLd } from "@/lib/structured-data";
 import { monthKey, monthLabel, parseMonthKey } from "@/lib/time/calendar";

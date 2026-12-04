@@ -19,7 +19,7 @@ import {
   type ParsedComputerDive,
   parseComputerFile,
   validateComputerParseOptions,
-} from "@/lib/computer-import";
+} from "@/lib/after-the-dive/computer-import";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { createDuplicateIndex } from "./duplicate-index";

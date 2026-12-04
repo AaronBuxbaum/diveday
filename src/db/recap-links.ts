@@ -1,11 +1,11 @@
 import { and, eq, sql } from "drizzle-orm";
-import { signRecapToken, verifyRecapToken } from "@/lib/recap-links";
+import { signRecapToken, verifyRecapToken } from "@/lib/after-the-dive/recap-links";
 import type { DbExecutor } from "./client";
 import { bookings } from "./schema";
 
 /**
  * **The recap link's one door** (issue #3982). The token is a signed booking
- * id and epoch (`src/lib/recap-links.ts`); it opens only while the booking
+ * id and epoch (`src/lib/after-the-dive/recap-links.ts`); it opens only while the booking
  * still holds that epoch, so a link mailed to an address since corrected opens
  * nothing. Every recap surface (the page, its actions, the photo upload, the
  * dive log, the link preview) reads the booking through this, never through

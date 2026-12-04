@@ -301,7 +301,7 @@ export function buildThreadSteps(input: {
   that always renders: trip title, date, the visit ordinal, print. The review ask stays the one
   primary in every variant; a sparse keepsake never promotes a door to fill space.
 - **Token authority**: the `/ready` after-state calls `signRecapToken(bookingId)`
-  (`src/lib/recap-links.ts`) server-side and binds the three existing recap actions
+  (`src/lib/after-the-dive/recap-links.ts`) server-side and binds the three existing recap actions
   (`submitReviewAction`, `startTipAction`, `uploadRecapPhotoAction`) to that token, leaving their
   signatures and `verifyRecapToken` untouched. The recap actions are **never** widened to accept
   readiness tokens — capability-token discipline is on the floor above.

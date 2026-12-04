@@ -28,7 +28,7 @@ import { OwnPhotoAndDays } from "./OwnPhoto";
  *
  * The recap actions are bound to a **recap** token, never to this page's
  * readiness token: the two capabilities are domain-separated on purpose
- * (`src/lib/recap-links.ts`), and a review form must never hold the power to
+ * (`src/lib/after-the-dive/recap-links.ts`), and a review form must never hold the power to
  * cancel a booking. Acting on one lands the diver on `/recap`, which renders
  * this same surface.
  */

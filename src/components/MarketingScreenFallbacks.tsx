@@ -20,7 +20,7 @@ import {
   PROFILE_MAX_METERS,
   PROFILE_MINUTES,
   SAMPLE_PROFILE,
-} from "@/lib/dive-profile-sample";
+} from "@/lib/after-the-dive/dive-profile-sample";
 import { STAGE_WORD_KEYS } from "@/lib/trip-stages";
 
 /**

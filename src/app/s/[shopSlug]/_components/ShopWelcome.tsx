@@ -5,8 +5,8 @@ import { buttonClass } from "@/components/ui/button";
 import { PAGE_TITLE_CLASS } from "@/components/ui/typography";
 import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { DiverTranslator } from "@/i18n/messages";
+import type { ReviewAggregate } from "@/lib/after-the-dive/reviews";
 import { parseBrandBadges } from "@/lib/brand";
-import type { ReviewAggregate } from "@/lib/reviews";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { BadgeWall } from "./BadgeWall";
 

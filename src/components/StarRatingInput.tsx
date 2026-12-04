@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { STAR_INK_VIEWBOX, STAR_PATH } from "@/components/StarRating";
-import { REVIEW_RATINGS } from "@/lib/reviews";
+import { REVIEW_RATINGS } from "@/lib/after-the-dive/reviews";
 
 /**
  * The rating input: five real radios, drawn as stars.

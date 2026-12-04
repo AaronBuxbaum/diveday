@@ -1,3 +1,9 @@
+import type { ReviewAggregate } from "./after-the-dive/reviews";
+import {
+  MAX_REVIEW_RATING,
+  MIN_REVIEW_RATING,
+  ratingIsRepresentative,
+} from "./after-the-dive/reviews";
 import { currencyFractionDigits, minorToMajor } from "./money";
 import {
   publicCoursePath,
@@ -5,8 +11,6 @@ import {
   publicSchedulePath,
   publicTripPath,
 } from "./public-routes";
-import type { ReviewAggregate } from "./reviews";
-import { MAX_REVIEW_RATING, MIN_REVIEW_RATING, ratingIsRepresentative } from "./reviews";
 
 /**
  * schema.org JSON-LD for the public booking surface — the schedule, one trip,

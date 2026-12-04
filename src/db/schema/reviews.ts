@@ -184,7 +184,7 @@ export const tripReviews = pgTable(
  * renders under the review wherever published reviews render, signed with the
  * shop's name rather than the staffer's: the shop is the one answering.
  *
- * Plain text, bounded by `MAX_REVIEW_REPLY_LENGTH` (src/lib/reviews.ts) in
+ * Plain text, bounded by `MAX_REVIEW_REPLY_LENGTH` (src/lib/after-the-dive/reviews.ts) in
  * the writer and by the check below, and rendered as a React text child, never
  * as markup.
  */

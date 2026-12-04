@@ -15,7 +15,7 @@ import {
  * **The after-state's doors on `/ready`, bound.** All but one verify a recap
  * token, never this page's own: `/ready`'s token can cancel the booking and
  * move its refund, and the two are domain-separated on purpose
- * (`src/lib/recap-links.ts`). The photo upload is the one exception, and the
+ * (`src/lib/after-the-dive/recap-links.ts`). The photo upload is the one exception, and the
  * one door that may share a photo with the boat: it verifies this page's own
  * readiness token (security review r5-4, F3).
  */

@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createBearerToken } from "./accounts/bearer-tokens";
+import { createBearerToken } from "@/lib/accounts/bearer-tokens";
 import { recapLinkPath, signRecapToken, verifyRecapToken } from "./recap-links";
 
 const BOOKING = "11111111-2222-3333-4444-555555555555";

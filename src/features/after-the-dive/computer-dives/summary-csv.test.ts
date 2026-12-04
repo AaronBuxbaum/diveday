@@ -1,6 +1,6 @@
 import Papa from "papaparse";
 import { describe, expect, it } from "vitest";
-import type { ParsedComputerDive } from "@/lib/computer-import";
+import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
 import { computerHistorySummaryCsv } from "./summary-csv";
 
 const record: Omit<ParsedComputerDive, "samples"> = {

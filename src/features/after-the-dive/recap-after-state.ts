@@ -26,22 +26,22 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_CERT_LEVEL_KEYS, NEXT_DIVE_REASON_KEYS } from "@/i18n/next-dive-labels";
 import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { depthText, temperatureText } from "@/i18n/unit-labels";
+import { type ProfileSample, profileStats, thinProfile } from "@/lib/after-the-dive/dive-profile";
+import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
+import type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-category";
+import { type SiteMarkCode, siteMarkFor } from "@/lib/after-the-dive/site-mark";
 import type { BrandDisplayFontCode } from "@/lib/brand";
 import type { DepthUnit } from "@/lib/depth-units";
 import { packageOnSale } from "@/lib/dive-packages";
-import { type ProfileSample, profileStats, thinProfile } from "@/lib/dive-profile";
 import type { FlySafeAnchor, FlySafeReason } from "@/lib/fly-safe";
 import type { ShopCurrency } from "@/lib/money";
 import type { NextDivePick } from "@/lib/next-dive";
-import type { PostcardImage } from "@/lib/postcard-image";
 import {
   publicCoursePath,
   publicPackagesPath,
   publicSchedulePath,
   publicTripPath,
 } from "@/lib/public-routes";
-import type { RecapPulseCategory } from "@/lib/recap-pulse-category";
-import { type SiteMarkCode, siteMarkFor } from "@/lib/site-mark";
 import { type TemperatureUnit, temperatureUnitFor } from "@/lib/temperature-units";
 import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -206,7 +206,7 @@ export type AfterStateProps = {
    * the screen cannot disagree. It carries **no URL, token or slug** — that
    * absence is the whole reason this surface exports an image rather than
    * offering a share link (see this component's own note, and
-   * `src/lib/postcard-image.ts`).
+   * `src/lib/after-the-dive/postcard-image.ts`).
    */
   postcard: PostcardImage;
   /**
@@ -585,7 +585,7 @@ export async function buildAfterStateProps(input: {
     nextDeparture,
     // Assembled here from the same worded facts `DiveRecord` renders, so the
     // picture a diver saves and the card they are looking at cannot disagree.
-    // It carries no URL field of any kind — see `src/lib/postcard-image.ts`.
+    // It carries no URL field of any kind — see `src/lib/after-the-dive/postcard-image.ts`.
     postcard: postcardFor({ data, t, locale, when }),
     nextDive,
     nextDiveWorded: nextDive ? wordNextDive(nextDive, t, locale, shop.timezone) : null,

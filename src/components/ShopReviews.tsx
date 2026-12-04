@@ -7,9 +7,9 @@ import { LedgerRow, ledgerRowBoxClass } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { DiverTranslator } from "@/i18n/messages";
-import type { PublicReview } from "@/lib/public-review";
+import type { PublicReview } from "@/lib/after-the-dive/public-review";
+import type { ReviewAggregate } from "@/lib/after-the-dive/reviews";
 import { publicReviewsPath } from "@/lib/public-routes";
-import type { ReviewAggregate } from "@/lib/reviews";
 import { formatShortDate } from "@/lib/time/format";
 
 /** How many quotes the storefront's shelf carries before it hands over to the archive. */

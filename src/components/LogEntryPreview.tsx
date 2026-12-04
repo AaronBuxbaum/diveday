@@ -1,6 +1,6 @@
 import { SiteMark } from "@/components/illustration/SiteMark";
 import type { DiverTranslator } from "@/i18n/messages";
-import { siteMarkFor } from "@/lib/site-mark";
+import { siteMarkFor } from "@/lib/after-the-dive/site-mark";
 
 /**
  * **"After you dive, your log entry is waiting"**, and a small picture of it

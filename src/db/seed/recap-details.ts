@@ -12,7 +12,7 @@ import {
   trips,
 } from "@/db/schema";
 import { liveTrip, notRehearsal } from "@/db/trips-live";
-import { SAMPLE_PROFILE } from "@/lib/dive-profile-sample";
+import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 

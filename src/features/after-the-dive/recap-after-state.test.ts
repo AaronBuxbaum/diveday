@@ -16,7 +16,7 @@ import { createTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/record.test-support";
 import { diverTranslator } from "@/i18n/messages";
-import type { ParsedComputerDive } from "@/lib/computer-import";
+import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

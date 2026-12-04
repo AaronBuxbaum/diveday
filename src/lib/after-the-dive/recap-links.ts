@@ -1,8 +1,7 @@
+import { authSecret } from "@/lib/accounts/auth-secret";
+import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
 import { isUuid } from "@/lib/platform/uuid";
-import { DAY_MS } from "@/lib/time/clock";
-import { authSecret } from "./accounts/auth-secret";
-import { deriveLabelKey, signPayload, tagMatches } from "./platform/signed-token";
-import { nowMs } from "./time/clock";
+import { DAY_MS, nowMs } from "@/lib/time/clock";
 
 /**
  * A diver's post-trip recap page needs the same kind of link the readiness page

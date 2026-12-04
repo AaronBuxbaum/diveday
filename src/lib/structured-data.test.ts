@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_REVIEW_AGGREGATE } from "./reviews";
+import { EMPTY_REVIEW_AGGREGATE } from "./after-the-dive/reviews";
 import {
   absoluteUrl,
   type CourseForStructuredData,

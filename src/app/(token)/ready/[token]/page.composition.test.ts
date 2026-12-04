@@ -248,7 +248,7 @@ describe("after the dive", () => {
   it("binds the recap actions to a recap token, never to this page's own", () => {
     // `/ready`'s token is a bearer capability that can cancel the booking and
     // move its refund; the recap actions verify a *recap* token, and the two
-    // are domain-separated on purpose (src/lib/recap-links.ts). Widening
+    // are domain-separated on purpose (src/lib/after-the-dive/recap-links.ts). Widening
     // either side would hand a review form the power to release a seat.
     expect(AFTER_THE_DIVE).toContain("readyAfterStateProps({");
     expect(AFTER_STATE_ACTIONS).toContain("actions: afterStateActions(token, recapToken)");

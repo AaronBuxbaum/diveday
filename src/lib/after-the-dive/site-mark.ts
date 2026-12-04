@@ -1,4 +1,4 @@
-import { utcToWallTime } from "./time/zoned";
+import { utcToWallTime } from "@/lib/time/zoned";
 
 /**
  * The decorative site mark on a departure, and the rest of the hand's

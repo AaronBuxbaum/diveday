@@ -247,7 +247,7 @@ export const seams = [
 export const SERVER_ONLY_MODULES = [
   "src/features/after-the-dive/logbook-connections/index.ts",
   // CSV setup shares header grammar; the complete vendor decoders stay on the server.
-  "src/lib/computer-import/index.ts",
+  "src/lib/after-the-dive/computer-import/index.ts",
   "src/features/messages/phone-line-type.ts",
   "src/lib/payments/stripe-keys.ts",
   "src/lib/payments/stripe-client.ts",

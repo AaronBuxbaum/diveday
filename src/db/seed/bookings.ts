@@ -13,7 +13,7 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers";
-import { SAMPLE_PROFILE } from "@/lib/dive-profile-sample";
+import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
 import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
 import { demoEmail } from "@/lib/simulator-email";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

@@ -1,6 +1,6 @@
-import type { PublicReview } from "@/lib/public-review";
+import type { PublicReview } from "@/lib/after-the-dive/public-review";
 
-export type { PublicReview } from "@/lib/public-review";
+export type { PublicReview } from "@/lib/after-the-dive/public-review";
 
 import {
   and,
@@ -36,7 +36,6 @@ import {
 } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { crewThanksChoice, isCrewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
-import { isUuid } from "@/lib/platform/uuid";
 import {
   type CrewThanksRuling,
   EMPTY_REVIEW_AGGREGATE,
@@ -46,7 +45,8 @@ import {
   type ReviewAggregate,
   reviewAggregate,
   reviewerDisplayName,
-} from "@/lib/reviews";
+} from "@/lib/after-the-dive/reviews";
+import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 
 /**

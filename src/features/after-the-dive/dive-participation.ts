@@ -3,7 +3,10 @@ import { requireActiveStaffId } from "@/db/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, diveParticipationNotes, trips } from "@/db/schema";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
-import { type DiveParticipation, isDiveParticipation } from "@/lib/dive-participation";
+import {
+  type DiveParticipation,
+  isDiveParticipation,
+} from "@/lib/after-the-dive/dive-participation";
 
 /**
  * **Dive participation notes** (issue #4307): the crew saying one diver dived,

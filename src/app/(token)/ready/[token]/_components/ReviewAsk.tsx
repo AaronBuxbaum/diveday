@@ -11,7 +11,11 @@ import {
 } from "@/components/ui/form";
 import type { AfterStateProps } from "@/features/after-the-dive/recap-after-state";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
-import { MAX_CREW_THANKS_LENGTH, MAX_REVIEW_COMMENT_LENGTH, REVIEW_RATINGS } from "@/lib/reviews";
+import {
+  MAX_CREW_THANKS_LENGTH,
+  MAX_REVIEW_COMMENT_LENGTH,
+  REVIEW_RATINGS,
+} from "@/lib/after-the-dive/reviews";
 
 /**
  * **The one ask.** The review is the after-dive page's single primary in every

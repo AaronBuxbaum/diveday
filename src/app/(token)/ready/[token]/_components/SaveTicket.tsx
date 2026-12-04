@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
-import type { PostcardImage } from "@/lib/postcard-image";
+import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
 import { exportPostcard } from "./SavePostcard";
 
 /**
@@ -11,7 +11,7 @@ import { exportPostcard } from "./SavePostcard";
  * export the recap's postcard uses (`exportPostcard`): the share sheet on a
  * phone, a PNG download elsewhere. The picture holds the worded facts and no
  * link: this page's URL can cancel the booking, so what a diver sends a buddy
- * is an image (src/lib/postcard-image.ts).
+ * is an image (src/lib/after-the-dive/postcard-image.ts).
  */
 export function SaveTicket({
   postcard,

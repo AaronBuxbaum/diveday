@@ -9,10 +9,10 @@ import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
+import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
 import { courseDaysForMeetings } from "@/lib/courses";
 import { publicAppUrl } from "@/lib/notifications";
 import { firstNameOf } from "@/lib/person-name";
-import type { PostcardImage } from "@/lib/postcard-image";
 import { publicTripCalendarPath, publicTripPath } from "@/lib/public-routes";
 import type { TicketSighting } from "@/lib/sightings";
 import { nowDate } from "@/lib/time/clock";
@@ -225,7 +225,7 @@ export function ticketSightingLine(
 /**
  * The ticket as a picture: the same facts the card says, worded for somebody
  * else's phone. No relative day ("Tomorrow" is wrong by the time a buddy
- * reads it), no link of any kind (src/lib/postcard-image.ts).
+ * reads it), no link of any kind (src/lib/after-the-dive/postcard-image.ts).
  */
 export function ticketPostcard(
   facts: MastheadFacts,

@@ -6,7 +6,7 @@ import type { MedicalAlertResult } from "@/components/MedicalAlertReveal";
 import type { PrivateNoteAction } from "@/components/PrivateNoteForm";
 import type { PrintedMedicalAlerts } from "@/db/medical-alerts";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { DiveParticipation } from "@/lib/dive-participation";
+import type { DiveParticipation } from "@/lib/after-the-dive/dive-participation";
 import type { ManifestBuddyTeam, RollCallCheckpoint, TripManifest } from "@/lib/manifests";
 import type { DiveParticipationAction } from "./DiveParticipationControl";
 import type { EmergencyTextFacts } from "./emergency-text";

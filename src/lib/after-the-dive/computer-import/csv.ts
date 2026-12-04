@@ -1,5 +1,8 @@
 import Papa from "papaparse";
-import { computerCsvColumns, inspectComputerCsvColumns } from "@/lib/computer-csv-columns";
+import {
+  computerCsvColumns,
+  inspectComputerCsvColumns,
+} from "@/lib/after-the-dive/computer-csv-columns";
 import { cellText, parseMappedCsvRows } from "./csv-mapping";
 import type { ComputerCsvMapping } from "./options";
 import { computerTime } from "./time";

@@ -1,4 +1,4 @@
-import type { ReefDrawingCode } from "@/lib/site-mark";
+import type { ReefDrawingCode } from "@/lib/after-the-dive/site-mark";
 
 /**
  * A departure's drawn site mark — Reef's illustration hand, first use (ADR

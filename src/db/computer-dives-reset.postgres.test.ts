@@ -22,7 +22,7 @@ async function clear(tx: DbExecutor, operation: Operation, shopId: string) {
 const profileFile = () => [
   {
     name: "sanitized-si.uddf",
-    bytes: new Uint8Array(readFileSync("src/lib/computer-import/fixtures/si.uddf")),
+    bytes: new Uint8Array(readFileSync("src/lib/after-the-dive/computer-import/fixtures/si.uddf")),
   },
 ];
 

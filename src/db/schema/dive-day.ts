@@ -16,10 +16,10 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { DIVE_PARTICIPATIONS } from "@/lib/after-the-dive/dive-participation";
 import type { BoatPaperRecord, BoatRadioRecord, BoatSafetyNotice } from "@/lib/boat-safety";
 import type { CrewCredentialSnapshot } from "@/lib/crew-credential-snapshot";
 import type { RecoveryOutcome } from "@/lib/disruption-recovery";
-import { DIVE_PARTICIPATIONS } from "@/lib/dive-participation";
 import type { IncidentCertificationEvidence } from "@/lib/incident-export";
 import { SNAG_NOTE_MAX } from "@/lib/pre-departure-check";
 import type { ReadinessBlocker } from "@/lib/readiness";

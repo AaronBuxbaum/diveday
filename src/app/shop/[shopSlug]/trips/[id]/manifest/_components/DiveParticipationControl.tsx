@@ -3,7 +3,7 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
-import type { DiveParticipation } from "@/lib/dive-participation";
+import type { DiveParticipation } from "@/lib/after-the-dive/dive-participation";
 
 export type DiveParticipationAction = (
   bookingId: string,

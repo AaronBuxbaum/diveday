@@ -17,12 +17,12 @@ import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { diverTranslator } from "@/i18n/messages";
 import { requestFirstHandLocale, requestLocale } from "@/i18n/request";
+import { parseReviewRating } from "@/lib/after-the-dive/reviews";
 import { readTypedMoney } from "@/lib/forgiving-fields";
 import { majorToMinor } from "@/lib/money";
 import { publicAppUrl } from "@/lib/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
-import { parseReviewRating } from "@/lib/reviews";
 import { uploadRecapPhotos } from "./photo-upload";
 
 /** A review: the rating is narrowed by `parseReviewRating`, the comment by the writer. */

@@ -33,7 +33,7 @@ in any other way.
 
 Third-party components keep their own licenses. Files that carry their own
 license notice (for example the fonts in src/app/_fonts/ and the fixtures in
-src/lib/computer-import/fixtures/) are covered by that notice and not by this
+src/lib/after-the-dive/computer-import/fixtures/) are covered by that notice and not by this
 one. Open-source dependencies installed from package registries are not part of
 the Software and are licensed by their authors.
 

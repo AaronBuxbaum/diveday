@@ -1,6 +1,6 @@
-import { safeComputerCsvColumn as safeCsvColumn } from "@/lib/computer-csv-columns";
+import { safeComputerCsvColumn as safeCsvColumn } from "@/lib/after-the-dive/computer-csv-columns";
 
-export { safeComputerCsvColumn as safeCsvColumn } from "@/lib/computer-csv-columns";
+export { safeComputerCsvColumn as safeCsvColumn } from "@/lib/after-the-dive/computer-csv-columns";
 
 import { refuse } from "./types";
 

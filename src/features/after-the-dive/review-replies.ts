@@ -2,8 +2,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { reviewReplies, tripReviews } from "@/db/schema/index";
 import { recordShopActivity } from "@/db/shop-activity";
+import { normalizeReviewReply } from "@/lib/after-the-dive/reviews";
 import { isUuid } from "@/lib/platform/uuid";
-import { normalizeReviewReply } from "@/lib/reviews";
 import { nowDate } from "@/lib/time/clock";
 
 /**
