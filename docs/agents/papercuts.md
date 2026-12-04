@@ -1,25 +1,20 @@
-# Papercuts log
+# Papercuts
 
-A running log of anything that slowed down development — a confusing error, a misleading tool
-failure, a config gotcha, a dead end that cost real time. It lives in the repo, not in a home
-directory: most sessions here run in ephemeral cloud containers that don't keep anything outside
-the checkout, so a file under `~/` wouldn't survive to help the next session.
+A papercut is a guard, hook or command that cost a session time: a confusing refusal, a misleading
+tool failure, a config gotcha. It is not a bug in the product's code, and not something a skill or
+another `docs/agents/` file already explains.
 
-Entries live one-per-file in `docs/agents/papercuts/`, named `YYYY-MM-DD-<slug>.md`, instead of
-appended lines in one shared file. That's deliberate: many sessions can run here at once (see
-AGENTS.md's "Parallel work"), and a shared log file that every session appends to is a
-merge-conflict magnet. A new file per entry is just a new path — nothing to conflict with, as long
-as the path is actually new.
+A papercut is a `needs-triage` issue labelled `papercut`, so it is counted and triaged with the
+rest of the inbox. File one with:
 
-- When you lose time mid-session to something that turned out to be a papercut (not a bug in this
-  repo's own code, and not something a skill or another `docs/agents/` file already explains),
-  create `docs/agents/papercuts/<today>-<short-slug>.md` with four lines: `Date:`, `Project:` (the
-  app/area, e.g. `manifests`, `stripe-connect`, `e2e`), `Symptom:`, `Fix:`. If that path already
-  exists (two sessions hit the same kind of papercut the same day), pick a different slug rather
-  than overwrite it — the collision is the signal that the fix is worth reading twice.
-  `node scripts/file-follow-up.mjs --papercut <slug> --project <area> --symptom "<text>" --fix "<text>"`
-  writes it for you and refuses an existing path. The per-prompt line asks for one when a hook has
-  refused the same rule three or more times this week (`scripts/session-context.mjs`).
-- Before spending time on a tooling failure that looks unrelated to the actual task (an obscure
-  CLI error, an environment quirk, a flaky-looking command that isn't a known flake), grep
-  `docs/agents/papercuts/` for the symptom — the fix may already be recorded.
+```sh
+node scripts/file-follow-up.mjs --papercut <slug> --touches <path> --symptom "<text>" --fix "<text>"
+```
+
+It composes a body `pnpm check:follow-ups` accepts, names the guard or script in `--touches`, and
+refuses a second open issue with the same title: comment on that one instead. The per-prompt line
+(`scripts/session-context.mjs`) hands you the command, slug and path filled in, when one hook
+refused the same rule three or more times this week.
+
+Before spending time on a tooling failure that looks unrelated to the task, search the open and
+closed `papercut` issues for the symptom: the fix may already be recorded.

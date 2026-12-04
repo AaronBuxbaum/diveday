@@ -1,5 +1,5 @@
-// One line per hook refusal, in a gitignored `.claude/.hook-log`, so the papercuts rule
-// (docs/agents/papercuts.md) fires on evidence rather than on a session remembering it was
+// One line per hook refusal, in a gitignored `.claude/.hook-log`, so the ask for a papercut
+// issue (docs/agents/papercuts.md) fires on evidence rather than on a session remembering it was
 // fought. Every `PreToolUse` guard and `Stop` hook that refuses calls `recordRefusal`; the
 // per-prompt line in `session-context.mjs` reads the tally back once per session and says
 // "N refusals last session" when the previous session was refused at all.
@@ -101,7 +101,7 @@ function refusedLine(summary) {
     .sort((a, b) => b[1] - a[1])
     .map(([hook, n]) => `${hook} ${n}`)
     .join(", ");
-  return `${summary.count} hook refusal${summary.count === 1 ? "" : "s"} last session (${hooks}): if one fought you, add a papercut (docs/agents/papercuts.md)`;
+  return `${summary.count} hook refusal${summary.count === 1 ? "" : "s"} last session (${hooks}): if one fought you, file a papercut (docs/agents/papercuts.md)`;
 }
 
 /** Refusals of one rule in this window, at or above this count, ask for a papercut. */
@@ -161,5 +161,5 @@ export function repeatedRefusal(entries, { now = new Date() } = {}) {
 export function papercutLine(repeat) {
   if (!repeat) return "";
   const what = repeat.rule ? ` (“${repeat.rule}”)` : "";
-  return `${repeat.hook} refused one rule${what} ${repeat.count} times this week — write a papercut: node scripts/file-follow-up.mjs --papercut ${repeat.slug} --project <area> --symptom "<text>" --fix "<text>"`;
+  return `${repeat.hook} refused one rule${what} ${repeat.count} times this week — write a papercut: node scripts/file-follow-up.mjs --papercut ${repeat.slug} --touches scripts/${repeat.hook}.mjs --symptom "<text>" --fix "<text>"`;
 }
