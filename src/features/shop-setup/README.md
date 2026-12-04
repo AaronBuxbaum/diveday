@@ -6,7 +6,7 @@ switches, integrations, the website and embeds.
 ## Owns
 
 - Starting: `shop-signup.ts`, `setup-links.ts`, `setup-request-receipts/`,
-  `first-run.ts`, `first-day/`.
+  `first-run.ts` (with `setup-facts.ts`, its reads and the hide), `first-day/`.
 - Configuring: `features-page.ts`, `shop-contact-email.ts`, `shop-activity-page.ts`,
   `website-setup.ts`, `embed-settings-page.ts`.
 - Connecting: `integrations/`, `integration-backfill.ts`, `connections/`.

@@ -8,7 +8,6 @@ import type { AppDb } from "@/db/client";
 import { getCourseFormsForBooking } from "@/db/course-forms";
 import { packageDivesForBooking } from "@/db/dive-packages";
 import { listDiveSiteBriefingExtras } from "@/db/dive-sites";
-import { countGearItems } from "@/db/gear";
 import { getBookingPayment } from "@/db/payments";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import { bookings, interests, people, personRoles, trips } from "@/db/schema";
@@ -43,7 +42,6 @@ import { issuePartySeatClaims } from "../../../features/bookings/seat-claims/sto
 import { diverCrewWithAway } from "../../../features/crew-and-boats/crew-away-diver";
 import { shopClock } from "../../../features/day/shop-clock";
 import { siteSightings } from "../../../features/sites/trip-sightings";
-import { hasActiveCourses } from "../../../features/training/courses/store";
 import { getTripGuests } from "../../../features/trips/trip-guests/store";
 import { getTripOverview } from "../../../features/trips/trip-overview";
 import { loadTripSharedReads } from "../../../features/trips/trip-shared-reads";
@@ -129,11 +127,12 @@ describe("what a staff render sends", () => {
     const { stats } = await withQueryStats(async () => {
       const row = await getShopBySlug(db, shop.slug);
       if (!row) throw new Error("no shop");
+      // The badge streams into its slot and the nav waits only on today's boats; Courses and
+      // Gear stand by Features switch, so the chrome no longer counts courses or gear
+      // (desk-ops-02, -06). The badge's pass is still counted here: it is still sent.
       await Promise.all([
         countBlockedDiversNextBoatDay(db, row.id, shopClock(row, nowDate())),
         todayNextDepartureTripId(db, row.id, shopClock(row)),
-        hasActiveCourses(db, row.id),
-        countGearItems(db, row.id),
       ]);
     });
     expect(report("chrome (ShopChrome)", stats.queries)).toBeLessThanOrEqual(CHROME_CEILING);
@@ -559,7 +558,9 @@ const GATE_CEILING = 4;
 // (`requiredCourseFormsForTrips`, ADR 20261008-course-forms). The seeded shop
 // has course sessions in the horizon, so the read runs; a horizon of fun dives
 // skips it, and the signatures read is skipped while no course asks for a form.
-const CHROME_CEILING = 20;
+// 20 → 18 (desk-ops-02): Courses and Gear stand in the nav by Features switch, so the chrome
+// no longer asks whether the shop teaches or keeps a fleet.
+const CHROME_CEILING = 18;
 // 61 → 62: the bench's two Today rows, late and uncollected work orders, are
 // one statement (`listWorkOrdersNeedingAttention`, ADR 20261008-work-order-follow-up).
 // 62 → 63: a diver first counted aboard at a later checkpoint is on the boat

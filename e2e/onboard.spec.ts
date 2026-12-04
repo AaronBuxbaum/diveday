@@ -50,7 +50,7 @@ test("a freshly onboarded shop sees a first-run checklist on Today, and a step c
   await expect(page.getByText("Add your first departure")).toBeVisible();
   await expect(page.getByText("Share your public schedule")).toBeVisible();
   await expect(page.getByText("Connect payments", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("0 of 7 done")).toBeVisible();
+  await expect(page.getByText("0 of 10 done")).toBeVisible();
   await expect(page.locator('[data-first-run-primary="true"]')).toHaveCount(1);
   await expect(page.locator('[data-first-run-primary="true"]')).toHaveText("Add contact details");
   // A brand-new shop has completed none of the steps yet.
@@ -87,7 +87,7 @@ test("a freshly onboarded shop sees a first-run checklist on Today, and a step c
   await expect(
     page.getByText(staffCopy("shopHome.firstRun.contactDone"), { exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("1 of 7 done")).toBeVisible();
+  await expect(page.getByText("1 of 10 done")).toBeVisible();
   await expect(page.locator('[data-first-run-primary="true"]')).toHaveCount(1);
   await expect(page.locator('[data-first-run-primary="true"]')).toHaveText("Set up profile");
   await expect(page.getByText("Add your first dive site")).toBeVisible();
@@ -171,6 +171,45 @@ test("a shop outside the curated dive regions can pick its own timezone", async 
   await expect(page.getByText("Your shop is live.")).toBeVisible();
   await page.goto(`/shop/${unique}/settings#timezone`);
   await expect(page.locator('select[name="timezone"]')).toHaveValue("Asia/Jayapura");
+});
+
+/**
+ * **The boat the form suggests does not cost the owner the checklist** (desk-ops-01, #5068).
+ * Typing a boat at sign-up makes a real departure for tomorrow; it used to end first run on
+ * the spot, so contact, profile, units and sites were never offered, and the departure went on
+ * public sale with no price.
+ */
+test("a shop that typed a boat at sign-up still sees the checklist, and its departure is not on sale", async ({
+  page,
+}) => {
+  const unique = `first-boat-${Date.now()}`;
+  await page.goto(await mintOnboardFormPath(page));
+  await page.locator('input[name="shopName"]').filter({ visible: true }).fill("First Boat E2E");
+  await page.locator('input[name="shopSlug"]').filter({ visible: true }).fill(unique);
+  await page.locator('input[name="boat"]').filter({ visible: true }).fill("Sea Turtle");
+  await page.locator('input[name="departure"]').filter({ visible: true }).fill("08:00");
+  await page.locator('input[name="ownerName"]').filter({ visible: true }).fill("Nour Haddad");
+  await page
+    .locator('input[name="ownerEmail"]')
+    .filter({ visible: true })
+    .fill(`${unique}@example.com`);
+  await page
+    .locator('input[name="ownerPassword"]')
+    .filter({ visible: true })
+    .fill("owner-pass-123");
+  await page.getByRole("button", { name: "Create your shop" }).click();
+  await expect(page).toHaveURL(new RegExp(`/shop/${unique}$`));
+
+  await expect(page.getByRole("heading", { name: "First morning" })).toBeVisible();
+  await expect(page.getByText("Add your contact details")).toBeVisible();
+  await expect(page.getByText("Put Sea Turtle on sale")).toBeVisible();
+  await expect(page.getByText("Bring your divers over")).toBeVisible();
+  await expect(page.getByText("Invite your team")).toBeVisible();
+
+  // Private until priced: the public schedule does not list it.
+  await page.goto(`/s/${unique}`);
+  await expect(page.getByRole("heading", { name: "Schedule" })).toBeVisible();
+  await expect(page.locator(`a[href*="/s/${unique}/trips/"]`)).toHaveCount(0);
 });
 
 /**

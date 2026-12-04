@@ -87,8 +87,8 @@ export type StaffSection =
 
 /**
  * The sections in nav order, each led by the destination its row opens.
- * Courses and Gear are offered only to a shop that uses them
- * (`StaffNavOffers`); Settings sits at the foot of the sidebar.
+ * Courses and Gear go when the shop switches them off (`StaffNavOffers`);
+ * Settings sits at the foot of the sidebar.
  */
 const STAFF_NAV_SECTIONS = [
   { section: "today", id: "today" },
@@ -97,7 +97,7 @@ const STAFF_NAV_SECTIONS = [
   { section: "inbox", id: "inbox" },
   { section: "money", id: "orders" },
   { section: "safety", id: "safety" },
-  { section: "courses", id: "certifications" },
+  { section: "courses", id: "courses" },
   { section: "diveSites", id: "diveSites" },
   { section: "gear", id: "gear" },
   { section: "settings", id: "settings" },
@@ -116,9 +116,11 @@ export const STAFF_PHONE_TABS = [
 ] as const satisfies readonly StaffSection[];
 
 /**
- * Sections a shop sees only once it uses them. A shop that teaches no course
- * or keeps no rental fleet would otherwise carry a nav row that opens onto an
- * empty page every day. Both stay in the search, so a shop can start.
+ * What decides whether Courses and Gear are rows in the nav (desk-ops-02, issue #5069: Aaron,
+ * 2026-12-03). A new shop sees both, so the empty page is the door to its first course or
+ * rental unit; a Features switch takes a section away. Courses goes with the `courses` switch.
+ * Gear stays while the bench is on (`workOrders`) or the shop keeps a fleet, since the register
+ * is core and shown by presence.
  *
  * `switches` is the other half: a destination tied to a Features-page switch
  * (`STAFF_DESTINATION_COVERAGE` in `feature-coverage.ts`) is gone from the nav,
@@ -126,10 +128,17 @@ export const STAFF_PHONE_TABS = [
  * redirects. One map decides it, never a case per feature here.
  */
 export type StaffNavOffers = {
-  courses: boolean;
-  gear: boolean;
+  /** The shop keeps rental units of its own. */
+  gearFleet: boolean;
   switches: ShopSwitchesOn;
 };
+
+/** Whether a section the shop may switch away is offered (desk-ops-02). */
+function sectionOffered(section: StaffSection, offers: StaffNavOffers): boolean {
+  if (section === "courses") return offers.switches.courses;
+  if (section === "gear") return offers.switches.workOrders || offers.gearFleet;
+  return true;
+}
 
 export type StaffDestinationId =
   | "today"
@@ -147,7 +156,7 @@ export type StaffDestinationId =
   | "newWorkOrder"
   | "rentOut"
   | "courses"
-  | "certifications"
+  | "courseFollowUp"
   | "reviews"
   | "requests"
   | "inbox"
@@ -217,7 +226,7 @@ export const STAFF_DESTINATION_LABEL_KEYS: Record<StaffDestinationId, StaffMessa
   newWorkOrder: "shared.shopNavLinks.newWorkOrder",
   rentOut: "shared.shopNavLinks.rentOut",
   courses: "shared.shopNavLinks.courses",
-  certifications: "shared.shopNavLinks.certifications",
+  courseFollowUp: "shared.shopNavLinks.courseFollowUp",
   reviews: "shared.shopNavLinks.reviews",
   requests: "shared.shopNavLinks.requests",
   inbox: "shared.shopNavLinks.inbox",
@@ -336,7 +345,9 @@ export const STAFF_DESTINATIONS: readonly StaffDestination[] = [
   // Safety's other tab: the drills the crew has run.
   { id: "drills", suffix: "/safety/drills", section: "safety", gate: "reports" },
   { id: "courses", suffix: "/courses", section: "courses" },
-  { id: "certifications", suffix: "/certifications", section: "courses" },
+  // The courses' follow-up: cards to validate and send to the agency (desk-ops-09: one name,
+  // Courses, for the section; the catalog leads it).
+  { id: "courseFollowUp", suffix: "/courses/follow-up", section: "courses" },
   // The rental fleet (ADR 20260815-minimal-gear-register) and the bench beside
   // it (ADR 20261008-gear-work-orders). Ungated: gear is any-staff work
   // (H-20260724-initial-gear-policy-sizing), and a technician is staff.
@@ -405,7 +416,7 @@ export const STAFF_DESTINATIONS: readonly StaffDestination[] = [
  * because both read the week on screen.
  */
 export const STAFF_SECTION_TABS = {
-  courses: ["certifications", "courses"],
+  courses: ["courses", "courseFollowUp"],
   gear: ["gear", "workOrders"],
   inbox: ["inbox", "requests", "reviews"],
   money: ["orders", "promoCodes", "reports", "ownerStats"],
@@ -527,7 +538,7 @@ export function staffNavSections(
   );
   const items: StaffNavItem[] = [];
   for (const { section, id } of STAFF_NAV_SECTIONS) {
-    if ((section === "courses" || section === "gear") && !offers[section]) continue;
+    if (!sectionOffered(section, offers)) continue;
     const lead = visible.find((destination) => destination.id === id);
     const destination =
       lead ??

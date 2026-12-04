@@ -308,7 +308,7 @@
     "emailSettings": "Email settings",
     "security": "Security",
     "activity": "Activity",
-    "certifications": "Follow-up",
+    "courseFollowUp": "Follow-up",
     "drills": "Drills",
     "safetyOverviewTab": "Overview"
   },
@@ -320,7 +320,7 @@
     "inbox": "Inbox",
     "money": "Money",
     "safety": "Safety",
-    "courses": "Certifications",
+    "courses": "Courses",
     "gear": "Gear",
     "settings": "Settings",
     "more": "More",

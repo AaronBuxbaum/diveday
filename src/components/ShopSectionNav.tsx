@@ -2,7 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  Suspense,
+  use,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import { Badge } from "@/components/ui/badge";
@@ -40,16 +49,21 @@ export type ShopSectionNavCopy = {
   more: string;
   /** More's last row: the boats saved on this phone, `/offline-manifest` (mobile-dock-06). */
   savedBoats: string;
-  /** The blocked count's noun, already pluralised for the number it carries. */
-  blockedLabel: string;
 };
+
+/** Today's blocked-diver count, with its sentence already pluralised for the number. */
+export type NavBlockedCount = { count: number; label: string };
 
 type NavProps = {
   root: string;
   gates: StaffDestinationGates;
   items: readonly StaffNavItem[];
-  /** Divers held back by medical review, badged on Today. */
-  blocked?: number;
+  /**
+   * Divers held back by medical review, badged on Today. **A promise, so the nav never waits on
+   * it** (desk-ops-06): the count costs a readiness pass, and the rows paint while it runs. Until
+   * it lands there is no badge at all, never a "0 blocked" a screen reader would read.
+   */
+  blocked?: Promise<NavBlockedCount>;
   copy: ShopSectionNavCopy;
 };
 
@@ -91,6 +105,33 @@ function useHydratedKey(): string {
     subscribeNever,
     () => "client",
     () => "server",
+  );
+}
+
+function BlockedOnce({
+  blocked,
+  children,
+}: {
+  blocked: Promise<NavBlockedCount>;
+  children: (count: NavBlockedCount) => ReactNode;
+}) {
+  const answer = use(blocked);
+  return answer.count > 0 ? children(answer) : null;
+}
+
+/** The badge's slot: nothing until the count arrives, then the badge when anyone is blocked. */
+function LateBlocked({
+  blocked,
+  children,
+}: {
+  blocked: Promise<NavBlockedCount> | undefined;
+  children: (count: NavBlockedCount) => ReactNode;
+}) {
+  if (!blocked) return null;
+  return (
+    <Suspense fallback={null}>
+      <BlockedOnce blocked={blocked}>{children}</BlockedOnce>
+    </Suspense>
   );
 }
 
@@ -141,8 +182,10 @@ export function ShopSidebar({ root, gates, items, blocked, copy }: NavProps) {
         >
           <StaffDestinationIcon id={item.destination.id} className="size-5 shrink-0" />
           {copy.sections[item.section]}
-          {item.destination.badge && blocked ? (
-            <BlockedBadge count={blocked} label={copy.blockedLabel} />
+          {item.destination.badge ? (
+            <LateBlocked blocked={blocked}>
+              {({ count, label }) => <BlockedBadge count={count} label={label} />}
+            </LateBlocked>
           ) : null}
         </Link>
       </li>
@@ -298,19 +341,25 @@ export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
                   >
                     <span className="relative">
                       <StaffDestinationIcon id={item.destination.id} className="size-6" />
-                      {item.destination.badge && blocked ? (
+                      {item.destination.badge ? (
                         // A dot over the icon's corner: the digit would crowd a
                         // 64px tab. The sentence follows the name, for a screen
                         // reader.
-                        <span
-                          aria-hidden="true"
-                          className="absolute -top-0.5 -end-1 size-2.5 rounded-full border-2 border-surface bg-danger"
-                        />
+                        <LateBlocked blocked={blocked}>
+                          {() => (
+                            <span
+                              aria-hidden="true"
+                              className="absolute -top-0.5 -end-1 size-2.5 rounded-full border-2 border-surface bg-danger"
+                            />
+                          )}
+                        </LateBlocked>
                       ) : null}
                     </span>
                     <span className="whitespace-nowrap">{copy.sections[item.section]}</span>
-                    {item.destination.badge && blocked ? (
-                      <span className="sr-only"> {copy.blockedLabel}</span>
+                    {item.destination.badge ? (
+                      <LateBlocked blocked={blocked}>
+                        {({ label }) => <span className="sr-only"> {label}</span>}
+                      </LateBlocked>
                     ) : null}
                   </Link>
                 </li>

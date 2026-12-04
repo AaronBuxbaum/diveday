@@ -58,6 +58,20 @@ describe("createFirstDay", () => {
     expect(trip?.endsAt.toISOString()).toBe("2026-09-02T15:30:00.000Z");
   });
 
+  // desk-ops-01 (#5068): the departure has no price and no site, so it must not be on sale.
+  it("keeps the departure off the public schedule until the shop prices it", async () => {
+    const { db, shop } = ctx;
+    const created = await createFirstDay(db, asFirstDayShop(shop), {
+      boatName: "Quiet Hull",
+      departure: "08:00",
+      now: new Date("2026-09-01T21:00:00Z"),
+    });
+    if (!created) throw new Error("createFirstDay refused a well-formed first day");
+    const [trip] = await db.select().from(trips).where(eq(trips.id, created.tripId));
+    expect(trip?.isPrivate).toBe(true);
+    expect(trip?.priceCents).toBeNull();
+  });
+
   it("puts the departure on the shop's tomorrow, not the server's", async () => {
     const { db, shop } = ctx;
     // 03:00 UTC on the 2nd is still 11 PM on the 1st in Key Largo.
