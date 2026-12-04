@@ -17,7 +17,7 @@ is unknown rather than zero.
 | Save or inspect durable state | `pnpm task:state <prepared-state.json>` / `pnpm task:state` |
 | Plan changed UI evidence | `pnpm visual:review --grep <capture-title> --plan` |
 | Generate changed UI evidence | `pnpm visual:review --grep <capture-title> --route <route> --role <role> --fixture <seed> --state <state> --expect <selector>` |
-| Verify before push | `pnpm verify:push --quick`; JSON result in Git worktree metadata |
+| Verify before push | `pnpm verify --push --quick`; JSON result in Git worktree metadata |
 | Read hosted failures | Download the workflow's `ci-result-<attempt>` artifact |
 | Import downloaded CI result | `pnpm task:metrics --import-ci <ci-result.json>` |
 | Record explicit observations | `pnpm task:metrics <event.json>` |

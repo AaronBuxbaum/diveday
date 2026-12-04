@@ -80,7 +80,7 @@ read "650 unpushed commits" on every prompt. A detached HEAD now says "detached 
 and counts nothing; a branch with no upstream yet is still counted against every remote, which is
 honest for a branch nobody has pushed. At startup and resume the hook also runs
 `git fetch --quiet --prune origin main claude/*` (20 s bound, skipped when `FETCH_HEAD` is under ten
-minutes old, `DIVEDAY_SESSION_FETCH=0` to opt out) before reading anything, so `verify:push`,
+minutes old, `DIVEDAY_SESSION_FETCH=0` to opt out) before reading anything, so `verify --push`,
 `check:closing-keywords` and the migration guard measure from a current base, and the
 `unpushed-work` hook below sees current remote refs. A failed fetch is said in the block.
 
@@ -182,8 +182,8 @@ refusal would cost a wasted call and a retry for a fix that is purely mechanical
 it leaves chains, pipes, background jobs and any run that already names a reporter as typed.
 
 There is no push guard. From 2026-10-12 to 2026-10-25 a `PreToolUse` hook refused a `git push`
-of a commit `pnpm verify:push` had not stamped; Aaron removed it on 2026-10-25 ("remove the push
-guard and the verify:push requirement"). A plain `git push` works, CI is the gate, and a red run
+of a commit `pnpm verify --push` had not stamped; Aaron removed it on 2026-10-25 ("remove the push
+guard and the verify --push requirement"). A plain `git push` works, CI is the gate, and a red run
 is fixed forward.
 
 ## `guard-pr-body.mjs` — the body CI reads, checked before it is sent

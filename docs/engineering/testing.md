@@ -153,7 +153,7 @@ coverage report. A behavior change edits its story in the same PR.
 | When | What runs |
 | --- | --- |
 | Before a commit | the guard you touched, `pnpm lint`, `pnpm typecheck`, `pnpm test <file>`; a changed flow's specs; a changed surface's captures in light (the **verify** skill) |
-| Before a push, optional (CI is the gate) | `pnpm verify:push`: regen and a clean tree, check:repo and `guards`, every source-reading test, `vitest related`, and the specs `pnpm e2e:affected` names ([verifying.md](../agents/verifying.md#the-pre-push-gate)) |
+| Before a push, optional (CI is the gate) | `pnpm verify --push`: regen and a clean tree, check:repo and `guards`, every source-reading test, `vitest related`, and the specs `pnpm verify --plan` names ([verifying.md](../agents/verifying.md#the-pre-push-gate)) |
 | Every pull request | repo checks, lint, typecheck (one job), all unit tests (6 shards) with the coverage floors, the breakage drills when a money or safety file changed, the build, every Playwright spec (6 shards), the light-mode captures `visual-affected` selects (up to 8 shards, 7 for every light capture), the fast lane; real Postgres when `src/db/**`, `src/features/**`, `drizzle/**`, the Postgres test harness or `ci.yml` changed |
 | Push to `main` | all of the above with every capture, light and dark: the next baseline |
 | Nightly | real Postgres (ci.yml's schedule), the one-day simulation, quarantined tests and the flake hunt (`e2e-nightly.yml`), the follow-up scan |
@@ -246,7 +246,7 @@ What a diff runs is decided by reading it, at two places:
   run. The `visual-all` label forces everything, dark included; every surface not captured is
   copied from the baseline before the compare. Locally, `--grep <file>` writes the light-mode
   Playwright grep for the same selection.
-- **Specs before a push**: `scripts/e2e-affected.mjs`, run by `verify:push`. *Strong*: a spec or
+- **Specs before a push**: `scripts/e2e-affected.mjs`, run by `verify --push`. *Strong*: a spec or
   helper the diff edits, a spec quoting text the diff removed (a seeded name included), a spec
   reading an en-US key whose value changed by its full dotted key, a spec naming a seeded record
   or seed constant on a changed seed line when at most three specs name it, a spec visiting a

@@ -31,7 +31,7 @@ in [route-map.md](route-map.md).
 | Command | What |
 | --- | --- |
 | `pnpm dev` | dev server at localhost:3000, supervised by `scripts/dev-server.mjs`. Wait for its **`dev: serving … — warmed in Ns`**; Next's `✓ Ready` lands ~26s earlier and means only "listening". The supervisor restarts an OOM-bound `next dev` before the kernel does and says so. One dev server per *checkout*: the lock is `.next/dev/lock`, so `--port` does not buy a second (ADR 20260903-the-dev-server-is-supervised; the **run** skill) |
-| `pnpm lint`, `pnpm typecheck`, `pnpm test <file>`, `pnpm e2e:affected`, `pnpm verify:push`, `pnpm e2e <spec>`, `pnpm check` | the pre-commit and pre-push checklist, and which of them CI runs instead, is the **verify** skill; the reasoning is [verifying.md](verifying.md) |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test <file>`, `pnpm verify --plan`, `pnpm verify --push`, `pnpm e2e <spec>`, `pnpm check` | the pre-commit and pre-push checklist, and which of them CI runs instead, is the **verify** skill; the reasoning is [verifying.md](verifying.md) |
 | `pnpm lint:fix` | Biome autofix |
 | `pnpm agent:doctor` | Node against `.nvmrc`, `gh`, `origin/main`'s age, `node_modules`, stray processes, remote branches with no open PR and the stack, each with its fix; a row only a human can change (the Node, the branches) is `info` and stays out of the two-line summary the session-start block carries |
 | `node scripts/stack-map.mjs` | the stack HEAD is in — layers bottom to top, the top, other tips, merged sub-branches, each layer's paths — derived from remote refs (`--json` for a machine); the per-prompt line carries the position |
@@ -174,7 +174,7 @@ of history markers in each `src` file's comments may only fall (`pnpm check:comm
   ([docs/agents/verifying.md](verifying.md)).
 - **Verify before commit, and let CI run anything whole.** The checklist is the **verify** skill,
   and nowhere else; the line between what you run and what CI runs, and why, is
-  [docs/agents/verifying.md](verifying.md). Nothing gates a push: a plain `git push` works, CI is the gate, and a red run is fixed forward (Aaron, 2026-10-25: "remove the push guard and the verify:push requirement"). `pnpm verify:push --quick` is an optional local run when you want an answer before CI's. Push once per round: each
+  [docs/agents/verifying.md](verifying.md). Nothing gates a push: a plain `git push` works, CI is the gate, and a red run is fixed forward (Aaron, 2026-10-25: "remove the push guard and the verify:push requirement"). `pnpm verify --push --quick` is an optional local run when you want an answer before CI's. Push once per round: each
   push cancels the CI run of the one before. Open the PR before it is green when that is the
   fastest way to learn what is broken, say in the body what you ran and what you did not, and work
   what comes back — a red PR you are driving is fine, a red PR you have stopped driving is not.

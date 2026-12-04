@@ -109,7 +109,10 @@ describe("liveAbsorbed", () => {
   it("keeps one copy of a record a merge replayed, and only the newest ten", () => {
     const merge = { why: "merge of main", files: { "x.ts": "1 -> 2" } };
     expect(liveAbsorbed([merge, { ...merge }, merge], { "x.ts": 2 })).toEqual([merge]);
-    const many = Array.from({ length: 12 }, (_, i) => ({ why: `r${i}`, files: { "x.ts": "1 -> 2" } }));
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      why: `r${i}`,
+      files: { "x.ts": "1 -> 2" },
+    }));
     const kept = liveAbsorbed(many, { "x.ts": 2 });
     expect(kept.map((entry) => entry.why)).toEqual(many.slice(2).map((entry) => entry.why));
   });

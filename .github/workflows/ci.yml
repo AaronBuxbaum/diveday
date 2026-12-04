@@ -311,7 +311,7 @@ jobs:
       # and drops everything after that `--` as unparsed — every shard then
       # silently runs the full suite instead of its 1/4 slice.
       #
-      # The third reporter annotates each failed test file, so `pnpm verify:push` on the layer
+      # The third reporter annotates each failed test file, so `pnpm verify --push` on the layer
       # above can re-run exactly what is red here (src/test/failed-files-reporter.ts).
       #
       # The second reporter records each file's wall time into the artifact
@@ -693,12 +693,12 @@ jobs:
   # that followed a red run and came back red, 14 were red again on a test
   # that run had already named; and a spec the diff edits, or one quoting text
   # it removed, is the `strong` tier `scripts/e2e-affected.mjs` already names
-  # for `verify:push`.
+  # for `verify --push`.
   #
   # So on one runner, once the build's artifact exists, `scripts/fast-lane.mjs`
   # picks two short lists: the spec files and capture titles the branch's
   # latest finished red CI run named (`scripts/own-ci.mjs`, the reading
-  # `verify:push` replays), and the strong specs against the pull request's
+  # `verify --push` replays), and the strong specs against the pull request's
   # base, capped at about four recorded CI-minutes (`scripts/e2e-durations.json`).
   # What the strong list leaves of those four minutes is filled (2026-10-24)
   # with the repository's recent-failure specs, newest first and at most

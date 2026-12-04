@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-// `pnpm verify:push`: everything a push must survive that this container can answer, run once,
+// `pnpm verify --push`: everything a push must survive that this container can answer, run once,
 // and a stamp saying HEAD passed it. Optional: nothing refuses a push without it, and CI is the
 // gate (Aaron, 2026-10-25: "remove the push guard and the verify:push requirement").
 //
@@ -27,10 +27,10 @@
 // everything"), and the output and the stamp end with what was not run here (`notRunHere`), so a
 // green gate is never mistaken for a green suite.
 //
-//   pnpm verify:push                      run it
-//   pnpm verify:push --plan               print the base, the steps and the selected specs, run nothing
-//   pnpm verify:push --base-red <file…>   also run these, when the base is red on a job that names none
-//   pnpm verify:push --quick              static checks and selected units; browser replay only
+//   pnpm verify --push                      run it
+//   pnpm verify --push --plan               print the base, the steps and the selected specs, run nothing
+//   pnpm verify --push --base-red <file…>   also run these, when the base is red on a job that names none
+//   pnpm verify --push --quick              static checks and selected units; browser replay only
 //                                         for named failures on the base
 //
 // `--quick` is the default way to push (Aaron, 2026-10-16: "stop the pattern of waiting for the
@@ -357,7 +357,7 @@ export function browserSpecs({ changed, strong, reach, rank, record }) {
 }
 
 /**
- * What this run did not run, said plainly in the output and the stamp, so "verify:push is
+ * What this run did not run, said plainly in the output and the stamp, so "verify --push is
  * green" is never read as "every test passed here". CI runs all of it.
  */
 export function notRunHere({ docsOnly, testsOnly, specs, allSpecs, captures = [], quick = false }) {
@@ -484,19 +484,18 @@ function allSpecFiles() {
     .sort();
 }
 
-async function main() {
-  const args = process.argv.slice(2);
+export async function main(args = process.argv.slice(2)) {
   const quick = args.includes("--quick");
   const git = gitReader(ROOT);
   const head = git(["rev-parse", "HEAD"]);
   if (!head) {
-    console.error("verify:push: git could not read HEAD.");
+    console.error("verify --push: git could not read HEAD.");
     process.exit(1);
   }
   const dirty = git(["status", "--porcelain", "--untracked-files=normal"]);
   if (dirty && !args.includes("--plan")) {
     console.error(
-      "verify:push: the working tree has uncommitted changes. The stamp vouches for a commit, so commit first:\n" +
+      "verify --push: the working tree has uncommitted changes. The stamp vouches for a commit, so commit first:\n" +
         dirty,
     );
     process.exit(1);
@@ -512,7 +511,7 @@ async function main() {
     ? changedDiff({ root: ROOT, base, git })
     : affectedSpecs({ root: ROOT, base, git });
   if (!selection) {
-    console.error("verify:push: could not diff against a base (is origin/main fetched?).");
+    console.error("verify --push: could not diff against a base (is origin/main fetched?).");
     process.exit(1);
   }
   const record = durations(ROOT);
@@ -540,7 +539,7 @@ async function main() {
   const decision = quick ? quickBase(baseVerdict) : baseVerdict;
   for (const line of quick ? decision.lines : []) console.log(line);
   if (decision.refuse && !docsOnly) {
-    console.error(`verify:push: ${decision.refuse}`);
+    console.error(`verify --push: ${decision.refuse}`);
     if (!args.includes("--plan")) process.exit(1);
   }
   const existing = (file) => existsSync(path.join(ROOT, file));
@@ -552,7 +551,7 @@ async function main() {
     });
     baseSpecs = docsOnly ? [] : [...new Set(decision.specs)];
   } catch (error) {
-    console.error(`verify:push: ${error.message}`);
+    console.error(`verify --push: ${error.message}`);
     process.exit(1);
   }
   // The branch's own last CI run (scripts/own-ci.mjs): a fix-forward push runs what that run
@@ -610,7 +609,7 @@ async function main() {
   if (quick) {
     for (const reason of unitSelection.reasons) console.log(`  unit selection: ${reason}`);
     console.log(
-      `verify:push --quick: ${selection.changed.length} file(s) against ${selection.base}; ` +
+      `verify --push --quick: ${selection.changed.length} file(s) against ${selection.base}; ` +
         "static checks and the unit tests they reach. CI runs the rest; fix forward if it goes red.",
     );
     if (baseSpecs.length > 0)
@@ -619,7 +618,7 @@ async function main() {
       console.log(`  replaying red captures from own CI: ${captures.length}, light mode only`);
   } else {
     console.log(
-      `verify:push: ${selection.changed.length} file(s) against ${selection.base}; ` +
+      `verify --push: ${selection.changed.length} file(s) against ${selection.base}; ` +
         `${strong.length} spec(s) the diff names, ${reachRun.length} it reaches, all run here ` +
         `(about ${Math.round(estimateMs(specs, record) / 60000)} CI-minutes of browser tests).`,
     );
@@ -782,7 +781,7 @@ async function main() {
       );
       if (!stable()) {
         console.error(
-          "verify:push: inputs changed during verification; no receipts banked. Restore a clean committed tree and rerun.",
+          "verify --push: inputs changed during verification; no receipts banked. Restore a clean committed tree and rerun.",
         );
         process.exitCode = 1;
         return;
@@ -835,7 +834,7 @@ async function main() {
       const after = git(["status", "--porcelain", "--untracked-files=normal"]);
       if (after) {
         failed = true;
-        why = `\nIt rewrote generated files; look at them, commit them, and run verify:push again:\n${after}`;
+        why = `\nIt rewrote generated files; look at them, commit them, and run verify --push again:\n${after}`;
       }
     }
     const fallback = step.workers && readFileSync(log, "utf8").match(BROWSER_FALLBACK);
@@ -856,7 +855,7 @@ async function main() {
     if (failed) {
       console.error(`✗ ${step.name} (${seconds}s) — full log: ${log}\n${tail(log)}${why}`);
       console.error(
-        "\nverify:push: red. Fix it and run again. A failure that is red on the base branch too " +
+        "\nverify --push: red. Fix it and run again. A failure that is red on the base branch too " +
           "is still yours to name: see docs/agents/verifying.md#the-pre-push-gate.",
       );
       process.exit(1);
@@ -867,7 +866,7 @@ async function main() {
 
   if (!stable()) {
     console.error(
-      "verify:push: HEAD or working inputs changed during checks; no push stamp written.",
+      "verify --push: HEAD or working inputs changed during checks; no push stamp written.",
     );
     process.exitCode = 1;
     return;
@@ -912,14 +911,7 @@ async function main() {
   } catch (error) {
     console.warn(`Verification passed, but task metrics could not be recorded: ${error.message}`);
   }
-  console.log(`verify:push${quick ? " --quick" : ""}: green. ${head.slice(0, 9)} may be pushed.`);
+  console.log(`verify --push${quick ? " --quick" : ""}: green. ${head.slice(0, 9)} may be pushed.`);
   console.log("Not run here, so CI is the first to run it:");
   for (const line of skipped) console.log(`  - ${line}`);
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
-  });
 }

@@ -69,7 +69,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
  * The one fetch a session makes on its own, at startup and resume: `main`, which
- * `verify:push`, `check:closing-keywords` and the migration guard all measure from, and the
+ * `verify --push`, `check:closing-keywords` and the migration guard all measure from, and the
  * all provider thread branches `stack-map.mjs` derives the stack from. A container's refs are
  * whatever its clone saw, and on 2026-10-10 that was an `origin/main` five days and 650 commits
  * old. `--prune` drops refs of merged-and-deleted branches, so a merged layer leaves the stack.
@@ -483,7 +483,7 @@ export function sessionBlock(
   }
   if (fetched === "failed") {
     lines.push(
-      "`git fetch origin main` failed or timed out at session start: origin/main may be stale, so `pnpm verify:push` and `check:closing-keywords` may measure from an old base.",
+      "`git fetch origin main` failed or timed out at session start: origin/main may be stale, so `pnpm verify --push` and `check:closing-keywords` may measure from an old base.",
     );
   }
   if (fastForwarded) {

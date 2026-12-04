@@ -47,7 +47,7 @@ export const RED_RUNS_PER_PR_MAX = 1.0;
  * Over this repeat-red rate, the week files an issue. 2026-10-22 review: 37 pushes followed a red
  * run, 18 came back red, and 14 of those 18 were red again on a test the previous run had named
  * (14/37, 38%, by this script's measure). A push meant to fix a named test should rarely fail it
- * again now that `verify:push` replays it.
+ * again now that `verify --push` replays it.
  */
 export const REPEAT_RED_MAX = 0.25;
 
@@ -228,7 +228,7 @@ export function issueBody(health, { since, until, runUrl }) {
       .trim(),
     why: "Nobody reads two weeks of CI runs by hand until landing code has already got slow; this check exists so the trend is seen in its first week. Which cause dominates (fix pushes not checked against the failures they fix, big pushes, slower shards, a red base) changes week to week, and only the runs say which.",
     proposed:
-      "Read the failing jobs and the repeat reds in the table. A high repeat-red rate means fix pushes are going out without replaying what CI named, so check `verify:push`'s own-CI step and the Fast lane job. High red runs per pull request with few repeats means new breaks: look at push size and at which job ranks first. Fix the cause, not the threshold.",
+      "Read the failing jobs and the repeat reds in the table. A high repeat-red rate means fix pushes are going out without replaying what CI named, so check `verify --push`'s own-CI step and the Fast lane job. High red runs per pull request with few repeats means new breaks: look at push size and at which job ranks first. Fix the cause, not the threshold.",
     prompt:
       "The weekly CI health check (`.github/workflows/ci-health.yml`, running `scripts/ci-health.mjs`) found red CI runs per pull request or the repeat-red rate over its threshold; this issue's body and comments hold each week's table. Read `docs/agents/verifying.md` (the pre-push gate and the Fast lane), `scripts/own-ci.mjs` and `scripts/fast-lane.mjs`, then the runs behind the top failing job with `gh api repos/AaronBuxbaum/diveday/actions/runs/<id>/jobs`. Find the dominant cause and fix it in the gate or the workflow, with a failing test first for a script. Done is `node scripts/ci-health.mjs` under both thresholds for a week, plus `pnpm lint`, `pnpm typecheck` and `pnpm check:repo`. Close this issue when the week's check reads healthy.",
   });
