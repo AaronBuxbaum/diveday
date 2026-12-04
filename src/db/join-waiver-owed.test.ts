@@ -2,18 +2,20 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { nowDate } from "@/lib/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import type { ParticipantType } from "@/lib/participant-types";
 import { WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { createBooking } from "./bookings";
 import { joinWaiverOwed } from "./join-waiver-owed";
 import { getBookingReadiness } from "./readiness";
 import { bookings, tripRequirements, waiverRecords } from "./schema";
+import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "./waivers";
 
 const ctx = fileScopedShopContext({ realShop: true });
 
-async function seat(tripIndex = 0) {
+async function seat(tripIndex = 0, participantType?: ParticipantType) {
   const { db, shop } = ctx;
   const trip = (await upcomingTripsWithCounts(db, shop.id))[tripIndex];
   if (!trip) throw new Error("demo trip missing");
@@ -23,6 +25,7 @@ async function seat(tripIndex = 0) {
     tripId: trip.id,
     fullName: "Nora Quinn",
     email: "nora.owed@example.com",
+    participantType,
   });
   if (!outcome.ok) throw new Error(`booking failed: ${outcome.reason}`);
   return { db, shop, tripId: trip.id, bookingId: outcome.bookingId };
@@ -43,6 +46,28 @@ async function sign(bookingId: string, signedAt?: Date) {
       .set({ signedAt, completedAt: signedAt })
       .where(eq(waiverRecords.id, issued.recordId));
   }
+  return issued.recordId;
+}
+
+/**
+ * A referral a physician cleared on an evaluation dated past the release's
+ * year, on a signature given today: the signature stands, the medical does not.
+ */
+async function signClearedOnStaleEvaluation(bookingId: string) {
+  const recordId = await sign(bookingId);
+  const [staffer] = await listStaff(ctx.db, ctx.shop.id);
+  if (!staffer) throw new Error("expected seeded staff");
+  await ctx.db
+    .update(waiverRecords)
+    .set({
+      status: "medical_review",
+      medicalReviewRequired: true,
+      medicalClearedAt: nowDate(),
+      medicalClearedByPersonId: staffer.person.id,
+      medicalClearancePhysicianName: "Dr. Imani Hale",
+      medicalClearanceEvaluatedOn: longAgo().toISOString().slice(0, 10),
+    })
+    .where(eq(waiverRecords.id, recordId));
 }
 
 /** The answer the whole-roster readiness read gives, which the light read must match. */
@@ -109,6 +134,18 @@ describe("joinWaiverOwed", () => {
     await sign(first.bookingId, longAgo());
     const second = await seat(1);
     await expectOwed(second.bookingId, true);
+  });
+
+  it("owes a diver a fresh release when the physician's evaluation behind it has aged out", async () => {
+    const { bookingId } = await seat();
+    await signClearedOnStaleEvaluation(bookingId);
+    await expectOwed(bookingId, true);
+  });
+
+  it("owes a rider nothing on that same release: a rider is not held to the medical", async () => {
+    const { bookingId } = await seat(0, "rider");
+    await signClearedOnStaleEvaluation(bookingId);
+    await expectOwed(bookingId, false);
   });
 
   it("owes nothing on a held seat", async () => {

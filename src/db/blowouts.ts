@@ -674,7 +674,6 @@ async function sendPendingBlowoutMessages(
       const locale = recipientLocale(row.person.locale, shop.defaultLocale);
       await textBlowoutSeat(db, text, summary, {
         shopId: input.shopId,
-        bookingId: row.diver.bookingId,
         blowoutDiverId: row.diver.id,
         phone: row.person.phone,
         locale,
