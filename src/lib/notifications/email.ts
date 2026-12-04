@@ -14,6 +14,7 @@ import {
   formatMoneyScanned,
   formatShortDate,
   formatTimeRangeTz,
+  formatTimeTz,
 } from "@/lib/format";
 import type { ShopMilestone } from "@/lib/founder-metrics";
 import { escapeHtml } from "@/lib/html";
@@ -402,6 +403,28 @@ export function tripConditionsHoldEmail(input: TripConditionsHoldEmailInput): No
     subject: t("notifications.tripConditionsHold.subject", { tripTitle: input.tripTitle }),
     text: `${greeting.text}\n\n${body}${detailText}\n\n${seeUpdate}:\n${input.tripUrl}\n`,
     html: `<p>${greeting.html}</p><p>${bodyHtml}</p>${detailHtml}${emailButton(input.tripUrl, seeUpdate)}`,
+  };
+}
+
+export function tripGoingEmail(input: TripConditionsHoldEmailInput): NotificationEmail {
+  const t = diverTranslator(input.locale);
+  const greeting = notificationGreeting(t, input.diverName);
+  const facts = {
+    tripTitle: input.tripTitle,
+    date: formatShortDate(input.startsAt, input.locale, input.timezone),
+    time: formatTimeTz(input.startsAt, input.locale, input.timezone),
+  };
+  const body = t("notifications.tripGoing.body", facts);
+  const bodyHtml = t("notifications.tripGoing.body", {
+    tripTitle: `<strong>${escapeHtml(input.tripTitle)}</strong>`,
+    date: escapeHtml(facts.date),
+    time: escapeHtml(facts.time),
+  });
+  const seeTrip = t("notifications.tripGoing.seeTrip");
+  return {
+    subject: t("notifications.tripGoing.subject", { tripTitle: input.tripTitle }),
+    text: `${greeting.text}\n\n${body}\n\n${seeTrip}:\n${input.tripUrl}\n`,
+    html: `<p>${greeting.html}</p><p>${bodyHtml}</p>${emailButton(input.tripUrl, seeTrip)}`,
   };
 }
 

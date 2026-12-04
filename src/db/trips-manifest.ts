@@ -17,7 +17,13 @@ import { seatNotCancelled } from "./trips-queries";
 /** Email recipients holding active seats on one tenant-scoped trip, one row per seat. */
 export async function listTripDiverContacts(db: AppDb, shopId: string, tripId: string) {
   return db
-    .select({ bookingId: bookings.id, fullName: people.fullName, email: bookingAddress })
+    .select({
+      bookingId: bookings.id,
+      fullName: people.fullName,
+      email: bookingAddress,
+      phone: people.phone,
+      locale: people.locale,
+    })
     .from(bookings)
     .innerJoin(people, eq(people.id, bookings.personId))
     .where(

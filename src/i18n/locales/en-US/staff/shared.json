@@ -695,6 +695,15 @@
     "notToldPlace": "Not told. The divers still have the old meeting point.",
     "tellThem": "Tell them"
   },
+  "conditionsHold": {
+    "tellingHold": "Telling divers about the hold…",
+    "tellingGoing": "Telling divers it’s on…",
+    "toldHoldOne": "Told {count} diver about the hold.",
+    "toldHoldOther": "Told {count} divers about the hold.",
+    "toldGoingOne": "Told {count} diver it’s on.",
+    "toldGoingOther": "Told {count} divers it’s on.",
+    "notTold": "Not told."
+  },
   "formDraft": {
     "pickedUp": "Picked up from the desk, {time}.",
     "startOver": "Start over",

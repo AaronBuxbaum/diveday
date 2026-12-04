@@ -8,6 +8,8 @@ import {
   isNull,
   lt,
   lte,
+  ne,
+  notExists,
   notInArray,
   or,
   sql,
@@ -46,6 +48,7 @@ import {
   shopSenderOf,
 } from "@/lib/notifications";
 import { confirmationExtras } from "@/lib/notifications/confirmation-extras";
+import type { CourtesyDelivery } from "@/lib/notifications/courtesy";
 import { ACTIONABLE_PROVIDER_STATUSES, type ProviderEmailStatus } from "@/lib/notifications/events";
 import { notificationTripTitle } from "@/lib/notifications/kinds";
 import { reviveDates } from "@/lib/notifications/revive-dates";
@@ -66,15 +69,7 @@ import {
   withErasureCoordinatedBookingSend,
   withErasureCoordinatedPersonSend,
 } from "./erasure-coordinated-send";
-import {
-  correctFlySafeForBooking,
-  discardRefusedFlySafeExposure,
-  prepareFlySafeExposure,
-  queuedFlySafeCorrectionState,
-  rearmFailedFlySafeCorrection,
-  rememberFlySafeTold,
-} from "./fly-safe-correction";
-import { readReminderFlySafeHours } from "./fly-safe-plan";
+import { queuedFlySafeCorrectionState, rearmFailedFlySafeCorrection } from "./fly-safe-correction";
 import { latestDeliveryOnly } from "./latest-delivery";
 import { isTransactionExecutor } from "./query-helpers";
 import {
@@ -94,7 +89,7 @@ import {
 import { HELD_SEND_ERROR_CODES, notificationHeldBeforeSend } from "./send-holds";
 import { shopHasFeatureOn } from "./shops";
 import { livePerson, liveTrip } from "./trips-live";
-import { seatHeld, seatNotCancelled } from "./trips-queries";
+import { seatNotCancelled } from "./trips-queries";
 
 const RETRY_QUEUE_LIMIT = 100;
 
@@ -827,97 +822,6 @@ function reviveQueuedNotification(payload: Notification): Notification {
   return reviveDates(notificationSchema, payload) as Notification;
 }
 
-/** Refresh a queued numeric recommendation only when it still names the same live seat and trip. */
-async function refreshQueuedFlySafe(db: AppDb, notification: Notification): Promise<Notification> {
-  if (notification.kind !== "trip_reminder_24h" || notification.flySafeHours === undefined)
-    return notification;
-  const { flySafeHours: _oldHours, ...withoutHours } = notification;
-  if (!notification.tripId || !notification.personId)
-    return { ...withoutHours, flySafeAskCrew: true };
-  const [row] = await db
-    .select({ booking: bookings, trip: trips, shop: shops })
-    .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
-    .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
-    .where(
-      and(
-        eq(bookings.id, notification.bookingId),
-        eq(bookings.shopId, notification.shopId),
-        eq(trips.id, notification.tripId),
-        eq(people.id, notification.personId),
-        eq(people.email, notification.to),
-        livePerson(),
-        seatHeld,
-        eq(trips.status, "scheduled"),
-        liveTrip(),
-      ),
-    )
-    .limit(1);
-  if (!row) return { ...withoutHours, flySafeAskCrew: true };
-  const hours = await readReminderFlySafeHours(db, {
-    shop: { id: row.shop.id },
-    person: { id: row.booking.personId },
-    participantType: row.booking.participantType,
-    detail: {
-      shop: { timezone: row.shop.timezone },
-      trip: { id: row.trip.id, startsAt: row.trip.startsAt },
-    },
-  });
-  return hours === null
-    ? { ...withoutHours, flySafeAskCrew: true }
-    : { ...withoutHours, flySafeHours: hours, flySafeAskCrew: false };
-}
-
-async function settleRetriedFlySafe(
-  db: AppDb,
-  notification: Notification,
-  delivery: NotificationDelivery,
-  now: Date,
-  provider: NotificationProvider,
-): Promise<void> {
-  if (
-    delivery.status === "not_configured" ||
-    (delivery.status === "failed" && !delivery.retryable)
-  ) {
-    await discardRefusedFlySafeExposure(db, notification);
-  }
-  // The provider may have accepted a numeric reminder while the trip changed.
-  // Reconcile against the current seat after the send; delivery order remains external.
-  if (
-    notification.kind === "trip_reminder_24h" &&
-    notification.flySafeHours !== undefined &&
-    delivery.status === "sent"
-  ) {
-    try {
-      await rememberFlySafeTold(db, {
-        shopId: notification.shopId,
-        bookingId: notification.bookingId,
-        notification,
-        delivery,
-      });
-      const correction = await correctFlySafeForBooking(db, {
-        shopId: notification.shopId,
-        bookingId: notification.bookingId,
-        now,
-        emailProvider: provider,
-      });
-      if (correction.unreached.length)
-        log("notification.retry_fly_safe_correction_unreached", "error", {
-          shopId: notification.shopId,
-          bookingId: notification.bookingId,
-          count: correction.unreached.length,
-        });
-    } catch (error) {
-      log("notification.retry_fly_safe_reconciliation_failed", "error", {
-        shopId: notification.shopId,
-        bookingId: notification.bookingId,
-        errorCode: error instanceof Error ? error.name : "unknown_error",
-      });
-    }
-  }
-}
-
 /** Recover a correction from its tenant-scoped queue key when its sealed payload is lost. */
 async function rearmLostFlySafePayload(db: AppDb, shopId: string, key: string): Promise<void> {
   const match =
@@ -995,19 +899,7 @@ function drainableStatus() {
 const offerListInterest = alias(interests, "offer_list_interest");
 
 async function courtesyRecipientOptedOut(db: AppDb, notification: Notification): Promise<boolean> {
-  const optOutAt = { at: people.courtesyEmailOptOutAt };
-  let rows: { at: Date | null }[];
   switch (notification.kind) {
-    case "trip_recap":
-      rows = await db
-        .select(optOutAt)
-        .from(bookings)
-        .innerJoin(people, eq(people.id, bookings.personId))
-        .where(
-          and(eq(bookings.id, notification.bookingId), eq(bookings.shopId, notification.shopId)),
-        )
-        .limit(1);
-      break;
     // The commercial offer only: a service offer is the reply to a diver's own
     // request and is never governed by the opt-out.
     //
@@ -1043,7 +935,6 @@ async function courtesyRecipientOptedOut(db: AppDb, notification: Notification):
     default:
       return false;
   }
-  return Boolean(rows[0]?.at);
 }
 
 /**
@@ -1089,12 +980,6 @@ async function switchedOffSinceQueued(
         ? null
         : "switched_off";
     }
-    case "trip_reminder_7d":
-      return notification.open === 0 &&
-        !notification.medicalReview &&
-        !(await shopHasFeatureOn(db, notification.shopId, "weekOutReminder"))
-        ? "switched_off"
-        : null;
     default:
       return null;
   }
@@ -1154,12 +1039,18 @@ async function terminalizeStaleRetry(db: AppDb, queueId: string): Promise<void> 
     .where(eq(notificationSendQueue.id, queueId));
 }
 
+/** Booking-scoped kinds a retry drops once the departure has sailed. */
+const SENT_ONLY_BEFORE_DEPARTURE: ReadonlySet<Notification["kind"]> = new Set<Notification["kind"]>(
+  ["booking_confirmation", "booking_handoff", "waiver_request", "trip_going"],
+);
+
 async function dispatchQueuedRetry(
   db: AppDb,
   claimed: typeof notificationSendQueue.$inferSelect,
   notification: Notification,
   provider: NotificationProvider,
   senders: Map<string, NotificationSender | undefined>,
+  now: Date,
 ): Promise<{
   delivery: NotificationDelivery;
   suppressed: boolean;
@@ -1194,6 +1085,21 @@ async function dispatchQueuedRetry(
             notification.expiresAt.getTime() <= nowDate().getTime()
           ) {
             return { status: "failed", retryable: false, errorCode: "expired_handoff" };
+          }
+          // A message about the run-up that waited for a retry is moot once the
+          // boat has left: "see you Saturday" on Sunday is noise (notifications-02).
+          if (SENT_ONLY_BEFORE_DEPARTURE.has(notification.kind)) {
+            const tripId = claimed.recipientTripId;
+            const [current] = tripId
+              ? await tx
+                  .select({ startsAt: trips.startsAt })
+                  .from(trips)
+                  .where(and(eq(trips.id, tripId), eq(trips.shopId, claimed.shopId), liveTrip()))
+                  .limit(1)
+              : [];
+            if (current && hasSailed(current.startsAt, now)) {
+              return { status: "failed", retryable: false, errorCode: "departed" };
+            }
           }
           if (notification.kind === "trip_rescheduled") {
             const tripId = claimed.recipientTripId;
@@ -1665,7 +1571,7 @@ export async function drainNotificationRetries(
       continue;
     }
 
-    let notification = await refreshQueuedFlySafe(db, reviveQueuedNotification(opened));
+    const notification = reviveQueuedNotification(opened);
     const payloadBookingId = queuedSeatId(notification);
     if (
       (payloadBookingId &&
@@ -1754,13 +1660,7 @@ export async function drainNotificationRetries(
       summary.failed += 1;
       continue;
     }
-    if (notification.kind === "trip_reminder_24h" && notification.flySafeHours !== undefined) {
-      notification = await prepareFlySafeExposure(db, {
-        ...notification,
-        flySafeExposureId: crypto.randomUUID(),
-      });
-    }
-    const dispatch = await dispatchQueuedRetry(db, claimed, notification, provider, senders);
+    const dispatch = await dispatchQueuedRetry(db, claimed, notification, provider, senders, now);
     if (dispatch.suppressed) {
       await terminalizeStaleRetry(db, claimed.id);
       summary.failed += 1;
@@ -1772,7 +1672,6 @@ export async function drainNotificationRetries(
       continue;
     }
     const delivery = dispatch.delivery;
-    await settleRetriedFlySafe(db, notification, delivery, now, provider);
     const independentPersonWaiver =
       notification.kind === "waiver_request" && !notification.bookingId;
     if (!independentPersonWaiver) {
@@ -1927,7 +1826,9 @@ type RecordNotificationDeliveryInput = {
   shopId: string;
   bookingId: string;
   kind: TrackedNotificationKind;
-  delivery: NotificationDelivery;
+  /** The channel that carried it; a courtesy text names its own. Default `email`. */
+  channel?: (typeof notificationDeliveries.$inferInsert)["channel"];
+  delivery: NotificationDelivery | CourtesyDelivery;
 };
 
 async function recordIndependentWaiverDelivery(
@@ -1982,6 +1883,7 @@ export async function recordNotificationDelivery(
     shopId: input.shopId,
     bookingId: booking.id,
     kind: input.kind,
+    channel: input.channel ?? "email",
     status: input.delivery.status,
     providerMessageId: input.delivery.status === "sent" ? input.delivery.providerMessageId : null,
     // A fresh send starts a fresh provider story: the previous message's
@@ -2002,7 +1904,11 @@ export async function recordNotificationDelivery(
     .insert(notificationDeliveries)
     .values(row)
     .onConflictDoUpdate({
-      target: [notificationDeliveries.bookingId, notificationDeliveries.kind],
+      target: [
+        notificationDeliveries.bookingId,
+        notificationDeliveries.kind,
+        notificationDeliveries.channel,
+      ],
       targetWhere: sql.raw(ONCE_ONLY_LIVE_PREDICATE),
       set: row,
       // **A delivery that was sent is never downgraded** (issue #3705): the row
@@ -2022,6 +1928,7 @@ export async function recordNotificationDelivery(
       and(
         eq(notificationDeliveries.bookingId, booking.id),
         eq(notificationDeliveries.kind, input.kind),
+        eq(notificationDeliveries.channel, row.channel),
         isNull(notificationDeliveries.supersededAt),
       ),
     )
@@ -2499,6 +2406,8 @@ export async function applyProviderEmailEvent(
  * only ever wants issues inside its own horizon, so the bound belongs in the
  * query, not a filter over every issue the shop has ever had.
  */
+const otherChannel = alias(notificationDeliveries, "other_channel_delivery");
+
 export async function listNotificationDeliveryIssues(
   db: AppDb,
   shopId: string,
@@ -2530,10 +2439,36 @@ export async function listNotificationDeliveryIssues(
         ),
         // A send held on purpose (a rehearsal, an address that bounced for
         // good, a demo shop) is not an issue: nothing was meant to leave
-        // (#2395, ADR 20261012-rehearsal-departures).
+        // (#2395, ADR 20261012-rehearsal-departures). Except a reminder or
+        // recap to a dead address: that diver is not hearing from the shop,
+        // and the desk can fix the address (notifications-03).
         or(
           isNull(notificationDeliveries.sendErrorCode),
           notInArray(notificationDeliveries.sendErrorCode, [...HELD_SEND_ERROR_CODES]),
+          and(
+            eq(notificationDeliveries.sendErrorCode, "recipient_suppressed"),
+            inArray(notificationDeliveries.kind, [
+              "trip_reminder_7d",
+              "trip_reminder_24h",
+              "trip_recap",
+            ]),
+          ),
+        ),
+        // The same message reached the diver on another channel: the email
+        // bounced and the text went (notifications-03).
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(otherChannel)
+            .where(
+              and(
+                eq(otherChannel.bookingId, notificationDeliveries.bookingId),
+                eq(otherChannel.kind, notificationDeliveries.kind),
+                ne(otherChannel.channel, notificationDeliveries.channel),
+                eq(otherChannel.status, "sent"),
+                isNull(otherChannel.supersededAt),
+              ),
+            ),
         ),
         seatNotCancelled,
         window.from ? gte(trips.startsAt, window.from) : undefined,

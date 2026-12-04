@@ -649,7 +649,12 @@
     "rentalNotes": "Rental notes",
     "sentHeading": "What the shop sent",
     "sentSummary": "{count, plural, one {# message} other {# messages}}",
-    "sentLine": "{kind} · {status} · {date}",
+    "sentLine": "{kind} · {channel} · {status} · {date}",
+    "sentChannel": {
+      "email": "Email",
+      "sms": "Text",
+      "whatsapp": "WhatsApp"
+    },
     "sentStatus": {
       "sent": "Sent",
       "delivered": "Delivered",

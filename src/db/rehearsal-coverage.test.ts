@@ -302,6 +302,12 @@ const SENDERS: Record<string, string> = {
   "src/db/interest-offers.ts":
     "`offerSeats` offers nobody on a rehearsal, deal or not; the email is also held at the chokepoint",
   "src/db/blowouts.ts": HELD_AT_CHOKEPOINT,
+  "src/db/departure-call-texts.ts":
+    "the texter of a rehearsal departure texts nobody (`isRehearsalTrip`)",
+  "src/db/conditions-notices.ts":
+    "emails through the chokepoint; texts through the departure-call texter, which holds a rehearsal",
+  "src/features/platform/shop-tick/minimum-seats.ts":
+    "emails through the chokepoint; texts through the departure-call texter, which holds a rehearsal",
   "src/features/bookings/booking-cancelled-notice.ts": HELD_AT_CHOKEPOINT,
   "src/features/bookings/booking-handoff/store.ts": HELD_AT_CHOKEPOINT,
   "src/features/money/checkout-recovery/store.ts": HELD_AT_CHOKEPOINT,
@@ -318,7 +324,6 @@ const SENDERS: Record<string, string> = {
   "src/app/s/[shopSlug]/trips/[id]/actions.ts":
     "the public trip page, which a rehearsal never reaches",
   "src/app/s/[shopSlug]/trips/[id]/send-join-mail.ts": HELD_AT_CHOKEPOINT,
-  "src/app/shop/[shopSlug]/trips/[id]/conditions-actions.ts": HELD_AT_CHOKEPOINT,
   "src/db/departure-notes.ts": "its departure read carries `notRehearsal()`, so no note goes",
   "src/features/bookings/move-ask-alerts.ts":
     "its ask read carries `notRehearsal()`, so a practice run's ask emails nobody",

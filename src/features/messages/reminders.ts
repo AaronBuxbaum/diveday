@@ -5,7 +5,7 @@ import { type ReminderLink, ReminderLinks } from "@/features/messages/reminder-l
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 import { bookingRecipient } from "../../db/booking-address";
 import { issueBookingCapabilities } from "../../db/booking-capabilities";
-import type { AppDb } from "../../db/client";
+import type { AppDb, DbExecutor } from "../../db/client";
 import { withErasureCoordinatedBookingSend } from "../../db/erasure-coordinated-send";
 import {
   correctFlySafeForBooking,
@@ -39,7 +39,11 @@ import { HOUR_MS, nowDate } from "../../lib/clock";
 import { readLearningMaterials } from "../../lib/courses";
 import { log } from "../../lib/log";
 import { meetingPointForMessage, meetingPointOfRows } from "../../lib/meeting-point";
-import { type CourtesyProvider, sendCourtesyMessage } from "../../lib/notifications/courtesy";
+import {
+  type CourtesyProvider,
+  type CourtesyResult,
+  sendCourtesyMessage,
+} from "../../lib/notifications/courtesy";
 import { inboundEmailDomain } from "../../lib/notifications/inbound-address";
 import {
   type Notification,
@@ -127,6 +131,8 @@ type EmailReminderWork = {
 };
 
 type SmsReminderWork = {
+  /** The email went and was refused for good: the text stands in for it (notifications-03). */
+  standsInForEmail?: boolean;
   bookingId: string;
   personId: string;
   tripId: string;
@@ -465,6 +471,15 @@ async function deliverReminderChannels(
     }
     const { delivery } = result;
     work.notification = result.notification;
+    // **A dead address does not silence the phone** (notifications-03). An
+    // email that bounced for good, or was refused outright, will not go on
+    // the next pass either, so the text becomes the tracked channel: its
+    // `sent` row is what stops the hourly pass. A throttle is not dead: the
+    // next pass retries the email itself.
+    if (delivery.status === "failed" && !delivery.retryable && work.phone) {
+      input.smsWork.push({ ...work, phone: work.phone, standsInForEmail: true });
+      continue;
+    }
     if (delivery.status === "sent" && work.phone) {
       const phone = work.phone;
       await withErasureCoordinatedBookingSend(
@@ -477,8 +492,8 @@ async function deliverReminderChannels(
           expectedEmail: work.email,
           expectedPhone: phone,
         },
-        async (tx) =>
-          sendCourtesyMessage(
+        async (tx) => {
+          const courtesy = await sendCourtesyMessage(
             {
               to: phone,
               body: work.smsBody,
@@ -491,14 +506,16 @@ async function deliverReminderChannels(
               whatsapp: input.whatsAppProviders.get(work.shopId) ?? null,
             },
             { signal: notificationProviderSignal() },
-          ),
+          );
+          await recordCourtesyText(tx, work, courtesy);
+        },
       );
     }
     input.links.settle(input.summary, work.bookingId, delivery);
   }
 
   for (const work of input.smsWork) {
-    const delivery = await withErasureCoordinatedBookingSend(
+    const sent = await withErasureCoordinatedBookingSend(
       db,
       {
         shopId: work.shopId,
@@ -523,11 +540,18 @@ async function deliverReminderChannels(
           },
           { signal: notificationProviderSignal() },
         );
-        return result.delivery;
+        return result;
       },
     );
-    if (!delivery) {
+    if (!sent) {
       input.summary.skipped += 1;
+      continue;
+    }
+    const { delivery, channel } = sent;
+    // A stand-in text that could not go adds nothing to the email's own
+    // refused row, which is what Today shows (notifications-03).
+    if (work.standsInForEmail && delivery.status === "not_configured") {
+      input.links.settle(input.summary, work.bookingId, delivery);
       continue;
     }
     await withErasureCoordinatedBookingSend(
@@ -545,11 +569,33 @@ async function deliverReminderChannels(
           shopId: work.shopId,
           bookingId: work.bookingId,
           kind: work.kind,
+          channel,
           delivery,
         }),
     );
     input.links.settle(input.summary, work.bookingId, delivery);
   }
+}
+
+/**
+ * A courtesy text beside a sent email gets a delivery row of its own
+ * (notifications-14), so its SMS receipt has a message id to land on and the
+ * diver file shows both channels. `not_configured` is the platform with texts
+ * off, not news about this diver, and writes nothing.
+ */
+async function recordCourtesyText(
+  db: DbExecutor,
+  work: { shopId: string; bookingId: string; kind: ReminderKind },
+  courtesy: CourtesyResult,
+): Promise<void> {
+  if (courtesy.delivery.status === "not_configured") return;
+  await recordNotificationDelivery(db, {
+    shopId: work.shopId,
+    bookingId: work.bookingId,
+    kind: work.kind,
+    channel: courtesy.channel,
+    delivery: courtesy.delivery,
+  });
 }
 
 /**

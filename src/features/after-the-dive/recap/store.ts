@@ -1987,6 +1987,8 @@ async function sendRecaps(
     notification: Notification;
   }> = [];
   const smsWork: Array<{
+    /** The email was refused for good and this text stands in for it. */
+    standsInForEmail?: boolean;
     bookingId: string;
     shopId: string;
     shopName: string;
@@ -2083,10 +2085,22 @@ async function sendRecaps(
   for (let index = 0; index < emailWork.length; index += 1) {
     const work = emailWork[index];
     const delivery = emailDeliveries[index] ?? { status: "failed" as const, retryable: true };
-    // Not recorded: email is the tracked channel here, and a courtesy text
-    // that failed must not overwrite a delivered email.
+    await recordNotificationDelivery(db, {
+      shopId: work.shopId,
+      bookingId: work.bookingId,
+      kind: "trip_recap",
+      delivery,
+    });
+    // A dead address does not silence the phone (notifications-03): the text
+    // stands in, and its `sent` row is what stops the next pass.
+    if (delivery.status === "failed" && !delivery.retryable && work.phone) {
+      smsWork.push({ ...work, phone: work.phone, standsInForEmail: true });
+      continue;
+    }
+    // The courtesy text beside a sent email is a row of its own, on its own
+    // channel (notifications-14); texts switched off write nothing.
     if (delivery.status === "sent" && work.phone) {
-      await sendCourtesyMessage(
+      const courtesy = await sendCourtesyMessage(
         {
           to: work.phone,
           body: work.smsBody,
@@ -2095,13 +2109,15 @@ async function sendRecaps(
         },
         { sms: smsProvider, whatsapp: whatsAppProviders.get(work.shopId) ?? null },
       );
+      if (courtesy.delivery.status !== "not_configured")
+        await recordNotificationDelivery(db, {
+          shopId: work.shopId,
+          bookingId: work.bookingId,
+          kind: "trip_recap",
+          channel: courtesy.channel,
+          delivery: courtesy.delivery,
+        });
     }
-    await recordNotificationDelivery(db, {
-      shopId: work.shopId,
-      bookingId: work.bookingId,
-      kind: "trip_recap",
-      delivery,
-    });
     if (delivery.status === "sent") summary.sent += 1;
     else summary.failed += 1;
   }
@@ -2109,7 +2125,7 @@ async function sendRecaps(
   for (const work of smsWork) {
     // Phone-only diver: the courtesy text is the tracked channel, whichever of
     // WhatsApp or SMS carried it.
-    const { delivery } = await sendCourtesyMessage(
+    const { delivery, channel } = await sendCourtesyMessage(
       {
         to: work.phone,
         body: work.smsBody,
@@ -2118,10 +2134,16 @@ async function sendRecaps(
       },
       { sms: smsProvider, whatsapp: whatsAppProviders.get(work.shopId) ?? null },
     );
+    // A stand-in that could not go leaves the email's refused row as the record.
+    if (work.standsInForEmail && delivery.status === "not_configured") {
+      summary.failed += 1;
+      continue;
+    }
     await recordNotificationDelivery(db, {
       shopId: work.shopId,
       bookingId: work.bookingId,
       kind: "trip_recap",
+      channel,
       delivery,
     });
     if (delivery.status === "sent") summary.sent += 1;

@@ -1,0 +1,31 @@
+import { diverTranslator } from "@/i18n/messages";
+import { formatShortDate, formatTimeTz } from "@/lib/format";
+
+// i18n-exempt-file: the terminal renderer for the texts a departure call
+// sends, on the same footing as `./rescheduled-text.ts`: the senders decide
+// who is told and hand over the facts; this words them in the diver's locale.
+
+/** The calls a diver hears about on their phone, not only in their inbox (notifications-01). */
+export type DepartureCall = "blowout" | "minimumNotMet" | "conditionsHold" | "going";
+
+export type DepartureCallTextInput = {
+  locale: string;
+  shopName: string;
+  tripTitle: string;
+  startsAt: Date;
+  timezone: string;
+  /** Where the diver reads the rest: the trip, or the schedule for another day. */
+  url: string;
+};
+
+/** One short text: who, which departure, what happened, and the link. */
+export function departureCallText(call: DepartureCall, input: DepartureCallTextInput): string {
+  const t = diverTranslator(input.locale);
+  return t(`notifications.sms.${call}`, {
+    shopName: input.shopName,
+    tripTitle: input.tripTitle,
+    date: formatShortDate(input.startsAt, input.locale, input.timezone),
+    time: formatTimeTz(input.startsAt, input.locale, input.timezone),
+    url: input.url,
+  });
+}

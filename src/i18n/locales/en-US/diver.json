@@ -4427,6 +4427,11 @@
       "crewNoteLabel": "Crew note:",
       "seeUpdate": "See the live trip update"
     },
+    "tripGoing": {
+      "subject": "We’re going: {tripTitle}",
+      "body": "The conditions hold is off, and {tripTitle} goes ahead on {date} at {time}. See you there.",
+      "seeTrip": "See the trip"
+    },
     "tripMinimumNotMet": {
       "subject": "Trip canceled: {tripTitle}",
       "body": "We run {tripTitle} on {date} with at least {minimum, plural, one {# diver} other {# divers}}, and it had {booked, plural, one {# booking} other {# bookings}} by the time we said we’d decide, so it’s off. Your seat is released, and there’s nothing you need to do.",
@@ -4737,7 +4742,11 @@
       "seated": "{shopName}: your seat on {date} is booked. Get ready here: {url}",
       "meetingPointMoved": "{shopName}: we moved where we meet for {tripTitle}, {date}, {time}.",
       "rescheduled": "{shopName}: we moved {tripTitle} to {date}, {time}.",
-      "rescheduledSeat": "{shopName}: we moved your seat to {tripTitle}, {date}, {time}."
+      "rescheduledSeat": "{shopName}: we moved your seat to {tripTitle}, {date}, {time}.",
+      "blowout": "{shopName}: we canceled {tripTitle} on {date}. Your money and other days: {url}",
+      "minimumNotMet": "{shopName}: {tripTitle} on {date} didn’t reach its minimum, so it’s canceled. Other days: {url}",
+      "conditionsHold": "{shopName}: {tripTitle} on {date} is on a conditions hold. Your seat is held while the crew makes the call: {url}",
+      "going": "{shopName}: the hold is off. {tripTitle} goes ahead {date}, {time}: {url}"
     },
     "whatsappTemplate": {
       "body": "Hi! An update from '{{1}}': '{{2}}'",

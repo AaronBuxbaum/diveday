@@ -86,6 +86,7 @@ export {
   type CourtesyProviders,
   sendCourtesyMessage,
 } from "./courtesy";
+export { type DepartureCall, departureCallText } from "./departure-call-text";
 export { type ProviderEmailStatus, timestampFrom } from "./events";
 export {
   type Notification,

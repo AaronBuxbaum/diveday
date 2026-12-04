@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "../../db/bookings";
+import { drainNotificationRetries } from "../../db/notifications";
 import {
   createCertification,
   deleteCertification,
@@ -12,6 +13,7 @@ import {
   bookings,
   courses,
   notificationDeliveries,
+  notificationSendQueue,
   people,
   shops,
   trips,
@@ -157,6 +159,47 @@ describe("sendDueReminders", () => {
     });
     const mine = sms.sent.filter((m) => m.to === PHONE);
     expect(mine).toHaveLength(1);
+  });
+
+  it("texts the reminder instead when the diver's email address is dead (notifications-03)", async () => {
+    const { db, bookingId, personId, inWeekBucket } = await reminderContext();
+    await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
+    const bounced = fakeEmail({
+      status: "failed",
+      retryable: false,
+      errorCode: "recipient_suppressed",
+    });
+    const sms = fakeSms({ status: "sent", providerMessageId: "SM_fallback" });
+    const pass = () =>
+      sendDueReminders(db, {
+        now: inWeekBucket,
+        emailProvider: bounced.provider,
+        smsProvider: sms.provider,
+        appOrigin: null,
+      });
+    const summary = await pass();
+    expect(sms.sent.filter((m) => m.to === PHONE)).toHaveLength(1);
+    expect(summary.failed).toBe(0);
+    // The text is the tracked channel now, so the next pass is a no-op.
+    await pass();
+    expect(emailsFor(bounced, bookingId)).toHaveLength(1);
+    expect(sms.sent.filter((m) => m.to === PHONE)).toHaveLength(1);
+    const rows = await rowsFor(db, bookingId);
+    expect(rows.map((row) => row.status).sort()).toEqual(["failed", "sent"]);
+  });
+
+  it("does not text on a throttled email: the next pass retries the email", async () => {
+    const { db, personId, inWeekBucket } = await reminderContext();
+    await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
+    const sms = fakeSms();
+    await sendDueReminders(db, {
+      now: inWeekBucket,
+      emailProvider: fakeEmail({ status: "failed", retryable: true, errorCode: "throttled" })
+        .provider,
+      smsProvider: sms.provider,
+      appOrigin: null,
+    });
+    expect(sms.sent.filter((m) => m.to === PHONE)).toHaveLength(0);
   });
 
   it("texts where to meet and the diver's own trip-prep link (ux review 2026-10-11, items 4 and 6)", async () => {
@@ -430,6 +473,38 @@ describe("sendDueReminders", () => {
         .from(bookingCapabilities)
         .where(eq(bookingCapabilities.bookingId, bookingId)),
     ).toEqual([]);
+  });
+});
+
+/**
+ * notifications-02: the hourly pass is a reminder's retry. A throttled send
+ * used to be queued as well, so the next pass sent it and the daily drain sent
+ * it again, after the boat had left and at 02:00 in the far east.
+ */
+describe("a reminder that failed once", () => {
+  it("is retried by the next pass and never queued for the daily drain", async () => {
+    const { db, shop, bookingId, inWeekBucket } = await reminderContext();
+    const pass = (emailProvider: ReturnType<typeof fakeEmail>["provider"]) =>
+      sendDueReminders(db, {
+        now: inWeekBucket,
+        emailProvider,
+        smsProvider: fakeSms().provider,
+        appOrigin: null,
+      });
+    const throttled = fakeEmail({ status: "failed", retryable: true, errorCode: "throttled" });
+    await pass(throttled.provider);
+    expect(emailsFor(throttled, bookingId)).toHaveLength(1);
+    const accepted = fakeEmail();
+    await pass(accepted.provider);
+    expect(emailsFor(accepted, bookingId)).toHaveLength(1);
+
+    await db
+      .update(notificationSendQueue)
+      .set({ nextAttemptAt: new Date(0) })
+      .where(eq(notificationSendQueue.shopId, shop.id));
+    const drained = fakeEmail();
+    await drainNotificationRetries(db, { provider: drained.provider, now: inWeekBucket });
+    expect(emailsFor(drained, bookingId)).toHaveLength(0);
   });
 });
 

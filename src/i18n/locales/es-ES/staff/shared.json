@@ -695,6 +695,15 @@
     "notToldPlace": "Sin avisar. Los buceadores siguen con el punto de encuentro anterior.",
     "tellThem": "Avisarles"
   },
+  "conditionsHold": {
+    "tellingHold": "Avisando de la espera a los buceadores…",
+    "tellingGoing": "Avisando a los buceadores de que salen…",
+    "toldHoldOne": "Avisamos de la espera a {count} buceador.",
+    "toldHoldOther": "Avisamos de la espera a {count} buceadores.",
+    "toldGoingOne": "Avisamos a {count} buceador de que salen.",
+    "toldGoingOther": "Avisamos a {count} buceadores de que salen.",
+    "notTold": "Sin avisar."
+  },
   "formDraft": {
     "pickedUp": "Retomado del mostrador, {time}.",
     "startOver": "Empezar de nuevo",

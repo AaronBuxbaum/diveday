@@ -4427,6 +4427,11 @@
       "crewNoteLabel": "Nota del equipo:",
       "seeUpdate": "Consulta la actualización en directo de la salida"
     },
+    "tripGoing": {
+      "subject": "Salimos: {tripTitle}",
+      "body": "Se levantó la espera por condiciones y {tripTitle} sigue en pie el {date} a las {time}. ¡Nos vemos!",
+      "seeTrip": "Ver la salida"
+    },
     "tripMinimumNotMet": {
       "subject": "Salida cancelada: {tripTitle}",
       "body": "Realizamos {tripTitle} el {date} con un mínimo de {minimum, plural, one {# buceador} other {# buceadores}}, y tenía {booked, plural, one {# reserva} other {# reservas}} cuando dijimos que lo decidiríamos, así que se cancela. Tu plaza queda liberada y no tienes que hacer nada.",
@@ -4737,7 +4742,11 @@
       "seated": "{shopName}: tu plaza del {date} queda reservada. Para prepararte: {url}",
       "meetingPointMoved": "{shopName}: cambiamos el punto de encuentro de {tripTitle}, {date}, {time}.",
       "rescheduled": "{shopName}: cambiamos {tripTitle} al {date}, {time}.",
-      "rescheduledSeat": "{shopName}: pasamos tu plaza a {tripTitle}, el {date}, {time}."
+      "rescheduledSeat": "{shopName}: pasamos tu plaza a {tripTitle}, el {date}, {time}.",
+      "blowout": "{shopName}: cancelamos {tripTitle} del {date}. Tu dinero y otros días: {url}",
+      "minimumNotMet": "{shopName}: {tripTitle} del {date} no llegó al mínimo, así que se cancela. Otros días: {url}",
+      "conditionsHold": "{shopName}: {tripTitle} del {date} está en espera por condiciones. Tu plaza sigue reservada mientras el equipo decide: {url}",
+      "going": "{shopName}: se levantó la espera. {tripTitle} sigue en pie el {date}, {time}: {url}"
     },
     "whatsappTemplate": {
       "body": "¡Hola! Un aviso de '{{1}}': '{{2}}'",

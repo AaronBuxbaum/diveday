@@ -108,6 +108,11 @@ export function RecoveryGroups({
                           <Badge tone={message.tone} size="lg">
                             {t(message.key)}
                           </Badge>
+                          {diver.textedAt ? (
+                            <Badge tone="success" size="lg">
+                              {t("blowout.record.messageTexted")}
+                            </Badge>
+                          ) : null}
                           <Badge tone={diver.rebooked ? "success" : "warning"} size="lg">
                             {t(
                               diver.rebooked
@@ -171,6 +176,11 @@ export function RecoveryGroups({
                         <Badge tone={message.tone} size="sm">
                           {t(message.key)}
                         </Badge>
+                        {diver.textedAt ? (
+                          <Badge tone="success" size="sm" className="ml-1">
+                            {t("blowout.record.messageTexted")}
+                          </Badge>
+                        ) : null}
                       </Td>
                       <Td muted hideBelow="sm" align="baseline">
                         {diver.paymentStatus

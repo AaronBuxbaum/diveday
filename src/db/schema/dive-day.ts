@@ -935,6 +935,8 @@ export const tripBlowoutDivers = pgTable(
     messageStatus: blowoutMessageStatus("message_status").notNull().default("pending"),
     /** When the message settled as sent; null while pending/queued/failed/no_email. */
     notifiedAt: timestamp("notified_at", { withTimezone: true }),
+    /** When the cancellation text went out (WhatsApp, else SMS); null when none did. */
+    textedAt: timestamp("texted_at", { withTimezone: true }),
     offeredTripIds: jsonb("offered_trip_ids").$type<string[]>().notNull().default([]),
     createdAt: appNowTimestamp("created_at").notNull(),
   },

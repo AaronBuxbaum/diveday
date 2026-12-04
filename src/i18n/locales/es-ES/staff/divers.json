@@ -649,7 +649,12 @@
     "rentalNotes": "Notas del alquiler",
     "sentHeading": "Lo que envió el centro",
     "sentSummary": "{count, plural, one {# mensaje} other {# mensajes}}",
-    "sentLine": "{kind} · {status} · {date}",
+    "sentLine": "{kind} · {channel} · {status} · {date}",
+    "sentChannel": {
+      "email": "Correo",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
     "sentStatus": {
       "sent": "Enviado",
       "delivered": "Entregado",

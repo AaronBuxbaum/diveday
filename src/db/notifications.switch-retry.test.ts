@@ -152,37 +152,4 @@ describe("a queued send whose switch went off", () => {
     );
     expect(out.sent).toEqual(["seat_offer"]);
   });
-
-  const reminder = (bookingId: string, shopId: string, shopName: string, open: number) =>
-    ({
-      kind: "trip_reminder_7d",
-      bookingId,
-      shopId,
-      shopName,
-      to: "rita-retry@example.com",
-      locale: "en-US",
-      tripTitle: "Two-Tank Reef",
-      startsAt: new Date("2026-12-01T12:00:00.000Z"),
-      timezone: "America/New_York",
-      open,
-    }) as const;
-
-  it("drops the week-out reminder's plain hello", async () => {
-    const { shop, bookingId } = await seat();
-    const out = await queuedThenSwitchedOff(
-      reminder(bookingId, shop.id, shop.name, 0),
-      "weekOutReminderEnabled",
-    );
-    expect(out.sent).toEqual([]);
-    expect(out.errorCode).toBe("switched_off");
-  });
-
-  it("still sends a week-out reminder that lists something to finish", async () => {
-    const { shop, bookingId } = await seat();
-    const out = await queuedThenSwitchedOff(
-      reminder(bookingId, shop.id, shop.name, 2),
-      "weekOutReminderEnabled",
-    );
-    expect(out.sent).toEqual(["trip_reminder_7d"]);
-  });
 });
