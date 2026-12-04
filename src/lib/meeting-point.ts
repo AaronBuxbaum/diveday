@@ -1,3 +1,4 @@
+import { trimmedOrNull } from "@/lib/text";
 import { type ShopAddressParts, shopAddressLines, shopMapQuery } from "./shop-address";
 
 /**
@@ -30,14 +31,10 @@ export type MeetingPointSource = {
   arrivalParkingNote: string | null;
 };
 
-function clean(value: string | null | undefined): string | null {
-  return value?.trim() || null;
-}
-
 export function meetingPointOf(source: MeetingPointSource): MeetingPoint {
   const shopLines = shopAddressLines(source.shopAddress);
-  const customLabel = clean(source.meetingPointLabel);
-  const customAddress = clean(source.meetingPointAddress);
+  const customLabel = trimmedOrNull(source.meetingPointLabel);
+  const customAddress = trimmedOrNull(source.meetingPointAddress);
   const label = customLabel ?? source.shopName;
   const address = customAddress ?? (shopLines.length > 0 ? shopLines.join(", ") : null);
   const mapQuery = customAddress
@@ -50,8 +47,8 @@ export function meetingPointOf(source: MeetingPointSource): MeetingPoint {
   return {
     label,
     address,
-    landmark: clean(source.arrivalLandmark),
-    parking: clean(source.arrivalParkingNote),
+    landmark: trimmedOrNull(source.arrivalLandmark),
+    parking: trimmedOrNull(source.arrivalParkingNote),
     mapQuery,
   };
 }

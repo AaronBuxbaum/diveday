@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNull, max, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { trimmedOrNull } from "@/lib/text";
 import type { AppDb, DbExecutor } from "../../db/client";
 import { recordGearService, setGearItemStatus } from "../../db/gear";
 import { personSearchMatch } from "../../db/person-search";
@@ -72,10 +73,6 @@ import {
 // without the other is a compile error here, not a migration at 2am.
 workOrderStatus.enumValues satisfies readonly WorkOrderStatus[];
 
-function optional(value: string | undefined | null) {
-  return value?.trim() || null;
-}
-
 /** The live-rows filter every read that means "this shop's tickets" carries. */
 export const liveWorkOrder = () => isNull(workOrders.deletedAt);
 
@@ -143,9 +140,9 @@ function piecesDates(
   | "invalid_date" {
   const kept = customerDueFields(kind);
   const dates = {
-    serviceDueOn: kept.includes("serviceDueOn") ? optional(input.serviceDueOn) : null,
-    inspectionDueOn: kept.includes("inspectionDueOn") ? optional(input.inspectionDueOn) : null,
-    hydroDueOn: kept.includes("hydroDueOn") ? optional(input.hydroDueOn) : null,
+    serviceDueOn: kept.includes("serviceDueOn") ? trimmedOrNull(input.serviceDueOn) : null,
+    inspectionDueOn: kept.includes("inspectionDueOn") ? trimmedOrNull(input.inspectionDueOn) : null,
+    hydroDueOn: kept.includes("hydroDueOn") ? trimmedOrNull(input.hydroDueOn) : null,
   };
   for (const value of Object.values(dates)) {
     if (value && !isValidCalendarDate(value)) return "invalid_date";
@@ -195,9 +192,9 @@ export async function addCustomerGearItem(
         shopId: input.shopId,
         personId: input.personId,
         kind: input.kind,
-        brandModel: optional(input.brandModel),
-        serialNumber: optional(input.serialNumber),
-        note: optional(input.note),
+        brandModel: trimmedOrNull(input.brandModel),
+        serialNumber: trimmedOrNull(input.serialNumber),
+        note: trimmedOrNull(input.note),
         ...dates,
       })
       .returning();
@@ -340,7 +337,7 @@ export async function createWorkOrder(
 ): Promise<CreateWorkOrderOutcome> {
   const reportedProblem = input.reportedProblem.trim();
   if (!reportedProblem) return { ok: false, reason: "empty_problem" };
-  const promisedOn = optional(input.promisedOn);
+  const promisedOn = trimmedOrNull(input.promisedOn);
   if (promisedOn && !isValidCalendarDate(promisedOn)) return { ok: false, reason: "invalid_date" };
   if (input.personId && input.gearItemId) return { ok: false, reason: "two_subjects" };
   if (!input.personId && !input.gearItemId) return { ok: false, reason: "no_subject" };
@@ -576,7 +573,7 @@ export async function recordWorkOrder(
 ): Promise<SaveWorkOrderOutcome> {
   const reportedProblem = input.reportedProblem.trim();
   if (!reportedProblem) return { ok: false, reason: "empty_problem" };
-  const promisedOn = optional(input.promisedOn);
+  const promisedOn = trimmedOrNull(input.promisedOn);
   if (promisedOn && !isValidCalendarDate(promisedOn)) return { ok: false, reason: "invalid_date" };
 
   return db.transaction(async (tx) => {
@@ -612,8 +609,8 @@ export async function recordWorkOrder(
         reportedProblem,
         promisedOn,
         technicianPersonId: input.technicianPersonId,
-        technicianNotes: optional(input.technicianNotes),
-        workPerformed: optional(input.workPerformed),
+        technicianNotes: trimmedOrNull(input.technicianNotes),
+        workPerformed: trimmedOrNull(input.workPerformed),
         updatedAt: now,
       })
       .where(eq(workOrders.id, current.id))
@@ -677,7 +674,7 @@ function checkedCare(
     if (seen.has(key)) return "invalid_care";
     seen.add(key);
     const performedOn = row.performedOn.trim();
-    const nextDueOn = optional(row.nextDueOn);
+    const nextDueOn = trimmedOrNull(row.nextDueOn);
     if (!isValidCalendarDate(performedOn)) return "invalid_date";
     if (nextDueOn && !isValidCalendarDate(nextDueOn)) return "invalid_date";
     // Work recorded as done on a day still to come is a typo, and one that
@@ -730,7 +727,7 @@ export async function recordWorkOrderWork(
     actorPersonId?: string;
   },
 ): Promise<RecordWorkOrderWorkOutcome> {
-  const outcomeNote = optional(input.outcomeNote);
+  const outcomeNote = trimmedOrNull(input.outcomeNote);
   if (input.outcome === "done" && input.care.length === 0) return { ok: false, reason: "no_care" };
   if (input.outcome !== "done" && input.care.length > 0) {
     return { ok: false, reason: "care_on_not_done" };
@@ -813,7 +810,7 @@ export async function recordWorkOrderWork(
           kind: row.kind,
           passed: row.passed,
           performedOn: row.performedOn.trim(),
-          nextDueOn: row.passed ? optional(row.nextDueOn) : null,
+          nextDueOn: row.passed ? trimmedOrNull(row.nextDueOn) : null,
           nextDueDives: row.passed ? (row.nextDueDives ?? null) : null,
           createdAt: now,
         })),
@@ -857,7 +854,7 @@ export async function recordWorkOrderWork(
         if (!row.passed || !field || !row.customerGearItemId) continue;
         await tx
           .update(customerGearItems)
-          .set({ [field]: optional(row.nextDueOn), updatedAt: now })
+          .set({ [field]: trimmedOrNull(row.nextDueOn), updatedAt: now })
           .where(
             and(
               eq(customerGearItems.id, row.customerGearItemId),

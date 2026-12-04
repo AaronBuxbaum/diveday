@@ -12,6 +12,7 @@ import {
   type SizedRentalKind,
   toRentableKinds,
 } from "@/lib/rentals";
+import { trimmedOrNull } from "@/lib/text";
 import type { AppDb } from "./client";
 import { verifiedNitroxPersonIds } from "./nitrox";
 import { writeTargetPersonId } from "./people";
@@ -58,10 +59,6 @@ export type RentalFitInput = {
   divesDry?: boolean;
   note?: string;
 };
-
-function optional(value: string | undefined) {
-  return value?.trim() || null;
-}
 
 /**
  * **The `rents_*` columns this shop's catalog has an answer for**; the rest
@@ -183,7 +180,7 @@ function sizeUpdates(input: RentalFitInput) {
   return Object.fromEntries(
     Object.entries(sizes)
       .filter(([, value]) => value !== undefined)
-      .map(([column, value]) => [column, optional(value)]),
+      .map(([column, value]) => [column, trimmedOrNull(value)]),
   );
 }
 
@@ -236,7 +233,8 @@ export async function recordRentalFit(db: AppDb, requested: RentalFitInput) {
   // The note is the diver's own words to the crew ("titanium hip, I run heavy").
   // Only a form that actually carries it may write it — otherwise staff nudging
   // a boot size would silently delete something nobody can recover.
-  const withNote = input.note === undefined ? values : { ...values, note: optional(input.note) };
+  const withNote =
+    input.note === undefined ? values : { ...values, note: trimmedOrNull(input.note) };
   const [profile] = await db
     .insert(rentalFitProfiles)
     .values({ shopId: input.shopId, personId: input.personId, ...withNote })
@@ -256,7 +254,7 @@ export async function recordRentalFit(db: AppDb, requested: RentalFitInput) {
  * be written by a save that also carried every size and checkbox. It is its own
  * question on `/ready` now (issue 627), and a diver answering it must not
  * blank the sizes they set last week — so this writes the note column and the
- * clock, and nothing else. The `optional()` trim means an emptied box clears
+ * clock, and nothing else. The `trimmedOrNull()` trim means an emptied box clears
  * the note rather than storing whitespace, which is the diver taking their
  * words back.
  *
@@ -276,7 +274,7 @@ export async function recordRentalFitNote(
   // thing separating "this diver stated a fit" from "this row exists because
   // they left a note". Setting it here would put six unasked-for pieces on the
   // boat's packing list (schema.ts, `fit_stated_at`).
-  const values = { note: optional(input.note), updatedAt: nowDate() };
+  const values = { note: trimmedOrNull(input.note), updatedAt: nowDate() };
   const [profile] = await db
     .insert(rentalFitProfiles)
     // **The row this writer creates is the one every later writer inherits**,
@@ -404,7 +402,7 @@ export async function setNeedsStaffFit(
     .update(rentalFitProfiles)
     .set({
       needsStaffFitAt: input.needed ? nowDate() : null,
-      needsStaffFitNote: input.needed ? optional(input.note) : null,
+      needsStaffFitNote: input.needed ? trimmedOrNull(input.note) : null,
       needsStaffFitBy: input.needed ? (input.byPersonId ?? null) : null,
       updatedAt: nowDate(),
     })

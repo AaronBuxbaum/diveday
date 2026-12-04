@@ -9,7 +9,7 @@ import {
 } from "../test/substrate-fixtures/db/gear-test-fixtures";
 import { createGearItem, deleteGearItem } from "./gear-items";
 import { returnGearReservation } from "./gear-reservations";
-import { liveGearItem, openGearReservation, optional } from "./gear-shared";
+import { liveGearItem, openGearReservation } from "./gear-shared";
 import { gearItems, gearReservations } from "./schema";
 
 /**
@@ -19,14 +19,6 @@ import { gearItems, gearReservations } from "./schema";
  */
 
 const ctx = fileScopedShopContext();
-
-describe("optional", () => {
-  it("trims a typed value and reads a blank one as nothing", () => {
-    expect(optional("  BCD #4 ")).toBe("BCD #4");
-    expect(optional("   ")).toBeNull();
-    expect(optional(undefined)).toBeNull();
-  });
-});
 
 describe("liveGearItem", () => {
   it("passes a unit until it is deleted, and the row stays", async () => {

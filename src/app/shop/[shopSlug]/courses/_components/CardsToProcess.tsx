@@ -1,20 +1,10 @@
 import { AGENCY_KEYS } from "@/app/shop/[shopSlug]/divers/[personId]/_components/shared";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
-import {
-  type CardToProcess,
-  type CardWhat,
-  cardIsLate,
-} from "@/features/certifications/agency-processing";
-import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
+import { type CardToProcess, cardIsLate } from "@/features/certifications/agency-processing";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatShortDate } from "@/lib/format";
-
-function cardName(what: CardWhat, t: StaffTranslator): string {
-  if (what.kind === "level") return t(CERTIFICATION_LEVEL_KEYS[what.level]);
-  if (what.kind === "specialty") return t(SPECIALTY_KEYS[what.specialty]);
-  return t("shared.certificationSummary.nitrox");
-}
+import { cardName } from "./card-name";
 
 /**
  * **Cards still to process with the agency** (fifth-loop ideas, item 46):
