@@ -232,7 +232,7 @@ describe("staff records a paper / in-person signature", () => {
 
 /**
  * Security review of the live-roles work, following 40d0a09's fix to the three
- * roll-call writers in `src/db/manifests.ts`. This writer authorized its
+ * roll-call writers in `src/db/manifests/`. This writer authorized its
  * attestor with the same hand-rolled `person_roles` join — `people.id` /
  * `people.shopId` / `person_roles.role` — and checked neither
  * `people.deleted_at` nor `user_accounts.status`. So the two cases

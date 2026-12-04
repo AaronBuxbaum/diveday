@@ -168,7 +168,7 @@ export type OpenRollCall = {
  * population below.
  *
  * **A second reader now mirrors this pair, so keep them saying one thing.** The
- * counter's no-show refusal asks `onTheWaterByRollCall` (src/db/manifests.ts)
+ * counter's no-show refusal asks `onTheWaterByRollCall` (src/db/manifests/)
  * whether the crew's roll call puts a diver on the water, and it is this
  * asymmetry read the other way round: the population counted at risk here is
  * the population the desk may not call absent. Widen who is at risk and that
@@ -232,7 +232,7 @@ export type OpenRollCall = {
  * - the roster is the manifest's roster — every booking that is not cancelled;
  * - a diver's result at a checkpoint is their *latest* event there, and a
  *   latest `cleared` is an undo that returns them to awaiting
- *   (`listLatestRollCallsByCheckpoint`, src/db/manifests.ts);
+ *   (`listLatestRollCallsByCheckpoint`, src/db/manifests/);
  * - a trip still underway raises only a checkpoint that was **started and
  *   abandoned** (at least one result and at least one diver still awaiting).
  *   A four-hour two-tank runs dive one's count about ninety minutes in; if the
@@ -402,7 +402,7 @@ export async function listRollCallGaps(
           inArray(rollCallEvents.tripId, tripIds),
         ),
       )
-      // `seq` is the final key for the same reason `src/db/manifests.ts` gives:
+      // `seq` is the final key for the same reason `src/db/manifests/` gives:
       // `created_at` is transaction time, so a batched write inside one
       // transaction leaves the order arbitrary — and Today's missing-diver row
       // and the manifest must never disagree about who is still in the water.

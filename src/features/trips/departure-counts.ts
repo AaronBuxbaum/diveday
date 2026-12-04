@@ -112,7 +112,7 @@ type SeatWords = { dock: StandingResult | null; afterDive: Map<number, StandingR
  * reads it through `listTripsReadiness`, the roster's own pipeline.
  *
  * Every roll-call word follows the supersession every reader in
- * `src/db/manifests.ts` applies: the newest event per seat and checkpoint
+ * `src/db/manifests/` applies: the newest event per seat and checkpoint
  * stands, and a newest `cleared` takes that checkpoint's word away.
  */
 export async function departureCounts(

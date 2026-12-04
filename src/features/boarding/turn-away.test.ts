@@ -372,7 +372,7 @@ describe("turnBookingAway", () => {
   /**
    * The rail outranks the desk: the crew recording this diver not back aboard
    * after a dive takes the released seat back, and the reason goes with it
-   * (`reclaimReleasedSeat`, src/db/manifests.ts). Without the clear, the
+   * (`reclaimReleasedSeat`, src/db/manifests/). Without the clear, the
    * schema's check would refuse the boarding write itself.
    */
   it("gives the seat back with no reason when the crew say the diver sailed", async () => {

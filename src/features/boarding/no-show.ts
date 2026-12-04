@@ -178,7 +178,7 @@ export async function markBookingNoShow(
     const gate = noShowGate({
       bookingStatus: seat.status,
       // Read without a lock of its own, and correct only because the rail takes
-      // the *booking* row `FOR UPDATE` too (`recordRollCall`, src/db/manifests.ts).
+      // the *booking* row `FOR UPDATE` too (`recordRollCall`, src/db/manifests/).
       // That is the shared object: while this transaction holds it, no roll
       // call can commit, so "the crew has not put them on the water" cannot go
       // stale between this line and the update below. Before that lock existed

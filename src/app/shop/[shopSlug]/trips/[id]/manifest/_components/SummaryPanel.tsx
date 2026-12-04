@@ -387,7 +387,7 @@ export function SummaryPanel({
         {/* **More passengers aboard than this trip allows.** Nothing on the
             boarding path refuses — a crew member tapping Boarded on a diver
             the desk wrote off as not here takes that seat back rather than
-            being told no (`reclaimReleasedSeat`, src/db/manifests.ts) — so
+            being told no (`reclaimReleasedSeat`, src/db/manifests/) — so
             this line is the whole of how the consequence reaches anybody. It
             is pinned with the other danger lines for the same reason they are:
             a captain scrolling the roster must not be able to push it off the

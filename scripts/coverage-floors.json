@@ -96,7 +96,7 @@
   "src/db/erasure-coordinated-send.ts": 90.19,
   "src/db/export/crew-roll-call.ts": 58.33,
   "src/db/manifest-events.ts": 75.92,
-  "src/db/manifests.ts": 91.99,
+  "src/db/manifests/build.ts": 91.99,
   "src/db/medical-alerts.ts": 94.28,
   "src/db/nitrox.ts": 83.6,
   "src/db/offline-crew-roll-call-capture.ts": 90.32,

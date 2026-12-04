@@ -1082,7 +1082,7 @@ export function buildDivePrepChecklist(input: {
  * turns up at the dock in booties expecting a BCD.
  *
  * A code + params, never a rendered sentence: this is read from a staff page
- * *and* passed through `src/db/manifests.ts` into the offline manifest
+ * *and* passed through `src/db/manifests/` into the offline manifest
  * snapshot, so it must stay renderable against whichever staff bundle the
  * reader resolves it in (src/i18n/rental-labels.ts's `rentalFitLineText`).
  */

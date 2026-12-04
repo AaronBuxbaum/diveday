@@ -228,14 +228,14 @@
   sentences**, because the desk's next act differs: a diver counted aboard is fine and there is
   nothing to do, while a diver the crew recorded missing means call the boat and open the manifest
   (`already_boarded` / `already_missing_after_dive`). One reader answers both
-  (`onTheWaterByRollCall`, `src/db/manifests.ts`), over the diver roll call *and* the crew roll
+  (`onTheWaterByRollCall`, `src/db/manifests/`), over the diver roll call *and* the crew roll
   call — a staffer can hold a seat on a trip they crew, and **missing crew** outranks a missing
   diver — and it applies `standingResultMeansSailed` (`src/lib/roll-call.ts`), the one predicate
   every reader of this question shares rather than inventing a second definition of who is on the
   water. The same word at the **departure** checkpoint is the benign half and stays markable,
   because "never left the dock" is the ordinary absence this mark exists to record. When the crew
   get there second, **both** statements take the released seat straight back rather than refusing a
-  body somebody is looking at (`reclaimReleasedSeat`, `src/db/manifests.ts`): for one slice only
+  body somebody is looking at (`reclaimReleasedSeat`, `src/db/manifests/`): for one slice only
   the boarding did, which left a mark standing over a diver in the water on the ordering the
   offline manifest makes ordinary — after-dive taps are made with no signal and sync hours later.
   **From both halves of the head count, because the refusal reads both.** `recordCrewRollCall`
@@ -1072,7 +1072,7 @@
   they stayed. Spanish: "Sin contar en el muelle".
 - **No roll call taken** — the same silence on a departure with no dock roll call at all, under a
   band that says so rather than a guess. Whether a roll call was taken is read from the events
-  themselves (`departureRollCallTakenTripIds`, `src/db/manifests.ts`: any `departure` checkpoint
+  themselves (`departureRollCallTakenTripIds`, `src/db/manifests/`: any `departure` checkpoint
   event recording `boarded` or `not_boarded`), never from whether a seat reads boarded now, so a
   departure whose whole roster stayed ashore, or whose boarded seats were later cancelled, never
   reads it. Spanish: "Sin pase de lista".

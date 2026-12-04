@@ -524,7 +524,7 @@ describe("searching the counter by phone", () => {
 
 /**
  * Security review of the live-roles work, following 40d0a09's fix to the three
- * roll-call writers in `src/db/manifests.ts`. This writer authorized its
+ * roll-call writers in `src/db/manifests/`. This writer authorized its
  * recorder with the same hand-rolled `person_roles` join — `people.id` /
  * `people.shopId` / `person_roles.role`, here against a local copy of
  * `STAFF_ROLES` — and checked neither `people.deleted_at` nor
