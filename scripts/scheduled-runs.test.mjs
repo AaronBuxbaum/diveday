@@ -65,7 +65,12 @@ describe("redScheduledWorkflows", () => {
     ]);
     const now = Date.parse("2026-10-13T12:00:00Z");
     expect(redScheduledWorkflows(runs, now)).toEqual([
-      { ...DRILL, waiting: true, since: "2026-10-03", url: "https://github.com/o/r/actions/runs/3" },
+      {
+        ...DRILL,
+        waiting: true,
+        since: "2026-10-03",
+        url: "https://github.com/o/r/actions/runs/3",
+      },
     ]);
     expect(redScheduledText(redScheduledWorkflows(runs, now))).toBe(
       "scheduled Restore drill waiting for approval (since 2026-10-03)",
