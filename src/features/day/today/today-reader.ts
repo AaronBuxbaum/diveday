@@ -1355,8 +1355,7 @@ async function readTodayWave(
     // Blocked divers aboard a boat that has left the horizon but is not back
     // (issue #2064).
     blockedAboardOnBoatsOut(db, shopId, timeZone, now, new Set(inWindow.map((trip) => trip.id))),
-    // Owner/manager chores (task 157), read only for a caller that passes
-    // `includeOpsAlerts`; the rows are built further down.
+    // Owner/manager chores, read only for a caller that passes `includeOpsAlerts`.
     includeOpsAlerts
       ? Promise.all([
           // Each kind's Today cutoff from Today's own `now` (`ATTEMPT_RULES`).

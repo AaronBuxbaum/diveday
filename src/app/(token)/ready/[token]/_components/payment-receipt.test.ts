@@ -43,12 +43,15 @@ describe("resolvePaymentReceipt", () => {
       amountCents: 5_000,
       currency: "usd",
     });
-    expect(
-      await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000),
-    ).toMatchObject({ isDeposit: true, balanceDueCents: 13_000, currency: "usd" });
-    expect(
-      await resolvePaymentReceipt(handle, "shop", "booking", false, null),
-    ).toMatchObject({ isDeposit: true, balanceDueCents: 0 });
+    expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toMatchObject({
+      isDeposit: true,
+      balanceDueCents: 13_000,
+      currency: "usd",
+    });
+    expect(await resolvePaymentReceipt(handle, "shop", "booking", false, null)).toMatchObject({
+      isDeposit: true,
+      balanceDueCents: 0,
+    });
   });
 
   it("asks Stripe about an open checkout only on a return from Stripe", async () => {
@@ -62,9 +65,10 @@ describe("resolvePaymentReceipt", () => {
     db.getBookingPayment
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ status: "paid", amountCents: 18_000, currency: "usd" });
-    expect(
-      await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000),
-    ).toMatchObject({ amountCents: 18_000, isDeposit: false });
+    expect(await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000)).toMatchObject({
+      amountCents: 18_000,
+      isDeposit: false,
+    });
     expect(db.refreshCheckoutFromStripe).toHaveBeenCalledWith(handle, "shop", "co");
   });
 
@@ -89,9 +93,7 @@ it("states only verified promotional coverage and never refreshes Stripe for its
     provider: "trip_credit",
     providerRef: "credit-debit",
   });
-  expect(
-    await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000, true),
-  ).toMatchObject({
+  expect(await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000, true)).toMatchObject({
     amountCents: 0,
     isDeposit: false,
     balanceDueCents: 0,
@@ -116,9 +118,7 @@ it("does not expose the diver's remaining credit to a booking-browser link", asy
     provider: "trip_credit",
     providerRef: "credit-debit",
   });
-  expect(
-    await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000),
-  ).toMatchObject({
+  expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toMatchObject({
     tripCredit: { amountCents: 18_000, balanceCents: null },
   });
 });

@@ -19,4 +19,3 @@ export function parseReferralPaper(value: unknown): ReferralPaper | null {
     ? (value as ReferralPaper)
     : null;
 }
-

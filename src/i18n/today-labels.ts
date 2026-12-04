@@ -767,23 +767,6 @@ export function owedRefundDetailText(
       });
 }
 
-/** Money owed back to a diver who canceled their own seat; the diver is the row's subject. */
-export function owedCancellationRefundDetailText(
-  t: StaffTranslator,
-  input: { amount: string | null; tripTitle: string; when: string },
-): string {
-  return input.amount === null
-    ? t("today.opsAlert.owedCancellationRefundDetailNoAmount", {
-        tripTitle: input.tripTitle,
-        when: input.when,
-      })
-    : t("today.opsAlert.owedCancellationRefundDetail", {
-        amount: input.amount,
-        tripTitle: input.tripTitle,
-        when: input.when,
-      });
-}
-
 /**
  * The same money, for a departure that owes several divers at once (principle
  * 9). Five consecutive rows each repeating "You cancelled the departure and

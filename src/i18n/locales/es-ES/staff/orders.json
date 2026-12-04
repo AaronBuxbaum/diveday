@@ -170,7 +170,7 @@
       "owedRefundSent": "Reembolso enviado",
       "owedRefundNotByCard": "Ese pago no fue con tarjeta. Devuélvelo en mano y luego toca Ya se lo devolví.",
       "owedRefundMarked": "Marcado como reembolsado",
-      "owedRefundKept": "La tienda se queda con ese dinero",
+      "owedRefundKept": "El centro se queda con ese dinero",
       "owedMoneyGone": "Eso ya está resuelto."
     },
     "filters": {

@@ -376,15 +376,10 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
         person.drysuitExperienceSeenAt ?? null,
       )
     : ({ status: "ok" } as const);
-  // The namesake refusal (issue #1573) holds its row open for the same
-  // reason a saved contact does: the way through is a control inside the
-  // row, and a staffer sent back to a collapsed list has been told what
-  // happened and not where to act on it.
+  // The namesake refusal holds its row open: the way through is a control inside the row.
   const namesakeRefused = namesakeRefusedBookingId === booking.id;
   const arrivalControl = arrival?.controls.get(booking.id);
-  // A finished departure has no desk; its record carries the rebooking line
-  // (fifth-loop ideas, item 4).
-  // The day before, a cleared seat's paper pass (issue #4683).
+  // A finished departure's rebooking line, or the day before a cleared seat's paper pass.
   const arrivalBelow =
     arrival?.below.get(booking.id) ?? recordBelow?.get(booking.id) ?? readyBelow?.get(booking.id);
   // The charter seats sold only on this course seat (issue #2058), said in
@@ -403,16 +398,6 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
           ),
         })
       : undefined;
-  // Remove's confirm says what happens to the money, the way the remove action will settle it.
-  const removeConfirm = removeConfirmText(t, {
-    name: person.fullName,
-    paymentStatus,
-    byCard: seatRow?.paymentProvider === "stripe",
-    facts: markFacts,
-    hasWindow: cancellationDeadline !== null,
-    insideWindow: refundEligible,
-    locale,
-  });
   const holdOpen =
     keepOpenBookingId === booking.id ||
     namesakeRefused ||
@@ -470,7 +455,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     // Marked aboard a boat that has left: Remove says so and changes nothing (H-20261015-aboard-diver-removal-at).
     removeRefusedAboard: aboardAtSea?.get(booking.id) ?? null,
     carriedChartersNote,
-    removeConfirm,
+    removeConfirm: removeConfirmFor(context, person.fullName, seatRow, markFacts),
     materialsDone,
     courseProgress,
     elearningCode: elearningCodes
@@ -586,4 +571,23 @@ export function removeConfirmText(
   return seat.byCard
     ? t("trips.roster.removeConfirm.refundCard", { name, amount })
     : t("trips.roster.removeConfirm.refundCounter", { name, amount });
+}
+
+function removeConfirmFor(
+  context: RosterRowContext,
+  name: string,
+  seatRow:
+    | { paymentStatus?: PaymentStatusValue | null; paymentProvider?: string | null }
+    | undefined,
+  facts: PaymentMarkFacts | null,
+): string {
+  return removeConfirmText(context.t, {
+    name,
+    paymentStatus: seatRow?.paymentStatus,
+    byCard: seatRow?.paymentProvider === "stripe",
+    facts,
+    hasWindow: context.trip.cancellationDeadline !== null,
+    insideWindow: context.refundEligible,
+    locale: context.trip.locale,
+  });
 }

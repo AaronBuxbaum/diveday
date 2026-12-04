@@ -1,5 +1,4 @@
 import { and, asc, count, desc, eq, gte, isNotNull, isNull, lte, ne, not, or } from "drizzle-orm";
-import { refundCancelledSeat } from "@/db/owed-cancellation-refunds";
 import { liveTrip } from "@/db/trips";
 import { markPersonRunningLate } from "@/features/boarding/running-late";
 import {
@@ -7,6 +6,7 @@ import {
   sendBookingCancelledNotice,
 } from "@/features/bookings/booking-cancelled-notice";
 import { partyCounts, settleReleasedPartySeats } from "@/features/bookings/self-cancel-settle";
+import { refundCancelledSeat } from "@/features/money/owed-cancellation-refunds";
 import { hasSailed } from "@/lib/trips";
 import { heldAtTheDoor } from "../../../db/aboard-at-sea";
 import { seatCheckedIn } from "../../../db/arrival-provenance";

@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, recapPulses, tripAssignments, tripReviews } from "@/db/schema";
+import { liveReviewReply } from "@/features/after-the-dive/review-replies.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import {
   demoteOwnerToManager,
@@ -13,7 +14,6 @@ import {
 } from "@/test/staff-session";
 import { crewThanksChoice } from "../../../../features/after-the-dive/crew-thanks-choice";
 import { submitRecapPulse } from "../../../../features/after-the-dive/recap/recap-pulses.store";
-import { liveReviewReply } from "@/features/after-the-dive/review-replies.test-support";
 import {
   setReviewPublished,
   submitTripReview,

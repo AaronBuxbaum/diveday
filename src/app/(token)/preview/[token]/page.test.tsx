@@ -30,7 +30,9 @@ afterEach(cleanup);
 describe("an ended preview", () => {
   it("opens the live demo, tagged as an ended preview, and offers to get set up", async () => {
     render(
-      await PreviewPage({ params: Promise.resolve({ token: "00000000-0000-4000-8000-000000000000" }) }),
+      await PreviewPage({
+        params: Promise.resolve({ token: "00000000-0000-4000-8000-000000000000" }),
+      }),
     );
     expect(screen.getByRole("heading", { name: t("demoPreview.endedTitle") })).toBeInTheDocument();
     const demo = screen.getByRole("button", { name: t("marketing.common.tryDemo") });

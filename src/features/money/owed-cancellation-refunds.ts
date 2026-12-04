@@ -9,18 +9,18 @@
  */
 
 import { and, eq, isNull } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
-import { isCapturedPaymentStatus } from "@/lib/payment-source";
-import type { CheckoutProvider } from "@/lib/payments/checkout";
-import type { AppDb, DbExecutor } from "./client";
-import { getBookingPayment, setBookingPayment } from "./payments";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { getBookingPayment, setBookingPayment } from "@/db/payments";
 import {
   type CancellationRefundOutcome,
   refundBookingOnCancellation,
   refundBookingOnShopCancellation,
   type ShopCancellationRefundOutcome,
-} from "./refunds";
-import { bookings } from "./schema";
+} from "@/db/refunds";
+import { bookings } from "@/db/schema";
+import { nowDate } from "@/lib/clock";
+import { isCapturedPaymentStatus } from "@/lib/payment-source";
+import type { CheckoutProvider } from "@/lib/payments/checkout";
 
 /** The cancellation outcomes that leave money with the shop and a person to decide. */
 export function cancellationRefundNeedsAPerson(outcome: CancellationRefundOutcome): boolean {

@@ -432,8 +432,8 @@ const shopCancellationRefunds: KindReader<"shop_cancellation_refund"> = async (
 const QUEUE_LIMIT = 50;
 
 /**
- * Cancelled seats marked as owing money back (`src/db/owed-cancellation-refunds.ts`) that still
- * hold captured money. A seat refunded by any path reads `refunded` and drops out, mark or not.
+ * Cancelled seats marked as owing money back (`src/features/money/owed-cancellation-refunds.ts`)
+ * that still hold captured money. A seat refunded by any path reads `refunded` and drops out, mark or not.
  */
 const owedCancellationRefunds: KindReader<"owed_cancellation_refund"> = async (
   db,

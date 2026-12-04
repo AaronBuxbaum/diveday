@@ -1,3 +1,4 @@
+import { owedCancellationRefundDetailText } from "@/i18n/owed-cancellation-labels";
 import {
   failedPhotoDeletionDetailText,
   incidentDraftStartedWhen,
@@ -12,7 +13,6 @@ import {
   openPaymentSettingsActionText,
   openReviewsActionText,
   openTripActionText,
-  owedCancellationRefundDetailText,
   paymentDisputeDetailText,
   paymentDisputeSubjectText,
   paymentsRestrictedDetailText,

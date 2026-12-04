@@ -8,7 +8,7 @@ import type {
   OwedShopCancellationRefund,
 } from "@/db/unfinished";
 import type { PaidAfterCloseCheckout } from "@/features/money/checkouts-paid-after-close";
-import { refundFailureReasonOf } from "@/features/money/payments/refund-failure-reason";
+import { refundFailureReasonOf } from "@/features/money/payments";
 import type { UnattributedRefund } from "@/features/money/unattributed-refunds";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatMoneyCents, formatShortDate, joinFacts } from "@/lib/format";

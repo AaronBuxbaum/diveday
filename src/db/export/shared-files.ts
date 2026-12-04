@@ -324,30 +324,21 @@ export const BOOKINGS_CSV = sharedFile<ShopRow<"bookingRows">>({
     // What the same diver chose to add to the hello (issue #2425): a code,
     // present only while the consent above is.
     { header: "welcome_hello", in: "shop", value: (row) => row.welcomeHello },
-    // The diver answering "nothing has changed" about the sizes, gas
-    // and emergency contact the shop already holds (ADR
-    // 20260904-reef-all-the-way-down, D15). Same class as the two
-    // columns above: a statement they made about themselves on this
-    // seat, and a shop that moved its data would otherwise ask the
-    // whole board the question over again.
+    // The diver answering "nothing has changed" about what the shop holds
+    // (ADR 20260904-reef-all-the-way-down): a statement about themselves on this seat.
     {
       header: "carried_facts_confirmed_at",
       in: "shop",
       value: (row) => row.carriedFactsConfirmedAt,
     },
-    // The diver saying they were running late (J3): a statement they
-    // made on this seat, in the same class as the two above.
-    // "Running late" (J3): a statement the diver made, so it is theirs.
+    // "Running late": a statement the diver made, so it is theirs.
     { header: "running_late_at", in: "both", value: (row) => row.runningLateAt },
-    // Money the shop still owes back on this canceled seat: the shop's to-do, moved with its books.
     {
       header: "cancellation_refund_owed_at",
       in: "shop",
       value: (row) => row.cancellationRefundOwedAt,
     },
-    // The booker's "Under 18" on this seat (decision 2026-10-13): what
-    // asked for a guardian's co-signature on the release, so it travels
-    // with the release it explains.
+    // The booker's "Under 18": it asked for the guardian's co-signature, so it travels with it.
     { header: "minor_declared_at", in: "both", value: (row) => row.minorDeclaredAt },
     { header: "declared_age", in: "both", value: (row) => row.declaredAge },
     // The instructor's own words to this student, and who wrote them

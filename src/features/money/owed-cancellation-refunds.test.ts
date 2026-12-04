@@ -1,21 +1,21 @@
 import { describe, expect, it } from "vitest";
+import { cancelBooking, createBookingParty } from "@/db/bookings";
+import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/checkouts";
+import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
+import { editTrip } from "@/db/trips";
+import { listStaff } from "@/db/trips-crew";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listUnfinished } from "@/db/unfinished";
 import { nowMs } from "@/lib/clock";
 import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/payments/checkout";
 import { fileScopedShopContext } from "@/test/db";
-import { cancelBooking, createBookingParty } from "./bookings";
-import { markCheckoutPaidBySessionId, startBookingCheckout } from "./checkouts";
 import {
   clearCancellationRefundOwed,
   markOwedCancellationReturned,
   refundCancelledSeat,
   refundOwedCancellationByCard,
 } from "./owed-cancellation-refunds";
-import { getBookingPayment, setBookingPayment } from "./payments";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
-import { editTrip } from "./trips";
-import { listStaff } from "./trips-crew";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { listUnfinished } from "./unfinished";
 
 const ctx = fileScopedShopContext();
 const PRICE = 15_000;

@@ -322,21 +322,12 @@ export const bookings = pgTable(
      */
     turnedAwayAt: timestamp("turned_away_at", { withTimezone: true }),
     /**
-     * **The diver said they are running late** (J3): the instant they tapped
-     * "Running late" on `/ready` or replied LATE to a shop message
-     * (`src/features/boarding/running-late.ts`). Null is the ordinary state. The first
-     * statement stands — a second tap or a redelivered reply changes nothing —
-     * and the counter's check-in clears it, because an arrived diver is no
-     * longer late. Gates nothing: the arrivals list says it instead of a
-     * blank, and readiness, admission and boarding never read it.
+     * **The diver said they are running late** (`src/features/boarding/running-late.ts`): the
+     * first statement stands and check-in clears it. Gates nothing: the arrivals list says it
+     * instead of a blank, and readiness, admission and boarding never read it.
      */
     runningLateAt: timestamp("running_late_at", { withTimezone: true }),
-    /**
-     * **Money the shop still owes back after a cancellation**: the seat was cancelled with money
-     * captured, and the refund could not go back by itself (a counter payment, a card Stripe
-     * refused, no stated window). Orders and Today list it until the money is returned or staff
-     * say the shop keeps it, which clears it (`src/db/owed-cancellation-refunds.ts`).
-     */
+    /** Money owed back after a cancellation that needs a person (`owed-cancellation-refunds.ts`). */
     cancellationRefundOwedAt: timestamp("cancellation_refund_owed_at", { withTimezone: true }),
     /**
      * Set for the duration of one in-flight checkout attempt covering this

@@ -13,23 +13,21 @@ import { existingImportCopy } from "./existing-import-copy";
  */
 export function GearImportPanel({ t }: { t: StaffTranslator }) {
   return (
-    <>
-      <SectionCard padding="lg">
-        <p className="text-sm text-muted">{t("gear.import.help")}</p>
-        <a
-          className={buttonClass({ variant: "secondary", className: "mt-4" })}
-          href="/diveday-gear-service-import-template.csv"
-          download
-        >
-          {t("gear.import.downloadTemplate")}
-        </a>
-        <ExistingImportReview
-          kind="gear"
-          columns={{ gear: GEAR_IMPORT_COLUMNS }}
-          aliases={GEAR_IMPORT_ALIASES}
-          copy={existingImportCopy(t, "gear")}
-        />
-      </SectionCard>
-    </>
+    <SectionCard padding="lg">
+      <p className="text-sm text-muted">{t("gear.import.help")}</p>
+      <a
+        className={buttonClass({ variant: "secondary", className: "mt-4" })}
+        href="/diveday-gear-service-import-template.csv"
+        download
+      >
+        {t("gear.import.downloadTemplate")}
+      </a>
+      <ExistingImportReview
+        kind="gear"
+        columns={{ gear: GEAR_IMPORT_COLUMNS }}
+        aliases={GEAR_IMPORT_ALIASES}
+        copy={existingImportCopy(t, "gear")}
+      />
+    </SectionCard>
   );
 }
