@@ -758,6 +758,12 @@ export const shops = pgTable(
      */
     demoStartsDismissedAt: timestamp("demo_starts_dismissed_at", { withTimezone: true }),
     /**
+     * When the owner hid the first-run checklist on Today. Null shows it until every step is
+     * done (`src/features/shop-setup/first-run.ts`). On the shop, not the account: the checklist
+     * is the shop's setup, read the same by everyone who opens Today.
+     */
+    setupHiddenAt: timestamp("setup_hidden_at", { withTimezone: true }),
+    /**
      * When this shop asked to be left out of search engines. Null — the
      * default — means its public pages are in the sitemap and indexable, which
      * is what a shop is on DiveDay for (ADR 20260813-search-listing-is-a-choice).

@@ -1034,6 +1034,7 @@
       "diveSites": "Sitios de buceo"
     },
     "comingFrom": "¿Vienes de <eve>EVE</eve>, <diveshop360>DiveShop360</diveshop360>, o de <spreadsheet>una hoja de cálculo</spreadsheet>? Consulta la guía correspondiente y vuelve aquí para importar.",
+    "comingFromGuide": "¿Vienes de {system}? <guide>Lee la guía de {system}</guide> y vuelve aquí para importar tu archivo.",
     "notice": {
       "notAuthorized": "La importación escribe datos personales y médicos de los buceadores, así que está limitada a propietarios y gerentes."
     },

@@ -189,11 +189,7 @@ export default async function ImportPage({
           staysBehind,
           timeZone: shop.timezone ?? "UTC",
           assist: assists.wizard,
-          // A switching guide's import button says which system the shop is
-          // leaving. Only a registered guide's name is ever shown.
-          sourceSystem:
-            (from ? getMigrationGuide(from)?.competitor : undefined) ??
-            t("settings.import.wizard.oldSystem"),
+          guide: from ? getMigrationGuide(from) : null,
         })
       )}
     </main>
@@ -220,7 +216,7 @@ function diversTab({
   locale,
   staysBehind,
   timeZone,
-  sourceSystem,
+  guide,
   assist,
 }: {
   t: StaffTranslator;
@@ -228,9 +224,13 @@ function diversTab({
   locale: string;
   staysBehind: { label: string; className: string };
   timeZone: string;
-  sourceSystem: string;
+  /** The switching guide the shop arrived from (a guide's button, or the first-run step). */
+  guide: { slug: string; competitor: string } | null;
   assist?: ImportWizardAssist;
 }) {
+  // A switching guide's import button, or the checklist step opened from the set-up request's
+  // answer, says which system the shop is leaving. Only a registered guide's name is ever shown.
+  const sourceSystem = guide?.competitor ?? t("settings.import.wizard.oldSystem");
   return (
     <>
       {/* Three links inside one sentence. The space between them is the words
@@ -238,11 +238,16 @@ function diversTab({
           check, which measures 7.8 then 24.9px, is reading prose rather than
           layout (settled in docs/design/settled-questions.md). */}
       <p className="mb-6 text-sm text-muted">
-        {t.rich("settings.import.comingFrom", {
-          eve: switchingGuide("eve"),
-          diveshop360: switchingGuide("diveshop360"),
-          spreadsheet: switchingGuide("spreadsheet"),
-        })}
+        {guide
+          ? t.rich("settings.import.comingFromGuide", {
+              system: guide.competitor,
+              guide: switchingGuide(guide.slug),
+            })
+          : t.rich("settings.import.comingFrom", {
+              eve: switchingGuide("eve"),
+              diveshop360: switchingGuide("diveshop360"),
+              spreadsheet: switchingGuide("spreadsheet"),
+            })}
       </p>
 
       {/* Section rhythm belongs to the page, not to each section: one

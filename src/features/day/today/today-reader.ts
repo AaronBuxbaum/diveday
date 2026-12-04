@@ -1727,10 +1727,10 @@ export async function getTodayWork(
   // empty state is deliberately suppressed while the checklist is up (issue
   // #711), so a row here would drag it back onto a shop with no board.
   //
-  // `countShopTrips` is the same signal the checklist itself is gated on, so
-  // the two can never disagree about which is showing. It only runs for a shop
-  // that has not answered — a confirmed shop pays nothing, which is every shop
-  // after the first time.
+  // A shop with no departure is in its first morning, where the checklist asks;
+  // a shop with departures whose checklist still stands has this row dropped by
+  // `getShopHome`, so the question is never on screen twice. It only runs for a
+  // shop that has not answered — a confirmed shop pays nothing.
   //
   // Self-gating like the gear rows below: answering the question empties the
   // row permanently, and a shop that answered it during onboarding never sees

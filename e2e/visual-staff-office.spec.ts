@@ -70,7 +70,7 @@ for (const scheme of ["light", "dark"] as const) {
         // that disclosure is absent here, and its grammar is held by
         // CardsToProcess.test.tsx under a clock past the cut.
         await seedFacts(request, ["certifiedRecap"]);
-        await page.goto("/shop/blue-mantis/certifications");
+        await page.goto("/shop/blue-mantis/courses/follow-up");
         // The first ladder row: the demo now seeds two shop-certified cards
         // of its own (H-20261022-demo-seeds-six-hidden), so "See who" is on more than one step.
         const people = page.getByText("See who", { exact: true }).first();

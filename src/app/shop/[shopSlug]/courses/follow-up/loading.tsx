@@ -1,7 +1,7 @@
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { Bone, Pending } from "@/components/ui/pending";
-import { StaffPage } from "../_components/StaffPage";
-import { StaffSectionTabsSkeleton } from "../_components/StaffSectionTabs";
+import { StaffPage } from "../../_components/StaffPage";
+import { StaffSectionTabsSkeleton } from "../../_components/StaffSectionTabs";
 export default function Loading() {
   return (
     <StaffPage width="full">

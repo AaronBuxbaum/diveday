@@ -14,7 +14,12 @@ import {
   staffShopRoot,
 } from "@/lib/staff-destinations";
 import { commandPaletteCopy, signOutAction } from "./command-palette-props";
-import { type ShopSectionNavCopy, ShopSidebar, ShopTabBar } from "./ShopSectionNav";
+import {
+  type NavBlockedCount,
+  type ShopSectionNavCopy,
+  ShopSidebar,
+  ShopTabBar,
+} from "./ShopSectionNav";
 import { CommandPalette, type SettingsShortcut } from "./search/CommandPalette";
 import type { PaletteTodayBoat } from "./search/palette-start-rows";
 
@@ -22,10 +27,7 @@ import type { PaletteTodayBoat } from "./search/palette-start-rows";
  * The words both forms of the section nav read — the sidebar and the phone's
  * tab bar — resolved once so the two cannot call a section two things.
  */
-function sectionNavCopy(
-  t: ReturnType<typeof staffTranslator>,
-  blockers: number,
-): ShopSectionNavCopy {
+function sectionNavCopy(t: ReturnType<typeof staffTranslator>): ShopSectionNavCopy {
   return {
     navAriaLabel: t("shared.shopSections.navAriaLabel"),
     sections: {
@@ -42,7 +44,6 @@ function sectionNavCopy(
     },
     more: t("shared.shopSections.more"),
     savedBoats: t("shared.shopSections.savedBoats"),
-    blockedLabel: t("shared.shopNavLinks.badgeBlocked", { count: blockers }),
   };
 }
 
@@ -55,13 +56,13 @@ export function ShopNavSidebar({
   shopSlug,
   navGates,
   navOffers,
-  navCounts,
+  navBlocked,
   locale,
 }: {
   shopSlug: string;
   navGates: StaffDestinationGates;
   navOffers: StaffNavOffers;
-  navCounts?: { blockers: number };
+  navBlocked?: Promise<NavBlockedCount>;
   locale: string;
 }) {
   const t = staffTranslator(locale);
@@ -70,8 +71,8 @@ export function ShopNavSidebar({
       root={staffShopRoot(shopSlug)}
       gates={navGates}
       items={staffNavSections(navGates, navOffers)}
-      blocked={navCounts?.blockers}
-      copy={sectionNavCopy(t, navCounts?.blockers ?? 0)}
+      blocked={navBlocked}
+      copy={sectionNavCopy(t)}
     />
   );
 }
@@ -85,7 +86,7 @@ export function ShopNav({
   readerId,
   navGates,
   navOffers,
-  navCounts,
+  navBlocked,
   locale,
   setLocale,
   createDiverAction,
@@ -105,7 +106,7 @@ export function ShopNav({
   /** Whether the shop teaches and keeps a fleet, so Courses and Gear show. */
   navOffers: StaffNavOffers;
   /** Divers held back by medical review, drawn on Today (task 83). */
-  navCounts?: { blockers: number };
+  navBlocked?: Promise<NavBlockedCount>;
   locale: string;
   /**
    * Remembers a language the reader picked (`setLocaleAction`). Passed in
@@ -127,7 +128,7 @@ export function ShopNav({
     locale: value,
     label: localeEndonym(value),
   }));
-  const sectionCopy = sectionNavCopy(t, navCounts?.blockers ?? 0);
+  const sectionCopy = sectionNavCopy(t);
   return (
     <>
       {/* The one bar both shells wear (ADR 20260827-clearwater-surface-language,
@@ -198,7 +199,7 @@ export function ShopNav({
         root={root}
         gates={navGates}
         items={staffNavSections(navGates, navOffers)}
-        blocked={navCounts?.blockers}
+        blocked={navBlocked}
         copy={sectionCopy}
       />
     </>

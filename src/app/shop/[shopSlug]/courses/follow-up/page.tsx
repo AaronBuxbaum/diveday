@@ -2,14 +2,14 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { StaffPage } from "../_components/StaffPage";
-import { StaffSectionTabs } from "../_components/StaffSectionTabs";
-import { CourseFollowUps, LadderNotice } from "../courses/_components/CourseFollowUps";
+import { StaffPage } from "../../_components/StaffPage";
+import { StaffSectionTabs } from "../../_components/StaffSectionTabs";
+import { CourseFollowUps, LadderNotice } from "../_components/CourseFollowUps";
 
 export const instant = true;
-export const metadata = { title: "Certifications — DiveDay" };
+export const metadata = { title: "Follow-up — DiveDay" };
 
-export default async function CertificationsPage({
+export default async function CourseFollowUpPage({
   params,
   searchParams,
 }: {
@@ -26,7 +26,7 @@ export default async function CertificationsPage({
       <ShopPageHeader title={t("shared.shopSections.courses")} />
       <StaffSectionTabs
         section="courses"
-        current="certifications"
+        current="courseFollowUp"
         roles={session.user.roles}
         shop={shop}
         t={t}

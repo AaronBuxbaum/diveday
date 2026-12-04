@@ -1087,7 +1087,7 @@
     "src/app/s/[shopSlug]/page.tsx": 587,
     "src/app/shop/[shopSlug]/gear/[id]/page.tsx": 577,
     "src/app/shop/[shopSlug]/orders/page.tsx": 426,
-    "src/app/shop/[shopSlug]/page.tsx": 576,
+    "src/app/shop/[shopSlug]/page.tsx": 571,
     "src/app/shop/[shopSlug]/promos/page.tsx": 407,
     "src/app/shop/[shopSlug]/reports/page.tsx": 412,
     "src/app/shop/[shopSlug]/settings/team/page.tsx": 517

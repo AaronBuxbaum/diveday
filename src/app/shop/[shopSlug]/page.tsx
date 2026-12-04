@@ -10,15 +10,14 @@ import {
   type EveningReading,
   type SpineDraft,
 } from "@/app/shop/[shopSlug]/_components/today/DaySpine";
-import { FirstRunChecklist } from "@/app/shop/[shopSlug]/_components/today/FirstRunChecklist";
 import { FlySafeFollowUps } from "@/app/shop/[shopSlug]/_components/today/FlySafeFollowUps";
-import { firstRunChecklistCopy } from "@/app/shop/[shopSlug]/_components/today/first-run-copy";
 import { HomeScreenInstallSlot } from "@/app/shop/[shopSlug]/_components/today/HomeScreenInstallSlot";
 import { QuietDay } from "@/app/shop/[shopSlug]/_components/today/QuietDay";
 import { ReleaseStillSample } from "@/app/shop/[shopSlug]/_components/today/ReleaseStillSample";
 import { recapEditorsFor } from "@/app/shop/[shopSlug]/_components/today/recap-editors";
 import { TodayCatchUpSlot } from "@/app/shop/[shopSlug]/_components/today/TodayCatchUp";
 import { TodayFirstBookable } from "@/app/shop/[shopSlug]/_components/today/TodayFirstBookable";
+import { TodayFirstRun } from "@/app/shop/[shopSlug]/_components/today/TodayFirstRun";
 import { TodayHeaderNotes } from "@/app/shop/[shopSlug]/_components/today/TodayHeaderNotes";
 import { TodayNoticeStack } from "@/app/shop/[shopSlug]/_components/today/TodayNoticeStack";
 import { TodayOrientation } from "@/app/shop/[shopSlug]/_components/today/TodayOrientation";
@@ -280,11 +279,14 @@ async function TodayBody({
     (a, b) => a.startsAt.getTime() - b.startsAt.getTime(),
   );
   const firstBoatEver = eveningClose.allHome && !sailedBefore;
-  // **First run is "never had a departure", not "none coming up"**: `nextDeparture` is null on
-  // any day nothing sails (`src/features/day/today/today-reader.ts`), so it is only the cheap prefilter and the count
-  // decides. A demo shop is excluded (issue #806): it arrives with every step done, and its count
-  // is never read. The release step outlives first run (`ReleaseStillSample`, item 21).
+  // **The setup checklist stands until every step is done or the owner hides it** (desk-ops-01):
+  // a shop that typed a boat at sign-up has a departure on its first morning and everything else
+  // still to do. A demo shop is excluded (issue #806). The release step outlives the checklist
+  // (`ReleaseStillSample`, item 21).
   const showFirstRunChecklist = firstRun !== null;
+  // **The first morning proper**: the checklist and no departure at all, so there is no day to
+  // summarize, no first booking and no fact of scale, and the header says the shop is live.
+  const firstMorning = showFirstRunChecklist && shopTripCount === 0;
   // The desk group's one presence-derived row (ADR 20260827-first-light,
   // decision 6): the shop has departures, cannot take money online, and has
   // never taken an order at all. Two bounded reads, and only for a shop past
@@ -298,7 +300,7 @@ async function TodayBody({
     paymentsRowCandidate && !canAcceptPayments(paymentsAccount) && !hasEverTakenAnOrder;
   // **The shop's first booking, while it is still the only one** (ADR 20260827-first-light,
   // decision 6). Skipped in first run (no departures, no bookings) and on a seeded demo board.
-  const firstBooking = showFirstRunChecklist ? null : firstBookingRead;
+  const firstBooking = firstMorning ? null : firstBookingRead;
   // **One fact of scale, on the day it is true** (ADR
   // 20260904-reef-all-the-way-down, decision 2, Budget rule 3). A read, never
   // a cache: nothing is stored and nothing is acknowledged, so the sentence
@@ -306,9 +308,7 @@ async function TodayBody({
   // reason as the line above — it has no departures to count. The demo shop
   // keeps it: its board is seeded but its divers are real rows, and a count is
   // not a claim about a first.
-  const factOfScale = showFirstRunChecklist
-    ? null
-    : factOfScaleFor({ seasonStart: season, ...scale });
+  const factOfScale = firstMorning ? null : factOfScaleFor({ seasonStart: season, ...scale });
   // The first departure ever landing on the board is the moment this shop
   // became bookable — and the moment the setup ledger above leaves the page.
   // Exactly then, the created notice grows into a share card so the link worth
@@ -352,7 +352,7 @@ async function TodayBody({
     blocked: blockedFigures.blocked,
     now,
   });
-  const daySummaryText = showFirstRunChecklist
+  const daySummaryText = firstMorning
     ? null
     : daySpineSummaryText(t, {
         // The day's boats, not the queue's: a day whose work is all done still
@@ -397,7 +397,7 @@ async function TodayBody({
   return (
     <>
       <DayHeader
-        summaryHref={!showFirstRunChecklist && needsYou.count > 0 ? "#needs-you" : undefined}
+        summaryHref={!firstMorning && needsYou.count > 0 ? "#needs-you" : undefined}
         weekday={formatWeekday(now, locale, shop.timezone)}
         date={formatMonthDay(
           utcToWallTime(now, shop.timezone).month,
@@ -405,7 +405,7 @@ async function TodayBody({
           locale,
         )}
         summary={
-          showFirstRunChecklist
+          firstMorning
             ? t("shopHome.firstRun.pageTitle")
             : quietDay
               ? t("shopHome.spine.quietSentence")
@@ -536,16 +536,11 @@ async function TodayBody({
             // the spine because the five persisted facts behind it are this
             // page's reads; the spine only decides where the group sits.
             firstRun: firstRun ? (
-              <FirstRunChecklist
-                shopSlug={shopSlug}
-                // No APP_HOST (local dev, some tests) means no origin for an absolute
-                // URL: `publicScheduleUrl` falls back to the path rather than crash.
+              <TodayFirstRun
+                {...{ firstRun, shop, shopSlug, t }}
+                // No APP_HOST (local dev, some tests): the path rather than a crash.
                 scheduleUrl={publicScheduleUrl}
-                {...firstRun.steps}
-                copy={firstRunChecklistCopy(t, shop, {
-                  diveSiteCount: firstRun.steps.diveSiteCount,
-                  doneCount: firstRun.doneCount,
-                })}
+                roles={session.user.roles}
               />
             ) : null,
           }}
