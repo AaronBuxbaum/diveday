@@ -7,8 +7,8 @@ import { getDb } from "@/db/client";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { getCourseBySlug } from "@/features/training/courses";
 import { requestTranslator } from "@/i18n/request";
-import { questionnaireForJurisdiction } from "@/lib/medical";
 import { publicCoursePath, publicSchedulePath } from "@/lib/public-site/public-routes";
+import { questionnaireForJurisdiction } from "@/lib/waivers/medical";
 
 export const instant = true;
 

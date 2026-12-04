@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SeatWaiverStanding } from "@/lib/waivers";
+import type { SeatWaiverStanding } from "@/lib/waivers/waivers";
 import { entry, readinessRow, seatFacts, signedWaiver } from "./roster-test-fixtures";
 import type { ReadinessByBooking, WaiverByBooking } from "./types";
 

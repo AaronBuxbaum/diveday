@@ -13,7 +13,7 @@ import {
 } from "@/db/schema/index";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { hasSailed } from "@/lib/trips/trips";
-import { isCompletedWaiverCurrent } from "@/lib/waivers";
+import { isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
 
 /**
  * **The shop's first booking, while it is still the only one.**

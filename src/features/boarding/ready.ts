@@ -66,7 +66,7 @@ import {
 import { type ReEntryAsk, reEntryWindowOpen } from "@/lib/training/re-entry";
 import type { DiveIntent } from "@/lib/trips/dive-intent";
 import { hasSailed } from "@/lib/trips/trips";
-import { shopWaiverStanding } from "@/lib/waivers";
+import { shopWaiverStanding } from "@/lib/waivers/waivers";
 
 /**
  * **What `/ready` says in the first paint after a booking**, and nothing else

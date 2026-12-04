@@ -28,7 +28,7 @@ import {
 } from "@/lib/ai/assists/shop-translate";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { uuidParam } from "@/lib/platform/uuid";
-import { parseRequirement, type Requirement } from "@/lib/requirement";
+import { parseRequirement, type Requirement } from "@/lib/waivers/requirement";
 
 /**
  * The content assists' server actions: each takes the form's current words,

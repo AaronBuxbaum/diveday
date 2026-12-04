@@ -12,9 +12,9 @@ import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
 import { shopClock } from "@/features/day/shop-clock";
 import { recordTripStage } from "@/features/trips/trip-stages";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { getTodayWork } from "./today-reader";
 

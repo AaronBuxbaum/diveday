@@ -13,13 +13,17 @@ import {
   standing,
 } from "@/lib/boarding/readiness";
 import { certificationRank } from "@/lib/certifications/certification-levels";
-import { type Requirement, requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import {
   markedTrainingRequirement,
   type TrainingDiveCourse,
   type TrainingDiveReach,
   type TripLevelRequirement,
 } from "@/lib/training/training-mark";
+import {
+  type Requirement,
+  requirementDemandsNothing,
+  unionRequirements,
+} from "@/lib/waivers/requirement";
 import { isDiver, type ParticipantType } from "./participant-types";
 
 /**

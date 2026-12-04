@@ -12,7 +12,7 @@ import { isMinorOnDate } from "./age";
  * 2026-09-07 to build the co-signature: when the diver a release is for is
  * under the age of majority on the day they sign, a parent or legal guardian
  * signs the same release, on the same page, with the same typed-consent
- * evidence (`src/lib/signatures.ts`).
+ * evidence (`src/lib/waivers/signatures.ts`).
  *
  * Everything here is a pure rule over a record and a signer; the writers in
  * `src/db/waivers.ts` refuse on it and the readiness engine blocks on it.

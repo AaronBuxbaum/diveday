@@ -2,13 +2,13 @@ import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { people, waiverRecords, waiverTemplates } from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers-templates";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import {
   computeWaiverIntegrityHash,
   WAIVER_INTEGRITY_VERSION_SIGNED,
   waiverIntegrityVerdict,
-} from "@/lib/waiver-integrity";
-import type { ShopAnswer, ShopQuestion } from "@/lib/waiver-questions";
+} from "@/lib/waivers/waiver-integrity";
+import type { ShopAnswer, ShopQuestion } from "@/lib/waivers/waiver-questions";
 import { at } from "./clock";
 
 /**

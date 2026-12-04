@@ -3,7 +3,6 @@ import { depthWarningOrNull } from "@/i18n/depth-labels";
 import { identityReasonText } from "@/i18n/identity-check-labels";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import { depthAdvisoryIn } from "@/lib/findings";
-import { flaggedMedicalPrompts } from "@/lib/medical";
 import {
   isCapturedPaymentStatus,
   type PaymentStatusValue,
@@ -15,6 +14,7 @@ import { heldSeatBlockers } from "@/lib/people/identity-match";
 import { checkDrysuitCard } from "@/lib/safety/drysuit-card";
 import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
+import { flaggedMedicalPrompts } from "@/lib/waivers/medical";
 import type { RosterRowContext } from "./RosterRow";
 import { rosterSeatWaiver, seatMoveForRow } from "./roster-model";
 import type { RosterEntry } from "./types";

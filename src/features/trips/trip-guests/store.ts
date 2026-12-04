@@ -51,7 +51,6 @@ import {
   orderLastMinuteRecipients,
 } from "@/lib/bookings/interests";
 import { agencyCheckOffered } from "@/lib/certifications/agency-check";
-import { unionRequirements } from "@/lib/requirement";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
@@ -60,6 +59,7 @@ import { type ElearningQuery, elearningCheckQuery } from "@/lib/training/elearni
 import { departureUnderway } from "@/lib/trips/day-blowout";
 import { nitroxTanksApproved } from "@/lib/trips/dive-prep";
 import { isFull } from "@/lib/trips/trips";
+import { unionRequirements } from "@/lib/waivers/requirement";
 import { fixListFacts } from "./fix-list-facts";
 
 /**

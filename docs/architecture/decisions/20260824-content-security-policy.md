@@ -125,14 +125,14 @@ clean on the first try — no `img-src`, `font-src`, `style-src`, `connect-src`,
 `worker-src` or `manifest-src` violation on any of the three. One directive did not:
 
 **Every page load tripped `'unsafe-eval'`, and the cause was a 440 KB Node polyfill on the public
-booking path.** `src/lib/waivers.ts` imported `node:crypto` for its two token helpers, and that file
+booking path.** `src/lib/waivers/waivers.ts` imported `node:crypto` for its two token helpers, and that file
 is reachable from three client components with no server boundary in between:
 
 ```
 src/components/OfflineManifestView.tsx      "use client"
   -> src/i18n/readiness-labels.ts           REQUIRABLE_CERTIFICATION_LEVELS
     -> src/lib/boarding/readiness.ts                 waiverStanding
-      -> src/lib/waivers.ts                 node:crypto
+      -> src/lib/waivers/waivers.ts                 node:crypto
         -> next/dist/compiled/crypto-browserify   (+ stream, elliptic, bn.js, pbkdf2, vm-browserify)
 ```
 

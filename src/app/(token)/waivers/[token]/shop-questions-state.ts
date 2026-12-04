@@ -5,7 +5,7 @@ import {
   type DraftShopAnswers,
   restoreDraftShopAnswers,
   type ShopQuestion,
-} from "@/lib/waiver-questions";
+} from "@/lib/waivers/waiver-questions";
 import { shopQuestionAnchor } from "./ShopQuestionsSection";
 import type { WaiverFieldError } from "./waiver-fields";
 

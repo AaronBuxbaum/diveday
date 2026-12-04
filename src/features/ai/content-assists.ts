@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import { tripRequirementSummaries } from "@/db/readiness";
 import { courses, diveSites, tripDives, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
-import { parseRequirement } from "@/lib/requirement";
+import { parseRequirement } from "@/lib/waivers/requirement";
 
 /**
  * The record words the copywriter drafts from (`content-assist-actions.ts`):

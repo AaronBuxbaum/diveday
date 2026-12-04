@@ -4,7 +4,7 @@ import type { Shop, ShopStripeAccount } from "@/db/schema/index";
 import { canAcceptPayments } from "@/db/stripe-accounts";
 import { getCurrentWaiverTemplate } from "@/db/waivers-templates";
 import { emergencyCardHasNumbers } from "@/lib/safety/emergency-reference";
-import { isSampleRelease } from "@/lib/waivers";
+import { isSampleRelease } from "@/lib/waivers/waivers";
 import { readShopSetupFacts, type ShopSetupFacts } from "./setup-facts";
 
 /** The persisted facts each first-run step reads, in `FirstRunChecklist`'s props. */

@@ -1,7 +1,7 @@
 # Certification
 
 - **Requirement** — what a dive site, a departure or the running total of several of them asks of
-  a diver, as one shape (`Requirement`, `src/lib/requirement.ts`): a minimum level, specialty cards
+  a diver, as one shape (`Requirement`, `src/lib/waivers/requirement.ts`): a minimum level, specialty cards
   and a nitrox card. Nothing set means it asks nothing, never unknown. Folding two is the strictest
   level, the union of specialties and the OR of nitrox (`unionRequirements`); readiness and trip
   admission both fold through it, so they cannot disagree about what a trip asks. It is stored as

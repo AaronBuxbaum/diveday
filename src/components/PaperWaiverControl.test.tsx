@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { PaperWaiverControl } from "@/components/PaperWaiverControl";
 import type { PaperWaiverCopy } from "@/components/paper-waiver-copy";
-import type { PaperWaiverFormState, PaperWaiverRefusal } from "@/lib/paper-waiver-form";
+import type { PaperWaiverFormState, PaperWaiverRefusal } from "@/lib/waivers/paper-waiver-form";
 
 /**
  * **What the staffer is still holding after a refusal** (issue #1674).

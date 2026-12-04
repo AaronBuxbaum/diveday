@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { nowDate } from "@/lib/time/clock";
-import { effectiveWaiverForBooking, waiverStanding } from "@/lib/waivers";
+import { effectiveWaiverForBooking, waiverStanding } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { commitContactImport } from "@/test/words-wiring";

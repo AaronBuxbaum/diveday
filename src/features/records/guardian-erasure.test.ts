@@ -19,15 +19,15 @@ import {
   issueWaiverRequest,
   recordWaiverDraft,
 } from "@/db/waivers";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import {
   verifyWaiverIntegrity,
   WAIVER_INTEGRITY_VERSION_ERASED,
   WAIVER_INTEGRITY_VERSION_GUARDIAN_REDACTED,
   WAIVER_INTEGRITY_VERSION_MOVED,
-} from "@/lib/waiver-integrity";
+} from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
 import {
   draftsOf,

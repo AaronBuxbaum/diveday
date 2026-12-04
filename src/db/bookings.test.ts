@@ -8,7 +8,7 @@ import {
   computeWaiverIntegrityHash,
   verifyWaiverIntegrity,
   WAIVER_INTEGRITY_VERSION_SIGNED,
-} from "@/lib/waiver-integrity";
+} from "@/lib/waivers/waiver-integrity";
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";

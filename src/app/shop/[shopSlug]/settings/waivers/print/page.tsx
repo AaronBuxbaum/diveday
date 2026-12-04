@@ -4,10 +4,10 @@ import { canPersonManageWaiverTemplates, getCurrentWaiverTemplate } from "@/db/w
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { questionnaireForJurisdiction } from "@/lib/medical";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { PACKET_PAPER } from "@/lib/print-sheets";
 import { nowDate } from "@/lib/time/clock";
+import { questionnaireForJurisdiction } from "@/lib/waivers/medical";
 import { SheetDocument } from "../../../print/_components/SheetDocument";
 import { ShopSheet, sheetPrinted } from "../../../print/_components/ShopSheet";
 import { BlankRelease } from "./BlankRelease";

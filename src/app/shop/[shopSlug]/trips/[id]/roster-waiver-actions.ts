@@ -11,10 +11,10 @@ import { recordInPersonWaiver, retireMedicalRefusal } from "@/db/waivers";
 import { requireShopSurface } from "@/features/accounts/session";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { PAPER_WAIVER_IDLE, type PaperWaiverFormState } from "@/lib/paper-waiver-form";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
+import { PAPER_WAIVER_IDLE, type PaperWaiverFormState } from "@/lib/waivers/paper-waiver-form";
 import { isRosterBooking, requireRosterBooking, tripPath } from "./roster-booking";
 
 /**

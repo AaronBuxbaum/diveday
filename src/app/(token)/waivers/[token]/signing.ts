@@ -18,12 +18,6 @@ import { formValue, parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { sendGuardianReleaseCopy } from "@/features/waivers/waiver-guardian-copy";
 import { requestFirstHandLocale } from "@/i18n/request";
-import type { MedicalQuestionnaire } from "@/lib/medical";
-import {
-  medicalQuestionField,
-  questionnaireForJurisdiction,
-  readMedicalAnswers,
-} from "@/lib/medical";
 import {
   type EmergencyContactSubmission,
   emergencyContactSchema,
@@ -37,7 +31,17 @@ import {
 import { trackEvent } from "@/lib/platform/analytics";
 import { MEDICAL_ALERT_FIELD, readMedicalAlert } from "@/lib/safety/medical-alert";
 import { nowDate } from "@/lib/time/clock";
-import { buildShopAnswers, type ShopQuestion, shopAnswerField } from "@/lib/waiver-questions";
+import type { MedicalQuestionnaire } from "@/lib/waivers/medical";
+import {
+  medicalQuestionField,
+  questionnaireForJurisdiction,
+  readMedicalAnswers,
+} from "@/lib/waivers/medical";
+import {
+  buildShopAnswers,
+  type ShopQuestion,
+  shopAnswerField,
+} from "@/lib/waivers/waiver-questions";
 import { WAIVER_FIELD_ERROR, type WaiverInvalidField } from "./waiver-fields";
 
 /**
@@ -309,7 +313,7 @@ const medicalAnswerFields = z.object({}).catchall(formValue());
 /**
  * This form's questionnaire answers.
  *
- * The rule itself lives in `src/lib/medical.ts` — it is the one function that
+ * The rule itself lives in `src/lib/waivers/medical.ts` — it is the one function that
  * decides what enters a signed medical record, it is written by three callers
  * that have to agree, and it had no test while it was a private helper here.
  * This is the `FormData` adapter over it.

@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import { medicalQuestionField, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { medicalQuestionField, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { MedicalQuestionnaireFields } from "./MedicalQuestionnaireFields";
 import { QuestionnaireProgress } from "./QuestionnaireProgress";
 import { WaiverPacing } from "./WaiverPacing";

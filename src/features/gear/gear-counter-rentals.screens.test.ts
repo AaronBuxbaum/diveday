@@ -21,9 +21,9 @@ import {
   retireMedicalRefusal,
 } from "@/db/waivers";
 import { counterRentalWaiverFlag } from "@/lib/gear/counter-rentals";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowMs } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { advanceClock } from "@/test/clock";
 import {
   heldBy,

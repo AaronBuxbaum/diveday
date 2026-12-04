@@ -1,17 +1,17 @@
 import type { MedicalAnswers, WaiverRecord as StoredWaiverRecord } from "@/db/schema";
-import { flaggedMedicalPrompts, needsPhysicianReview } from "./medical";
 import {
   type GuardianSignature,
   type GuardianSigner,
   guardianSignatureMissing,
   guardianSignatureOf,
-} from "./people/guardian";
+} from "@/lib/people/guardian";
 import {
   type CalendarDate,
   calendarDateInTimezone,
   isValidCalendarDate,
-} from "./time/calendar-date";
-import { DAY_MS, nowDate } from "./time/clock";
+} from "@/lib/time/calendar-date";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { flaggedMedicalPrompts, needsPhysicianReview } from "./medical";
 
 /**
  * **A waiver record as a status decision reads it**: every column but the

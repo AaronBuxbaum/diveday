@@ -4,7 +4,7 @@ import {
   type CertRequirementSource,
   certificationRank,
 } from "@/lib/boarding/readiness";
-import { requirementDemandsNothing } from "@/lib/requirement";
+import { requirementDemandsNothing } from "@/lib/waivers/requirement";
 
 /**
  * **Who wants in** (ADR 20261017-one-interest-with-a-scope): the framework-free half

@@ -2,8 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChoicePill } from "@/components/ui/form";
-import type { MedicalQuestion, MedicalQuestionnaire } from "@/lib/medical";
-import { applicableResponsesOnly, medicalProgress, medicalQuestionField } from "@/lib/medical";
+import type { MedicalQuestion, MedicalQuestionnaire } from "@/lib/waivers/medical";
+import {
+  applicableResponsesOnly,
+  medicalProgress,
+  medicalQuestionField,
+} from "@/lib/waivers/medical";
 
 /**
  * Every word this component renders, resolved server-side. The waiver page has

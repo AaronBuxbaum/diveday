@@ -2,14 +2,14 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
-import { verifyWaiverIntegrity } from "@/lib/waiver-integrity";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import {
   isCleanCompletion,
   isUnresolvedMedicalHold,
   shopWaiverStanding,
   waiverStanding,
-} from "@/lib/waivers";
+} from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,

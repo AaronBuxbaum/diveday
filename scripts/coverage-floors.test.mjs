@@ -92,7 +92,7 @@ describe("coverage-floors", () => {
   it("fails a fall, a file with no coverage and a safety file with no floor", () => {
     const floors = { ...all(90) };
     delete floors["src/db/refunds/external.ts"];
-    const current = { ...all(90), "src/lib/waivers.ts": 89.99 };
+    const current = { ...all(90), "src/lib/waivers/waivers.ts": 89.99 };
     delete current["src/db/checkouts/start.ts"];
     const { failures } = compareFloors(floors, current);
     expect(failures).toHaveLength(3);

@@ -4,9 +4,9 @@ import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import type { getShopById } from "@/db/shops";
 import type { DoctorReferral } from "@/db/waivers";
 import type { DiverTranslator } from "@/i18n/messages";
-import { RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { PACKET_PAPER, storefrontAddress } from "@/lib/print-sheets";
+import { RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { MedicalReviewContact } from "../MedicalReviewContact";
 import { SheetAnswers } from "./DoctorPaper";
 

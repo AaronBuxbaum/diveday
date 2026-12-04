@@ -4,8 +4,8 @@ import { recordRollCall } from "@/db/manifests";
 import { bookings, cards, people, trips } from "@/db/schema/index";
 import { seatHeld } from "@/db/trips-queries";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { HOUR_MS } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { anActiveStaffPerson } from "./active-staff";
 
 /**

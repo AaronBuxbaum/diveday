@@ -4,7 +4,7 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { isMinorOnDate } from "@/lib/people/age";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { verifyWaiverIntegrity } from "@/lib/waiver-integrity";
+import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,

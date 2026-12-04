@@ -35,7 +35,7 @@ Constraints that shaped this decision:
 - `course_form_records` holds one signature, **for one booking**. It snapshots the title, version
   number and body the student saw, the course title, the session (`trip_id`) and its instructors'
   names, the typed name, and the guardian's name, relationship and timestamps. The signing method
-  is the release's vocabulary (`src/lib/signatures.ts`): `typed_consent` when the student signed on
+  is the release's vocabulary (`src/lib/waivers/signatures.ts`): `typed_consent` when the student signed on
   their own link, `in_person_attested` when a staffer recorded a paper copy (and then
   `recorded_by_person_id` names who), and `in_person_attested_namesake` when the staffer attested a
   guardian whose name reads as the student's. A paper copy may carry the date written on it

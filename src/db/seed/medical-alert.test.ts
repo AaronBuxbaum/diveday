@@ -5,7 +5,7 @@ import { getTripManifests } from "@/db/manifests";
 import { medicalAlertsForTrip } from "@/db/medical-alerts";
 import { listTripReadiness } from "@/db/readiness";
 import { tripAssignments, trips, waiverRecords } from "@/db/schema";
-import { verifyWaiverIntegrity } from "@/lib/waiver-integrity";
+import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { seededShopContext } from "@/test/db";
 import {
   DEMO_MEDICAL_ALERT,

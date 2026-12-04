@@ -20,9 +20,9 @@ import {
 } from "@/db/schema/index";
 import { listStaff } from "@/db/trips";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 
 export const OPERATIONAL_STATES = [
   "capacity",

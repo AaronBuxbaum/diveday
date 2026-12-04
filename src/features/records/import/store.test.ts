@@ -23,7 +23,7 @@ import {
 } from "@/db/schema/index";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { nowDate } from "@/lib/time/clock";
-import { isCompletedWaiverCurrent } from "@/lib/waivers";
+import { isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { canPersonImportShopData, commitContactImport } from "@/test/words-wiring";

@@ -6,7 +6,7 @@ import { liveTrip } from "@/db/trips-live";
 import { seatHeld } from "@/db/trips-queries";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
 import { markBookingNoShow } from "@/features/boarding/no-show";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { anActiveStaffPerson } from "./active-staff";
 
 /**

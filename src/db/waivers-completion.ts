@@ -5,7 +5,6 @@
  */
 import { and, desc, eq, getTableColumns, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
-import { calculateMedicalResult, validateMedicalAnswers } from "@/lib/medical";
 import { readEmergencyContact } from "@/lib/messages/contact";
 import {
   type GuardianRelationship,
@@ -15,15 +14,16 @@ import {
 } from "@/lib/people/guardian";
 import { personNamesMatch } from "@/lib/people/person-name";
 import { readDraftMedicalAlert, readMedicalAlert } from "@/lib/safety/medical-alert";
-import { localTypedConsentProvider } from "@/lib/signatures";
 import { nowDate } from "@/lib/time/clock";
+import { calculateMedicalResult, validateMedicalAnswers } from "@/lib/waivers/medical";
+import { localTypedConsentProvider } from "@/lib/waivers/signatures";
 import {
   computeWaiverIntegrityHash,
   WAIVER_INTEGRITY_VERSION_SIGNED,
   waiverIntegrityVerdict,
-} from "@/lib/waiver-integrity";
-import { buildShopAnswers, draftShopAnswersFrom } from "@/lib/waiver-questions";
-import { isUnresolvedMedicalHold, needsMedicalReview } from "@/lib/waivers";
+} from "@/lib/waivers/waiver-integrity";
+import { buildShopAnswers, draftShopAnswersFrom } from "@/lib/waivers/waiver-questions";
+import { isUnresolvedMedicalHold, needsMedicalReview } from "@/lib/waivers/waivers";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import {
   capabilityClaim,

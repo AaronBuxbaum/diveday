@@ -1,6 +1,10 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { emptyMedicalAnswers, findQuestionnaireVersion, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import {
+  emptyMedicalAnswers,
+  findQuestionnaireVersion,
+  RSTC_QUESTIONNAIRE,
+} from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,

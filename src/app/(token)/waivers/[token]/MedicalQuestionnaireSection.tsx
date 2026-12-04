@@ -1,5 +1,5 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import type { MedicalQuestionnaire } from "@/lib/medical";
+import type { MedicalQuestionnaire } from "@/lib/waivers/medical";
 import { MedicalQuestionnaireFields } from "./MedicalQuestionnaireFields";
 import { QuestionnaireProgress } from "./QuestionnaireProgress";
 import { SectionHeading } from "./SectionHeading";

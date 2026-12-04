@@ -50,7 +50,7 @@ import { personNamesMatch } from "@/lib/people/person-name";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
-import { isCompletedWaiverCurrent, waiverClockInstant } from "@/lib/waivers";
+import { isCompletedWaiverCurrent, waiverClockInstant } from "@/lib/waivers/waivers";
 
 /**
  * Seat claims (docs ADR 20260804-seat-claim-links): one organizer books a

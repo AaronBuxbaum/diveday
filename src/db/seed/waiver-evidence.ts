@@ -8,7 +8,7 @@ import {
   computeWaiverIntegrityHash,
   WAIVER_INTEGRITY_VERSION_SIGNED,
   waiverIntegrityVerdict,
-} from "@/lib/waiver-integrity";
+} from "@/lib/waivers/waiver-integrity";
 import { at, withinDeskHours } from "./clock";
 
 /**
@@ -26,7 +26,7 @@ import { at, withinDeskHours } from "./clock";
  *     which is days or weeks before they dive.
  *  2. **Nothing was sealed.** `completeWaiver` and `recordInPersonWaiver` both
  *     seal a record the moment they write it (an HMAC over the immutable signed
- *     metadata — src/lib/waiver-integrity.ts), so a live shop's recent evidence
+ *     metadata — src/lib/waivers/waiver-integrity.ts), so a live shop's recent evidence
  *     verifies. A seeded record never went through either, so *every* row read
  *     "Can’t be checked for changes" and the integrity column had exactly one value.
  *

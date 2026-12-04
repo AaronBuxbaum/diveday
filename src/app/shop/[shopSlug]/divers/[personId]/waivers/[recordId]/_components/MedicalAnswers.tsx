@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
-import type { AnsweredMedicalQuestion } from "@/lib/medical";
+import type { AnsweredMedicalQuestion } from "@/lib/waivers/medical";
 import type { ShowMedicalAnswersResult } from "../actions";
 
 export type MedicalAnswersCopy = {

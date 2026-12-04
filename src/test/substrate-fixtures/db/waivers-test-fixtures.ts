@@ -15,7 +15,7 @@ import { claimCounterLink, waiverLinkDoor } from "@/db/waivers-completion";
 import { recordMedicalEvaluation as recordMedicalEvaluationInShop } from "@/db/waivers-medical";
 import { openWaiverInThread } from "@/db/waivers-requests";
 import { getCurrentWaiverTemplate } from "@/db/waivers-templates";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { type fileScopedShopContext, seededShopContext } from "@/test/db";
 
 /**

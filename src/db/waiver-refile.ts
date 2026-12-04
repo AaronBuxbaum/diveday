@@ -8,8 +8,8 @@ import {
   WAIVER_INTEGRITY_VERSION_MOVED,
   WAIVER_INTEGRITY_VERSION_SIGNED,
   waiverIntegrityVerdict,
-} from "@/lib/waiver-integrity";
-import { importedSignaturesOverHold } from "@/lib/waivers";
+} from "@/lib/waivers/waiver-integrity";
+import { importedSignaturesOverHold } from "@/lib/waivers/waivers";
 import type { DbExecutor } from "./client";
 import { waiverRecords } from "./schema";
 import { listSignedWaiversByPerson } from "./waivers-audit";

@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { verifyWaiverIntegrity } from "@/lib/waiver-integrity";
-import { restoreDraftShopAnswers, type ShopQuestion } from "@/lib/waiver-questions";
+import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
+import { restoreDraftShopAnswers, type ShopQuestion } from "@/lib/waivers/waiver-questions";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,

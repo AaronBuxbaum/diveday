@@ -13,7 +13,7 @@ import { OPERATIONAL_HORIZON_DAYS } from "@/lib/day/operational-window";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { formatShortDate } from "@/lib/time/format";
-import { DEFAULT_WAIVER_BODY, isSampleRelease } from "@/lib/waivers";
+import { DEFAULT_WAIVER_BODY, isSampleRelease } from "@/lib/waivers/waivers";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { BlankReleaseLink } from "./_components/BlankReleaseLink";
 import { type CourseFormNotice, CourseFormsSection } from "./_components/CourseFormsSection";

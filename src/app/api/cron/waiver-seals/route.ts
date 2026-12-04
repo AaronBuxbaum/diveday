@@ -2,7 +2,7 @@ import { getDb } from "@/db/client";
 import { recheckWaiverSeals, waiverSealPassHealthy } from "@/db/waiver-seal-checks";
 import { cronRoute } from "@/features/platform/cron-route";
 import { nowDate } from "@/lib/time/clock";
-import { WAIVER_SEAL_CHECK_CRONTAB } from "@/lib/waiver-integrity";
+import { WAIVER_SEAL_CHECK_CRONTAB } from "@/lib/waivers/waiver-integrity";
 
 /** A capped pass's few thousand HMACs take seconds; the rest is the row reads. */
 export const maxDuration = 60;

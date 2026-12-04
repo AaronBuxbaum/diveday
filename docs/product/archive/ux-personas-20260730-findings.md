@@ -389,7 +389,7 @@ German diver, browser in de-DE, gets es-ES or en-US. Reads carefully; idioms and
 pages erode trust fast — especially around money, medicine, and legal text.
 
 **What she hits today.** Only `en-US` and `es-ES` exist. The **RSTC medical questionnaire and the
-default waiver body are hardcoded English** (`src/lib/medical.ts`, `src/lib/waivers.ts`) inside
+default waiver body are hardcoded English** (`src/lib/waivers/medical.ts`, `src/lib/waivers/waivers.ts`) inside
 an otherwise fully translated Spanish page — the highest-stakes untranslated text in the product
 (sign-off pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit per AGENTS.md, but the gap deserves a visible interim note). The
 capacity pill on four surfaces returns raw English from the domain layer (`capacityLabel()` in
@@ -533,7 +533,7 @@ no site photos — the night-before *email* is richer than the page it links to.
     having made zero conscious choices — a real liability hole, not just a UX one; real shops
     treat this the same as the paper form, where a blank or ambiguous answer isn't accepted. The
     paper RSTC/PADI-style form does list Yes before No per line, so reordering is correct, not
-    just assumed. One addition: every question here is referral-flagged (`src/lib/medical.ts`),
+    just assumed. One addition: every question here is referral-flagged (`src/lib/waivers/medical.ts`),
     so when "Yes" is selected there's currently no path to add detail about a managed condition —
     any "tell us more" field added for that must stay purely informational for the shop's
     follow-up and must never read as a self-clearance override; the physician-review requirement

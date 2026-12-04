@@ -10,7 +10,7 @@ import {
   calendarDaysBetween,
   isValidCalendarDate,
 } from "@/lib/time/calendar-date";
-import { medicalWarningDays, type ShopWaiverStanding } from "@/lib/waivers";
+import { medicalWarningDays, type ShopWaiverStanding } from "@/lib/waivers/waivers";
 import type { GearItemKind, O2CleanStanding } from "./gear";
 import type { NitroxFillMethod } from "./nitrox-fill";
 import {
@@ -334,7 +334,7 @@ export function isOneCoreSet(
  * **What a counter rental says about the person's waiver** (issue #2261,
  * decided by Aaron 2026-10-09, H-20261008-counter-rental-waiver-informs): it informs and never blocks.
  *
- * The shop-wide release is the person's (`shopWaiverStanding`, src/lib/waivers.ts),
+ * The shop-wide release is the person's (`shopWaiverStanding`, src/lib/waivers/waivers.ts),
  * so a person who signed on any booking, or on a link sent from their record,
  * is covered here too. Anything short of a current signature is said on the
  * ticket and the Rentals list in the release's own word (`shopWaiverStatusText`),

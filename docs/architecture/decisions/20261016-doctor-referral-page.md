@@ -14,7 +14,7 @@ waiver link, which anyone it is forwarded to can open, so what it shows is the s
 ## Decision
 
 `/waivers/[token]/doctor` opens only while the release waits on a physician (`awaitsPhysician` in
-`src/lib/waivers.ts`, built on `isUnresolvedMedicalHold`), the diver is on file, and the seat is
+`src/lib/waivers/waivers.ts`, built on `isUnresolvedMedicalHold`), the diver is on file, and the seat is
 held on a scheduled departure that ended less than a day ago (`DOCTOR_PAGE_TRIP_GRACE_MS`).
 Otherwise it redirects to the waiver page, never `notFound()`; the waiver page offers the door on
 the same gate (`doctorPageOpen`). It carries:

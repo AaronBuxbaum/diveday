@@ -144,7 +144,7 @@ export const courseFormRequirements = pgTable(
  * columns, filled once where they are null, never overwritten).
  *
  * `signature_method` is the same vocabulary as `waiver_records`
- * (`src/lib/signatures.ts`): `typed_consent` when the student signed on their
+ * (`src/lib/waivers/signatures.ts`): `typed_consent` when the student signed on their
  * own link, `in_person_attested` when a staffer recorded a paper copy — and
  * then `recorded_by_person_id` names who.
  *

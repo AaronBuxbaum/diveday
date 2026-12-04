@@ -20,7 +20,7 @@ in-house `SignatureProvider` with typed name, explicit consent, timestamp, and r
 It may accept a drawn signature later, but it does not claim cryptographic non-repudiation. Tokens
 are generated with Node crypto, only a SHA-256 hash is stored, and requests expire by default.
 
-The provider interface lives in `src/lib/signatures.ts`. No route, database query, or component may
+The provider interface lives in `src/lib/waivers/signatures.ts`. No route, database query, or component may
 call a vendor SDK directly. A future provider must normalize its result into the same immutable
 evidence shape and add an ADR before it is enabled.
 

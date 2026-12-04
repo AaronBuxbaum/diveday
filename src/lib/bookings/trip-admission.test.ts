@@ -16,7 +16,7 @@ import {
   effectiveWaiverForBooking,
   releaseLapseForBooking,
   waiverClockInstant,
-} from "@/lib/waivers";
+} from "@/lib/waivers/waivers";
 import { certification, evidence, requirement, site } from "@/test/admission-evidence";
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 import {

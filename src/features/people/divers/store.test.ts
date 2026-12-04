@@ -43,12 +43,12 @@ import { listUnfinished } from "@/db/unfinished";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
 import { ANONYMIZED_PERSON_NAME, REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import type { DeleteCustomerResult } from "@/lib/money/payments/customers";
 import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { ACTIVITY_REDACTED } from "@/lib/records/activity";
 import { nowDate, nowMs } from "@/lib/time/clock";
-import { computeWaiverIntegrityHash, verifyWaiverIntegrity } from "@/lib/waiver-integrity";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { computeWaiverIntegrityHash, verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
 import {

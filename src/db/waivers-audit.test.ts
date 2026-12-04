@@ -2,8 +2,11 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { RSTC_QUESTIONNAIRE } from "@/lib/medical";
-import { verifyWaiverIntegrity, WAIVER_INTEGRITY_VERSION_ERASED } from "@/lib/waiver-integrity";
+import { RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import {
+  verifyWaiverIntegrity,
+  WAIVER_INTEGRITY_VERSION_ERASED,
+} from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,

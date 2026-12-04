@@ -8,7 +8,7 @@ import {
   verifyWaiverIntegrity,
   WAIVER_INTEGRITY_VERSION_MOVED,
   WAIVER_INTEGRITY_VERSION_SIGNED,
-} from "@/lib/waiver-integrity";
+} from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
 import { listTripBuddyTeams } from "./buddy-teams";
 import {

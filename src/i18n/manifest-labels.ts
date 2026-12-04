@@ -4,7 +4,7 @@ import type {
   RollCallLabel,
   TrainingMarkCleared,
 } from "@/lib/boarding/manifests";
-import type { MedicalWarningDays } from "@/lib/waivers";
+import type { MedicalWarningDays } from "@/lib/waivers/waivers";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**

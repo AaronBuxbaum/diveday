@@ -31,7 +31,7 @@ import { appNowTimestamp } from "./columns";
  * agency/level/status, specialties).
  */
 
-/** Selects which diver medical questionnaire a shop presents (src/lib/medical.ts). */
+/** Selects which diver medical questionnaire a shop presents (src/lib/waivers/medical.ts). */
 export const medicalJurisdiction = pgEnum("medical_jurisdiction", ["rstc", "uk"]);
 
 /** How a shop reads depth. Storage stays metres either way (src/lib/sites/depth-units.ts). */

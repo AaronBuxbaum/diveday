@@ -3,13 +3,13 @@ import { ChoiceFieldset, ChoiceRow, controlClass, Field, FieldGrid } from "@/com
 import type { DiveSpecialty } from "@/db/schema";
 import { REQUIRABLE_CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { Requirement } from "@/lib/requirement";
+import type { Requirement } from "@/lib/waivers/requirement";
 
 /** The specialty boxes' grid: two across on a phone, three from `sm`. */
 const SPECIALTY_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3";
 
 /**
- * The one form for a requirement (`Requirement`, src/lib/requirement.ts): the
+ * The one form for a requirement (`Requirement`, src/lib/waivers/requirement.ts): the
  * least certification level, each specialty and nitrox. A dive site and a
  * departure both ask exactly this of a diver, so both render it here and both
  * submit the names `readRequirementForm` reads (`minimumCertificationLevel`,

@@ -11,7 +11,7 @@ import {
   emptyMedicalAnswers,
   medicalQuestionField,
   questionnaireForJurisdiction,
-} from "@/lib/medical";
+} from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { draftsOf } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 

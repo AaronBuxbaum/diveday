@@ -26,7 +26,7 @@ function NoSelected({ label }: { label: string }) {
  * **Signing the waiver on a diver's phone** — `src/app/(token)/waivers/[token]/page.tsx`
  * with its step rail (`WaiverStepRail.tsx`) two steps in, one release question
  * from the medical form (`MedicalQuestionnaireFields.tsx`, the questions in
- * `src/lib/medical.ts`) answered, and the typed signature over "Sign waiver".
+ * `src/lib/waivers/medical.ts`) answered, and the typed signature over "Sign waiver".
  * The release and the medical question stay in English in every language, as
  * they do on the page (H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit), and a Spanish reader gets the page's own
  * notice saying so. Left out: the rest of the release and of the form, and
@@ -108,7 +108,7 @@ export function WaiverSigningFallback({
               I understand that scuba diving, snorkeling, and boat travel carry inherent risks
             </p>
             <div className="mt-3 rounded-lg border border-border bg-surface p-3">
-              {/* i18n-exempt: medical form wording stays English pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit (src/lib/medical.ts) */}
+              {/* i18n-exempt: medical form wording stays English pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit (src/lib/waivers/medical.ts) */}
               <p className="text-sm font-medium">I am over 45 years of age.</p>
               <div className="mt-2 flex gap-2">
                 <span className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-xs">

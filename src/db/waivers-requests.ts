@@ -15,7 +15,7 @@ import {
   isCompletedWaiverCurrent,
   isUnclearedReferral,
   waiverClockInstant,
-} from "@/lib/waivers";
+} from "@/lib/waivers/waivers";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { mintCapability } from "./capabilities";
 import type { DbExecutor } from "./client";

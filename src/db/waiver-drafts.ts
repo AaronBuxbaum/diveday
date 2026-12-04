@@ -6,7 +6,7 @@
  * verified; nothing here checks a capability.
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { DraftShopAnswers } from "@/lib/waiver-questions";
+import type { DraftShopAnswers } from "@/lib/waivers/waiver-questions";
 import type { DbExecutor } from "./client";
 import {
   type DraftGuardian,

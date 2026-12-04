@@ -7,7 +7,7 @@ import type { DepartureEmergencyReference } from "@/lib/safety/emergency-referen
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
-import { medicalWarningDays } from "@/lib/waivers";
+import { medicalWarningDays } from "@/lib/waivers/waivers";
 // Dependency-free, like `./roll-call` below — see the note there.
 import { type ArrivalStatus, latestArrival } from "./arrival";
 import type { TrainingMarkCleared, TripManifest } from "./manifests";
@@ -492,7 +492,7 @@ export type OfflineManifestPayload = {
            * day a physician refused an earlier release this one stands over
            * (`overriddenRefusal`, H-20261007-after-physician-says-no), and the day of a referral this release
            * replaced rather than answered (`overriddenReferralAt`, issue
-           * #1282). `medicalWarningDays` (src/lib/waivers.ts) derives both, for
+           * #1282). `medicalWarningDays` (src/lib/waivers/waivers.ts) derives both, for
            * this copy and the live roll call alike. The words are the
            * live manifest's own (`manifest.medicalEarlierRefusal`,
            * `manifest.medicalReferralUnresolved`), resolved by the viewer.

@@ -11,12 +11,6 @@ import { AGENCY_CHECKS, isCheckableAgency } from "@/lib/certifications/agency-ch
 import { findingsStatus } from "@/lib/findings";
 import { checkMinimumAge } from "@/lib/people/age";
 import { guardianSignatureMissing } from "@/lib/people/guardian";
-import {
-  NO_REQUIREMENT,
-  type Requirement,
-  requirementOrNull,
-  unionRequirements,
-} from "@/lib/requirement";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -30,7 +24,13 @@ import {
   type TrainingDiveCourse,
   type TrainingDiveReach,
 } from "@/lib/training/training-mark";
-import { type ReleaseLapse, type WaiverStateFields, waiverStanding } from "@/lib/waivers";
+import {
+  NO_REQUIREMENT,
+  type Requirement,
+  requirementOrNull,
+  unionRequirements,
+} from "@/lib/waivers/requirement";
+import { type ReleaseLapse, type WaiverStateFields, waiverStanding } from "@/lib/waivers/waivers";
 
 /**
  * Payment states that clear the "ready to board" payment gate.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { overriddenReferral, shopWaiverStanding } from "./waivers";
 
 type TestWaiver = NonNullable<Parameters<typeof overriddenReferral>[0]>;

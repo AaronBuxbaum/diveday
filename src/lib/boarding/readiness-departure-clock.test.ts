@@ -5,7 +5,7 @@ import {
   releaseLapseForBooking,
   WAIVER_SIGNATURE_VALIDITY_MS,
   waiverClockInstant,
-} from "@/lib/waivers";
+} from "@/lib/waivers/waivers";
 import { calculateReadiness } from "./readiness";
 
 /**

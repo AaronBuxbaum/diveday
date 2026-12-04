@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { MedicalQuestion, MedicalQuestionnaire } from "@/lib/medical";
-import type { ShopQuestion } from "@/lib/waiver-questions";
+import type { MedicalQuestion, MedicalQuestionnaire } from "@/lib/waivers/medical";
+import type { ShopQuestion } from "@/lib/waivers/waiver-questions";
 
 /** Every word the blank release prints that is DiveDay's, in the reader's language. */
 export type BlankReleaseCopy = {

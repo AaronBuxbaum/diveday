@@ -7,7 +7,7 @@ import { waiverRowStateText, waiverRowStateTone } from "@/i18n/waiver-labels";
 import { counterRentalWaiverFlag } from "@/lib/gear/counter-rentals";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
-import { medicalWarningDays, type ShopWaiverStanding } from "@/lib/waivers";
+import { medicalWarningDays, type ShopWaiverStanding } from "@/lib/waivers/waivers";
 import { WaiverSendControl } from "../../_components/today/WaiverSendControl";
 
 /**

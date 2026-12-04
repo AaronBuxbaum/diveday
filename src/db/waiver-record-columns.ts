@@ -1,6 +1,6 @@
 import { getTableColumns } from "drizzle-orm";
-import { WAIVER_SEALED_FIELDS, type WaiverSealedField } from "@/lib/waiver-integrity";
-import type { WaiverStateFields } from "@/lib/waivers";
+import { WAIVER_SEALED_FIELDS, type WaiverSealedField } from "@/lib/waivers/waiver-integrity";
+import type { WaiverStateFields } from "@/lib/waivers/waivers";
 import { waiverRecords } from "./schema";
 
 /**
@@ -43,7 +43,7 @@ export const WAIVER_STATE_COLUMNS = stateColumns;
 
 /**
  * One waiver record read through {@link WAIVER_STATE_COLUMNS} — the shape the
- * status rules in `src/lib/waivers.ts` decide from. A reader annotated with it
+ * status rules in `src/lib/waivers/waivers.ts` decide from. A reader annotated with it
  * fails to compile if the column list above ever drops a field those rules
  * read.
  */
@@ -54,7 +54,7 @@ const allColumns = getTableColumns(waiverRecords);
 /**
  * **A waiver record as the integrity readers need it** (#2358): every column
  * any seal version covers, and the seal (`WAIVER_SEALED_FIELDS`,
- * src/lib/waiver-integrity.ts). Never the bearer token, the unsigned draft,
+ * src/lib/waivers/waiver-integrity.ts). Never the bearer token, the unsigned draft,
  * the delivery columns or the shop's later acts on the row, none of which a
  * seal covers or a signature log shows.
  */

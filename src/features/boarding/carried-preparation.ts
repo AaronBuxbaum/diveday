@@ -1,6 +1,6 @@
 import type { Certification } from "@/db/schema/index";
 import { validVerifiedCertification } from "@/lib/boarding/readiness";
-import type { ShopWaiverStanding } from "@/lib/waivers";
+import type { ShopWaiverStanding } from "@/lib/waivers/waivers";
 
 /**
  * **What survives a day that did not happen** (issue #1197, delight report D37).

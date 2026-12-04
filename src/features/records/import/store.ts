@@ -65,7 +65,7 @@ import { importIdentityConflicts, sameImportIdentity } from "@/lib/records/impor
 import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import type { RentalItemKind } from "@/lib/trips/dive-prep";
-import { isCompletedWaiverCurrent, isUnclearedReferral } from "@/lib/waivers";
+import { isCompletedWaiverCurrent, isUnclearedReferral } from "@/lib/waivers/waivers";
 
 export type ImportSummary = {
   peopleCreated: number;

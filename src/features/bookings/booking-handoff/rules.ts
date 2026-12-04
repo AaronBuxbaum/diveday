@@ -1,7 +1,7 @@
 import { certificationRank } from "@/lib/boarding/readiness";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
-import { isCompletedWaiverCurrent, type WaiverStateFields } from "@/lib/waivers";
+import { isCompletedWaiverCurrent, type WaiverStateFields } from "@/lib/waivers/waivers";
 
 /**
  * The door remembers who opened it (ADR 20260906-before-you-ask, decision 3).

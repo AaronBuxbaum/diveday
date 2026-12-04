@@ -7,7 +7,7 @@ import { recheckWaiverSeals } from "@/db/waiver-seal-checks";
 import { listWaiverIntegrityAudit } from "@/db/waivers";
 import { DAY_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
-import { verifyWaiverIntegrity } from "@/lib/waiver-integrity";
+import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { advanceClock } from "@/test/clock";
 import { seededShopContext, unseededTestDb } from "@/test/db";
 import { seedDemo } from ".";

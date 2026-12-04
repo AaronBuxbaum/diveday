@@ -11,11 +11,6 @@ import {
 import { personNamesMatch } from "@/lib/people/person-name";
 import { deriveLabelKey } from "@/lib/platform/signed-token";
 import {
-  inPersonAttestationProvider,
-  localTypedConsentProvider,
-  namesakeAttestationProvider,
-} from "@/lib/signatures";
-import {
   type CalendarDate,
   calendarDateInTimezone,
   isValidCalendarDate,
@@ -40,6 +35,11 @@ import {
   type RequiredCourseForm,
 } from "@/lib/training/course-forms";
 import { hasReturned } from "@/lib/trips/trips";
+import {
+  inPersonAttestationProvider,
+  localTypedConsentProvider,
+  namesakeAttestationProvider,
+} from "@/lib/waivers/signatures";
 import { loadActiveStaffRoles } from "./authz";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { lockBookingCapabilityForToken, verifyBookingCapability } from "./booking-capabilities";

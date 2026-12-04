@@ -54,7 +54,7 @@ import {
 import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { type ShopWaiverStanding, shopWaiverStanding } from "@/lib/waivers";
+import { type ShopWaiverStanding, shopWaiverStanding } from "@/lib/waivers/waivers";
 
 /**
  * **Counter rentals**: units lent to a person who is not on a boat that day

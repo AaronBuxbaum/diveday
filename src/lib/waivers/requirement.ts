@@ -3,7 +3,7 @@ import {
   type CertificationLevel,
   certificationRank,
   higherCertificationLevel,
-} from "./certifications/certification-levels";
+} from "@/lib/certifications/certification-levels";
 
 /**
  * **Who may take this** — the one shape a dive site, a trip and the running

@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { Requirement } from "@/lib/requirement";
+import type { Requirement } from "@/lib/waivers/requirement";
 import { RequirementFields } from "./RequirementFields";
 
 afterEach(cleanup);

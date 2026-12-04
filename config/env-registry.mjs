@@ -243,7 +243,7 @@ export const ENV_GROUPS = [
       "Dedicated signing keys for three bearer-token families, each optional. Unset,",
       "recap links (src/lib/after-the-dive/recap-links.ts) and buddy links (src/features/bookings/buddy-tokens.ts)",
       "sign with a key derived from AUTH_SECRET, and the waiver integrity seal",
-      "(src/lib/waiver-integrity.ts) signs with AUTH_SECRET itself. So rotating",
+      "(src/lib/waivers/waiver-integrity.ts) signs with AUTH_SECRET itself. So rotating",
       "AUTH_SECRET with these unset breaks every recap and buddy link in flight and",
       "makes every sealed waiver verify as invalid. Setting or changing one later has",
       "the same effect on what it signs. Waiver/course evidence can retain its original",

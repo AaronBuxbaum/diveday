@@ -18,7 +18,6 @@ import {
 } from "@/lib/bookings/trip-admission";
 import { asLevelCard } from "@/lib/certifications/card-ledger";
 import { countInWaterCrew, groupCrewAssignments } from "@/lib/crew-and-boats/crew-roles";
-import { requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -32,6 +31,7 @@ import {
 import { inTrainingBefore } from "@/lib/training/in-training";
 import type { TrainingDiveCourse } from "@/lib/training/training-mark";
 import type { TripDiveMode } from "@/lib/trips/trip-details";
+import { requirementDemandsNothing, unionRequirements } from "@/lib/waivers/requirement";
 
 /**
  * The instructors and certified assistants currently assigned to a trip, as the

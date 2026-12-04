@@ -12,7 +12,7 @@ import {
   SHOP_ANSWER_TEXT_MAX,
   type ShopQuestion,
   shopAnswerField,
-} from "@/lib/waiver-questions";
+} from "@/lib/waivers/waiver-questions";
 import { SectionHeading } from "./SectionHeading";
 
 /** The same-page anchor of one shop question: what a refusal rings and the rail points at. */

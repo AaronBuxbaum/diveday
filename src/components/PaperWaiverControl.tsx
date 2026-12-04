@@ -10,7 +10,7 @@ import {
   PAPER_WAIVER_IDLE,
   type PaperWaiverAction,
   type PaperWaiverFormState,
-} from "@/lib/paper-waiver-form";
+} from "@/lib/waivers/paper-waiver-form";
 
 /**
  * "This diver signed on paper" — the escape hatch for a signature the app
@@ -41,7 +41,7 @@ import {
  * correct the one thing the notice named — at a wet counter, with a family
  * waiting, and worst of all on the namesake refusal, where the confirmation
  * tick only appears on the second pass. So the action returns the typed values
- * beside the refusal instead (`src/lib/paper-waiver-form.ts`) and they come
+ * beside the refusal instead (`src/lib/waivers/paper-waiver-form.ts`) and they come
  * back as the defaults below; the words land in the form's own action row,
  * which is where `.claude/rules/surfaces.md` says a form-level refusal belongs.
  * Success is untouched and still each surface's own business.

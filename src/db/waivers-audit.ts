@@ -5,10 +5,10 @@
  */
 import { and, asc, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { flaggedMedicalPrompts } from "@/lib/medical";
 import { guardianSignatureOf } from "@/lib/people/guardian";
 import { isUuid } from "@/lib/platform/uuid";
-import { verifyWaiverIntegrity, type WaiverSealedFields } from "@/lib/waiver-integrity";
+import { flaggedMedicalPrompts } from "@/lib/waivers/medical";
+import { verifyWaiverIntegrity, type WaiverSealedFields } from "@/lib/waivers/waiver-integrity";
 import type { DbExecutor } from "./client";
 import { offsetPage, PAGE_SIZE } from "./paging";
 import { personSearchMatch } from "./person-search";

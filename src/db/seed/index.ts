@@ -139,7 +139,7 @@ import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo/dem
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { shopDefaults } from "@/lib/shop-setup/curated-defaults";
 import { nowDate } from "@/lib/time/clock";
-import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
+import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers/waivers";
 import { seedBackup } from "./backup";
 import { AT_SEA_CREW } from "./boat-at-sea";
 import { staffDefs } from "./cast";

@@ -11,7 +11,7 @@ import { runtimeMode } from "@/lib/platform/runtime-mode";
  *
  * `checkPublicHost` is imported dynamically, not at module scope: this file
  * is compiled for both the Node and Edge instrumentation entry points, and
- * `@/lib/messages/notifications` transitively reaches `@/lib/waivers`'s `node:crypto`
+ * `@/lib/messages/notifications` transitively reaches `@/lib/waivers/waivers`'s `node:crypto`
  * usage — a static import would pull that into the Edge bundle even though
  * the runtime guard below means it never actually runs there.
  */

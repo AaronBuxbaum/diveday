@@ -15,7 +15,7 @@ import {
 import { connectionForRoute } from "@/features/platform/render-connection";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { isUnresolvedMedicalHold } from "@/lib/waivers";
+import { isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
 import { autosaveWaiverDraftAction, completeWaiverAction, saveWaiverDraftAction } from "./actions";
 import { completedMedicalState } from "./completed-medical-state";
 import { counterDevice } from "./counter-device";

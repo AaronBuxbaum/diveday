@@ -7,7 +7,7 @@ import { notificationIsQueueable } from "@/lib/messages/notifications/kind-polic
 import type { Notification } from "@/lib/messages/notifications/kinds";
 import { PRICING_CLOSE_CRONTAB } from "@/lib/money/billing/pricing-plans";
 import { WEEKLY_DIGEST_CRON_CRONTAB } from "@/lib/reports/weekly-digest";
-import { WAIVER_SEAL_CHECK_CRONTAB } from "@/lib/waiver-integrity";
+import { WAIVER_SEAL_CHECK_CRONTAB } from "@/lib/waivers/waiver-integrity";
 import {
   DAILY_TICK_CRONTAB,
   DAILY_TICK_INTERVAL_MS,

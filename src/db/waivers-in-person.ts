@@ -13,19 +13,19 @@ import {
   signingDate,
 } from "@/lib/people/guardian";
 import { personNamesMatch } from "@/lib/people/person-name";
-import { inPersonAttestationProvider, namesakeAttestationProvider } from "@/lib/signatures";
 import { nowDate } from "@/lib/time/clock";
+import { inPersonAttestationProvider, namesakeAttestationProvider } from "@/lib/waivers/signatures";
 import {
   computeWaiverIntegrityHash,
   WAIVER_INTEGRITY_VERSION_SIGNED,
   waiverIntegrityVerdict,
-} from "@/lib/waiver-integrity";
+} from "@/lib/waivers/waiver-integrity";
 import {
   bookingRecordLapsed,
   isCompletedWaiverCurrent,
   isUnresolvedMedicalHold,
   waiverClockInstant,
-} from "@/lib/waivers";
+} from "@/lib/waivers/waivers";
 import { requireActiveStaffId } from "./authz";
 import type { AppDb, DbExecutor } from "./client";
 import { publishManifestEventsForPerson } from "./manifest-events";

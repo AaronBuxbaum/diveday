@@ -25,10 +25,14 @@ import type { CertificationLevel } from "@/lib/certifications/certification-leve
 import { diveRecencyIsNotable } from "@/lib/certifications/dive-recency";
 import { depthAdvisoryIn } from "@/lib/findings";
 import type { ManualPaymentMethodCode, MarkRetry } from "@/lib/money/payment-marks";
-import type { PaperWaiverAction } from "@/lib/paper-waiver-form";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { ElearningQuery } from "@/lib/training/elearning-check";
-import { type SeatWaiverStanding, seatWaiverStanding, type WaiverStanding } from "@/lib/waivers";
+import type { PaperWaiverAction } from "@/lib/waivers/paper-waiver-form";
+import {
+  type SeatWaiverStanding,
+  seatWaiverStanding,
+  type WaiverStanding,
+} from "@/lib/waivers/waivers";
 import type { ElearningCheckResult } from "../elearning-actions";
 import type { FixListPhase, TripFix } from "./guest-fix-rows";
 import type { PaymentStatus, PaymentStatusControlCopy } from "./PaymentStatusControl";

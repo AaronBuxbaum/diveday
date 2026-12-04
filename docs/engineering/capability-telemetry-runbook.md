@@ -406,7 +406,7 @@ Stated precisely, because an overstated control is worse than an admitted gap.
 - **Most of them expire, and the windows are short where the stakes are high.**
   Password reset 24 hours, email verification 3 days, staff invite 30 days (#4065)
   (`src/lib/accounts/account-tokens.ts`); waiver link 7 days (`WAIVER_LINK_TTL_MS`,
-  `src/lib/waivers.ts`); recap 180 days (`RECAP_TOKEN_MAX_AGE_MS`). Booking
+  `src/lib/waivers/waivers.ts`); recap 180 days (`RECAP_TOKEN_MAX_AGE_MS`). Booking
   capabilities are anchored to the **trip**, not to issuance — `tripEndsAt` plus
   a 30-day grace, floored at 24 hours and capped at two years
   (`capabilityExpiryFor`, `src/lib/bookings/booking-capabilities.ts`) — so a

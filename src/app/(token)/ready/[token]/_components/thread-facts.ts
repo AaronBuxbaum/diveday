@@ -9,10 +9,10 @@ import type { ThreadStep } from "@/lib/boarding/thread-steps";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { nitroxCardWanted } from "@/lib/gear/rentals";
 import { toShopCurrency } from "@/lib/money/money";
-import { unionRequirements } from "@/lib/requirement";
 import { nowDate } from "@/lib/time/clock";
 import { formatMoneyCents, formatTime } from "@/lib/time/format";
 import { liveStageOf, STAGE_SENTENCE_KEYS } from "@/lib/trips/trip-stages";
+import { unionRequirements } from "@/lib/waivers/requirement";
 
 /**
  * The boat's own line over the readiness thread, or null when no stage speaks.

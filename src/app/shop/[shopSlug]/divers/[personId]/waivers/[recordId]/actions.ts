@@ -5,8 +5,8 @@ import { recordMedicalAlertTrailLine } from "@/db/medical-alerts";
 import { recordDiverActivity } from "@/db/operations";
 import { getSignedWaiverForDiver } from "@/db/waivers";
 import { requireShopSurface } from "@/features/accounts/session";
-import { type AnsweredMedicalQuestion, answeredMedicalQuestions } from "@/lib/medical";
 import { uuidParam } from "@/lib/platform/uuid";
+import { type AnsweredMedicalQuestion, answeredMedicalQuestions } from "@/lib/waivers/medical";
 
 export type ShowMedicalAnswersResult =
   | { ok: true; answers: AnsweredMedicalQuestion[] }

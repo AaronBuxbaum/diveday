@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
+import type { GuardianSigner } from "@/lib/people/guardian";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "./medical";
-import type { GuardianSigner } from "./people/guardian";
 import { localTypedConsentProvider, namesakeAttestationProvider } from "./signatures";
 import {
   DEFAULT_WAIVER_BODY,

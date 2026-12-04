@@ -24,7 +24,7 @@ import {
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatCalendarDateRange } from "@/lib/time/format";
-import type { ShopWaiverStanding } from "@/lib/waivers";
+import type { ShopWaiverStanding } from "@/lib/waivers/waivers";
 import {
   PAYMENT_STATUS_KEYS,
   PAYMENT_STATUS_TONES,

@@ -3,7 +3,7 @@ import {
   integrityDigest,
   verifyIntegrityDigest,
   type WaiverSealedFields,
-} from "@/lib/waiver-integrity";
+} from "@/lib/waivers/waiver-integrity";
 import { canPersonManageWaiverTemplates } from "./authz";
 import type { DbExecutor } from "./client";
 import { recordDiverActivity } from "./operations";

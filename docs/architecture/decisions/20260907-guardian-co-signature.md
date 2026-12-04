@@ -4,7 +4,7 @@
 - **Date:** 2026-09-07
 - **Scope:** `src/lib/people/guardian.ts`, `waiver_records`' six guardian columns and its
   `draft_guardian` draft, `/waivers/[token]`, `src/lib/boarding/readiness.ts`'s
-  `guardian_signature_missing`, `src/lib/waiver-integrity.ts` (both versions), the paper-release
+  `guardian_signature_missing`, `src/lib/waivers/waiver-integrity.ts` (both versions), the paper-release
   form on the three staff surfaces that carry it, `src/db/export/index.ts` and `src/features/records/anonymize.ts`
 
 ## Context
@@ -39,7 +39,7 @@ guardian signs the same release beside them, and the release is not usable until
 
 1. **One page, two signatures.** `/waivers/[token]` renders a second card for a minor: the
    guardian's full name, who they are to the diver, an email, and their own consent box — the same
-   typed-consent evidence (`src/lib/signatures.ts`) the diver's own signature takes, which is the
+   typed-consent evidence (`src/lib/waivers/signatures.ts`) the diver's own signature takes, which is the
    assurance level H-20260724-current-typed-name-explicit is still weighing for both. The page's single Sign button moves into that
    card, so nobody signs above a section they have not read. No second token and no second visit:
    a minor at a counter or a kitchen table is with an adult, and a second link is a second thing to

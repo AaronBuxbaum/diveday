@@ -173,7 +173,7 @@ import {
   verifyWaiverIntegrity,
   WAIVER_INTEGRITY_VERSION_ERASED,
   waiverIntegrityVerdict,
-} from "@/lib/waiver-integrity";
+} from "@/lib/waivers/waiver-integrity";
 
 export type AnonymizeDiverRefusal =
   /** No live person with this id at this shop. */

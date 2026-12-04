@@ -3,11 +3,11 @@ import {
   type IntegrityValue,
   integrityDigest,
   verifyIntegrityDigest,
-} from "@/lib/waiver-integrity";
+} from "@/lib/waivers/waiver-integrity";
 
 /**
  * **The integrity seal on a signed course form** (issue #2266): the release's
- * seal (`src/lib/waiver-integrity.ts`) brought to the other paper a student
+ * seal (`src/lib/waivers/waiver-integrity.ts`) brought to the other paper a student
  * signs (ADR 20261008-course-forms). Same key, same canonical serialization;
  * a field set of its own.
  *

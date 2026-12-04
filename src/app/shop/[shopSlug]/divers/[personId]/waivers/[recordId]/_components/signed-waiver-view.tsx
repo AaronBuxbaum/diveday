@@ -6,7 +6,7 @@ import { ownerOrManagerWords, sayWords } from "@/i18n/shared-sentences";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatCalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { formatDateTimeTz } from "@/lib/time/format";
-import { WAIVER_INTEGRITY_VERSION_GUARDIAN_REDACTED } from "@/lib/waiver-integrity";
+import { WAIVER_INTEGRITY_VERSION_GUARDIAN_REDACTED } from "@/lib/waivers/waiver-integrity";
 
 export type SignedWaiverRecord = NonNullable<Awaited<ReturnType<typeof getSignedWaiverPage>>>;
 type Waiver = SignedWaiverRecord["waiver"];

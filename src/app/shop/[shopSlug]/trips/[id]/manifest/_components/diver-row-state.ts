@@ -6,7 +6,7 @@ import {
 } from "@/lib/boarding/manifests";
 import { runningLateOnManifest } from "@/lib/boarding/running-late";
 import { depthAdvisoryIn } from "@/lib/findings";
-import { medicalWarningDays } from "@/lib/waivers";
+import { medicalWarningDays } from "@/lib/waivers/waivers";
 import { rollCallRecordedTone, rollCallRowState } from "./RollCallControls";
 
 /**

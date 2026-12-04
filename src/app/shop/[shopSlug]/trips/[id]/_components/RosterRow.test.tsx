@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { PAPER_WAIVER_IDLE } from "@/lib/paper-waiver-form";
+import { PAPER_WAIVER_IDLE } from "@/lib/waivers/paper-waiver-form";
 import { RosterRow, type RosterRowContext } from "./RosterRow";
 import { rosterPaymentStatusCopy, waiverControls } from "./roster-model";
 import type {

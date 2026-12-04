@@ -7,8 +7,8 @@ import {
 } from "@/features/boarding/check-in/store";
 import { undoBookingNoShow } from "@/features/boarding/no-show";
 import { strandedMoveOffer } from "@/features/bookings/move-offer";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { nowDate } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { seatCheckedIn, standingArrivalStatus } from "./arrival-provenance";

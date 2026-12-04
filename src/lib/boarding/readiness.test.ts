@@ -8,7 +8,7 @@ import type {
   TripRequirement,
   WaiverRecord,
 } from "@/db/schema";
-import { unionRequirements } from "@/lib/requirement";
+import { unionRequirements } from "@/lib/waivers/requirement";
 import type { ReadinessBlockerCode } from "./readiness";
 import {
   aboardBlockerKind,
@@ -1080,7 +1080,7 @@ describe("unreviewedCardState", () => {
 
 /**
  * The boarding gate's half of the physician-clearance change (issue #1252).
- * `src/lib/waivers.test.ts` pins the resolution rules; this pins the only thing
+ * `src/lib/waivers/waivers.test.ts` pins the resolution rules; this pins the only thing
  * that matters at the rail — whether the diver may board.
  */
 describe("physician clearance and the medical block", () => {

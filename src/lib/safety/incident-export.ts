@@ -18,7 +18,7 @@ import {
   type RecordWaiverStanding,
   type WaiverStateFields,
   waiverStanding,
-} from "@/lib/waivers";
+} from "@/lib/waivers/waivers";
 import {
   type BoatChecklistAnswer,
   type BoatPaperRecord,

@@ -5,7 +5,7 @@ import type {
   PaperWaiverFormState,
   PaperWaiverRefusal,
   PaperWaiverTypedValues,
-} from "@/lib/paper-waiver-form";
+} from "@/lib/waivers/paper-waiver-form";
 
 /** Read raw, never refused: the writer is what validates (see below). */
 const paperWaiverForm = z.object({
@@ -76,7 +76,7 @@ export function paperGuardianFrom(
 
 /**
  * The same three fields read back **as the staffer typed them**, for a refusal
- * to hand to the form it came from (issue #1674, `src/lib/paper-waiver-form.ts`).
+ * to hand to the form it came from (issue #1674, `src/lib/waivers/paper-waiver-form.ts`).
  *
  * Separate from `paperGuardianFrom` above and not folded into it: that one
  * answers "is there a guardian section here at all" and returns `undefined`

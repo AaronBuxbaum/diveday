@@ -5,7 +5,7 @@ import {
   effectiveReleaseForRiderSeat,
   effectiveWaiverForBooking,
   waiverClockInstant,
-} from "@/lib/waivers";
+} from "@/lib/waivers/waivers";
 import type { DbExecutor } from "./client";
 import { bookings, tripRequirements, trips, waiverRecords, waiverTemplates } from "./schema";
 import { liveTrip } from "./trips-live";

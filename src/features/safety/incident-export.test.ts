@@ -19,9 +19,9 @@ import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { nowDate } from "@/lib/time/clock";
-import { WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { getIncidentExport } from "./incident-export";
 

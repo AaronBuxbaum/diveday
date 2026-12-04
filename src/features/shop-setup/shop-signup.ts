@@ -15,7 +15,7 @@ import { configuredPricing, type PricingConfig } from "@/lib/money/billing/prici
 import { shopDefaultsForTimeZone } from "@/lib/shop-setup/curated-defaults";
 import { shopNameNeedsReview } from "@/lib/shop-setup/shop-name-review";
 import { nowDate } from "@/lib/time/clock";
-import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
+import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers/waivers";
 
 export type ShopSignup = {
   setupToken: unknown;

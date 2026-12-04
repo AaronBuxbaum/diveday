@@ -23,7 +23,7 @@ import {
   COURSE_FORM_BODY_MIN,
   COURSE_FORM_TITLE_MAX,
 } from "@/lib/training/course-forms";
-import { readPostedShopQuestions, type ShopQuestion } from "@/lib/waiver-questions";
+import { readPostedShopQuestions, type ShopQuestion } from "@/lib/waivers/waiver-questions";
 import {
   type ReleaseFormRefusal,
   type ReleaseFormState,

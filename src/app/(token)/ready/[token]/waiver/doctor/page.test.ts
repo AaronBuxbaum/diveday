@@ -8,7 +8,7 @@ import { completeWaiver } from "@/db/waivers-completion";
 import { recordMedicalEvaluation } from "@/db/waivers-medical";
 import { issueWaiverRequest } from "@/db/waivers-requests";
 import { diverTranslator } from "@/i18n/messages";
-import { RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,

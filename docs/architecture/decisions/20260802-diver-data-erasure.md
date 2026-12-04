@@ -19,7 +19,7 @@ Two constraints pull against each other:
    ([20260718-waiver-signature-retention](20260718-waiver-signature-retention.md),
    [20260721-waiver-sign-once](20260721-waiver-sign-once.md), whose retention model "must not be
    weakened"). Deleting the record destroys the shop's proof that a diver accepted the release.
-2. `waiverIntegrityMetadata` (`src/lib/waiver-integrity.ts`) HMACs a field set that **includes
+2. `waiverIntegrityMetadata` (`src/lib/waivers/waiver-integrity.ts`) HMACs a field set that **includes
    `signedName` and `medicalAnswers`**. So stripping the medical answers flips
    `verifyWaiverIntegrity` from `valid` to `invalid` on every erased record — the Signatures tab
    would light up as if the shop's evidence had been tampered with. As the code stood, "strip

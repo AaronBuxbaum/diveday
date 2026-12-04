@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { MedicalWaiverMark, ShopWaiverStanding } from "@/lib/waivers";
+import type { MedicalWaiverMark, ShopWaiverStanding } from "@/lib/waivers/waivers";
 
 const holdSendAction = vi.fn(async (_formData: FormData) => ({
   id: "held-1",

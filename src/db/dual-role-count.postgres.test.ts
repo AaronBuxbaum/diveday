@@ -10,8 +10,8 @@ import {
   OFFLINE_MANIFEST_RECORD_VERSION,
   serializeManifests,
 } from "@/lib/boarding/offline-manifests";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
 import { nowDate } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { cancelBooking } from "./bookings";

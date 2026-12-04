@@ -1,6 +1,6 @@
 import type { WaiverRecord } from "@/db/schema";
-import { calculateMedicalResult } from "@/lib/medical";
-import { isUnresolvedMedicalHold } from "@/lib/waivers";
+import { calculateMedicalResult } from "@/lib/waivers/medical";
+import { isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
 
 export type CompletedMedicalRecord = Pick<
   WaiverRecord,

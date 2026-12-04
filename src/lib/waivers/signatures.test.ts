@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { nowDate } from "@/lib/time/clock";
 import {
   inPersonAttestationProvider,
   localTypedConsentProvider,
   namesakeAttestationProvider,
 } from "./signatures";
-import { nowDate } from "./time/clock";
 
 const PROVIDERS = [
   ["typed consent", localTypedConsentProvider, "typed_consent"],

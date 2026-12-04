@@ -1,5 +1,5 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import type { MedicalReferralRef } from "@/lib/medical";
+import type { MedicalReferralRef } from "@/lib/waivers/medical";
 
 /** Where an answer sits on the published form, in the reader's language. */
 export function referralRefLabel(t: DiverTranslator, ref: MedicalReferralRef): string {

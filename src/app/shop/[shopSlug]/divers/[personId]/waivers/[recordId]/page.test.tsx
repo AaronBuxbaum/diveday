@@ -8,9 +8,9 @@ import { getShopBySlug } from "@/db/shops";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
-import { computeWaiverIntegrityHash } from "@/lib/waiver-integrity";
-import type { ShopAnswer, ShopQuestion } from "@/lib/waiver-questions";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { computeWaiverIntegrityHash } from "@/lib/waivers/waiver-integrity";
+import type { ShopAnswer, ShopQuestion } from "@/lib/waivers/waiver-questions";
 import { seededTestDb } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import {

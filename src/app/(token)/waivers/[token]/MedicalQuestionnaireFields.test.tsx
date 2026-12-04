@@ -5,8 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import type { MedicalQuestionnaire } from "@/lib/medical";
-import { RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import type { MedicalQuestionnaire } from "@/lib/waivers/medical";
+import { RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { MedicalQuestionnaireFields } from "./MedicalQuestionnaireFields";
 
 /**
@@ -20,7 +20,7 @@ import { MedicalQuestionnaireFields } from "./MedicalQuestionnaireFields";
  * Those child answers are now unreachable on screen. If they survive in state,
  * a diver who corrected their answer is still carrying a hidden yes.
  *
- * The words are English by design here (`src/lib/medical.ts` is
+ * The words are English by design here (`src/lib/waivers/medical.ts` is
  * `i18n-exempt-file`: published UHMS/DMSC wording, pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit), so these
  * tests read the real questionnaire rather than inventing prompts — a question
  * renumbered upstream shows up here.

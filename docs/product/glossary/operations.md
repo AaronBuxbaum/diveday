@@ -1797,7 +1797,7 @@
 - **Medical hold** — a signed release the medical questionnaire **referred** to a physician and no
   physician has cleared: an open referral, or one the physician refused. It is the record's status
   (`medical_review`), never the stored answers, because a paper or status-only hold stores none and
-  still refuses boarding (`isUnresolvedMedicalHold`, `isStandingRefusal` in `src/lib/waivers.ts`).
+  still refuses boarding (`isUnresolvedMedicalHold`, `isStandingRefusal` in `src/lib/waivers/waivers.ts`).
   Only a **physician clearance** ends it, or a clean later release standing over it (below).
   **Superseding never ends a hold**: a fresh link on its seat, a seat claim or retiring a refusal
   moves the hold off that seat and answers nothing, so it still outranks every signature older than
@@ -1879,7 +1879,7 @@
   to do with a disclosure that is now months old. The act is **Send a new waiver** on the refused
   diver's roster row: one owner/manager tap (`retireMedicalRefusal` in `src/db/waivers.ts`) that
   marks the refused record superseded and emails a fresh link. The refusal stays on file and
-  **keeps outranking every older signature** (`isStandingRefusal` in `src/lib/waivers.ts`), so the
+  **keeps outranking every older signature** (`isStandingRefusal` in `src/lib/waivers/waivers.ts`), so the
   seat stays blocked as not cleared until the new release is signed. **A clean new release clears
   the diver without a second physician, and says so** (H-20261007-after-physician-says-no, Aaron 2026-10-07): it boards them,
   and the roster, the manifest (its offline dock copy too, by date only: issue #2163) and the
@@ -1920,7 +1920,7 @@
   [20260724-import-waiver-acceptance](../../architecture/decisions/20260724-import-waiver-acceptance.md).
 - **Medical questionnaire** — the versioned diver-medical form a waiver presents, selected by the
   shop's **jurisdiction** (the 2026 UHMS/DMSC RSTC participant form by default). Defined as data
-  in `src/lib/medical.ts`; a completed waiver stores the questionnaire id + version and the
+  in `src/lib/waivers/medical.ts`; a completed waiver stores the questionnaire id + version and the
   server-side yes/no answers for the questions that **applied**, so a later edit never
   re-interprets signed evidence. An item in a Box the diver was never asked to open is stored
   absent rather than as a no, which is what the paper form does with it (issue #1135). Questions 3,

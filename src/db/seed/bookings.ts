@@ -394,7 +394,7 @@ export async function seedBookings(
   // norm at a real front desk, not the exception — so the seed signs it for
   // the large majority of upcoming bookings. A signature is effective for the
   // *person*, not just the one booking (effectiveWaiverForBooking in
-  // src/lib/waivers.ts reuses a diver's latest completed waiver across every
+  // src/lib/waivers/waivers.ts reuses a diver's latest completed waiver across every
   // trip they're on), so today's reef roster (customers 1-8; customer[0]
   // Priya is the deliberate holdout above) gets signed too. That still leaves
   // today's boat with one diver flagged "Readiness needs attention" — a

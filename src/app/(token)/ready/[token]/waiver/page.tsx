@@ -9,7 +9,7 @@ import { getBookingTripId } from "@/db/waiver-signing";
 import { doctorPageOpen, getWaiverForToken, threadWaiverKey } from "@/db/waivers";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { isUnresolvedMedicalHold } from "@/lib/waivers";
+import { isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
 import { completedMedicalState } from "../../../waivers/[token]/completed-medical-state";
 import { completedWaiverRail, WaiverCompleted } from "../../../waivers/[token]/WaiverCompleted";
 import { waiverSigningForm } from "../../../waivers/[token]/WaiverSigningForm";

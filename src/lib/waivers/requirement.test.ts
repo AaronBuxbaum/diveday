@@ -11,11 +11,11 @@ import {
   type CertificationLevel,
   calculateReadiness,
   combineSiteRequirements,
-} from "./boarding/readiness";
-import { buildDiverChecklist } from "./boarding/readiness-summary";
-import { ranksBelow } from "./bookings/interests";
-import { PARTICIPANT_TYPES, type ParticipantType } from "./bookings/participant-types";
-import { decideTripAdmission, type TripAdmissionEvidence } from "./bookings/trip-admission";
+} from "@/lib/boarding/readiness";
+import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
+import { ranksBelow } from "@/lib/bookings/interests";
+import { PARTICIPANT_TYPES, type ParticipantType } from "@/lib/bookings/participant-types";
+import { decideTripAdmission, type TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
 import {
   NO_REQUIREMENT,
   parseRequirement,
@@ -31,7 +31,7 @@ import {
  * **The one Requirement shape, and every gate that reads it** (issue #2821).
  *
  * Cert gating is safety-critical, so this file does not trust the refactor that
- * routed the site, trip and readiness readers through `src/lib/requirement.ts`:
+ * routed the site, trip and readiness readers through `src/lib/waivers/requirement.ts`:
  * it holds each of them to the behaviour they had when the same three fields
  * were spelled out by hand in each. `OLD_*` below are those hand-written folds,
  * kept verbatim as oracles; the grids run every level × specialty set × nitrox

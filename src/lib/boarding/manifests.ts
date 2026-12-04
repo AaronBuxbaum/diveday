@@ -7,7 +7,7 @@ import type { WelcomeCue } from "@/lib/day/welcome-cue";
 import type { BookingAdvisory } from "@/lib/findings";
 import type { BirthdayCallout } from "@/lib/people/age";
 import type { RentalFitLine } from "@/lib/trips/dive-prep";
-import type { MedicalWaiverMark, RiderMedicalHold } from "@/lib/waivers";
+import type { MedicalWaiverMark, RiderMedicalHold } from "@/lib/waivers/waivers";
 import { physicalPeople } from "./manifest-person-counts";
 import type { ReadinessResult } from "./readiness";
 import type { RollCallCheckpoint, RollCallRecord } from "./roll-call";

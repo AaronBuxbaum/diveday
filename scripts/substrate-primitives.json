@@ -51,7 +51,7 @@
   "src/lib/people/next-dive.ts": "Pure recommendation rules are used by both NextDiveCard client and recap feature composition. Concrete consumer: src/app/(token)/ready/[token]/_components/NextDiveCard.tsx.",
   "src/lib/boarding/offline-manifest-store.ts": "Browser offline-copy persistence shared by medical-alert and manifest controls; it cannot depend on server feature stores. Concrete consumer: src/app/shop/[shopSlug]/trips/[id]/manifest/_components/MedicalAlertOfflineSave.tsx.",
   "src/lib/shop-setup/onboarding.ts": "Account-form rules and request shapes shared by onboarding clients and invite/reset-password actions. Concrete consumer: src/app/(token)/invite/[token]/actions.ts.",
-  "src/lib/paper-waiver-form.ts": "Paper-signature input parsing shared by staff paper-waiver controls and the corresponding server actions. Concrete consumer: src/app/actions/paper-waiver-fields.ts.",
+  "src/lib/waivers/paper-waiver-form.ts": "Paper-signature input parsing shared by staff paper-waiver controls and the corresponding server actions. Concrete consumer: src/app/actions/paper-waiver-fields.ts.",
   "src/lib/money/payment-marks.ts": "Payment mark vocabulary shared by PartyPaymentSection and PaymentStatusControl clients. Concrete consumer: src/app/shop/[shopSlug]/trips/[id]/_components/PartyPaymentSection.tsx.",
   "src/lib/after-the-dive/postcard-image.ts": "Client-safe postcard image composition shared by SavePostcard and recap projection. Concrete consumer: src/app/(token)/ready/[token]/_components/SavePostcard.tsx.",
   "src/lib/print-sheets.ts": "Paper layout and margin primitives shared by token-page layouts and dive-record/ready-day print components. Concrete consumer: src/app/(token)/ready/[token]/_components/DiveRecordSheet.tsx.",

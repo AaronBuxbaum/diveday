@@ -10,7 +10,7 @@ import { partySeatWaiverKey } from "@/features/bookings/seat-claims";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { uuidParam } from "@/lib/platform/uuid";
-import { isUnresolvedMedicalHold } from "@/lib/waivers";
+import { isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
 import { completedMedicalState } from "../../../../../waivers/[token]/completed-medical-state";
 import {
   completedWaiverRail,

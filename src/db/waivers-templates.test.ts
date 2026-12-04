@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, gte, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { operationalWindow } from "@/lib/day/operational-window";
-import { verifyWaiverIntegrity } from "@/lib/waiver-integrity";
-import { DEFAULT_WAIVER_TITLE, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers";
+import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
+import { DEFAULT_WAIVER_TITLE, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,

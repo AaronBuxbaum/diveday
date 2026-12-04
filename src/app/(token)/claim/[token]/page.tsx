@@ -22,8 +22,8 @@ import { type DiverMessageKey, type DiverTranslator, diverTranslator } from "@/i
 import { tripRequirementList } from "@/i18n/readiness-labels";
 import { requestLocale } from "@/i18n/request";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
-import { unionRequirements } from "@/lib/requirement";
 import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
+import { unionRequirements } from "@/lib/waivers/requirement";
 import { claimSeatAction } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {

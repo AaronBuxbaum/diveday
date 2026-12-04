@@ -11,9 +11,9 @@ import {
   CERTIFICATION_LEVELS,
   type CertificationLevel,
 } from "@/lib/certifications/certification-levels";
-import type { Requirement } from "@/lib/requirement";
 import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
 import type { TrainingDiveCourse } from "@/lib/training/training-mark";
+import type { Requirement } from "@/lib/waivers/requirement";
 import { TEST_FROZEN_CLOCK } from "./frozen-clock";
 
 /**

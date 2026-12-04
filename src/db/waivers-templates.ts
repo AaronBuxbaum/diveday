@@ -24,8 +24,8 @@ import {
   type ShopAnswer,
   type ShopQuestion,
   shopQuestionsEqual,
-} from "@/lib/waiver-questions";
-import { DEFAULT_WAIVER_TITLE, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers";
+} from "@/lib/waivers/waiver-questions";
+import { DEFAULT_WAIVER_TITLE, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import type { AppDb, DbExecutor } from "./client";
 import {
   bookings,
@@ -294,7 +294,7 @@ export async function recordWaiverTemplate(
  * reason and need no decision — they have no booking yet, and counter check-in
  * evaluates readiness live.
  *
- * Mirrors the conditions in `isCompletedWaiverCurrent` (`src/lib/waivers.ts`)
+ * Mirrors the conditions in `isCompletedWaiverCurrent` (`src/lib/waivers/waivers.ts`)
  * that a version bump is what breaks, and only those:
  *
  * - **`completed`, not superseded** — a record parked in medical review or

@@ -15,7 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { DraftShopAnswers, ShopAnswer, ShopQuestion } from "@/lib/waiver-questions";
+import type { DraftShopAnswers, ShopAnswer, ShopQuestion } from "@/lib/waivers/waiver-questions";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
@@ -124,7 +124,7 @@ export type WaiverSignedVia = (typeof waiverSignedVia.enumValues)[number];
 
 /**
  * A completed diver medical questionnaire. Stores the questionnaire id and
- * version it was answered against (src/lib/medical.ts) so signed evidence is
+ * version it was answered against (src/lib/waivers/medical.ts) so signed evidence is
  * never re-interpreted by a later edit to the question set; `responses` maps
  * each question id to the diver's yes(true)/no(false) answer.
  */
@@ -176,7 +176,7 @@ export const waiverRecords = pgTable(
      * The diver the signed release belongs to, denormalized from the booking so
      * a completed waiver is queryable per person. A diver signs once: a current
      * completed record satisfies the waiver gate on any of their bookings at the
-     * shop (src/lib/waivers.ts — effectiveWaiverForBooking), so this is not
+     * shop (src/lib/waivers/waivers.ts — effectiveWaiverForBooking), so this is not
      * redundant with `bookingId`, which still records where the link was issued.
      */
     personId: uuid("person_id")
@@ -357,7 +357,7 @@ export const waiverRecords = pgTable(
      * one document, not a customer, and giving them a record would invent a
      * diver the shop never met.
      *
-     * Inside the integrity seal (`src/lib/waiver-integrity.ts`, v1), because a
+     * Inside the integrity seal (`src/lib/waivers/waiver-integrity.ts`, v1), because a
      * guardian's signature removed after the fact is the tampering the seal
      * exists to catch. `guardian_name` and `guardian_email` are personal data
      * of a third party and go with the diver's own under erasure
@@ -500,7 +500,7 @@ export const waiverRecords = pgTable(
      * with it (`splitBookingIdentity`). `moved_from_person_id` is the record it
      * was filed under before, `moved_by_person_id` the staffer who did it.
      *
-     * Inside the seal (integrity **version 3**, `src/lib/waiver-integrity.ts`)
+     * Inside the seal (integrity **version 3**, `src/lib/waivers/waiver-integrity.ts`)
      * whenever the release was sealed: `person_id` is sealed, so a refiled
      * release can only verify if the move itself is part of what the seal
      * says. Null on every record that never moved.

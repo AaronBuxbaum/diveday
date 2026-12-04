@@ -33,7 +33,7 @@ import {
 import { normalizePersonName, personNamesMatch } from "@/lib/people/person-name";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
-import { isStandingRefusal, isUnresolvedMedicalHold } from "@/lib/waivers";
+import { isStandingRefusal, isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
 import { seatCheckedIn } from "./arrival-provenance";
 import {
   lockBoardingCertificationEvidence,

@@ -12,7 +12,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { log } from "@/lib/platform/log";
-import { waiverIntegrityVerdict } from "@/lib/waiver-integrity";
+import { waiverIntegrityVerdict } from "@/lib/waivers/waiver-integrity";
 import type { DbExecutor } from "./client";
 import { waiverRecords } from "./schema";
 import { WAIVER_SEALED_COLUMNS } from "./waiver-record-columns";

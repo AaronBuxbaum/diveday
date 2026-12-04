@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { waiverRecords } from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers";
-import { isCompletedWaiverCurrent, isSampleRelease } from "@/lib/waivers";
+import { isCompletedWaiverCurrent, isSampleRelease } from "@/lib/waivers/waivers";
 import { seededShopContext } from "@/test/db";
 import { waiverTemplateHistory } from "@/test/waiver-history";
 

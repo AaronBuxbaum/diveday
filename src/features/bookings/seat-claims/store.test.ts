@@ -26,7 +26,7 @@ import { getWaiverForToken } from "@/db/waivers-completion";
 import { createDiver } from "@/features/people/divers/store";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { nowMs } from "@/lib/time/clock";
-import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers";
+import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import {
   claimPartySeat,

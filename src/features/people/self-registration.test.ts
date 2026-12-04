@@ -5,7 +5,7 @@ import { createPerson } from "@/db/people";
 import { getRentalFit, recordRentalFit } from "@/db/rental-fit";
 import { cards, people, waiverDeliveries, waiverRecords } from "@/db/schema/index";
 import { completeWaiver, getWaiverForToken, issueWaiverRequest } from "@/db/waivers";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { deliverSelfRegistrationWaiver, registerDiverAtShop } from "./self-registration";
 

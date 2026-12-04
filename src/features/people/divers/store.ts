@@ -69,7 +69,7 @@ import {
 } from "@/lib/people/prior-visits";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
-import { shopWaiverStanding, waiverClockInstant } from "@/lib/waivers";
+import { shopWaiverStanding, waiverClockInstant } from "@/lib/waivers/waivers";
 
 /**
  * The live person in this shop who owns an email, or null. The email is the

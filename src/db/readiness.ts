@@ -33,7 +33,6 @@ import { checkDepthCeiling, diverDepthLimit } from "@/lib/certifications/depth-c
 import { type BookingAdvisory, depthFinding } from "@/lib/findings";
 import { guardianSignatureMissing } from "@/lib/people/guardian";
 import { isUuid } from "@/lib/platform/uuid";
-import { parseRequirement, requirementDemandsNothing, unionRequirements } from "@/lib/requirement";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { outstandingCourseForms } from "@/lib/training/course-forms";
@@ -50,6 +49,11 @@ import {
   trainingSiteAttributionKnown,
 } from "@/lib/training/training-mark";
 import {
+  parseRequirement,
+  requirementDemandsNothing,
+  unionRequirements,
+} from "@/lib/waivers/requirement";
+import {
   bookingRecordLapsed,
   effectiveReleaseForRiderSeat,
   effectiveWaiverForBooking,
@@ -59,7 +63,7 @@ import {
   riderMedicalHold,
   seatWaiverStanding,
   waiverClockInstant,
-} from "@/lib/waivers";
+} from "@/lib/waivers/waivers";
 import { loadActiveStaffRoles } from "./authz";
 import { softDeleteCard } from "./card-delete";
 import { listCourseSeatsInTraining } from "./certifications-in-training";

@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, cards, orders, people, personRoles, waiverRecords } from "@/db/schema";
-import { PAPER_WAIVER_IDLE } from "@/lib/paper-waiver-form";
+import { PAPER_WAIVER_IDLE } from "@/lib/waivers/paper-waiver-form";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

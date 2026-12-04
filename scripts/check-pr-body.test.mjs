@@ -40,7 +40,7 @@ describe("which reviewer a diff needs", () => {
       "src/features/bookings/seat-diver.ts",
       "src/db/bookings/create.ts",
       "src/db/waivers.ts",
-      "src/lib/waivers.ts",
+      "src/lib/waivers/waivers.ts",
       "src/db/waivers-medical.ts",
     ]) {
       expect(reviewsNeeded([file]).map((r) => r.agent)).toContain("dive-domain-expert");
@@ -69,7 +69,7 @@ describe("which reviewer a diff needs", () => {
     "src/app/shop/[shopSlug]/settings/waivers/actions.ts",
     "src/app/waivers/[token]/doctor/actions.ts",
     "src/features/waivers/party-waiver-queue.ts",
-    "src/lib/paper-waiver-form.ts",
+    "src/lib/waivers/paper-waiver-form.ts",
   ])("asks dive-domain-expert for the waiver path %s", (file) => {
     expect(reviewsNeeded([file]).map((r) => r.agent)).toContain("dive-domain-expert");
   });
@@ -87,7 +87,7 @@ describe("which reviewer a diff needs", () => {
   it.each([
     "src/db/waivers.test.ts",
     "src/db/waivers-expiry-before-write.test.ts",
-    "src/lib/paper-waiver-form.test.ts",
+    "src/lib/waivers/paper-waiver-form.test.ts",
     "src/test/substrate-fixtures/db/waivers-test-fixtures.ts",
     "src/test/waiver-history.ts",
     "src/app/waivers/[token]/doctor/actions.test.ts",
@@ -118,9 +118,9 @@ describe("which reviewer a diff needs", () => {
     "src/features/training/course-certified.ts",
     "src/db/pre-departure-check.ts",
     "src/app/shop/[shopSlug]/trips/[id]/_lib/staff-gates.ts",
-    "src/lib/signatures.ts",
+    "src/lib/waivers/signatures.ts",
     "src/lib/certifications/depth-ceiling.ts",
-    "src/lib/requirement.ts",
+    "src/lib/waivers/requirement.ts",
     "src/app/ready/[token]/paperwork-actions.ts",
     "src/features/certifications/cert-scan.ts",
     "src/i18n/waiver-labels.ts",
@@ -299,7 +299,7 @@ describe("the whole check", () => {
   it("passes a correct pair whatever the case or order", () => {
     const body =
       "## Reviews launched\n\n- dive-domain-expert (ATTACKER) — launched; found a stale count, fixed\n- dive-domain-expert (Dock Operator) — launched; nothing found\n";
-    expect(bodyProblems({ body, files: ["src/lib/paper-waiver-form.ts"] })).toEqual([]);
+    expect(bodyProblems({ body, files: ["src/lib/waivers/paper-waiver-form.ts"] })).toEqual([]);
   });
 
   it("takes a reasoned 'not needed' for a UI-only waiver change", () => {

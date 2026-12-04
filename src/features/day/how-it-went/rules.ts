@@ -105,7 +105,7 @@ export type HowItWentInput = {
   span: { from: Date; to: Date };
 };
 
-/** A release a staffer recorded watching signed on paper (`src/lib/signatures.ts`). */
+/** A release a staffer recorded watching signed on paper (`src/lib/waivers/signatures.ts`). */
 const isPaper = (method: string | null) => method?.startsWith("in_person_attested") ?? false;
 
 const ms = (at: string | Date) => new Date(at).getTime();
