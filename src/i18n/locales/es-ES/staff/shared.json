@@ -323,7 +323,8 @@
     "courses": "Certificaciones",
     "gear": "Equipo",
     "settings": "Ajustes",
-    "more": "Más"
+    "more": "Más",
+    "savedBoats": "Barcos guardados"
   },
   "subSurfaceRipple": {
     "iconTitle": "Icono de pase de lista completo",
@@ -553,6 +554,10 @@
       "action": "Iniciar sesión",
       "notificationTitle": "La lista está esperando para enviarse",
       "notificationBody": "Inicia sesión en DiveDay y se envía."
+    },
+    "onThisPhone": {
+      "saved": "En este teléfono · {time}",
+      "notSaved": "Aún no está en este teléfono"
     }
   },
   "haptics": {

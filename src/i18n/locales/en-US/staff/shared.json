@@ -323,7 +323,8 @@
     "courses": "Certifications",
     "gear": "Gear",
     "settings": "Settings",
-    "more": "More"
+    "more": "More",
+    "savedBoats": "Saved boats"
   },
   "subSurfaceRipple": {
     "iconTitle": "Roll call complete icon",
@@ -553,6 +554,10 @@
       "action": "Sign in",
       "notificationTitle": "Roll call is waiting to send",
       "notificationBody": "Sign in to DiveDay and it sends."
+    },
+    "onThisPhone": {
+      "saved": "On this phone · {time}",
+      "notSaved": "Not on this phone yet"
     }
   },
   "haptics": {

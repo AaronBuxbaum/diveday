@@ -41,6 +41,7 @@ function sectionNavCopy(
       settings: t("shared.shopSections.settings"),
     },
     more: t("shared.shopSections.more"),
+    savedBoats: t("shared.shopSections.savedBoats"),
     blockedLabel: t("shared.shopNavLinks.badgeBlocked", { count: blockers }),
   };
 }

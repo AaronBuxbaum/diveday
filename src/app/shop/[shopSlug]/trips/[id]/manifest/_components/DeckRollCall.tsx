@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { MixedTrainingDepthWarning } from "@/components/MixedTrainingDepthWarning";
 import { DeckFlow, type DeckPerson } from "@/components/offline-manifest/DeckFlow";
 import { deckCopy } from "@/components/offline-manifest/deck-copy";
+import { OnThisPhoneChip } from "@/components/offline-manifest/OnThisPhoneChip";
 import { buttonClass } from "@/components/ui/button";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
 import { formatDateTimeTz } from "@/lib/format";
@@ -244,6 +245,19 @@ export function DeckRollCall({
       complete={manifest.completeness.complete}
       attention={attention}
       details={details}
+      homeNotice={
+        <p className="mt-2">
+          <OnThisPhoneChip
+            tripId={manifest.trip.id}
+            locale={rollCall.divers.locale}
+            timeZone={rollCall.divers.timezone}
+            words={{
+              saved: t.raw("shared.offlineManifest.onThisPhone.saved"),
+              notSaved: t("shared.offlineManifest.onThisPhone.notSaved"),
+            }}
+          />
+        </p>
+      }
       status={
         <>
           {status}
