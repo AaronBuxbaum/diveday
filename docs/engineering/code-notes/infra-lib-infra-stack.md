@@ -1,4 +1,4 @@
-# `infra/lib/infra-stack.ts`: the long form of its comments
+# `infra/lib/infra-stack.ts` and `infra/lib/stack/`: the long form of its comments
 
 Each section is the reasoning that sat in the comment above the named declaration, moved here so the code reads in one screen. The code keeps the first paragraph and points here. Read a section before you change what it describes; delete one when its code goes.
 

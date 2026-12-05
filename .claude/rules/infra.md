@@ -23,7 +23,7 @@ rule, with its incidents: [docs/agents/repo-checks/rules-infra.md](../../docs/ag
   (`pnpm env:manual`), and a stack-produced key in it is refused. `pnpm check:env` reports unset
   manual values, and fails under `VERCEL_ENV=production` on an unset `requiredInProduction` row.
 - **AWS credentials, and what deploying still leaves for a human**: one Secrets Manager secret
-  holding a filled-in `.env.example` (§16 of `infra/lib/infra-stack.ts`), and one registry of manual
+  holding a filled-in `.env.example` (§16, `infra/lib/stack/credentials-secret.ts`), and one registry of manual
   steps (§17, `infra/lib/manual-actions.ts`) rendered to the stack outputs and
   [docs/engineering/manual-actions.md](../../docs/engineering/manual-actions.md). Add a step to the
   registry, never to a runbook; regenerate with `pnpm test infra -u`

@@ -33,7 +33,8 @@ function repoFiles() {
     ".nvmrc",
     ".github/actions/setup/action.yml",
     "README.md",
-    "infra/lib/infra-stack.ts",
+    "infra/lib/stack/shared.ts",
+    "infra/lib/stack/sms.ts",
     "infra/lib/visual-bucket-pruner.test.ts",
     "tsconfig.json",
     "src/worker/tsconfig.json",
@@ -162,7 +163,7 @@ describe("findNodeVersionDrift", () => {
     // so a stale explicit pin is invisible in the diff and visible only in the
     // synthesized template.
     const files = repoFiles();
-    const stack = "infra/lib/infra-stack.ts";
+    const stack = "infra/lib/stack/shared.ts";
     files.set(
       stack,
       files
@@ -179,7 +180,7 @@ describe("findNodeVersionDrift", () => {
 
   it("catches a bundling target compiled for a runtime that will not run it", () => {
     const files = repoFiles();
-    const stack = "infra/lib/infra-stack.ts";
+    const stack = "infra/lib/stack/sms.ts";
     files.set(
       stack,
       files.get(stack).replace(`target: "node${LAMBDA_NODE_MAJOR}"`, 'target: "node22"'),

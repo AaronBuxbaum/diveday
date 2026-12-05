@@ -225,7 +225,7 @@ describe("cost-report", () => {
       `LISTEN_IDLE_CLOSE_MS = ${SOURCE_TOPOLOGY.listenerIdleSeconds}_000`,
     );
     expect(read("infra/lib/global-stack.ts")).toContain("new route53.CfnHealthCheck");
-    expect(read("infra/lib/infra-stack.ts")).toContain(
+    expect(read("infra/lib/stack/cluster-dump.ts")).toContain(
       'scheduleExpression: "cron(30 5 ? * MON *)"',
     );
   });

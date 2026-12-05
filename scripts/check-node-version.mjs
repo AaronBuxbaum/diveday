@@ -133,7 +133,7 @@ const DECLARATIONS = [
     where: "the @types/node major",
   },
   {
-    file: "infra/lib/infra-stack.ts",
+    file: "infra/lib/stack/shared.ts",
     find: (text) =>
       [
         ...new Set(
@@ -144,7 +144,7 @@ const DECLARATIONS = [
     where: "every Lambda runtime",
   },
   {
-    file: "infra/lib/infra-stack.ts",
+    file: "infra/lib/stack/sms.ts",
     find: (text) => [...new Set(text.match(/target: "node\d+"/g) ?? [])].join(", "),
     want: `target: "node${LAMBDA_NODE_MAJOR}"`,
     where: "the esbuild bundling target",
