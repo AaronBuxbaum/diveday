@@ -79,7 +79,7 @@ export async function settleSelfCancelledSeat(
       party: input.party,
     });
     // Null when the departure was deleted under the diver: no trail to write
-    // on, so the act is at least in the log for a disputed refund (#2471).
+    // on, so the act is at least in the log for a disputed refund.
     if (!recorded) log("booking.self_cancel_activity_skipped", "warn", { bookingId });
   } catch (error) {
     log("booking.self_cancel_activity_failed", "error", {

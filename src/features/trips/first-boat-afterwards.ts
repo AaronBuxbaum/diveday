@@ -18,7 +18,7 @@ export type FirstBoatPick = {
 };
 
 /**
- * **A good first boat afterwards** (issue #4898), for a refresher session.
+ * **A good first boat afterwards**, for a refresher session.
  *
  * A session is a refresher by its course's template (`isRefresherCourse`),
  * never by its name; anything else answers null. The candidates are the shop's

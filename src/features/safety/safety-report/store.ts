@@ -229,7 +229,7 @@ export async function getSafetyMonth(
 }
 
 /**
- * **The Safety year** (fifth loop, item 33; dive-domain review F1): each month
+ * **The Safety year**: each month
  * of `year` read as its own month view reads it, folded by
  * `summarizeSafetyYear`, so the year is the sum of the twelve pages it
  * stands for. Months after `now` have nothing back and are not read. One
@@ -261,7 +261,7 @@ export async function getSafetyYear(
 export { canPersonViewShopReports, earliestReportedTripStart } from "@/features/reports/reporting";
 
 /**
- * **The safety page's figures for one period** (issue #2757): a year is the sum
+ * **The safety page's figures for one period**: a year is the sum
  * of its months, each read by its own rules (review F1); a month is read
  * directly. Then the period's incident reports as this reader may see them.
  */

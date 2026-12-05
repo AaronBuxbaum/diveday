@@ -112,7 +112,7 @@ export function awsAddressLookupProvider(
             // `0`, meaning "don't offer me query refinements", and its
             // documented range is 1..10 — so every keystroke came back
             // `ValidationException` / HTTP 400 and the box found nothing at
-            // all (2026-08-11, in production). A mocked client cannot catch
+            // all (in production). A mocked client cannot catch
             // that: it accepts any request object, so the test asserting `0`
             // passed while proving only that the adapter sends what the
             // adapter sends.

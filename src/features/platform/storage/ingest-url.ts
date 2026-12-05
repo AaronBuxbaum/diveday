@@ -109,7 +109,7 @@ export async function ingestImageUrl(
   // The early answer: refuse before opening any connection. It is not the
   // guard against DNS rebinding — a second resolution can answer differently.
   // That guard is the default transport, which checks the address it actually
-  // connects to (issue #3267).
+  // connects to.
   if (addresses.some(({ address }) => isUnsafeAddress(address))) return { status: "blocked" };
 
   const fetchImpl = options.fetchImpl ?? publicOnlyFetch({ resolve: lookup });

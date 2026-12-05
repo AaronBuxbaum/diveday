@@ -20,7 +20,7 @@ import { isUuid } from "@/lib/platform/uuid";
  * table whose only job is to map a short string to a row it already knows.
  *
  * **The booking id is packed into it beside the tag, and that is a deliberate
- * trade** (security review of this slice, finding 6). A forwarded recap link
+ * trade** (security review of this slice). A forwarded recap link
  * therefore makes one booking id public. Nothing public accepts a bare booking
  * id — every capability page takes a token that has to verify, and no read
  * anywhere is keyed on an id a caller supplies — so what a reader learns is

@@ -81,7 +81,7 @@ import { forecastsForDepartures, highWindActions, owingSeatIds } from "./today-w
 export type TodayWork = {
   departures: DepartureSummary[];
   actions: TodayAction[];
-  /** Today's handled help requests, so Today can offer Reopen after the undo toast (issue #2939). */
+  /** Today's handled help requests, so Today can offer Reopen after the undo toast. */
   handledHelp: HandledHelpRequest[];
   /**
    * The high-wind rows, still arriving: the marine forecast is the one read
@@ -93,14 +93,14 @@ export type TodayWork = {
   highWind: Promise<TodayAction[]>;
   /**
    * Departures that have started and are not home: every started departure
-   * the crew-clash read saw (issue #1814), plus every boat still out by its
-   * roll call or clock, cancelled-after-boarding included (issue #2064). A
+   * the crew-clash read saw, plus every boat still out by its
+   * roll call or clock, cancelled-after-boarding included. A
    * row about one that is no longer a station files at the desk rather than
    * into the week's count (`assembleDaySpine`).
    */
   outTripIds: string[];
   /**
-   * Blocked divers aboard boats still out past the horizon (issue #2064), the
+   * Blocked divers aboard boats still out past the horizon, the
    * divers the `blocked_aboard` rows below name. Added to the nav badge and
    * the summary's blocked figure (`blockedOnNextBoatDay`).
    */
@@ -131,7 +131,7 @@ export type TodayWave = Awaited<ReturnType<typeof readTodayWave>>;
 // **One wave.** Every read below takes only the shop, the window and the
 // clock, so none waits on another: they used to run as this fan-out plus
 // thirteen single reads one after another further down, each a round trip
-// on the shop's most-opened page (code review 2026-10-10, item 2). The rows
+// on the shop's most-opened page. The rows
 // are still pushed in the order they always were; only the reads moved.
 async function readTodayWave(
   db: AppDb,
@@ -213,7 +213,7 @@ async function readTodayWave(
   ] = await Promise.all([
     // Each booking's latest departure result, not just a head count. The card
     // needs to tell "already aboard" from "still ashore" from "never left the
-    // dock", and one number cannot (issue #698). Read through the one reader
+    // dock", and one number cannot. Read through the one reader
     // that owns the question (`src/db/boarding/manifests/`) — a second hand-written
     // copy of this query used to live here, and only one of the two carried the
     // cancelled-booking guard.
@@ -225,7 +225,6 @@ async function readTodayWave(
     // The crew half of the same checkpoint. Read for the same reason the diver
     // half is — the card has to tell an accounted-for boat from one where
     // somebody may still be in the water, and the diver count alone cannot
-    // (issue #789).
     listDepartureCrewRollCallByTrip(
       db,
       shopId,
@@ -239,7 +238,7 @@ async function readTodayWave(
       shopId,
       inWindow.map((trip) => trip.id),
     ),
-    // Every trip in the window, not just course sessions (issue #732): the
+    // Every trip in the window, not just course sessions: the
     // shop's own divemaster target below reads the same counts for a fun
     // dive, and `courseCrewCountsByTrip`'s query has never actually been
     // course-scoped — only every caller of it, until now, was.
@@ -270,14 +269,14 @@ async function readTodayWave(
     standingCrewClashes(db, shopId, inWindow, now, timeZone),
     // Who is on each of today's boats for the blocked rows' "Aboard" mark: the
     // same any-checkpoint rule the boats-out path below reads, so a diver
-    // picked up at the second site is aboard on both (issue #2142).
+    // picked up at the second site is aboard on both.
     listBoardedAtAnyCheckpointByTrip(
       db,
       shopId,
       todayTrips.map((trip) => trip.id),
     ),
     // Who on today's boats said the crew may know it is their first trip, or
-    // that they are back after a long gap (issue #1182, delight report D22).
+    // that they are back after a long gap.
     // Today's departures only: a cue is permission for one day, and a row about
     // Thursday's boat on Tuesday morning would be a badge with a date on it.
     sharedWelcomeSeatsByTrip(db, shopId, todayTripIds, now),
@@ -288,7 +287,6 @@ async function readTodayWave(
     // crew - read the one way tomorrow's cards read it too.
     departureCardFacts(db, shopId, todayTrips, meetingDays),
     // Blocked divers aboard a boat that has left the horizon but is not back
-    // (issue #2064).
     blockedAboardOnBoatsOut(db, shopId, timeZone, now, new Set(inWindow.map((trip) => trip.id))),
     // Owner/manager chores, read only for a caller that passes `includeOpsAlerts`.
     includeOpsAlerts
@@ -308,7 +306,7 @@ async function readTodayWave(
       : null,
     readReviewsAwaitingModeration(db, shopId),
     countUnansweredMessages(db, shopId),
-    // Open date requests count into the same unanswered row (issue #2658);
+    // Open date requests count into the same unanswered row;
     // with date requests switched off, only course inquiries do.
     countWaitingDateInterests(db, shopId),
     db
@@ -316,7 +314,7 @@ async function readTodayWave(
         unitsConfirmedAt: shops.unitsConfirmedAt,
         currency: shops.currency,
         depthUnit: shops.depthUnit,
-        // The blank-card desk row (fifth loop, item 3) rides this read.
+        // The blank-card desk row rides this read.
         emergencyReference: shops.emergencyReference,
         temperatureUnit: shops.temperatureUnit,
         // The Features switches whose rows this queue raises (Lost and found,
@@ -335,7 +333,7 @@ async function readTodayWave(
       // date, and the queue's one-week-horizon invariant is measured in flat UTC
       // hours — a seventh local day can poke past it by a DST hour.
       listGearServiceDue(db, shopId, todayLocal, 6),
-      // Bounded to the shop's own day on purpose (issue #1174, D14): a question
+      // Bounded to the shop's own day on purpose: a question
       // that came back every evening until somebody answered it would be a nag.
       // Asked once, tonight.
       listFitAdjustedReturns(db, shopId, shopDayBounds(now, timeZone)),
@@ -375,7 +373,7 @@ async function readTodayWave(
     // the shop's whole day with nobody behind it (the digest) gets none.
     viewerPersonId ? listUnfiledIncidentDrafts(db, shopId, viewerPersonId) : [],
     // Who is rostered on a departure ahead and said they are away on a day it
-    // meets (fourth review, item 12): the `crew_away` rows.
+    // meets: the `crew_away` rows.
     crewAwayByTrip(
       db,
       shopId,
@@ -461,7 +459,7 @@ export async function getTodayWork(
   evidence?: HorizonReadinessEvidence,
   /**
    * The shop's own divemaster target (`shops.divers_per_divemaster`), for the
-   * `uncrewed_departure`/`crew_below_target` rows (issue #732). Defaults to
+   * `uncrewed_departure`/`crew_below_target` rows. Defaults to
    * `DEFAULT_DIVERS_PER_DIVEMASTER` alongside `t`/`locale` above, for the same
    * reason: every pre-existing caller (tests included) keeps working
    * unchanged. The close-out surface's own read of this queue
@@ -471,8 +469,8 @@ export async function getTodayWork(
    */
   diversPerDivemaster: number | null = DEFAULT_DIVERS_PER_DIVEMASTER,
   /**
-   * The viewer's roles, for filtering the action queue to the relevant audience
-   * (issue #715). Multi-role viewers see the union; owners and managers see all.
+   * The viewer's roles, for filtering the action queue to the relevant audience.
+   * Multi-role viewers see the union; owners and managers see all.
    * Omitted, all actions are returned.
    */
   roles?: readonly Role[],
@@ -504,7 +502,7 @@ export async function getTodayWork(
     meetingDays: horizonMeetingDays,
   } = evidence ?? (await inHorizonReadiness(db, shopId, now));
   // Today is the clock's own day, the same exact pair `todaysDepartures` reads.
-  // By meeting day (#2557): day two of a course is today's departure on day
+  // By meeting day: day two of a course is today's departure on day
   // two (`meetingWindowsByTrip`, read once for the whole horizon).
   const todayTrips = inWindow.filter((trip) =>
     meetsOnShopDay(trip, horizonMeetingDays.get(trip.id) ?? [], clock.day),
@@ -565,7 +563,7 @@ export async function getTodayWork(
       shopId,
       personIds: agencyCheckCandidates(readinessByTrip),
     }),
-    // The found items waiting (fifth loop, item 7), beside the wave.
+    // The found items waiting, beside the wave.
     countOpenLostItems(db, shopId, now),
   ]);
   // A feature the shop switched off on the Features page raises no row: the
@@ -700,7 +698,7 @@ export async function getTodayWork(
     lostItemsWaiting,
   });
 
-  // **Who to say hello to** rides on the card (fifth loop, item 10): one line
+  // **Who to say hello to** rides on the card: one line
   // per departure, gone an hour after the boat is home because
   // `welcomeCueFor` stops returning a cue there.
   const departures = summarizeDepartures(
@@ -740,7 +738,7 @@ export async function getTodayWork(
   if (crewedAssignments) {
     const crewed = new Set(crewedAssignments.map((row) => row.tripId));
     // Every crewed trip, not only the window's: the dawn boat still out is a
-    // card on the spine the window no longer holds (fourth review, item 14).
+    // card on the spine the window no longer holds.
     crewedTripIds = [...crewed];
     crewedSessions = inWindow
       .filter((trip) => trip.course && crewed.has(trip.id))
@@ -759,7 +757,7 @@ export async function getTodayWork(
       });
   }
 
-  // **Each diver once per boat** (UX delight sheet 2026-10-22, item 4): folded
+  // **Each diver once per boat**: folded
   // after the role filter, so a row names only the gaps its reader may see.
   const visibleActions = oneRowPerDiver(
     attachAgencyChecks(filterActionsForRoles(actions, roles), agencyCheckCards),
@@ -805,7 +803,7 @@ export async function getTodayWork(
 }
 
 /**
- * **Which of the day's departures the reader crews** (fourth review, item 14):
+ * **Which of the day's departures the reader crews**:
  * the queue's own window, and every departure that has sailed since the shop's
  * day began. The window looks only forward, so the captain's dawn boat, still
  * out with them aboard, lost its "You're crewing" mark the moment it sailed

@@ -1,5 +1,9 @@
 /**
- * **The payments module's door** (issue #2754): Stripe: checkout, Connect, customers, invoicing, payouts, promotions, settlement, refunds and the webhook, behind one door. The Stripe key, client and request-log helpers are exported too. Code outside `src/lib/money/payments` imports from here, so a sibling can be split or merged without a repo-wide edit; `scripts/check-architecture.mjs` refuses a deep import.
+ * **The payments module's door**: Stripe: checkout, Connect, customers, invoicing, payouts,
+ * promotions, settlement, refunds and the webhook, behind one door. The Stripe key, client and
+ * request-log helpers are exported too. Code outside `src/lib/money/payments` imports from here, so
+ * a sibling can be split or merged without a repo-wide edit; `scripts/check-architecture.mjs`
+ * refuses a deep import.
  */
 export * from "@/lib/money/payments/checkout";
 export * from "@/lib/money/payments/connect";

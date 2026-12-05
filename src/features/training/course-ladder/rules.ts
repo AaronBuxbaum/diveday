@@ -7,7 +7,7 @@ import { canonicalAgency } from "@/lib/training/courses";
 
 /**
  * **The course ladder: who finished here and never took the next step**
- * (fifth-loop ideas, item 45; H-20261014-one-to-one-invite for its one-to-one invites).
+ * (H-20261014-one-to-one-invite for its one-to-one invites).
  *
  * The next step is read off the shop's own catalog, the way the progression
  * order is (`src/features/training/courses/store.ts`): a taster (Discover Scuba) leads into the

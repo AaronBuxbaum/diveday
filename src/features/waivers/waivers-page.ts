@@ -12,9 +12,9 @@ import {
 export { canPersonManageWaiverTemplates, signedRecordViewParam } from "@/db/waivers/waivers";
 
 /**
- * **The release setup in one wave** (issue #2757): the current release; what
+ * **The release setup in one wave**: the current release; what
  * publishing a new version would cost, in signatures, read on every render so
- * the choice can state it *before* the tap (issue #720); and the course forms
+ * the choice can state it *before* the tap; and the course forms
  * with what re-signing one would ask. This is Settings' page: setup only.
  */
 export async function getWaiversPage(db: AppDb, shopId: string) {

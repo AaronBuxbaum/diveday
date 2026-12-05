@@ -52,7 +52,7 @@ export type RecapPhotoView = {
  * the diver's to write and a divemaster's to countersign rather than a
  * property of the reef. Both went dead where they were *rendered* rather than
  * where they were read, so nothing failed and the projection kept copying them
- * (issue #1120, H-20260815-no-legacy). `AfterState.test.tsx` now refuses a seventh at
+ * (H-20260815-no-legacy). `AfterState.test.tsx` now refuses a seventh at
  * compile time, beside the paragraph explaining why.
  */
 export type RecapSite = {
@@ -87,7 +87,7 @@ export type RecapPageData = {
      * Off, `photos` below is empty and the page draws no photo door.
      */
     diverPhotosEnabled: boolean;
-    /** The Features switches the after-state's one "what's next" row reads (issue #4328). */
+    /** The Features switches the after-state's one "what's next" row reads. */
     coursesEnabled: boolean;
     divePackagesEnabled: boolean;
     /**
@@ -107,8 +107,8 @@ export type RecapPageData = {
     brandDisplayFont: BrandDisplayFontCode | null;
   };
   /**
-   * **The course this departure taught, and what the shop recorded for it**
-   * (issues #1196 and #1205). Null on an ordinary charter, which is most of
+   * **The course this departure taught, and what the shop recorded for it**.
+   * Null on an ordinary charter, which is most of
    * them, and then nothing about courses renders at all.
    *
    * `certification` is populated from exactly one shape of row — issued by
@@ -157,10 +157,10 @@ export type RecapPageData = {
   };
   diverName: string;
   /**
-   * The departure's crew as the review's "thank someone" menu offers them
-   * (loop 5, row 6): a `crewThanksChoice` and the name the recap already
+   * The departure's crew as the review's "thank someone" menu offers them:
+   * a `crewThanksChoice` and the name the recap already
    * prints under Crew. The choice names who a thanks is for without handing a
-   * recap link holder a staff person id (#3912); the writer resolves it
+   * recap link holder a staff person id; the writer resolves it
    * against this departure's crew, so a crafted post names no one else.
    */
   crewChoices: Array<{ choice: string; name: string }>;
@@ -171,7 +171,7 @@ export type RecapPageData = {
    *
    * `sites` above is the published plan and stays that way; this is the only
    * thing on the page that has read `executed_dives`. See
-   * `src/features/after-the-dive/dive-record.ts` for what counts as a difference (issue #1191).
+   * `src/features/after-the-dive/dive-record.ts` for what counts as a difference.
    */
   diveRecord: DiveRecordComparison | null;
   /**
@@ -189,12 +189,12 @@ export type RecapPageData = {
    *
    * Slugs, not words: `fieldGuideCards` turns them into copy in the reader's
    * own language at render (ADR 20260813-marine-life-is-diveday-copy). These
-   * are what a site *may* hold, never what this dive did (issue #1192).
+   * are what a site *may* hold, never what this dive did.
    */
   fieldGuide: { siteName: string; rows: { id: string; catalogSlug: string | null }[] }[];
   /**
    * **What the crew actually saw**, in dive order, deduped — the other half of
-   * the sentence `fieldGuide` starts (issue #1190, delight report D30).
+   * the sentence `fieldGuide` starts.
    *
    * The two draw from the same catalog and mean opposite things: one is the
    * shop's standing claim about a reef, this is a person saying they saw it,
@@ -213,7 +213,7 @@ export type RecapPageData = {
   personId: string;
   /**
    * **What the shop saw of this diver on the day**, for the logbook sheet's
-   * signature line (reviews of #2745). Server-side only, like `personId`:
+   * signature line. Server-side only, like `personId`:
    * `buildAfterStateProps` turns it into one yes/no. `boardedAtRollCall` is the
    * departure roll call's `boarded` after the late-boarding correction;
    * `arrivedAtDesk` is the desk's standing `arrived` sighting (seen, not dived).

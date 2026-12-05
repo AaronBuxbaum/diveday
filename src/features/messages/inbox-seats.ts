@@ -13,7 +13,7 @@ export type InboxSeat = MessageSeat & {
   lateWindow: boolean;
   /**
    * On an Ask to move (H-20261014-ask-to-move), why the roster's Move will refuse this seat as
-   * it stands (issue #2668): it leads a party (`moveBooking`'s `leads_party`,
+   * it stands: it leads a party (`moveBooking`'s `leads_party`,
    * with the party's live seats), or it sits on a buddy team (`on_buddy_team`).
    * Read off the booking when the Inbox lists it; absent otherwise.
    */
@@ -29,7 +29,7 @@ type Message = {
 };
 
 /**
- * **The seats each Inbox message is about** (fourth UX review, item 32). Inside
+ * **The seats each Inbox message is about**. Inside
  * the running-late window it is `messageSeats`' answer (every late-window
  * seat), and the row may offer "Mark running late" on each. Outside it, every open seat the sender already
  * held when they wrote, soonest first: "Could I switch Saturday to next week?"
@@ -118,8 +118,8 @@ export async function inboxSeats(
 }
 
 /**
- * The two refusals `moveBooking` makes before anything else about a seat
- * (issue #2668), read for the seats Asks to move name: a party lead with live
+ * The two refusals `moveBooking` makes before anything else about a seat,
+ * read for the seats Asks to move name: a party lead with live
  * seats behind it, and a seat on a buddy team on its departure. The same
  * predicates `moveBooking` asks, so the row and the roster cannot disagree.
  */

@@ -84,7 +84,7 @@ export async function createFirstDay(
     // would put a second answer beside the one the schedule board trusts.
     diveMode: details.patch.diveMode ?? "boat",
     boatId: details.patch.boatId ?? null,
-    // **Private until the shop prices it** (desk-ops-01, #5068). Nobody has set a price, a site
+    // **Private until the shop prices it** (desk-ops-01). Nobody has set a price, a site
     // or a release yet, so the departure stays off the public schedule; the first-run checklist's
     // departure step opens it to set a price and make it public.
     isPrivate: true,

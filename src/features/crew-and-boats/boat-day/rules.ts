@@ -1,5 +1,5 @@
 /**
- * **What collides across the boats of one day** (issue #4258). Pure: the day's departures in, the
+ * **What collides across the boats of one day**. Pure: the day's departures in, the
  * collisions out, so the screen only draws what this decides.
  *
  * Two departures *overlap* when their hours do, half-open: a boat that comes home exactly as the

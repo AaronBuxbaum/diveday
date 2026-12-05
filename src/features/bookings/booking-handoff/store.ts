@@ -56,8 +56,8 @@ export type KnownDiver = {
   phone: string | null;
   facts: KnownDiverFact[];
   /**
-   * What their last trip with the shop carried, to start the gear step from
-   * (fifth-loop ideas, item 40): "as on your last trip". Null when it carried
+   * What their last trip with the shop carried, to start the gear step from:
+   * "as on your last trip". Null when it carried
    * nothing, or there was no last trip. Nitrox only while their card still
    * authorizes a fill.
    */
@@ -104,7 +104,7 @@ export async function readKnownDiver(
     now,
   });
   if (!capability || capability.shopId !== input.shopId) return null;
-  // A handoff minted from a held seat (#2082) speaks for a diver record staff
+  // A handoff minted from a held seat speaks for a diver record staff
   // have not yet matched to whoever holds the link: nothing is pre-filled.
   const [seat] = await db
     .select({ identityUnconfirmedAt: bookings.identityUnconfirmedAt })
@@ -190,7 +190,7 @@ export async function lastGearFor(
         eq(bookings.personId, input.personId),
         eq(bookings.participantType, "diver"),
         // A held seat's gear was chosen by whoever booked it, who may not be
-        // this person (#2082; security review r5-4, N3).
+        // this person (security review r5-4).
         isNull(bookings.identityUnconfirmedAt),
         diveDay(),
         lte(trips.startsAt, input.now),
@@ -360,7 +360,7 @@ export async function offerBookingHandoffByEmail(
       );
       const queued =
         delivery.status === "failed" && "retryQueued" in delivery && delivery.retryQueued === true;
-      // A handoff is never reused (issue #2711), so the live one is the row
+      // A handoff is never reused, so the live one is the row
       // this offer just minted and nobody holds: a send that did not go takes
       // it back. Unlike a readiness link, no earlier mail can carry it.
       if (delivery.status !== "sent" && !queued) {

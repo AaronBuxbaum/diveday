@@ -1,6 +1,6 @@
 /**
- * **The booking an order was raised for, as the order page names it** (third
- * UX review, item 32). A deposit order read "Trip deposit (Deposit) $54.00"
+ * **The booking an order was raised for, as the order page names it**. A deposit order read "Trip
+ * deposit (Deposit) $54.00"
  * and nothing else: which departure, on what date, and what the seat still
  * owes were on the new-order form and lost once it was sent. This is the one
  * read that puts them back on the order.

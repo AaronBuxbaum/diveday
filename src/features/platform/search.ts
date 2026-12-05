@@ -39,7 +39,7 @@ const MIN_QUERY = 2;
 /**
  * Every group, empty. Exported because the route hands it back for a session
  * whose shop no longer resolves, and a second hand-written copy there silently
- * lost a group the day one was added (issue #719).
+ * lost a group the day one was added.
  */
 export const EMPTY_RESULTS: SearchResults = {
   divers: [],
@@ -79,7 +79,7 @@ export async function searchShop(
   // default nearly everywhere else `trips` is read, because those surfaces page
   // a stream forward from now — but `trips` is forward-looking, so in a *search*
   // that idiom spends all eight slots on the furthest-future matches and
-  // truncates today's boat out of the results entirely (issue #772). A staffer
+  // truncates today's boat out of the results entirely. A staffer
   // typing a trip name wants the boat they are working on now, and is as likely
   // to want yesterday's manifest as next week's departure, so the sort key is
   // distance from `now` and past departures stay eligible. It has to be the

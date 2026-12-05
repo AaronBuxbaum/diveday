@@ -350,8 +350,8 @@ export type BillWorkOrderOutcome =
 
 /**
  * **Send the bill**: one Stripe order built from the ticket's parts and labor,
- * through `createOrder` — never a parallel billing path (owner decision
- * 2026-10-08, ADR 20260719-stripe-connect-orders). `createOrder` keeps every
+ * through `createOrder` — never a parallel billing path (ADR 20260719-stripe-connect-orders).
+ * `createOrder` keeps every
  * rule it has: owner or manager only, the shop's currency, its line limits, a
  * connected account, a customer with an address.
  *
@@ -653,7 +653,7 @@ export type SendServiceRemindersOptions = FollowUpProviders & {
 /**
  * **Service-due reminders**: every customer piece with a date coming up in
  * the next month gets one message about it, through the channel picker,
- * across every shop (owner decision 2026-10-08).
+ * across every shop.
  *
  * Once per piece per clock per date, held by the database: the notice row is
  * claimed on that triple, which is unique, before any provider is called, so a

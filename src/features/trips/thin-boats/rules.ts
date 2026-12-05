@@ -2,8 +2,7 @@ import { DAY_MS } from "@/lib/time/clock";
 import { type MinimumSeatsPolicy, minimumSeatsState } from "@/lib/trips/minimum-seats";
 
 /**
- * **A quiet day's other question: which boats could use divers** (fifth-loop
- * ideas, item 43).
+ * **A quiet day's other question: which boats could use divers**.
  *
  * Today looks a working week ahead (`OPERATIONAL_HORIZON_DAYS`), which is the
  * right reach for readiness work and the wrong one for filling a boat: a

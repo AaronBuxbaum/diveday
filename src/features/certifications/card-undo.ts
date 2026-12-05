@@ -1,8 +1,8 @@
 import { MINUTE_MS } from "@/lib/time/clock";
 
 /**
- * **How long a card a staffer deleted stays undoable** (issue #3701; Aaron,
- * 2026-11-03): the toast's lifetime, give or take. An Undo is an offer in a
+ * **How long a card a staffer deleted stays undoable**: the toast's lifetime, give or take. An Undo
+ * is an offer in a
  * URL, so anyone on the crew can type one; a short window is what keeps a
  * wrong card (a level typed too high, a nitrox card that was never real) from
  * being put back `verified` days later. Anything older is entered again and

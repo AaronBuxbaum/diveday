@@ -92,9 +92,9 @@ export type SeatDiverPerson =
    * spread straight into `createBooking` below: it carries the name the
    * staffer typed into the counter's "is this the same diver?" prompt, and
    * that booking decides from the name whether the seat is
-   * identity-unconfirmed (issue #1556). A door seating a diver picked from
+   * identity-unconfirmed. A door seating a diver picked from
    * a search list passes no `fromNameMatch`, and its seat lands released by
-   * decision (H-20260916-unconfirmed-identity-withhold-cost, issue #1790; `BookingPerson.fromNameMatch`).
+   * decision (H-20260916-unconfirmed-identity-withhold-cost, `BookingPerson.fromNameMatch`).
    */
   | { personId: string; fromNameMatch?: { typedName: string } }
   | { fullName: string; email?: string; phone?: string; freshPerson?: FreshPersonDetails };
@@ -154,7 +154,7 @@ export type SeatDiverWaiver = "not_needed" | "sent" | "not_delivered" | "failed"
  *   text can reach, no provider, a provider error. The door's ordinary notice
  *   stands.
  * - `not_needed` — a departure that has sailed, or a held seat, which is owed
- *   nothing until its identity is confirmed (#2125).
+ *   nothing until its identity is confirmed.
  */
 export type SeatDiverConfirmation = "sent" | "not_sent" | "not_needed";
 
@@ -192,7 +192,7 @@ export type SeatDiverResult =
        * The seat is held: `createBooking` attached it to an existing person on
        * something short of proof and stamped `identityUnconfirmedAt`, so the
        * boarding gate refuses it until a staffer confirms the identity
-       * (H-20260724-one-person-per-email, issue #1556).
+       * (H-20260724-one-person-per-email).
        *
        * Carried out to the door for the same reason `waiver` is: this is the
        * one fact a plain "Added" hides, and the staffer otherwise meets it as
@@ -224,7 +224,7 @@ export type SeatDiverResult =
 
 /**
  * Which line the trail gets. The words are picked where the trail is rendered
- * (issue #1655) — this only says which sentence; `recordSeatChange` reads the
+ * — this only says which sentence; `recordSeatChange` reads the
  * name off the seat.
  */
 function activityCode(entry: SeatDiverEntry): SeatChangeCode {
@@ -314,10 +314,10 @@ type SeatPartyMemberFacts = {
 };
 
 /**
- * One person on the new-diver form's party rows (fifth loop, item 9): a name
+ * One person on the new-diver form's party rows: a name
  * typed for somebody new, or the record the staffer picked for that row from
- * the on-file prompt, with the name they had typed for it (`typedName`, which
- * the booking compares the way the single add's prompt does, issue #1556).
+ * the on-file prompt, with the name they had typed for it (`typedName`, which the booking compares
+ * the way the single add's prompt does).
  */
 export type SeatPartyMember = SeatPartyMemberFacts &
   ({ fullName: string; email?: string; phone?: string } | { personId: string; typedName: string });
@@ -330,7 +330,7 @@ export type SeatPartyResult =
     });
 
 /**
- * **A family on the boat in one pass** (fifth loop, item 9). Every
+ * **A family on the boat in one pass**. Every
  * member is booked in one all-or-nothing transaction (`createBookingParty`):
  * the counter never leaves two of four seated and the other two refused, and
  * capacity is checked for the whole party at once. Each seat past the first
@@ -440,7 +440,7 @@ async function seatConsequences(
   // a diver with no address is simply not mailed. A diver with a phone is
   // also texted their ready link ("Try it Saturday", item 3), so a phone-only
   // seat is no longer owed a QR at the desk. A held seat is owed nothing until
-  // its identity is confirmed (#2125).
+  // its identity is confirmed.
   const confirms =
     !outcome.identityUnconfirmed &&
     (await departureOwesConfirmation(db, input.shopId, input.tripId));
@@ -527,7 +527,7 @@ async function seatConsequences(
   // door's insert, and this is the one consequence path for staff seating.
   //
   // The same line is "Lina Costa took a seat." on the manifest's catch-up
-  // strip (issues #1202, #2701): written here rather than at any of the four
+  // strip: written here rather than at any of the four
   // seating surfaces, so a call site cannot forget it and leave a captain
   // reading a roster with a name on it nobody told them about.
   await recordSeatChange(db, {
@@ -623,7 +623,7 @@ export type MovePartyResult =
   | { ok: true; seats: (Extract<MoveSeatResult, { ok: true }> & { bookingId: string })[] };
 
 /**
- * **Move a whole party, with every consequence each person is owed** (#2556).
+ * **Move a whole party, with every consequence each person is owed**.
  * The move is one transaction (`moveParty`: all or nobody); after it commits,
  * each person gets exactly what a single moved seat gets, **once**: their own
  * waiver, their own new-time notice, their own fly-safe correction. Both

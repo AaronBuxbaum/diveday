@@ -7,7 +7,7 @@ import { rentalFitCompleteness } from "@/lib/gear/rentals";
 import { seatUngatedNitrox } from "./rules";
 
 /**
- * **One reader of a boat's work** (third review, item 4). The jobs a
+ * **One reader of a boat's work**. The jobs a
  * departure carries that are not hazards: sizes the packer cannot pack from,
  * divers nobody has asked about their own kit, nitrox asked for with no verified card, divers with no emergency contact,
  * and orders still awaiting payment. Today's rows for each boat and the
@@ -25,7 +25,7 @@ export type BoatWorkDiver = { personId: string; fullName: string };
 export type BoatWork = {
   /** Asked, and take a piece from the shop with no size against it. */
   missingSize: BoatWorkDiver[];
-  /** Never asked what they rent and what they bring (fourth review, item 36). */
+  /** Never asked what they rent and what they bring. */
   kitUnasked: BoatWorkDiver[];
   ungatedNitrox: BoatWorkDiver[];
   missingContact: BoatWorkDiver[];

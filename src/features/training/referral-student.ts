@@ -1,5 +1,5 @@
 /**
- * **A referral student** (loop 5, row 10; glossary "Referral student"): a
+ * **A referral student** (glossary "Referral student"): a
  * course seat whose student finished theory and confined water with another
  * instructor and comes here for the open-water dives. The desk owes two
  * papers for it: the referral form the first instructor signed (`form`) and

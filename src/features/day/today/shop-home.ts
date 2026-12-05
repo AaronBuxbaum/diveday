@@ -225,7 +225,7 @@ export async function getHomeShop(shopId: string) {
 }
 
 /**
- * **The shop home's whole question in one call** (issue #2757): the first wave
+ * **The shop home's whole question in one call**: the first wave
  * (needs only the shop, the reader and the clock), the second wave (needs its
  * answers), with the setup checklist's reads riding the first. What
  * the page draws in between — the role lens, the evening close and the shop's

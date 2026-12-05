@@ -19,7 +19,7 @@ import { nowDate } from "@/lib/time/clock";
 
 /**
  * A visitor's demo shop, minted by copying a shop this process already built
- * instead of building another (issue #4763, ADR 20261120-demo-mint-replays-a-template).
+ * instead of building another (ADR 20261120-demo-mint-replays-a-template).
  *
  * `createDemoShop` is ~1,400 statements (the cast, a quarter of history, the
  * day's boats), 2.7 to 3.2 s on an idle box and twice that under load, and

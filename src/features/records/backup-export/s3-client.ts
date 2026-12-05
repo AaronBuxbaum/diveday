@@ -107,7 +107,7 @@ export type PutObjectInput = {
   addressing?: S3Addressing;
   /**
    * Tests only. The default is `publicOnlyFetch`, which refuses a private,
-   * loopback or link-local address at connection time (issue #3267): the
+   * loopback or link-local address at connection time: the
    * endpoint's hostname passed `backupEndpointRefusal` when it was saved, but
    * what it resolves to is the DNS owner's choice, then and on every upload.
    */

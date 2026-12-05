@@ -14,8 +14,8 @@ import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * The counter rental page's question in one call. Who: the chosen person (or
- * the divers matching the search), their cards and waiver standing (said while
- * they are still at the counter, issue #2346; informing only, never a gate).
+ * the divers matching the search), their cards and waiver standing (said while they are still at
+ * the counter, informing only, never a gate).
  * Rent, once a person is chosen: the units free over the window (none when
  * the window is refused), and whether this person may invoice (manages orders,
  * and the shop takes payments). The notice's unit label is this shop's own,

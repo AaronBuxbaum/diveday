@@ -13,8 +13,7 @@ import {
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **A staffer's "I have seen this diver dive dry"** (issue #2136, Aaron
- * 2026-10-13; domain review A4/A5, security review X2/X3): the one writer of
+ * **A staffer's "I have seen this diver dive dry"**: the one writer of
  * `people.drysuit_experience_seen_*`. It clears the roster's drysuit-card
  * advisory (`checkDrysuitCard`) and nothing else — it is not a card, never
  * touches `cards` (kind = specialty), and no readiness or admission gate

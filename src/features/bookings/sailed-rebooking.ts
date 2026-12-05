@@ -58,8 +58,7 @@ function cameBackAboard(bookingId: string, rollCall: SailedRollCall): boolean {
 export type SailedRebookingRow = { personId: string; personName: string; next: SailedRebooking };
 
 /**
- * **When the boat is home, the sailed list becomes the rebooking list**
- * (fifth-loop ideas, item 4).
+ * **When the boat is home, the sailed list becomes the rebooking list**.
  *
  * For each seat still standing on the departure (not cancelled, not a no-show,
  * whose own salvage panel already speaks) whose diver sailed and came back

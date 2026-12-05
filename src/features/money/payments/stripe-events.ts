@@ -52,7 +52,7 @@ export const chargeObjectSchema = z.object({
 
 /**
  * The Refund a `charge.refund.updated` event carries. Only a refund whose
- * status became `failed` or `canceled` changes anything here (issue #2291).
+ * status became `failed` or `canceled` changes anything here.
  */
 const refundObjectSchema = z.object({
   id: z.string().min(1),
@@ -120,8 +120,8 @@ export async function handleInvoicePaid(
 }
 
 /**
- * Void the order an invoice backs, and tell the integrations (`order.voided`,
- * issue #2309). Returns the outcome to log.
+ * Void the order an invoice backs, and tell the integrations (`order.voided`). Returns the outcome
+ * to log.
  */
 export async function handleInvoiceVoided(db: AppDb, event: StripeWebhookEvent): Promise<string> {
   const invoice = invoiceObjectSchema.safeParse(event.data.object);
@@ -136,7 +136,7 @@ export async function handleInvoiceVoided(db: AppDb, event: StripeWebhookEvent):
 
 /**
  * A refund Stripe accepted can still fail later — the card closed, the bank
- * returned it (issue #2291). The money is back in the shop's balance, so the
+ * returned it. The money is back in the shop's balance, so the
  * refund recorded here is reversed and the diver shows as owed on the Orders
  * index. Any other status changes nothing. Returns the outcome to log.
  */
@@ -203,7 +203,7 @@ export async function recordSessionPaymentIntent(
   const paymentIntentId = idOf(session.payment_intent);
   if (!paymentIntentId) return;
   try {
-    // A fare and a tip are both checkouts (issue #2718): one writer.
+    // A fare and a tip are both checkouts: one writer.
     await recordCheckoutPaymentIntent(db, {
       stripeSessionId: session.id,
       paymentIntentId,
@@ -222,8 +222,8 @@ export async function recordSessionPaymentIntent(
  *
  * Run on **every** `checkout.session.*` branch rather than only the paid one:
  * an `async_payment_failed` session still leaves a Customer behind at Stripe,
- * and that is exactly the object diver erasure has to be able to name
- * (issue #1621). A write-once no-op when the id is already recorded.
+ * and that is exactly the object diver erasure has to be able to name.
+ * A write-once no-op when the id is already recorded.
  *
  * Best-effort: this runs before the status dispatch, and a failure here must
  * never swallow a settlement.
@@ -351,7 +351,7 @@ export async function applyAccountUpdate(
  */
 /**
  * Stripe says this booking checkout is paid: settle it from Stripe's own
- * figures, then tell a group's lead the total (#2566). The receipt goes only on
+ * figures, then tell a group's lead the total. The receipt goes only on
  * the call that completed the checkout, so a replay or a fresh-id redelivery
  * sends nothing; it never throws, so a mail failure cannot make Stripe retry.
  */
@@ -376,7 +376,7 @@ export async function settleCheckoutPaid(
     settlement,
   );
   // Only a fare sends the party receipt; a tip never reports as a first
-  // completion, and the purpose is checked here as well (issue #2718).
+  // completion, and the purpose is checked here as well.
   if (checkout && checkout.purpose === "fare" && settlement.firstCompletion) {
     await sendPartyPaymentReceipt(db, checkout, {
       currency: session.currency ?? null,

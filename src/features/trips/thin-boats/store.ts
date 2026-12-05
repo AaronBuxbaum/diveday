@@ -42,7 +42,7 @@ export type ThinBoat = {
 
 /**
  * **The next two weeks' departures that could use divers**, soonest first
- * (fifth-loop ideas, item 43; the rule is `thinBoatNeed`). Public, scheduled,
+ * (the rule is `thinBoatNeed`). Public, scheduled,
  * real departures only: a private charter is not filled from a quiet day, and
  * a rehearsal is not a boat.
  */

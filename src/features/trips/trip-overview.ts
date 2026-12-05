@@ -114,7 +114,7 @@ export async function getTripOverview(
   // Every read below is one wave. The reads that wait on an answer from it —
   // the crew's ratings and shifts on who is crewing, the off-cadence list on
   // the series and the permission — chain off their own input inside the wave
-  // rather than after the whole of it (issue #2353), and the two clash reads
+  // rather than after the whole of it, and the two clash reads
   // need nothing but the departure.
   const awayBlocksRead = listCrewAvailabilityBlocks(
     db,
@@ -195,14 +195,13 @@ export async function getTripOverview(
     bookedDiverLanguages(db, shop.id, tripId),
     // The pulse's facts, read only while the trip is still ahead. All go through
     // the readers their destination surfaces already trust — the departure's
-    // one head count (`./departure-counts`, issue #2785) and the prep list's own
+    // one head count (`./departure-counts`) and the prep list's own
     // completeness rule — so the counts on this strip can never disagree with
     // the pages it links to.
     pulseReadinessRead,
     // The boat's work — sizes, nitrox, contacts, open orders — through the
     // one reader Today's rows for this boat read (`./boat-work`), over the
     // same seats, so the band and Today can never count it differently
-    // (third review, item 4).
     pulseReadinessRead.then((rows) =>
       pulseNeeded
         ? readBoatWork(db, shop.id, new Map([[tripId, rows.map((row) => row.booking.id)]]))
@@ -224,10 +223,10 @@ export async function getTripOverview(
     // and the hull's own clash — see the crew panel's note below.
     crewClashes(db, shop.id, trip.id),
     boatClashes(db, shop.id, trip.id),
-    // Who a staffer said is working it anyway (#2678), so the crew panel can
+    // Who a staffer said is working it anyway, so the crew panel can
     // take it back; only while the boat is still ahead.
     pulseNeeded ? listCrewAwayAcknowledgements(db, shop.id, trip.id) : [],
-    // The rest of the departure's conflicts (issue #4474): a person here also
+    // The rest of the departure's conflicts: a person here also
     // on an overlapping departure with a seat on either side, and a diver the
     // desk saw at the dock whose seat has not come back. Both are read from
     // committed rows, so neither can be stale or missing after a move.
@@ -302,7 +301,7 @@ export async function getTripOverview(
   //
   // This page states the supervision claim, so it reads each rostered
   // professional's recorded ratings against the departure's last shop-local
-  // day, as Today and the staffing week do (issue #1853). The booking gate on
+  // day, as Today and the staffing week do. The booking gate on
   // this same trip does not: it sells on the roster's claim (H-20260825-staff-credentials-renewal-clock).
   const { credentials, shiftCoverage } = crewEvidence;
   const divesOn = lastDayOfDeparture(trip.endsAt, shop.timezone);
@@ -327,7 +326,7 @@ export async function getTripOverview(
   // enough crew", also consumed by the staffing coverage list and the Today
   // queue — `over_ratio` is the visible nudge to fix a ratio-gated session before
   // sailing, never a retroactive block on the bookings already taken.
-  // Its students are its divers (G5 of #2226).
+  // Its students are its divers.
   const crewGap = courseCrewGap({
     course: courseSession(trip.course, trip.diveMode),
     ...inWaterCrew,
@@ -343,10 +342,10 @@ export async function getTripOverview(
     divemasterCount: inWaterDivemasterCount(inWaterCrew),
     diversPerDivemaster: shopCrewTarget(shop),
     // A departure the shop has marked self-guided is never short of its own
-    // target — the whole point of the mark (issue #973).
+    // target — the whole point of the mark.
     selfGuided: trip.selfGuided,
   });
-  // Same stance as ratioGap above: informs, refuses nothing (issue #708).
+  // Same stance as ratioGap above: informs, refuses nothing.
   // Diver languages come only from a first-hand signal (`bookedDiverLanguages`
   // above), so a trip full of divers with no stated preference correctly
   // reports no gap rather than flagging every crew that never recorded
@@ -354,7 +353,6 @@ export async function getTripOverview(
   // A shop that keeps no roster is not told nobody aboard speaks German: its
   // crew list is not where it records who sails.
   // Which divers read each language, and who on this crew speaks it
-  // (fifth-loop ideas, item 48).
   const languageBriefings = shop.crewScheduleEnabled
     ? crewLanguageBriefings({
         crew: assignedCrew.map((entry) => ({
@@ -370,14 +368,14 @@ export async function getTripOverview(
   // member actually has a working shift covering this sailing. `null` — the shop
   // has never scheduled a shift — means the question doesn't apply.
   //
-  // Beside it, the clash the crew panel had no way to know about (issue #1695):
+  // Beside it, the clash the crew panel had no way to know about:
   // who on this crew is on another departure whose hours overlap this one. No
   // write door will *create* it — `setTripCrew` and `changeTripCrew` both
   // refuse — so it arrives from a write that moves the boat without reading the
   // roster, and there are three of those rather than the one `moveTrip` this
   // comment used to name (`crewClashes`' own docblock, "Three doors, not one").
   //
-  // And the hull's own (H-20260916-may-one-hull-carry, issue #1780): one boat, one departure at a time,
+  // And the hull's own (H-20260916-may-one-hull-carry): one boat, one departure at a time,
   // asked by the same overlap predicate. The Details form writes `boat_id` and
   // the window with no read of either, so this is the only place that door
   // gets an answer.
@@ -403,7 +401,7 @@ export async function getTripOverview(
     pulse,
     /**
      * Seats the night-before email told a fly-safe wait and nobody has
-     * corrected yet (#2927): the Details form warns beside the decompression
+     * corrected yet: the Details form warns beside the decompression
      * box. Read off the pulse's seats, so only while the trip is ahead.
      */
     flySafeTold: flySafeToldUncorrected(pulseReadiness.map((row) => row.booking)),

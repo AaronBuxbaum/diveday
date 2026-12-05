@@ -97,8 +97,8 @@ export function owingSeatIds(
 }
 
 /**
- * **The high-wind rows, off the page's critical path** (code review
- * 2026-10-11, item 1). The forecast is the one read on Today that is not the
+ * **The high-wind rows, off the page's critical path**. The forecast is the one read on Today that
+ * is not the
  * database: two outbound requests with four-second timeouts and a cache that
  * lives as long as one lambda. The queue used to await it inside its wave, so a
  * cold lambda held the shop's most-opened page for as long as Open-Meteo took.

@@ -70,7 +70,7 @@ export function staffDiveIntentLine(
   if (tally.length === 0) return null;
   const phrases = tally.map(({ intent, count }) => t(STAFF_DIVE_INTENT_KEYS[intent], { count }));
   // "On the list", never "Aboard": aboard is a stage the crew taps, and this
-  // line is read before anybody has boarded (third review, item 8).
+  // line is read before anybody has boarded.
   return t("shared.diveIntent.onTheList", {
     list: cachedListFormat(locale, { style: "long", type: "conjunction" }).format(phrases),
   });

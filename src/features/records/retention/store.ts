@@ -324,7 +324,7 @@ export const PRUNE_ARMS = {
     clock: notificationDeliveries.attemptedAt,
   },
   // The trail's three years, and a desk-only line's thirty days
-  // (`activityRetentionDays`, issue #2701): both on the line's own time.
+  // (`activityRetentionDays`): both on the line's own time.
   activity_events: {
     from: activityEvents,
     id: activityEvents.id,
@@ -360,7 +360,7 @@ export const PRUNE_ARMS = {
     id: shopContactEmailConfirmationTokens.id,
     clock: shopContactEmailConfirmationTokens.expiresAt,
   },
-  // The links mailed to a shop's own addresses (issue #3721), from
+  // The links mailed to a shop's own addresses, from
   // `issued_at`: the shore contact's confirm link (which expires in days) and
   // the stop links (which never do); they hold the address. The Monday
   // email's opt-out links age out with the send claims they used to live on
@@ -390,7 +390,7 @@ export const PRUNE_ARMS = {
       "diver_session",
     ]),
   },
-  // Booking links (H-20260916-far-deletion-promise-reach, issue #1726), on the same clock as the two token
+  // Booking links (H-20260916-far-deletion-promise-reach), on the same clock as the two token
   // arms above. `expires_at` only, never `revoked_at`: a revoked link can still
   // be inside its own life, and an unexpired row is never eligible whatever
   // else is true of it.

@@ -5,7 +5,7 @@ import { hasReturned } from "@/lib/trips/trips";
 
 /**
  * **The seat ladder: one reading of where a seat stands on the day**
- * (issue #2784, codebase review idea L27-1).
+ * (codebase review idea L27-1).
  *
  * A booked seat climbs a short ladder that four people write, each in their
  * own place: the desk writes arrival (`booking_arrival_events`, through
@@ -127,13 +127,13 @@ export function sailingUnsaid(ladder: SeatLadder): boolean {
  * its prep state into its after-state (ADR 20260827-the-divers-thread,
  * decision 4, slice 7d). The ladder's question for the diver's own page.
  *
- * It opened on the clock alone until a review caught it (2026-08-28): the
+ * It opened on the clock alone until a review caught it: the
  * one-hour late-arrival buffer, and nothing else. That buffer is the right
  * rule for *has it sailed* and the wrong one for *did this person dive*,
  * because the only thing standing between a diver who never boarded and a page
  * saying "Welcome back" was `bookings.status = 'no_show'`, and that status is
  * not a record of the dock. It has a writer now (`markBookingNoShow`,
- * src/features/boarding/no-show.ts, issue #1209), tapped at the counter while the boat is
+ * src/features/boarding/no-show.ts), tapped at the counter while the boat is
  * still in sight rather than at close-out, and it still may not carry this: the
  * mark is one staffer's discretionary act on a *seat*, a shop that never works
  * the counter queue writes none at all, its door shuts six hours after the
@@ -152,7 +152,7 @@ export function sailingUnsaid(ladder: SeatLadder): boolean {
  * - **`boarded` opens it at the buffer**, because the shop has recorded that
  *   they were aboard — the clock is no longer asserting anything on its own.
  * - **A diver the crew never counted, on a departure whose roll call was
- *   taken, never sees it on the clock alone** (issue #3822): the crew spoke
+ *   taken, never sees it on the clock alone**: the crew spoke
  *   for everyone else and left this seat unsaid, which is not the silence of a
  *   shop that keeps no roll call.
  * - **No roll call at all waits for the recap floor**
@@ -175,8 +175,8 @@ export function isAfterTheDive(input: {
   boarded?: DepartureRollCall;
   /**
    * The crew took a dock roll call for this departure and nobody said a word
-   * of this diver at any checkpoint (`sailingUnsaid`, over the departure's
-   * records; issue #3822). A crew that counted everyone else and never tapped
+   * of this diver at any checkpoint (`sailingUnsaid`, over the departure's records). A crew that
+   * counted everyone else and never tapped
    * this diver has said nothing about them, so the clock may not say it for
    * them: the afterglow stays shut. Left false for a departure with no roll
    * call at all, where the four-hour floor below is the only rule there is.
@@ -193,8 +193,8 @@ export function isAfterTheDive(input: {
 
 /**
  * **Joined at a dive site**: the crew wrote `not_boarded` at the dock and a
- * crew count since put this person on a boat (a chase boat, or a pickup at the
- * second site; issue #3823). Two true answers to two questions: the vessel did
+ * crew count since put this person on a boat (a chase boat, or a pickup at the second site). Two
+ * true answers to two questions: the vessel did
  * not leave the dock with them (`countsAsSailed` is false, the evening count's
  * rule), and they dived (`rung` is `out`). The record files them in a band of
  * their own, and the diver's page and recap treat them as back from a day on
@@ -211,7 +211,7 @@ export function joinedAtADiveSite(ladder: SeatLadder, dockResult: DepartureRollC
  * src/features/after-the-dive/recap/store.ts). Not the rung: a chase-boat diver counted aboard after dive
  * one and said not back after dive two is `missing` by the rung, and was on
  * the water, so her recap waits on the missing word rather than closing as a
- * day on land (review of #3823).
+ * day on land.
  */
 export function leftAtTheDock(input: {
   dockResult: DepartureRollCall;

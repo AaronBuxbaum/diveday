@@ -72,7 +72,7 @@ export async function markReferralStudent(
 }
 
 /**
- * **Tick one paper collected, or take the tick back** (loop 5, row 10): the
+ * **Tick one paper collected, or take the tick back**: the
  * referral form or the eLearning record, each stamped with who collected it.
  * Refused for a seat nobody marked as a referral; a repeat tick keeps the
  * first stamp. The write's WHERE says the seat is still a referral, so a mark

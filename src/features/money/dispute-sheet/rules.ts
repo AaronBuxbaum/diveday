@@ -6,7 +6,7 @@ import {
 } from "@/lib/boarding/roll-call";
 
 /**
- * **The per-seat dispute sheet** (issue #2390, opportunities B6): what a shop
+ * **The per-seat dispute sheet** (opportunities B6): what a shop
  * shows a card network when a diver disputes a charge and says they never
  * came. One booking, one page — the order and its lines, the release the diver
  * signed, when they were checked in, and what the crew recorded at every roll
@@ -32,7 +32,7 @@ import {
  *   own name for them, so a held seat never prints the matched person's.
  * - **A seat whose identity is held for review** (`identity_unconfirmed`)
  *   gets no waiver: the record on file would be the matched person's, which is
- *   the case the incident export withholds for too (issue #2128).
+ *   the case the incident export withholds for too.
  *
  * Pure and dependency-free, like the rest of `src/lib`: no clock (the caller
  * hands over `generatedAt`), no database, no copy. Codes in, codes out; the
@@ -151,7 +151,7 @@ export type DisputeSheetInput = {
   timezone: string;
   generatedAt: Date;
   diverName: string;
-  /** A held seat's waiver is not this diver's evidence (issue #2128). */
+  /** A held seat's waiver is not this diver's evidence. */
   identityHeld: boolean;
   trip: { title: string; startsAt: Date; plannedDives: number };
   order: DisputeOrderInput;
@@ -226,7 +226,7 @@ function signatureMethodOf(method: string | null): DisputeSignatureMethod {
 /**
  * The two names a trail sentence needs; any other param is dropped. The diver
  * is always the sheet's own name for the diver: a held seat's row was written
- * with the matched person's name, which is not who booked (issue #2128).
+ * with the matched person's name, which is not who booked.
  */
 function sentenceNames(
   code: string,

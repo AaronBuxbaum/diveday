@@ -23,7 +23,7 @@
  *     diver completes it. Stripe has no delete for a session — `expire` closes
  *     it and rewrites neither field — so it is the same manual shape as the
  *     invoice. `tips` and `booking_checkouts` both carry one, which is how a
- *     diver who only ever tipped now reaches this ledger at all (issue #1621).
+ *     diver who only ever tipped now reaches this ledger at all.
  *
  * **The delete never runs inside the erasure transaction, and never gates it.**
  * The obligation row commits with the scrub; the Stripe call happens after. A
@@ -74,7 +74,7 @@ export type RecordProcessorErasureObligationsInput = {
 /**
  * Drop what cannot become a row, and say so: a handle with no account is an
  * erasure that will report finished while Stripe still holds the object, which
- * must not be silent (security review of #1721, F2). A blank handle is no
+ * must not be silent. A blank handle is no
  * object at all and drops quietly. The log carries the target and the ids,
  * never the handle.
  */
@@ -300,7 +300,7 @@ export async function attemptProcessorErasures(
         shopId: obligation.shopId,
         obligationId: obligation.id,
         // The class, never the message: a thrown text can carry a request
-        // fragment or an address (issue #2239).
+        // fragment or an address.
         errorCode: error instanceof Error ? error.name : "unknown_error",
       });
     }

@@ -80,7 +80,7 @@ async function mailedWithinCooldown(
  * booking's live link, or a fresh one, to the address already on their booking.
  *
  * The security shape matters more than the mechanics, and it is the waiver
- * page's shape rather than a new one (`emailFreshWaiverLink`, issue #850). A
+ * page's shape rather than a new one (`emailFreshWaiverLink`). A
  * readiness URL *is* its capability, so a stale one that leaked — a forwarded
  * email, a shared screen — must never be tradeable for fresh access. Three
  * rules keep that true:
@@ -93,8 +93,8 @@ async function mailedWithinCooldown(
  *   confirmation email already did, and no more.
  * - **One mail per cooldown.** A live mailed link is re-sent rather than
  *   refused, because it may never have arrived: a rotation revokes the link
- *   the diver holds, and the send carrying its replacement can bounce (code
- *   security review of #2711, finding 2). Re-sending an existing link hands
+ *   the diver holds, and the send carrying its replacement can bounce. Re-sending an existing link
+ * hands
  *   the caller nothing, since it goes only to the owner. What bounds a leaked
  *   dead URL is `mailedWithinCooldown`: within `RESCUE_RESEND_COOLDOWN_MS` of a
  *   readiness-link mail that went out, this answers `current_link_live` and
@@ -115,7 +115,7 @@ async function mailedWithinCooldown(
  * reads alone. Deciding first means a leaked dead URL cannot burn the budget
  * its owner needs: before this split, five taps against a booking that holds a
  * live link returned `current_link_live` five times, sent nothing, and left the
- * real diver rate-limited for the hour (`security-reviewer`, issue #850).
+ * real diver rate-limited for the hour.
  */
 export type ReadinessRescuePlan =
   | { ok: false; reason: ReadinessLinkRescue }
@@ -149,7 +149,7 @@ export async function planReadinessLinkRescue(
   // departure produced a dead-link page whose rescue answered
   // `current_link_live` — "you already have a link and it still works" — about
   // a trip that no longer runs, and, once those capabilities aged out, mailed a
-  // fresh link naming that departure (`security-reviewer`, issue #850). Scoped
+  // fresh link naming that departure. Scoped
   // by the shop the capability itself named, never by anything the caller sent.
   const [context] = await db
     .select({
@@ -220,7 +220,7 @@ export async function planReadinessLinkRescue(
  * per-process. So on the day that limiter is
  * unavailable, this guard is the only thing between a leaked dead URL and an
  * unbounded run of mail at one diver, and a guard that is not serialized is
- * exactly the kind you defeat by racing it (`security-reviewer`, issue #850).
+ * exactly the kind you defeat by racing it.
  * `issueWaiverRequest` decides inside a transaction for the same reason.
  */
 export async function sendPlannedReadinessLink(

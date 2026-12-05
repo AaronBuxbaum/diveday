@@ -55,7 +55,7 @@ export type TripPrep = {
   freeByKind: Map<string, Awaited<ReturnType<typeof listAvailableGearUnits>>>;
   /**
    * The cart this departure is loading: how much is on it, for how many
-   * divers, and the two exceptions worth saying out loud (issue #1185).
+   * divers, and the two exceptions worth saying out loud.
    *
    * **Null when the shop has no gear register**, so the load-out cannot render
    * a cart for a shop that hands nothing over — the same opt-in-by-presence
@@ -97,14 +97,14 @@ export type TripPrep = {
   }[];
   /**
    * The unit offered for each wanted piece the register can answer on its
-   * own, keyed by `proposalKey(bookingId, kind)` (UX audit 2026-10-07, item
-   * 9). A proposal, never a reservation: nothing is held until a staffer
+   * own, keyed by `proposalKey(bookingId, kind)`. A proposal, never a reservation: nothing is held
+   * until a staffer
    * confirms it. Empty on a cancelled departure, which reserves nothing.
    */
   proposals: Map<string, Awaited<ReturnType<typeof listAvailableGearUnits>>[number]>;
   /**
    * "Lunch for 14", with each person's lunch note, on a departure that
-   * serves lunch aboard (fifth-loop ideas, item 56). Absent or null otherwise.
+   * serves lunch aboard. Absent or null otherwise.
    */
   lunch?: LunchSummary | null;
 };
@@ -127,7 +127,7 @@ export async function getTripPrep(
     countGearItemsByKind(db, shop.id),
     listTripGearAssignments(db, shop.id, tripId),
     // Care read on the window's last day, the day the unit would be packed
-    // for, as the write's own screen reads it (dive-domain review, #2215).
+    // for, as the write's own screen reads it.
     listAvailableGearUnits(db, shop.id, {
       ...gearWindow,
       todayLocal,
@@ -138,7 +138,7 @@ export async function getTripPrep(
   // Only the crew who actually dive the trip need their own tank — a captain
   // or deckhand assigned for the boat stays dry and is not part of the plan.
   // The job rostered on *this* trip decides it, so a divemaster driving the
-  // boat today gets no tank (issue #1851); with no job rostered, the standing
+  // boat today gets no tank; with no job rostered, the standing
   // roles do (`divesOnTrip`, src/lib/crew-and-boats/crew-roles.ts).
   const tripRoleByPerson = new Map(crew.map((entry) => [entry.personId, entry.tripRole]));
   const divingCrew = staff
@@ -153,7 +153,7 @@ export async function getTripPrep(
     .map((entry) => entry.person.fullName);
 
   // The register kinds each booking holds a live reservation for: a piece it
-  // already holds is not marked as one the shop no longer rents (issue #1811).
+  // already holds is not marked as one the shop no longer rents.
   // The rule is the domain's (`rentalFitLine`); this only hands it the facts.
   const heldGearKinds = (bookingId: string) =>
     (assignmentsByBooking.get(bookingId) ?? []).map((assignment) => assignment.kind);
@@ -198,7 +198,7 @@ export async function getTripPrep(
       heldUnits.map((assignment) => ({ id: assignment.gearItemId, kind: assignment.kind })),
     ),
     // A held seat's matched record may be somebody else's, so its counter
-    // rentals are not said on the seat's row (issue #2144).
+    // rentals are not said on the seat's row.
     counterRentalsHeldDuring(
       db,
       shop.id,
@@ -240,7 +240,7 @@ export async function getTripPrep(
           ? (flaggedForFit ? staffFitPieces(diver.fit, shop.rentalItems) : line.items)
               // A piece the catalog no longer offers still gets a picker.
               // Filtering it out was the obvious reading of issue #1804 and
-              // the wrong one (`dive-domain-expert`, 2026-09-13):
+              // the wrong one:
               // `assignGearUnit` is the only door that creates a
               // booking-held reservation, so a shop that unticks drysuits
               // while six in-service suits hang on its wall could no longer
@@ -361,7 +361,7 @@ export type GearPick = { bookingId: string; gearItemId: string };
  * This is the cheap first pass, for the stale tab. The same two questions are
  * asked again inside the write (`reserveGearUnit`'s `screen`, under the
  * booking's row lock), which is what stops two tablets that pass this screen
- * at the same instant from giving one diver two units of a kind (issue #2215).
+ * at the same instant from giving one diver two units of a kind.
  *
  * Availability is still not checked here: the exclusion constraint inside
  * `reserveGearUnit` stays the only thing that can say a unit is free. A
@@ -444,10 +444,10 @@ export async function screenGearPicks<P extends GearPick>(
 }
 
 /**
- * **The prep tab in one call** (issue #2757): the packing list, then the
+ * **The prep tab in one call**: the packing list, then the
  * crew's word for the header chip and whether the boat has left the dock (the
  * clock alone cannot mark a departure home while someone is missing), and,
- * once home, every unit still out on this boat (fifth-loop ideas, item 5).
+ * once home, every unit still out on this boat.
  * `null` when there is no such departure in this shop.
  */
 export async function getTripPrepPage(

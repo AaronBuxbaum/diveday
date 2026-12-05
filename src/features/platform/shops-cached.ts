@@ -9,7 +9,7 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 // (`src/db/platform/import-cycles.test.ts`). Only a render imports this.
 
 /**
- * **The same row, read once per render** (issue #1737).
+ * **The same row, read once per render**.
  *
  * A diver-facing `/s/**` page used to resolve its slug five times: the brand,
  * the header chrome and the footer each read it inside their own `<Suspense>`
@@ -44,7 +44,7 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
  * property that keeps this honest. So the layout's three collapse to one and
  * the page's `generateMetadata` and body collapse to one — **but the layout's
  * pass and the page's pass are two scopes**, which is measured and written up
- * on `inHorizonReadiness` (`src/features/boarding/blockers.ts`, issue #1121): under Cache
+ * on `inHorizonReadiness` (`src/features/boarding/blockers.ts`): under Cache
  * Components the App Shell and the page it wraps render separately. Five reads
  * become two, and no `cache()` will make them one. Doing that needs the
  * layout's read hoisted into the page's pass, which is a different change.

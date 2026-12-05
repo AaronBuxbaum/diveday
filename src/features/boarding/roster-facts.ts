@@ -37,8 +37,8 @@ export type RosterFacts = {
    */
   importedOnly: boolean;
   /**
-   * They put themselves on file at the shop's counter QR, and when (issue
-   * #1236). Null for every record the shop typed in or imported itself.
+   * They put themselves on file at the shop's counter QR, and when. Null for every record the shop
+   * typed in or imported itself.
    */
   selfRegisteredAt: Date | null;
   /** An invoice raised against this diver is still `open`. */
@@ -116,7 +116,7 @@ export async function rosterFacts(
         and(eq(orders.shopId, shopId), inArray(orders.personId, ids), eq(orders.status, "open")),
       ),
     sharedInHorizonReadiness(db, shopId, now),
-    // The counter QR's own mark (issue #1236). One column off `people`, read
+    // The counter QR's own mark. One column off `people`, read
     // here rather than joined into the roster query, so the fact reaches every
     // surface that asks for roster facts rather than only the list.
     db

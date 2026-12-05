@@ -26,8 +26,8 @@ export type ShopSignup = {
   ownerEmail: string;
   ownerPassword: string;
   /**
-   * The first pre-departure line, in the shop's language: the oxygen question
-   * (#2301). The caller words it; this module only writes it.
+   * The first pre-departure line, in the shop's language: the oxygen question.
+   * The caller words it; this module only writes it.
    */
   firstChecklistLine: string;
 };
@@ -90,14 +90,14 @@ export async function createSignedUpShop(
           name: signup.shopName,
           // A name that could pass for a brand or an institution is held for
           // review: its mail goes out as plain DiveDay until a human clears it
-          // (issue #2450). The shop is created and can send either way.
+          //. The shop is created and can send either way.
           nameFlaggedAt: shopNameNeedsReview(signup.shopName) ? nowDate() : null,
           slug: signup.shopSlug,
           timezone: signup.timezone,
           // **The timezone already answered these.** A shop that just said
           // `America/Cancun` was created pricing in dollars, and a Florida shop
           // — where every briefing says 60 ft — was as likely to get metres
-          // (issue #712). Derived, not assumed: the setup checklist asks the
+          //. Derived, not assumed: the setup checklist asks the
           // shop to confirm both, because a default nobody looked at is the
           // same failure with extra steps. A zone outside the curated
           // shortcuts falls back to today's defaults, unchanged.

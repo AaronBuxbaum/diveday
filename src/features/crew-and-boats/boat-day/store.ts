@@ -17,7 +17,7 @@ export type BoatDayDeparture = {
 };
 
 /**
- * **Every departure of one shop day across all its boats** (issue #4258), with the collisions
+ * **Every departure of one shop day across all its boats**, with the collisions
  * between them: one person crewing two overlapping departures, or one boat on two. The shop's
  * day, in its own time zone. A collision informs and never blocks (`src/lib/day-collisions.ts`).
  * Scoped by shop.

@@ -116,7 +116,7 @@ export type DiverProfile = NonNullable<Awaited<ReturnType<typeof readDiverProfil
  * or null. Never the trip's sales page: the diver already holds the seat.
  *
  * The seat must be this session's person's own, at this shop, not cancelled
- * and not a held seat matched on a guess (#2082). The session already proved
+ * and not a held seat matched on a guess. The session already proved
  * the address the shop mails these links to (ADR 20261125-diver-sign-in), so
  * the link is the delivered one, the same URL a send would mail
  * (ux-over-hardening: do not make them prove it a second time).

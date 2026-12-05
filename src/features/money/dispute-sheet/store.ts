@@ -23,7 +23,7 @@ import { assembleDisputeSheet, DISPUTE_ACTIVITY_CODES, type DisputeSheet } from 
 export { canPersonExportDisputeSheet } from "@/db/accounts/authz";
 
 /**
- * **The reader behind a seat's dispute sheet** (issue #2390).
+ * **The reader behind a seat's dispute sheet**.
  *
  * Every select here names its columns. That is the privacy control, not a
  * style choice: the sheet leaves the shop, and `waiver_records` holds the
@@ -237,7 +237,7 @@ export async function getDisputeSheet(
 
 /**
  * **Opening the sheet is on the diver's trail**, beside the record export that
- * also hands a diver's data to someone outside the shop (issue #2390). The line
+ * also hands a diver's data to someone outside the shop. The line
  * lands on the booked person's record; a held seat writes none, because the
  * record it would land on is the matched person's, who may not be who booked.
  * Best effort and never throws: the sheet is already on screen.

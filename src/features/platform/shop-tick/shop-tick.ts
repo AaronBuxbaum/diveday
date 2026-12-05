@@ -22,7 +22,7 @@ import { log } from "@/lib/platform/log";
 import { sweepMinimumSeats } from "./minimum-seats";
 
 /**
- * **The shop tick: every shop cadence, once an hour** (issue #2715).
+ * **The shop tick: every shop cadence, once an hour**.
  *
  * Seven hourly routes used to wake at seven minutes of every hour, each with
  * its own monitor, its own `maxDuration` and its own crontab constant tested
@@ -70,20 +70,20 @@ export function isShopTickScan(value: string): value is ShopTickScan {
 const RUNS = {
   "group-holds": (db, now) => expireGroupHolds(db, now),
   // Brings every demo shop's boat at sea home once she is past her return
-  // (issue 2917): a count left open read as divers lost at sea. Demo shops
+  //: a count left open read as divers lost at sea. Demo shops
   // only, and a boat already home is left alone. It runs before the others so
   // the roll-call alert never reads a demo boat as overdue.
   "demo-boats-at-sea": (db, now) => bringDemoBoatsAtSeaHome(db, now),
   // A departure's minimum-head-count decision, at the moment printed on the
   // booking page, to within the hour (ADR 20260813-minimum-head-count-departures).
   "minimum-seats": (db, now) => sweepMinimumSeats(db, now),
-  // Pre-trip reminders inside each shop's own waking hours (issue #697).
+  // Pre-trip reminders inside each shop's own waking hours.
   "trip-reminders": (db, now) => sendDueReminders(db, { now }),
   // The abandoned-checkout nudge, inside the shop's waking hours and after
   // reconciling each candidate with Stripe (ADR 20260726-abandoned-checkout-recovery).
   "checkout-recovery": (db, now) => sendDueCheckoutRecoveries(db, { now }),
   // Held sends whose client never came back (ADR 20260906-before-you-ask, decision 2).
-  // The one send queue's held arm alone (issue #2730); its sealed retries stay
+  // The one send queue's held arm alone; its sealed retries stay
   // on the daily drain, whose backoff is counted in daily ticks.
   "held-sends": async (db, now) =>
     (await drainNotificationRetries(db, { now, scope: "held" })).held,
@@ -99,18 +99,18 @@ const RUNS = {
   "roll-call-alerts": (db, now) => sendStaleRollCallAlerts(db, { now }),
   // The missing-diver alert's retry (H-20261016-missing-diver-report-alerts).
   "missing-diver-alerts": (db, now) => sendMissingDiverAlerts(db, { now }),
-  // The after-hours desk ping's trailing catch-up (#2311).
+  // The after-hours desk ping's trailing catch-up.
   "desk-pings": (db, now) => sendTrailingDeskPings(db, { now }),
-  // The hourly seat-sold email to the desk, for a shop that switched it on (loop 5, row 8).
+  // The hourly seat-sold email to the desk, for a shop that switched it on.
   "seat-sold-alerts": (db, now) => sendSeatSoldAlerts(db, { now }),
   // A diver seen at the dock whose seat the tap could not take back at once
   // (the departure was busy, or the worker stopped after the intake): settled
-  // here if nothing on the page did it first (issue #4474).
+  // here if nothing on the page did it first.
   "dock-observations": (db, now) => settleOpenBoardingObservations(db, { now }),
   // A dive package bought as a gift: its email on the chosen date, in the
-  // shop's zone and send window (issue #4629).
+  // shop's zone and send window.
   "package-gifts": (db, now) => sendDuePackageGifts(db, { now }),
-  // A diver's trip credit for a friend who booked on their link and has dived (issue #4260).
+  // A diver's trip credit for a friend who booked on their link and has dived.
   "buddy-credits": (db, now) => grantBuddyCredits(db, { now }),
 } satisfies Record<ShopTickScan, (db: AppDb, now: Date) => Promise<unknown>>;
 

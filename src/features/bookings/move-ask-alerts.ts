@@ -18,8 +18,8 @@ export type MoveAskAlertOutcome =
   | { status: "sent"; sent: number; failed: number };
 
 /**
- * **An "Ask to move" close to its boat emails owners and managers** (issue
- * #2667, decided by Aaron 2026-10-17). Called by the booking page's action
+ * **An "Ask to move" close to its boat emails owners and managers**. Called by the booking page's
+ * action
  * once `recordMoveAsk` filed the ask — never for an ask that already stood —
  * and only when the seat's departure leaves within a day
  * (`moveAskAlertDue`); farther out the Inbox row is enough.

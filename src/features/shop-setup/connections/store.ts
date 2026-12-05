@@ -12,7 +12,7 @@ import { reusablePurposes } from "@/lib/accounts/capabilities";
 import { type Connection, shopConnections } from "./rules";
 
 /**
- * Every connection of one shop, in ledger order (issue #2741). Reads only the
+ * Every connection of one shop, in ledger order. Reads only the
  * columns `connectionState` derives from: no sealed credential, token hash or
  * provider id leaves this function.
  */

@@ -139,11 +139,11 @@ export async function createDiver(db: AppDb, input: NewDiver) {
  * What a contact-details save came to. `not_found` is a record this shop
  * cannot edit (removed, merged away, or another shop's); `email_in_use` an
  * address another live diver holds; `age_unstated` a stored date of birth
- * emptied without "They're 18 or older" (issue #2167); `date_of_birth_required`
+ * emptied without "They're 18 or older"; `date_of_birth_required`
  * a stored date emptied while the diver holds a seat on a course with a
  * minimum age, where no answer stands in for the date. `adultAnswerUnused` is
  * a save that kept "They're 18 or older" off the record because a date of
- * birth is on file, which the staffer is told (issue #2167).
+ * birth is on file, which the staffer is told.
  */
 export type UpdateDiverResult =
   | { ok: true; person: Person; adultAnswerUnused: boolean }
@@ -254,7 +254,7 @@ export async function editDiver(
       // The answer overrides the date it clears, which may have said the
       // diver was a minor, so who gave it goes on the diver's trail too: a
       // date typed later empties the answer columns below, never the trail
-      // (dive-domain review of #2167). No line, no clear: an answer from a
+      //. No line, no clear: an answer from a
       // staffer no longer on the record is not one.
       if (
         clearing &&
@@ -295,8 +295,8 @@ export async function editDiver(
         .where(and(editable, livePerson()))
         .returning();
       if (!person) return { ok: false, reason: "not_found" };
-      // A replaced address takes the links sent to the old one with it (#3902);
-      // an added one takes nothing (#4057).
+      // A replaced address takes the links sent to the old one with it;
+      // an added one takes nothing.
       if (contactReplaced(current, person)) {
         await revokeLinksSentToOldContact(tx, { shopId: input.shopId, personId: input.personId });
       }
@@ -341,7 +341,7 @@ export async function deleteDiver(db: AppDb, shopId: string, personId: string) {
     await releaseHelpRequestsOfPerson(tx, { shopId, personId, now });
     // A soft delete keeps the roles, so a staffer's calendar feed would keep serving the shop
     // schedule. Revoke it in this transaction, as `removeStaffMember` does; an undo does not bring
-    // it back, they subscribe afresh (issue #4011).
+    // it back, they subscribe afresh.
     await revokePersonCapabilities(tx, {
       purposes: personPurposesThatMerge("refuse"),
       shopId,
@@ -462,8 +462,7 @@ export const NOT_BACK_MONTHS = 12;
 
 /**
  * The roster's order: by name (the default, filed under letters) or by the
- * last time the diver went out with the shop, most recent first (fourth UX
- * review, item 27).
+ * last time the diver went out with the shop, most recent first.
  */
 export type DiverSort = "name" | "last_dived";
 
@@ -860,7 +859,7 @@ export async function getDiverProfile(
       clearedByName: clearedBy.fullName,
       adultAttestedByName: attestedBy.fullName,
       drysuitExperienceSeenByName: drysuitSeenBy.fullName,
-      // Any release of the person failed its seal (issue #3885), on the read
+      // Any release of the person failed its seal, on the read
       // that is already here: the release's door says so with no seat ahead.
       waiverSealFailed: personSealFailed(people.shopId, people.id),
     })
@@ -1025,12 +1024,12 @@ export async function getDiverProfile(
         trip: trips,
         course: courses,
         reviewRating: tripReviews.rating,
-        // The one dive-day rule, asked of this seat (issue 2809): the standing
+        // The one dive-day rule, asked of this seat: the standing
         // line counts what the milestone and the recap count.
         numberedDiveDay: sql<boolean>`${numberedDiveDay()}`,
         // Out with the shop that day in any seat, a ride-along or a snorkel
         // included, on a seat known to be theirs: the standing line's "last
-        // out", which a rider regular keeps (review 2 of issue 2809).
+        // out", which a rider regular keeps.
         outWithShop: sql<boolean>`(${diveDay()}) and ${bookings.identityUnconfirmedAt} is null`,
       })
       .from(bookings)
@@ -1070,7 +1069,7 @@ export async function getDiverProfile(
       .from(personRoles)
       .where(and(eq(personRoles.personId, personId), inArray(personRoles.role, [...STAFF_ROLES])))
       .limit(1),
-    // Who they brought: the record's one line names it (fifth-loop ideas, item 36).
+    // Who they brought: the record's one line names it.
     friendsBroughtBy(db, shopId, personId),
   ]);
   const shopTimezone = shopRows[0]?.timezone ?? "UTC";
@@ -1088,7 +1087,7 @@ export async function getDiverProfile(
   ]);
 
   // **A booker's "Under 18" on a seat still ahead speaks for the record**
-  // (issue #2553, Option A): the roster for that seat already asks for the
+  // (Option A): the roster for that seat already asks for the
   // guardian, so the record must not say "Signed" over the same release. A
   // date of birth on file still decides; none is ever written from the stamp.
   const minorDeclared = minorDeclaredOnLiveUpcomingSeat(
@@ -1104,7 +1103,7 @@ export async function getDiverProfile(
       timezone: shopTimezone,
     },
     // The furthest instant any upcoming seat's roster measures this release
-    // at (issue #2611), so the record says "runs out before the trip" for the
+    // at, so the record says "runs out before the trip" for the
     // same diver the roster blocks for it, not "Signed".
     through: bookingRows.reduce<Date | undefined>((latest, row) => {
       if (row.booking.status === "cancelled" || row.trip.deletedAt) return latest;
@@ -1132,7 +1131,7 @@ export async function getDiverProfile(
     noCertificationClearedByName: personRow.clearedByName,
     /** Who said, at a split, that this diver is 18 or older (H-20261007-held-seat-split-into). */
     adultAttestedByName: personRow.adultAttestedByName,
-    /** Who recorded seeing this diver dive dry (#2136); staff-observed, never a card. */
+    /** Who recorded seeing this diver dive dry; staff-observed, never a card. */
     drysuitExperienceSeenByName: personRow.drysuitExperienceSeenByName,
     /** This diver also holds a staff role at this shop. */
     holdsStaffRole: staffRoleRows.length > 0,
@@ -1172,20 +1171,20 @@ export async function getDiverProfile(
      */
     waiver,
     /**
-     * A live seat still ahead was booked as "Under 18" (issue #2553). With no
+     * A live seat still ahead was booked as "Under 18". With no
      * date of birth on file, the record reads the release as a minor's and
      * asks the staffer for the date.
      */
     minorDeclared,
     /**
      * The earlier referral a physician's letter dated before the open one could
-     * cover (issue #2616), for the recording form; null when nothing is held or
+     * cover, for the recording form; null when nothing is held or
      * there is none.
      */
     medicalEarlierReferral,
     /**
      * The newest signed doctor's form the diver sent from the doctor's page
-     * for a hold nobody has answered (issue #2797): which release holds it and
+     * for a hold nobody has answered: which release holds it and
      * when it arrived, never the file. Null when nothing is held or none was sent.
      */
     diverMedicalForm,
@@ -1261,7 +1260,7 @@ export async function findSimilarDivers(
 /**
  * The last dive day this shop can put behind each person, in one grouped read:
  * the evidence line on the counter's name-match prompt (`SimilarDiver`) and on
- * a held seat's "Same person" confirm (issue #1789), so the two can never
+ * a held seat's "Same person" confirm, so the two can never
  * disagree about one person at one desk.
  *
  * A person this shop has no dive day for is absent from the map.

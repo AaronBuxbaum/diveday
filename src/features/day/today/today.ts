@@ -69,7 +69,7 @@ import { hasReturned, hasSailed } from "@/lib/trips/trips";
  * Filters the action queue for the viewer's roles, taking the union for multi-role staff.
  * Owners and managers see everything.
  *
- * **What is withheld is not counted** (third review, item 5). A captain's
+ * **What is withheld is not counted**. A captain's
  * Today used to open on "22 jobs for the front desk", a number about rows the
  * role cannot see or act on, 60px above the fold of rows it can ("1 more for
  * other boats and the desk"). Two desk numbers on one screen; the one that
@@ -204,7 +204,7 @@ export function rollCallGapUrgency(reason: RollCallGapReason, stale: boolean): T
 }
 
 /**
- * **Where a crew clash stands, for Today** (H-20260916-may-one-hull-carry, issues #1776 and #1814).
+ * **Where a crew clash stands, for Today** (H-20260916-may-one-hull-carry).
  *
  * Asked of the subject departure's own legs the clash falls on, not of the
  * departure: a three-day course clashing on its third morning has a clash to
@@ -338,14 +338,14 @@ export type TodayAction = {
     meetingInstructions: string | null;
   };
   /**
-   * Present on the evening's rental-fit question (issue #1174, D14): the tap
+   * Present on the evening's rental-fit question: the tap
    * writes the size onto the diver's fit in place rather than navigating.
    * `href` stays the row's real destination — the diver's record — so a
    * pre-hydration tap, a middle-click and an open-in-new-tab all still land
    * somewhere the staffer can finish the job by hand.
    *
    * The reservation is the whole payload. It carried the diver, the kind and
-   * the size until a `security-reviewer` pass (issue #1453) read what that
+   * the size until a `security-reviewer` pass read what that
    * meant on the wire: the control binds these into the action, so a bound
    * size is a size any staff role could post for any diver. The action
    * re-proves all three from the desk's own `fit_adjusted` return instead, and
@@ -367,8 +367,8 @@ export type TodayAction = {
   staffPersonId?: string;
   /**
    * Who a `crew_away` row names: the week line counts these people, once each
-   * however many departures they are away for (issue #2671), and the row
-   * offers each a "working it anyway" (issue #2678).
+   * however many departures they are away for, and the row
+   * offers each a "working it anyway".
    */
   crewAway?: { people: readonly { personId: string; fullName: string }[] };
   /**
@@ -391,7 +391,7 @@ export type TodayAction = {
   /**
    * A tone louder than the kind's own, when a merged diver row folds in a row
    * that was (`oneRowPerDiver`): a payment lead with an ungated nitrox request
-   * reads as the warning the nitrox row was (#2549). Read through `rowTone`.
+   * reads as the warning the nitrox row was. Read through `rowTone`.
    */
   tone?: "danger" | "warning";
   /** The departure this hangs off; drives urgency and ordering. */
@@ -404,7 +404,7 @@ export type TodayAction = {
  * order above. Once the diver is on the boat an unsigned waiver is a missing
  * medical declaration, so it outranks a card that does not reach the site:
  * a crew told only "Not certified" plans a shallower dive for somebody who has
- * never answered a medical question (`dive-domain-expert`, 2026-10-05). The
+ * never answered a medical question. The
  * same order the departure card's aboard line used (`aboardBlockerKind`,
  * `src/lib/boarding/readiness.ts`), with payment last.
  */
@@ -539,8 +539,8 @@ export function diverBlockerAction(
 }
 
 /**
- * **Every blocked diver is a row of their own** (UX delight sheet 2026-10-22,
- * item 4, Aaron's call 4). The queue used to fold a boat's divers with the
+ * **Every blocked diver is a row of their own** (Aaron's call 4). The queue used to fold a boat's
+ * divers with the
  * same headline blocker into one counted row ("3 waivers not signed"), so the
  * desk tapped through to the roster to find out who. Now each blocked diver
  * is named; `oneRowPerDiver` then folds a diver's other gaps on the same boat
@@ -560,7 +560,7 @@ export function blockedDiverActions(
 }
 
 /**
- * **One tap still sends a boat's waivers** (coordinator, 2026-10-22): the
+ * **One tap still sends a boat's waivers** (coordinator): the
  * divers stay named one row each, and when two or more ashore on one boat lead
  * with the same waiver gap, one row about the boat sends them all — "3 waivers
  * not signed, not sent yet · Send waivers" — the batch the counted rows used to
@@ -609,8 +609,8 @@ export function waiverBatchActions(
 }
 
 /**
- * **Needs you names each diver once per boat** (UX delight sheet 2026-10-22,
- * item 4). Every row about one diver's own gap on one boat (`diver` set) is
+ * **Needs you names each diver once per boat**. Every row about one diver's own gap on one boat
+ * (`diver` set) is
  * folded into one row: the most pressing of them, by the list's own order
  * (`sortStationRows`), keeps its kind, its fix and its door, and its detail
  * becomes every item open for that diver — "waiver, emergency contact". A
@@ -701,7 +701,7 @@ function compareCodeUnits(a: string, b: string): number {
 }
 
 /**
- * **Emails that failed for several people are one row** (Aaron, 2026-10-05).
+ * **Emails that failed for several people are one row**.
  * Batched by what was sent and why it did not arrive — a waiver link and a
  * confirmation resend through different paths, and an unconfigured sender is
  * a different fix from a bounce — across the whole window, so one bad morning
@@ -879,7 +879,7 @@ export type RoleLens = "boat" | "sessions" | null;
  * divemasters and captains lead with their boat. Instructor wins for people
  * holding both, matching the demo switcher's precedence — an Assistant
  * Instructor is a certified assistant in the water, not the person whose
- * sessions these are (issue #1680).
+ * sessions these are.
  */
 export function roleLensFor(roles: readonly Role[]): RoleLens {
   if (roles.includes("owner") || roles.includes("manager")) return null;
@@ -930,7 +930,7 @@ export type SpineDeparture = {
   capacity: number;
   /** The seats on sale under the boat's certificate (`sellableSeats`); open seats count against it. */
   sellableCapacity: number;
-  /** A practice departure (ADR 20261012-rehearsal-departures); the card says so (#2395). */
+  /** A practice departure (ADR 20261012-rehearsal-departures); the card says so. */
   rehearsal: boolean;
   booked: number;
   boarded: number;
@@ -938,8 +938,8 @@ export type SpineDeparture = {
   crew: readonly { fullName: string; staffPhotoPath?: string | null }[];
   /**
    * The crew half of the departure checkpoint — the one safety fact the card
-   * still carries itself (issue #789). A blocked diver already aboard (issue
-   * #791) is a `blocked_aboard` row in Needs you, where their fix is.
+   * still carries itself. A blocked diver already aboard is a `blocked_aboard` row in Needs you,
+   * where their fix is.
    */
   crewAccountedFor: boolean;
   crewReason: CrewIncompleteReason | null;
@@ -952,8 +952,8 @@ export type SpineDeparture = {
    */
   stage?: TripStageReading | null;
   /**
-   * **What the divers aboard came for, as counts** (D12/#1172 with D23/#1183,
-   * issue #1386). Empty on a departure nobody answered on, which is the
+   * **What the divers aboard came for, as counts**. Empty on a departure nobody answered on, which
+   * is the
    * ordinary state and renders nothing at all.
    *
    * A fact the station carries, not a queue row: it names nobody, there is
@@ -962,7 +962,7 @@ export type SpineDeparture = {
    */
   intents?: readonly DiveIntentCount[];
   /**
-   * **Who to say hello to** (issue #1182; fifth loop, item 10): today's divers
+   * **Who to say hello to**: today's divers
    * who shared that this is their first trip with the shop, or that they are
    * back after a long gap. A line on the card, never a Needs you row: a
    * greeting has no done state, so a row for it was a job nobody could finish.
@@ -997,7 +997,7 @@ export type DaySpine = {
   tomorrow: { stations: DayStation[]; jobs: number };
   /** The rest of the horizon: a count, and the rows behind it, opened in place. */
   week: { jobs: number; rows: TodayAction[] };
-  /** Handled help requests on today's departures, each reopenable (issue #2939). */
+  /** Handled help requests on today's departures, each reopenable. */
   handledHelp: readonly HandledHelpRequest[];
 };
 
@@ -1035,7 +1035,7 @@ export function sortStationRows(actions: readonly TodayAction[]): TodayAction[] 
     if (severity !== 0) return severity;
     // Two rows alike in everything but their boat (two 2:30 PM departures each
     // short the same sizes) read in their boat's order, never in the order the
-    // queue happened to build them (issue #2788).
+    // queue happened to build them.
     return (
       CLOCK_COLLATOR.compare(a.subject, b.subject) ||
       CLOCK_COLLATOR.compare(a.departure?.label ?? "", b.departure?.label ?? "") ||
@@ -1046,7 +1046,7 @@ export function sortStationRows(actions: readonly TodayAction[]): TodayAction[] 
 }
 
 /**
- * **Clock order for departures, total** (issue #2788): start minute, then title,
+ * **Clock order for departures, total**: start minute, then title,
  * then boat name (when the caller can name it), then id. Two boats at the same minute read by title before id because ids
  * are minted fresh by every seed, so an id tiebreak alone swaps them from one
  * run to the next. Every "which of these comes first" on Today — the spine's
@@ -1066,7 +1066,7 @@ export function departureClockOrder<T extends { startsAt: Date; title: string }>
 
 /**
  * The one collator every departure tiebreak reads, fixed to a locale so the
- * server and the spine agree whatever the runtime's default is (issue #2788).
+ * server and the spine agree whatever the runtime's default is.
  */
 const CLOCK_COLLATOR = cachedCollator("en");
 
@@ -1082,10 +1082,10 @@ export type SpineWork = {
    * cancelled-after-boarding included. Every row about one of them that has no
    * station is today's work, not the week's: a blocked diver aboard or a crew
    * clash on a boat that sailed must not become a number behind a link to the
-   * board (issues #2064, #1814). An after-dive head count that is still open
+   * board. An after-dive head count that is still open
    * goes to Needs you whether or not its boat is listed here — a boat that is
    * already back, last night's included, is
-   * {@link AFTER_DIVE_ROLL_CALL_KINDS}' case (issue #2131). Optional so a
+   * {@link AFTER_DIVE_ROLL_CALL_KINDS}' case. Optional so a
    * hand-built spine in a test can leave it out.
    */
   outTripIds?: readonly string[];
@@ -1097,7 +1097,7 @@ export type SpineWork = {
  * The open after-dive head counts — somebody recorded not back, or somebody
  * who boarded with no result yet, diver or crew. A person may be in the water,
  * so with no live station to hang on they rank in Needs you whatever the
- * boat's phase or day, never in the week count (issue #2131). The dock-count
+ * boat's phase or day, never in the week count. The dock-count
  * kinds (`roll_call_departure_open`, `roll_call_not_started`) are paperwork and
  * stay out: thirty days of them would bury the rows that matter.
  */
@@ -1131,7 +1131,7 @@ function stationFor(departure: SpineDeparture, rows: readonly TodayAction[]): Da
  * row about one of those (`today.outTripIds`) files under the desk, where it
  * still names its own boat, rather than into the week's count behind a link:
  * a boat on the water with a question about who is aboard is today's work
- * (dive-domain-expert review of H-20260916-may-one-hull-carry, 2026-10-06).
+ * (dive-domain-expert review of H-20260916-may-one-hull-carry).
  *
  * Stations arrive in clock order, and nothing re-orders them: the crew-first
  * ordering the departure board used is deliberately gone,
@@ -1199,8 +1199,8 @@ export function assembleDaySpine(today: SpineWork, tomorrow: SpineWork): DaySpin
 }
 
 /**
- * **Who is away this week, named on the week line** (issue #2671, decided by
- * Aaron 2026-10-17): the rostered crew the week's `crew_away` rows name, each
+ * **Who is away this week, named on the week line**: the rostered crew the week's `crew_away` rows
+ * name, each
  * counted once. Every other later-day row stays a count: the page is about
  * today.
  */
@@ -1276,8 +1276,8 @@ export function spineIsQuiet(
  *
  * Restated in spine terms: no danger or warning row on any of today's stations
  * or in the desk group, **and nobody blocked on any of today's boats**. The
- * second clause is the role lens's honesty clause (UX review 2026-10-10, item
- * 2): a captain's lens withholds the desk's waiver row, and "Today's boats are
+ * second clause is the role lens's honesty clause: a captain's lens withholds the desk's waiver
+ * row, and "Today's boats are
  * all clear" under a card saying "1 blocked" was the screen contradicting
  * itself. A blocked diver is a fact about the boat, whoever's job the fix is.
  * Tomorrow's and the week's jobs may remain — the line is about *today's
@@ -1321,8 +1321,7 @@ export type NeedsYouLens = {
 };
 
 /**
- * **What Needs you holds, read once for every role** (UX review 2026-10-10,
- * item 2).
+ * **What Needs you holds, read once for every role**.
  *
  * The page's sentence ("2 things need you before the 6:30 PM leaves the
  * dock"), the list's own count ("Needs you · 2 things") and the all-clear line
@@ -1360,7 +1359,7 @@ export function readNeedsYou(spine: DaySpine, lens: NeedsYouLens): NeedsYouReadi
     ...spine.stations.flatMap((station) => station.rows),
     ...spine.desk,
   ]);
-  // **A crew reader's lens** (UX audit 2026-10-07, item 7): for a captain or
+  // **A crew reader's lens**: for a captain or
   // divemaster who crews one of today's boats, the list leads with that boat's
   // rows and every other row folds into one line. A danger row about any boat
   // never folds: a diver unaccounted for is everyone's to see. Nor does a row
@@ -1379,7 +1378,7 @@ export function readNeedsYou(spine: DaySpine, lens: NeedsYouLens): NeedsYouReadi
   const next = spine.stations.find((station) => !hasSailed(station.startsAt, lens.now)) ?? null;
   // The sentence names a time, not a boat: every boat leaving at that minute
   // is "the 2:30 PM", so the count is theirs together and cannot change with
-  // which of two same-minute boats sorted first (issue #2788).
+  // which of two same-minute boats sorted first.
   const nextTripIds = new Set(
     next
       ? spine.stations
@@ -1388,7 +1387,7 @@ export function readNeedsYou(spine: DaySpine, lens: NeedsYouLens): NeedsYouReadi
       : [],
   );
   // The blank emergency reference counts too when it names that minute's boat:
-  // it files under the desk, not the boat it would sail on (Aaron 2026-10-23).
+  // it files under the desk, not the boat it would sail on.
   // Every other desk row is not about a boat.
   const dueBeforeNext = next
     ? lead.filter(
@@ -1416,7 +1415,7 @@ export function readNeedsYou(spine: DaySpine, lens: NeedsYouLens): NeedsYouReadi
  * 20260904-reef-all-the-way-down, decision 2, Budget rule 3.
  *
  * The narrower thing the standing good-news line was declined for being
- * (issue #808, still declined): not a line that is present always, but a fact
+ * (still declined): not a line that is present always, but a fact
  * that is true once and then never again this season. Rule 3 bounds it to a
  * count of divers or boats — never money, a comparison, a streak or a rank —
  * and it renders **nothing** on every other day, which is most of them.
@@ -1481,7 +1480,7 @@ export function factOfScaleFor(input: {
 const FACT_OF_SCALE_EVERY = 100;
 
 /**
- * **Needs you, one heading per boat** (fifth loop, item 11). The list read
+ * **Needs you, one heading per boat**. The list read
  * "3:00 PM · Two-Tank Reef" under each of seven rows; grouped, the boat is said
  * once and each row is its own sentence. Groups keep the ranked list's order:
  * a boat's group sits where its most pressing row stood, and the rows inside it

@@ -2,8 +2,7 @@ import type * as SentrySdk from "@sentry/nextjs";
 import { SENTRY_DSN } from "@/features/platform/sentry-dsn";
 
 /**
- * **The Sentry calls a cron or webhook route makes, loaded on first use**
- * (code review 2026-10-13, item 28).
+ * **The Sentry calls a cron or webhook route makes, loaded on first use**.
  *
  * Seventeen route files used to `import * as Sentry from "@sentry/nextjs"` at
  * the top, so every cold start of every cron evaluated the SDK and its

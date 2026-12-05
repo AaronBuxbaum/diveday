@@ -3,7 +3,7 @@ import { validVerifiedCertification } from "@/lib/boarding/readiness";
 import type { ShopWaiverStanding } from "@/lib/waivers/waivers";
 
 /**
- * **What survives a day that did not happen** (issue #1197, delight report D37).
+ * **What survives a day that did not happen**.
  *
  * A blown-out departure leaves a diver holding a link to a boat that is not
  * going. `/ready/[token]` already tells them so warmly and points at the public

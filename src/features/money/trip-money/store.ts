@@ -63,7 +63,7 @@ export async function getTripMoney(
             eq(bookingCheckouts.shopId, shopId),
             eq(bookingCheckouts.tripId, tripId),
             eq(bookingCheckouts.status, "completed"),
-            // A seat's own checkout, never a post-trip tip (issue #2718).
+            // A seat's own checkout, never a post-trip tip.
             fareCheckout(),
           ),
         )

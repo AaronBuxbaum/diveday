@@ -65,17 +65,17 @@ async function loadDiverRecordGates(db: AppDb, shopId: string, actorPersonId: st
     canPersonMergeDiver(db, shopId, actorPersonId),
     canPersonOverrideGearRequest(db, shopId, actorPersonId),
     canPersonErasePersonalData(db, shopId, actorPersonId),
-    // Same owner/manager gate the shop-wide export uses (issue #726): a
+    // Same owner/manager gate the shop-wide export uses: a
     // subject-access request properly goes through the same door as the
     // shop's own copy of everything, re-checked against the database like
     // the other roles on this page.
     canPersonExportShopData(db, shopId, actorPersonId),
-    // The physician's evaluation itself (issue #1283). Owner/manager, and
+    // The physician's evaluation itself. Owner/manager, and
     // deliberately not the staff who may *record* a clearance; the reasoning
     // is at `canReadMedicalClearanceDocument`. The route re-checks the same
     // live roles before it signs anything.
     canPersonReadMedicalClearanceDocument(db, shopId, actorPersonId),
-    // Raising an invoice against this diver (#1920). Three gates already stand
+    // Raising an invoice against this diver. Three gates already stand
     // behind the link (`orders?add=1`'s own `allow:`, its action's re-check, and
     // `src/db/money/orders/` refusing at the write), so it was never a hole, only a
     // door a captain could not walk through. `src/db/accounts/authz.ts` states the rule
@@ -161,7 +161,7 @@ async function diverStatusRows(
     .filter((entry) => bookingIsAhead(entry, now))
     .sort((a, b) => a.trip.startsAt.getTime() - b.trip.startsAt.getTime());
   // One batched read for every departure ahead, not one roster read per seat
-  // (issue #2058): a diver on a long package would otherwise pay for each.
+  //: a diver on a long package would otherwise pay for each.
   const byBooking = await getBookingsReadiness(
     db,
     shopId,
@@ -236,7 +236,7 @@ type DiverRecordShop = {
 };
 
 /**
- * **The diver record's whole question in one call** (issue #2757): the
+ * **The diver record's whole question in one call**: the
  * profile, then — unless it is gone or merged away — two concurrent waves. The
  * first holds what the reader may do, the shop's payment account, the notes,
  * the activity page, the conversation, the gear half and the package balance;
@@ -292,7 +292,7 @@ export async function getDiverRecord(
   // **The one place the ledger's "Collect" act has nowhere to go.** With no
   // order raised, that act is `#the-story`, whose only act is the very link the
   // line above may have removed — so the row keeps its sentence and loses its
-  // fix (issue #1926). Asked through `canRaiseInvoiceFor` so the record and the
+  // fix. Asked through `canRaiseInvoiceFor` so the record and the
   // story cannot answer it differently.
   const collectHasSomewhereToGo = canRaiseInvoiceFor(diver, {
     canManageOrders: can.canManageOrders,

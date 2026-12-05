@@ -24,7 +24,7 @@ type WindowTrip = TodayRowsContext["inWindow"][number];
  * A departure's crew rows: `uncrewed_departure`, `course_crew_gap` and
  * `crew_below_target`, off the one "course crew gap" computation the trip page
  * and the staffing list read too, with a lapse named when it is what opened
- * the gap (issue #1853).
+ * the gap.
  */
 export function pushCrewGapRows(
   actions: TodayAction[],
@@ -50,7 +50,7 @@ export function pushCrewGapRows(
   // (Lens 17 task 151), so a session Today flags as over its ratio can
   // neither read as "Covered" on staffing nor be filed there under "needs an
   // instructor" when it already has one. A departure the shop has marked
-  // self-guided raises no row (issue #973).
+  // self-guided raises no row.
   const counts = courseCrewCounts.get(trip.id) ?? NO_SUPERVISION;
   const decide = (claim: InWaterCrewCount) =>
     crewGapFor({
@@ -64,7 +64,7 @@ export function pushCrewGapRows(
   const gap = decide(counts);
   if (gap.code === null) return;
   const { courseGap: crewGap, ratioGap, uncrewed } = gap;
-  // **A gap a lapse opened says so, and only that gap** (issue #1853).
+  // **A gap a lapse opened says so, and only that gap**.
   // `counts` reads each rostered professional's recorded ratings, so a crew
   // list with an instructor's name on it can still raise these rows. The
   // same decision is taken again on the roster's claim, and a row carries
@@ -135,7 +135,7 @@ export function pushCrewGapRows(
   // The shop's own target (`divemasterRatioGap`, src/lib/crew-and-boats/divemaster-ratio.ts)
   // — every dive the shop runs, course session or fun dive alike, unlike
   // `courseCrewGap` above, which is an agency-published training ratio and
-  // only ever fires for a course (issue #732). It reuses `counts`: the same
+  // only ever fires for a course. It reuses `counts`: the same
   // crew count `courseCrewGap` read, never a second query or a second
   // definition of who is in the water (`countInWaterCrew`,
   // src/lib/crew-and-boats/crew-roles.ts). Binds nothing — informs only, as on the trip page.

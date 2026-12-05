@@ -111,7 +111,7 @@ type BookingCancelledNoticeInput = {
    * `previousStatus`). Only `booked` is a diver who expected to come: a
    * no-show row taken off the roster, or one already canceled, is roster
    * tidying the diver is not told about, and so is a checked-in one, which the
-   * arrival trail says rather than this status (issue #2702).
+   * arrival trail says rather than this status.
    */
   from: Booking["status"];
   refund: CancellationRefundSeen;
@@ -143,7 +143,7 @@ async function sendNotice(
   if (!observed) return "not_sent";
   // A seat the desk had checked in is roster tidying too, as it was when the
   // seat word said so: the cancel leaves the sighting standing, so the trail
-  // still answers (issue #2702).
+  // still answers.
   if (
     hasArrived(
       await standingArrivalStatus(db, input.shopId, observed.booking.tripId, input.bookingId),

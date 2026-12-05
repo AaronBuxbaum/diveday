@@ -22,7 +22,7 @@ export type CardRestoreOutcome =
   | CardUndoRefusal;
 
 /**
- * **A card's Undo** (issues #2764, #3701): bring one archived card of `kind`
+ * **A card's Undo**: bring one archived card of `kind`
  * back into every readiness and roster read, as the same row with the same
  * review state, and write the restore to the activity log under the staffer
  * who tapped it.
@@ -133,7 +133,7 @@ export async function restoreCard(
     });
     // A restored card changes readiness on every departure the diver is on, as
     // its Delete did: open and primed manifests re-read, so a cached roll call
-    // does not keep blocking a card that is back (issue #3839). After the
+    // does not keep blocking a card that is back. After the
     // commit, never inside it.
     if (outcome === "restored") {
       await publishManifestEventsForPerson(db, input.shopId, archived.personId);

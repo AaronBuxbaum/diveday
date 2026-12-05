@@ -270,8 +270,8 @@ export function lapsedCredentialKinds(
 }
 
 /**
- * Whether a crew member's recorded credentials answer the job they sailed as
- * (issue #2548). The job is the per-trip role when the roster names one, else
+ * Whether a crew member's recorded credentials answer the job they sailed as.
+ * The job is the per-trip role when the roster names one, else
  * the standing roles they hold in the shop; a person with several standing
  * roles and no named job is answered when any one of them is. A job no
  * credential can answer (a deckhand, an owner aboard) is answered by anything

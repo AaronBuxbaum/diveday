@@ -7,7 +7,7 @@ import { isRollCallCheckpoint, type RollCallCheckpoint } from "@/lib/boarding/ro
 import { DECK_COUNT_MAX } from "./rules";
 
 /**
- * **Deck counts** (issue #4248): the heads a captain counted on deck at a
+ * **Deck counts**: the heads a captain counted on deck at a
  * roll-call checkpoint. Append-only; the newest row per checkpoint is the
  * count. Informs, never gates: nothing here touches the roll call.
  */

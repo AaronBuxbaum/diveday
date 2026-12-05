@@ -22,7 +22,7 @@ import {
  * **The sooner of a departure and the typed date.** A departure the shop put
  * on the board is the strongest possible statement that it is running that
  * day, so it is named unless the date the shop typed in Settings
- * (`shops.reopens_on`, 2026-10-12) comes before it: a shop back out on 1
+ * (`shops.reopens_on`) comes before it: a shop back out on 1
  * February with only a May trip scheduled so far is open in between, and
  * naming May would say otherwise (review 3b). On an empty board the typed date
  * is all there is: a shop between seasons, with next year not yet scheduled,

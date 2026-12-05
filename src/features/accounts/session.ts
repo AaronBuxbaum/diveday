@@ -22,7 +22,7 @@ import {
  * routes at the edge; this is the inner layer that server code must still
  * call (ADR-0006).
  *
- * **Every call re-reads the account live** (issue #701), not only the H-20260724-staff-role-reach
+ * **Every call re-reads the account live**, not only the H-20260724-staff-role-reach
  * role-specific gates. Sessions are better-auth database sessions
  * (`account_sessions`, configured in `src/lib/accounts/auth.ts`) whose
  * `personId`/`shopId`/`roles` fields are written once at sign-in, and read
@@ -71,10 +71,10 @@ export async function requireStaffSession() {
  * — for the public `/s/[shopSlug]/**` surfaces, which can never call
  * `requireStaffSession()` themselves (a genuine diver visitor must not be
  * redirected to `/sign-in`) but still gate a staff-only preview off session
- * state. `requireStaffSession()` closed this gap for `/shop/**` (issue #701);
+ * state. `requireStaffSession()` closed this gap for `/shop/**`;
  * these callers compared only `isStaff(session.user.roles)` against the
  * cached JWT, so a disabled, deleted, or demoted staffer's already-issued
- * 30-day token kept unlocking a staff-only preview here too (issue #966).
+ * 30-day token kept unlocking a staff-only preview here too.
  * Shop-scoped like `loadActiveStaffRoles` itself: every caller here already
  * has the shop row resolved, so this also replaces the separate
  * `session.user.shopId === shop.id` JWT-claim comparison those call sites

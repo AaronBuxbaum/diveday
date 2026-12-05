@@ -28,8 +28,8 @@ import { addCalendarDays, toDateInputValue, utcToWallTime } from "@/lib/time/zon
  * hands the same evidence to each call: the pass costs about ten queries, so
  * recomputing it per read doubles the page's whole database bill.
  *
- * **Shared across the shell and the page by {@link sharedInHorizonReadiness}**
- * (app audit 2026-10-07, item 2). The duplicate worth removing crosses a
+ * **Shared across the shell and the page by {@link sharedInHorizonReadiness}**.
+ * The duplicate worth removing crosses a
  * boundary a prop cannot: the staff shell's blocked-diver badge runs this in
  * `ShopChrome`, and the shop home and the roster each run it again in the
  * `page.tsx` beside it - about ten round trips a time on the seeded fixture.
@@ -53,7 +53,7 @@ export async function inHorizonReadiness(db: AppDb, shopId: string, now: Date) {
   const { trips: fetched, nextCursor } = await pagedUpcomingTripsWithCounts(db, shopId, {
     now,
     limit: OPERATIONAL_MAX_TRIPS,
-    // Day two of a course is on Today on day two (#2557).
+    // Day two of a course is on Today on day two.
     byMeetingDay: true,
   });
   const inWindow = fetched.filter((trip) => trip.startsAt <= horizon);
@@ -66,7 +66,7 @@ export async function inHorizonReadiness(db: AppDb, shopId: string, now: Date) {
   // queue makes, so the two surfaces can never disagree about who is blocked.
   const readinessByTrip = new Map<string, Awaited<ReturnType<typeof listTripsReadiness>>>();
   for (const trip of inWindow) readinessByTrip.set(trip.id, []);
-  // The meeting days of the runs among them (#2557), read once so "is this
+  // The meeting days of the runs among them, read once so "is this
   // boat today's" is answered from a day row by every reader of this evidence.
   // Asked beside the readiness pass: both need only the window's trip ids.
   const [readinessRows, meetingDays] = await Promise.all([
@@ -79,7 +79,7 @@ export async function inHorizonReadiness(db: AppDb, shopId: string, now: Date) {
     meetingWindowsByTrip(db, inWindow),
   ]);
   for (const row of readinessRows) {
-    // **A seat the desk turned away is nobody's work any more** (issue #2907):
+    // **A seat the desk turned away is nobody's work any more**:
     // the diver was seen and sent home, and the seat is back on sale. Left in,
     // it read as one more blocked diver on the card, a "Send waiver" row for a
     // person who has gone, and one more name awaiting the dock count. Boarding
@@ -111,7 +111,7 @@ const horizonSlot = cache(
 
 /**
  * {@link inHorizonReadiness}, run once per render for every caller asking about
- * the same shop in the same clock minute (app audit 2026-10-07, item 2).
+ * the same shop in the same clock minute.
  *
  * The staff shell's badge (`countBlockedDiversNextBoatDay` in `./today`), the shop home and the roster
  * each run the pass, about eleven statements a time. The first asker's pass is
@@ -142,8 +142,8 @@ export function sharedInHorizonReadiness(
  * The blocked-diver figure for the **next boat day**: the number the Today
  * row's nav badge carries, the sum of the blocked divers the departure cards
  * count on that day (a card stops drawing "N blocked" once the crew taps Home,
- * the badge does not), and the blocked clause of the summary under the date (UX audit
- * 2026-10-07, item 1; glossary "Operational horizon").
+ * the badge does not), and the blocked clause of the summary under the date (glossary "Operational
+ * horizon").
  *
  * - **The day** is today while any of today's departures is still inside the
  *   horizon (not yet an hour past sailing); once none is, it is tomorrow, the
@@ -180,7 +180,7 @@ export function blockedOnNextBoatDay(
 ): NextBoatDayBlocked {
   const day = (date: Date) => toDateInputValue(utcToWallTime(date, timeZone));
   const today = day(now);
-  // By meeting day (#2557): a boat is a day's when one of its days starts on it.
+  // By meeting day: a boat is a day's when one of its days starts on it.
   const meetsOn = (trip: { id: string; startsAt: Date }, date: string) =>
     (evidence.meetingDays?.get(trip.id) ?? [trip]).some((d) => day(d.startsAt) === date);
   const sailsToday = evidence.trips.some((trip) => meetsOn(trip, today));

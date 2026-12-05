@@ -78,14 +78,14 @@ export type ReminderRunSummary = {
   held: number;
   /**
    * Reminders that were due on a seat staff have not yet matched to a diver
-   * (`identity_unconfirmed_at`, #2082). The address on the matched record may
+   * (`identity_unconfirmed_at`). The address on the matched record may
    * be somebody else's, so nothing goes until staff confirm who it is; no
    * delivery row is written, so the cadence re-arms when they do.
    */
   identityHeld: number;
   /**
    * Reminders that were due, were sendable, and were not sent because the diver
-   * had nothing left undone (`reminderEarnsItsSend`, issue #1177). A third
+   * had nothing left undone (`reminderEarnsItsSend`). A third
    * meaning again: `skipped` is "no cadence was due", `held` is "one was and it
    * is waiting for the shop's morning", and this is "one was, and no message
    * earned its send". Nothing is recorded for these — a falsified delivery row
@@ -151,9 +151,9 @@ export type SendDueRemindersOptions = {
 
 /**
  * The trip-prep link each sending reminder carries, by booking id, carried by
- * both the email's button and the text (ux review 2026-10-11, item 6). Minted
+ * both the email's button and the text. Minted
  * in one insert per shop for exactly the reminders that earn their send and
- * have a channel to carry it (code review 2026-10-13b, item 36): the send loop
+ * have a channel to carry it: the send loop
  * used to mint one capability per reminder, three statements each, between
  * its sends. Empty with no public origin configured.
  */
@@ -176,7 +176,7 @@ async function mintReminderLinks(
   if (!origin) return new ReminderLinks(links);
   // A phone-only diver on the STOP list, at a shop with no WhatsApp of its own,
   // is refused by the SMS wrapper: no link is minted for a text that cannot go
-  // (#2451). One read for the pass.
+  //. One read for the pass.
   const stopped = await optedOutPhones(
     db,
     seats.flatMap(({ row: { person } }) => {
@@ -194,7 +194,7 @@ async function mintReminderLinks(
     if (!person.email && !phone) continue;
     if (!person.email && phone && stopped.has(phone) && !whatsAppShopIds.has(shop.id)) continue;
     // A minor's seat whose address the party's lead typed is reminded with
-    // no link (issue #4003): that inbox cannot prove a guardian.
+    // no link: that inbox cannot prove a guardian.
     if (seatAddressIsLeadTyped(booking)) continue;
     byShop.set(shop.id, [
       ...(byShop.get(shop.id) ?? []),
@@ -300,7 +300,7 @@ async function nightBeforeFlySafe(
 /**
  * `reminderEarnsItsSend` for one seat, with the shop's week-out switch: off, it
  * silences only the plain hello, never a to-do or materials due (ADR
- * 20261005-optional-shop-features, review 2026-10-23 item 2).
+ * 20261005-optional-shop-features).
  */
 function seatEarnsItsSend(
   kind: ReminderKind,
@@ -317,7 +317,7 @@ function seatEarnsItsSend(
 /**
  * One reminder email's outcome, recorded; and when it went out (or was queued
  * to) carrying the fly-safe line, the figure the seat now holds, so marking the departure as
- * decompression diving later can correct it (#2927).
+ * decompression diving later can correct it.
  */
 async function settleReminderEmail(
   db: AppDb,
@@ -600,7 +600,7 @@ async function recordCourtesyText(
  * one, and over platform SMS otherwise — one message either way, never both
  * (`src/lib/messages/notifications/courtesy.ts`).
  *
- * **Due is not the same as worth sending** (issue #1177). Every due cadence is
+ * **Due is not the same as worth sending**. Every due cadence is
  * put to `reminderEarnsItsSend` against the diver's own checklist: the 24-hour
  * dock reminder always passes, and the 7-day nudge is held back when the diver
  * has nothing left to do, counted as `settled`. That suppression writes no
@@ -708,12 +708,12 @@ export async function sendDueReminders(
       summary.skipped += 1;
       continue;
     }
-    // **A held seat waits for staff** (#2082). Until someone confirms the
+    // **A held seat waits for staff**. Until someone confirms the
     // booker is the diver record the seat was matched to, the address on that
     // record may be somebody else's, and a reminder would hand them this
     // seat's link. The cadence re-arms the moment the hold clears, because no
     // delivery row is written for it. Staff are told on the roster's held-seat
-    // row and Today's identity row ("Reminders wait…", issue #2124), so the
+    // row and Today's identity row ("Reminders wait…"), so the
     // desk can confirm ahead of the day.
     if (row.booking.identityUnconfirmedAt) {
       summary.identityHeld += 1;
@@ -721,7 +721,7 @@ export async function sendDueReminders(
     }
     // **Due is not the same as sendable.** A fixed 14:00 UTC batch reached
     // Singapore at 22:00, Sydney at midnight and Fiji at 03:00 — every day, to
-    // every diver sailing tomorrow (issue #697). Held, not dropped: this pass
+    // every diver sailing tomorrow. Held, not dropped: this pass
     // runs hourly and a cadence bucket is hours wide (the 24-hour reminder is
     // due from T-24h right up to departure, and any 24-hour span contains a
     // whole daytime window), so skipping the quiet passes cannot close it.
@@ -757,7 +757,7 @@ export async function sendDueReminders(
   // A course's learning materials ride the week-out nudge to its students
   // until marked done. A course student's diver is the one it is for: a
   // snorkeler or a rider on the session is a passenger, sent neither the
-  // course's words nor its materials (issue #2226). The "done" read is one
+  // course's words nor its materials. The "done" read is one
   // query per departure, not per student.
   const materialsByBooking = new Map<string, ReturnType<typeof readLearningMaterials>>();
   const materialSeats = new Map<
@@ -813,7 +813,7 @@ export async function sendDueReminders(
     cadence,
   } of dueRows) {
     // The diver's own checklist, from their readiness page's engine, built
-    // first: the rhythm rule (issue #1177) decides on it whether this sends.
+    // first: the rhythm rule decides on it whether this sends.
     const evidence = readinessByBooking.get(booking.id);
     const checklist = evidence ? checklistFor(evidence, booking.participantType) : null;
     // A course student's learning materials ride the week-out nudge until a
@@ -857,7 +857,7 @@ export async function sendDueReminders(
     const locale = recipientLocale(person.locale, shop.defaultLocale);
     const readinessUrl = links.urlFor(booking.id);
     const phone = smsRecipient(person.phone);
-    // Where to go, on both leads and both channels (ux review 2026-10-11, item 4).
+    // Where to go, on both leads and both channels.
     const meetingPoint = meetingPointForMessage(meetingPointOfRows(shop, trip));
 
     // Name the diver's own outstanding items from that same checklist, so the

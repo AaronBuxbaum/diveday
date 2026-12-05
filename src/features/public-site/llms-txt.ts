@@ -9,7 +9,7 @@ import {
 } from "@/lib/public-site/public-routes";
 
 /**
- * **What DiveDay tells an agent about itself** (issue #1427, N-50).
+ * **What DiveDay tells an agent about itself**.
  *
  * The llms.txt convention: an H1, a one-paragraph blockquote, then sections
  * of links with a sentence each. Written for a model that has never seen the

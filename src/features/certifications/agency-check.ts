@@ -116,7 +116,7 @@ function checkableQuery(row: {
   return agencyCheckQuery(row);
 }
 
-/** The two card kinds beside the level ladder that an agency check can also certify (issue #2592). */
+/** The two card kinds beside the level ladder that an agency check can also certify. */
 export type AgencyListedCardType = "nitrox" | "specialty";
 
 /** What {@link checkableListedQuery} reads off a nitrox or specialty card and its diver. */
@@ -136,7 +136,7 @@ type ListedCardRow = {
 
 /**
  * **The one rule for "the extension may check this nitrox or specialty
- * card"** (issue #2592), shared by the action that judges the check and the
+ * card"**, shared by the action that judges the check and the
  * lists that offer one, as {@link checkableQuery} is for the level ladder. A
  * card still waiting for a confirm (pending, or an import awaiting its) that
  * carries a number of its own. The cards that are confirmed through a card
@@ -160,7 +160,7 @@ function checkableListedQuery(
 
 /**
  * **One pending nitrox or specialty card the extension may check**, and the
- * lookup it would type (issue #2592): a live card on this live diver at this
+ * lookup it would type: a live card on this live diver at this
  * shop that {@link checkableListedQuery} allows. Null for anything else,
  * including a card that is not this diver's.
  */
@@ -327,7 +327,7 @@ export async function listAgencyCheckableCards(
     shopId: string;
     personIds: readonly string[];
     /**
-     * Also the divers' pending nitrox and specialty cards (issue #2592), after
+     * Also the divers' pending nitrox and specialty cards, after
      * their level cards. Off for Today's "certification pending" row, which
      * names a level card.
      */
@@ -698,7 +698,7 @@ export async function addAgencyListedCards(
           .set({
             deletedAt: nowDate(),
             deletedByPersonId: input.filedByPersonId,
-            // Replaced by the agency's listing: never a card's Undo (#3701).
+            // Replaced by the agency's listing: never a card's Undo.
             deletionKind: "system",
           })
           .where(
@@ -799,7 +799,7 @@ export async function undoAgencyCheck(
   },
 ): Promise<{ ok: true; archived: number } | { ok: false }> {
   const outcome = await db.transaction(async (tx) => {
-    // A nitrox or specialty card (issue #2592): the same Undo, on its own
+    // A nitrox or specialty card: the same Undo, on its own
     // kind. It lists no cards of its own, so there is nothing else to take back.
     if (input.cardType) return undoListedCardCheck(tx, { ...input, cardType: input.cardType });
     const [card] = await tx
@@ -830,7 +830,7 @@ export async function undoAgencyCheck(
     const archive = {
       deletedAt: nowDate(),
       deletedByPersonId: input.undoneByPersonId,
-      // Archived with the check it came from: never a card's Undo (#3701).
+      // Archived with the check it came from: never a card's Undo.
       deletionKind: "system" as const,
     };
     // The nitrox and specialty cards its page listed; never a level card.
@@ -850,7 +850,6 @@ export async function undoAgencyCheck(
     return { ok: true, archived: archived.length } as const;
   });
   // After the commit, so a device that re-reads sees the review gone
-  // (issue #2613).
   if (outcome.ok) await publishManifestEventsForPerson(db, input.shopId, input.personId);
   return outcome;
 }

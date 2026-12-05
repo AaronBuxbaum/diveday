@@ -9,7 +9,7 @@ import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **The private pulse** — delight report D40 (issue #1200), slice 16i of ADR
+ * **The private pulse** — delight report D40, slice 16i of ADR
  * 20260904-reef-all-the-way-down.
  *
  * The recap asks a diver for a review, and a review is public. So the diver

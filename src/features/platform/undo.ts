@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isUuid } from "@/lib/platform/uuid";
 
 /**
- * **Take-it-back is a property the action declares** (issue #2764).
+ * **Take-it-back is a property the action declares**.
  *
  * A soft-delete that offers Undo used to wire its own way back three times
  * over: an inverse server action exported per page (`restoreCardAction`,
@@ -13,7 +13,7 @@ import { isUuid } from "@/lib/platform/uuid";
  * `held-sends.ts`'s `HELD_SEND_KINDS`: the kinds of undo, and each kind's
  * payload — ids only. A deleted note is named by its id, never its words: the
  * offer is a URL anyone on the crew can type, and a note's text riding in one
- * let its author save words of their choosing under a staffer's name (#3701).
+ * let its author save words of their choosing under a staffer's name.
  *
  * The action that removed something lands with `undoParams(offer)` in its
  * query; the page reads it back with `readUndoOffer`, and the toast posts the

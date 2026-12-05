@@ -34,7 +34,7 @@ import {
 } from "./rules";
 
 /**
- * **The facts behind the schedule builder's move preview** (issue #1203, D43).
+ * **The facts behind the schedule builder's move preview**.
  *
  * Every consequence here is read through the reader the real path already uses
  * — `countRollCallEvidence` is `moveTrip`'s own guard, and the gear count
@@ -56,7 +56,7 @@ export async function getMovePreflight(
    * zone the move will shift its other legs in. Omitted while the Move panel's
    * fields still hold the departure's own date and time, which is how it opens.
    *
-   * **The one time-dependent fact here** (issue #1310). Every other
+   * **The one time-dependent fact here**. Every other
    * consequence is a property of the departure and is the same wherever it
    * lands, so the panel could fetch them once on mount; a crew or boat clash has to be
    * re-read for each time a staff member picks, and the *time* matters as much
@@ -86,10 +86,10 @@ export async function getMovePreflight(
       target
         ? crewMoveConflicts(db, shopId, tripId, target.startsAt, target.timeZone)
         : { clashes: [], away: [] },
-      // The hull's own overlap (H-20260916-may-one-hull-carry, issue #1780), asked of the same proposed
+      // The hull's own overlap (H-20260916-may-one-hull-carry), asked of the same proposed
       // windows by the same predicate the crew clash uses.
       target ? boatMoveClashes(db, shopId, tripId, target.startsAt, target.timeZone) : [],
-      // The near miss beside the clash (issue #2141), against the same proposed
+      // The near miss beside the clash, against the same proposed
       // windows; quiet until a time is chosen, like the two clash lines.
       target ? moveTurnarounds(db, shopId, tripId, target.startsAt, target.timeZone) : [],
     ]);

@@ -313,7 +313,7 @@ export async function listOpenLostItems(db: DbExecutor, shopId: string) {
 export type OpenLostItem = Awaited<ReturnType<typeof listOpenLostItems>>[number];
 
 /**
- * **What is waiting for each of these people** (fifth loop, item 7): their
+ * **What is waiting for each of these people**: their
  * open items, oldest first, keyed by person, so the check-in row and the
  * diver's record can say "Has a blue mask in lost and found" on the visit it
  * can be handed over. Only items the crew tied to a seat have a person. Empty

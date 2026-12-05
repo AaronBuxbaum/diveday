@@ -315,8 +315,8 @@ async function shopFillSettings(
 }
 
 /**
- * **Each tank's O2 cleaning on the day it was filled** (issue #3005, domain
- * review 2026-11-02): read from the cleanings done on or before that day, so a
+ * **Each tank's O2 cleaning on the day it was filled**: read from the cleanings done on or before
+ * that day, so a
  * cleaning that lapses later in the rental, or one recorded after the fill,
  * never changes what the fill went in with.
  */
@@ -332,7 +332,7 @@ async function tankO2CleanOnFillDay(
 
 /**
  * **The service screen at the counter** — the one place a service clock
- * gates (ADR 20260815-minimal-gear-register, amendment 2026-10-08). On a boat
+ * gates (ADR 20260815-minimal-gear-register). On a boat
  * a crew checks a unit at the dock before anyone breathes from it; across the
  * counter nobody does, and the unit is gone for days. So a unit is judged as
  * the departure's proposals judge it (`gearServiceKeepsUnitBack`), with the
@@ -406,8 +406,8 @@ export async function createCounterRental(
     /** Flagged soft goods the staffer confirmed lending anyway. */
     confirmedFlaggedIds?: readonly string[];
     /**
-     * The gas recorded in each tank, by unit id, as oxygen percent (issue
-     * #2257): 21 is air, 22 to 40 is EANx. A unit left out is not recorded.
+     * The gas recorded in each tank, by unit id, as oxygen percent: 21 is air, 22 to 40 is EANx. A
+     * unit left out is not recorded.
      */
     tankFills?: Readonly<Record<string, number>>;
     /** The staffer recording the gas, for the ticket's "recorded by" (domain review A3). */
@@ -476,7 +476,7 @@ export async function createCounterRental(
     shopFillSettings(db, input.shopId),
     tankO2CleanOnFillDay(db, input.shopId, tankIds, input.todayLocal),
   ]);
-  // **An EANx tank with no current O2-clean record** (issue #3005): judged on
+  // **An EANx tank with no current O2-clean record**: judged on
   // the day of the fill, today, which is the day the counter's warning reads
   // too; written on the tank line, never taken from the client, refusing
   // nothing.
@@ -679,7 +679,7 @@ export async function checkOutCounterRental(
  * closed, a service concern must carry words, and the refusal comes before
  * anything is written so a set is never half-closed.
  *
- * **"Pull for service" too** (issue #2345): the units ticked under a concern
+ * **"Pull for service" too**: the units ticked under a concern
  * go to the bench through the same step a departure's return uses
  * ({@link pullReturnedUnitsForService}), in the same transaction, and the
  * answer says how many moved.
@@ -736,7 +736,7 @@ export async function returnCounterRental(
  * release would erase the only record of who has them, and the return is the
  * honest close (`releaseGearReservation`'s rule, for the set).
  *
- * **A release is a stamp, never a delete** (issue #2258): `released_at` and
+ * **A release is a stamp, never a delete**: `released_at` and
  * who did it, so the record that the units were held for this person survives
  * a disputed no-show charge, while the window frees at once.
  *
@@ -836,7 +836,7 @@ export async function correctCounterTankFill(
         .limit(1);
       if (!card) return { ok: false, reason: "no_nitrox_card" };
     }
-    // The O2-clean record follows the corrected gas (issue #3005), judged as
+    // The O2-clean record follows the corrected gas, judged as
     // of the day the tank was filled, when the rental was written: a cleaning
     // recorded since does not clean the gas that already went in.
     const fillSettings = await shopFillSettings(tx, input.shopId);
@@ -868,7 +868,7 @@ export type CounterRentalUnit = {
   returnOutcome: GearReturnOutcome | null;
   /** The recorded gas, as oxygen percent (21 is air); null on anything but a tank. */
   fillO2Percent: number | null;
-  /** The EANx went in without a current O2-clean record (issue #3005); null otherwise. */
+  /** The EANx went in without a current O2-clean record; null otherwise. */
   fillO2CleanGap: FillO2CleanGap | null;
   /** When and by whom the gas was recorded or last corrected (domain review A3). */
   fillRecordedAt: Date | null;
@@ -1068,8 +1068,9 @@ function groupCounterRentals(rows: readonly CounterRentalRow[]): CounterRentalTi
 }
 
 /**
- * **Where each counter-rental holder stands with the shop's release** (issue
- * #2261, H-20261008-counter-rental-waiver-informs): the ticket and the Rentals list say it, and nothing gates on
+ * **Where each counter-rental holder stands with the shop's release**
+ * (H-20261008-counter-rental-waiver-informs): the ticket and the Rentals list say it, and nothing
+ * gates on
  * it. Read through the same `shopWaiverStanding` the diver record uses, because
  * the release belongs to the person — signed once, on any booking or on a link
  * sent from their record — so a counter has had a person's waiver to read all
@@ -1102,7 +1103,7 @@ export async function counterRentalWaiverStandings(
     listSignedWaiversByPerson(db, input.shopId, personIds),
     getCurrentWaiverGeneration(db, input.shopId),
     // A counter rental has no seat, so it reads the booker's "Under 18" off
-    // any of the holder's seats still ahead (issue #2553), as the diver
+    // any of the holder's seats still ahead, as the diver
     // record does.
     peopleMinorDeclared(db, { shopId: input.shopId, personIds, now }),
   ]);

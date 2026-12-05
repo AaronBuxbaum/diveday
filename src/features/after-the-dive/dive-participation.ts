@@ -9,7 +9,7 @@ import {
 } from "@/lib/after-the-dive/dive-participation";
 
 /**
- * **Dive participation notes** (issue #4307): the crew saying one diver dived,
+ * **Dive participation notes**: the crew saying one diver dived,
  * sat out, or is unknown for one dive. Append-only; the newest row per
  * (booking, dive) is the note, and no row reads as `unknown`. Informs only:
  * nothing here reads or writes the roll call, readiness, a medical hold or

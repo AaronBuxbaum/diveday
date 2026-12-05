@@ -6,7 +6,7 @@ import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "@/lib/sites/maps";
  *
  * Until 2026-08-24 the entire CSP was `frame-ancestors 'none'` — clickjacking
  * protection and nothing else. No `default-src`, no `script-src`, no
- * `connect-src`, no `object-src`, no `base-uri`, no `form-action` (issue #718).
+ * `connect-src`, no `object-src`, no `base-uri`, no `form-action`.
  *
  * It matters here rather than as a generic best practice because of what a
  * staff session can do: refund money on the shop's connected Stripe account,

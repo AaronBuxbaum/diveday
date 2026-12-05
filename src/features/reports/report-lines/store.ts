@@ -47,8 +47,8 @@ import {
 } from "./rules";
 
 /**
- * The three facts the Reports page adds under the month's headline figures
- * (owner decision 2026-10-09): the money by line, what the shop still owes in
+ * The three facts the Reports page adds under the month's headline figures:
+ * the money by line, what the shop still owes in
  * unused package dives, and how many of the month's divers had been out with
  * the shop before. The rules live in `src/features/reports/report-lines/rules.ts`; this reads the
  * rows behind them.
@@ -61,7 +61,7 @@ export type MonthMoneyDetail = {
   /** Distinct divers on this month's departures, and how many had dived with the shop before. */
   divers: { total: number; returning: number };
   /**
-   * What left the month's money (UX review 2026-10-11, item 17), on the same
+   * What left the month's money, on the same
    * paid-in-the-month basis as `lines`: refunds of money paid this month, what
    * discount codes took off this month's checkouts, and Stripe's fees on the
    * payouts that reached the bank this month — null when no payout this month
@@ -71,15 +71,15 @@ export type MonthMoneyDetail = {
     refundedCents: number;
     discountedCents: number;
     stripeFeesCents: number | null;
-    /** Card disputes lost this month: their reversal lines, by the day each was lost (issue #2292). */
+    /** Card disputes lost this month: their reversal lines, by the day each was lost. */
     disputesLostCents: number;
   };
   /** Stripe payouts arriving at the bank this month, oldest first (ADR 20261012-payouts-reach-diveday). */
   payouts: ShopPayout[];
-  /** The divers whose buddy links brought this month's buddy seats, most friends first (fifth-loop ideas, item 41). */
+  /** The divers whose buddy links brought this month's buddy seats, most friends first. */
   buddyReferrers: BuddyReferrer[];
   /**
-   * **Money taken at the counter this month, tax included** (issue #2674):
+   * **Money taken at the counter this month, tax included**:
    * cash, the shop's own card machine or a room charge, paid in the month.
    * DiveDay holds no tax rate for a shop, so `recordCounterOrder` and
    * `recordPaymentOnOpenOrder` write `tax_cents = 0` and the whole figure is
@@ -319,7 +319,7 @@ async function moneyParts(
 
   // Every booking a staff member marked paid by hand (cash at the desk, a
   // transfer), on its departure's line, by the day the mark was last set
-  // (issue #2305). Only rows no provider wrote: a Stripe-settled seat is
+  //. Only rows no provider wrote: a Stripe-settled seat is
   // counted through its checkout or invoice above, and a prepaid package dive
   // was money on the day the package sold. `amount_cents` is what the booking
   // still holds, so a part refund is already off it.
@@ -437,8 +437,7 @@ async function moneyParts(
  * on an order the shop still holds money for — a refunded package is owed
  * nothing.
  *
- * Also the "Dives owed on packages" line under Dive packages, at now (fourth
- * UX review, item 20).
+ * Also the "Dives owed on packages" line under Dive packages, at now.
  */
 export async function packageDivesOwedAt(
   db: DbExecutor,

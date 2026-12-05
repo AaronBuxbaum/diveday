@@ -77,7 +77,7 @@ const PRIVATE_HOST_PATTERNS = [
  * HTTPS only, no embedded credentials or query, and never a loopback,
  * link-local, or private-range host. Hostname-pattern checks, not DNS
  * resolution: what a name resolves to is checked on every upload, at
- * connection time, by `putS3Object`'s public-only transport (issue #3267).
+ * connection time, by `putS3Object`'s public-only transport.
  */
 export function backupEndpointRefusal(endpoint: string): BackupEndpointRefusal | null {
   let url: URL;

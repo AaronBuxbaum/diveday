@@ -27,7 +27,7 @@ export type BuddyCreditSweepSummary = { granted: number; busy: number; skipped: 
 type Candidate = { shopId: string; buddyBookingId: string; referrerPersonId: string };
 
 /**
- * **A friend who booked through a diver's link has dived** (issue #4260, ADR
+ * **A friend who booked through a diver's link has dived** (ADR
  * 20261125-buddy-referral-trip-credit): the referrals whose referrer is owed
  * the shop's buddy credit.
  *

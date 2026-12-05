@@ -2,7 +2,7 @@ import { urgencyFor } from "@/features/day/today-urgency";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
 
 /**
- * **A boat's work, in one vocabulary** (third review, item 4). The jobs a
+ * **A boat's work, in one vocabulary**. The jobs a
  * departure carries that are not hazards, decided once: Today's rows for the
  * boat and the boat's own band on the Trip page both list these items, with
  * these counts, in this order, so the desk is never told the same boat's state
@@ -32,8 +32,8 @@ export type BoatWorkCounts = {
 export type BoatWorkTone = "work" | "warning";
 
 /**
- * One job and how many divers it names. The sizes job carries its two halves
- * (fourth review, item 36): one line, "1 missing a size · 3 not asked about
+ * One job and how many divers it names. The sizes job carries its two halves:
+ * one line, "1 missing a size · 3 not asked about
  * kit", because the Gear tab answers both, but never one sum that hides which
  * conversation the desk is about to have.
  */
@@ -67,7 +67,7 @@ export function boatWorkItems(
     },
     // A diver who planned for nitrox and breathes air has shorter
     // no-decompression limits than planned, so this one is a warning
-    // (issue #2549, decided 2026-10-16), as Today's `nitrox_gate` already is.
+    //, as Today's `nitrox_gate` already is.
     { code: "ungated_nitrox", count: counts.ungatedNitrox, tone: "warning" },
     { code: "missing_contact", count: close ? counts.missingContact : 0, tone: "work" },
     { code: "open_orders", count: counts.openOrders, tone: "work" },
@@ -77,7 +77,7 @@ export function boatWorkItems(
 
 /**
  * **Whether a seat counts as nitrox asked for with no card that authorizes a
- * fill** (issue #2549): a diver who wants nitrox and holds no verified card.
+ * fill**: a diver who wants nitrox and holds no verified card.
  * Only a diver breathes a tank, so a snorkeler or a rider never counts, whatever
  * their flag says (the database refuses the flag on them, and this holds the
  * line if a row ever carried it). `hasFillCard` is the fill gate's own answer,

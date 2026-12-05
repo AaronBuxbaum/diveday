@@ -1,5 +1,5 @@
 /**
- * **The Orders ledger as a bookkeeper's file** (third UX review, item 34).
+ * **The Orders ledger as a bookkeeper's file**.
  *
  * One row per order line, under the same filter the Orders index is reading
  * (`shopOrderWhere`, the one `where` the list, its total and the trip pulse
@@ -12,7 +12,7 @@
  * along a foreign key.
  *
  * The seats divers paid for online at booking ride beside the orders
- * (`listSeatPaymentsForExport`, fourth UX review item 18), so the file
+ * (`listSeatPaymentsForExport`), so the file
  * reconciles with Reports and the Stripe payout rather than leaving out the
  * shop's main revenue stream.
  */

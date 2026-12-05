@@ -6,7 +6,7 @@ import { canDeleteDiver, canImportShopData, canMergeDiver } from "@/lib/accounts
 import { listDiverMergeDuplicateIds } from "./merge-duplicate-ids";
 
 /**
- * **The divers roster in one call** (issue #2757).
+ * **The divers roster in one call**.
  *
  * The reader's gates first, from one live staff-role read, because the view
  * the list runs depends on one of them: the removed view is the restore view,

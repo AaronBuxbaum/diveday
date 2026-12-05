@@ -20,7 +20,7 @@ import { nowDate } from "@/lib/time/clock";
 
 /**
  * **A dashboard refund on a party checkout, waiting for staff to name the
- * seat** (issue #2293).
+ * seat**.
  *
  * A refund made in the Stripe dashboard names an amount, never a seat. On a
  * checkout that paid for one seat the webhook writes it onto that seat; on a

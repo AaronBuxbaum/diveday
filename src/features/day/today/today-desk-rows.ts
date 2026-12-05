@@ -20,7 +20,7 @@ import { at } from "./today-shared";
  */
 const EMERGENCY_CARD_WINDOW_MS = 48 * HOUR_MS;
 
-/** The two desk facts Today reads with its wave (fifth loop, items 3 and 7). */
+/** The two desk facts Today reads with its wave. */
 export type DeskFacts = { emergencyCardHasNumbers: boolean; lostItemsWaiting: number };
 
 /**
@@ -31,14 +31,14 @@ export type DeskFacts = { emergencyCardHasNumbers: boolean; lostItemsWaiting: nu
  *   the owner hears it the day before, not the captain at sea. One row for the
  *   shop, under "The desk", naming the first boat that would carry the blank
  *   card and ranked by that boat's urgency. A boat already out and not back
- *   is named first (issue #2802): the row stays while she is at sea.
+ *   is named first: the row stays while she is at sea.
  * - **Item 7, found items waiting to go home.** One counting row while anything
  *   is open, which is also Lost and found's door from Today.
  */
 export function pushDeskRows(actions: TodayAction[], ctx: TodayRowsContext, facts: DeskFacts) {
   const { inWindow, now, timeZone, locale, t, shopSlug } = ctx;
   if (!facts.emergencyCardHasNumbers) {
-    // **A boat at sea comes first** (issue #2802, Aaron's option b): she is
+    // **A boat at sea comes first** (Aaron's option b): she is
     // carrying the blank card now, and the desk can still radio her a number.
     // `boatsOut.out` is every departure past the sailing hour and not back by
     // the stage pill's own rule, so the row lets go when she is home. It leaves
@@ -73,7 +73,7 @@ export function pushDeskRows(actions: TodayAction[], ctx: TodayRowsContext, fact
         urgency: urgencyFor(boat.startsAt, now),
         subject: words.subject,
         context: null,
-        // **A desk row, not a boat's** (Aaron 2026-10-23): the card is the
+        // **A desk row, not a boat's**: the card is the
         // shop's, like the units question, so it files under "The desk" with no
         // departure. The detail still names the first boat it would sail on, and
         // its urgency is that boat's, so it ranks as high as the boat would.

@@ -123,8 +123,8 @@ async function countReviewsReceived(
 
 /**
  * Date requests still waiting on a boat: every one not marked done
- * (`handledAt`, the stamp every staff reader of requests filters on; fourth UX
- * review, item 24) that asks for a day from today on, plus the undated ones
+ * (`handledAt`, the stamp every staff reader of requests filters on) that asks for a day from today
+ * on, plus the undated ones
  * that came in since last Monday. A named day that has passed is no longer
  * waiting either, and an undated one is news for a week. A shop with date
  * requests switched off counts only its course inquiries.
@@ -182,7 +182,7 @@ async function countIncidentsFiled(
 }
 
 /**
- * **Last week's emergency reads of a medical alert** (issue #2990): every
+ * **Last week's emergency reads of a medical alert**: every
  * `medical_alert_emergency_read` line on this shop's trails in the window,
  * with the departure it was read for. All of them are counted, in total and
  * per reader (most first); the first {@link EMERGENCY_READS_LISTED} are
@@ -300,7 +300,7 @@ export async function readWeeklyDigestFacts(
 ): Promise<{ weeks: DigestWeeks; grades: WeeklyDigestFactGrades; preparedAt: string }> {
   const weeks = digestWeeks(now, shop.timezone);
 
-  // Last week and the same week a year before (fifth loop, item 29), read
+  // Last week and the same week a year before, read
   // the one way so the two figures cannot be on different bases. 364 days
   // keeps the weekdays aligned: Monday to Monday.
   const yearBefore = (date: Date) => new Date(date.getTime() - 364 * 86_400_000);
@@ -446,7 +446,7 @@ export async function readWeeklyDigestFacts(
           uncrewed: countKinds(UNCREWED_KINDS),
           incidents,
         },
-        // The owner and managers read the diver's trail anyway (issue #2990).
+        // The owner and managers read the diver's trail anyway.
         emergencyReads,
       },
       staff: {
@@ -464,7 +464,7 @@ export async function readWeeklyDigestFacts(
 
 /**
  * The sections the `monday` assist may write about: all but the emergency
- * reads (issue #2990), which carry names and no count, and which the owner
+ * reads, which carry names and no count, and which the owner
  * reads line by line rather than as a sentence written about them.
  */
 function forTheRead(sections: WeeklyDigestEmailSection[]): WeeklyDigestEmailSection[] {

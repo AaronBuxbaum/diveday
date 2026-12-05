@@ -117,7 +117,7 @@ export function pushEquipmentRows(actions: TodayAction[], ctx: TodayRowsContext)
       dueAt: localMidnight(first.reservedUntil, 1),
     });
   }
-  // **One row for every return due today** (Aaron, 2026-10-09): a return is
+  // **One row for every return due today**: a return is
   // not a chase, so the people bringing gear back share a line, and the unit
   // tags stay on the Rentals list the row opens. Overdue gear keeps a row per
   // person above when there is only one person to chase.

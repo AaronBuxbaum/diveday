@@ -42,8 +42,8 @@ import { requirementDemandsNothing, unionRequirements } from "@/lib/waivers/requ
 import { INVITE_SUGGESTIONS_SHOWN, inviteCooldownStart } from "./rules";
 
 /**
- * **Past divers worth inviting to a departure** (fifth-loop ideas, item 44;
- * H-20261014-one-to-one-invite): people who dived this departure's site with the shop before.
+ * **Past divers worth inviting to a departure** (H-20261014-one-to-one-invite): people who dived
+ * this departure's site with the shop before.
  *
  * The sameness is the one similar departures already apply to a site
  * (`src/lib/bookings/similar-departures.ts`); a course is not suggested here, since a

@@ -18,7 +18,7 @@ import { DAY_MS, nowMs } from "@/lib/time/clock";
  * The key is HKDF-derived from `authSecret` under its own label, so a seat is
  * never interchangeable with a recap link or a session.
  *
- * **Each seat is its own, and it runs out** (security review 2026-10-13): the
+ * **Each seat is its own, and it runs out**: the
  * value is `<nonce>.<expires-at ms>.<HMAC over shop, nonce and expiry>`. A seat
  * over the shop id alone was the same value for every visitor to that shop and
  * was good until the reaper took the shop, so a copy lifted off a shared device

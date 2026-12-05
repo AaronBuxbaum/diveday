@@ -5,7 +5,7 @@ import { activityEvents, bookings, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips/trips";
 
 /**
- * **The seats the month lost** (loop 5, row 12; glossary "Late cancel"): the
+ * **The seats the month lost** (glossary "Late cancel"): the
  * divers who did not come, and the divers who gave their seat up inside the
  * departure's own free-cancellation window.
  *

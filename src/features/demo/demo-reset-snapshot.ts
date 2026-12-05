@@ -161,8 +161,8 @@ const purgePlans = new WeakMap<object, PurgePlan>();
 /**
  * `purgeMintedDemoShops` for the e2e reset: the same hand-ordered
  * `deleteDemoShopCascade`, run the way {@link clearAndReplay} runs the clear
- * half, with foreign-key triggers off and their work done by set afterwards
- * (#4763). Each reset deletes the demo the previous test minted, ~150 people
+ * half, with foreign-key triggers off and their work done by set afterwards.
+ * Each reset deletes the demo the previous test minted, ~150 people
  * and ~650 bookings, and with the triggers on every deleted row was checked
  * against each of the ~50 tables naming it, mostly through unindexed columns:
  * 1.8s of an idle reset, 3.6s of a CI one.

@@ -173,7 +173,7 @@ async function claimOfflineManifestSnapshotRevision(
 }
 
 /**
- * **The manifest page's read** (issue #4391): the departure's manifests, the
+ * **The manifest page's read**: the departure's manifests, the
  * shop's offline erasure epoch and the trip's snapshot revision they were read
  * at, on the pool, writing nothing. The epoch and revision are read first and
  * every manifest statement starts after them:

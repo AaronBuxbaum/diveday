@@ -5,7 +5,7 @@ import type { TodayRowsContext } from "./today-rows-context";
 import { at } from "./today-shared";
 
 /**
- * **Rostered and away** (fourth review, item 12): one `crew_away` row on each
+ * **Rostered and away**: one `crew_away` row on each
  * departure ahead that somebody on its crew said they are away for, naming
  * them and their days, pointing at the crew editor.
  *
@@ -24,7 +24,7 @@ export function pushCrewAwayRows(actions: TodayAction[], ctx: TodayRowsContext):
   const { crewAway } = ctx.wave;
   const { inWindow, shopSlug, timeZone, locale, t, now } = ctx;
   for (const trip of inWindow) {
-    // A crew member a staffer said is working it anyway raises nothing (#2678).
+    // A crew member a staffer said is working it anyway raises nothing.
     const away = (crewAway.get(trip.id) ?? []).filter((person) => !person.acknowledged);
     if (away.length === 0) continue;
     const when = at(trip.startsAt, timeZone, locale);

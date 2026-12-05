@@ -2,7 +2,7 @@ import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import type { BoatWorkCode, BoatWorkItem } from "./rules";
 
 /**
- * The words a boat's work wears (third review, item 4). `boatWorkItems`
+ * The words a boat's work wears. `boatWorkItems`
  * (src/features/crew-and-boats/boat-work/rules.ts) decides which jobs a departure carries; this is the
  * one resolver both of its readers render them through, Today's rows for the
  * boat and the boat's own band, so "4 people missing rental sizes" is the same

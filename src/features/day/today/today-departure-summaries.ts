@@ -54,8 +54,8 @@ export type DepartureSummary = {
   capacity: number;
   /**
    * The seats on sale: `capacity` capped at the boat's certificate (H-20261009-certificate-caps-seats,
-   * `sellableSeats`). Open seats and the readiness bar count against this
-   * (#2388), as the booking transaction does.
+   * `sellableSeats`). Open seats and the readiness bar count against this,
+   * as the booking transaction does.
    */
   sellableCapacity: number;
   /** A practice departure (ADR 20261012-rehearsal-departures). */
@@ -72,7 +72,7 @@ export type DepartureSummary = {
    * `blockedAboard`/`blockedAshore` were separate numbers, and the card's
    * naming condition read `blocked === 1` — so on a boat with one diver
    * blocked aboard and one blocked ashore it rendered two lines, one person
-   * each, both known by name, and named neither (issue #791). Each line asks
+   * each, both known by name, and named neither. Each line asks
    * about its own group now, so its condition is correct on its own.
    */
   blockedAshoreNames: string[];
@@ -81,7 +81,7 @@ export type DepartureSummary = {
    * How `blocked` splits once roll call starts, which is what stops the card
    * contradicting itself. `blocked` stays the readiness fact about the whole
    * roster and is the right number for the counts line; these two say which of
-   * those divers the *sentence* can still be about (issue #698).
+   * those divers the *sentence* can still be about.
    *
    * - `blockedAboard` — blocked and already on the boat. The more serious of
    *   the two: the gate is behind them, not in front. Boarding a blocked diver
@@ -120,7 +120,7 @@ export type DepartureSummary = {
    * The card's celebration used to fire on `boarded === booked`, which counts
    * bookings — so Today threw confetti while the manifest, reading the same
    * departure, correctly refused to close a checkpoint with a divemaster
-   * unaccounted for. Two surfaces, one fact, two answers (issue #789);
+   * unaccounted for. Two surfaces, one fact, two answers;
    * `docs/product/glossary.md` is explicit that "divers alone were never the
    * whole boat".
    *
@@ -136,13 +136,13 @@ export type DepartureSummary = {
    * Where the crew last said this boat was, and when (ADR
    * 20260904-reef-all-the-way-down, Budget rule 4), by `boatStageOf`: the
    * same reading the departure header and the manifest strip print, so the
-   * three say one word (UX review 2026-10-10, item 1). Null when nobody has
+   * three say one word. Null when nobody has
    * said anything today, which renders nothing.
    */
   stage: TripStageReading | null;
   /**
-   * **What the divers aboard came for, as counts** (D12/#1172 with D23/#1183,
-   * issue #1386). Empty on a departure nobody answered on — which renders
+   * **What the divers aboard came for, as counts**. Empty on a departure nobody answered on — which
+   * renders
    * nothing, so a shop that never asks never sees a row about it.
    *
    * Read for the whole day in one query below, never one per station.
@@ -168,8 +168,8 @@ export type CrewedSessionSummary = {
 };
 
 /**
- * **Who is standing in a crew clash on the queue's boats** (H-20260916-may-one-hull-carry, issues #1776
- * and #1814) — one batched read of `crewClashesByTrip` across every departure
+ * **Who is standing in a crew clash on the queue's boats** (H-20260916-may-one-hull-carry) — one
+ * batched read of `crewClashesByTrip` across every departure
  * the queue cares about, never one query per boat.
  *
  * The departures asked about are the queue's own window (`inWindow`) and every
@@ -184,7 +184,7 @@ export type CrewedSessionSummary = {
  * `crewClashPhase` both ask `hasReturned`). That is a deliberate silence, not
  * coverage elsewhere: a crew member nobody tapped is not a roll-call subject,
  * so neither the roll call nor the close-out will name them afterwards. It is
- * said while the boat is out (#1814) because that is the last moment it can
+ * said while the boat is out because that is the last moment it can
  * change who is counted aboard.
  */
 export async function standingCrewClashes(
@@ -241,7 +241,7 @@ export async function standingCrewClashes(
   // ago is no longer a station, and it is the boat this question is about.
   const [clashes, boatClashes, divers, crew, stages, meetingWindows] = await Promise.all([
     crewClashesByTrip(db, shopId, ids, now),
-    // The hull half of the same fault (H-20260916-may-one-hull-carry, issue #2135): one batched read.
+    // The hull half of the same fault (H-20260916-may-one-hull-carry): one batched read.
     boatClashesByTrip(db, shopId, ids, now),
     listDepartureRollCallByTrip(db, shopId, ids),
     listDepartureCrewRollCallByTrip(db, shopId, ids),
@@ -302,8 +302,8 @@ export type SeatWantedInterest = {
 
 /**
  * How many want in, and every one of them in the order they asked: the row
- * offers the first whose whole party fits the open seats (dive-domain review
- * of #2656, m2), as the roll does, never "a seat opened" to a party of four
+ * offers the first whose whole party fits the open seats, as the roll does, never "a seat opened"
+ * to a party of four
  * for one seat.
  */
 export type SeatWantedFront = { count: number; interests: SeatWantedInterest[] };
@@ -426,7 +426,7 @@ async function boardedAfterLastDive(
 }
 
 /**
- * **Blocked divers aboard a boat that is still out** (issue #2064).
+ * **Blocked divers aboard a boat that is still out**.
  *
  * Every other readiness row on Today comes from the forward-looking horizon
  * (`inHorizonReadiness`), which drops a departure an hour after it sails. That
@@ -437,10 +437,10 @@ async function boardedAfterLastDive(
  * are not back yet, by the departure stage pill's own rule (`tripPhaseOf`: the
  * crew's tap beats the clock, so a late boat stays out and one that tied up
  * early is home), and keeps only divers the crew counted aboard at any of its
- * checkpoints (`listBoardedAtAnyCheckpointByTrip`, issue #2142).
+ * checkpoints (`listBoardedAtAnyCheckpointByTrip`).
  *
  * **A boarding outranks a later desk cancel**, as it does for the fly-safe
- * reader (issue #1836). Both roll-call writers refuse a cancelled departure, so
+ * reader. Both roll-call writers refuse a cancelled departure, so
  * a standing `boarded` at any checkpoint is older than the cancel and was true when
  * it was made: the people it names are on that boat. A cancelled departure
  * nobody boarded is not out at all, so its rows never leave the week count.
@@ -507,7 +507,7 @@ export async function blockedAboardOnBoatsOut(
   );
   if (byClock.length === 0) return { out: [], blocked: [] };
   // Boarded at the dock *or* first counted aboard at a later checkpoint — a
-  // diver picked up at the second site is on this boat too (issue #2142).
+  // diver picked up at the second site is on this boat too.
   const boardedAnywhere = await listBoardedAtAnyCheckpointByTrip(
     db,
     shopId,
@@ -551,7 +551,7 @@ export async function departureCardFacts(
   meetingWindows: Awaited<ReturnType<typeof meetingWindowsByTrip>>,
 ) {
   const tripIds = trips.map((t) => t.id);
-  // What the divers on these boats came for, as counts (issue #1386).
+  // What the divers on these boats came for, as counts.
   // **One query for the whole day**, keyed on the trip ids already in hand —
   // one call per station is the shape this is written to avoid, and the reader
   // leaves departures nobody answered on out of its map entirely, so an

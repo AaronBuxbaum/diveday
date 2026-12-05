@@ -42,8 +42,8 @@ export type PreparedGearImport = {
 };
 
 /**
- * **Rows per gear file, tighter than the shared `MAX_IMPORT_ROWS`** (security
- * review, #1846). `commitGearImport` writes the whole file in one transaction,
+ * **Rows per gear file, tighter than the shared `MAX_IMPORT_ROWS`**. `commitGearImport` writes the
+ * whole file in one transaction,
  * several statements a row, so the shared 20,000 is a transaction holding
  * locks and a pooled connection for as long as 100,000 writes take. Two
  * thousand is more units and service records than any one shop's register
@@ -136,7 +136,7 @@ function serviceKind(value: string | null): GearServiceKind {
 }
 
 export function prepareGearImport(csv: string): PreparedGearImport {
-  // **The same four caps the contacts importer enforces** (issue #1846). The
+  // **The same four caps the contacts importer enforces**. The
   // server action's body limit is 16 MB, and every row is a gear write; an
   // unbounded file is an unbounded request against a database every tenant
   // shares. Checked before the grid is walked, so nothing is read from a file

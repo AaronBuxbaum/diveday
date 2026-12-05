@@ -171,10 +171,10 @@ async function cancellableBookings(
         eq(bookings.shopId, shopId),
         eq(bookings.personId, personId),
         eq(bookings.status, "booked"),
-        // Not a seat the desk has checked in (the trail, issue #2702).
+        // Not a seat the desk has checked in (the trail).
         not(seatCheckedIn),
         // Not a minor's seat whose contact a party's lead typed: that mailbox
-        // may not cancel it (issue #4003, `seatAddressIsLeadTyped`).
+        // may not cancel it (`seatAddressIsLeadTyped`).
         or(isNull(bookings.contactTypedByLeadAt), isNotNull(bookings.claimedAt)),
         liveTrip(),
       ),
@@ -476,7 +476,7 @@ export async function handleInboundReplyKeyword(
     true,
   );
   // The written record every other cancel path sends, with the money line in
-  // it (issue #2294). The reply above answers on the channel the diver used;
+  // it. The reply above answers on the channel the diver used;
   // this goes to the address on their record, as it does from `/ready` and the
   // roster. Never throws, so a mail failure cannot undo the outcome.
   await sendBookingCancelledNotice(

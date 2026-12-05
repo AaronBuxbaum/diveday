@@ -14,7 +14,7 @@ import { livePerson } from "@/db/trips/trips";
 import { DAY_MS } from "@/lib/time/clock";
 
 /**
- * **"Processed with PADI"** (fifth-loop ideas, item 46): whether the shop has
+ * **"Processed with PADI"**: whether the shop has
  * told the agency about a card it issued. It records the shop's own act and
  * issues nothing; the agency sends its own card. Every card the shop issues
  * can carry it: a level card, an Enriched Air card and a specialty card, each

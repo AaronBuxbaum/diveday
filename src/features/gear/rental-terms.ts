@@ -1,7 +1,6 @@
 /**
  * **A shop's rental terms** — its own plain words, printed on every rental
- * ticket above the "Received by" line (Aaron, 2026-10-08; ADR
- * 20260815-minimal-gear-register, amended 2026-10-08).
+ * ticket above the "Received by" line (ADR 20260815-minimal-gear-register).
  *
  * The terms are the shop's text, never DiveDay's: nothing here supplies a
  * default, and an empty box stores nothing so a ticket prints no terms at all.

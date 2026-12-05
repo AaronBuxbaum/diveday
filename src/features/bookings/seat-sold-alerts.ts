@@ -14,8 +14,8 @@ import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Tell the desk when a seat sells** (loop 5, row 8; glossary "Seat-sold
- * alert"): the hourly scan's half. For each shop that switched the Features
+ * **Tell the desk when a seat sells** (glossary "Seat-sold alert"): the hourly scan's half. For
+ * each shop that switched the Features
  * row on (`shops.seat_sold_alerts_enabled`, off for a new shop), one email to
  * each owner and manager with the seats sold since the last pass, counted by
  * departure and nothing about who bought them.

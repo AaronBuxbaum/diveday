@@ -106,7 +106,7 @@ export const diveSiteFormSchema = z.object({
    */
   tideStationId: z.string().trim().max(20).optional().default(""),
   /**
-   * The shop's answer to the distance prompt beside that id (issue #1731) — a
+   * The shop's answer to the distance prompt beside that id — a
    * checkbox, so an absent key is an unchecked box rather than a malformed
    * post, exactly as `fitTone` reads an absent value as "work it out".
    *
@@ -123,7 +123,7 @@ export const diveSiteFormSchema = z.object({
   marineLife: z.string().trim().max(400),
   marineLifeDescription: z.string().trim().max(1_200),
   difficulty: z.string().trim().max(120),
-  // "yes", "no" or "" from the select beside difficulty (issue #2214); absent
+  // "yes", "no" or "" from the select beside difficulty; absent
   // from an older form reads as "not said".
   snorkelSuitable: z.string().trim().max(3).optional().default(""),
   /** The shop's own words about depth; it never replaces the two numbers. */
@@ -177,7 +177,7 @@ export const diveSiteFormSchema = z.object({
   landmarks: z.string().max(8_000).optional(),
   creatures: z.string().max(8_000).optional(),
   // Recreational rungs only — a site may not demand a working rating of a
-  // paying diver (issue #630). Read off the domain layer's own list rather than
+  // paying diver. Read off the domain layer's own list rather than
   // respelled, so the picker and the parse cannot disagree.
   minimumCertificationLevel: z.preprocess(
     (value) => (value === "" ? null : value),
@@ -194,7 +194,7 @@ export const diveSiteFormSchema = z.object({
   routeLabel: z.string().trim().max(80).optional(),
   routeNote: z.string().trim().max(240).optional(),
   /**
-   * The shop's own note about running this site (issue #1204) — staff-only,
+   * The shop's own note about running this site — staff-only,
    * and the one string on this form no diver ever reads. Bounded loosely here
    * so the refusal can name its own rule (`planningNoteTooLong`) rather than
    * arriving as the form-wide "invalid".
@@ -269,7 +269,7 @@ export function parseDiveSiteForm(
   }
   // Its own code rather than the form-wide "invalid": the note is one box on a
   // ~4,000px form, and a banner that only said "check the form" would send a
-  // staffer hunting through ten sections for it (issue #1204).
+  // staffer hunting through ten sections for it.
   if ((parsed.data.planningNote ?? "").length > MAX_PLANNING_NOTE_LENGTH) {
     return { ok: false, error: "planningNoteTooLong" };
   }

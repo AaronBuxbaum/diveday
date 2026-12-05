@@ -114,7 +114,7 @@ export type ImportSummary = {
   notesAdded: number;
   /**
    * Sizes the file carried that no size box could hold, filed as staff notes
-   * instead (issue #1801). Counted on the result screen because the per-row
+   * instead. Counted on the result screen because the per-row
    * warnings live in the preview, and a shop importing four hundred rows will
    * not catch twelve of them there.
    */
@@ -422,7 +422,7 @@ export async function commitContactImport(
       .where(and(eq(cards.shopId, shopId), eq(cards.kind, "specialty"), isNull(cards.deletedAt)));
     // Numberless rows drop out, the same way the nitrox map below drops its
     // own: a row with no identifier is a card nobody has read a number off —
-    // a shop-issued one awaiting its agency number (issue #975) — and it
+    // a shop-issued one awaiting its agency number — and it
     // cannot be what an incoming numbered card is a duplicate of.
     const seenSpecialty = new Map(
       liveSpecialty
@@ -528,8 +528,8 @@ export async function commitContactImport(
           })
           .where(and(eq(people.id, id), eq(people.shopId, shopId)));
         // A file that replaces a diver's phone takes the links texted to the
-        // old number with it, as a staff edit does (#3902); filling a missing
-        // one takes nothing (#4057).
+        // old number with it, as a staff edit does; filling a missing
+        // one takes nothing.
         if (
           before &&
           contactReplaced({ email: null, phone: before.phone }, { email: null, phone })
@@ -767,7 +767,7 @@ async function writeEvidence(
       // claiming a BCD, a regulator, a wetsuit, a mask, fins and weights — for
       // up to 20,000 divers in one action, at a shop whose catalog may hold
       // none of them, and the packing-list reader applies no catalog filter.
-      // Those defaults are `false` now (issue #1793), so this spread no longer
+      // Those defaults are `false` now, so this spread no longer
       // has a default to beat. It stays because it is a *claim*: a file carries
       // none about which pieces a diver wants — a size column says what fits,
       // not what they asked for — and saying so out loud is the same reading
@@ -909,7 +909,7 @@ async function writeEvidence(
   // a fresh signature per the shop's own currency rule, so a row with a
   // more current claim should fill that gap, not be silently dropped.
   //
-  // **Superseding never ends a hold** (glossary: Medical hold, issue #3780):
+  // **Superseding never ends a hold** (glossary: Medical hold):
   // a refusal the owner retired, or a referral a rider's fresh link moved off
   // its seat, still outranks every signature older than it, so an uncleared
   // referral blocks the import superseded or not. A superseded record counts
@@ -988,8 +988,8 @@ async function writeEvidence(
    * **A declined size becomes a staff note, not a rental-fit note.**
    *
    * `rental_fit_profiles.note` is the diver's own words to the crew: it is
-   * diver-visible and diver-editable on their gear form (`recordRentalFitNote`,
-   * issue 627). A prior shop's staff shorthand there is words put in the
+   * diver-visible and diver-editable on their gear form (`recordRentalFitNote`). A prior shop's
+   * staff shorthand there is words put in the
    * diver's mouth that the diver can then delete. `internal_notes` is the
    * staff-side record, shared across the diver record and the live boat
    * manifest — which is exactly where "prefers 5mm not 3mm" belongs and where

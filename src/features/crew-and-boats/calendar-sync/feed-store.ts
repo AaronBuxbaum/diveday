@@ -163,7 +163,7 @@ export async function verifyCalendarFeed(
     // all, and that is not a reason to refuse their feed.
     .leftJoin(userAccounts, eq(userAccounts.personId, people.id))
     // A person deleted from their diver record keeps their roles (a soft delete), so the roles
-    // check below is not enough: the delete is a door of its own (issue #4011).
+    // check below is not enough: the delete is a door of its own.
     .where(and(eq(people.id, feed.subjectId), isNull(people.deletedAt)))
     .limit(1);
   if (!row) return null;

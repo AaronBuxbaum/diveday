@@ -28,8 +28,8 @@ export type CalendarEvent = CalendarTrip & {
   /**
    * RFC 5545 `SEQUENCE`: how many times this event has been revised. It must
    * rise monotonically per UID and only for a **material** change, which is
-   * why it comes from `trips.revision` rather than from anything derived here
-   * (issue #1165). Required rather than optional: there are two callers, both
+   * why it comes from `trips.revision` rather than from anything derived here.
+   * Required rather than optional: there are two callers, both
    * have the number, and a default would be a fabricated revision.
    */
   sequence: number;
@@ -118,7 +118,7 @@ export function calendarDocument(input: {
  *
  * `stamp` is separable from `startsAt` because the event a diver puts in their
  * calendar **begins at the dock call**, not at the moment the lines come off
- * (issue #1165) — while DTSTAMP still wants an instant tied to the trip
+ * — while DTSTAMP still wants an instant tied to the trip
  * itself. Defaulting it to `startsAt` keeps every existing caller byte-for-byte
  * identical.
  *

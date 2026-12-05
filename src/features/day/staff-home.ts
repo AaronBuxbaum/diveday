@@ -5,7 +5,7 @@ import { shopSlugFromStaffUrl } from "@/lib/public-site/public-routes";
 
 /**
  * **A staffer who misses inside `/shop/**` goes back to their day, never to
- * the sales site** (UX audit 2026-10-07, item 13). An unknown staff URL and
+ * the sales site**. An unknown staff URL and
  * every `notFound()` a staff page throws both land on the root 404 page
  * (`src/app/not-found.tsx`), under the root layout where the shop's chrome
  * never runs, and the one door that page used to offer was `/`, DiveDay's

@@ -21,8 +21,8 @@ import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { log } from "@/lib/platform/log";
 
 /**
- * **A refund Stripe accepted and later reported failed or canceled** (issue
- * #2291, `charge.refund.updated`). The card was closed, the bank returned it:
+ * **A refund Stripe accepted and later reported failed or canceled** (`charge.refund.updated`). The
+ * card was closed, the bank returned it:
  * the money is back in the shop's Stripe balance, and the books that said it
  * went back are wrong until this runs.
  *
@@ -45,7 +45,7 @@ import { log } from "@/lib/platform/log";
  * brings `refunded_cents` back to where it stood.
  *
  * Not told to the accounting integrations: an `order.refunded` they received
- * stays booked there (a follow-up, out of #2291's scope).
+ * stays booked there (out of #2291's scope).
  */
 
 export type RefundFailureInput = {
@@ -107,7 +107,7 @@ export async function recordStripeRefundFailure(
 }
 
 /**
- * **A failure delivered before the refund it undoes** (issue #3835): DiveDay
+ * **A failure delivered before the refund it undoes**: DiveDay
  * has not counted the refund yet, so there is nothing to reverse, but the
  * failure is written down with the refund's own amount, so the refund's own
  * `charge.refunded`, stamped earlier and delivered later, nets it off
@@ -312,7 +312,7 @@ async function reverseOnCheckout(
     );
   const coveredIds = covered.map((row) => row.bookingId);
   return db.transaction(async (tx): Promise<RefundFailureOutcome> => {
-    // Seats, then the checkout: the one order for this pair (issue #2335).
+    // Seats, then the checkout: the one order for this pair.
     await lockSeatsInOrder(tx, coveredIds);
     const [current] = await tx
       .select()

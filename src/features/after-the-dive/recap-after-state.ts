@@ -96,7 +96,7 @@ export type AfterStateProps = {
   /** The trip's date, already formatted in the shop's zone. */
   when: string;
   /**
-   * **What ties the logbook sheet to the shop's record** (reviews of #2745).
+   * **What ties the logbook sheet to the shop's record**.
    * `reference` is the booking's short reference and `asOf` the instant this
    * page read the record, in the shop's zone with the zone named, so a signer
    * can see a page that was printed from an old tab. `signable` is whether the
@@ -110,13 +110,12 @@ export type AfterStateProps = {
   sites: RecapSite[];
   /**
    * Where the day went against where it meant to go, or null when it went to
-   * plan — which is the ordinary answer and renders nothing extra at all
-   * (issue #1191).
+   * plan — which is the ordinary answer and renders nothing extra at all.
    */
   diveRecord: DiveRecordComparison | null;
   /**
    * When this diver may fly, already worded in the shop's zone
-   * (`src/lib/safety/fly-safe.ts`, issue #1425), or null when the record could not
+   * (`src/lib/safety/fly-safe.ts`), or null when the record could not
    * say. `anchor` picks the sentence: the clock started at the last recorded
    * exit, or at the day's scheduled end. Informs, gates nothing.
    */
@@ -125,7 +124,7 @@ export type AfterStateProps = {
    * Per site the day dived, the species that site's field guide names.
    *
    * **What the place may hold, never what this dive did.** The drawer this
-   * feeds is future-tense and scoped to the site by construction (issue #1192),
+   * feeds is future-tense and scoped to the site by construction,
    * and it stays that way now that a sighting can be recorded: `observedSpecies`
    * below is the other field, deliberately, because merging them would let the
    * shop's standing claim about a reef render as somebody's report of a day.
@@ -133,7 +132,7 @@ export type AfterStateProps = {
   fieldGuide: { siteName: string; rows: { id: string; catalogSlug: string | null }[] }[];
   /**
    * **What the crew wrote down that they saw** — catalog slugs, in dive order,
-   * deduped (issue #1190, delight report D30).
+   * deduped.
    *
    * Present only when somebody recorded it. Empty is the ordinary state and
    * renders nothing, which is the boundary: a species is never inferred from
@@ -149,8 +148,8 @@ export type AfterStateProps = {
    */
   computerDives: RecapProfileDive[];
   /**
-   * The course this departure taught, with what the shop recorded for it
-   * (issues #1196, #1205). Null on an ordinary charter and then nothing about
+   * The course this departure taught, with what the shop recorded for it.
+   * Null on an ordinary charter and then nothing about
    * courses renders — see `CourseAfterState` for the overclaim rule.
    */
   course: RecapPageData["course"];
@@ -181,11 +180,11 @@ export type AfterStateProps = {
     crewThanks: string | null;
     crewThanksChoice: string | null;
   } | null;
-  /** The crew a diver can thank under the review (loop 5, row 6); none, no thanks field. */
+  /** The crew a diver can thank under the review; none, no thanks field. */
   crewChoices: Array<{ choice: string; name: string }>;
   /**
    * The diver's own private pulse, when they have left one — never a review and
-   * never public (D40, issue #1200). Its presence is also what puts the way back
+   * never public. Its presence is also what puts the way back
    * on screen.
    */
   ownPulse: { categories: RecapPulseCategory[]; note: string | null } | null;
@@ -201,7 +200,7 @@ export type AfterStateProps = {
    */
   nextDeparture: { title: string; when: string } | null;
   /**
-   * **The day's record as a picture** (issue #1081): the same worded facts the
+   * **The day's record as a picture**: the same worded facts the
    * card below renders, assembled in `buildAfterStateProps` so the export and
    * the screen cannot disagree. It carries **no URL, token or slug** — that
    * absence is the whole reason this surface exports an image rather than
@@ -211,7 +210,7 @@ export type AfterStateProps = {
   postcard: PostcardImage;
   /**
    * The one departure this diver is pointed at, or null when the board has
-   * nothing for them (D35, issue #1195). Every candidate has already been
+   * nothing for them. Every candidate has already been
    * through `decideTripAdmission`, so the card can never suggest a boat they
    * could not board.
    */
@@ -221,14 +220,14 @@ export type AfterStateProps = {
   /** The pick's booking page carrying this diver's own handoff, or null. */
   nextDiveHref?: string | null;
   /**
-   * **The seat this diver already holds next**, worded, in place of a pick
-   * (fifth-loop ideas, item 37): only a diver with nothing booked is offered a
+   * **The seat this diver already holds next**, worded, in place of a pick:
+   * only a diver with nothing booked is offered a
    * new boat. Null on `/recap`, which is written to be forwarded, so a stranger
    * holding it is never told where the diver will be.
    */
   bookedNext?: { date: string; title: string; time: string } | null;
   /**
-   * **One quiet "what's next" row** (issue #4328): the next course on the
+   * **One quiet "what's next" row**: the next course on the
    * shop's ladder for this diver, else the shop's dive package for a diver on
    * their second day or later. Null when the shop sells neither to them.
    */
@@ -268,7 +267,7 @@ export type AfterStateProps = {
   actions: {
     submitReview: (formData: FormData) => void | Promise<void>;
     uploadPhoto: (formData: FormData) => void | Promise<void>;
-    /** "Stop sharing" on the diver's own photo shared with the boat (#2806). */
+    /** "Stop sharing" on the diver's own photo shared with the boat. */
     unsharePhoto: (formData: FormData) => void | Promise<void>;
     startTip: (formData: FormData) => void | Promise<void>;
     submitPulse: (formData: FormData) => void | Promise<void>;
@@ -400,8 +399,7 @@ export async function buildAfterStateProps(input: {
    * whose capability is revocable and already discloses prep state. **Never
    * from `/recap/<token>`**: that link is signed for 180 days, cannot be
    * revoked, and is written to be forwarded — a handoff minted off it would
-   * hand a diver's contact details to whoever the recap reached
-   * (security review, 2026-09-06).
+   * hand a diver's contact details to whoever the recap reached.
    */
   mintHandoff: boolean;
   /**
@@ -606,7 +604,7 @@ export async function buildAfterStateProps(input: {
           }
         : null,
     // The readiness link's upload is the one that verifies a revocable token;
-    // any readiness link shares, the page right after booking too (#4059).
+    // any readiness link shares, the page right after booking too.
     canShareWithBoat: input.mintHandoff,
     actions,
   };
@@ -663,7 +661,7 @@ function postcardFor(input: {
       : t("recap.diveDayNumber", { count: data.visitCount }),
     facts,
     // Filled in by `SavePostcard` from what the diver types, in their browser
-    // and nowhere else (issue #1193).
+    // and nowhere else.
     privateLine: null,
     recordedBy: t("recap.recordedBy", { shopName: shop.name }),
   };

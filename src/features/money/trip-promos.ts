@@ -277,7 +277,7 @@ export async function tripIdsSuitedToADeal(
   return new Set(rows.map((row) => row.id));
 }
 
-/** What a last-minute deal sold (fifth loop, item 28). */
+/** What a last-minute deal sold. */
 export type DealOutcome = { seats: number; seatsCents: number };
 
 /**

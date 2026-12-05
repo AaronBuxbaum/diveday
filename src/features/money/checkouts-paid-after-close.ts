@@ -27,8 +27,8 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Money Stripe captured on a session DiveDay had already closed** (issue
- * #2335). `markCheckoutPaidBySessionId` refuses such a completion (the price it
+ * **Money Stripe captured on a session DiveDay had already closed**. `markCheckoutPaidBySessionId`
+ * refuses such a completion (the price it
  * quoted no longer describes any seat) and writes `paid_after_close_*` instead
  * of dropping it; this module is the staff side: the queue on the Orders index
  * and the refund it offers. No automatic refund: Aaron's call in the issue's

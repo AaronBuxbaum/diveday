@@ -60,7 +60,7 @@ export type CheckInQueueRow = {
   endsAt: Date;
   /**
    * `no_show` is here because the row must not vanish the instant a staffer
-   * releases the seat (issue #1209): the diver who walks in as the lines come
+   * releases the seat: the diver who walks in as the lines come
    * off needs an Undo to walk back to, and the shop needs somewhere to be told
    * who is waiting for the seat. It leaves the queue when the arrivals window
    * does, like every other row.
@@ -69,7 +69,7 @@ export type CheckInQueueRow = {
   /**
    * The desk has this diver seen: the seat is held and the arrival trail's
    * newest word is `arrived` (`seatCheckedIn`, src/db/boarding/arrival-provenance.ts).
-   * Not a seat status (issue #2702): a released seat keeps its sighting
+   * Not a seat status: a released seat keeps its sighting
    * standing, and this reads false on it.
    */
   checkedIn: boolean;
@@ -115,7 +115,7 @@ export type CheckInQueueRow = {
    * Feeding the gate the badge's narrower answer is what drew "Did not dive?"
    * over a diver the crew were still looking for — the writer refused the tap,
    * so no seat was lost, but the counter spent two taps inviting the desk to
-   * write off a missing person (dive-domain-expert review, issue #1704).
+   * write off a missing person.
    */
   onTheWater: OnTheWater;
   /**
@@ -180,7 +180,7 @@ export async function hasArrivals(db: AppDb, shopId: string, now: Date = nowDate
  *
  * The person half of the search is `personSearchMatch`
  * (`src/db/people/person-search.ts`), so Today's arrival lookup finds a diver by
- * name, email or phone exactly as the diver search does (issue #1765).
+ * name, email or phone exactly as the diver search does.
  *
  * `tripId` narrows the read to one departure: the Trip page, once arrivals open.
  */
@@ -533,9 +533,9 @@ function sameArrivalOperation(
  * An undo that names nothing keeps the old newest-wins-only behaviour, as roll
  * call's does at departure: an event with no `retractsClientEventId` was
  * queued by a build that predates the field, on a phone in a dry bag, and
- * refusing it would discard a correction a staffer really made. (Roll call
- * refuses one after a dive, where a `cleared` reaches back to another meeting
- * day, issue #3951; an arrival carries no missing-diver alarm.)
+ * refusing it would discard a correction a staffer really made. (Roll call refuses one after a
+ * dive, where a `cleared` reaches back to another meeting day, an arrival carries no missing-diver
+ * alarm.)
  */
 function offlineArrivalRefusal(input: {
   newest: NewestArrival | undefined;
@@ -554,8 +554,8 @@ function offlineArrivalRefusal(input: {
 }
 
 /**
- * **A queued tap is about the seat and the morning the tablet saw** (issue
- * #3830). Two facts the device could not know when it tapped, both read from
+ * **A queued tap is about the seat and the morning the tablet saw**. Two facts the device could not
+ * know when it tapped, both read from
  * the seat now:
  *
  * - The seat was claimed after the tablet saved its copy. A claim re-points a
@@ -621,14 +621,14 @@ export async function checkInBooking(
   const source = input.source ?? "live";
   // A device clock ahead of the server's must not outrank a live tap made
   // after it: the trail is read newest first, so a stored instant is never
-  // later than the moment it reached us (#2702).
+  // later than the moment it reached us.
   const occurredAt = offlineEventInstant(input.occurredAt, now);
   return db.transaction(async (tx) => {
     // The counter actor is durably recorded in the check-in activity trail.
     const recordedBy = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
     if (!recordedBy) return { ok: false, reason: "staff_not_found" };
 
-    // The departure, then the seat (`lockSeatDeparture`, #2324): one joined
+    // The departure, then the seat (`lockSeatDeparture`): one joined
     // `for update` took both in the planner's order, booking first.
     const tripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
     if (!tripId) return { ok: false, reason: "not_found" };
@@ -675,7 +675,7 @@ export async function checkInBooking(
         return { ok: true, bookingId: booking.id, personName: booking.personName, duplicate: true };
       }
     }
-    // The trail is the only record of an arrival (issue #2702), so it is the
+    // The trail is the only record of an arrival, so it is the
     // one asked whether this tap changes anything. Read under the seat's lock:
     // a second device greeting the same diver waits here and then finds them
     // already seen.
@@ -749,7 +749,7 @@ export async function checkInBooking(
       offlineSnapshotSavedAt: source === "offline" ? (input.offlineSnapshotSavedAt ?? null) : null,
       occurredAt,
     });
-    // One line, read twice (issues #1202, #1187, #2701): the trail's "checked
+    // One line, read twice: the trail's "checked
     // in", and the crew walking to the boat reading "Ada Lindqvist has checked
     // in." on the manifest's catch-up strip ("did anyone tell them?"). Inside
     // this transaction, so a check-in whose handoff line silently failed to
@@ -815,14 +815,14 @@ export async function undoCheckInBooking(
   const source = input.source ?? "live";
   // A device clock ahead of the server's must not outrank a live tap made
   // after it: the trail is read newest first, so a stored instant is never
-  // later than the moment it reached us (#2702).
+  // later than the moment it reached us.
   const occurredAt = offlineEventInstant(input.occurredAt, now);
   return db.transaction(async (tx) => {
     // The undo actor is durably recorded alongside the check-in reversal.
     const recordedBy = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
     if (!recordedBy) return { ok: false, reason: "staff_not_found" };
 
-    // The departure, then the seat (`lockSeatDeparture`, #2324): one joined
+    // The departure, then the seat (`lockSeatDeparture`): one joined
     // `for update` took both in the planner's order, booking first.
     const tripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
     if (!tripId) return { ok: false, reason: "not_found" };
@@ -923,7 +923,7 @@ export async function undoCheckInBooking(
     }
 
     // The retraction is the `cleared` row alone; the seat word never said
-    // "arrived", so there is nothing on `bookings` to put back (issue #2702).
+    // "arrived", so there is nothing on `bookings` to put back.
     await tx.insert(bookingArrivalEvents).values({
       shopId: input.shopId,
       tripId: booking.tripId,

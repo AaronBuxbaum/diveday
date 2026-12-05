@@ -38,7 +38,7 @@ export function e2eTestRouteAuthorized(request: Request): boolean {
 }
 
 /**
- * **The one refusal every `/api/test/*` route answers with** (issue #2751),
+ * **The one refusal every `/api/test/*` route answers with**,
  * whichever check refused: a closed harness gate, a real shop, or no shop at
  * all. One shape, so a caller cannot tell from the answer which of them it
  * failed, and a real tenant's slug reads exactly like one that does not exist.
@@ -51,7 +51,7 @@ export function testRouteRefused(): Response {
 export type DemoTenant<Shop> = { ok: true; shop: Shop } | { ok: false; response: Response };
 
 /**
- * **The one demo-fixture gate** (issue #2751): a fixture route writes only to
+ * **The one demo-fixture gate**: a fixture route writes only to
  * a demo tenant, never to a real shop, whatever slug it was handed. Checks the
  * harness gate again (`e2eTestRouteAuthorized`) before `findShop` runs, so no
  * route can reach the lookup through this gate without it, then refuses a
@@ -91,7 +91,7 @@ function nonDemoFixtures(): Set<string> {
 
 /**
  * **A shop this server made real-shaped**, by minting it with `demo: false`
- * (issue #2783) or by a fact that clears a minted demo's flag for one capture
+ * or by a fact that clears a minted demo's flag for one capture
  * (`chargeToRoomInvoice`). The door's teardown drops a demo shop or one held
  * here, and nothing else that is not a demo: a caller names a slug, but only
  * this server's own memory makes a non-demo shop droppable, so no slug can

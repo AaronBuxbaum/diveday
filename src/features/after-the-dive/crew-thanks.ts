@@ -5,15 +5,15 @@ import { liveTrip } from "@/db/trips/trips";
 import type { CrewThanksRuling } from "@/lib/after-the-dive/reviews";
 
 /**
- * **Thanks to the crew** (loop 5, row 6; glossary "Crew thanks"): the line a
+ * **Thanks to the crew** (glossary "Crew thanks"): the line a
  * diver can leave a crew member under their review. This file is the crew
  * side: what a crew member reads on their Today, and the staff hide.
  *
  * Three rules hold it. It is **the crew member's own**: the read is by their
  * person id and their shop, never a shop-wide list. It is **never the
  * diver's name**: the line is read without who wrote it, as a thank-you from
- * a diver. And **staff pass each one on first** (issue #4261,
- * `crew_thanks_ruling`): a thanks reaches the crew member's Today only once
+ * a diver. And **staff pass each one on first** (`crew_thanks_ruling`): a thanks reaches the crew
+ * member's Today only once
  * staff passed it on from the review moderation queue, and one they held
  * stays with the shop's record. An erased diver's thanks is gone with their
  * review (`scrubReviews`).

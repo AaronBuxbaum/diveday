@@ -190,7 +190,7 @@ export async function runShopBackup(
   if (!uploaded.ok) return fail(uploaded.errorCode);
   // The answers are in the shop's storage now, and only now: a scheduled run
   // says so on the shop's trail, once for this delivery, and on each diver's
-  // trail the first time (#3871; layer-2 dock review S2). A failed upload, or
+  // trail the first time (layer-2 dock review S2). A failed upload, or
   // a retry before one lands, writes nothing.
   if (input.trigger === "scheduled") {
     await recordScheduledBackupMedicalAnswers(db, {

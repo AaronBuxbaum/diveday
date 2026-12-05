@@ -32,8 +32,8 @@ import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **The after-hours desk ping's reads, writes and one send path** (D4, Aaron
- * 2026-10-09). The rule is `src/lib/messages/desk-hours.ts`; the words are
+ * **The after-hours desk ping's reads, writes and one send path**. The rule is
+ * `src/lib/messages/desk-hours.ts`; the words are
  * `src/lib/messages/notifications/desk-emails.ts`.
  *
  * Called by the two inbound webhooks (email and WhatsApp) once a message is
@@ -90,7 +90,7 @@ export async function staffLogins(db: DbExecutor, shopId: string): Promise<Staff
 
 /**
  * A live, unanswered message that could page somebody by itself: its sender
- * vouched for by the channel and not flagged as spam (#2311). The count and
+ * vouched for by the channel and not flagged as spam. The count and
  * the trailing ping read this, so neither is wider than the webhook's own
  * trigger.
  */
@@ -274,7 +274,7 @@ async function pingRecipients(
 }
 
 /**
- * **The trailing ping** (#2311): the hourly sweep's half of the batching
+ * **The trailing ping**: the hourly sweep's half of the batching
  * clock. A message that lands while a staffer's clock is still running is
  * `batched` — they were pinged minutes ago — and before this, with nothing
  * arriving after it, it waited until morning.

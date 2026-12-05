@@ -10,8 +10,8 @@ import type { SealedSecretSample } from "@/lib/platform/secret-box";
 
 /**
  * One stored value of each sealed-secret kind the deploy's key check samples
- * besides two-factor (`keyringOpensSamples`, `scripts/check-sealing-keys.ts`;
- * issue #3022): a WhatsApp access token, a connector's credential envelope and
+ * besides two-factor (`keyringOpensSamples`, `scripts/check-sealing-keys.ts`): a WhatsApp access
+ * token, a connector's credential envelope and
  * a backup destination's access key. The oldest row of each kind, because the
  * oldest is the one most likely still sealed under a previous key. Read-only.
  * Left out: a demo shop, whose seeded backup key is deliberately not a real

@@ -22,7 +22,7 @@ export type TripManifestShop = TripOverviewShop &
   };
 
 /**
- * The departure page's Divers and Details tabs, in one call (issue #2757): the
+ * The departure page's Divers and Details tabs, in one call: the
  * overview and the guests share one read of the trip, its requirements,
  * readiness and prep list (`./trip-shared-reads`), the latest stage and what
  * the reader may do. Details-only inputs have a separate deferred reader. `null` when there is no such departure in this shop.

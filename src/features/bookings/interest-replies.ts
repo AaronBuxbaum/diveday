@@ -75,8 +75,7 @@ type Delivery =
   | { status: "failed"; errorCode?: string };
 
 /**
- * **Reply to a date request, record it, and close the request as `replied`**
- * (issue #2555).
+ * **Reply to a date request, record it, and close the request as `replied`**.
  *
  * The address is the one on the request, never one the form supplies: a staffer
  * chooses the words, not who receives them. Email when the diver left one (the
@@ -103,7 +102,7 @@ export async function sendInterestReply(
     sentByPersonId: string;
     /**
      * A private charter's quote for the whole boat, as the staffer typed it in
-     * the shop's major unit (loop 5, row 11). Parsed here, in the currency this
+     * the shop's major unit. Parsed here, in the currency this
      * writer reads, stores and sends it in, never one the caller names. Blank
      * is no quote.
      */
@@ -189,7 +188,7 @@ export async function sendInterestReply(
   const replyId = crypto.randomUUID();
   // The claim and the reply's row are one write: a crash after it leaves a
   // request closed as replied *with* a reply on record, still `pending` until
-  // the provider has answered (issue #3892). Nothing is sent inside it.
+  // the provider has answered. Nothing is sent inside it.
   //
   // The address is read **from the claim itself**, not from the read above: an
   // erasure that blanked the request in between does not close it, so the claim

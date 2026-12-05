@@ -1,7 +1,7 @@
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **What a shop wants to remember about running a site** (issue #1204) — the
+ * **What a shop wants to remember about running a site** — the
  * silted-up entry, the mooring ball somebody moved, the ranger who wants a
  * call first.
  *

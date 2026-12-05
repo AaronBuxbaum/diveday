@@ -38,7 +38,7 @@ import { hasReturned, hasSailed } from "@/lib/trips/trips";
  * counts a head count differently than the queue that chases it would let the
  * two disagree about whether a person is accounted for.
  *
- * There is no act of closing the day any more (2026-10-05). The evening is a
+ * There is no act of closing the day any more. The evening is a
  * reading of what already happened — every boat home, who counted it, what the
  * day took in — and nothing to press. A "Close the day" button used to record
  * who closed it and what was still open; nothing ever read that record, and
@@ -101,8 +101,7 @@ export type CloseoutTripInput = {
   /**
    * **Divers the departure actually carried** — the roster less every seat the
    * shop's own records place ashore, which is the crew's `not_boarded` at the
-   * dock first and the desk's `no_show` mark second (`seatSailed`, issue
-   * #1689).
+   * dock first and the desk's `no_show` mark second (`seatSailed`).
    *
    * Its own field rather than a narrowing of `booked`, because the readers
    * either side of it want the roster: the departure's open-seats debrief
@@ -197,7 +196,7 @@ export type CloseoutRollCallGap = {
   latestMarkedDive?: number;
   /**
    * When the newest standing result at `latestMarkedDive` was taken, diver or
-   * crew (issue #2925). Absent or null reads as unknown, and an unknown never
+   * crew. Absent or null reads as unknown, and an unknown never
    * softens.
    */
   latestMarkAt?: Date | null;
@@ -205,7 +204,7 @@ export type CloseoutRollCallGap = {
 
 /**
  * **How long an open count may sit with no new mark and still read as being
- * taken** (issue #2925, Aaron's decision of 2026-10-22). Past this, nobody is
+ * taken** (Aaron's decision of 2026-10-22). Past this, nobody is
  * counting, and an open count on a boat at sea is an unreconciled count. A
  * false alarm costs the desk a glance; a false calm costs a missing diver.
  */
@@ -297,7 +296,7 @@ function departureStatus(
 ): Pick<CloseoutDeparture, "status" | "gapReason" | "diveNumber" | "uncounted" | "openCount"> {
   if (gap) {
     // **A count still being taken at sea is not a count never closed**
-    // (visual triage of PR #2918, item 1b), within the narrow window
+    // (item 1b), within the narrow window
     // `countStillBeingTaken` names. The open checkpoint and its count stay on
     // the departure, so the station says so and links to it.
     if (countStillBeingTaken(trip, gap, tripGaps, now, timeZone, historical)) {
@@ -358,13 +357,13 @@ const NOT_BACK_ABOARD_REASONS: ReadonlySet<RollCallGapReason> = new Set([
 ]);
 
 /**
- * **Whether an open after-dive count is a count still being taken** (visual
- * triage of PR #2918, item 1b; dive-domain review of 56ba7c1). Every check
+ * **Whether an open after-dive count is a count still being taken** (item 1b, dive-domain review of
+ * 56ba7c1). Every check
  * must pass; any doubt reads the gap loud, which is the safe direction.
  *
  * 1. The gap is an unfinished count, and no gap on the trip, diver or crew,
  *    records a person not back aboard.
- * 2. Not a past day's record: a record never softens (issue #2662).
+ * 2. Not a past day's record: a record never softens.
  * 3. She has sailed (`hasSailed`; the first hour reads loud, harmlessly) and
  *    is **not yet due back**: `now < endsAt`, never the late-arrival hour,
  *    because the stale-count alert reaches shore from `endsAt` on.
@@ -378,8 +377,8 @@ const NOT_BACK_ABOARD_REASONS: ReadonlySet<RollCallGapReason> = new Set([
  *    a diver or a guide is left at the first site, whichever half it is and
  *    whichever gap headlines (re-review B1).
  * 7. Somebody marked somebody at that checkpoint within the last
- *    `OPEN_COUNT_QUIET_MS`: a count left half done is not in progress
- *    (issue #2925). A missing mark time, or one later than `now`, reads loud.
+ *    `OPEN_COUNT_QUIET_MS`: a count left half done is not in progress.
+ * A missing mark time, or one later than `now`, reads loud.
  */
 function countStillBeingTaken(
   trip: CloseoutTripInput,
@@ -451,7 +450,7 @@ export function assembleDayCloseout(input: {
   gaps: readonly CloseoutRollCallGap[];
   timeZone: string;
   now?: Date;
-  /** The day the trips are from, when it is not today's (a past day, issue #2662). */
+  /** The day the trips are from, when it is not today's (a past day). */
   shopDay?: string;
   /** A past day's record (`pastDayCloseout`): an open count never softens on it. */
   historical?: boolean;
@@ -549,7 +548,7 @@ export type StationClose = {
    * The homecoming numbers are built from this and never from `booked`, at
    * both scales: the day's sentence and the station's own sentence say the
    * same thing about one boat, and reading two different counts is how they
-   * would come to disagree (issue #1689).
+   * would come to disagree.
    */
   sailed: number;
   /** Same person in both roles; back requires positive final evidence in both. */
@@ -572,13 +571,12 @@ export type StationClose = {
    * safe rather than correct: such a station is `unreconciled`, `allHome` is
    * false, and the sentence on screen is the gap reason's own rather than these
    * numbers. Widening it would mean a second gap reader, which is the thing
-   * this file exists not to have (issue #1689's review, finding 8).
+   * this file exists not to have (issue #1689's review).
    */
   back: number;
   /**
    * **Crew this station sent out** — the trip's assigned crew less the ones a
-   * human recorded ashore at the dock (`crewAshore`, src/lib/boarding/manifests.ts;
-   * issue #1689).
+   * human recorded ashore at the dock (`crewAshore`, src/lib/boarding/manifests.ts).
    *
    * Assigned was the wrong number for a sentence about who came home, and the
    * dock reality that reaches it is a last-minute crew change: swap a
@@ -630,7 +628,7 @@ export type EveningClose = {
   closing: boolean;
   /**
    * **Souls the day sent out** — divers and crew, across every departure
-   * (issue #1346; ADR 20260904-reef-all-the-way-down, slice 16h). Tabular
+   * (ADR 20260904-reef-all-the-way-down, slice 16h). Tabular
    * figures.
    *
    * It counted seats until 2026-09-05: a sum of non-cancelled bookings, which
@@ -645,8 +643,8 @@ export type EveningClose = {
   /**
    * The diver half of {@link out}, for a sentence that names both.
    *
-   * **Divers who sailed, not seats that were sold** (issue #1689; the rule is
-   * `seatSailed`). A seat the crew marked `not_boarded` at the dock, or
+   * **Divers who sailed, not seats that were sold** (the rule is `seatSailed`). A seat the crew
+   * marked `not_boarded` at the dock, or
    * the desk marked `no_show`, is the shop's own word that the person was not
    * aboard, and while this summed `booked` the sentence counted them out *and*
    * back — both numbers moving together, so even `out === back` held and the
@@ -655,7 +653,7 @@ export type EveningClose = {
   divers: number;
   /**
    * The crew half of {@link out} — the crew the day's boats **carried**, never
-   * the crew they rostered (issue #1689; see {@link StationClose.crewSailed}).
+   * the crew they rostered (see {@link StationClose.crewSailed}).
    */
   crew: number;
   /**
@@ -672,8 +670,8 @@ export type EveningClose = {
    * rare on purpose; spending it on an unverified day is worse than not
    * spending it.
    *
-   * **And every station's assigned crew has to be accounted for** (issue
-   * #1346). `status` comes from `listRollCallGaps`, whose crew population is
+   * **And every station's assigned crew has to be accounted for**. `status` comes from
+   * `listRollCallGaps`, whose crew population is
    * only crew who *already have a result* — so a shop that has never tapped a
    * crew roll call could never raise a crew gap, and this line said every boat
    * was home while the same boat's manifest said `crew_awaiting`. The fix
@@ -686,7 +684,7 @@ export type EveningClose = {
    */
   allHome: boolean;
   /**
-   * **Tomorrow from tonight** (fifth-loop ideas, item 2): tomorrow's tanks and
+   * **Tomorrow from tonight**: tomorrow's tanks and
    * rental pieces across its departures, said once `loadOutDue`. Null before
    * today's last scheduled return, or for a tomorrow with no departure.
    */
@@ -722,7 +720,7 @@ export function assembleEveningClose(
       // same rule (`rollCallCheckpoints`, src/lib/boarding/roll-call.ts).
       const closingCheckpoint = rollCallCheckpoints(departure.plannedDives).at(-1) ?? "departure";
       const crewCounts = crewRollCallCounts(closingCheckpoint, departure.crew);
-      // **Both halves of the sentence count who was carried** (issue #1689). A
+      // **Both halves of the sentence count who was carried**. A
       // rostered hand the crew recorded ashore at the dock is not a body the
       // boat left with, and reading `crewAssigned` put them in `out` and in
       // `back` at once — so the arithmetic came out even and the moment was
@@ -847,7 +845,7 @@ export function dayTakings(
 /**
  * One departure's paid tips (`tipsByDeparture`, `src/features/after-the-dive/crew-tips.ts`): the
  * per-boat line under the day's tips, so the crew of each boat can see what
- * the divers left them (UX review 2026-10-11, item 18).
+ * the divers left them.
  */
 export type BoatTips = { tripId: string; startsAt: Date; label: string; cents: number };
 
@@ -912,7 +910,7 @@ export type DepartureLoadOut = {
 };
 
 /**
- * **Tomorrow from tonight** (fifth-loop ideas, item 2): a day's departures
+ * **Tomorrow from tonight**: a day's departures
  * added together, which is what the fill station and the gear room do every
  * evening on a whiteboard. Null for a day with no departure, so nothing is
  * said about it.

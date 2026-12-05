@@ -69,7 +69,7 @@ export type LadderStep = {
 };
 
 /**
- * **The course ladder for the Courses page** (fifth-loop ideas, item 45): for
+ * **The course ladder for the Courses page**: for
  * each course with a next step and anyone in the last twelve months, how many
  * finished it here and how many went on, the names of those who did not, and
  * the next session to ask them to.
@@ -364,7 +364,7 @@ export type DiverNextCourse = {
 };
 
 /**
- * **The next rung for one diver** (issue #4328): the course that follows the
+ * **The next rung for one diver**: the course that follows the
  * highest level card this diver holds here (any agency, any state), or the
  * entry certification for a diver with none, read off the shop's catalog by
  * the same rule as the ladder (`nextCourseFor`). Null when the shop has no

@@ -4,7 +4,7 @@ import { diveSites } from "@/db/schema/index";
 import type { ServiceWindow } from "@/lib/trips/service-window";
 
 /**
- * **A site closed this month** (loop 5, row 5; glossary "Site closure"). One
+ * **A site closed this month** (glossary "Site closure"). One
  * window per site, typed over the last, or null to open it again. Scoped to
  * the shop and its live sites; returns whether a row changed. Nothing else
  * moves: departures planned there keep their dives, and the board warns.

@@ -161,7 +161,7 @@ export async function sendDueCheckoutRecoveries(
       and(
         eq(bookingCheckouts.status, "pending"),
         // A seat's abandoned checkout, never a tip the diver chose not to
-        // finish: nobody is chased for a tip (issue #2718).
+        // finish: nobody is chased for a tip.
         fareCheckout(),
         isNull(bookingCheckouts.abandonedRecoverySentAt),
         lte(bookingCheckouts.createdAt, staleBefore),
@@ -296,7 +296,7 @@ export async function sendDueCheckoutRecoveries(
     // The third path that ever reads a session back from Stripe, so the third
     // that has to record the Customer it reports — a scan that reconciles a
     // checkout no webhook closed is otherwise the one place the id is seen and
-    // dropped (issue #1621).
+    // dropped.
     if (lookup.session.stripeCustomerId) {
       await recordCheckoutStripeCustomer(db, {
         stripeSessionId: checkout.stripeSessionId,

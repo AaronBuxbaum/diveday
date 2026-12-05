@@ -33,7 +33,7 @@ import { requirementWithin } from "@/lib/waivers/requirement";
  * `pagedUpcomingTripsWithCounts`, which already filters to public departures
  * with a seat left, and the words live in the diver bundle.
  *
- * D02's shop-authored experience tags (#1162) are not in the schema yet; when
+ * D02's shop-authored experience tags are not in the schema yet; when
  * 16f adds them they earn a `same_experience` reason above `same_course`. No
  * unused parameter is carried for them today.
  */
@@ -68,7 +68,7 @@ export type WorthALookDeparture = {
   /**
    * Whether this departure leaves earlier or later on the same day, in the shop's zone, than the
    * one being read; null when it leaves on another day. "The same site, another day" is wrong
-   * for a second boat to the reef the same morning (#4390).
+   * for a second boat to the reef the same morning.
    */
   sameDay: "earlier" | "later" | null;
 };
@@ -85,7 +85,7 @@ export type WorthALookSubject = {
   /**
    * What the departure asks of anybody (its own gate folded with its sites'),
    * or null when it asks nothing. A suggestion may never ask more than the
-   * departure being read (fourth UX review, item 10).
+   * departure being read.
    */
   requirement?: SiteCertRequirement | null;
   /**
@@ -121,7 +121,7 @@ function sameDayRelation(
 }
 
 /**
- * **Asks no more than the boat being read** (fourth UX review, item 10): no
+ * **Asks no more than the boat being read**: no
  * higher rung on the ladder, no nitrox the read boat does not ask, no
  * specialty it does not ask. A reader of an Open Water boat, or a first-timer
  * reading a Discover Scuba session, is never pointed at a boat that would
@@ -184,7 +184,7 @@ export function worthALook(input: {
   for (const candidate of input.candidates) {
     // The boat they are already reading is not an alternative to itself.
     if (candidate.tripId === subject.tripId) continue;
-    // Never a boat that asks more than this one (fourth UX review, item 10).
+    // Never a boat that asks more than this one.
     if (!asksNoMoreThan(candidate.requirement, subject.requirement)) continue;
     // A first-timer's course session is only ever offered its own course: a
     // fun dive asks a card even where the shop never rated the site.

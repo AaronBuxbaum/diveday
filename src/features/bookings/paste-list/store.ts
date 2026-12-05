@@ -141,7 +141,7 @@ export type PastedSeatOutcome =
  * A chosen record must be one the preview could have offered for that row,
  * re-read here: a posted id never names somebody the staffer was not shown.
  * A record picked by its name alone carries the typed name, so the booking
- * holds the seat when the names disagree (issue #1556), as the counter's
+ * holds the seat when the names disagree, as the counter's
  * name prompt does; one picked by its own email or number lands released, as
  * a search pick does.
  */

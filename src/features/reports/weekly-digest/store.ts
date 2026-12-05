@@ -131,8 +131,8 @@ export type WeeklyDigestUnsubscribeContext = {
 
 /**
  * Mints the opt-out link one Monday email carries: a fresh, never-expiring
- * `weekly_digest_unsubscribe` capability for the staffer it goes to (issue
- * #3721). The sender calls it once the week's claim has landed, so a pass that
+ * `weekly_digest_unsubscribe` capability for the staffer it goes to. The sender calls it once the
+ * week's claim has landed, so a pass that
  * lost the claim mints nothing.
  */
 export async function issueWeeklyDigestUnsubscribeToken(

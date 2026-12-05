@@ -20,7 +20,7 @@ import { type RollCallCheckpoint, rollCallCheckpointOrdinal } from "@/lib/boardi
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **One departure's passenger count**, each number defined once (issue #2785).
+ * **One departure's passenger count**, each number defined once.
  *
  * Every number here counts **seats on the roster, divers and other passengers
  * alike**. **Crew are never in it**: their roll call is

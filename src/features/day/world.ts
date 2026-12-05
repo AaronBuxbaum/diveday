@@ -1,5 +1,5 @@
 /**
- * The shop's day as the harness walks it, written once (issue #2752).
+ * The shop's day as the harness walks it, written once.
  *
  * The one-day simulation (`scripts/simulate-day`) walks these states in order
  * on its frozen clock, and `pnpm check:route-coverage` reads the same list to

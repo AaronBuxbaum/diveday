@@ -17,8 +17,8 @@ import {
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **The drill log's writer, its delete and its two readers** (loop 5, row 2;
- * `src/lib/safety/safety-drills.ts`). The Safety tab's gate is the writer's gate: who
+ * **The drill log's writer, its delete and its two readers** (`src/lib/safety/safety-drills.ts`).
+ * The Safety tab's gate is the writer's gate: who
  * may read the record may add to it. Every read is the shop's own and live
  * (`deleted_at is null`).
  */

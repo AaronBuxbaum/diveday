@@ -8,12 +8,12 @@ import type { AppDb } from "@/db/client";
 import { getSignedRecordShopAnswers, getSignedWaiverForDiver } from "@/db/waivers/waivers";
 
 /**
- * **One signed release, as this reader may see it** (issue #2757). What they
+ * **One signed release, as this reader may see it**. What they
  * may read comes first, from live roles: the medical answers, the physician's
- * evaluation, the shop's own questions, and the medical alert (owner and
- * manager only here: this page has no departure whose crew the reader could be
- * on, issue #2960). Never the full questionnaire on render: it is read by
- * tapping "Show answers", whose action records the read (issue #2157). The
+ * evaluation, the shop's own questions, and the medical alert (owner and manager only here: this
+ * page has no departure whose crew the reader could be on). Never the full questionnaire on render:
+ * it is read by
+ * tapping "Show answers", whose action records the read. The
  * answers to the shop's own questions every staff role reads, as they read the
  * release. `null` when the record is not this diver's in this shop.
  */

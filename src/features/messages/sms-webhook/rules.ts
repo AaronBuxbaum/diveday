@@ -38,7 +38,7 @@ const PROVIDER_STATUS_BY_SMS_STATUS: Record<string, ProviderEmailStatus | undefi
 /**
  * The failure reasons SNS writes into `providerResponse`, compared
  * lower-cased. A failed receipt keeps one of these verbatim and anything else
- * as `unrecognized_response` (issue #2531): the field is the carrier's free
+ * as `unrecognized_response`: the field is the carrier's free
  * text, a carrier is free to quote the number or the message in it, and it is
  * stored on the delivery row.
  */

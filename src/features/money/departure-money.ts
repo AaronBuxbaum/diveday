@@ -1,5 +1,5 @@
 /**
- * **Which boats and which kinds of day make money** (fifth loop, item 26).
+ * **Which boats and which kinds of day make money**.
  *
  * Pure grouping over the month's departures as `getMonthlyReport` returns
  * them, each already carrying its own net (`netCents`: the departure's

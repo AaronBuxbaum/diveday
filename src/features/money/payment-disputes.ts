@@ -67,7 +67,7 @@ export type DisputeOutcome =
  *
  * Never moves money and never touches the order's balance or a seat's
  * payment. A close with status `lost` writes the **reversal line**
- * (`reversed_at`, issue #2292, Aaron 2026-10-13): money the bank took back,
+ * (`reversed_at`): money the bank took back,
  * read on the order page ({@link listLostDisputes}) and in Reports' money out,
  * beside what was paid rather than instead of it. The first lost close sets it
  * and nothing moves it, so a replay writes no second reversal.
@@ -297,7 +297,7 @@ export async function listOpenPaymentDisputes(
   }));
 }
 
-/** A dispute the shop lost: the reversal line the order page shows (issue #2292). */
+/** A dispute the shop lost: the reversal line the order page shows. */
 export type LostPaymentDispute = {
   id: string;
   amountCents: number;

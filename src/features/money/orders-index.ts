@@ -32,7 +32,7 @@ export const ORDER_STATUSES = orderStatus.enumValues;
  * The back office beside the ledger, read only for payment-settings managers
  * (`visible`): stuck payment operations, refunds the shop owes, checkouts paid
  * after close, failed and unattributed refunds, and payouts with this month's
- * room charges per hotel (fifth-loop ideas, item 57). Unattributed refunds
+ * room charges per hotel. Unattributed refunds
  * stay separate (ADRs 20260813-shop-cancellation-refunds-itself and
  * 20261012-payouts-reach-diveday).
  */

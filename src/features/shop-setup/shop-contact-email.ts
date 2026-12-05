@@ -6,7 +6,7 @@ import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * Proving a shop controls its front-desk address (issue #1288). The token is
+ * Proving a shop controls its front-desk address. The token is
  * minted for one address, sent only to that address, and consuming it sets
  * `shops.contact_email_confirmed_at` only while the shop still names that
  * address -- so a manager cannot mint on an inbox they control and then bless
@@ -129,8 +129,8 @@ const ADDRESS_CHANGED_UNDER_CLAIM = Symbol("diveday:contact-email-address-change
  * submits of the same link cannot both succeed and a token minted for an old
  * address can never bless a new one.
  *
- * Two things close the window between the claim and the stamp (security
- * review finding on #1296): the shop row is locked first, so a concurrent
+ * Two things close the window between the claim and the stamp: the shop row is locked first, so a
+ * concurrent
  * `setShopContact` serialises behind this transaction rather than slipping a
  * new address in between the two statements; and the stamp itself is
  * conditional on the address, so if it ever matched nothing the claim rolls

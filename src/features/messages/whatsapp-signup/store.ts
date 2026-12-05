@@ -62,8 +62,7 @@ function registerMayHaveBound(failure: { step: SignupStep; errorCode?: string })
 }
 
 /**
- * **Finish an Embedded Signup, in the one order that is safe** (issues #1766
- * and #1769).
+ * **Finish an Embedded Signup, in the one order that is safe**.
  *
  * 1. **Exchange the code**, **read the posted WABA with the token it
  *    returns**, and **find the posted number among that WABA's numbers**, with

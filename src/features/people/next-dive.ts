@@ -19,7 +19,7 @@ export type BookedDeparture = { tripId: string; title: string; startsAt: Date };
 /**
  * **The departures this diver is already booked on**, still to sail, soonest
  * first: a live, scheduled departure with a seat of theirs that is not
- * cancelled and not held (fifth-loop ideas, item 37). The recap never offers one of these as "your
+ * cancelled and not held. The recap never offers one of these as "your
  * next dive", and a diver who holds one is told so instead of being sold
  * another seat.
  */
@@ -67,7 +67,7 @@ export async function bookedDepartures(
 export const NEXT_DIVE_CANDIDATE_WINDOW = 12;
 
 /**
- * **The one departure the recap points a diver at** (D35, issue #1195) — the
+ * **The one departure the recap points a diver at** — the
  * database half of `src/lib/people/next-dive.ts`, which owns the rules.
  *
  * Two obligations shape every read below.
@@ -133,7 +133,7 @@ export async function nextDiveForBooking(
     input.booked ?? bookedDepartures(db, { shopId: input.shopId, personId: input.personId, now }),
   ]);
   if (input.noneIfBooked && booked.length > 0) return null;
-  // **Never a seat they already hold** (fifth-loop ideas, item 37): offering
+  // **Never a seat they already hold**: offering
   // Sana "Back to Molasses Reef" on a departure she is booked on reads as the
   // shop not knowing her.
   const bookedIds = new Set(booked.map((trip) => trip.tripId));
@@ -151,7 +151,7 @@ export async function nextDiveForBooking(
     readCertificationEvidence(db, input.shopId, input.personId),
     // The diver's course seats, read once like the cards: a departure after a
     // course they are booked on is suggested exactly as the booking door would
-    // sell it (issue #2058).
+    // sell it.
     listCourseSeatsInTraining(db, input.shopId, [input.personId]),
     // One read, and only for a day that wears a lens at all: every candidate
     // the rule can fire on shares this exact row, so there is no per-candidate

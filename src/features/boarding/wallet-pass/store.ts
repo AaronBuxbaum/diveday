@@ -301,7 +301,7 @@ export async function voidWalletPassesForPerson(
   const now = nowDate();
   // One statement for every pass, and one for the registrations of the owned
   // ones: each pass carries its own rewritten content and hash, so they travel
-  // as a recordset the update joins to (issue #4600).
+  // as a recordset the update joins to.
   const rewritten = rows.map((row) => {
     const owned = ownedBookings.has(row.bookingId);
     const content: PassContent = {

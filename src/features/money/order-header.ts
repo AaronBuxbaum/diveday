@@ -15,7 +15,7 @@ import { canPersonViewShopReports } from "@/features/reports/reporting";
  *
  * The dispute is withheld from anyone who may not read the shop's money — the same reader Today
  * shows the dispute row to, checked against live roles (ADR 20261009-stripe-reversals-reach-diveday).
- * So are the reversal lines of disputes the shop lost (issue #2292).
+ * So are the reversal lines of disputes the shop lost.
  */
 export async function loadOrderHeader(
   db: AppDb,

@@ -105,7 +105,7 @@ export async function seasonScale(
         // one. The tie-break used to be `asc(bookings.id)` — a
         // `defaultRandom()` uuid — so which of two divers on the same boat got
         // named was decided by a uuid, differently in every freshly seeded
-        // database (issue #1753).
+        // database.
         //
         // `people.full_name` is already joined and selected here, so the
         // predictable key costs nothing; `asc(bookings.id)` stays last as the

@@ -59,7 +59,7 @@ export async function hasSentTripRecap(db: DbExecutor, shopId: string, tripId: s
         eq(bookings.tripId, tripId),
         seatNotCancelled,
         ne(bookings.status, "no_show"),
-        // Never sent one while held (#2082), so not owed one either.
+        // Never sent one while held, so not owed one either.
         isNull(bookings.identityUnconfirmedAt),
       ),
     );
@@ -189,7 +189,7 @@ export async function unpauseTripRecapAutoSend(
 export type SendTripRecapsResult =
   | { ok: true; summary: RecapRunSummary }
   | { ok: false; reason: "not_found" }
-  /** Somebody on the departure is "not back aboard" (#2123): nothing was sent. */
+  /** Somebody on the departure is "not back aboard": nothing was sent. */
   | { ok: false; reason: "held" };
 
 export async function sendTripRecaps(
@@ -262,7 +262,7 @@ async function sendRecaps(
         // tip/review asks that ride the same page) would be dishonest
         // (Codex finding).
         ne(bookings.status, "no_show"),
-        // A held seat waits for staff to confirm who took it (#2082): the
+        // A held seat waits for staff to confirm who took it: the
         // recap is about the matched diver record, sent to its address.
         isNull(bookings.identityUnconfirmedAt),
         eq(trips.status, "scheduled"),
@@ -276,7 +276,7 @@ async function sendRecaps(
               eq(trips.recapAutoSendPaused, false),
               isNotNull(trips.endsAt),
               // A recap a staffer released late (`unpauseTripRecapAutoSend`) —
-              // a hold on a missing diver can outlast the lookback (#2123) —
+              // a hold on a missing diver can outlast the lookback —
               // is in the window by its rescheduled time, not lost to it.
               or(gt(trips.endsAt, since), gt(trips.recapAutoSendAt, since)),
               or(
@@ -288,10 +288,10 @@ async function sendRecaps(
     );
   // A diver the crew left at the dock never dived, for the same reason a
   // no-show never did — but nobody marks a no-show for someone who turned up,
-  // so the roll call is the only place that fact is written (issue #2105).
+  // so the roll call is the only place that fact is written.
   const ashore = await bookingsLeftAtTheDock(db, candidates);
   // And nobody on a boat with somebody "not back aboard" is told "welcome
-  // back" (issue #2123). Not recorded as skipped: the recap is still owed.
+  // back". Not recorded as skipped: the recap is still owed.
   const waiting = await bookingsWaitingOnAMissingPerson(db, candidates, now);
   const rows = candidates.filter(
     (row) => !ashore.has(row.booking.id) && !waiting.has(row.booking.id),
@@ -379,7 +379,7 @@ async function sendRecaps(
       for (const r of tripRows) {
         flySafeByBooking.set(
           r.booking.id,
-          // Same silence as the page for a rider or a snorkeler (issue #2383).
+          // Same silence as the page for a rider or a snorkeler.
           isDiver(r.booking.participantType)
             ? flySafeFrom({
                 executedDives: executed,

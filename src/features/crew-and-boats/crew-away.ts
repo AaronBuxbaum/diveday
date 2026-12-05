@@ -19,15 +19,15 @@ export type CrewAway = {
   /** Their days away that the departure meets on, soonest first. */
   blocks: AvailabilityBlock[];
   /**
-   * A staffer said they are working this departure anyway (issue #2678): the
+   * A staffer said they are working this departure anyway: the
    * diver pages drop the "to be confirmed" mark and Today drops the row.
    */
   acknowledged: boolean;
 };
 
 /**
- * **Who is rostered on a departure and away on a day it meets** (fourth
- * review, item 12), for each of `tripIds` that has anybody: the one join the
+ * **Who is rostered on a departure and away on a day it meets**, for each of `tripIds` that has
+ * anybody: the one join the
  * staffing week makes and every other staff surface did not. Marcus marked
  * himself away for the weekend while rostered on both Sunday sessions, and the
  * board, the owner's Today and his own session card all read as if he would be
@@ -57,7 +57,7 @@ export async function crewAwayByTrip(
   const byTrip = new Map<string, CrewAway[]>();
   if (tripIds.length === 0) return byTrip;
   const blocksIn = (range: { from: string; to: string }) =>
-    // Dates only: no surface this feeds prints why somebody is away (#2673).
+    // Dates only: no surface this feeds prints why somebody is away.
     listCrewAvailabilityBlocks(db, shopId, range, "dates_only");
   const rosterRead = db
     .select({
@@ -122,7 +122,7 @@ export async function crewAwayByTrip(
     if (away.length === 0) continue;
     const list = byTrip.get(row.tripId) ?? [];
     // An acknowledgement covers the days away it was said about: one told
-    // after it raises the row again (security and dock reviews of #2678).
+    // after it raises the row again.
     const saidAt = acknowledged.get(acknowledgedKey(row.tripId, row.personId));
     list.push({
       personId: row.personId,

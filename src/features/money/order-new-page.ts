@@ -6,7 +6,7 @@ import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accou
  * The new order panel's question in one call. A shop that cannot accept
  * payments reads nothing more (the index refuses it); otherwise the customer a
  * link named and the booking it was opened from, if any. Anyone else is found
- * by the picker's search (issue #4601).
+ * by the picker's search.
  */
 export async function getOrderNewPage(
   db: AppDb,

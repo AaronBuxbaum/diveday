@@ -32,7 +32,7 @@ import { type SimilarDeparture, similarDepartures } from "@/lib/bookings/similar
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **The first writer of `bookings.status = "no_show"`** (issue #1209).
+ * **The first writer of `bookings.status = "no_show"`**.
  *
  * The value has existed in the enum since the beginning and a dozen readers
  * branch on it — `ready.ts`, `recap.ts`, `tips.ts`, `closeout.ts` — every one
@@ -121,15 +121,15 @@ export async function activeStaffRecorderId(
  * leaving the expected list is the change most likely to land while a captain
  * is already walking to the boat with a phone in their hand.
  *
- * **It writes nothing to the arrival trail, and that is the point** (issue
- * #1558). Missing the boat is not the desk taking back what it saw: a staffer
+ * **It writes nothing to the arrival trail, and that is the point**. Missing the boat is not the
+ * desk taking back what it saw: a staffer
  * stood in front of this diver at 06:40 and tapped them in, and that happened
  * whatever the seat becomes afterwards. The trail is an append-only record of
  * sightings, so the only rows it takes are a new statement about who was seen
  * — and the retraction it *does* take is `undoCheckInBooking`'s, where the desk
  * is saying it was wrong about that. The standing `arrived` row left here is
  * why the diver reads as checked in again once `undoBookingNoShow` below puts
- * the seat back, with nothing written about arrival (issue #2702).
+ * the seat back, with nothing written about arrival.
  *
  * It does **not** survive as a dive day. Until a `dive-domain-expert` review on
  * 2026-09-11 the two dive-day readers let that row outrank the status this
@@ -177,7 +177,7 @@ export async function markBookingNoShow(
     // it may not see exists.
     if (!seat) return { ok: false, reason: "not_found" };
     // The seat's name: on a held seat the one it was booked under, never the
-    // matched person's (security review 2026-10-16, F1).
+    // matched person's.
     const personName = seatName(seat.fullName, seat);
 
     const gate = noShowGate({
@@ -234,7 +234,7 @@ export async function markBookingNoShow(
 
 /**
  * **"They're here": take the mark back**, for the diver who walks in as the
- * lines come off (issue #4474).
+ * lines come off.
  *
  * The release was real, so by the time somebody taps the seat may have been
  * sold. It used to be one locked transaction that either put the seat back or
@@ -341,7 +341,7 @@ export async function noShowSalvage(
   };
 
   // **One read of the trip, its wait list and the board for every no-show**
-  // (code review 2026-10-13, item 13): the desk used to run this whole chain
+  //: the desk used to run this whole chain
   // once per diver who missed, one after another. The wait list and the trip
   // go out together; the board only when nobody is waiting.
   // **A wait list switched off counts nobody** (the Features page; review
@@ -390,7 +390,7 @@ export async function noShowSalvage(
   // layer 8, F1: the panel promises the day is theirs to take. Each diver's
   // walk is their own, and the divers go side by side.
   //
-  // **A few days at a time, not one** (code review 2026-10-13b, item 36): each
+  // **A few days at a time, not one**: each
   // diver's walk asked one candidate, waited, then asked the next, over up to
   // fifty. Now it asks the next `SALVAGE_STEP` together and keeps the passes
   // in rank order, so the days offered are exactly the ones the one-at-a-time

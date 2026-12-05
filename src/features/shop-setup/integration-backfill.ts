@@ -20,8 +20,8 @@ import { notRehearsal } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **"Send earlier checkouts"** (issue #2606, ADR
- * 20261014-checkouts-reach-integrations): an owner chooses one connected
+ * **"Send earlier checkouts"** (ADR 20261014-checkouts-reach-integrations): an owner chooses one
+ * connected
  * integration and a start date, and the checkouts, tips and checkout refunds
  * completed since then that this provider has never been handed go through the
  * ordinary delivery queue, oldest first.

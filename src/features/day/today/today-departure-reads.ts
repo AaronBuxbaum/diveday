@@ -61,7 +61,7 @@ export async function todaysDepartures(
   shopId: string,
   clock: ShopClock,
 ): Promise<{ id: string; title: string; startsAt: Date; endsAt: Date }[]> {
-  // **By meeting day, not by the departure's one window** (#2557): a course
+  // **By meeting day, not by the departure's one window**: a course
   // that meets on two Saturdays is today's departure on both and on none of
   // the days between. The row carries the day's own window, so "still out or
   // to come" (`nextOfTodaysDepartures`) is that day's, not the whole run's.
@@ -109,7 +109,7 @@ export async function todaysDepartures(
 
 /**
  * **One shop-day's departure cards and nothing else** - the Tomorrow
- * disclosure on the shop home (app audit 2026-10-07, item 2).
+ * disclosure on the shop home.
  *
  * The home used to read tomorrow by calling {@link getTodayWork} a second
  * time at noon tomorrow and keeping only its `departures`: the whole action
@@ -133,7 +133,7 @@ export async function getShopDayDepartures(
   evidence: HorizonReadinessEvidence,
 ): Promise<DepartureSummary[]> {
   const wanted = shopDay(day, timeZone);
-  // By meeting day (#2557), as `getTodayWork` reads today's own cards.
+  // By meeting day, as `getTodayWork` reads today's own cards.
   const trips = evidence.trips.filter((trip) =>
     (evidence.meetingDays.get(trip.id) ?? [trip]).some(
       (d) => shopDay(d.startsAt, timeZone) === wanted,

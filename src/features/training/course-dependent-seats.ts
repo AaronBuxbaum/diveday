@@ -18,7 +18,7 @@ export type DependentCharter = {
 };
 
 /**
- * **The charter seats a course seat carries** (issue #2058, Aaron 2026-10-13):
+ * **The charter seats a course seat carries**:
  * for each student on this course session, the departures ahead the booking
  * door sold them only because this course gets them to the level. Admission
  * is asked twice, with every course seat and without this one; a seat that

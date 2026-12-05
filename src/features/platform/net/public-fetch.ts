@@ -13,7 +13,7 @@ import {
 
 /**
  * A `fetch`-shaped request over `node:http`/`node:https` that can only reach
- * public addresses, checked at connection time (issue #3267).
+ * public addresses, checked at connection time.
  *
  * Global `fetch` resolves the hostname itself and accepts no `lookup`; giving
  * it one would mean an `undici` dispatcher, a new runtime dependency. Node's

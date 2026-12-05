@@ -1,5 +1,5 @@
 /**
- * **What the shop is owed** (fourth UX review, item 23): one figure for the
+ * **What the shop is owed**: one figure for the
  * weekly owner job of chasing money, on the Orders page and in the Monday
  * email's money block.
  *

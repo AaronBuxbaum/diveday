@@ -335,8 +335,8 @@ export async function deleteRecapPhoto(
 }
 
 /**
- * **The sharer takes a photo back from the boat** (issue #2806; ADR
- * 20261016-shared-boat-photos, Consequences): clearing `shared_with_boat_at`
+ * **The sharer takes a photo back from the boat** (ADR 20261016-shared-boat-photos, Consequences):
+ * clearing `shared_with_boat_at`
  * is the whole act, and the photo stays on the sharer's own recap.
  *
  * Only the booking that uploaded the photo may clear it: the caller passes the

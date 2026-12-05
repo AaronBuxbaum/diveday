@@ -63,8 +63,8 @@ const DESK_ADVISORIES: ReadonlySet<FixReason> = new Set<FixReason>([
 ]);
 
 /**
- * **What Filling may say once for everyone** (dock-operator review,
- * 2026-11-24): days ahead, the advisories that are the crew's or the desk's
+ * **What Filling may say once for everyone** (dock-operator review): days ahead, the advisories
+ * that are the crew's or the desk's
  * routine on the day (a depth to talk through, a long gap, a fit, a balance, a
  * contact). When every booked guest shares one, the Booked card says it once
  * on its heading row. A physician's earlier word, a second held seat, an
@@ -90,7 +90,7 @@ export function isBlockerReason(reason: FixReason): reason is ReadinessBlockerCo
 }
 
 /**
- * **One meaning per ink, in every phase** (owner, 2026-11-25): what stops a
+ * **One meaning per ink, in every phase**: what stops a
  * guest boarding (a readiness blocker) is danger, an advisory is warning, and
  * a line with no reason (what they come as, whom with) is a plain, muted fact.
  * Only the ink: which reasons block is readiness's, never this.

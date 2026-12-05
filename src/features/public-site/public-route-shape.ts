@@ -45,7 +45,7 @@ const SHOP_ONLY_CHILDREN = new Set([
 /** Trip child routes that resolve through the departure row. */
 const TRIP_CHILDREN = new Set(["calendar", "arrival-card"]);
 
-/** Course child routes that resolve through the course row (issue #4329). */
+/** Course child routes that resolve through the course row. */
 const COURSE_CHILDREN = new Set(["medical-questions"]);
 
 export function publicRouteShape(pathname: string): PublicRouteShape | null {

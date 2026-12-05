@@ -51,7 +51,7 @@ export type SeatConfirmationText =
  *
  * Every sent text also writes a `seat_text` delivery holding the provider's message id: the SMS
  * receipt handler marks it failed when the carrier later rejects the message, and the roster then
- * stops counting the seat as reachable by text (`textableSeats`, issue #4958).
+ * stops counting the seat as reachable by text (`textableSeats`).
  *
  * `tracked` is the phone-only case: with no email, this text *is* the
  * confirmation, and a sent one writes the booking's `booking_confirmation`
@@ -91,7 +91,7 @@ export async function textStaffSeatingConfirmation(
   if (!observed || !smsRecipient(observed.person.phone)) return { status: "no_number" };
   // A rehearsal sends nothing to anyone (ADR 20261012-rehearsal-departures);
   // a demo shop's sends are held the same way, and a minor's number a party's
-  // lead typed cannot prove a guardian (issue #4003).
+  // lead typed cannot prove a guardian.
   if (observed.isRehearsal || observed.isDemo || seatAddressIsLeadTyped(observed)) {
     return { status: "held" };
   }
@@ -140,7 +140,7 @@ export async function textStaffSeatingConfirmation(
       );
       if (delivery.status !== "sent") return { status: "not_sent" };
       // Every sent text keeps its provider message id, so a carrier failure that
-      // arrives later as an SMS receipt finds this seat (issue #4958).
+      // arrives later as an SMS receipt finds this seat.
       await recordNotificationDelivery(tx, { shopId, bookingId, kind: "seat_text", delivery });
       if (options.tracked) {
         await recordNotificationDelivery(tx, {

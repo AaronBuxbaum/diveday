@@ -91,7 +91,7 @@ type LocalizableCourseCopy = {
 
 /**
  * **A Spanish reader sees the template's Spanish wherever the course still says what the template
- * said** (issue #4915). A string matches when it is exactly the template's English, so a sentence the
+ * said**. A string matches when it is exactly the template's English, so a sentence the
  * shop edited, a course the shop wrote itself and a template version older than this one all stay in
  * the words they have. Run it before `resolveCourseContentDepths`: it matches the text with its
  * depth markers still in. English readers get the course back untouched.

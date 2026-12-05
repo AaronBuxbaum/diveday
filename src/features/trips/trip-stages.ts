@@ -58,7 +58,7 @@ export async function recordTripStage(
     recordedAt?: Date;
   },
 ): Promise<RecordTripStageOutcome> {
-  // **Home said with the count open** (issue #3896): read before the word,
+  // **Home said with the count open**: read before the word,
   // so the event keeps how many the record names as not counted after a dive
   // (`notCountedAtHome`), crew included and anyone recorded not back aboard
   // left to their own band (dock review S1). Home is never refused: the
@@ -256,7 +256,7 @@ function holdsTheBoat(gap: {
  * Read departure timing and crew stage with shop-scoped roll-call data; the
  * clock alone cannot mark a departure home while someone may be in the water.
  *
- * Two answers keep it open (loop 5, row 4; issue #2404): a seat recorded not
+ * Two answers keep it open: a seat recorded not
  * back aboard and not counted since (`listUnaccountedForByTrip`), and **an
  * after-dive count still open**: somebody who went out with no word at an
  * after-dive checkpoint, diver or crew (`listRollCallGaps`, historical mode,
@@ -265,7 +265,7 @@ function holdsTheBoat(gap: {
  * crew's own Home still finishes it (`departureStage`): that is the
  * departure's last word. The record names a seat recorded not back aboard,
  * and, apart from Sailed, a seat no started after-dive count included
- * (`notCountedAfterDive`, #3895); Today keeps chasing that count.
+ * (`notCountedAfterDive`); Today keeps chasing that count.
  * The gap read runs only once the departure would otherwise read finished, so
  * a boat still out costs nothing more.
  */
@@ -289,7 +289,6 @@ export async function readDepartureStage(
     }
     // Finished all the same (the crew's Home): the seats and crew no started
     // after-dive count included, for the record to name apart from Sailed
-    // (#3895).
     if (stage.finished) notCounted = await namedNotCounted(db, shopId, gaps, unaccounted);
   }
   return {
@@ -347,7 +346,7 @@ async function namedNotCounted(
 }
 
 /**
- * **How many Home leaves uncounted** (issues #3895, #3896): the seats and
+ * **How many Home leaves uncounted**: the seats and
  * crew the departure record will name under "Not counted after dive N", read
  * by the same rule at the moment of the tap, so the stored number and the
  * names under it agree when Home is said. A dive nobody started counting

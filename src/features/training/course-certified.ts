@@ -23,7 +23,7 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { canonicalAgency } from "@/lib/training/courses";
 
 /**
- * **Becoming certified is told to the student** (third UX review, item 14).
+ * **Becoming certified is told to the student**.
  *
  * The instructor's Certify tap writes a verified level card; until now the
  * student learned of it from a recap sentence, if the tap came before the

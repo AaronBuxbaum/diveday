@@ -33,7 +33,7 @@ export type PassBooking = {
   boatName: string | null;
   meetingPointLabel: string | null;
   meetingPointAddress: string | null;
-  /** The two finding-the-place notes the trip page shows (ux review 2026-10-11, item 27). */
+  /** The two finding-the-place notes the trip page shows. */
   arrivalLandmark: string | null;
   arrivalParkingNote: string | null;
   /** The departure is a course session: its pass suggests no logbook, the pass reads no cards. */

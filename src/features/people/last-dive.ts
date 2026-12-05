@@ -8,8 +8,7 @@ import { priorVisitStanding } from "@/lib/people/prior-visits";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 
 /**
- * **When this diver last dived, as far as the shop knows** (Aaron,
- * 2026-10-23; ADR 20261023-last-known-dive).
+ * **When this diver last dived, as far as the shop knows** (ADR 20261023-last-known-dive).
  *
  * Three sources, and the record shows the latest of them:
  *
@@ -133,7 +132,7 @@ const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * The earliest day the box takes, enforced here too: the browser's `min` is a
- * hint, and Postgres refuses year 0 with a 500 (security review, 2026-10-23).
+ * hint, and Postgres refuses year 0 with a 500.
  */
 export const EARLIEST_LAST_DIVE: CalendarDate = "1950-01-01";
 

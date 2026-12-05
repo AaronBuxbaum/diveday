@@ -41,7 +41,7 @@ import {
  * departure (`trips.roll_call_alerted_at`, a conditional update, so two passes
  * cannot both send), then tells the shop's owners by email and every device
  * following the departure's manifest by push. Once per departure, and on a
- * course once per meeting day (#2557): each day's count is its own. A pass that
+ * course once per meeting day: each day's count is its own. A pass that
  * reached none of them gives the claim back, so the next one tries again, and
  * so does one whose send path threw: the claim is released in `finally`, the
  * pass goes on to the next departure, and the first throw is rethrown at the
@@ -54,8 +54,8 @@ import {
  * link to the manifest, behind its sign-in. A demo shop and a rehearsal never
  * alert.
  *
- * **The shore contact hears too** (H-20261014-stale-roll-call-recipients, decided 2026-10-15), from the
- * save, once the shop recorded their consent (`shoreAlertRecipient`, #4060):
+ * **The shore contact hears too** (H-20261014-stale-roll-call-recipients), from the
+ * save, once the shop recorded their consent (`shoreAlertRecipient`):
  * one email per departure, in the shop's default language, naming the shop and
  * its phone, the departure, the dive, the counts and when it was sent, with
  * one link, the one that stops these alerts (`roll_call_stale_shore`). Its
@@ -87,9 +87,9 @@ type Claim = keyof typeof CLAIMS;
 /**
  * Take one of the departure's alerts for the meeting day that ended at
  * `dayEndsAt`, or learn another pass already has. A course alerts once per
- * meeting day (#2557): this day's alert is only ever due after it ends, so a
+ * meeting day: this day's alert is only ever due after it ends, so a
  * claim taken before then was about an earlier day, even one sent late, once
- * this day had begun (#2557 review). Returns the claim it replaced (`null`
+ * this day had begun. Returns the claim it replaced (`null`
  * when there was none), or `false` when another pass holds it.
  */
 async function claimAlert(
@@ -146,7 +146,7 @@ async function releaseAlert(
 /** What one departure's alert says: the dive it leads with and both counts. */
 type AlertingGap = {
   title: string;
-  /** The end of the meeting day the alert is about (#2557); a one-day trip's own. */
+  /** The end of the meeting day the alert is about; a one-day trip's own. */
   endsAt: Date;
   diveNumber: number;
   notBackAboard: number;
@@ -205,7 +205,7 @@ export async function sendStaleRollCallAlerts(
   let failure: unknown;
   const dueFrom = new Date(now.getTime() - STALE_ROLL_CALL_LOOKBACK_MS);
   const dueTo = new Date(now.getTime() - STALE_ROLL_CALL_AFTER_MS);
-  // A course's earlier meeting day is due on its own (#2557): the run's
+  // A course's earlier meeting day is due on its own: the run's
   // `ends_at` may be a fortnight after the Saturday whose count is open.
   const dayDue = await db
     .selectDistinct({ tripId: tripScheduleDays.tripId })
@@ -255,7 +255,7 @@ export async function sendStaleRollCallAlerts(
     for (const tripId of tripIds) {
       // Only a meeting day that is itself due: a course's day two still out
       // is Today's to show, not this pass's to send. Of the due days, the
-      // newest speaks (#2557 review): an earlier day's row, already alerted,
+      // newest speaks: an earlier day's row, already alerted,
       // must not take the claim that this day's alert needs. It stays on Today.
       const dueRows = gaps.filter(
         (row) =>

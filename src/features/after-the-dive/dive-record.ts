@@ -5,8 +5,7 @@
  * separate: `trip_dives` is the plan a shop published, `executed_dives` is what
  * a divemaster wrote down afterwards. Because they never overwrite each other,
  * "do not pretend the original plan was certain" costs nothing structurally —
- * there is only the question of what to *show*, which is what this decides
- * (issue #1191, D31).
+ * there is only the question of what to *show*, which is what this decides.
  *
  * **Silence is the common answer, and the important one.** The comparison
  * returns `null` unless a dive the shop planned to a named site was recorded at

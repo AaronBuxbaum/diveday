@@ -103,7 +103,7 @@ export async function dispatchDueIntegrationDeliveries(
     );
     // The stored payload names the customer by id and nothing else; the name
     // and email are read here, at the moment of sending, so a 400-day-old event
-    // row never holds a diver's identity (issue #1016).
+    // row never holds a diver's identity.
     let result: { status: "delivered" } | { status: "failed"; code: string; retryable: boolean };
     try {
       const event = await hydrateIntegrationEventPayload(db, candidate.event);

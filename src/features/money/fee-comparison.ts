@@ -2,7 +2,7 @@ import { percentFeeCents } from "@/lib/money/billing/pricing-plans";
 
 /**
  * **What a shop would pay each month on FareHarbor and on DiveDay, counted the same way**
- * (Aaron, 2026-11-18; one revenue base, Aaron, 2026-11-20). The `/pricing` comparison slider
+ * (one revenue base). The `/pricing` comparison slider
  * is the money a shop takes for trips and courses in a month. Every figure is an
  * estimate for a reader to move, never a quote: the assumptions below are named
  * on the page beside the sources and the date each was checked.
@@ -17,14 +17,14 @@ import { percentFeeCents } from "@/lib/money/billing/pricing-plans";
 export const FEE_ASSUMPTIONS = {
   /** An average sale, which only the card processor's fixed part depends on. */
   averageSaleCents: 15_000,
-  /** The published US rate for a domestic card, Stripe's 2.9% + 30¢ (stripe.com/pricing, 2026-11-18), for both columns. */
+  /** The published US rate for a domestic card, Stripe's 2.9% + 30¢ (stripe.com/pricing), for both columns. */
   cardBasisPoints: 290,
   cardFixedCents: 30,
   /** FareHarbor: no published schedule; third-party reports of ~6% of a booking, no monthly fee (2026). */
   fareHarborBasisPoints: 600,
-  /** FareHarbor's OTA booking fee, on top of the booking price, on a marketplace sale (Aaron, 2026-11-18). */
+  /** FareHarbor's OTA booking fee, on top of the booking price, on a marketplace sale. */
   fareHarborOtaBasisPoints: 200,
-  /** The share of bookings that come through online travel agencies, in basis points (Arival, `otaSourceUrl`; Aaron, 2026-11-18). */
+  /** The share of bookings that come through online travel agencies, in basis points (Arival, `otaSourceUrl`). */
   otaShareBasisPoints: 3_700,
   /** The report that figure comes from, linked from the page. */
   otaSourceUrl: "https://arival.travel/article/direct-bookings-dive-otas-rise/",

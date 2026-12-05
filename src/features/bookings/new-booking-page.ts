@@ -48,12 +48,12 @@ function flexibleLookupDates(dates: readonly CalendarDate[]): CalendarDate[] {
 }
 
 /**
- * **New booking's picker in one call** (issue #2757): the window's page of
+ * **New booking's picker in one call**: the window's page of
  * departures with space, the reader's unfinished call form, and the next few
  * weeks for the call form's full boats; when the window is empty, where the
  * next open seat is; then the date requests a booking could answer — the one
  * `?request=` names and every open one within the flexible window of a day in
- * the picker. Read for whoever can open this page (issue #1679), still scoped
+ * the picker. Read for whoever can open this page, still scoped
  * to the shop so a `?request=` id cannot reach another tenant.
  *
  * A non-numeric `page` reads as page 1; the query clamps it into range.

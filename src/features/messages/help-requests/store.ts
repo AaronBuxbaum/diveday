@@ -154,7 +154,7 @@ export async function listHandledHelpRequests(
 
 /**
  * Today's open and handled requests from one read of the requests (and one of the crew), so the
- * Reopen offer (issue #2939) costs the shop home no query of its own.
+ * Reopen offer costs the shop home no query of its own.
  */
 export async function listTodayHelpWork(
   db: AppDb,

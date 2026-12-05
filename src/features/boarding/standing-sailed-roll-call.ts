@@ -13,7 +13,7 @@ import { rollCallEvents, trips } from "@/db/schema/index";
  * subject/checkpoint supersedes the old one, including `cleared`.
  *
  * Booking and trip status are deliberately not part of the evidence: cancelling
- * either at a desk later cannot undo a result recorded on the boat (#1836).
+ * either at a desk later cannot undo a result recorded on the boat.
  */
 export function tripHasStandingSailedRollCall(db: DbExecutor) {
   const diver = alias(rollCallEvents, "sailed_diver_event");

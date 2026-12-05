@@ -30,7 +30,7 @@ export function counterIsClear(seats: readonly CounterSeat[]): boolean {
   // staffer saying, in as many words, that this diver is not coming — so the
   // boat whose last outstanding name was that diver is clear, and holding the
   // accent back until the row ages out of the window would be the app arguing
-  // with the person who just told it (issue #1209).
+  // with the person who just told it.
   const present = seats.filter((seat) => !isNoShowAtCounter(seat));
   return present.length > 0 && present.every(isSettledAtCounter);
 }
@@ -54,7 +54,7 @@ export function counterTally(seats: readonly CounterSeat[]): {
   cantBoard: number;
   /** Cleared, and not here yet. */
   toCome: number;
-  /** Seats a staffer released because the diver never came (issue #1209). */
+  /** Seats a staffer released because the diver never came. */
   notHere: number;
   /** Seats a staffer released after turning the diver away at the desk (H-20261015-who-may-turn-someone). */
   turnedAway: number;

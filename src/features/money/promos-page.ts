@@ -12,7 +12,7 @@ export { canAcceptPayments } from "@/db/money/stripe-accounts";
 /**
  * The promos page's question in one call: one page of codes, one page of
  * outstanding last-minute deals (each list paged on its own), the shop's
- * Stripe account, and **what each deal and code sold** (fifth loop, item 28),
+ * Stripe account, and **what each deal and code sold**,
  * read for the page's own rows only, one query per list.
  */
 export async function getPromosPage(

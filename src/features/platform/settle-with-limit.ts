@@ -1,6 +1,5 @@
 /**
- * **`Promise.allSettled` with a ceiling on how many are in flight** (issue
- * #1598).
+ * **`Promise.allSettled` with a ceiling on how many are in flight**.
  *
  * The paper day composes one packet per departure of today, and each packet is
  * roughly forty database round trips: `getTripOverview`'s fifteen parallel

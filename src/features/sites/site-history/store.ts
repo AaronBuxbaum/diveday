@@ -9,8 +9,8 @@ import { observedWords, type SiteHistory, type SiteHistoryRecord, siteHistoryOf 
 const actualSite = alias(diveSites, "actual_site");
 
 /**
- * **What each planned site was like the last time a boat went** (fifth-loop
- * ideas, item 6): for every site id, the newest earlier executed dive there,
+ * **What each planned site was like the last time a boat went**: for every site id, the newest
+ * earlier executed dive there,
  * or the newest earlier departure that planned it and went elsewhere,
  * whichever is later (`siteHistoryOf`). Sites never dived are absent.
  *

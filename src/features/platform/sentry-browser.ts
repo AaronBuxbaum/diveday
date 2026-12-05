@@ -1,8 +1,8 @@
 import type * as SentrySdk from "@sentry/nextjs";
 
 /**
- * **The browser's Sentry, loaded when the page is idle** (code review
- * 2026-10-13b, item 34; ADR 20260727-sentry-error-monitoring-q7fk2p).
+ * **The browser's Sentry, loaded when the page is idle** (ADR
+ * 20260727-sentry-error-monitoring-q7fk2p).
  *
  * `src/instrumentation-client.ts` used to `import * as Sentry` at the top, so
  * the SDK was about 55 to 60 KB of the shared first-load floor: every diver,

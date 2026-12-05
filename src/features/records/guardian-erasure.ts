@@ -21,8 +21,8 @@ export type GuardianEmailErasure =
 const normalized = (email: string) => email.trim().toLowerCase();
 
 /**
- * **Erase a co-signing guardian's email address, and only that** (H-20261007-guardian-email-erasure,
- * issue #1673).
+ * **Erase a co-signing guardian's email address, and only that**
+ * (H-20261007-guardian-email-erasure).
  *
  * A parent who co-signs a minor's release hands the shop an address. They are
  * not a diver, hold no booking and have no record of their own, so the diver's
@@ -62,7 +62,7 @@ export async function eraseGuardianEmail(
       return { ok: false, reason: "not_authorized" } as const;
     }
     const sameAddress = sql`lower(trim(${waiverRecords.guardianEmail})) = ${email}`;
-    // A draft is per door (issue #4130): any door's draft of the release counts.
+    // A draft is per door: any door's draft of the release counts.
     const sameDraftAddress = sql`lower(trim(${waiverDrafts.guardian}->>'email')) = ${email}`;
     const draftedHere = exists(
       tx
@@ -135,7 +135,7 @@ export async function eraseGuardianEmail(
           integrityHash: written.integrityHash,
           integrityVersion: written.integrityVersion,
           // The row as written, re-checked: a seal that failed before the
-          // redaction still fails, and says so in the cache (issue #2562).
+          // redaction still fails, and says so in the cache.
           ...waiverIntegrityVerdict(written, now),
         })
         .where(and(eq(waiverRecords.id, record.id), eq(waiverRecords.shopId, input.shopId)));
@@ -182,7 +182,7 @@ export async function listGuardianEmails(
         sql`${waiverRecords.guardianEmail} is not null`,
       ),
     );
-  // Every door's draft of this diver's releases (issue #4130).
+  // Every door's draft of this diver's releases.
   const drafted = await db
     .select({ email: sql<string>`${waiverDrafts.guardian}->>'email'` })
     .from(waiverDrafts)

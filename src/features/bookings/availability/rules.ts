@@ -7,7 +7,7 @@ import { shiftInstantByCalendarDays, zonedIsoString } from "@/lib/time/zoned";
 
 /**
  * **The shop's open seats, written for a reader that is not a person**
- * (issue #1427, improvement-ideas N-50).
+ * (improvement-ideas N-50).
  *
  * An AI travel agent asked "find me a wreck dive out of Key Largo on Saturday"
  * can read a schedule page the way a diver does, but a page is prose, a

@@ -16,7 +16,7 @@ import { seatName } from "@/lib/bookings/held-seat";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **"Turned away" at the desk** (safety sheet 2026-10-15, item 6; H-20261015-who-may-turn-someone): the
+ * **"Turned away" at the desk** (H-20261015-who-may-turn-someone): the
  * diver was seen, readiness would not board them, and the desk sent them home.
  *
  * The seat is released exactly as `markBookingNoShow` releases it
@@ -50,7 +50,7 @@ export type TurnAwayOutcome =
  * that reason. A reason the re-read no longer shows is refused, never
  * rewritten.
  *
- * **What that does not promise** (security review 2026-10-16, F2): the waiver,
+ * **What that does not promise**: the waiver,
  * card and payment writers take no lock on the booking, so a signature
  * committing between the readiness re-read and this commit can leave a reason
  * that was true when read and is stale a moment later ("waiver" on a seat
@@ -113,7 +113,7 @@ export async function turnBookingAway(
     const readiness = await getBookingReadiness(tx as DbExecutor, input.shopId, seat.id);
     const gate = turnAwayGate({
       bookingStatus: seat.status,
-      // The arrival trail, read under the seat's lock (issue #2702).
+      // The arrival trail, read under the seat's lock.
       checkedIn: isCheckedIn(
         seat.status,
         await standingArrivalStatus(tx, input.shopId, seat.tripId, seat.id),

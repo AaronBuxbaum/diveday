@@ -12,7 +12,7 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { type NoticeCodeOf, noticeCode, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /* -------------------------------------------------------------------------- *
- * One declared server action (issue #2763)
+ * One declared server action
  *
  * A staff mutation used to be assembled by hand in every `*-actions.ts` file:
  * read the session, ask one or two live permission gates through a per-area

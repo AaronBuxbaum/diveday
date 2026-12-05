@@ -27,8 +27,8 @@ export const MOVE_OFFER_CANDIDATES = 5;
 export type MoveOffer = { tripId: string; title: string; startsAt: Date };
 
 /**
- * **The one boat a called-off seat is offered** (UX sheet 2026-10-22, item 5;
- * H-20261022-called-off-boat-offers): the soonest departure of the same kind, at this shop, at the same
+ * **The one boat a called-off seat is offered** (H-20261022-called-off-boat-offers): the soonest
+ * departure of the same kind, at this shop, at the same
  * price or lower for this seat's type, with a seat free that this diver could
  * be sold today. Null when nothing qualifies, and the card stays as it was.
  *
@@ -69,7 +69,7 @@ export async function strandedMoveOffer(
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (seat?.status !== "booked" || seat.checkedIn || seat.tripStatus !== "cancelled") return null;
-  // A held seat's link may be in someone else's hands (#2082); staff confirm
+  // A held seat's link may be in someone else's hands; staff confirm
   // who it is before anything is offered on it.
   if (seat.identityUnconfirmedAt !== null) return null;
 

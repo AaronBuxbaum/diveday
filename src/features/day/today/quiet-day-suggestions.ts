@@ -6,7 +6,7 @@ import { OPERATIONAL_MAX_TRIPS, operationalWindow } from "@/lib/day/operational-
 import { DAY_MS } from "@/lib/time/clock";
 
 /**
- * **A quiet day's suggestions** (issue #4257). A quiet day has nothing waiting
+ * **A quiet day's suggestions**. A quiet day has nothing waiting
  * inside the queue's one-week horizon (`spineIsQuiet`), so the useful work it
  * can offer lies just past it: the boats of the week after that already carry
  * a blocked diver. Starting on their waivers and cards today is the head start
@@ -71,7 +71,7 @@ export async function readQuietDaySuggestions(
   );
   const blockedByTrip = new Map<string, number>();
   for (const row of rows) {
-    // A seat the desk turned away is nobody's work (issue #2907).
+    // A seat the desk turned away is nobody's work.
     if (isTurnedAwaySeat(row.booking) || row.readiness.status !== "blocked") continue;
     blockedByTrip.set(row.booking.tripId, (blockedByTrip.get(row.booking.tripId) ?? 0) + 1);
   }

@@ -53,7 +53,7 @@ export async function buildOfflineManifestCopies(
     name: shop.name,
     timezone: shop.timezone,
     // Primed with the board, because the whole point is that it is already on
-    // the device when the signal goes (issue #688).
+    // the device when the signal goes.
     emergencyReference: shop.emergencyReference,
   };
   const payloads = await mapWithLimit(

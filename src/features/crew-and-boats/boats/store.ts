@@ -24,23 +24,23 @@ export type Boat = typeof boats.$inferSelect;
  */
 export type BoatPapersInput = {
   certifiedPassengers: number | null;
-  /** Total persons, crew included (#2302); checked at the manifest only. */
+  /** Total persons, crew included; checked at the manifest only. */
   certifiedTotalPersons: number | null;
-  /** The certificate's own expiry, apart from the annual inspection (#2302). */
+  /** The certificate's own expiry, apart from the annual inspection. */
   coiExpiresOn: string | null;
   inspectionDueOn: string | null;
   registrationExpiresOn: string | null;
   insuranceExpiresOn: string | null;
   /**
-   * The boat's radio identity (fourth review, item 11), normalized by the
+   * The boat's radio identity, normalized by the
    * caller. Absent leaves it as it was; the fleet row always sends both.
    */
   callSign?: string | null;
   mmsi?: string | null;
-  /** The boat's working channel (issue #2672), normalized by the caller. */
+  /** The boat's working channel, normalized by the caller. */
   workingChannel?: string | null;
   /**
-   * The hull in the yard (loop 5, row 5): shop-local days, both ends
+   * The hull in the yard: shop-local days, both ends
    * inclusive, and the shop's reason. Absent leaves it as it was; the fleet
    * row always sends all three (`parseServiceWindow`).
    */
@@ -50,8 +50,8 @@ export type BoatPapersInput = {
 };
 
 /**
- * **The boat each departure sails on, as the emergency card names it** (fourth
- * review, item 11): name, call sign, MMSI and working channel (#2672), keyed by trip. A departure on no
+ * **The boat each departure sails on, as the emergency card names it**: name, call sign, MMSI and
+ * working channel, keyed by trip. A departure on no
  * boat is absent, and the card falls back to the shop's own vessel line.
  *
  * History, not the live fleet: a departure that sailed on a hull the shop has
@@ -321,7 +321,7 @@ export type BoatSaveOutcome =
   | { ok: false; reason: "certificate"; refusal: BoatSeatsRefusal };
 
 /**
- * **Save a hull under its certificate, in one transaction** (H-20261009-certificate-caps-seats, #2324).
+ * **Save a hull under its certificate, in one transaction** (H-20261009-certificate-caps-seats).
  *
  * The check and the write used to be two steps in the settings action, so a
  * departure edited between them could slip past the certificate the save had

@@ -148,7 +148,7 @@ async function assembleIncidentExport(
   const generatedByName = generator[0]?.fullName;
   if (!generatedByName) return null;
   // Which signature governs, and whether it still stands, as of when the boat
-  // was due out (domain re-review 2026-10-16, item 3), the instant the
+  // was due out, the instant the
   // builder states it at: never as of the printing, which moves.
   const cutoff = new Date(
     rosterCutoff(departure.trip, [
@@ -157,7 +157,7 @@ async function assembleIncidentExport(
     ]),
   );
   // Each seat's release as it stood when that diver boarded, or at the cutoff
-  // with no departure mark (issue #3002); the terms as they stood when the
+  // with no departure mark; the terms as they stood when the
   // last of them boarded.
   const boardedAt = seatBoardingInstants(diverEventRows.map(({ event }) => event));
   const lastBoarded = [...boardedAt.values()].reduce(
@@ -181,11 +181,11 @@ async function assembleIncidentExport(
       accountableStaffIds.add(row.waiver.recordedByPersonId);
     }
     // A physician clearance is a third accountable staff act, and the only one
-    // that lifts a hard readiness block (issue #1252) — so the log names who.
+    // that lifts a hard readiness block — so the log names who.
     if (row.waiver?.medicalClearedByPersonId) {
       accountableStaffIds.add(row.waiver.medicalClearedByPersonId);
     }
-    // And the same act with the opposite answer (issue #1283) — a refusal is
+    // And the same act with the opposite answer — a refusal is
     // the more consequential of the two on a document an insurer reads, so it
     // names its staff member exactly as a clearance does.
     if (row.waiver?.medicalClearanceDeclinedByPersonId) {
@@ -214,7 +214,7 @@ async function assembleIncidentExport(
   // A seat left behind on a record merged away (a cancelled seat the merge did
   // not move, issue #2177) still joins to that record, whose name no longer
   // appears anywhere else in the shop. It is named as the record it lives on
-  // now (issue #2333); the row itself is not rewritten.
+  // now; the row itself is not rewritten.
   const survivorNames = await survivingPersonNames(
     db,
     shopId,
@@ -278,7 +278,7 @@ async function assembleIncidentExport(
     listChecklistItemsForTrip(db, shopId, tripId),
     latestPreDepartureChecksForTrip(db, shopId, tripId),
     // Seats and crew places changed on this departure, as the shop's trail
-    // recorded them (safety sheet 2026-10-15, item 7); the builder keeps
+    // recorded them; the builder keeps
     // those from the boat being due out (`rosterCutoff`), which can be
     // before the scheduled start. An erased line that named someone by
     // record comes too, as a line naming nobody (auditor review 2026-10-16,
@@ -299,23 +299,23 @@ async function assembleIncidentExport(
           eq(activityEvents.tripId, tripId),
           inArray(activityEvents.code, [...ROSTER_CHANGE_CODES, ACTIVITY_REDACTED.code]),
           // A line that names nobody by record, as a person or a seat, is a
-          // name erasure could not reach (security review 2026-10-16, F1):
+          // name erasure could not reach:
           // not printed.
           or(isNotNull(activityEvents.subjectPersonId), isNotNull(activityEvents.bookingId)),
         ),
       )
       .orderBy(asc(activityEvents.occurredAt), asc(activityEvents.seq)),
     listDepartureLogIncidentReports(db, shopId, tripId, generatedByPersonId),
-    // The boat as it stood at the departure checkpoint (#2300).
+    // The boat as it stood at the departure checkpoint.
     departureBoatSafetySnapshot(db, shopId, tripId),
     departureBoatId(db, shopId, tripId),
     snagsOpenWhenSailed(db, shopId, tripId),
   ]);
   // Everyone the export gate above admits may read this list; this is a second
   // lock, so a gate that drifted wider fails closed rather than printing "no
-  // reports" (auditor review 2026-10-16, item 12).
+  // reports" (auditor review 2026-10-16).
   if (reportRows === null) return null;
-  // The crew's checklist answer at the snapshot's own instant (issue 2725),
+  // The crew's checklist answer at the snapshot's own instant,
   // read from the taps as they happened, so a tap synced after the count
   // still counts as of when it was made.
   const boatChecklist = boatSafety
@@ -412,7 +412,7 @@ async function assembleIncidentExport(
     buddyTeams,
     buddyTeamEvents,
     rosterChanges,
-    // A list, never a report's contents (safety sheet 2026-10-15, item 5).
+    // A list, never a report's contents.
     incidentReports: reportRows.map((report) => ({
       ...report,
       filedAt: report.filedAt?.toISOString() ?? null,
