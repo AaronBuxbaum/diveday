@@ -5,7 +5,7 @@ import { notificationSendQueue } from "@/db/schema";
 import type { HeldSendPayload } from "@/lib/messages/held-sends";
 
 /**
- * Held sends as a test reads them (issue #2730): the send-queue rows still
+ * Held sends as a test reads them: the send-queue rows still
  * inside their hold, shaped like the `held_sends` row they used to be. A row
  * claimed, settled or undone is not here, which is what "the row is gone"
  * meant when the claim deleted it.

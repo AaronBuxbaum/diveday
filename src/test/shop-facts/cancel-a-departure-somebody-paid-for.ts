@@ -9,7 +9,7 @@ import { nowDate } from "@/lib/time/clock";
  * booking_payment to a `cancelled` trip whose booking is *not* cancelled (the
  * forfeit carve-out), so cancelling the trip is the whole edit.
  *
- * **Opt-in** (`?owedRefund=1`, issue #2338): the departure it cancels is one of
+ * **Opt-in** (`?owedRefund=1`): the departure it cancels is one of
  * the demo's upcoming boats, which Today, the board and the booking pages all
  * read, so running it on every call made every caller's picture depend on
  * whether this state had been seeded first.

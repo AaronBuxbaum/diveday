@@ -15,15 +15,15 @@ import { anActiveStaffPerson } from "./active-staff";
  * The boat facts of the shop's test fixture (`src/test/shop-facts/index.ts`). Each is opt-in for the route's own reason: it moves
  * a departure's counts, and only the spec or capture that asks pays for it.
  *
- * - `checkedInBlocked` (#2410): a diver checked in at the counter, then blocked
+ * - `checkedInBlocked`: a diver checked in at the counter, then blocked
  *   (their release taken back, the way an expiry would), on a departure still
  *   inside its arrivals window. The counter must keep them under "Still to
  *   clear" and never paint the all-clear over them.
- * - `uncountedSeat` (#2408): one more seat on the demo's finished dawn boat
+ * - `uncountedSeat`: one more seat on the demo's finished dawn boat
  *   that nobody said anything about at the dock, and one more turned away
  *   there, so its record carries all three dock outcomes: Sailed, Didn't sail
  *   and Not counted at the dock. The seed itself sails nobody readiness would
- *   refuse (#2415, UX review 2026-10-13 item 40), so "Didn't sail" is written
+ *   refuse, so "Didn't sail" is written
  *   here rather than left to the seed's draw.
  */
 
@@ -135,7 +135,7 @@ export async function leaveASeatUncounted(
     .where(and(eq(rollCallEvents.shopId, shopId), seatMarks(), eq(rollCallEvents.tripId, trip.id)))
     .limit(1);
   // Through the desk before the boat left: the arrival trail, never a seat
-  // status (issue #2702). Only when someone on this boat's record can have
+  // status. Only when someone on this boat's record can have
   // said so.
   const seen = async (bookingId: string) => {
     if (!counted) return;

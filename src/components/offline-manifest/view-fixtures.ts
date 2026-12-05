@@ -129,11 +129,11 @@ export function richPayload(
     crewNotBackAboard?: boolean;
     /** Two crew who share a full name and a role — the list-key collision. */
     crewNamesake?: boolean;
-    /** The counter released this diver's seat before the copy was saved (#1209). */
+    /** The counter released this diver's seat before the copy was saved. */
     notHere?: boolean;
     /** The desk turned the diver away, which also released the seat (H-20261015-who-may-turn-someone). */
     turnedAway?: boolean;
-    /** The diver said they were running late, at this instant (#2319). */
+    /** The diver said they were running late, at this instant. */
     runningLateAt?: string;
   } = {},
 ): OfflineManifestPayload {

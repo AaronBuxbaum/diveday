@@ -25,8 +25,7 @@ export function rollCallCheckpointText(t: StaffTranslator, checkpoint: RollCallC
 /**
  * The same checkpoint in the shortest words it can be said in — "Dock" /
  * "Dive N", *Muelle* / *Inm. N*. The full name at boat size overran a 390px
- * track and the row read as two, on the one surface a crew works at the rail
- * (#1320).
+ * track and the row read as two, on the one surface a crew works at the rail.
  *
  * **Only ever rendered where the full name is already on the same screen.**
  * `DiverRollCall` renders `manifest.checkpointRollCallHeading` ("Before
@@ -69,8 +68,9 @@ export function rollCallLabelText(t: StaffTranslator, label: RollCallLabel): str
  * **A row's medical warnings, strongest first**, as the chip words and the
  * dated sentences, in the same order: a rider boarding riding only under a
  * physician's "no", then under an open referral (H-20261009-rider-snorkeler-medical), then an earlier
- * refusal a clean release stands over (H-20261007-after-physician-says-no), then a referral it replaced
- * (issue #1282). The live roll call, its printed sheet and the offline copy
+ * refusal a clean release stands over (H-20261007-after-physician-says-no), then a referral it
+ * replaced.
+ * The live roll call, its printed sheet and the offline copy
  * all read this one list, so the capsule is always the first entry and paper
  * prints the rest.
  */
@@ -85,7 +85,7 @@ export function medicalWarningChips(t: StaffTranslator, days: MedicalWarningDays
 
 /**
  * The capsule for a diver boarded over a medical blocker, after a dive
- * (`medicalHoldAfterDive`, issue #2380): the live roll call and the offline
+ * (`medicalHoldAfterDive`): the live roll call and the offline
  * copy word it through this one function.
  */
 export function medicalHoldChip(t: StaffTranslator, code: MedicalHoldCode): string {
@@ -111,7 +111,7 @@ export function ridingOnlyMedicalSentences(
 }
 
 /**
- * A training dive's lines on a manifest row (issue #2275), live and offline
+ * A training dive's lines on a manifest row, live and offline
  * alike: the course it counts toward, then the warnings — no instructor on the
  * crew, and a mark someone cleared with the course's forms unsigned.
  */

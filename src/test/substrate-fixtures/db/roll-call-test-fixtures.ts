@@ -89,7 +89,7 @@ export async function returnedTrip(
     .returning();
   const [staff] = await listStaff(db, shopId);
   if (!staff) throw new Error("seed staff missing");
-  // Through the desk before the boat left: the trail, not a status (#2702).
+  // Through the desk before the boat left: the trail, not a status.
   await seedArrivals(
     db,
     rows.map((row) => ({

@@ -60,7 +60,7 @@ export function OfflineDiverRow({
       // Every row is a jump target — the missing-divers grid is
       // handed this very id for any uncalled person, which is why
       // one function mints it rather than a literal here and a
-      // prefix there (#1675) — so every row carries the scroll
+      // prefix there — so every row carries the scroll
       // margin that keeps a landed row off the top edge, not just
       // the two states that used to. Not the live page's sticky
       // checkpoint panel, which this page does not have: nothing
@@ -75,7 +75,7 @@ export function OfflineDiverRow({
       className={`scroll-mt-24 border-l-4 p-4 sm:p-5 ${offlineRowTone(recordedTone, blockedAtDock)}`}
     >
       {/* **A name and a mark** at rest, as on the live roll call: the
-        circle on the trailing edge is the row's one tap (#1840), and the
+        circle on the trailing edge is the row's one tap, and the
         exception sits a deliberate tap away in the panel under the name.
         An expired copy has no tap, so its sentence takes the column and
         stacks under the name on a phone. */}
@@ -102,14 +102,14 @@ export function OfflineDiverRow({
             </span>
             <h3 className={`min-w-0 break-words ${ITEM_TITLE_CLASS}`}>{diver.fullName}</h3>
           </div>
-          {/* **One status line** (visual review 2026-10-24, B01): the row's
+          {/* **One status line**: the row's
             roll-call state, then whatever stands in the way or must be in
             view at the rail, in the order the chips this replaces stood.
             Every word the chips said is still here; only the pills went.
             Readiness is said at every checkpoint, because this copy is what
             the desk knew and a boat with no signal has nowhere else to read
             it. Danger ink only for a diver not back aboard or blocked at the
-            rail (`blockedAtRail`, #2286): after a dive a boarded diver's block
+            rail (`blockedAtRail`): after a dive a boarded diver's block
             is words in plain ink, never the red that means a diver has not
             come back (layer 4 review, dde-a F2). The page's
             banner says once that this is a saved copy, so no word here says
@@ -153,14 +153,12 @@ export function OfflineDiverRow({
               ) : null}
               {/* A held seat was saved with the matched person's
                 particulars already cleared (`serializeManifests`),
-                so it says why rather than "Not on file" (issue
-                #1690). Either signal withholds: the saved flag, or
+                so it says why rather than "Not on file". Either signal withholds: the saved flag, or
                 the identity blocker on the row, failing closed. */}
               {withheld ? (
                 <>
                   <p className="text-muted">{t("manifest.identityWithheldDetails")}</p>
-                  {/* The desk's contact for the person on the seat (issue
-                    #2145), saved in a field of its own, and only on a row
+                  {/* The desk's contact for the person on the seat, saved in a field of its own, and only on a row
                     the save withheld: nothing from `emergencyContact*` is
                     ever read here (H7, Y3). */}
                   {diver.identityWithheld && diver.heldEmergencyContact ? (
@@ -300,7 +298,7 @@ export function OfflineDiverRow({
               <RollCallMarkTap
                 state={rollCallMarkState(rowState)}
                 // The live page's own names, the settled one undo-bearing
-                // (PR #607 review): a captain alternates between the two
+                //: a captain alternates between the two
                 // surfaces mid-morning.
                 label={
                   state?.state === "boarded"
@@ -323,7 +321,7 @@ export function OfflineDiverRow({
               // Blocked at the dock: the act that clears them is ashore, so
               // the mark is drawn and not tappable, as on the live page. It
               // still draws what was recorded — aboard or ashore before the
-              // held ring — so it never contradicts the pill (review of #1840).
+              // held ring — so it never contradicts the pill.
               <RollCallMark state={rollCallMarkState(rowState, { blockedAtDock: true })} />
             )}
           </div>

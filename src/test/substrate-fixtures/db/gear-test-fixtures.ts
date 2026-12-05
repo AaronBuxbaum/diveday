@@ -51,7 +51,7 @@ export async function rivalShop(db: AppDb) {
   return rival;
 }
 
-/** A staffer to attribute a release to (`released_by_person_id`, issue #2258). */
+/** A staffer to attribute a release to (`released_by_person_id`). */
 export async function deskStaffer(db: AppDb, shopId: string): Promise<string> {
   const [row] = await db
     .insert(people)

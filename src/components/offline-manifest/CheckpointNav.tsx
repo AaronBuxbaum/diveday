@@ -16,7 +16,7 @@ import type { OfflineTripView } from "./trip-view";
 
 /**
  * **The checkpoint switch, with the live page's ask-before-going-on step**
- * (issue #2599; `CheckpointGapGuard` is the live one). Tapping a checkpoint
+ * (`CheckpointGapGuard` is the live one). Tapping a checkpoint
  * whose count before it is still open says who is unmarked and offers "Back to
  * dive N" first and "Open anyway" beside it. A warning, never a refusal: the
  * crew can always open any checkpoint, and nothing here changes how a mark
@@ -51,8 +51,7 @@ export function OfflineCheckpointNav({
 
   return (
     <>
-      {/* The live manifest's control (`boat-segments.ts`, visual review
-          2026-10-24, B06): one track of three segments that never wraps, the
+      {/* The live manifest's control (`boat-segments.ts`): one track of three segments that never wraps, the
           short word below `sm` and the full name as the accessible name. */}
       <nav
         className={`mt-6 ${BOAT_SEGMENT_TRACK_CLASS}`}

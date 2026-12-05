@@ -16,8 +16,7 @@ import type { CommandPaletteCopy } from "./search/CommandPalette";
  * What the ⌘K palette is handed wherever it is mounted: the staff bar
  * (`ShopNav`) and the staff 404's field (`ShopSearchField`). Apart from
  * `ShopNav.tsx` so the root not-found, which is in every route's client graph,
- * reaches the palette without the sidebar, tab bar and identity menu beside it
- * (code review 2026-10-13, item 4).
+ * reaches the palette without the sidebar, tab bar and identity menu beside it.
  */
 
 export async function signOutAction() {

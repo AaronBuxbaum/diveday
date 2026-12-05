@@ -8,7 +8,7 @@ import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 // **The leaf, not `@/lib/boarding/readiness`.** This is the only *value* this module
 // takes from that side of the app, and taking it from the barrel held the
 // waiver and medical copy in the first load of both public diver pages
-// (issue #1354). The types below erase, so they cost nothing wherever they
+//. The types below erase, so they cost nothing wherever they
 // come from -- the import that matters is the one on the line above them.
 import {
   type CertificationLevel,
@@ -142,7 +142,7 @@ export type CertificationSummaryShape = {
   /**
    * The highest level on a card the shop has verified. `level` is not checked
    * unless it is this one: a card a staffer typed and nobody verified carries
-   * no self-declared stamp, and must not read as a card the shop holds (#2428).
+   * no self-declared stamp, and must not read as a card the shop holds.
    */
   verifiedLevel: CertificationLevel | null;
   /**

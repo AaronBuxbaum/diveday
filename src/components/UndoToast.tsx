@@ -13,7 +13,7 @@ import { buttonClass } from "@/components/ui/button";
  * the redirect that carries the undo target; Undo submits a bound server action
  * and Dismiss clears the notice. Pass any inverse action and its hidden fields.
  *
- * Swiping it sideways puts it away like the Dismiss button (loop 5, row 15).
+ * Swiping it sideways puts it away like the Dismiss button.
  *
  * The shared `ToastShell` stays until the inverse action is taken. A transient
  * acknowledgement must not carry the only control that can reverse a write.

@@ -76,8 +76,7 @@ export function ThreadShell(
         /**
          * A page opening of the page's own, in place of eyebrow, title and meta,
          * which must still carry the shop's name and the page's `<h1>`: `/ready`
-         * right after a booking, which opens on the booked moment itself (UX
-         * review 2026-10-10, item 34).
+         * right after a booking, which opens on the booked moment itself.
          */
         header: ReactNode;
       }

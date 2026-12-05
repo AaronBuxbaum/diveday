@@ -24,7 +24,7 @@ export function noSpecialty(specialty: DiveSpecialty): ReadinessBlocker {
 
 export const NO_NITROX: ReadinessBlocker = { code: "nitrox_missing" };
 
-/** A trip requirement whose level a person chose (issue #3872): a mark never lowers it. */
+/** A trip requirement whose level a person chose: a mark never lowers it. */
 export function chosenLevel(requirement: Requirement): TripLevelRequirement {
   return { ...requirement, minimumCertificationIsDefault: false };
 }

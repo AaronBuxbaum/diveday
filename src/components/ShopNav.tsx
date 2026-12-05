@@ -97,7 +97,7 @@ export function ShopNav({
   logoUrl?: string;
   /** Today's next departure's boarding, when the shop has a boat out today. */
   boatBoardingHref?: string;
-  /** Today's departures, for ⌘K before anything is typed (fifth loop, item 13). */
+  /** Today's departures, for ⌘K before anything is typed. */
   todayBoats?: readonly PaletteTodayBoat[];
   /** The signed-in staffer, so ⌘K's "Recent" on a shared device is theirs alone. */
   readerId?: string;

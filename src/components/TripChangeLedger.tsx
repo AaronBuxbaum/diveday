@@ -38,7 +38,7 @@ export function TripChangeLedger({
           <li key={id}>
             <p className="text-sm font-medium">{text}</p>
             {/* In the shop's own zone, named (`formatDateTimeTz`), never a
-                bare `toLocaleString` with its seconds (issue #799). */}
+                bare `toLocaleString` with its seconds. */}
             <p className="mt-1 text-sm text-muted">
               {t(source === "crew" ? "trip.changedByCrew" : "trip.changedByShop", {
                 when: formatDateTimeTz(occurredAt, locale, timeZone),

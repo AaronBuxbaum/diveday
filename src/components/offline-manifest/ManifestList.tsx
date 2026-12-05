@@ -95,7 +95,7 @@ export function OfflineManifestList({
   const shopNames = new Set(savedRows.map((row) => row.saved.snapshot.shop.name));
   const oneShopName = shopNames.size === 1 ? [...shopNames][0] : null;
   if (savedTrips.length === 0) {
-    // **The empty state is one card** (visual review 2026-10-24, B51): the
+    // **The empty state is one card**: the
     // wordmark, one heading, one line and one way out, centred on the page,
     // rather than an eyebrow, a page title and a second box under it saying
     // the same thing. A read that threw keeps its own heading and line
@@ -135,7 +135,7 @@ export function OfflineManifestList({
                   : t("shared.offlineManifest.list.emptyHint")}
               </p>
             ) : null}
-            {/* A door, not a dead end (UX review 2026-10-10, item 33). `/shop`
+            {/* A door, not a dead end. `/shop`
                 lands a signed-in staffer on their own Today (`src/proxy.ts`)
                 and anyone else on sign-in; a plain anchor, because this page
                 is the cached shell and must not lean on the client router. */}

@@ -49,7 +49,7 @@ function closeWhenTestFinishes(client: PGlite): void {
  * hydration's fraction of a second. That was invisible while it looked like a
  * seeding cost — `src/db/seed/index.test.ts`'s atomic-rollback test measured 5.4s, of
  * which the migration replay was 3.5s and the two seeds the test is actually
- * about were 1.0s each (issue #1271).
+ * about were 1.0s each.
  *
  * Prefer this over importing `createTestDb` from `@/db/client` directly: that
  * factory has no lifecycle hook, so a test using it pins its ~250MB embedded

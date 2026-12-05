@@ -7,7 +7,7 @@ import { wayUpHref } from "@/lib/platform/staff-routes";
 
 /**
  * **The eyebrow, linked to the page above this one, read off the URL**
- * (issue #2748, principle 10).
+ * (principle 10).
  *
  * The href comes from the route tree (`src/lib/platform/staff-routes.ts`) and the
  * current pathname, never from the page: a page has one way up and the URL

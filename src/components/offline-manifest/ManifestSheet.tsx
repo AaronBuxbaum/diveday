@@ -49,7 +49,7 @@ function CheckpointBoxes({ labels }: { labels: readonly string[] }) {
 }
 
 /**
- * **The saved copy's paper face** (issue #2745): the offline manifest at the
+ * **The saved copy's paper face**: the offline manifest at the
  * checkpoint on screen, as one sheet, the paper a crew boards from when the
  * phone is the only copy (the fallback boarding source).
  *

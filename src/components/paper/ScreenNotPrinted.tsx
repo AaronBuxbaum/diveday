@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /**
  * **A screen that must not reach paper says so, and that is all it prints.**
  *
- * A screen never prints (issue #2745): nothing on it wears a print face. Most
+ * A screen never prints: nothing on it wears a print face. Most
  * screens print as the browser draws them when someone presses Ctrl+P, and
  * that costs nobody anything. The offline roll-call screen cannot: its paper
  * is a boarding source, and the saved copy's sheet is the one that says how

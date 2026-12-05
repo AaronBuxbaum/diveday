@@ -7,7 +7,7 @@ import { nowDate } from "@/lib/time/clock";
 import { fixture } from "./incident-reports-test-fixtures";
 
 /**
- * Shared set-up for the missing-diver alert and Found tests (issue #2694):
+ * Shared set-up for the missing-diver alert and Found tests:
  * a real (not demo) shop's departure with a seat marked not back aboard
  * five minutes ago, so the alert pushes too.
  */

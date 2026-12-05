@@ -7,7 +7,7 @@ export const boardedAt = (recordedByName = "Dana Reyes"): RollCallRecord => ({
 });
 /**
  * The recorder's name is the discriminator here. It used to be the note, which
- * went with the roll-call note itself (#1058) -- these tests only ever needed
+ * went with the roll-call note itself -- these tests only ever needed
  * *some* field that tells one record from another when several are in flight.
  */
 export const notBoardedAt = (recordedByName = "Dana Reyes"): RollCallRecord => ({

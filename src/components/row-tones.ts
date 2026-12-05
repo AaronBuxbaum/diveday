@@ -84,8 +84,8 @@ export const ROLL_CALL_ROW_TONE = {
  * blocks the diver where the row is being called. The live and offline rows
  * both read this, so they cannot disagree on it.
  *
- * Aboard over a block wears the blocked tone, not the boarded green (review
- * of #1840): the count calls it out as "blocked person aboard" in the danger
+ * Aboard over a block wears the blocked tone, not the boarded green: the count calls it out as
+ * "blocked person aboard" in the danger
  * the rows wear (`HeadCount`), and a calm green row under that line is the
  * row telling the captain the opposite. The mark in the row still draws
  * aboard; the fill is the exception, the circle the fact.

@@ -15,7 +15,7 @@ import { anActiveStaffPerson } from "./active-staff";
  *
  * Today's departure card celebrated exactly here, on `boarded === booked`,
  * while the manifest reading the same departure correctly refused to close the
- * checkpoint (issue #789). Now it says the crew roll call is still open, in a
+ * checkpoint. Now it says the crew roll call is still open, in a
  * warning tone — and a warning nothing has ever photographed is a warning
  * nobody has ever looked at (AGENTS.md).
  *

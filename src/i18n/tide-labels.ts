@@ -65,7 +65,7 @@ export function staffTideWindowText(
 }
 
 /**
- * **Whose water the sentence above is** (issue #1732).
+ * **Whose water the sentence above is**.
  *
  * Three words and a place, because the turn it names is a height turn rather
  * than slack and a captain who knows the water applies their own lag to it —

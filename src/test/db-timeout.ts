@@ -12,11 +12,11 @@ import { originalTestPath } from "./relocated-test-origins.ts";
  * transactions: `src/test/db.ts`'s "When NOT to use this") pays that per
  * test. On a contended CI runner that lands over 20s, and it did on three
  * separate runs across two shards, always inside `seededShopContext()` on a
- * test's first line and never on an assertion (issue #1306).
+ * test's first line and never on an assertion.
  *
  * **This ceiling is not the remedy for a file that outgrows it.**
  * `closeout.test.ts` was the file it was sized for, and it grew back into it
- * at 60s (issue #1820). The reasons it had declined the file-scoped context
+ * at 60s. The reasons it had declined the file-scoped context
  * had expired, so it moved onto one and now pays a single hydration. A db
  * file timing out inside `seededShopContext()` asks first whether its tests
  * each need a fresh database, and only then whether this number is wrong.

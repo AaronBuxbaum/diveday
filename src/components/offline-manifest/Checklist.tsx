@@ -7,7 +7,7 @@ import type { OfflineTripControls } from "./controls";
 import type { OfflineTripView } from "./trip-view";
 
 /**
- * The boat's open snags as saved (fifth-loop ideas, item 1), read-only: an
+ * The boat's open snags as saved, read-only: an
  * answer is a write the server must check, so it waits for the dock. Renders
  * nothing for a copy that carries none.
  */
@@ -113,7 +113,7 @@ export function OfflineChecklist({
 }
 
 /**
- * One item. **Checking is one tap; clearing is two** (#2567), as on the live
+ * One item. **Checking is one tap; clearing is two**, as on the live
  * checklist since #2481: a wet hand brushing the phone on a moving deck must
  * not quietly undo "Emergency oxygen kit aboard", so the first tap on a
  * checked item only asks. A blur, Escape, or a few seconds untouched stand it
@@ -159,7 +159,7 @@ function OfflineChecklistRow({
         }}
         onBlur={standDown}
         onKeyDown={onKeyDown}
-        // A flat row (visual review 2026-10-24, B07). `gap-3`, the counter
+        // A flat row. `gap-3`, the counter
         // row's below: the same mark and label, so the words start on one x
         // in both lists.
         className="flex min-h-14 w-full touch-manipulation items-start gap-3 px-4 py-3 text-start text-base font-semibold hover:bg-surface-sunken disabled:opacity-60"

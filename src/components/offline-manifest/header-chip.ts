@@ -1,7 +1,7 @@
 import type { OfflineManifestFreshness } from "@/lib/boarding/offline-manifests";
 
 /**
- * **The saved copy's one chip** (visual review 2026-10-24, B51). "Online"
+ * **The saved copy's one chip**. "Online"
  * and "Fresh copy" stood side by side and said one thing; they are one chip
  * now, and every other case keeps the single chip it had:
  *

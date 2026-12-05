@@ -3,8 +3,7 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { siteMarkFor } from "@/lib/after-the-dive/site-mark";
 
 /**
- * **"After you dive, your log entry is waiting"**, and a small picture of it
- * (UX review 2026-10-10, item 35).
+ * **"After you dive, your log entry is waiting"**, and a small picture of it.
  *
  * The recap's log entry, the card a diver saves as an image or prints into a
  * paper logbook, is the best thing the diver side of the app makes, and
@@ -40,14 +39,14 @@ export function LogEntryPreview({
   isCourse?: boolean;
   /**
    * Take the full width of the column, as on the `/ready` thread, where every
-   * other card does (visual review 2026-10-24, B30). The trip page keeps the
+   * other card does. The trip page keeps the
    * small miniature beside its pitch.
    */
   fill?: boolean;
   t: DiverTranslator;
 }) {
   // A two-tank on one site plans the site twice; the card names it once
-  // ("Molasses Reef, Molasses Reef", third UX review, item 29).
+  // ("Molasses Reef, Molasses Reef").
   const sites = [...new Set(siteNames)];
   return (
     <section>

@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import { orders, stripeRefundFailures } from "@/db/schema/index";
 
 /**
- * A refund Stripe accepted and later reported failed (issue #2291): the diver
+ * A refund Stripe accepted and later reported failed: the diver
  * is owed again, on the Orders index.
  */
 export async function seedFailedRefund(db: AppDb, shopId: string, now: Date): Promise<void> {

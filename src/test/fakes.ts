@@ -73,7 +73,7 @@ export function fakeCheckout(overrides: Partial<CheckoutProvider> = {}): Checkou
         ),
         taxAmountCents: null,
         // A fresh session has no Customer yet: Stripe mints one only
-        // `if_required`, i.e. when the session settles (issue #1621).
+        // `if_required`, i.e. when the session settles.
         stripeCustomerId: null,
         expiresAt: request.expiresAt ?? new Date(nowMs() + DAY_MS),
       };

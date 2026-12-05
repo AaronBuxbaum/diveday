@@ -29,13 +29,13 @@ export type MedicalClearanceCopy = {
   neverMind: string;
   /**
    * The confirmation a letter dated before the latest referral needs, naming the
-   * earlier referral's date (issue #2616); null when there is no such referral,
+   * earlier referral's date; null when there is no such referral,
    * so the form asks nothing extra.
    */
   earlierLetterConfirm: string | null;
   /**
    * Offer to use the signed form the diver sent from the doctor's page as the
-   * evaluation (issue #2797); null when there is none.
+   * evaluation; null when there is none.
    */
   useDiverForm: string | null;
 };

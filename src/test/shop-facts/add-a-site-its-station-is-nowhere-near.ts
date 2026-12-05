@@ -4,7 +4,7 @@ import { diveSites } from "@/db/schema/index";
 import { createDiveSite } from "@/db/sites/dive-sites";
 
 /**
- * **A site whose tide station is nowhere near it** (issue #1772) — the
+ * **A site whose tide station is nowhere near it** — the
  * dive-site editor's implausible-station advisory, and the box that answers
  * it, neither of which the Playwright fleet could reach.
  *

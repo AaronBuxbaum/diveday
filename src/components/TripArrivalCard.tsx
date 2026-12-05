@@ -118,7 +118,7 @@ export function TripArrivalCard({
             </a>
           ) : null}
         </div>
-        {/* No date, time range or dock call here (fifth-loop ideas, item 23):
+        {/* No date, time range or dock call here:
             the masthead above says when to be at the dock, and this card is
             only where. The saved card (`arrival-card/route.ts`) still carries
             the dock call, through `arrivalDockCallLine`, because it travels
@@ -127,9 +127,7 @@ export function TripArrivalCard({
           <dl className="grid gap-4 border-t border-border pt-3 sm:grid-cols-2">
             {sites && sites.length > 0 ? (
               <div>
-                {/* The source in words, not a chip (visual review 2026-10-24,
-                  B21): "Planned sites". A site change is ledgered (issue
-                  #3060), so "What changed" says when the plan moved and who
+                {/* The source in words, not a chip: "Planned sites". A site change is ledgered, so "What changed" says when the plan moved and who
                   moved it; the label says the list can move before then. */}
                 <dt className="text-sm font-semibold">{t("trip.arrivalSites")}</dt>
                 <dd className="mt-1 text-sm text-muted">{siteRunsLine(sites, locale, t)}</dd>

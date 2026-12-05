@@ -39,8 +39,8 @@ export type OfflineTripControls = {
    */
   servedWithoutAnswer: boolean;
   /**
-   * The roll call's line naming the save time and asking for a head count
-   * (issue #2980): which instruction it gives. Every saved copy carries one.
+   * The roll call's line naming the save time and asking for a head count:
+   * which instruction it gives. Every saved copy carries one.
    */
   copyCaveat: CopyCaveat;
   /**

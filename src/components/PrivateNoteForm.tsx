@@ -43,8 +43,7 @@ export function PrivateNoteForm({
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       {/* One field, so the asterisk would distinguish nothing; on the person
-          sheet it read as "a note is required" (UX review 2026-10-10, item
-          12). The textarea stays `required`: an empty note is not a note. */}
+          sheet it read as "a note is required". The textarea stays `required`: an empty note is not a note. */}
       <Field label={copy.label} markRequired={false}>
         <textarea
           name="note"

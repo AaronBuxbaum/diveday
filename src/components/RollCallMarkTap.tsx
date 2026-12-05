@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import type { RollCallRowState } from "@/lib/boarding/manifests";
 
 /**
- * **The roll call's one tap, shared by both manifests** (#1840). The live
+ * **The roll call's one tap, shared by both manifests**. The live
  * manifest submits it to the server (`RollCallMarkButton` under
  * `/manifest`); the offline copy queues it on this phone
  * (`offline-manifest/DeckRollCall.tsx`, `CrewRollCall.tsx`). What a crew

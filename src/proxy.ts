@@ -56,7 +56,7 @@ const STAFF_PREFIX = "/shop";
 
 /**
  * `/shop/<slug>/offline-manifest` — the staff-shaped address of a page that is
- * not under the staff shell (#2433). The saved manifests live at
+ * not under the staff shell. The saved manifests live at
  * `/offline-manifest`, with no shop and no session, because they have to open
  * with no network; a staffer who types the shape every other staff page has
  * is sent there rather than to a staff 404.
@@ -65,7 +65,7 @@ const STAFF_SHAPED_OFFLINE_MANIFEST_PATH = /^\/shop\/[^/]+\/offline-manifest\/?$
 
 /**
  * `/shop/<slug>/settings/{security,calendar,email}` — where the reader's own
- * pages lived before they moved to `/me` (issue #2739). The weekly digest and
+ * pages lived before they moved to `/me`. The weekly digest and
  * desk emails already sitting in inboxes link to `/settings/email`, so those
  * three paths (and the email preview under it) 308 to their new home; the slug
  * is not read, so the hop says nothing about which shops exist.
@@ -138,7 +138,7 @@ async function authGateResponse(req: NextRequest): Promise<Response | undefined>
   // `/shop/<slug>` unconditionally would send that request straight into
   // `requireStaffSession()` again, which would bounce it right back here —
   // an infinite redirect loop between the one layer that knows the account
-  // is stale and the one that doesn't (issue #701).
+  // is stale and the one that doesn't.
   if (
     pathname === "/sign-in" &&
     roles &&
@@ -183,8 +183,7 @@ const WHATSAPP_SETTINGS_PATH = /^\/shop\/[^/]+\/settings\/whatsapp(\/|$)/;
  * the database reads inside the diver's own reach. The edge sees the partner
  * link itself, which is the only place the fact exists.
  *
- * Three properties, each from a way this was found to be wrong (security review
- * of issue #1285):
+ * Three properties, each from a way this was found to be wrong:
  *
  * **Only on a real top-level navigation.** `SameSite` governs whether a stored
  * cookie is *attached to outgoing requests*; it places no restriction at all on
@@ -275,7 +274,7 @@ function rememberPartnerReferral(req: NextRequest, res: Response): void {
 }
 
 /**
- * **A booking confirmation is never a shared cache's** (issue #2711). The
+ * **A booking confirmation is never a shared cache's**. The
  * embed's `?booking=<confirm token>` page renders the booking's live browser
  * readiness link into its HTML, so the response carries a bearer credential:
  * `private, no-store` on every `/s/` response that names one, the way the
@@ -410,7 +409,7 @@ function reportRefusedQuery(shape: PublicRouteShape["kind"], code: string, now: 
  *
  * **Every dynamic public route, not one namespace.** This shipped for `/s/**`
  * alone, and the dynamic route outside it — `/switching/<incumbent>`, a surface
- * DiveDay wants indexed — went on answering 200 (issue #1734). Nothing failed
+ * DiveDay wants indexed — went on answering 200. Nothing failed
  * while it did,
  * because a pathname `publicRouteShape` has no opinion about is passed through
  * untouched, which is silence by construction. That is now the one thing a new
@@ -481,7 +480,7 @@ async function refusedPublicRoute(
   // at all, landed in that `catch` and served a hidden course 200 to anybody
   // who sent a parameter that made the verifier raise. So the read is fenced
   // here and every judgement about what it returned is made after it, where a
-  // throw is a 500 rather than a silent admission (issue #1735).
+  // throw is a 500 rather than a silent admission.
   let lookup: Awaited<ReturnType<typeof rememberedPublicRouteLookup>>;
   try {
     // Remembered per instance for a minute when the answer is a plain yes, and
@@ -498,7 +497,7 @@ async function refusedPublicRoute(
     // else. Leaving that entirely to the page put a draft on 200 and a slug
     // that never existed on 404, and course slugs come from a shared template
     // catalogue, so a dozen guesses read a shop's unpublished drafts off the
-    // status line (issue #1735).
+    // status line.
     //
     // The previewer is told apart by what they carry, never by a guess at who
     // they are: the editor mints the parameter where it already knows the
@@ -522,7 +521,7 @@ async function refusedPublicRoute(
     // pathname. That parse decoded nothing and held the segment to a charset
     // narrower than what sign-up mints, so a live `blue--mantis` and a live
     // shop reached as `/s/blue%2Dmantis` were framed as DiveDay's sales 404
-    // instead of their own (issue #765). `malformed` carries its shop for this
+    // instead of their own. `malformed` carries its shop for this
     // reason: a well-formed shop with a segment no shop could have minted is
     // exactly the case that should still be framed as that shop's. A refused
     // `shop` shape *is* the missing shop, and `shopExists` is false there
@@ -615,7 +614,7 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
   // headers reach the browser, the second's winning where they collide. A
   // server started on `localhost` routes the rewrite internally and runs this
   // function once. Measured on a minimal app under `next build` + `next start`
-  // of Next 16.3.6, both ways, for a rewrite to `/_not-found` (2026-09-26).
+  // of Next 16.3.6, both ways, for a rewrite to `/_not-found`.
   //
   // So on a refusal the second pass, where there is one, is the one the page
   // sees: `/_not-found` is its pathname, and every header the first pass
@@ -728,7 +727,7 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
   // The rest of the policy lives in `src/features/platform/content-security-policy.ts` and is
   // stamped here rather than in `next.config.ts`'s `headers()` for the same
   // reason `frame-ancestors` always was: it varies per request on the embed
-  // exception (issue #718).
+  // exception.
   //
   // An embed request still gets everything except `frame-ancestors` — the
   // exception is about who may frame the page, not about whether the page
@@ -746,7 +745,7 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
     rumIdentityPoolId: process.env.NEXT_PUBLIC_RUM_IDENTITY_POOL_ID?.trim() || null,
     // Read here rather than wildcarded in the policy: a regional bucket host is
     // `<bucket>.s3.<region>.amazonaws.com`, and a CSP source may wildcard only
-    // its leftmost label (issue #1263).
+    // its leftmost label.
     mediaRegion: process.env.MEDIA_AWS_REGION?.trim() || null,
     // The origin media URLs are actually written against. Read rather than
     // pattern-matched, because it stops being an AWS hostname the moment the
@@ -768,7 +767,7 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
 }
 
 /**
- * **Only files that are really on disk skip the proxy** (issue #2093), and the
+ * **Only files that are really on disk skip the proxy**, and the
  * Sentry tunnel `/monitoring`: it is a rewrite to Sentry's ingest, nothing in the
  * proxy applies to it, and production logged 145 of its POSTs timing out at 30
  * seconds inside the proxy.

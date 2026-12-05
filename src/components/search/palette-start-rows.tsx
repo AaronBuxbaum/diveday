@@ -16,7 +16,7 @@ export type PaletteRecents = { stored: readonly StoredRecent[]; hits: SearchResu
 
 export const NO_RECENTS: PaletteRecents = { stored: [], hits: null };
 
-/** One of today's departures, for the palette's "Today" group (fifth loop, item 13). */
+/** One of today's departures, for the palette's "Today" group. */
 export type PaletteTodayBoat = { id: string; title: string; time: string };
 
 export const NO_TODAY_BOATS: readonly PaletteTodayBoat[] = [];

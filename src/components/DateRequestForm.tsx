@@ -49,7 +49,7 @@ import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
  *
  * **Four asks at rest, three more behind a word.** The asterisk marks the one
  * thing a request cannot be sent without; every other text box says
- * "(optional)" (Aaron, 2026-11-17), the folded ones too. The three answers a
+ * "(optional)", the folded ones too. The three answers a
  * diver almost never fills in — an alternative date, their diving experience,
  * anything else — sit behind a "More details" disclosure (principle 8,
  * "collapse the rare path"). Every one of them still submits
@@ -97,7 +97,7 @@ export function DateRequestForm({
    * still renders and the request still lands as a date interest for staff
    * to read on the Requests page — only this line stands down. Guarding the
    * whole form on it switched off the one public conversion available to a
-   * shop with nothing on the books (issue #710).
+   * shop with nothing on the books.
    */
   contactEmail: string | null;
   contactPhone: string | null;
@@ -122,7 +122,7 @@ export function DateRequestForm({
    */
   headingClassName?: string;
   /**
-   * Offer "a boat just for our group" (loop 5, row 11): a shop that runs boats
+   * Offer "a boat just for our group": a shop that runs boats
    * and keeps private charters on. The server checks both again.
    */
   offerCharter?: boolean;

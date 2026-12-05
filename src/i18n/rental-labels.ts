@@ -173,7 +173,7 @@ export function rentalFitLineText(t: StaffTranslator, locale: string, line: Rent
               : item.size
                 ? sizedPiece(t, label, item.size)
                 : // A piece that comes in sizes, with none on file, says so
-                  // (fourth review, item 17): the packet printed "Weights"
+                  //: the packet printed "Weights"
                   // where the screen said "Size missing", and a bare item
                   // reads as a size nobody needs.
                   SIZED_KINDS.has(item.kind)

@@ -45,7 +45,7 @@ const SETTLED_MARGIN_MS = 2 * HOUR_MS;
 /**
  * How far behind `now` the last boat ties up under `last: "just-in"`: **inside**
  * the standing one-hour late-arrival buffer, which isolates early settlement by a crew tap
- * on Home (issue #1480). Five minutes rather than fifty-five so the
+ * on Home. Five minutes rather than fifty-five so the
  * state cannot become flaky by sitting near the boundary it is about.
  */
 const JUST_IN_MARGIN_MS = 5 * 60 * 1000;
@@ -106,7 +106,7 @@ type LatestState = "boarded" | "not_boarded" | undefined;
  *
  * The last departure ties up {@link JUST_IN_MARGIN_MS} before `now` instead,
  * so the clock still calls it out (`hasReturned`) while every earlier boat has
- * settled. This isolates the crew's own tap on **Home** settling the station early (issue #1480).
+ * settled. This isolates the crew's own tap on **Home** settling the station early.
  * Every other moved departure gets an explicit Home record; moving its schedule
  * cannot override a crew stage that still says the boat is out.
  *
@@ -171,7 +171,7 @@ export async function bringEveryBoatHome(
   // The boat at sea was moved with the rest, her dive 2 count still open as
   // the seed left it. Every boat of this evening is home, so she comes home
   // the way the nightly refresh brings her: the last pair and their guide
-  // counted back, dive 2 in the log (visual triage of PR #2918, item 1a).
+  // counted back, dive 2 in the log (item 1a).
   // One she was too early in the day to be moved is still out, and is left so.
   await bringDemoBoatsAtSeaHome(db, now);
 
@@ -459,8 +459,8 @@ async function closeHeadCounts(
 }
 
 /**
- * **One unit that came home in a size the diver's fit does not record** (issue
- * #1174, delight report D14) — the evening's rental-fit leftover, made
+ * **One unit that came home in a size the diver's fit does not record** — the evening's rental-fit
+ * leftover, made
  * photographable.
  *
  * It writes the reservation as well as the return, because the demo's own
@@ -538,7 +538,7 @@ async function returnOneUnitFitAdjusted(
 }
 
 /**
- * **One dive that did not go to the plan** (issue #1184, delight report D24) —
+ * **One dive that did not go to the plan** —
  * the settled station's plan-change clause, made photographable.
  *
  * No reason code is written, deliberately: a crew that moved the boat and said

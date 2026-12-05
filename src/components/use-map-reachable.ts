@@ -9,8 +9,8 @@ import { MAP_REACHABILITY_PROBES } from "@/lib/sites/maps";
  * comes back; a failed probe is asked again on `online` or when the page is
  * visible again, never in a loop, and nothing asks after a success. The frame's own `load` fires for the browser's
  * error page as well, so the probe decides. Shared by the drawn-route frame
- * (`MapFrame`, UX review 2026-10-10 item 20) and the meeting point's map on
- * `/ready` (`ArrivalMap`, fourth UX review item 4), so one bar of signal at
+ * (`MapFrame`) and the meeting point's map on
+ * `/ready` (`ArrivalMap`), so one bar of signal at
  * the marina or a network that blocks the host draws no empty block on
  * either.
  */
@@ -25,7 +25,7 @@ export function useMapReachable(
 export type MapState = "waiting" | "reachable" | "failed";
 
 /**
- * The same probe, saying which of three it is (issue #2013): `failed` once the
+ * The same probe, saying which of three it is: `failed` once the
  * probe errors or, with `giveUpMs`, once that long passes with no answer. A
  * blocked host errors at once; a stalled one never answers, so the silence is
  * read as failure, and an answer that comes late still wins.
@@ -42,7 +42,7 @@ export function useMapState(
     let settled = false;
     let probes: HTMLImageElement[] = [];
     let loaded = 0;
-    // **A failed probe is asked again** (issue #2669), once the signal comes
+    // **A failed probe is asked again**, once the signal comes
     // back or the page is looked at again, never on a timer: one bar at the
     // car park should not cost the diver the map at the dock.
     const retry = () => {
@@ -70,7 +70,7 @@ export function useMapState(
     const ask = () => {
       window.removeEventListener("online", ask);
       stopRetrying();
-      // Every host the embed needs must answer (#2441); one refusal is enough.
+      // Every host the embed needs must answer; one refusal is enough.
       for (const old of probes) {
         old.onload = null;
         old.onerror = null;

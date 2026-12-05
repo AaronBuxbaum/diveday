@@ -5,7 +5,7 @@ import { formatShortDate } from "@/lib/time/format";
  * **The days somebody said they are away, in words**: "Sat, Oct 17 – Sun, Oct
  * 18", or one date when the range is one day, several ranges joined by commas.
  *
- * One reader for every surface that says it (fourth review, item 12): the
+ * One reader for every surface that says it: the
  * staffing week's chip, the schedule board's crew line, the Today row and the
  * reader's own session card. The staffing week was the only place that said
  * it, so a second copy of this formatting would have been the first chance

@@ -25,7 +25,7 @@ export function readinessFixturesFor(ctx: ReturnType<typeof fileScopedShopContex
     if (!rosterEntry) throw new Error("demo booking missing");
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
-    // The staffer a card's hand delete and its Undo are written under (#3701).
+    // The staffer a card's hand delete and its Undo are written under.
     return { db, shop, reef, rosterEntry, staffId: staff.person.id };
   }
 

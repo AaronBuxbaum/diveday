@@ -5,9 +5,9 @@ import { bookings, people, trips } from "@/db/schema/index";
 
 /**
  * Three booking confirmations on the next departure that never arrived, so
- * Today's one batched email row has something to batch (Aaron, 2026-10-05:
- * "when emails fail to send to multiple people, it should be batched into a
- * single row"). Chosen by the diver's name, for the same reason
+ * Today's one batched email row has something to batch (2026-10-05: "when emails fail to send to
+ * multiple people, it should be batched into a single row"). Chosen by the diver's name, for the
+ * same reason
  * `boardADiverThenBlockThem` is: seeded names do not move between runs.
  */
 export async function bounceThreeConfirmations(

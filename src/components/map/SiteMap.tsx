@@ -123,7 +123,7 @@ export default function SiteMap({
       // The shop sits over the sites' pins and under every card: a site's
       // hover label and its open card (tooltips 650, popups 700) are read
       // over the shop's pin, never behind it. Its stem runs under the pins
-      // (600), so a line to the shop never crosses a site (Aaron, 2026-10-23).
+      // (600), so a line to the shop never crosses a site.
       map.createPane("shopAnchor").style.zIndex = "620";
       map.createPane("shopStem").style.zIndex = "590";
 
@@ -193,7 +193,7 @@ export default function SiteMap({
     // A pin answers its own button's click, never Leaflet's: Leaflet drops a
     // click while it thinks the map was last dragged, and a pin's press never
     // reaches the map to tell it otherwise, so after any drag a pin could go
-    // dead until the empty map was pressed (Aaron, 2026-10-22). The click stops
+    // dead until the empty map was pressed. The click stops
     // at the button, so Leaflet neither drops it nor toggles the card shut.
     const selectFromMap = (pinId: string, marker: LeafletMarker) => {
       isSelecting = true;
@@ -767,8 +767,7 @@ function addShopStem(
 /**
  * Place the shop's badge on its own spot, or beside it when a pin or a control
  * is there, with a stem back only then. A shop off the map is not drawn at
- * all: a badge pinned to the edge read as a shop that was there (Aaron,
- * 2026-10-23).
+ * all: a badge pinned to the edge read as a shop that was there.
  */
 function updateShopMarkerPosition(
   map: LeafletMap,

@@ -11,7 +11,7 @@ export type LayerAnchor = "center" | "bottom" | "top";
 
 const SCRIM_CLASS: Record<LayerAnchor, string> = {
   center: "items-center justify-center bg-foreground/25 px-4 backdrop-blur-[2px]",
-  // A wash, not a curtain (issue #773): the page behind stays readable under a palette.
+  // A wash, not a curtain: the page behind stays readable under a palette.
   top: "items-start justify-center bg-foreground/25 px-4 pt-[12vh] backdrop-blur-[2px]",
   bottom: "items-end bg-foreground/30 backdrop-blur-sm",
 };
@@ -55,7 +55,7 @@ export const LAYER_LOCK_CLASS = "fixed inset-0 z-50 grid place-items-center bg-s
 /**
  * **`layer.tsx` is where an overlay is drawn.** `Dialog` is the centred face; the
  * scrim spelling (`fixed inset-0 z-50`) lives only here, and
- * `stacking-layers.test.ts` refuses it elsewhere, with (issue #2766).
+ * `stacking-layers.test.ts` refuses it elsewhere, with.
  *
  * A small centered dialog for collecting input — distinct from `InlineConfirm`,
  * which principle 7 reserves for a genuinely irreversible action or a send.

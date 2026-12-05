@@ -3,11 +3,11 @@ import type { AppDb } from "@/db/client";
 import { people, rentalFitProfiles } from "@/db/schema/index";
 
 /**
- * **A fit that asks for a piece the shop's catalog does not offer** (issue
- * #1805) — the packing line that reads "You no longer rent this", and the
+ * **A fit that asks for a piece the shop's catalog does not offer** — the packing line that reads
+ * "You no longer rent this", and the
  * `(shop no longer rents this)` marker its rail-side twin carries.
  *
- * A stored `rents_*` flag survives the shop dropping that item (#1755): the
+ * A stored `rents_*` flag survives the shop dropping that item: the
  * diver's answer was theirs, and a catalog edit is not the diver speaking. So
  * the piece is kept and *marked* rather than filtered out — a silent drop
  * would hide a fit nobody can fill. Nothing had ever rendered that, because no

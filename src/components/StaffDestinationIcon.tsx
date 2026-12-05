@@ -15,7 +15,7 @@ import type { StaffDestinationId } from "@/lib/platform/staff-destinations";
  * **Every destination a staffer can reach has artwork, and `tsc` keeps it
  * that way.** The map started as the five `primary` tabs the dock draws, and
  * grew to every destination once the command palette drew the same rail down
- * all of its rows (issue #773), where a partial set is worse than none. It was
+ * all of its rows, where a partial set is worse than none. It was
  * still typed partial, with a neutral dot promised for a destination added
  * without artwork, and that dot could never render: `DiveDayIcon` tested
  * `name in ICON_PATHS`, found nothing, and fell through to the shared marks, so

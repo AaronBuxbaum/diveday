@@ -130,7 +130,7 @@ const SEAT_CENTS = 18_000;
 
 /**
  * **An open Stripe invoice for the diver's seat and a ten-dive package**
- * (`openPackageInvoice`, issue #2306): paying it through `invoice.paid` settles
+ * (`openPackageInvoice`): paying it through `invoice.paid` settles
  * the seat and grants the dives "N package dives left" on `/ready` counts. It is
  * raised on the shop's connected account (`stripeAccount`, earlier in the
  * registry), so the webhook's own account cross-check is what lets it through.

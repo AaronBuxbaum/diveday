@@ -4,7 +4,7 @@ import { bookingCheckoutBookings, bookingCheckouts, bookings, trips } from "@/db
 import { seatNotCancelled } from "@/db/trips/trips";
 
 /**
- * A diver paid on a checkout DiveDay had already closed (issue #2335): the
+ * A diver paid on a checkout DiveDay had already closed: the
  * money waits on the Orders index as owed back, with a Refund.
  */
 export async function seedPaidAfterClose(db: AppDb, shopId: string, now: Date): Promise<void> {

@@ -106,7 +106,7 @@ export function OfflineTripScreen({
   const { t } = controls;
   const openedGap = view.previousGaps.get(view.checkpoint);
   const priorMissing = openedGap?.kind === "unmarked" && openedGap.missing > 0;
-  // **The saved copy's paper is a state of this page** (issue #2745): the
+  // **The saved copy's paper is a state of this page**: the
   // door swaps the screen for the sheet, so nothing that taps is ever on the
   // page the printer sees. Held here, never in the URL, because this page
   // works with no network to navigate on. **Never for an expired copy**: it
@@ -127,7 +127,7 @@ export function OfflineTripScreen({
   }
 
   return (
-    // **A paper page with a column on it** (visual review 2026-10-24, B51):
+    // **A paper page with a column on it**:
     // Boat mode's paper fills the window and the copy reads in one centred
     // `max-w-3xl` column, rather than a column floating on the body's grey.
     // **The screen never prints** (layer 7 review A1/S1): the paper a crew
@@ -240,7 +240,7 @@ export function OfflineTripScreen({
           with no signal, and the numbers on it are the ones you reach for while
           somebody is bent — not after the boat is back. Everything below is who
           is aboard; this is what to do about it. Rides in the snapshot, so it is
-          here in airplane mode (issue #688). */}
+          here in airplane mode. */}
                   <section id="offline-emergency-reference" tabIndex={-1} className="scroll-mt-24">
                     <EmergencyReferenceCard
                       className="mt-6"
@@ -304,7 +304,7 @@ export function OfflineTripScreen({
             />
           </PullToRefresh>
         </div>
-        {/* The words for a press the touch guard refused (issue #2328). */}
+        {/* The words for a press the touch guard refused. */}
         <RollCallTouchCue message={t("manifest.touchRefused")} />
       </main>
     </>

@@ -5,7 +5,7 @@ import { bookings, trips } from "@/db/schema/index";
 import { anActiveStaffPerson } from "./active-staff";
 
 /**
- * **A departure the Move panel refuses outright** (issue #1786) — the
+ * **A departure the Move panel refuses outright** — the
  * `already_sailed` half of `MovePreflight["blocked"]`, which is the one state
  * of that preview with no baseline.
  *

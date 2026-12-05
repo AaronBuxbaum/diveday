@@ -28,8 +28,7 @@ export type OrientationRole =
  * `DEMO_ROLE_IDS` is a curated five personas a visitor can *be*, not the role
  * vocabulary. So in a demo shop an AI's pill reads "Diver" while this card
  * greets them as an assistant instructor. Demo-only, and the honest reading of
- * the pill is "which demo persona am I" rather than "which role do I hold"
- * (issue #1680, dive-domain review).
+ * the pill is "which demo persona am I" rather than "which role do I hold".
  */
 const ROLE_PRECEDENCE: readonly OrientationRole[] = [
   "owner",
@@ -95,7 +94,7 @@ export function orientationTourHref(
     case "assistant_instructor":
       // The students they are assisting, and the records they need before a
       // training dive — the same door as the instructor they work under,
-      // because that is the reading their morning starts with (issue #1680).
+      // because that is the reading their morning starts with.
       return hrefFor("divers");
     case "divemaster":
       return hrefFor("today");

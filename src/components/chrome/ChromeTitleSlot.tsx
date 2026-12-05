@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
  * server's markup is a foreign node React then meets mid-hydration: "Hydration
  * failed", and in production the whole shell is thrown away and client
  * rendered — which also closes any `<details>` a staffer opened in that window
- * (issue #2036; caught by the check-in no-show capture). So the slot says when
+ * (caught by the check-in no-show capture). So the slot says when
  * it is its own: `data-chrome-title-ready` appears from this effect, after the
  * span has hydrated, and the portal waits for it.
  *

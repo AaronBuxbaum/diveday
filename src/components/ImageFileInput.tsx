@@ -21,7 +21,7 @@ export const IMAGE_ACCEPT = ALLOWED_IMAGE_CONTENT_TYPES.join(",");
  * reason the rest are, and because the alternative was the browser's: a bare
  * `<input type="file">` renders "Choose Files" in the *device's* language
  * whatever the reader's is, so a Spanish diver met one English control on a
- * page where every other word was Spanish (issue #807).
+ * page where every other word was Spanish.
  */
 export type ImageFileInputCopy = {
   tooMany?: string;

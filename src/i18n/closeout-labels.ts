@@ -45,8 +45,8 @@ const GAP_DETAIL_KEYS: Record<RollCallGapReason, StaffMessageKey> = {
  * departure time for `not_departed` — already formatted by the caller for the
  * request locale.
  *
- * **The `all_home` fall-through has no count in it, on purpose** (issue
- * #1689). Its only caller reaches this function when the station is not
+ * **The `all_home` fall-through has no count in it, on purpose**. Its only caller reaches this
+ * function when the station is not
  * printing the homecoming numbers, which for an `all_home` station means
  * `sailed === 0` — an empty boat, or one whose whole roster stayed ashore. It
  * used to interpolate `booked` through a plural whose `one`/`other` branches
@@ -112,7 +112,7 @@ const PLAN_CHANGE_REASON_KEYS: Record<PlanChangeReason, StaffMessageKey> = {
 };
 
 /**
- * **The plan-change clause** (issue #1184, D24) — one per dive that moved,
+ * **The plan-change clause** — one per dive that moved,
  * joined the same way the open-seats clauses are.
  *
  * A dive that changed with no reason recorded still gets its clause, without

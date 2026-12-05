@@ -11,7 +11,7 @@ import {
 } from "./shared";
 
 /**
- * **The exception, a deliberate second step away** (#1840). "Not boarded" at
+ * **The exception, a deliberate second step away**. "Not boarded" at
  * the dock, "not back aboard" after a dive, and both ways back out of a stated
  * "not back aboard", behind a disclosure on the person's row — never on the
  * row itself.
@@ -162,7 +162,7 @@ export function OfflineRollCallException({
               : t("shared.offlineManifest.single.markedElsewhere")}
           </p>
         ) : null}
-        {/* **The sighting, apart from the retraction** (review of #1840).
+        {/* **The sighting, apart from the retraction**.
           Both take a missing mark off, and they say opposite things: the
           retraction above says "nobody should have said it", this says "I
           can see them aboard". A slip from one onto the other must never

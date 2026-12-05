@@ -8,7 +8,7 @@ import type { OfflineTripView } from "./trip-view";
  * **The desk, with no signal** (ADR 20260907-the-counter-survives-offline):
  * each seat's arrival tap, working seats first. Empty once the boat has gone.
  *
- * **One row shape on one surface** (visual review 2026-10-24, B01): a mark, the
+ * **One row shape on one surface**: a mark, the
  * name, and one status line under it, every row the same flat row under one
  * divider. A seat the desk cannot take a tap on says why on that line, in
  * danger ink when readiness stops it; nothing else about the row changes. The
@@ -43,7 +43,7 @@ export function OfflineCounter({
           // (`refusedOfflineArrival`, and the ADR's own paragraph).
           //
           // **`not_bookable` is two events wearing one code, and the
-          // sentence says both** (#1705). `checkInBooking` returns it
+          // sentence says both**. `checkInBooking` returns it
           // for a cancelled seat *and* for one the desk released, and
           // the branch above cannot pre-empt the second: a copy saved at
           // 07:05 carries `notHere: false` for a diver written off at
@@ -79,7 +79,7 @@ export function OfflineCounter({
           // sentences were resolved into this copy when it was saved, so
           // they are already in the reader's language.
           //
-          // **The desk released the seat** (#1209, #1705). The booking's
+          // **The desk released the seat**. The booking's
           // `status` column reads `no_show`, so the same call answers
           // `not_bookable`, and the row that came back wore "this
           // booking was cancelled" — a sentence about a thing nobody

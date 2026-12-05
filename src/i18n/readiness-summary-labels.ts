@@ -18,7 +18,7 @@ export const CHECKLIST_DETAIL_KEYS: Record<ChecklistDetailCode, DiverMessageKey>
   waiver_runs_out: "ready.checklistDetail.waiverRunsOut",
   waiver_pending: "ready.checklistDetail.waiverPending",
   medical_review: "ready.checklistDetail.medicalReview",
-  // **Deliberately the same sentence as the hold above it** (issue #1283). The
+  // **Deliberately the same sentence as the hold above it**. The
   // three surfaces that had to tell a refusal apart from a wait are all staff
   // ones; this is the diver's own page, reached by a bearer token anyone
   // holding the link can open. Restating a physician's negative finding there
@@ -27,7 +27,7 @@ export const CHECKLIST_DETAIL_KEYS: Record<ChecklistDetailCode, DiverMessageKey>
   // true either way is the half that matters to them: the shop will be in
   // touch.
   medical_not_cleared: "ready.checklistDetail.medicalReview",
-  // The shop's to investigate (issue #3885). The diver's page never says the
+  // The shop's to investigate. The diver's page never says the
   // record changed: the link is a bearer token, and the doubt is the shop's.
   waiver_seal_failed: "ready.checklistDetail.waiverSealCheck",
   // Names the reason to the holder of the link — the same accepted narrowing

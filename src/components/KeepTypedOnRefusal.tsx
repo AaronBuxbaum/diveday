@@ -64,7 +64,7 @@ export function forgetAllKeptTyped(): void {
 }
 
 /**
- * **A refusal keeps what was typed** (fifth loop, item 14). A staff form that
+ * **A refusal keeps what was typed**. A staff form that
  * posts to a server action and is answered with a redirect comes back empty,
  * so a refused tag meant retyping the serial number and the brand beside it,
  * and a refused date meant retyping the customer's paragraph.

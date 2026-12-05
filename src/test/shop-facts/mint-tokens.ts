@@ -52,7 +52,7 @@ export async function mintAnAccountToken(db: AppDb, args: z.output<typeof accoun
     .from(userAccounts)
     .where(eq(userAccounts.email, args.email.toLowerCase()))
     .limit(1);
-  // The one refusal (issue #2751): no separate "no such account" answer.
+  // The one refusal: no separate "no such account" answer.
   if (!account) throw new FactRefused("not_available", 404);
   const issued = await issueAccountToken(db, {
     userAccountId: account.id,
@@ -63,7 +63,7 @@ export async function mintAnAccountToken(db: AppDb, args: z.output<typeof accoun
 
 /**
  * **The shop's front-desk address confirmation** (`contactEmailConfirmation`)
- * for `/confirm-contact/[token]` (issue #1288), issued for the address the shop
+ * for `/confirm-contact/[token]`, issued for the address the shop
  * holds now.
  */
 export async function mintAContactEmailConfirmation(db: AppDb, shopId: string) {

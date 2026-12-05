@@ -14,7 +14,7 @@ import type { DiverTranslator } from "./messages";
 export function dateRequestCopy(t: DiverTranslator, subject: "course" | "dive"): DateRequestCopy {
   return {
     // A course's form has one heading and one lead line, the question the
-    // dates panel used to end on (visual review 2026-10-24, B37).
+    // dates panel used to end on.
     heading: subject === "course" ? t("inquiry.askAboutCourse") : t("inquiry.requestDateHeading"),
     intro:
       subject === "course" ? t("course.requestDifferentDateLead") : t("inquiry.requestDateBody"),

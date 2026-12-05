@@ -12,8 +12,7 @@ import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
  * "Divemaster", in English, to a Spanish reader. That was survivable while
  * every code happened to be one lowercase word. `assistant_instructor` is the
  * first that reads as a database value, and it arrives on exactly the surface
- * where a new hire most often has no per-trip job set (issue #1680,
- * dive-domain review).
+ * where a new hire most often has no per-trip job set.
  *
  * Exhaustive over `Role` by type, so a rung added to the union without its word
  * is a compile error rather than an underscore on a safety document.
@@ -65,7 +64,7 @@ export function staffRoleLabels(t: StaffTranslator, roles: readonly string[]): s
 
 /**
  * The day's job with the professional rating it does not already say beside
- * it: "Divemaster (Assistant Instructor)" (issue #1852). With no rating to add
+ * it: "Divemaster (Assistant Instructor)". With no rating to add
  * it is exactly the job, never an empty bracket.
  */
 export function staffJobWithRatings(

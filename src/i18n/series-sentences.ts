@@ -14,7 +14,7 @@ import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
  * Repeats card and the series page under Schedule both say about a run.
  */
 
-/** The run's hull in the yard: its window and the weeks it touches (#3988, #4010). */
+/** The run's hull in the yard: its window and the weeks it touches. */
 export type SeriesYardLine = {
   boat: string;
   from: CalendarDate;
@@ -90,7 +90,7 @@ export function repeatsRowText(
     futureScheduledCount: number;
     /** Who crews every date, by name; empty when the run has no standing crew. */
     standingCrewNames: string[];
-    /** The run's hull in the yard: its window's last day, and the weeks it touches (#3988, #4010). */
+    /** The run's hull in the yard: its window's last day, and the weeks it touches. */
     yardLine: SeriesYardLine | null;
   } | null,
 ): string {
@@ -124,7 +124,7 @@ export function repeatsRowText(
 const YARD_DATES_SHOWN = 3;
 
 /**
- * **The run's hull in the yard** (issues #3988, #4010): which hull and until
+ * **The run's hull in the yard**: which hull and until
  * when, the weeks the nightly roll left off for it, and the weeks still on the
  * board inside the window, which sail into the yard unless the desk moves
  * them. The hull is the run's own (the one the roll copies forward), named so

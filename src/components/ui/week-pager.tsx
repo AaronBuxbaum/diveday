@@ -42,7 +42,7 @@ export function WeekPager({
     // at 390 the row could not wrap, so both shrank and broke inside
     // themselves ("This / week"). Now the link drops to a line of its own,
     // which is what lets it stand at `md`, level with the 48px `icon` arrows
-    // and at their 16px type: one size per row (#1982).
+    // and at their 16px type: one size per row.
     <div className={`flex flex-wrap items-center gap-2 ${className}`.trim()}>
       <Link
         href={previousHref}
@@ -59,7 +59,6 @@ export function WeekPager({
         // Copy-free, because the label beside it is not: a Spanish run cannot
         // name this step, and the e2e board crawl walks the horizon one week
         // at a time through it since the day stream's cursor pager went
-        // (#1923).
         data-week-step="next"
         className={buttonClass({ variant: "secondary", size: "icon" })}
       >

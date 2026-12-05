@@ -8,7 +8,7 @@ import { Bone, Pending } from "@/components/ui/pending";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 
 /**
- * **The one shell every "add one" panel wears** (issue #2737, `src/lib/platform/add-panel.ts`).
+ * **The one shell every "add one" panel wears** (`src/lib/platform/add-panel.ts`).
  *
  * An index opens it from its own URL (`?add=`) and draws it at the top of the
  * page, above the list it adds to: full width on a phone, the reading measure

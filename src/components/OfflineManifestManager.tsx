@@ -67,7 +67,7 @@ export interface OfflineManifestManagerCopy extends OfflineManifestSyncCopy {
  * The "On this phone" card. It carries `data-offline-copy="settled"` once the
  * mount's first save (or the offline read standing in for it) has finished, so
  * the freshness pill is as it will stay: the visual suite shot the pill missing
- * on one run and present on the next until it waited for that (#2509).
+ * on one run and present on the next until it waited for that.
  */
 export function OfflineManifestManager({
   payload,
@@ -352,7 +352,7 @@ export function OfflineManifestManager({
                   // fallback viewer, on a panel whose chips already say the copy
                   // maintains itself — as `primary` it was the strongest control
                   // on the whole manifest, outshouting the roll call above it
-                  // (principle 8; design review 2026-08-21). Still boat-sized:
+                  // (principle 8). Still boat-sized:
                   // the moment it is needed is the moment of wet hands.
                   <a
                     href={`/offline-manifest?trip=${tripId}`}

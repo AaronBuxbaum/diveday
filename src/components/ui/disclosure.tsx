@@ -116,8 +116,8 @@ export function DisclosureRowList({
 }: {
   /**
    * **Rows on hairlines, no card** — a diver page's group of asks, which
-   * reads as the course FAQ and the trip briefing do (visual review
-   * 2026-10-24, B35): a rule above, below and between, the rows flush with the
+   * reads as the course FAQ and the trip briefing do: a rule above, below and between, the rows
+   * flush with the
    * page's own left edge, and no hover fill to round.
    */
   hairline?: boolean;

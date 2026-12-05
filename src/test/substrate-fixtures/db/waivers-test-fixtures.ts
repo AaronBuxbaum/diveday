@@ -142,7 +142,7 @@ export async function shopStaffer(db: DbExecutor, shopId: string): Promise<strin
   return staffer.personId;
 }
 
-/** Every door's draft of one release (issue #4130): thread, counter, release. */
+/** Every door's draft of one release: thread, counter, release. */
 export async function draftsOf(db: DbExecutor, recordId: string) {
   return db
     .select()
@@ -153,7 +153,7 @@ export async function draftsOf(db: DbExecutor, recordId: string) {
 
 /**
  * What somebody half-typed on every release of a seat, through two doors: the
- * thread and a counter code (issue #4130). For the writers that must clear it.
+ * thread and a counter code. For the writers that must clear it.
  */
 export async function halfTypedDrafts(db: DbExecutor, bookingId: string) {
   const records = await db

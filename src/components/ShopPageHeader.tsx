@@ -31,7 +31,7 @@ export const EYEBROW_CLASS = `${EYEBROW_SHAPE} text-primary`;
  * **The negative margin that used to do this never did.** `-my-2` sat on the
  * link itself, and the link is `inline-flex` — an *inline-level* box, whose
  * vertical margins do not move the line box it sits on. Measured on a running
- * dev server (issue #1857): the eyebrow occupied 28px against `EYEBROW_CLASS`'s
+ * dev server: the eyebrow occupied 28px against `EYEBROW_CLASS`'s
  * 16, so the pending header's `h-4` bar was 12px short of the header it
  * stands in for and **every sub-page with a back-link jumped its title 12px**
  * the instant the page landed — the exact jump `loading.tsx` exists to prevent,
@@ -73,7 +73,7 @@ const EYEBROW_TAP_TARGET = tapTargetOverhangClass.up.target;
  *
  * `TripPageHeader` is the one — the four trip surfaces share their own header,
  * and they were the only staff pages at depth 2–3 with no way back to their
- * parent at all (issue #823). Exported rather than copied so the chevron, the
+ * parent at all. Exported rather than copied so the chevron, the
  * sizing and the `min-h-11` thumb target stay one decision: a second hand-rolled
  * back link is how three ways up became three (a linked eyebrow, an explicit
  * "← Parent", and the global nav).
@@ -427,7 +427,7 @@ function PendingShopPageHeader({
  * a route's `loading.tsx`. The bars live beside the header and measure
  * themselves off the header's own line boxes (see `PendingShopPageHeader`), so
  * a loading file writes `<ShopPageHeader pending description />` and never a
- * second component that has to be kept in step (#1857, #2769).
+ * second component that has to be kept in step.
  *
  * Pending takes the shape of the header, not its words: `eyebrow` and
  * `description` are booleans, `titleWidth`, `titleLines` and `descriptionLines`
@@ -573,7 +573,7 @@ function ResolvedShopStat({
   value: string | number;
   detail?: string;
   /**
-   * A baseline reading beside this month's own (issue #700) — "vs last August"
+   * A baseline reading beside this month's own — "vs last August"
    * or "up vs last August". A distinct line from
    * `detail` rather than folded into it: `detail` states a fact about this
    * month alone ("8 bookings this month"), and a baseline is a second,

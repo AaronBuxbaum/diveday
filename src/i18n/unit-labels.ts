@@ -32,7 +32,7 @@ const TEMPERATURE_UNIT_KEYS: Record<TemperatureUnit, DiverMessageKey> = {
 
 /**
  * The shop's figure with the reader's after it, "60 ft (18 m)", when the
- * reader thinks in the other unit (fifth-loop ideas, item 22; `ReaderUnits`).
+ * reader thinks in the other unit (`ReaderUnits`).
  * One ICU template, so a locale may set the pair its own way.
  */
 function withReaderUnit(t: DiverTranslator, first: string, second: string | null): string {
@@ -60,7 +60,7 @@ function siteDepthInOneUnit(
  * A dive site's depth in the shop's unit: "15–28 m" where the shop recorded a
  * shallow end and a deepest point, "28 m" with only the deepest. One unit on
  * every briefing, whatever the shop typed, with the reader's after it when
- * theirs differs (fifth-loop ideas, item 22). With no recorded depth at all
+ * theirs differs. With no recorded depth at all
  * the shop's own depth note stands in (converted only where it is a plain
  * number and a unit, `depthRangeText`), and null when there is none.
  */

@@ -2,7 +2,7 @@ import type { PresenceState } from "@/lib/boarding/presence";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**
- * **One word per presence state** (issue #2704). The desk's pill, the
+ * **One word per presence state**. The desk's pill, the
  * manifest's pill and the roster's pill all said "Checked in" through three
  * keys of their own; a surface that draws a person on a departure now picks a
  * state from here instead of spelling the word. Presence is read through this

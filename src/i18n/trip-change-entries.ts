@@ -54,7 +54,7 @@ function changedFacts(
     return facts;
   }
   if (event.kind === "site_change") {
-    // The day's sites moved (issue #3060): the new run, worded as the
+    // The day's sites moved: the new run, worded as the
     // "Planned sites" row words it (`siteRunsLine`), so the two never differ.
     // Site names are public on the trip page, so a public page shows them too.
     const sites = tripSiteNames(event.afterValue);

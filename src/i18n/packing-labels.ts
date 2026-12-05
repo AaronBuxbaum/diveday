@@ -36,7 +36,7 @@ export const RENTAL_ITEM_KEYS: Record<RentableItemKind, DiverMessageKey> = {
 
 /**
  * Whether a course includes exactly the scuba unit, the preset a shop gets by
- * ticking "gear included" (issue #2796): the case the yes/no's own sentences
+ * ticking "gear included": the case the yes/no's own sentences
  * already say, word for word.
  */
 export function includesScubaUnitOnly(
@@ -51,7 +51,7 @@ export function includesScubaUnitOnly(
 }
 
 /**
- * **What a course fee includes, as one list a diver reads** (issue #2796):
+ * **What a course fee includes, as one list a diver reads**:
  * "Scuba unit (BCD, regulator, tank, weights) and Wetsuit". The whole unit is
  * said as the unit, the way the packing list's "Provided" says it, and every
  * other included kind by its own word.

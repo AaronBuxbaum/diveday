@@ -27,7 +27,7 @@ export type MedicalAlertRevealCopy = {
 };
 
 /**
- * The emergency read's words (issue #2990): offered under `unreadable` to a
+ * The emergency read's words: offered under `unreadable` to a
  * staffer the crew rule refuses, until the days of the trip are over.
  */
 export type MedicalAlertEmergencyCopy = {
@@ -93,8 +93,8 @@ async function savedWords(seat: { tripId: string; bookingId: string }): Promise<
 }
 
 /**
- * **A diver's medical alert for the crew, read on purpose** (glossary
- * *Medical alert for the crew*, issue #2960, H-20261023-medical-alert-for-the). At rest it shows nothing
+ * **A diver's medical alert for the crew, read on purpose** (glossary *Medical alert for the crew*,
+ * H-20261023-medical-alert-for-the). At rest it shows nothing
  * of what the alert says, and the page that renders it carries none of the
  * words either: they leave the server only through `show`, whose action
  * checks the reader and writes the read to the diver's trail first
@@ -126,7 +126,7 @@ export function MedicalAlertReveal({
   /** The seat on this device's saved copies, for the no-signal fallback. */
   savedCopy?: { tripId: string; bookingId: string };
   /**
-   * "Emergency: show the alert" (issue #2990), bound only for a staffer the
+   * "Emergency: show the alert", bound only for a staffer the
    * crew rule refuses until the days of the trip are over; absent elsewhere,
    * offline copies and bearer pages included. Its words are never kept for
    * the visit: every reopen asks, confirms and records again.
@@ -230,8 +230,8 @@ export function MedicalAlertReveal({
 }
 
 /**
- * **"Emergency: show the alert", then a confirm step** (issue #2990, H-20261023-medical-alert-for-the
- * amendment of 2026-10-24). The first tap only asks: it says this is for
+ * **"Emergency: show the alert", then a confirm step** (H-20261023-medical-alert-for-the amendment
+ * of 2026-10-24). The first tap only asks: it says this is for
  * emergencies, that it goes on the diver's record and that the owner will see
  * it. The confirm calls the server, which checks the reader again and records
  * the read before it answers. The server decides: before the trip's days it

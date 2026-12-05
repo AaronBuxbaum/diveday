@@ -34,7 +34,7 @@ import {
  * trigger that could never sit level with the sibling actions it belongs beside
  * on the diver record. An explicit open/cancel pair says what it is.
  *
- * **A refusal answers here rather than navigating** (issue #1674). It used to
+ * **A refusal answers here rather than navigating**. It used to
  * `redirect()` back with a `?notice=`, which re-rendered the route, remounted
  * these uncontrolled inputs with no defaults, and left the staffer retyping the
  * medical tick, the co-signer's name and the relationship before they could
@@ -81,8 +81,8 @@ export function PaperWaiverControl({
    */
   requiresGuardian?: boolean;
   /**
-   * May this surface ever offer the namesake confirmation (issue #1573, owner
-   * decision 2026-09-10)? It is drawn only once *this form's own* refusal says
+   * May this surface ever offer the namesake confirmation? It is drawn only once *this form's own*
+   * refusal says
    * the two names matched — so a roster of minors does not all sprout the same
    * tick, and a staffer cannot reach it by typing a URL, which is what the
    * `?notice=`-derived version of this prop allowed.
@@ -95,7 +95,7 @@ export function PaperWaiverControl({
    * or handed the release over months before they book anything"). Offering
    * the tick to somebody reading a scanned PDF asks them to attest to a thing
    * nobody witnessed, and `in_person_attested_namesake` exists to tell a
-   * regulator that somebody did (`dive-domain-expert`, issue #1453).
+   * regulator that somebody did.
    *
    * **Still a habit fence, not an enforcement.** A request built by hand skips
    * the form entirely. What actually contains the assertion is in the writer:
@@ -213,7 +213,7 @@ export function PaperWaiverControl({
             guardian ticks a box that names them. This is that same assertion
             on the paper path, in the staffer's voice because the paper form is
             the shop's own sheet and the staffer is the only person here whose
-            signature DiveDay holds (issue #1668). Selected by the boolean the
+            signature DiveDay holds. Selected by the boolean the
             control already takes — no new prop, no `medical_answered_by`
             column, no change to what `recordInPersonWaiver` refuses. */}
         <span>
@@ -236,7 +236,7 @@ export function PaperWaiverControl({
               // Echoed exactly as typed, never corrected towards the diver's
               // own name: `personNamesMatch` is deliberately fuzzy, so a
               // pre-fill could change the spelling on a document somebody is
-              // attesting to (issue #1674).
+              // attesting to.
               defaultValue={refused?.typed.guardianName ?? ""}
               className={controlClass}
             />

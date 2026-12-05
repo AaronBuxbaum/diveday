@@ -199,9 +199,9 @@ export const pinAddedDateArgs = z.object({ fullName: z.string().trim().min(1).ma
 
 /**
  * **The shop's live records of one name, added at the app's clock**
- * (`pinAddedDate`, issue #2297), so a capture that prints a record's "Added"
+ * (`pinAddedDate`), so a capture that prints a record's "Added"
  * date stops changing every day. A Drizzle insert stamps `created_at` from the
- * app clock (`appNowTimestamp`, issue #2538), but the seed's own rows were
+ * app clock (`appNowTimestamp`), but the seed's own rows were
  * stamped when the e2e database was built, and the merge preview prints one of
  * each.
  */

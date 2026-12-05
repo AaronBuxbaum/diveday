@@ -58,8 +58,8 @@ export type TellUsTarget = {
  *
  * **Settings left again, for the nav** (ADR 20261001-logbook): it has its own
  * row at the sidebar's foot, and a second door here would be the duplicate
- * control principle 8 forbids. **One account row** (visual review 2026-10-24,
- * A42): the menu reads Language, Account settings, Boat mode, Send feedback,
+ * control principle 8 forbids. **One account row**: the menu reads Language, Account settings, Boat
+ * mode, Send feedback,
  * Sign out. The calendar feed and email settings are reached from the account
  * page. Boat mode stays here, where every signed-in role reaches it: crew on
  * deck are who it is for, and Settings is gated to owners and managers.

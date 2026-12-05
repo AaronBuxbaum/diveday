@@ -5,8 +5,8 @@
  *
  * At a marina with no signal the diver had the printed pass or nothing. This
  * keeps one copy per readiness link (a parent with two children, a diver with
- * two bookings), at most {@link READY_COPY_LIMIT}, of a purpose-built snapshot
- * (issue #3225), under rules chosen so a copy can never be a way in that the
+ * two bookings), at most {@link READY_COPY_LIMIT}, of a purpose-built snapshot,
+ * under rules chosen so a copy can never be a way in that the
  * link itself was not:
  *
  * - **A snapshot, not the page.** The worker never stores the page it was
@@ -34,12 +34,12 @@
  *   instant its copy expires, capped at {@link READY_COPY_MAX_AGE_MS}. A server
  *   that refuses one (a cancelled booking, a departure called off, a dead
  *   link) clears that path's copy, and a cancelled landing forgets it
- *   outright (#2979). A save whose request began before that forget stores
+ *   outright. A save whose request began before that forget stores
  *   nothing: each path has a request marker in
  *   {@link READY_FORGOTTEN_CACHE_NAME} naming its newest request and its
  *   forget epoch.
  *
- * **A residual we accept** (issue #2478, decided 2026-10-16): a staff cancel
+ * **A residual we accept**: a staff cancel
  * or a blow-out reaches a copy only when the diver next opens the link online;
  * the copy's own date is the bound.
  */
@@ -513,7 +513,7 @@ export async function readyPageFallback(
 /**
  * Drop `path`'s copy: its seat was cancelled, or the server said there is
  * nothing to keep. Writes a new forget epoch on the path's marker first, so a
- * save begun before it stores nothing (#2979); other links' copies stay. A
+ * save begun before it stores nothing; other links' copies stay. A
  * delete that cannot finish deletes every copy on the phone rather than leave
  * this one. Answers whether the forget was durable; never throws.
  */

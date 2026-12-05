@@ -6,8 +6,8 @@ import type { ToneName } from "./tone";
  * it, but the ledger also carries the row menu and its icons; a client
  * component that wants only the label (the language picker, the identity menu,
  * the command palette) imports it from here, so the label does not bring the
- * row menu into every route that draws a picker (code review 2026-10-13b,
- * item 7). `scripts/perf-budget.mjs` fails a build whose shared floor carries
+ * row menu into every route that draws a picker. `scripts/perf-budget.mjs` fails a build whose
+ * shared floor carries
  * the row menu's `data-row-menu-open` again.
  */
 

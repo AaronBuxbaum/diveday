@@ -1,8 +1,8 @@
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**
- * **One rate-limit sentence and one role refusal, not eleven copies**
- * (fifth-loop ideas, item 60). "You have sent a lot of … this hour" and "Only
+ * **One rate-limit sentence and one role refusal, not eleven copies**.
+ * "You have sent a lot of … this hour" and "Only
  * an owner or manager can …" were each written once per area, so the voice
  * had a place to drift in every one, and Spanish had a translation to keep
  * right in every one. Each is now one bundle entry (`shared.limits`) with the

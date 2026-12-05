@@ -46,7 +46,7 @@ import { toneMark } from "./tone";
  * `Field` or alone in a toolbar, and `md` at 48px for one sharing a line with
  * `md` buttons. Every call site had to know which it was, and the review that
  * introduced the split found seven rows that had not been moved, none of which
- * the pixel probe could see (issue #1987). One height makes "one size per
+ * the pixel probe could see. One height makes "one size per
  * row" hold by construction, and matches the Counter canvas's single 48px
  * field with 16px type.
  *
@@ -318,7 +318,7 @@ type ControlProps = {
  * handed the *same* id (`_S_2_`), and `<label for>` then resolves to whichever
  * comes first in the document. What breaks is only the accessible *name*: a
  * screen reader announces the two labels concatenated, the DOM looks correct in
- * a diff and in a screenshot, and no assertion notices (issue #1022).
+ * a diff and in a screenshot, and no assertion notices.
  *
  * Measured on 16.3.3 (the latest release; there is no upstream fix to take):
  * a **hard load** of the manifest at `?checkpoint=after_dive_1` is clean, and
@@ -394,7 +394,7 @@ const CONTROL_TAGS = new Set(["input", "select", "textarea"]);
  * is exactly that control on iOS Safari, where the rendered date is drawn by
  * the platform at a width nothing in this stylesheet sets: on the date-request
  * form it made the two date boxes visibly wider than the name, email, phone
- * and party boxes stacked directly above them (reported 2026-09-06), because
+ * and party boxes stacked directly above them, because
  * the dates sit in their own nested `FieldGrid` and so had a track of their own
  * to stretch. Tailwind's `grid-cols-*` tracks are already `minmax(0, 1fr)`;
  * this is the other half of that, and it belongs here rather than at a call
@@ -689,7 +689,7 @@ export const choiceClass = "size-4 shrink-0";
  * rule in the same layer, and Chromium resets the border of an
  * `appearance: auto` radio in its layout theme. So the global ring drew a
  * square round a 16px circle — the waiver's medical Yes / No, /ready's
- * answers, a call's outcome (#2007). Drawing our own radio would have put it
+ * answers, a call's outcome. Drawing our own radio would have put it
  * beside native checkboxes and risked the medical answers' only visible
  * record under forced colours, so the radio stays native and its ring moves.
  *
@@ -811,7 +811,7 @@ export function ChoiceRow({
  * and no hover (RentalFitForm, K-13 review).
  */
 /**
- * **A chosen pill looks chosen, and never like a focused one** (#2170). A
+ * **A chosen pill looks chosen, and never like a focused one**. A
  * radio's focus ring is drawn on its pill (`radioRingClass`), and the pill had
  * no chosen look of its own, so the native dot was the only sign of an answer:
  * a diver tabbing into an unanswered medical question landed on "Yes" with a
@@ -822,7 +822,7 @@ export function ChoiceRow({
  * primary tint, and a semibold label, the one cue that needs no colour at
  * all. Focused is a ring outside the border, chosen is the pill, and a pill
  * that is both wears both. A 1px edge and a pale tint were not enough on
- * their own (review of #2170). The hover's sunken fill steps aside on a
+ * their own. The hover's sunken fill steps aside on a
  * chosen pill so the tint holds under the pointer. The native dot stays, and
  * under forced colours, where the browser repaints borders and drops the
  * tint and the ring, it and the weight still record the answer.
@@ -937,7 +937,7 @@ export function ChoiceFieldset({
  * width across nine sections, and its only Save sat at the very bottom — so
  * fixing a typo in the subhead at y≈300 meant scrolling 3,700 px to commit it,
  * and a writer who did not know that was there had no way to tell the form
- * from a page (issue #815).
+ * from a page.
  *
  * `sticky`, not `fixed`: it belongs to the form, so it rides the bottom of the
  * viewport while the form is on screen and settles into place at the end of
@@ -1061,7 +1061,7 @@ export function FormStatus({
   // message
   // beside it, on a page at rest, and nothing failed. `Children.toArray` drops
   // null, undefined and booleans, which is precisely the question being asked
-  // (found on the waiver editor, issue #790).
+  // (found on the waiver editor).
   if (Children.toArray(children).length === 0) return null;
   if (tone === "success") return <Toast message={children} occurrenceKey={occurrenceKey} />;
   // A status wired to a control with `id` (`aria-describedby`) is that field's

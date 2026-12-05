@@ -65,7 +65,7 @@
  * label's box; a label that wraps fills the box, and its lines fell back to
  * start alignment — "One flat $99 per location / month. See the full list" on
  * /about at 390 started 17px inside the left border and ended 43px inside the
- * right (pixel probe, 2026-09-25). Tailwind emits `text-center` before
+ * right (pixel probe). Tailwind emits `text-center` before
  * `text-start` and `text-left`, so a row-shaped button that passes one of those
  * through `className` (the pre-departure checklist, the offline counter) still
  * aligns to the start.
@@ -77,7 +77,7 @@ const base =
  * **A flush link reads as text, so its lines start where its first did.** A
  * flush `link` lines up with the prose beside it; centred, a label that wrapped
  * at 390 ("On the board …" on Requests) set its second line in the middle,
- * indented under nothing (visual review 2026-10-24, layer 7).
+ * indented under nothing (layer 7).
  */
 const flushLinkBase =
   "inline-flex min-h-11 cursor-pointer items-center justify-start gap-1 text-start pressable";
@@ -89,8 +89,8 @@ const flushLinkBase =
  * before `.rounded-lg`. The corner lived in the base as `rounded-lg`, so four
  * call sites that asked for `rounded-full` — the roll-call mark, the schedule
  * builder's weekday chips and "Every day", the public trip's floating Book —
- * all drew 12px corners and rounded-square focus rings (pixel probe,
- * 2026-09-25). `rounded` is the control rung every button takes; `pill` is
+ * all drew 12px corners and rounded-square focus rings (pixel probe). `rounded` is the control rung
+ * every button takes; `pill` is
  * the one other shape the app draws. `button.test.ts` refuses a radius at a
  * call site.
  */
@@ -200,7 +200,7 @@ const variants = {
    * edge). The marketing pages had each chosen it by hand through
    * `className`, eight call sites, while the header's CTA kept the staff
    * hairline and a `font-semibold` of its own — one button drawn with two
-   * borders and two weights on the same screen (pixel probe, 2026-09-25).
+   * borders and two weights on the same screen (pixel probe).
    * Staff surfaces keep `secondary`'s hairline, which sits on a card rather
    * than on the page's ground.
    */
@@ -271,8 +271,8 @@ const sizes = {
    * by what the button sits in — a page header, a form's action row or a card
    * body takes this default, a ledger row, a table cell or a chip row takes
    * `sm` — and every button in one row takes the same one. A 16px primary
-   * beside a 14px "Cancel" was the most repeated drift in the app (nine rows,
-   * 2026-09-03), and the former `lg` and `cta` rungs, which differed from this
+   * beside a 14px "Cancel" was the most repeated drift in the app (nine rows), and the former `lg`
+   * and `cta` rungs, which differed from this
    * one only in 4px of padding and a weight, went with it.
    */
   md: { x: "px-4", rest: "min-h-12 py-2.5 text-base font-medium" },
@@ -310,7 +310,7 @@ const sizes = {
    * `icon`'s square at `sm`'s height: 44px, for a glyph with no label in a row
    * of `sm` controls — a review row's "more", the week board's departure
    * menu, the safety checklist's arrows. A glyph-only `sm` was `px-3` around a
-   * 16px glyph, 40px wide against the 44px floor (pixel probe, 2026-09-25),
+   * 16px glyph, 40px wide against the 44px floor (pixel probe),
    * and `icon` would stand 4px taller than the buttons beside it. `w-11`
    * against the base's `min-h-11`, for the reason `icon` gives.
    */
@@ -373,7 +373,7 @@ export const tapTargetOverhangClass = {
  * hand in glare with wet fingers).
  *
  * Three staff tables and the check-in queue were shipping this as an 18px word
- * — 34 of them on the gear register, tapped standing at the wall (issue #786).
+ * — 34 of them on the gear register, tapped standing at the wall.
  * `inline-flex items-center` is what lets the floor apply to an inline link at
  * all: `min-height` does nothing to a non-replaced inline box.
  */
@@ -396,8 +396,8 @@ export const tapTargetLinkClass = "inline-flex min-h-11 min-w-11 items-center";
 export const proseLinkClass = "underline hover:text-primary";
 
 /**
- * **A link inside a form's note, with a thumb's hit area** (UX audit
- * 2026-10-07, item 38). The SMS consent note's "Privacy policy" was a 74×15
+ * **A link inside a form's note, with a thumb's hit area**. The SMS consent note's "Privacy policy"
+ * was a 74×15
  * target under a phone field a diver fills in standing on a dock. Vertical
  * padding on an inline box grows what a tap can land on without moving a
  * single line: the line box ignores it, so the note looks exactly as
@@ -424,7 +424,7 @@ export const formNoteLinkClass = `${proseLinkClass} py-3.5`;
  * the words land where a plain line's would, the flow is 20px, and the target
  * reaches 12px either way into space nothing else uses. A negative margin on
  * the inline-flex link itself would not give the line back, for the reason
- * `EYEBROW_TAP_WRAPPER` (`ShopPageHeader.tsx`) records (#1857). Not
+ * `EYEBROW_TAP_WRAPPER` (`ShopPageHeader.tsx`) records. Not
  * `outdent`, which returns only the half below and leaves the 12px above the
  * words in the flow.
  *
@@ -460,7 +460,7 @@ export const tapTargetLineClass = "flex h-5 items-center";
  * order. But a ring sits *outside* the border: the box had two edges, a 2px
  * hue and then the grey hairline inside it, and a ring takes no room, so two
  * ringed buttons in a `gap-2` row stood 4px apart while the plain ones kept 8
- * (pixel probe, 2026-09-25). So the edge is an option: the border itself,
+ * (pixel probe). So the edge is an option: the border itself,
  * 2px, in the state's hue, instead of the hairline rather than beside it.
  *
  * The extra pixel a side comes back out of the padding (`EDGE_X`), so a
@@ -520,7 +520,7 @@ const FLUSH_PADDED = "-mx-2 px-2";
  * paints nothing at all. On `ghost` and `danger-ghost` the hover tint is the
  * button's box, so `px-0` pressed it against the words: the pixel probe
  * measured `danger-ghost`'s hover tint at 0px either side of "Delete Morgan
- * Vale" on every diver record, and of a gear unit's "Delete" (2026-09-25).
+ * Vale" on every diver record, and of a gear unit's "Delete".
  *
  * So a flush ghost keeps 8px of room and hands the same 8px back as a
  * negative margin: the label sits exactly where a padless one would — which
@@ -581,7 +581,7 @@ function horizontalPadding(variant: ButtonVariant, x: string, flush: boolean | "
  * under its word that nobody sees; last in a card, that box adds to the card's
  * padding, and the card reads bottom-heavy — the team card measured 21px above
  * the name and 33px under "Disable", the safety checklist at 390 16px against
- * 28px (pixel probe, 2026-09-25). `block-end` gives the unseen half back as a
+ * 28px (pixel probe). `block-end` gives the unseen half back as a
  * negative bottom margin, so the target stays whole while that half sits in
  * the padding; `block-end-phone` does it below `sm` only, for a button that
  * drops to a line of its own there (`ListItemActions`); `block-end-wide` does
@@ -640,7 +640,7 @@ const OUTDENT: Record<ButtonSize, Record<ButtonOutdent, string>> = {
 
 /**
  * **The arrow on a link that goes to another page**, drawn by the style so
- * no string carries a typed "→" to forget, mistype or translate (2026-11-18).
+ * no string carries a typed "→" to forget, mistype or translate.
  * A text link that opens another page on this site wears it; a button, an
  * in-page jump (`#id`), a back link (its "←" leads), a `mailto:` and an
  * external link (its "↗" is a literal in the label) do not. A space of

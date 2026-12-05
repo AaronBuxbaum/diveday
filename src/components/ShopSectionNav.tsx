@@ -69,8 +69,7 @@ type NavProps = {
 
 /**
  * What a lit row says about itself: `"page"` only when its own link opens the
- * page being read, `"true"` when the reader is somewhere inside the section
- * (#1938).
+ * page being read, `"true"` when the reader is somewhere inside the section.
  */
 function rowAriaCurrent(
   active: boolean,
@@ -85,7 +84,7 @@ function rowAriaCurrent(
 const subscribeNever = () => () => {};
 
 /**
- * **A key that changes once, the moment hydration is over** (issue #2273).
+ * **A key that changes once, the moment hydration is over**.
  *
  * Both navs stream in under their own `<Suspense>`, so a staffer quick off the
  * mark can click a link before they hydrate. They then hydrate against the
@@ -97,7 +96,7 @@ const subscribeNever = () => () => {};
  * so a click replayed during hydration is not lost to that redraw.
  *
  * The redrawn nav carries `data-hydrated="true"`, and the e2e harness waits
- * for it before clicking a row (#2332): a press that lands before hydration,
+ * for it before clicking a row: a press that lands before hydration,
  * or on the server-drawn row the redraw replaces, can be lost.
  */
 function useHydratedKey(): string {
@@ -153,7 +152,7 @@ function BlockedBadge({ count, label }: { count: number; label: string }) {
 
 // 44px, the floor every other row a hand can reach stands at (principles.md
 // §2): the sidebar shows from `lg` up, and 1024px is a tablet held in the
-// hand as often as a desk (UX audit 2026-10-07, item 37).
+// hand as often as a desk.
 const sidebarRowClass = `flex min-h-11 items-center gap-3 ${SEGMENT_CORNER} px-3 text-sm transition-colors`;
 
 /**
@@ -265,7 +264,7 @@ export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
     };
     update();
     // A resize, a text-size change or the cue arriving can move a focused tab
-    // past the rail's edge after its own focus scrolled it in (#4788). Only a
+    // past the rail's edge after its own focus scrolled it in. Only a
     // size change does this, so a swipe through the rail is never pulled back.
     const keepFocusedTabWhole = () => {
       const focused = document.activeElement;
@@ -330,7 +329,7 @@ export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
                     // Native focus already scrolls a tab into view; this only
                     // finishes the job when it stopped short. "nearest" moves
                     // the rail the least and, unlike "center", never asks for
-                    // an offset the rail cannot reach (#3433).
+                    // an offset the rail cannot reach.
                     onFocus={(event) =>
                       event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })
                     }

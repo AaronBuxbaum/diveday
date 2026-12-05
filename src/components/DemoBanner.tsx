@@ -156,8 +156,7 @@ export function DemoBanner({
             </p>
           </div>
 
-          {/* **A popover, anchored to its button** (visual review 2026-10-24,
-              A41): the picker floats over the page rather than opening a band
+          {/* **A popover, anchored to its button**: the picker floats over the page rather than opening a band
               that pushed every page down by a screen of role cards. One row
               per role: its name, the sample person, and Switch; the role in
               force reads "Current" and is not a control. */}

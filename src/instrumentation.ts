@@ -67,8 +67,8 @@ export async function register() {
 }
 
 /**
- * **Sentry on the server, as much of it as this app uses** (code review
- * 2026-10-11, item 22). Errors only: `tracesSampleRate` is 0, so none of the
+ * **Sentry on the server, as much of it as this app uses**. Errors only: `tracesSampleRate` is 0,
+ * so none of the
  * SDK's OpenTelemetry instrumentation (HTTP, fetch, the frameworks), console
  * breadcrumbs, local variables, process sessions or module lists has anything
  * to do here but cost a cold start. `defaultIntegrations: false` and the list

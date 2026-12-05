@@ -128,7 +128,7 @@ import { mintAVisualLink, visualLinkArgs } from "./visual-links";
 export { FactRefused } from "./refusal";
 
 /**
- * **A test shop's state is a list of named facts** (issue #2759). One
+ * **A test shop's state is a list of named facts**. One
  * vocabulary and one door: `POST /api/test/shop` takes `{ slug?, mint?, facts }`
  * and answers each fact's value keyed by its name. Each fact writes through the
  * product's writers where one exists, so a fixture is a day the product could
@@ -139,7 +139,7 @@ export { FactRefused } from "./refusal";
  * instant, and the request the door was asked with (its headers and origin, for
  * the two facts that answer the caller's own browser). A fact that takes
  * arguments names them in a strict schema, and the caller passes them in the
- * list as `{ name, ...args }`; a bare name passes none. What a fact returns is
+ * list as `{ name,...args }`; a bare name passes none. What a fact returns is
  * its answer to the caller; a fact with nothing to say returns nothing and is
  * omitted. A fact that cannot be written throws {@link FactRefused}.
  *

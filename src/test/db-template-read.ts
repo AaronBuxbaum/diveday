@@ -23,7 +23,7 @@ import { inputsFingerprint } from "./db-template-inputs";
  * ~3.5s for `empty` — and the second number is why `empty` is here at all.
  * It was the only shape still paying `initdb + migrate` per test, which made
  * `src/db/seed/index.test.ts`'s atomic-rollback test 5.4s of which 3.5s was the
- * migration replay rather than the seed it is about (issue #1271).
+ * migration replay rather than the seed it is about.
  */
 export type TemplateVariant = "lean" | "history" | "empty";
 

@@ -182,7 +182,7 @@ export function BookingPartyFields({
   leadOnly?: boolean;
   /**
    * A boat departure's facts for a child's age: with it, "Under 18" also asks
-   * the age and says the junior rule for it (issue #4897). Absent (a course,
+   * the age and says the junior rule for it. Absent (a course,
    * where the course page states its own rule) the box asks nothing more.
    */
   junior?: JuniorFacts;
@@ -316,7 +316,7 @@ export function BookingPartyFields({
       {limit < MAX_PUBLIC_PARTY_SIZE && increasedToLimit && size === limit ? (
         // The shop's address and number stand once in the page body, in
         // the "Questions?" line under this card, and once in the footer
-        // (visual review 2026-10-24, B23); this line points there.
+        //; this line points there.
         <p className="-mt-2 text-sm text-muted">
           {groupRequestHref ? (
             <a
@@ -562,7 +562,7 @@ function LeadEmailChoice({
 }
 
 /**
- * **The parent's "Under 18"** (H-20261013-under-18-on-party, 2026-10-13). The form asks nobody a date
+ * **The parent's "Under 18"** (H-20261013-under-18-on-party). The form asks nobody a date
  * of birth, so without this a parent who booked a twelve-year-old watched her
  * sign her release alone. Stamped on the seat (`minor-N`); the waiver then asks
  * a parent or guardian to co-sign. Controlled so a refused submit keeps the
@@ -570,7 +570,7 @@ function LeadEmailChoice({
  * booking asks again.
  *
  * The last box of each diver's block, drawn as a bordered box at the inputs'
- * width and type size (Aaron, 2026-10-22): as a bare checkbox row between the
+ * width and type size: as a bare checkbox row between the
  * fields it read as a gap in the form rather than a question in it.
  */
 function UnderEighteenChoice({
@@ -607,7 +607,7 @@ function UnderEighteenChoice({
 }
 
 /**
- * **The child's age, and the junior rule for it** (issue #4897). A whole number,
+ * **The child's age, and the junior rule for it**. A whole number,
  * optional, never a birth date. The line under it states the limits as the Open
  * Water course page words them; it informs and never stops a booking, and an
  * age under the agency's minimum says the shop will be in touch.

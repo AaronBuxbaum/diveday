@@ -20,7 +20,7 @@ import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { SEEDED_CAPTAIN_EMAIL, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "./staff-session";
 
-/** The charter, course seat and staff the training-mark suites share (issue #2275). */
+/** The charter, course seat and staff the training-mark suites share. */
 const BODY =
   "I understand the course's in-water sessions follow the instructor's plan, and I will tell the instructor before any session if anything about my health changes.";
 export const HOUR = 60 * 60 * 1000;

@@ -120,7 +120,7 @@ export function LedgerGroup({
   summaryVariant?: "group" | "row";
   /**
    * The `row` summary's glyph: the door's arrow, turned a quarter open, or
-   * the diver pages' one disclosure chevron (visual review 2026-10-24, B35),
+   * the diver pages' one disclosure chevron,
    * pointing down and turning over open.
    */
   caret?: "door" | "down";

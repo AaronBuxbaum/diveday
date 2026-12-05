@@ -346,7 +346,7 @@ export function useOfflineManifestSync(
           setSaved(existing, savedAtStart);
           return;
         }
-        // The page issues no snapshot (issue #4391): trade the epoch and
+        // The page issues no snapshot: trade the epoch and
         // revision its rows were read at for one now. An erasure or another
         // copy since then means those rows are older than the server holds
         // (they may name an erased diver or miss a newly seated one), so they

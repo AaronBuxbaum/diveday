@@ -10,10 +10,10 @@ import { HOUR_MS } from "@/lib/time/clock";
  * The gear facts of the shop's test fixture (`src/test/shop-facts/index.ts`). Each is opt-in because the demo's register is calm
  * on purpose, and only the capture that asks pays for the trouble.
  *
- * - `gearConcern` (#2570): the unit the demo already has on the bench, Reg #4,
+ * - `gearConcern`: the unit the demo already has on the bench, Reg #4,
  *   with a rental that came home yesterday under a service concern whose words
  *   are not the unit's own note, so its status card names the return.
- * - `rentalWaiverWarning` (#2570): a counter rental out to someone with no
+ * - `rentalWaiverWarning`: a counter rental out to someone with no
  *   waiver on file, so the Rentals list carries its waiver word.
  */
 

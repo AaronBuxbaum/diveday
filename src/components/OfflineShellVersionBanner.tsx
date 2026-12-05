@@ -34,7 +34,7 @@ export function OfflineShellVersionBanner({ copy }: { copy: OfflineShellVersionB
     });
     if (!("serviceWorker" in navigator)) return;
     // `controllerchange` also fires when the first worker takes control of a
-    // page that had none, which is an install, not an update (issue #1971).
+    // page that had none, which is an install, not an update.
     // Only a change from one controller to another means a newer version.
     let hadController = navigator.serviceWorker.controller !== null;
     const onControllerChange = () => {

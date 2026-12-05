@@ -510,7 +510,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
   //    branch is chosen by an ordinary client render instead of by error
   //    recovery.
   const [storeRead, setStoreRead] = useState(false);
-  // True when that read threw (#2637): a copy may exist and simply failed to
+  // True when that read threw: a copy may exist and simply failed to
   // open, which the screen must never word as "nothing saved".
   const [storeReadFailed, setStoreReadFailed] = useState(false);
   /**
@@ -774,7 +774,6 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
       setList(saved);
       // Nothing saved says nothing here: the empty page's heading already
       // says it, and the status line under it repeated it word for word
-      // (UX review 2026-10-10, item 33).
       setMessage(initialMessageForList(saved));
     };
 

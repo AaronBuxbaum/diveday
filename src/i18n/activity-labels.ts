@@ -90,7 +90,7 @@ export const SHOP_ACTIVITY_KIND_KEYS: Record<ShopActivityKind, StaffMessageKey> 
 };
 
 /**
- * The catch-up strip's words (issues #1202 and #1187, delight report D42):
+ * The catch-up strip's words:
  * one key per sentence a desk line feeds (`src/lib/day/catch-up.ts`), in the
  * `manifest` namespace the strip renders in.
  */

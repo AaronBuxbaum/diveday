@@ -67,7 +67,7 @@ async function aloneAcrossTabs(fn: () => Promise<void>) {
 
 /**
  * The shortest gap between a finished save and the next one that a tab becoming visible or the
- * network returning may start (#4392). A staffer who unlocks a phone many times an hour used to
+ * network returning may start. A staffer who unlocks a phone many times an hour used to
  * start a full build of every departure in the window each time. The mount run and the interval
  * ignore it, and the freshness label on the copy still shows its true age.
  */

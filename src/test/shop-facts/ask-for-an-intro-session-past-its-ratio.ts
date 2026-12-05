@@ -10,7 +10,7 @@ import { courseRatioCapacity, INTRO_COURSE_RATIO } from "@/lib/training/course-r
 
 /**
  * **An intro session past its ratio, with a divemaster asking to work it**
- * (issue #1676, the second half of #1339). The Discover Scuba session is
+ * (the second half of #1339). The Discover Scuba session is
  * crewed by one instructor and booked one past what one instructor may take
  * on an intro dive; the demo divemaster has asked for it.
  *

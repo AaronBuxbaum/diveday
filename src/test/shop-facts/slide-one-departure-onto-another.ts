@@ -6,7 +6,7 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
 
 /**
- * **One divemaster on two hulls at the same hours** (issue #1695) — the state
+ * **One divemaster on two hulls at the same hours** — the state
  * `setTripCrew` and `changeTripCrew` both refuse to write, and the one a shop
  * reaches anyway.
  *
@@ -26,7 +26,7 @@ import { HOUR_MS } from "@/lib/time/clock";
  *
  * `hostSailedAt` first slides the host itself back to that instant, through
  * the same `moveTrip`, so both boats are out on the water when the queue is
- * read — the state Today's sailed row (issue #1814) is photographed in.
+ * read — the state Today's sailed row is photographed in.
  */
 export async function slideOneDepartureOntoAnother(
   db: AppDb,

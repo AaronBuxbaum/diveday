@@ -30,7 +30,7 @@ const subscribeNever = () => () => {};
  * come from `navigator.language`, which the server does not have: it rendered
  * the default language, and a phone set to Spanish then hydrated Spanish over
  * English text, a hydration mismatch React answers by throwing the server's
- * markup away (#418). So the server and the hydrating render both draw the
+ * markup away. So the server and the hydrating render both draw the
  * wordless skeleton, and the screen with words mounts on the render right
  * after hydration, with the device's language from its first render on. One
  * mount, one translator: the store read below never runs in one language and

@@ -4,7 +4,7 @@
  * imports only this, Node and Vitest in the `guards` project).
  *
  * The walk and the comment rule live in `scripts/source-tree.mjs`, which the
- * `.mjs` guards share (issue #2775); this file is their name on the test side.
+ * `.mjs` guards share; this file is their name on the test side.
  */
 import { sourceFiles as walkSourceFiles, withoutComments } from "../../scripts/source-tree.mjs";
 

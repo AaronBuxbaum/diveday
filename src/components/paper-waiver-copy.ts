@@ -21,7 +21,7 @@ export type PaperWaiverCopy = {
   medicalAttestationLabel: string;
   /**
    * The same attestation with one clause more, for a diver who is a minor
-   * today (issue #1668, owner decision 2026-09-16).
+   * today.
    *
    * #1452 widened the *online* guardian consent on 2026-09-10 to name the
    * health questions, for the reason every agency form is built around: a
@@ -52,7 +52,7 @@ export type PaperWaiverCopy = {
     relationshipOptions: Array<{ value: GuardianRelationship; label: string }>;
     /**
      * The namesake confirmation, drawn only on a form that has already been
-     * refused for it (issue #1573). Resolved unconditionally like the rest —
+     * refused for it. Resolved unconditionally like the rest —
      * the surface decides whether it appears.
      */
     namesakeLabel: string;
@@ -61,7 +61,7 @@ export type PaperWaiverCopy = {
    * What a refusal says, **beside the form rather than in a page banner**
    * (`.claude/rules/surfaces.md`, "Where a form says what happened"). A refused
    * recording no longer navigates — it answers in `useActionState` carrying the
-   * typed values back (issue #1674) — so the words come down with the rest of
+   * typed values back — so the words come down with the rest of
    * the copy instead of being resolved from a `?notice=` on the way back in.
    */
   refusals: Record<PaperWaiverRefusal, { text: string; tone: NoticeTone }>;

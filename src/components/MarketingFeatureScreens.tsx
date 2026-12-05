@@ -50,7 +50,7 @@ export { WaiverSigningFallback } from "./MarketingWaiverFallback";
  * "Grab a spot" heading and the seats left, `BookingPartyFields`' numeral
  * track, `BookingGearFields`' rental pills and nitrox line, and the money
  * block over "Book and pay", with the requirement line as the form's first
- * line (`trip.requirementNote`, UX audit #25). Left out: the contact
+ * line (`trip.requirementNote`). Left out: the contact
  * fields, the promo code and the payment hint under the button. From a 384px
  * panel the form and the money stand side by side; the page itself stacks
  * them.

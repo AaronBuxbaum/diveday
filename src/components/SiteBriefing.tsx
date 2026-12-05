@@ -198,7 +198,7 @@ export function siteNotePassagesFor(briefings: readonly SiteBriefing[]) {
  * tank, since a two-tank day on one mooring said all of this twice. The
  * passages carry no captions: "How the dive unfolds" over a sentence that
  * begins "Follow the coral ridge…" doubled every site's line count to caption
- * what the prose was about to say (the 2026-08-28 diver-views design review).
+ * what the prose was about to say.
  *
  * Renders nothing when no site on the day has anything written. Most shops
  * fill in a name and a depth range and stop, and a heading over one canned

@@ -14,8 +14,8 @@ import type { ModuleDiagnostic, Reporter, TestModule, TestRunEndReason, Vitest }
  * When it is on it also prints the same map as **one log line**, after
  * {@link DURATIONS_LOG_MARKER}. The artifact alone was not enough: downloading
  * one follows a redirect to GitHub's blob storage, which a cloud agent session's
- * egress policy refuses, so the committed durations file sat unrefreshable
- * (issue #2227). A job's log text is readable where the artifact is not (the
+ * egress policy refuses, so the committed durations file sat unrefreshable.
+ * A job's log text is readable where the artifact is not (the
  * GitHub MCP server's `get_job_logs`), and `scripts/merge-test-durations.mjs`
  * reads either form.
  *

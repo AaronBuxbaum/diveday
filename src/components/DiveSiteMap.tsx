@@ -129,7 +129,7 @@ export function DiveSiteMap({ site, t }: { site: DiveSiteRouteMap; t: DiverTrans
             <RouteWaypoint point={finish} magnified={zoom} className="border-surface bg-primary" />
           </MapEmbed>
         </div>
-        {/* The quiet line for a map that is not loading (issue #2013), naming
+        {/* The quiet line for a map that is not loading, naming
             the site. Outside the scaled layer above so the crop does not
             magnify it, and asked of the document rather than lifted state:
             `MapFrame` marks its own failure. The route and the ground stay. */}

@@ -36,7 +36,7 @@ export function shopWaiverStatusText(t: StaffTranslator, status: ShopWaiverStand
  * not a standing it can see.
  *
  * `seal_failed` is the departure's verdict that a release was changed after
- * signing (issue #3953): the standing still reads signed, and the row must
+ * signing: the standing still reads signed, and the row must
  * not, so it takes the seat roster's word (`seatWaiverStanding`).
  *
  * `failed` is a **delivery** outcome (`diver.waiverRequest === "failed"`),

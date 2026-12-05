@@ -62,7 +62,7 @@ export function ToastShell({
   /** The box's own layout and inset; the frame, fill and shadow are shared. */
   className: string;
   /**
-   * Swipe to dismiss (loop 5, row 15): a sideways drag past
+   * Swipe to dismiss: a sideways drag past
    * {@link SWIPE_AWAY_DISTANCE_PX}, or a quick flick, calls this and nothing
    * else. It only ever puts the toast away; whatever the toast offers (an
    * Undo) is not touched, so the reversal's window is the same as after the
@@ -275,7 +275,7 @@ export const SAFETY_TOAST_MS = 30_000;
 
 /**
  * **The one error toast.** An error is never drawn as a component that stays on
- * the page (Aaron, 2026-11-13): a refused save, a failed load or a failed
+ * the page: a refused save, a failed load or a failed
  * assist is said here, in the same pinned slot as a confirmation, and leaves
  * after a longer beat so it can be read. Hovering or focusing it holds it.
  * `FormStatus` and `ShopNotice` route every non-success outcome here, so a

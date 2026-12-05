@@ -25,7 +25,7 @@ type OfflineDiver = OfflineTripView["manifest"]["divers"][number];
 
 /**
  * **What one saved diver's row says at this checkpoint** — read once, for the
- * screen's roll-call row and the saved copy's paper sheet alike (issue #2745),
+ * screen's roll-call row and the saved copy's paper sheet alike,
  * so the sheet a crew prints offshore can never say something the row on the
  * phone does not. Pure: the view the counts were built from, the words, and
  * nothing else.
@@ -53,7 +53,7 @@ export function offlineDiverRowFacts(
   const missing = rowState.notBackAboard;
   const recordedTone = rollCallRecordedTone(rowState);
   // The live page's rule for the fill, from the one predicate both read
-  // (`blockedAtRail`, issue #2286): at the dock a diver readiness has not
+  // (`blockedAtRail`): at the dock a diver readiness has not
   // cleared is blocked, and so is one after a dive with no earlier boarding;
   // aboard over that block keeps the blocked tone rather than the boarded green.
   const blockedAtDock =
@@ -63,13 +63,14 @@ export function offlineDiverRowFacts(
   // diver's circle is a drawn held ring with no tap.
   const showBoardControl = ready || !isDeparture;
   // The live roll call's four medical warnings, dates only: two riding-only
-  // (H-20261009-rider-snorkeler-medical), an earlier refusal (H-20261007-after-physician-says-no) and a referral still open (#2163). A
+  // (H-20261009-rider-snorkeler-medical), an earlier refusal (H-20261007-after-physician-says-no) and
+  // a referral still open. A
   // held seat never carries them, and the facts block says why instead.
   const withheld = diver.identityWithheld || isHeldSeat(diver);
   const medicalWarnings = withheld ? undefined : diver.medicalWarnings;
   // The live roll call's capsule for the same facts, strongest first: riding
   // only (H-20261009-rider-snorkeler-medical), then an earlier refusal (H-20261007-after-physician-says-no), then an open referral.
-  // Ahead of them, after a dive, the live row's medical-hold capsule (#2380):
+  // Ahead of them, after a dive, the live row's medical-hold capsule:
   // a diver boarded over a physician's "no" or an open review, read through
   // the one predicate both surfaces share (`medicalHoldAfterDive`).
   const medicalHold = withheld ? null : (view.medicalHold[index] ?? null);
@@ -79,7 +80,7 @@ export function offlineDiverRowFacts(
       ? medicalWarningChips(t, medicalWarnings)[0]
       : undefined;
   const training = trainingDiveLines(t, diver);
-  // The diver's own "running late" (#2319), on the live page's terms: a dock
+  // The diver's own "running late", on the live page's terms: a dock
   // row not boarded yet, with nothing from the counter on it — this device's
   // queued arrival included, which is the counter's newest word here.
   const arrived =
@@ -139,7 +140,7 @@ export function offlineDiverRowFacts(
 
 /**
  * **The facts the screen keeps behind "Contact & gear", as paper restates
- * them** (issue #2745, layer 7 review D2): the live printed manifest prints
+ * them** (layer 7 review D2): the live printed manifest prints
  * every one unconditionally (`DiverRowPrint.tsx`), so the saved copy's sheet
  * does too. Nitrox first among the gear, because the rack is handed out from
  * this paper; every riding-only, refusal and referral sentence, because the

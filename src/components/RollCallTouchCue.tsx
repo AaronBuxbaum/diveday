@@ -38,7 +38,7 @@ function rollCallTouchCueTop(control: Element | null): string {
 const mounted: string[] = [];
 
 /**
- * **The words that go with a refused roll-call press** (issue #2328).
+ * **The words that go with a refused roll-call press**.
  *
  * The touch guard (`roll-call-touch-guard.ts`) refuses a press made under a
  * wet palm or spray and puts the cue on the control itself; this says why:
@@ -54,7 +54,7 @@ const mounted: string[] = [];
  *
  * Words only. It never submits anything: the crew taps again, or nobody does.
  *
- * **Heard inside an open sheet, and in the boat palette** (#2534). The person
+ * **Heard inside an open sheet, and in the boat palette**. The person
  * sheet is `aria-modal`, so a screen reader confined to it never reached a
  * status line outside it: for a press refused in a sheet the words also go
  * into the sheet, as its status line, and the painted pill is hidden from

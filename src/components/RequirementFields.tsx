@@ -15,7 +15,7 @@ const SPECIALTY_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3";
  * submit the names `readRequirementForm` reads (`minimumCertificationLevel`,
  * repeated `specialty`, `requiresNitrox`).
  *
- * Only the level rungs a shop may demand appear (recreational, issue #630).
+ * Only the level rungs a shop may demand appear (recreational).
  * `legend` captions the specialty boxes as one group; without it they start at
  * the section's own gap. `leading` stands in the level select's grid, ahead of
  * it (the departure form's waiver and payment boxes).
