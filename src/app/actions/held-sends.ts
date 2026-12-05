@@ -130,7 +130,7 @@ function payloadFromForm(formData: FormData, currency: string): HeldSendPayload 
           surface: form.surface ?? "today",
           tripId: form.tripId,
           ticketId: form.ticketId,
-          // The diver record's "Yes, copy the link" answer (issue #4019).
+          // The diver record's "Yes, copy the link" answer.
           ...(form.guardianPresent === "yes" ? { guardianPresent: true } : {}),
         }
       : {
@@ -182,7 +182,7 @@ export async function holdSendAction(formData: FormData): Promise<HeldTicket> {
   const currency = toShopCurrency((await getShopById(db, session.user.shopId))?.currency);
   const payload = payloadFromForm(formData, currency);
   if (payload.kind === "seat_offer" && payload.discount) {
-    // Discounting is money work wherever the button sits (issue #714): the
+    // Discounting is money work wherever the button sits: the
     // same gate the promo page and the old immediate action stood behind.
     const allowed = await canPersonManagePaymentSettings(
       db,
@@ -192,7 +192,7 @@ export async function holdSendAction(formData: FormData): Promise<HeldTicket> {
     if (!allowed) throw new Error("not_authorized");
   }
   // An offer of a seat is Today’s `seat_wanted` row: what Today hides from
-  // a role, the action refuses it too (issue #2134).
+  // a role, the action refuses it too.
   if (
     payload.kind === "seat_offer" &&
     !(await canPersonActOnKind(db, session.user.shopId, session.user.personId, "seat_wanted"))
@@ -278,7 +278,7 @@ export type ReleasedSend =
 /**
  * The page a waiver send was made from, refreshed once it lands. A counter
  * send refreshes the rental ticket it was made on, or the new-rental form
- * when the person was still choosing gear (issue #2346).
+ * when the person was still choosing gear.
  */
 function waiverSendPath(
   slug: string,
@@ -324,7 +324,7 @@ export async function releaseHeldSendAction(id: string): Promise<ReleasedSend> {
 
   if (payload.kind === "counter_payment") {
     // The order page shows what the release recorded, as the one-tap
-    // button's redirect did (issue #3030).
+    // button's redirect did.
     const back = shopPath(shop.slug, "orders", payload.orderId);
     revalidatePath(back);
     revalidatePath(shopPath(shop.slug, "orders"));

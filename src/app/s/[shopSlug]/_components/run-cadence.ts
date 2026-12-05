@@ -7,7 +7,7 @@ import { recurrenceSummary } from "@/lib/trips/recurrence";
  * "every Saturday", "every 2 weeks on Monday and Thursday", "every day": a
  * run's cadence in the reader's weekday names, as one phrase. The schedule's
  * horizon sentence (`seriesHorizonLines`) and a series departure's own header
- * line (fourth review, item 35) both say it, so they say it the same way.
+ * line both say it, so they say it the same way.
  */
 export function runCadenceWords(
   t: DiverTranslator,

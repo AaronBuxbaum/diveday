@@ -1,8 +1,8 @@
 /**
  * **How a stored medical document leaves DiveDay**, for both doors onto the
  * private `medical-clearances` prefix: the physician's evaluation staff
- * recorded (`/api/medical-clearances/[recordId]`, issue #1283) and the signed
- * form a diver sent from the doctor's page (`.../diver-form`, issue #2797).
+ * recorded (`/api/medical-clearances/[recordId]`) and the signed
+ * form a diver sent from the doctor's page (`.../diver-form`).
  * One copy, so the two cannot drift on a header that matters.
  */
 

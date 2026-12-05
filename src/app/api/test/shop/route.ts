@@ -21,7 +21,7 @@ import { dropOnboardFixture } from "@/test/onboard-fixture";
 import { applyFacts, FactRefused, knownFactNames, resolveFacts } from "@/test/shop-facts/index";
 
 /**
- * **The one test door: a shop's state is a list of named facts** (issue #2759).
+ * **The one test door: a shop's state is a list of named facts**.
  *
  *     POST /api/test/shop
  *     { "slug": "a-minted-shop", "facts": ["troublePanels", "gearOut",
@@ -46,7 +46,7 @@ import { applyFacts, FactRefused, knownFactNames, resolveFacts } from "@/test/sh
  * back-filled history. `mint: { slug }` pins its identity for a capture (the
  * name and the slug-derived owner email render in the staff chrome); `brand`
  * dresses it in the brand fixture; `demo: false` mints a real-shaped shop
- * (issue #2783) that this server remembers so its teardown may drop it. The
+ * that this server remembers so its teardown may drop it. The
  * answer adds the owner's email and the published password its staff sign in
  * with, and the facts in the same request are written to the new shop.
  *
@@ -198,7 +198,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   if (!e2eTestRouteAuthorized(request)) return testRouteRefused();
   // A capture owns its setup link, not an arbitrary real-shop slug. The
-  // server remembers which links its setupLink fact minted (#3641).
+  // server remembers which links its setupLink fact minted.
   if (request.headers.get("content-type")?.includes("application/json")) {
     const parsed = z
       .object({ setupToken: z.string().min(1) })

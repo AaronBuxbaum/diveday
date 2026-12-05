@@ -56,7 +56,7 @@ export const instant = true;
 // compatible with Cache Components (nextConfig.cacheComponents), so an
 // unregistered slug cannot be refused from this config: the status is decided
 // in `src/proxy.ts`, which judges the segment against this same
-// `MIGRATION_GUIDE_SLUGS` before anything streams (issue #1734). What this
+// `MIGRATION_GUIDE_SLUGS` before anything streams. What this
 // still buys is the prerendered shell for each registered guide.
 export function generateStaticParams() {
   return MIGRATION_GUIDE_SLUGS.map((competitor) => ({ competitor }));
@@ -106,7 +106,7 @@ export default function MigrationGuidePage({
   // names a slug has to sit behind a `<Suspense>` boundary. A page that
   // awaited `params` at its top answered 200 until its cached shell
   // revalidated, then 500 (`NEXT_STATIC_GEN_BAILOUT`): the background
-  // re-prerender had no boundary to postpone at (issue #2546). The shell is
+  // re-prerender had no boundary to postpone at. The shell is
   // the frame every guide shares, as bars; `GuideRoute` resolves the slug.
   return (
     <div className="flex flex-1 flex-col">

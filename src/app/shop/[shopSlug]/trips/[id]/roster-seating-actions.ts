@@ -73,7 +73,7 @@ const offerToDiverSchema = z.object({ personId: single(z.uuid()) });
 const waitlistRequestForm = z.object({ request: formValue() });
 
 /**
- * **Where a wait-list entry lands** (issue #3741). The departure, or, when the
+ * **Where a wait-list entry lands**. The departure, or, when the
  * add band was opened from a date request (`?add=1&request=`), the band again,
  * so the request card stays in front of the desk. Wait-listing does not answer
  * the request: it stays open in Requests, and a wait-list entry is never linked
@@ -113,7 +113,7 @@ const WAITLIST_NOTICE: Record<Extract<DepartureAskOutcome, { ok: false }>["reaso
 /**
  * An in-person waiver refusal no longer has a `?notice=` code at all: it is
  * answered in the form that produced it, which is also what carries the typed
- * values back (issue #1674). The nine reasons fold onto the three a staffer can
+ * values back. The nine reasons fold onto the three a staffer can
  * act on in `paperWaiverRefused`, and the words are in `paperWaiverCopy`.
  */
 
@@ -142,8 +142,8 @@ export async function addToWaitlistAction(shopSlug: string, tripId: string, form
 }
 
 /**
- * **A diver already on file joins the full boat's wait list** (Aaron,
- * 2026-10-23): picked from the search, so the list reuses their record. The
+ * **A diver already on file joins the full boat's wait list**: picked from the search, so the list
+ * reuses their record. The
  * same outcomes as a typed entry, plus a record that is not this shop's diver.
  */
 export async function addKnownDiverToWaitlistAction(
@@ -170,7 +170,7 @@ export async function addKnownDiverToWaitlistAction(
 
 /**
  * Invites an existing diver without seating them on the departure. A cold
- * invitation is commercial mail (issue #1953), so a diver who turned off
+ * invitation is commercial mail, so a diver who turned off
  * courtesy email is not emailed — and the staffer is told so, rather than
  * landing on an "Invited" row that looks like a sent message.
  */
@@ -432,7 +432,7 @@ export async function setParticipantTypeAction(
 const moveSeatForm = z.object({
   bookingId: z.string().refine((id) => uuidParam(id) !== undefined),
   toTripId: z.string().refine((id) => uuidParam(id) !== undefined),
-  // "1" when the form was drawn for a lead with followers: move the whole party (#2556).
+  // "1" when the form was drawn for a lead with followers: move the whole party.
   party: z.literal("1").optional(),
 });
 
@@ -487,7 +487,7 @@ export async function moveSeatAction(shopSlug: string, tripId: string, formData:
   }
   revalidatePath(tripPath(shopSlug, toTripId));
   // Read after the move committed, so a crew edit or another move that landed
-  // first is in it (issue #4474). A warning only: the move stands.
+  // first is in it. A warning only: the move stands.
   const clashes = await seatClashesAfterMove(dbi, s.user.shopId, toTripId, bookingId);
   const flySafeUnreached = moved.flySafe === "failed" || moved.flySafe.unreached.length > 0;
   const notice = flySafeUnreached
@@ -505,7 +505,7 @@ export async function moveSeatAction(shopSlug: string, tripId: string, formData:
 }
 
 /**
- * **Move the whole party** (#2556): the lead's "Move to another departure"
+ * **Move the whole party**: the lead's "Move to another departure"
  * moves the lead and every live follower in one transaction (`moveParty`), so a
  * family lands together on the new roster. A refusal anywhere moves nobody and
  * is said in the seat move's own words, on the lead's row; a seat that leads
@@ -552,7 +552,7 @@ async function moveWholeParty(
 }
 
 /**
- * **"Carry the wait list"** from the demand banner (third UX review, item 12):
+ * **"Carry the wait list"** from the demand banner:
  * every interest still waiting on this full departure is copied to the one staff
  * chose, and the staffer lands on it, where the wait list's one-tap invite
  * reaches them. Nobody is messaged here.
@@ -636,8 +636,7 @@ const dietaryNoteSchema = z.object({
 });
 
 /**
- * **The desk writes a seat's lunch note** (fifth-loop ideas, item 56;
- * dive-domain review F8): for a walk-up, a phone booking, or one person who
+ * **The desk writes a seat's lunch note**: for a walk-up, a phone booking, or one person who
  * filled in a whole group's forms. The same note the diver's Day-of form
  * writes, held to the same {@link DIETARY_NOTE_MAX}; a meal preference for the
  * galley, never an allergy record. Any staffer, like the pickup beside it.

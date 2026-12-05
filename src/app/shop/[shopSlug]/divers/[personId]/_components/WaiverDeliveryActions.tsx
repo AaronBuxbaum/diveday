@@ -85,7 +85,7 @@ function outcomeToast(state: WaiverSendState, copy: WaiverSendCopy): string | nu
     });
   }
   if (state.errors.length > 0) return fill(copy.errors, { names: state.errors.join(", ") });
-  // An email or text that went nowhere on purpose (issue #4019): no ring says it.
+  // An email or text that went nowhere on purpose: no ring says it.
   if (state.links.some((link) => link.reason === "guardian_needed"))
     return copy.reasonGuardianNeededRelease;
   return null;
@@ -223,7 +223,7 @@ export function WaiverDeliveryActions({
   };
 
   // Copy link on a minor's release with no seat waits on the desk's word
-  // that a parent or legal guardian is at the counter (issue #4019).
+  // that a parent or legal guardian is at the counter.
   const askGuardian =
     state.status === "done" &&
     state.channel === "link" &&

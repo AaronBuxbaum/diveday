@@ -25,8 +25,7 @@ const labelTextBase = "text-(length:--text-base) leading-6";
  * `expiresAt` arrives formatted in the reader's locale and the shop's zone.
  *
  * "Your typed name, agreement, and completion time are saved with this exact
- * version" is not here: the page says it once, at its foot (visual review
- * 2026-10-24, B56).
+ * version" is not here: the page says it once, at its foot.
  */
 export function WaiverSignBlock({
   saveAction,
@@ -40,7 +39,7 @@ export function WaiverSignBlock({
   expiresAt: string | null;
   /**
    * A counter code's time left and its saving on each step, in place of
-   * "Save and finish later": a counter code has no later (issue #3985).
+   * "Save and finish later": a counter code has no later.
    */
   counter?: ReactNode;
   t: DiverTranslator;

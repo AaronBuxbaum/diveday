@@ -54,7 +54,7 @@ function CopyLink({
   const path = waiverLinkPath(link);
   // A booked seat has no link to hand over (ADR 20261105-waiver-folds-into-
   // the-thread): its name, and a text to the number on file instead, or the
-  // counter when no text can reach it (issue #4039).
+  // counter when no text can reach it.
   if (!path) {
     return (
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -284,7 +284,7 @@ function ResultNotice({
           autoCopy={state.channel === "link"}
           resend={resend}
           // Today offers a seat no text can reach its counter queue; the
-          // roster's row already links there (issue #4039).
+          // roster's row already links there.
           offerCounter={resend?.surface === "today"}
         />
       ) : null}

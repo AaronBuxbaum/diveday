@@ -5,7 +5,7 @@ import { type OrderableCustomer, searchOrderableCustomers } from "@/db/money/ord
 import { requireStaffSession } from "@/features/accounts/session";
 
 /**
- * **The order forms' customer search** (issue #4601), asked as a staffer types.
+ * **The order forms' customer search**, asked as a staffer types.
  * Scoped to the signed-in staffer's own shop, live people only; a few matches
  * and whether there are more, never the whole shop.
  */

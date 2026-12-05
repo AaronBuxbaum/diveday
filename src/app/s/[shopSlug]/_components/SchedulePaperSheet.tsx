@@ -45,7 +45,7 @@ function scopeWords(view: ScheduleSheetView, t: DiverTranslator): string[] {
 }
 
 /**
- * **The schedule on paper** (issue #2745): what the storefront's schedule and
+ * **The schedule on paper**: what the storefront's schedule and
  * the framed calendar print. The screen (its month rail, day strip, filters,
  * pager, shelves, photographs, reviews and asks) never reaches a printer; this
  * sheet is drawn under it from the same ledger rows, so paper lists exactly the

@@ -82,7 +82,7 @@ export default async function EmbedSettingsPage({
       label: `${parts.weekday} ${parts.day} ${parts.month} · ${formatTime(trip.startsAt, locale, shop.timezone)} — ${trip.title}`,
     };
   });
-  // The courses widget can frame one course (issue #1284). Active only, and in
+  // The courses widget can frame one course. Active only, and in
   // the roster's progression order rather than alphabetically — the same order
   // `listActiveCourses` gives every other surface, so a shop picking "Open
   // Water" finds it where it always is.

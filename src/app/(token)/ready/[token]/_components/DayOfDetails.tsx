@@ -59,7 +59,7 @@ function RadioRow({
  * genuinely asked of everybody. The others ride inside it and gate nothing:
  * answering none of them still finishes the step.
  *
- * **One form, one Save** (third UX review, item 24). It was six forms and six
+ * **One form, one Save**. It was six forms and six
  * Save buttons, and a diver who answered all six and tapped the last Save kept
  * one answer. `saveDayOfDetailsFromReady` writes only the answers that changed,
  * each to its own column, so answering one still cannot blank another.
@@ -186,7 +186,7 @@ export function DayOfDetails({
           </>
         ) : null}
         {/* **The diver's own words.** Written to the note column alone, so it
-            cannot blank sizes set last week (issue 627). */}
+            cannot blank sizes set last week. */}
         <div className="py-5">
           <Field hint={t("common.optional")} label={t("rental.anythingElse")} htmlFor="crew-note">
             <textarea
@@ -225,7 +225,7 @@ export function DayOfDetails({
             </Field>
           </div>
         ) : null}
-        {/* **Lunch aboard** (fifth-loop ideas, item 56): asked only on a
+        {/* **Lunch aboard**: asked only on a
             departure that serves it. For the galley; a severe allergy is told
             to the shop directly too, and the hint says so. */}
         {data.lunchAboard ? (
@@ -336,7 +336,7 @@ export function DayOfDetails({
             ) : null}
           </div>
         ) : null}
-        {/* **A word to the crew** (issue #1182, delight report D22). Rendered
+        {/* **A word to the crew**. Rendered
             only when there is something to offer: a first trip with this shop,
             or a return after a long gap. Budget rule 6's grammar, in order: the
             question names the fact it would share, the line under it says who

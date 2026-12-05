@@ -101,7 +101,7 @@ export default async function EmbedWidgetPage({
   // **One agency's ladder, as the catalog opens.** The public courses page
   // shows one agency at a time and opens on the first; a frame that printed
   // every agency's Open Water, Advanced and Rescue flat was a 60-card wall on
-  // the shop's own homepage (third UX review, item 25). A named course (`show`)
+  // the shop's own homepage. A named course (`show`)
   // is looked up across every agency.
   const activeCourses = async (scope: "primary" | "all") => {
     const agency = scope === "primary" ? (await activeCourseAgencies(db, shop.id))[0] : undefined;
@@ -111,17 +111,17 @@ export default async function EmbedWidgetPage({
   };
   // What the diver is asked for at enrollment, fee and eLearning together,
   // the number the course page itself prints. The fee alone made "$499" here
-  // and "$709" one click later (third UX review, item 22).
+  // and "$709" one click later.
   const coursePrice = (course: Parameters<typeof courseTotalCents>[0]) =>
     money(courseTotalCents(course));
 
   const money = (cents: number | null) =>
     cents === null ? null : formatMoneyScanned(cents, currency, locale);
   // The day and the time *range*, in the trip page's own words and zone
-  // (visual review 2026-10-24, B33): "Sat, Oct 24 · 1:30 PM – 5:00 PM EDT".
+  //: "Sat, Oct 24 · 1:30 PM – 5:00 PM EDT".
   const when = (startsAt: Date, endsAt: Date) =>
     `${formatShortDate(startsAt, locale, tz)} · ${formatTimeRangeTz(startsAt, endsAt, locale, tz)}`;
-  // Seats on sale under the boat's certificate, never the stated capacity (#2321).
+  // Seats on sale under the boat's certificate, never the stated capacity.
   const seats = (trip: { capacity: number; sellableCapacity: number; booked: number }) => {
     const label = capacityLabel(seatsOnSale(trip));
     if (label.kind === "full") return { text: t("fallback.full"), full: true };
@@ -151,7 +151,7 @@ export default async function EmbedWidgetPage({
     // nothing until a rating is published, because an empty "no reviews yet"
     // panel reads as a warning; on someone else's page it would read worse.
     // The frame reports a height of exactly 0, and the loader folds it and
-    // its credit away (`public/embed.js`, #2317).
+    // its credit away (`public/embed.js`).
     if (!aggregate || aggregate.average === null || aggregate.count === 0) {
       return (
         <main className="w-full">
@@ -162,7 +162,7 @@ export default async function EmbedWidgetPage({
     const average = aggregate.average;
     body = (
       <section aria-label={t("reviews.sectionTitle")}>
-        {/* The way out stays on the rating's line (#2502): the frame is a fixed
+        {/* The way out stays on the rating's line: the frame is a fixed
             height on the shop's own site, so a link wrapped to a row of its own
             pushes the last review under the fold. At a phone's width the
             counts fold under the stars instead. */}
@@ -181,7 +181,7 @@ export default async function EmbedWidgetPage({
               }).format(average)}
             </span>
             {/* Two counts, the archive's own line: ratings and written
-                reviews are not the same number (UX review 2026-10-10, item 17). */}
+                reviews are not the same number. */}
             <span className="tabular-nums">
               {reviewPage && reviewPage.total > 0
                 ? t("reviews.ratingsAndReviews", {

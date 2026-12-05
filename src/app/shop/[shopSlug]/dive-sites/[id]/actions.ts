@@ -173,7 +173,7 @@ export async function saveDiveSiteAction(
   // Somebody else saved the briefing between this page rendering and this
   // post. Refused rather than merged, and `refuse` hands back everything that
   // was typed, so the message announcing that nothing was lost is not itself
-  // what loses it (issue #820).
+  // what loses it.
   if (updated === SITE_EDIT_CONFLICT) {
     await abandonDiveSitePhotos(activeDb, activeSession.user.shopId, addedPhotos);
     return refuse("conflict");
@@ -219,7 +219,7 @@ export async function deleteDiveSiteAction(siteId: string) {
 }
 
 /**
- * **Close a site for a while, or open it again** (loop 5, row 5). Two days and
+ * **Close a site for a while, or open it again**. Two days and
  * a reason, both days blank to open it. Any staffer may close it, since a closure is
  * something logged, not the briefing: the write is scoped to the session's shop, and a tampered id names
  * only another of its own sites.

@@ -78,7 +78,7 @@ export async function createOrderAction(formData: FormData) {
   if (!(await canPersonManageOrders(db, session.user.shopId, session.user.personId))) {
     revalidateAndRedirect(orders, noticeUrl(orders, "not-authorized"));
   }
-  // Billing is money coming in: no step-up (#4063).
+  // Billing is money coming in: no step-up.
 
   // Refusals keep the actual route target, using only bounded UUID prefills.
   // These fields restore display context; the person/booking billing gates remain below.

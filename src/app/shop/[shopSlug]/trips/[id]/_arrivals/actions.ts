@@ -37,8 +37,8 @@ function bookingIdFrom(formData: FormData, back: string): string {
 /**
  * **Every refusal lands back on the boat the staffer was working.**
  *
- * The counter is one departure's Trip page once arrivals open (ADR
- * 20261001-logbook, as amended 2026-10-05), bound to that departure by the page. `counterQueuePath` (./focus.ts) is the one
+ * The counter is one departure's Trip page once arrivals open (ADR 20261001-logbook), bound to that
+ * departure by the page. `counterQueuePath` (./focus.ts) is the one
  * place the path back is built — including its `shopPath` escaping, since
  * `shopSlug` and `tripId` reach an action as ordinary caller-supplied
  * arguments.
@@ -153,8 +153,8 @@ export async function undoCheckInAction(
 }
 
 /**
- * **"Not here" — the counter records that a diver never turned up** (issue
- * #1209), and the seat goes back to the shop as the consequence of that one
+ * **"Not here" — the counter records that a diver never turned up**, and the seat goes back to the
+ * shop as the consequence of that one
  * tap.
  *
  * The two halves below are shaped exactly like `checkInAction` and
@@ -212,8 +212,7 @@ const undoNoShowForm = z.object({
 });
 
 /**
- * **"They're here"**: the diver who walks up as the lines come off (issue
- * #4474).
+ * **"They're here"**: the diver who walks up as the lines come off.
  *
  * The tap is recorded before anything else is asked (`undoBookingNoShow`), so
  * a sold seat or a busy departure never loses it. The row settles into its
@@ -275,8 +274,7 @@ const turnAwayForm = z.object({
 
 /**
  * **"Turned away" — the desk saw this diver and would not board them**
- * (safety sheet 2026-10-15, item 6; H-20261015-who-may-turn-someone: any active staff, blocked rows
- * only).
+ * (H-20261015-who-may-turn-someone: any active staff, blocked rows only).
  *
  * Shaped like `markNoShowAction`: the seat must be this departure's, and every
  * refusal lands back on this boat. The reason is shape-checked against the
@@ -325,7 +323,7 @@ const offerForm = z.object({
 });
 
 /**
- * **"Email them this date"** (UX review 2026-10-11, item 14): the no-show
+ * **"Email them this date"**: the no-show
  * panel's rebooking door, sent to the diver in one tap. A direct invitation to
  * the sister departure (`offerDepartureToDiver`), so the diver books the seat
  * from the link themselves; the counter seats nobody and charges nothing.

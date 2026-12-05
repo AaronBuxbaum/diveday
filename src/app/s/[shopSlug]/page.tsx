@@ -180,7 +180,7 @@ export default async function SchedulePage({
   const { monthHref, lensHref, viewHref } = scheduleViewLinks(view);
 
   // The widget shows a window, sliced below once the composed requirements are
-  // known so hiding happens first and both surfaces read one list (issue #805).
+  // known so hiding happens first and both surfaces read one list.
   const hasUpcoming = range.first !== null || upcoming.length > 0;
 
   const { quiet, quietLine } = scheduleOffSeason({
@@ -359,7 +359,7 @@ export default async function SchedulePage({
               with its chips and controls, stays directly before the list:
               `e2e/schedule-filters.spec.ts` and `e2e/trip-admission.spec.ts`
               address the departures as `form + ul`. None of it renders in the
-              frame (issue #805): `FilterChips` is a `<nav>` landmark and
+              frame: `FilterChips` is a `<nav>` landmark and
               the frame promises the host page none. The URL carries the
               filters and the list re-renders server-side (ADR
               20260812-javascript-is-required). */}
@@ -401,7 +401,7 @@ export default async function SchedulePage({
       {/* No pager in the frame either. "Show later departures" is the same
           nested navigation the fixed height caused — a second page loaded
           inside somebody else's site — and the widget already offers the way
-          out to the real schedule below (issue #805). Under the week's list
+          out to the real schedule below. Under the week's list
           the row takes `WEEK_LEDGER_FOLLOWER_CLASS`: the list hands its last
           row's 16px (20px) of hover room back below itself, and this row
           takes it into its margin, so it still sits 20px under that row's
@@ -558,7 +558,7 @@ async function ScheduleReviewsSection({
         : [],
     ),
     {
-      // The agent-facing availability document (issue #1427) — named only
+      // The agent-facing availability document — named only
       // while the shop is listed; an opted-out shop's document is a 404, and
       // a graph that pointed at one would be publishing a broken link.
       availabilityUrl: shop.searchListingOptOutAt

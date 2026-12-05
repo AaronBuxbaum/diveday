@@ -80,17 +80,17 @@ const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey; counted?
 };
 
 /**
- * **A counter rental's ticket** (ADR 20260815-minimal-gear-register, amended
- * 2026-10-08): who has which tagged units and when they are due back. The slip
- * the person walks off with is one sheet of the shop's paper (`RentalSlip`,
- * issue #2745), and the acts that move the rental sit above it on the screen
+ * **A counter rental's ticket** (ADR 20260815-minimal-gear-register): who has which tagged units
+ * and when they are due back. The slip
+ * the person walks off with is one sheet of the shop's paper (`RentalSlip`), and the acts that move
+ * the rental sit above it on the screen
  * alone (`SheetDocument`'s `screen`), so what the counter reviews is what
  * prints. The slip's foot is the shared `RentalTicketReceipt`, which owns the
  * terms, signature and gear-receipt-not-waiver contract (CR-015).
  *
  * Unlike the trip slip it carries live rental operations, and what was charged
  * is read from the linked order, on screen and on paper: lines, total, paid or
- * not, with a code to pay an open invoice on the spot (Aaron, 2026-10-09).
+ * not, with a code to pay an open invoice on the spot.
  *
  * Ungated beyond staff, like the rest of the register (H-20260724-initial-gear-policy-sizing). Tenancy is the
  * session's shop; another shop's id, or a reservation held by a booking, is a
@@ -171,7 +171,7 @@ export default async function CounterRentalTicketPage({
               {t(banner.key, { count: noticeCount ?? 0 })}
             </StaffNoticeBanner>
           ) : null}
-          {/* **The person's waiver, informing only** (issue #2261, H-20261008-counter-rental-waiver-informs).
+          {/* **The person's waiver, informing only** (H-20261008-counter-rental-waiver-informs).
               On the screen above the slip, never on it: the slip the person
               carries away is a receipt for gear, not a note about them. */}
           <CounterRentalWaiverLine
@@ -245,8 +245,7 @@ export default async function CounterRentalTicketPage({
               }}
             >
               {/* Optional, and the only count the dive clock gets for a
-                  counter rental: blank counts nothing (ADR
-                  20260815-minimal-gear-register, amendment 2026-10-08). */}
+                  counter rental: blank counts nothing (ADR 20260815-minimal-gear-register). */}
               <Field
                 label={t("counterRentals.ticket.divesLabel")}
                 className="max-w-48"
@@ -279,7 +278,7 @@ export default async function CounterRentalTicketPage({
           detail: [
             gearItemKindLabel(t, unit.kind),
             unit.size,
-            // The recorded gas prints on the ticket (#2257).
+            // The recorded gas prints on the ticket.
             unit.fillO2Percent !== null ? tankFillLabel(t, unit.fillO2Percent) : null,
           ]
             .filter(Boolean)

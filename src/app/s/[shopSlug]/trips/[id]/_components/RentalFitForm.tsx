@@ -99,8 +99,7 @@ export function RentalFitForm({
    * The course this departure teaches, or null on an ordinary charter — read
    * for whether it may run on enriched air (`nitroxAvailableOn`), the same gate
    * the booking page's gear fields use, and which rental kinds its fee
-   * includes, whose sizes are asked with no price (fifth-loop ideas item 16,
-   * issue #2796).
+   * includes, whose sizes are asked with no price.
    */
   course: {
     nitroxCompatible: boolean;
@@ -119,7 +118,7 @@ export function RentalFitForm({
   /**
    * The page is offering a nitrox card disclosure in the certification
    * checklist above this row. That, and only that, is what hides the request
-   * box below (issue 627) — so a departure gating on nothing, which renders no
+   * box below — so a departure gating on nothing, which renders no
    * certification row and therefore no card disclosure, keeps its box rather
    * than leaving a diver who wants enriched air nowhere to say so.
    *
@@ -153,7 +152,7 @@ export function RentalFitForm({
   // The suit is one choice of four rather than two of the ticks (H-20260916-rental-fit-describe-shop): a
   // diver dives one suit, and has to be able to say a drysuit is their own.
   // The stored choice stays on offer after the shop drops that suit, so a save
-  // does not quietly rewrite the diver's answer (issue #1755).
+  // does not quietly rewrite the diver's answer.
   const storedSuit = defaultSuitChoice(rentalFit, rentalItems);
   const suitOptions = offeredSuitChoices(rentalItems, storedSuit);
   const [suit, setSuit] = useState<SuitChoice>(storedSuit);
@@ -167,7 +166,7 @@ export function RentalFitForm({
         ticked
           // On a course with gear in its fee, a student with no fit on file
           // starts from what the fee includes: nothing they would pay for is
-          // assumed (issue #2796).
+          // assumed.
           .filter(
             (item) =>
               rentalFit?.[item.field] ?? (includesGear ? fee.has(item.kind) : item.defaultRented),
@@ -201,7 +200,7 @@ export function RentalFitForm({
   const [nitroxRequested, setNitroxRequested] = useState(wantsNitrox);
   /**
    * Asking for enriched air starts with the card, not with this box — and until
-   * that card exists there is no box at all (issue 627). This used to render
+   * that card exists there is no box at all. This used to render
    * disabled under a line pointing at the certification checklist above; a
    * control a diver cannot use is a question they then have to work out the
    * answer to, so the section simply is not here until the card that makes it
@@ -366,7 +365,7 @@ export function RentalFitForm({
             {/* A course with gear in its fee prices each piece it leaves out
                 beside the piece, and adds no total: the fee is the headline. */}
             {showPricing && !includesGear && quote.subtotalCents > 0 ? (
-              // One line (visual review 2026-10-24, B25): the set price the
+              // One line: the set price the
               // diver pays, said as the set price, with no struck-through
               // list price and no green savings line. The set-price math is
               // unchanged (H-20260724-initial-gear-policy-sizing).
@@ -391,7 +390,7 @@ export function RentalFitForm({
         {/* No "what is nitrox?" hint here any more: this section is only
             reachable by a diver who has already filed a nitrox card, and the
             explanation now sits where a diver first meets the word — the "Add
-            your nitrox card" disclosure in the certification row (issue 627).
+            your nitrox card" disclosure in the certification row.
             The booking page, where nitrox genuinely can be a first encounter,
             keeps its own (BookingGearFields.tsx). */}
         {nitroxOffered && !nitroxHidden ? (

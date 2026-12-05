@@ -150,10 +150,10 @@ export function InboxRow({
   // one seat, each move names its departure: the row cannot know which one the
   // words are about (dive-domain review r4-4, F1).
   const seatHref = (seat: InboxSeat) => shopPath(shopSlug, "trips", seat.tripId);
-  // "today 1:30 PM" near the day, the weekday further out (fourth review, item 45).
+  // "today 1:30 PM" near the day, the weekday further out.
   const when = (seat: InboxSeat) => seatWhen(seat.startsAt, { now, locale, timezone, t });
   // The seats the running-late mark may go on, and, with more than one, each
-  // mark names its departure so the desk chooses (issue #2551).
+  // mark names its departure so the desk chooses.
   const lateSeats = seats.filter((seat) => seat.lateWindow);
   const severalLate = lateSeats.length > 1;
   const assisted = responseAction !== undefined;
@@ -199,7 +199,7 @@ export function InboxRow({
             </Link>
           ),
         },
-        // **What the roster's Move will refuse** (issue #2668): an Ask to move
+        // **What the roster's Move will refuse**: an Ask to move
         // on a party lead's seat or a buddy-teamed one, said before the desk
         // opens the roster and is refused there.
         seat.moveRefusal
@@ -321,7 +321,7 @@ type When = { now: Date; locale: string; timezone: string; t: StaffTranslator };
 
 /**
  * When a message arrived: "Today, 7:00 AM" within a day of now, "Oct 22, 8:30
- * AM" further out (fourth review, item 45). A running-late text is about a
+ * AM" further out. A running-late text is about a
  * boat leaving in hours, and "Oct 14" on Oct 14 made the desk do the
  * arithmetic. No zone: the list header names it once (visual review A15).
  */

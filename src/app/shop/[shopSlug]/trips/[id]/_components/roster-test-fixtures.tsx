@@ -33,7 +33,7 @@ import type {
  */
 
 export const noop = () => {};
-/** The paper-waiver door is a `useActionState` reducer (issue #1674). */
+/** The paper-waiver door is a `useActionState` reducer. */
 const noRefusal = async () => PAPER_WAIVER_IDLE;
 
 export function entry(

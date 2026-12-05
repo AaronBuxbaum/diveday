@@ -53,7 +53,7 @@ const purchaseSchema = z.object({
 });
 
 /**
- * "This is a gift" (issue #4629): who the dives go to, and the shop-local date
+ * "This is a gift": who the dives go to, and the shop-local date
  * the gift email goes out. Read only when the box is ticked.
  */
 const giftSchema = z.object({
@@ -78,7 +78,7 @@ const GIFT_DAYS_AHEAD_MAX = 366;
  * Stripe's `invoice.paid` webhook then grants the dives through the same
  * `grantPackageEntitlementsForPaidOrder` a staff-raised invoice uses.
  *
- * **A gift** (issue #4629) names a recipient and a send date; the buyer still
+ * **A gift** names a recipient and a send date; the buyer still
  * pays and gets the receipt, and the dives land on the recipient's email when
  * the invoice is paid.
  */

@@ -319,9 +319,9 @@ export async function saveStaffRolesAction(formData: FormData) {
   // its Undo). `setStaffRoles` is a delete-then-insert of the whole staff
   // subset, so without this a second writer's close silently reverts whatever
   // the first one added — the lost update the course editor already refuses
-  // rather than performs (`ConflictGuardedForm`, issue #820). The comparison
+  // rather than performs (`ConflictGuardedForm`). The comparison
   // runs inside `setStaffRoles`, under the shop lock, so two closes from the
-  // same baseline cannot both pass it (issue #4595).
+  // same baseline cannot both pass it.
   //
   // Absent means unchecked, and deliberately so: this is a concurrency guard,
   // not an authorization one — `teamManagementBlock` above is what a hand-made
@@ -386,7 +386,7 @@ export async function saveStaffEmergencyContactAction(formData: FormData) {
 }
 
 /**
- * One staff member's spoken languages, from the team page (issue #708).
+ * One staff member's spoken languages, from the team page.
  * Behind `teamManagementBlock`, the same gate every other mutation here uses.
  */
 export async function saveStaffLanguagesAction(formData: FormData) {
@@ -474,7 +474,7 @@ export async function removeStaffAction(formData: FormData) {
 }
 
 /**
- * Withdraws an invite nobody has accepted (issue #4013): the invitee leaves the team list, the
+ * Withdraws an invite nobody has accepted: the invitee leaves the team list, the
  * emailed link stops working, and the toast carries the Undo `removeStaffAction` carries.
  */
 export async function cancelInviteAction(formData: FormData) {

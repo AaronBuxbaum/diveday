@@ -6,8 +6,8 @@ import type { RentableItemKind } from "@/lib/gear/rentals";
 import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
 
 /**
- * A course whose fee includes gear asks its sizes with no price (fifth-loop
- * ideas item 16, issue #2796). The scuba unit alone keeps the yes/no's own
+ * A course whose fee includes gear asks its sizes with no price. The scuba unit alone keeps the
+ * yes/no's own
  * sentence; any other set is named.
  */
 export function CourseGearLine({
@@ -32,7 +32,7 @@ export function CourseGearLine({
 
 /**
  * The gear status. Lit once the sizes are in; until then it is the live region alone, read to a
- * screen reader and drawn as nothing (visual review 2026-10-24, B25): the gray banner with two
+ * screen reader and drawn as nothing: the gray banner with two
  * gray icons stood over the form saying what the form itself asks.
  */
 export function GearStatus({ rented, confirmed }: { rented: number; confirmed: boolean }) {

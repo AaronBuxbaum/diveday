@@ -9,8 +9,8 @@ import { weekdayNames } from "@/lib/time/format";
 const YEAR_MS = 365 * 86_400_000;
 
 /**
- * **How late this kind of day sells** (fifth loop, item 34; glossary "Booking
- * lead time"): one line on the deal form, "Saturday departures usually sell
+ * **How late this kind of day sells** (glossary "Booking lead time"): one line on the deal form,
+ * "Saturday departures usually sell
  * 40% of their seats in the last 3 days", over the last twelve months of the
  * shop's departures on this one's weekday. It is what says whether a deal now
  * is early or about to give away seats that were coming anyway. Nothing until

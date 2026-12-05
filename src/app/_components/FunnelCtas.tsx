@@ -17,8 +17,8 @@ import { callHref, type FunnelSource, setUpHref } from "@/lib/reports/funnel";
 
 /**
  * The funnel's two doors, in the one order they are ever offered: **the demo
- * leads, getting set up follows** (Aaron, 2026-08-22 — issue #785;
- * docs/product/marketing.md, "The two doors, and which one leads").
+ * leads, getting set up follows** (docs/product/marketing.md, "The two doors, and which one
+ * leads").
  *
  * The second door is the set-up request form, not a sign-up: every shop is
  * opened by hand (ADR 20260925-shops-are-set-up-by-hand), so it asks to be set
@@ -34,8 +34,8 @@ import { callHref, type FunnelSource, setUpHref } from "@/lib/reports/funnel";
  * a reader who had just read the whole price page was warmest. Nothing was
  * wrong on any one page, which is exactly why nothing caught it.
  *
- * Home and Product heroes use a content-sized demo and quiet setup link (owner decision
- * 2026-10-26), keeping both doors on one wrapping row.
+ * Home and Product heroes use a content-sized demo and quiet setup link, keeping both doors on one
+ * wrapping row.
  *
  * So order, weight, labels, the pending label and the funnel tag are decided
  * here and are not props. A page chooses only where the pair sits and how big
@@ -64,8 +64,8 @@ import { callHref, type FunnelSource, setUpHref } from "@/lib/reports/funnel";
  * The `<form>` is `display: contents` so its button is a direct child of the
  * flex row and the two doors size and wrap as one pair.
  *
- * **The terms stand under the first pair on a page and nowhere else**
- * (visual review 2026-10-24, B09): `footnotes` is set only at a hero, where it
+ * **The terms stand under the first pair on a page and nowhere else**:
+ * `footnotes` is set only at a hero, where it
  * renders what the demo costs and, when supplied, the price line. Every later pair is the two
  * buttons alone; the same two sentences had stood under seven pairs on four
  * pages. Who reads a set-up request is said once, in {@link ClosingCta}.
@@ -95,8 +95,7 @@ export function FunnelCtas({
   /**
    * Offers the founder's 20-minute call beside Get set up, at quiet link weight. Every page's
    * closing band says so ({@link ClosingCta}), and a switching guide's concierge panel does in
-   * place of a closing call; no other pair does, so the call appears once a page (Aaron,
-   * 2026-11-17, after #4316).
+   * place of a closing call; no other pair does, so the call appears once a page.
    */
   call?: boolean;
   /**
@@ -161,7 +160,7 @@ export function FunnelCtas({
 }
 
 /**
- * **The one close a marketing page ends on** (visual review 2026-10-24, B15):
+ * **The one close a marketing page ends on**:
  * a left-aligned heading saying what the shop gets, one line naming who reads
  * a set-up request and the support address, then the shared pair. `/`,
  * `/product`, each feature page, `/pricing`, `/about` and `/switching` each
@@ -226,7 +225,7 @@ export function ClosingCta({
 }
 
 /**
- * **The doors of `/hello`, the page the cold email links to** (2026-11-25), in
+ * **The doors of `/hello`, the page the cold email links to**, in
  * the email's own order: reply to the email first, then the founder's 20-minute
  * call, then (at the page's close only, `demo`) the live demo. It is the one
  * arrangement where the demo does not lead, because the reader arrived from a

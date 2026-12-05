@@ -38,8 +38,7 @@ const dockDayPost = dockDayForm.extend({
 const deskPayment = z.union([z.enum(DESK_PAYMENTS), z.literal("")]);
 
 /**
- * **The dock day, one form and one Save** (visual review 2026-10-24, A01;
- * "One form, one Save", Aaron 2026-10-23): the six minute amounts of the
+ * **The dock day, one form and one Save** ("One form, one Save"): the six minute amounts of the
  * rhythm, the crew's lead time, the turnaround between departures and how
  * divers pay at the desk.
  *
@@ -53,9 +52,9 @@ const deskPayment = z.union([z.enum(DESK_PAYMENTS), z.literal("")]);
  *   its bounds, the same bounds the table's CHECK constraints enforce.
  * - Crew arrive before divers (H-20261022-crew-arrive-before-divers): empty clears it, and crew read the
  *   divers' time.
- * - The turnaround (issue #2141): advice for the Move panel; zero turns the
+ * - The turnaround: advice for the Move panel; zero turns the
  *   line off.
- * - How divers pay (fifth-loop ideas, item 21): "Don't say" clears it.
+ * - How divers pay: "Don't say" clears it.
  */
 export const saveDockDayAction = defineAction({
   gate: [SETTINGS_GATE],

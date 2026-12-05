@@ -18,7 +18,7 @@ const DEPARTURES_PER_DAY = [1, 2, 0, 1, 0, 2, 0];
  * Content-shaped skeleton for the schedule board (design principle 1;
  * docs/design/pixel-craft.md, class 11).
  *
- * **The board is one list of days at every width** (#1923), and this draws
+ * **The board is one list of days at every width**, and this draws
  * that: the week pager, the week's own label line, then seven days on the
  * board's rail, each departure a first line (time, seat bar) over its title.
  * It drew the two compositions that list replaced until 2026-09 — seven

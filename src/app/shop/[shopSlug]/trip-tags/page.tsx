@@ -24,8 +24,8 @@ export const instant = true;
 export const metadata: Metadata = { title: "Trip tags — DiveDay" };
 
 /**
- * **Trip tags** — ADR 20260904-reef-all-the-way-down, decision 2 (issue
- * #1162), cut down to a plain list by ADR 20261001-logbook. The shop's own
+ * **Trip tags** — ADR 20260904-reef-all-the-way-down, decision 2, cut down to a plain list by ADR
+ * 20261001-logbook. The shop's own
  * tags for its departures, which a diver then filters the public schedule by:
  * add one, rename one, delete one.
  *

@@ -27,7 +27,7 @@ export const metadata: Metadata = {
  * **It answers what the reader said they use today** (fifth-loop ideas, item
  * 55): the form's one answer rides in `?uses=`, and paper, a spreadsheet or
  * another system each get the first step of moving across. A system the reader
- * named rides in `?guide=` and gets its own guide (2026-10-22). Anything else,
+ * named rides in `?guide=` and gets its own guide. Anything else,
  * honeypot bots included, reads the page as it always was.
  */
 export default async function SetUpSentPage({

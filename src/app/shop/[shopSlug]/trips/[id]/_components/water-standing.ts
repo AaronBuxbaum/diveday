@@ -87,8 +87,8 @@ export type WaterStop =
       count: CountResult | null;
       logged: LoggedDive | null;
       /**
-       * The crew's standing record that this planned dive was not made (issue
-       * #4681), who and when; null once any count speaks for the dive, since a
+       * The crew's standing record that this planned dive was not made, who and when; null once any
+       * count speaks for the dive, since a
        * dive somebody counted was made. Optional for a stop drawn by hand.
        */
       notMade?: DiveNotMade | null;
@@ -239,7 +239,7 @@ function countResult(count: WaterCount, counts: readonly WaterCount[]): CountRes
 
 /**
  * A seat the desk released with no word from the boat at any count is not a
- * body to expect (#1209): out of the fraction and the list, as the roll
+ * body to expect: out of the fraction and the list, as the roll
  * call's own count panel has it.
  */
 function expectedNowhere(seat: Seat, counts: readonly WaterCount[]): boolean {

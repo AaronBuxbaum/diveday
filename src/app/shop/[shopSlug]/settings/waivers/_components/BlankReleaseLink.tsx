@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 
-/** The door to the counter's paper: this version, blank (issue #2972). */
+/** The door to the counter's paper: this version, blank. */
 export function BlankReleaseLink({ shopSlug, t }: { shopSlug: string; t: StaffTranslator }) {
   return (
     <p className="mb-4 text-sm">

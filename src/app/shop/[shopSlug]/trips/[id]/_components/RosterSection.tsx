@@ -214,7 +214,7 @@ export function RosterSection({
                 {t("trips.roster.recordHomeNotCounted", { count: record.homeNotCounted })}
               </p>
             ) : null}
-            {/* The record's groups (UX review 2026-10-10, item 10): empty
+            {/* The record's groups: empty
           unless the departure is finished, and then the only ones. */}
             <RosterSeatGroup
               label={t("trips.roster.groupUnaccounted")}
@@ -310,7 +310,7 @@ function crewNotCountedLines(
 }
 
 /**
- * **Paper passes, the day before** (issue #4683): each seat readiness clears,
+ * **Paper passes, the day before**: each seat readiness clears,
  * not released and not held for an identity check, carries the door to its
  * pass, so the desk can print one for a diver without a phone ahead of the
  * morning. Never a pass for a seat readiness refuses, as at the counter.

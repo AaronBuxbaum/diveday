@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **One day across every boat** (issue #4258). Each boat's departures for the shop's day, with a
+ * **One day across every boat**. Each boat's departures for the shop's day, with a
  * line under any departure that collides with another: a person crewing two boats at overlapping
  * hours, or one boat on two departures. It informs and never blocks; crew are set on the trip.
  */

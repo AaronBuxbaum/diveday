@@ -83,7 +83,7 @@ export function offlineManifestPayload({
     })),
     // The device trades this for a snapshot id, revision and signed token when
     // it saves (`claimOfflineManifestSnapshot`), refused if an erasure landed
-    // since these rows were read or another copy was issued since (issue #4391).
+    // since these rows were read or another copy was issued since.
     readAt: {
       erasureEpoch: roster.erasureEpoch,
       snapshotRevision: roster.snapshotRevision,

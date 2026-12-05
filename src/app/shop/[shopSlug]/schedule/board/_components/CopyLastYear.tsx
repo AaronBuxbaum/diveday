@@ -4,7 +4,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { copyLastYearWeekAction } from "../copy-week-actions";
 
-/** What the week carries about the same week a year before (fifth loop, item 30). */
+/** What the week carries about the same week a year before. */
 export type LastYearWeekView = {
   /** "Same week last year: 54 of 80"; null until the shop has that week. */
   lastYearTally?: string | null;

@@ -21,7 +21,7 @@ const lensIdForm = z.object({ lensId: formValue() });
 
 /**
  * **The shop's trip tags** — ADR
- * 20260904-reef-all-the-way-down, decision 2 (issue #1162).
+ * 20260904-reef-all-the-way-down, decision 2.
  *
  * The same three actions the fleet has, for the same reason: this is
  * a shop-owned vocabulary with a soft delete, and its notice codes ride the

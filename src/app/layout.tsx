@@ -99,7 +99,7 @@ export default function RootLayout({
       // Derived, never hard-coded — see `localeDirection`. Both shipped
       // locales read left to right, so this changes not one pixel today; what
       // it changes is that `globals.css`'s `:dir(rtl)` rule for the `<select>`
-      // indicator can match at all, which it never could (issue #733).
+      // indicator can match at all, which it never could.
       dir={localeDirection(DEFAULT_DIVER_LOCALE)}
       suppressHydrationWarning
       className={`${fontVariables} h-full antialiased`}

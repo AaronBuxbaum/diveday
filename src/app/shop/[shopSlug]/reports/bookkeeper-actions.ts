@@ -39,8 +39,8 @@ export type BookkeeperFormState = {
 type SurfaceShop = Awaited<ReturnType<typeof requireShopSurface>>["shop"];
 
 /**
- * **The bookkeeper's address** (fifth loop, item 35; ADR
- * 20261016-bookkeeper-month-end-email). Setting it schedules a month of diver
+ * **The bookkeeper's address** (ADR 20261016-bookkeeper-month-end-email). Setting it schedules a
+ * month of diver
  * names, crew names and money to leave the shop every month, so it takes the
  * month-end download's own gate: an owner or manager (`canPersonExportShopData`,
  * re-read from live roles) and the export step-up. The shop is the session's;

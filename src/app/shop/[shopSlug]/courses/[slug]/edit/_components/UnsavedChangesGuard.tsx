@@ -8,15 +8,15 @@ import { type FormControlSnapshot, snapshotFormControls } from "./form-control-s
 /**
  * Never carried in a draft: it is this render's optimistic-concurrency token,
  * and restoring a stale one would aim the save at a generation of the row that
- * somebody else has since replaced (`ConflictGuardedForm`, issue #820). The
+ * somebody else has since replaced (`ConflictGuardedForm`). The
  * live server-rendered value stays, so a restored draft still saves against
  * whatever the row is *now* — and is refused, visibly, if it has moved.
  */
 const NEVER_RESTORED = new Set(["expectedVersion"]);
 
 /**
- * **The forms a course asks for are never put back from a draft** (dive-domain
- * review, visual review 2026-10-24). They save with the page's one Save now,
+ * **The forms a course asks for are never put back from a draft**. They save with the page's one
+ * Save now,
  * from a section that is closed at rest, so a restored draft could untick a
  * required medical statement out of sight, and the next Save (of a price, say)
  * would drop it and clear students readiness should hold. A draft is a
@@ -149,7 +149,7 @@ const SAVE_DELAY_MS = 500;
  * The course editor is one long page with no autosave. It used to guard only
  * a real browser unload with `beforeunload`, and its own comment noted that a
  * same-app `<Link>` never fires that event — which read like an open hole and
- * was reported as one (issue #815): tap Today, lose an afternoon.
+ * was reported as one: tap Today, lose an afternoon.
  *
  * **Measured, that is not what happens.** Under Cache Components, Next hides a
  * navigated-away page with React's `<Activity>` rather than unmounting it, so

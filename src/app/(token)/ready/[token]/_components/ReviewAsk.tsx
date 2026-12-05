@@ -69,7 +69,7 @@ export function ReviewAsk({
         <p id="review-usage" className="text-xs text-muted">
           {t("reviews.usageHint")}
         </p>
-        {/* **Thank someone by name** (loop 5, row 6; issue #4261): one tap on a
+        {/* **Thank someone by name**: one tap on a
             crew member and an optional line, seen only by them and the shop,
             never published, and by them only once the shop passed it on. */}
         {crewChoices.length > 0 ? (

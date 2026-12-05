@@ -18,8 +18,8 @@ import { nowDate } from "@/lib/time/clock";
  * **The fleet calls this through the `clock` fixture** (`e2e/fixtures.ts`). A
  * worker's clock is process-wide, shared by every spec that worker runs, so a
  * move is safe only because `/api/test/reset` puts the clock back to the
- * instant the server booted at before the next test (`src/features/platform/test-clock.ts.ts`,
- * issue #2761). Only the reset moves it backwards; this route refuses to.
+ * instant the server booted at before the next test (`src/features/platform/test-clock.ts.ts`).
+ * Only the reset moves it backwards; this route refuses to.
  *
  * Moving it past the demo's boat at sea brings her home
  * (`bringDemoBoatsAtSeaHome`), the one write this route makes.
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   moveServerClock(new Date(requested));
   // A clock moved past the demo's boat at sea brings her home the way the
   // nightly refresh does, rather than leaving dive 2's count open hours after
-  // she was due (visual triage of PR #2918, item 1a). A boat still out by the
+  // she was due (item 1a). A boat still out by the
   // new clock is left at sea.
   await bringDemoBoatsAtSeaHome(await getDb(), nowDate());
   return NextResponse.json({ now: nowDate().toISOString() });

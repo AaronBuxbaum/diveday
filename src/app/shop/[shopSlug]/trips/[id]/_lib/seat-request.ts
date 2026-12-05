@@ -22,7 +22,7 @@ export type SeatRequest = {
   /**
    * The asker on file already holds a seat on this departure. The card says so,
    * so an empty search is not read as "not on file" and a namesake is not seated
-   * against the request (issue #3742).
+   * against the request.
    */
   askerAboard: boolean;
   /** Seats the party already holds on this departure, and how many it asked for. */

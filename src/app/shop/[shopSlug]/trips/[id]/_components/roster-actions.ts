@@ -72,7 +72,7 @@ export async function tripRosterActions({
     setParticipantTypeAction: setParticipantTypeAction.bind(null, shopSlug, tripId),
     // One door on this tab, desk or not: the arrivals window opens 36 hours
     // ahead, so a confirm made inside it is no evidence the diver was standing
-    // at the counter (dive-domain review 2026-10-05).
+    // at the counter.
     confirmDiverIdentityAction: confirmDiverIdentityAction.bind(null, shopSlug, tripId),
     splitDiverIdentityAction: splitDiverIdentityAction.bind(null, shopSlug, tripId),
     repointDiverIdentityAction: repointDiverIdentityAction.bind(null, shopSlug, tripId),

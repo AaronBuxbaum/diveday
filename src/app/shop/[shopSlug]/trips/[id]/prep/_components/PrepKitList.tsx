@@ -88,7 +88,7 @@ export function PrepKitList({
           />
         ) : null}
       </div>
-      {/* The boat's own vests, one per snorkeler seat (issue #2213):
+      {/* The boat's own vests, one per snorkeler seat:
                   not a rental, so it waits on no fit and is said even when
                   nothing else is pulled. */}
       {checklist.snorkelVests > 0 ? (
@@ -127,8 +127,7 @@ export function PrepKitList({
         />
       ) : grouping === "item" ? (
         <>
-          {/* **Phone: one dense row per line, in one card** (UX review
-                    2026-10-10, item 13). Each line was a card of its own with
+          {/* **Phone: one dense row per line, in one card**. Each line was a card of its own with
                     a Size row and a For row, 23 of them and about 3,000px on a
                     seeded boat; the same three facts now share one row: the
                     piece and its size, who it is for, and how many. Four

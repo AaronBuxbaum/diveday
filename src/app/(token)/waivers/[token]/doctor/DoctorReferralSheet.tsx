@@ -21,7 +21,7 @@ const asText = (chunks: ReactNode) => <span>{chunks}</span>;
 const DOCTOR_SHEET_TEST_ID = "doctor-referral-sheet";
 
 /**
- * **The doctor's page on paper** (issue #2745): what a diver carries to the
+ * **The doctor's page on paper**: what a diver carries to the
  * clinic, as one sheet in the shop's colour.
  *
  * The diver's name, the official form to take and the page the doctor signs

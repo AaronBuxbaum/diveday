@@ -8,7 +8,7 @@ import { WAIVER_SEAL_CHECK_CRONTAB } from "@/lib/waivers/waiver-integrity";
 export const maxDuration = 60;
 
 /**
- * **Every signed release's seal, re-checked nightly** (issue #2562): the
+ * **Every signed release's seal, re-checked nightly**: the
  * verdict the signature log's "Unsealed or changed" view filters on
  * (`recheckWaiverSeals`). A pass that checked any broken release, one changed
  * after signing or stripped of its seal, checks in as an error

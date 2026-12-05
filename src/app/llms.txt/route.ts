@@ -6,7 +6,7 @@ import { renderLlmsTxt } from "@/features/public-site/llms-txt";
 import { publicAppUrl } from "@/lib/messages/notifications";
 
 /**
- * `/llms.txt` — the site-level overview an agent reads first (issue #1427).
+ * `/llms.txt` — the site-level overview an agent reads first.
  * Words in `src/features/public-site/llms-txt.ts`; this route only decides which shops appear
  * (the sitemap's own scope, so a shop that opted out of search is absent) and
  * how long a reader may keep the answer.

@@ -29,7 +29,7 @@ import { uploadRecapPhotos } from "./photo-upload";
 const reviewForm = z.object({
   rating: z.string().optional(),
   comment: z.string().default(""),
-  // The optional thanks to one crew member (loop 5, row 6): a menu choice, never a person id (#3912).
+  // The optional thanks to one crew member: a menu choice, never a person id.
   crewThanksChoice: z.string().default(""),
   crewThanks: z.string().default(""),
 });
@@ -58,8 +58,8 @@ export async function uploadRecapPhotoAction(token: string, formData: FormData) 
 }
 
 /**
- * **A diver takes a photo they shared back from the boat** (issue #2806; ADR
- * 20261016-shared-boat-photos, Consequences). The photo stays on their own
+ * **A diver takes a photo they shared back from the boat** (ADR 20261016-shared-boat-photos,
+ * Consequences). The photo stays on their own
  * recap and leaves every other seat's.
  *
  * The signed recap token is the only credential and names the booking; the
@@ -238,8 +238,7 @@ export async function submitReviewAction(token: string, formData: FormData) {
 }
 
 /**
- * **A diver tells the shop, and only the shop, what to fix** (D40, issue
- * #1200).
+ * **A diver tells the shop, and only the shop, what to fix**.
  *
  * Same authorization shape as the review above and for the same reasons: the
  * signed recap token is the only credential, it resolves to a booking, and

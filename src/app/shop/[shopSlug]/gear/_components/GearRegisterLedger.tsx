@@ -32,15 +32,14 @@ import { formatTime } from "@/lib/time/format";
  *   the Overdue heading while keeping different words and different acts: a
  *   unit that left the counter comes home with a *return*, one that never left
  *   is *released*. Fabricating a return on a unit still hanging on the wall is
- *   the record this split exists to prevent (dive-domain review, 2026-08-20).
+ *   the record this split exists to prevent.
  * - **A shared fact belongs to the group header.** "Out" is the heading, so the
  *   rows under it say "With Grace Mensah · due back today 11:00 AM", never
  *   "Out with…" again at row weight.
  * - **Every colour-carried state also carries a word**, and the mark beside it
  *   is drawn rather than an emoji (Clearwater ADR
  *   20260827-clearwater-surface-language). Nothing here wears a pill: a pill
- *   around "Visual inspection was due Sep 12" is a box around a sentence
- *   (issue #776).
+ *   around "Visual inspection was due Sep 12" is a box around a sentence.
  * - **The two groups that mean work are never paged away.** Out and Overdue
  *   arrive complete from `gearRegisterGroups`; only the wall pages, and its
  *   Pager states the position while the heading owns the count — said once.

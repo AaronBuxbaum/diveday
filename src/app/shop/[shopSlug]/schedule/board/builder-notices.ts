@@ -22,14 +22,14 @@ export const BUILDER_NOTICE_KEYS: Record<
   copied: { tone: "success", key: "schedule.notices.copied" },
   // Item 53: the departure copied, its crew refused as a whole.
   "copied-no-crew": { tone: "warning", key: "schedule.notices.copiedNoCrew" },
-  // Last year's week, copied onto an empty one (fifth loop, item 30).
+  // Last year's week, copied onto an empty one.
   "week-copied": { tone: "success", key: "schedule.notices.weekCopied" },
   "week-not-empty": { tone: "warning", key: "schedule.notices.weekNotEmpty" },
   "nothing-to-copy": { tone: "warning", key: "schedule.notices.nothingToCopy" },
   removed: { tone: "success", key: "schedule.notices.removed" },
   invalid: { tone: "danger", key: "schedule.notices.invalid" },
   "end-before-start": { tone: "danger", key: "schedule.notices.endBeforeStart" },
-  // A course's named days, out of order or past six weeks (third UX review, item 10).
+  // A course's named days, out of order or past six weeks.
   "days-out-of-order": { tone: "danger", key: "schedule.notices.daysOutOfOrder" },
   "days-span-repeat": { tone: "danger", key: "schedule.notices.daysSpanRepeat" },
   "not-authorized": { tone: "danger", key: "schedule.notices.notAuthorized" },

@@ -12,8 +12,8 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
  * **One month's crew sheet as a file**: what the Settings door downloads,
- * and the third of the month-end files the bookkeeper's email attaches (fifth
- * loop, item 35), built once so the two cannot drift.
+ * and the third of the month-end files the bookkeeper's email attaches, built once so the two
+ * cannot drift.
  */
 export async function crewSheetFile(
   db: DbExecutor,

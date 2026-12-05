@@ -20,12 +20,12 @@ import { theBoatIsHome } from "@/lib/boarding/thread-steps";
  * src/features/bookings/seat-ladder.ts). Neither is read until the boat is scheduled home, so a
  * night-before load never pays for them.
  *
- * **The recap is read beside the roll call, not after it** (code review
- * 2026-10-13, item 29): past the recap floor it is the likely answer, and a
+ * **The recap is read beside the roll call, not after it**: past the recap floor it is the likely
+ * answer, and a
  * read-only one, so it starts with the roll call and is awaited only if the
  * page does turn. Before the floor it is read only once the roll call says
  * the diver boarded. A held identity never reads it at all: its card is decided
- * before the recap is (issue #2125).
+ * before the recap is.
  */
 export async function readAfterTheDive(
   db: AppDb,

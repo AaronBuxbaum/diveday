@@ -5,8 +5,8 @@
 export const CHROME_PLACEHOLDER_ATTRIBUTE = "data-public-shop-chrome-placeholder";
 
 /**
- * **A framed page's shell draws no chrome bar** (K-382; ADR
- * 20260726-schedule-embed, amendment 2026-09-25). The public layout holds the
+ * **A framed page's shell draws no chrome bar** (K-382, ADR 20260726-schedule-embed). The public
+ * layout holds the
  * header band's height in its static shell so that nothing below jumps down
  * when the shop's header streams in. Inside a frame the real chrome is
  * nothing, so there the held band *was* the jump: 57px painted above the

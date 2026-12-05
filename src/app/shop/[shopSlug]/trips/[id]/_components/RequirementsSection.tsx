@@ -102,7 +102,7 @@ export function RequirementsSection({
     /* The About row above is this section's heading, its summary and its
        disclosure control all at once, so what is left here is the part the row
        cannot carry: the site's own extra gate, the fail-closed warning, and the
-       form (`TripAboutSection`, design review 2026-09-17). */
+       form (`TripAboutSection`). */
     <div className="flex flex-col gap-2 pt-1">
       {trip.course ? (
         <>
@@ -124,7 +124,7 @@ export function RequirementsSection({
           ) : null}
           {hasSiteRequirement ? siteNote("trip") : null}
           {/* Default and chosen Open Water board differently once a training
-              dive is marked (issue #3872), so the form says which this is. */}
+              dive is marked, so the form says which this is. */}
           {requirement?.minimumCertificationIsDefault ? (
             <p className="text-sm text-muted">{t("trips.requirements.levelIsDefault")}</p>
           ) : null}

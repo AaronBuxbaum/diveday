@@ -4,7 +4,7 @@ import { importGlobalDiveSiteTemplate } from "@/db/sites/dive-sites";
 import { parseForm } from "@/features/platform/form-parse";
 
 /**
- * The dive-site pages' small form reads, through one parser (issue #2233),
+ * The dive-site pages' small form reads, through one parser,
  * kept beside the routes so the route files stay their length.
  */
 

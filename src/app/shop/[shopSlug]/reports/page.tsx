@@ -202,7 +202,7 @@ export default async function ReportsPage({
   // Totals see every trip in the month (a page-limited fill rate would quietly go wrong); the
   // table below gets its own bounded slice, and the baseline month the same shape of query.
   //
-  // **By this date last year** (fifth loop, item 25): while this month is under
+  // **By this date last year**: while this month is under
   // way, its year-ago baseline is read only to the same wall-clock moment, so
   // a half month is never set against a whole one.
   const underWay = monthStart < now && now < monthEnd;

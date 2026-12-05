@@ -172,7 +172,7 @@ export function PhotoDoor({
   canShareWithBoat: boolean;
   notice: { tone: "success" | "danger"; key: DiverMessageKey } | undefined;
   action: (formData: FormData) => void | Promise<void>;
-  /** "Stop sharing" on the diver's own shared photo (#2806). */
+  /** "Stop sharing" on the diver's own shared photo. */
   unshareAction: (formData: FormData) => void | Promise<void>;
 }) {
   // Another diver's shared photos sit under their own words (H-20261014-share-photo-with-boat): the
@@ -274,7 +274,7 @@ function ownCount(photos: AfterStateProps["photos"]): number {
 /**
  * One grid of recap photos, with a caption line and, on a shared one, who
  * shared it. The diver's own shared photo carries "Stop sharing" when the grid
- * is given the action (#2806); a photo another diver shared never does.
+ * is given the action; a photo another diver shared never does.
  */
 function PhotoGrid({
   photos,

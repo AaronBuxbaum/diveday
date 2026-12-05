@@ -37,7 +37,7 @@ export default function SettingsLayout({
   return (
     // The rail is a fixed-width sibling of the pane (a flex row, so the pane
     // takes the rest). Every reader who reaches a settings page may manage the
-    // shop: the reader's own account lives under `/me` (issue #2739).
+    // shop: the reader's own account lives under `/me`.
     <div data-device-text-settings-container="" className="contents">
       <div
         data-device-text-settings=""

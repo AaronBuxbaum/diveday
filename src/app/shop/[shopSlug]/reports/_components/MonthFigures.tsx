@@ -69,7 +69,7 @@ export function figureCellClass(index: number, columns = 5, paper = false): stri
     .trim();
 }
 
-/** Literal Tailwind grids shared by month and year rows (ADR 20260908-one-hand, decision 6, lever T; UX review 4, item 25). */
+/** Literal Tailwind grids shared by month and year rows (ADR 20260908-one-hand, lever T). */
 const FIGURE_COLUMNS = {
   3: "-mx-2 grid grid-cols-1 border-y border-border sm:grid-cols-2 xl:grid-cols-3",
   4: "-mx-2 grid grid-cols-1 border-y border-border sm:grid-cols-2 xl:grid-cols-4",

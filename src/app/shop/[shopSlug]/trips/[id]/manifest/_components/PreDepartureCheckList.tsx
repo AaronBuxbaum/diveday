@@ -66,7 +66,7 @@ function PreDepartureCheckRow({
 }) {
   const [result, formAction, isPending] = useActionState(action, null);
   const checked = item.checkedByLine !== undefined;
-  // **Checking is one tap; clearing is two** (#2481). The confirmation
+  // **Checking is one tap; clearing is two**. The confirmation
   // mechanics are shared with the saved offline checklist; this row retains
   // its native form submission and server action.
   const { armed, standDown, requestClear, onKeyDown } = useClearConfirmation({
@@ -88,7 +88,7 @@ function PreDepartureCheckRow({
           onClick={requestClear}
           onBlur={standDown}
           onKeyDown={onKeyDown}
-          // A flat row, not a card per line (visual review 2026-10-24, B07):
+          // A flat row, not a card per line:
           // the mark says checked, and the list's dividers draw the rows.
           className="flex min-h-14 w-full touch-manipulation items-start gap-3 px-4 py-3 text-start text-base font-semibold hover:bg-surface-sunken disabled:opacity-60"
         >
@@ -133,7 +133,7 @@ function PreDepartureCheckRow({
 }
 
 /**
- * **What an earlier crew handed on** (fifth-loop ideas, item 1): the boat's
+ * **What an earlier crew handed on**: the boat's
  * open snags written on another departure, above the checklist and outside
  * its fold, so the crew read them before the first tap. Each takes "Fixed"
  * or "Still there"; nothing here holds the boat at the dock.
@@ -193,7 +193,7 @@ function CarriedSnags({
  * The state it carries is not hidden by collapsing it: the summary line states
  * how many of how many are checked, which is the fact a captain glances for.
  *
- * **Open until it is done, at the dock** (UX audit 2026-10-07, item 17). The
+ * **Open until it is done, at the dock**. The
  * one line at rest was right for a finished check and wrong for an unfinished
  * one: "0 of 5 checked" sat collapsed above the roll call of a boat about to
  * leave, the one list that should not be a tap away then. So the caller opens

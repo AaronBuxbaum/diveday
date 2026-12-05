@@ -123,7 +123,7 @@ export function buddyBuilderView({
       ? "builder"
       : "panel"
     : null;
-  // **Who came together, and who came alone** (fifth-loop ideas, item 50):
+  // **Who came together, and who came alone**:
   // the divers still to team, grouped by the party they booked in. A line to
   // build from, never a pairing made for anyone. Every name is the plan's own
   // seat, the one "Team up each party" reads (dive-domain review of layer
@@ -159,7 +159,7 @@ export function buddyBuilderView({
           /** Parties "Team up each party" would make a team of: the action's own plan. */
           teamable: partyPlan.teamable.length,
           // Each party the tap teams only once the staffer says everyone in it
-          // is 18 or over (issue 2808): its tick box carries the party's exact
+          // is 18 or over: its tick box carries the party's exact
           // seats, so a confirmation never reaches a party that changed since.
           // The label names who has no age on file, so a staffer facing a
           // forty-year-old beside an unknown knows whom they vouch for.

@@ -3,7 +3,7 @@ import type { StaffReviewNarrow } from "@/features/after-the-dive/reviews";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * **All / 3 stars and under / With a comment** (fourth UX review, item 30).
+ * **All / 3 stars and under / With a comment**.
  *
  * The record runs to pages, and the review an owner most needs to read, the
  * 3-star one with words, was found by paging. These narrow both groups and

@@ -16,7 +16,7 @@ export async function issuePartyWaiverQrAction(
   tripId: string,
   leadBookingId: string,
   bookingId: string,
-  /** The desk confirmed a parent or guardian is here to co-sign a minor's release (#3986). */
+  /** The desk confirmed a parent or guardian is here to co-sign a minor's release. */
   guardianPresent?: unknown,
 ): Promise<{ ok: true; qr: string } | { ok: false; guardianCheck?: true }> {
   const { db, shop, session } = await requireShopSurface(shopSlug);

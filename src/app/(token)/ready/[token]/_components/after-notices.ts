@@ -45,7 +45,7 @@ const TIP_NOTICES: Record<string, { tone: "success" | "danger"; key: DiverMessag
  * secondary. One spelling of that state, so the two can never disagree about which is the
  * page's primary.
  *
- * **Every rating, never only the good ones** (issue #2095). Offering the public review link only
+ * **Every rating, never only the good ones**. Offering the public review link only
  * to a diver who rated 4–5★ is review gating, which Google's review policy forbids; a one-star
  * diver gets the same door.
  */

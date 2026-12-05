@@ -63,7 +63,7 @@ const NOTICE_KEYS: Record<
   // Refused: the boat may be on the water (`cancelDeparture`). Nothing changed.
   "cancel-underway": { form: "lifecycle", tone: "danger", key: "trips.notices.cancelUnderway" },
   reinstated: { form: "lifecycle", tone: "success", key: "trips.notices.reinstated" },
-  // Refused: its hull went to the yard meanwhile (issue #4027). Nothing changed.
+  // Refused: its hull went to the yard meanwhile. Nothing changed.
   "reinstate-boat-out-of-service": {
     form: "lifecycle",
     tone: "danger",
@@ -240,14 +240,14 @@ const NOTICE_KEYS: Record<
   },
   "diver-added": { form: "add-diver", tone: "success", key: "trips.notices.diverAdded" },
   // One seat of a date request's party is booked and the request stays open
-  // on the band until the rest are (`seat-diver.ts`, #2737).
+  // on the band until the rest are (`seat-diver.ts`).
   "party-seat-added": {
     form: "add-diver",
     tone: "success",
     key: "trips.notices.partySeatAdded",
   },
   // Seated for a later day and told so: the confirmation an online booking
-  // gets went out (fourth UX review, item 3).
+  // gets went out.
   "diver-added-confirmed": {
     form: "add-diver",
     tone: "success",
@@ -262,7 +262,7 @@ const NOTICE_KEYS: Record<
     key: "trips.notices.diverAddedWaiverUndelivered",
   },
   // Seated onto an existing diver's record on a guess, so the seat is held
-  // until someone confirms it is the same person (H-20260724-one-person-per-email, issue #1556). Warning
+  // until someone confirms it is the same person (H-20260724-one-person-per-email). Warning
   // for the same reason as the waiver code above: nothing needs undoing, and
   // the diver cannot board until the staffer acts. The confirm control is on
   // this page, on the row the `&bid=` scrolls to.
@@ -273,7 +273,7 @@ const NOTICE_KEYS: Record<
   },
   "diver-waitlisted": { form: "add-diver", tone: "success", key: "trips.notices.diverWaitlisted" },
   // A cold invitation is commercial mail, so a diver who turned off optional
-  // email is not sent one (issue #1953). Warning, not danger: the invitation
+  // email is not sent one. Warning, not danger: the invitation
   // is recorded and nothing needs undoing, but the staffer must not read
   // "Invited" as "emailed".
   "invitation-opted-out": {
@@ -293,7 +293,7 @@ const NOTICE_KEYS: Record<
   },
   "identity-confirmed": { form: "roster", tone: "success", key: "trips.notices.identityConfirmed" },
   "identity-split": { form: "roster", tone: "success", key: "trips.notices.identitySplit" },
-  // Moved to the other same-name record and still held (issue #2129).
+  // Moved to the other same-name record and still held.
   "identity-repointed": {
     form: "roster",
     tone: "success",
@@ -331,7 +331,7 @@ const NOTICE_KEYS: Record<
   },
   // The release a held seat was owed, sent once the desk knew who it is. When
   // it reached nobody the row hands it over (`…-waiver-ready`); when it could
-  // not be issued the notice is `new-waiver-failed` (issue #2125).
+  // not be issued the notice is `new-waiver-failed`.
   "identity-confirmed-waiver-sent": {
     form: "roster",
     tone: "success",
@@ -425,7 +425,7 @@ const NOTICE_KEYS: Record<
   certified: { form: "roster", tone: "success", key: "trips.notices.certified" },
   // Success, not a warning: the record landed. The tone is the same as its
   // level-card sibling and only the words differ, because what changed is what
-  // happens *next*, not whether anything went wrong (issue #975).
+  // happens *next*, not whether anything went wrong.
   "certified-awaiting-card": {
     form: "roster",
     tone: "success",
@@ -440,7 +440,7 @@ const NOTICE_KEYS: Record<
   "next-step-saved": { form: "roster", tone: "success", key: "trips.notices.nextStepSaved" },
   "next-step-too-long": { form: "roster", tone: "danger", key: "trips.notices.nextStepTooLong" },
   // The LMS boundary, said out loud: a next step belongs to a course session
-  // and this departure is not one (issues #1196, #1205).
+  // and this departure is not one.
   "next-step-not-a-course": {
     form: "roster",
     tone: "danger",
@@ -455,7 +455,7 @@ const NOTICE_KEYS: Record<
   "code-released": { form: "roster", tone: "success", key: "trips.notices.elearningCodeReleased" },
   "code-none-left": { form: "roster", tone: "warning", key: "trips.notices.elearningCodeNoneLeft" },
   "progress-saved": { form: "roster", tone: "success", key: "trips.notices.progressSaved" },
-  // A referral student (loop 5, row 10).
+  // A referral student.
   "referral-saved": { form: "roster", tone: "success", key: "trips.notices.referralSaved" },
   "referral-not-a-course": {
     form: "roster",
@@ -467,7 +467,7 @@ const NOTICE_KEYS: Record<
     tone: "danger",
     key: "trips.notices.materialsNotACourse",
   },
-  // A training mark on a charter seat (issue #2275), and its refusals.
+  // A training mark on a charter seat, and its refusals.
   "training-marked": { form: "roster", tone: "success", key: "trips.notices.trainingMarked" },
   "training-cleared": { form: "roster", tone: "success", key: "trips.notices.trainingCleared" },
   "training-mark-already": {
@@ -732,7 +732,7 @@ const NOTICE_KEYS: Record<
   ...DETAILS_SAVE_NOTICES,
   // Both doors onto the same trap: a departure that demands payment and has no
   // price asks nobody for money and blocks every diver who books it, forever
-  // (issue #692). Danger, not warning — the save was refused, so the staffer
+  //. Danger, not warning — the save was refused, so the staffer
   // has something to do before anything is stored.
   "price-required-by-gate": {
     form: "details",

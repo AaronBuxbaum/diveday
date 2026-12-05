@@ -76,7 +76,7 @@ export default async function InboxPage({
 }) {
   const { shopSlug } = await params;
   const { page, notice } = await searchParams;
-  // No gate of its own since 2026-09-10 (issues #1505/#1518): every live staff
+  // No gate of its own since 2026-09-10: every live staff
   // role may read this and answer it. `requireShopSurface` is still the whole
   // check — `requireStaffSession` re-reads the account's live roles on every
   // request and sends a disabled, deleted or fully demoted staffer to
@@ -87,7 +87,7 @@ export default async function InboxPage({
   const t = staffTranslator(locale);
 
   // One clock for the read and the stamps: "Today, 7:00 AM" and the seat it
-  // links to are the same today (fourth review, item 45).
+  // links to are the same today.
   const now = nowDate();
   // A non-numeric or missing `?page=` reads as page 1; the query clamps it
   // into range, so a bookmarked page past the end lands on the last real one.

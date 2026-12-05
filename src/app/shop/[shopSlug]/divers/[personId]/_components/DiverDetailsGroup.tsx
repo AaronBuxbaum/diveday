@@ -63,7 +63,7 @@ export function DiverDetailsGroup({
   status?: DiverNotice;
   /**
    * The status row this group answers: a date of birth under a departure's
-   * minimum age (issue #2073), or else a missing emergency contact.
+   * minimum age, or else a missing emergency contact.
    */
   gap?: DiverStatusRow;
   /**
@@ -261,7 +261,7 @@ export function DiverDetailsGroup({
 /**
  * The box that clears a stored date. The answer overrides the date, so when
  * that date makes the diver a minor today, the box says the age on file and
- * what ticking it claims (dive-domain review of #2167).
+ * what ticking it claims.
  */
 function clearDateAnswerLabel(t: StaffTranslator, dateOfBirth: string, timezone: string): string {
   const today = calendarDateInTimezone(nowDate(), timezone);

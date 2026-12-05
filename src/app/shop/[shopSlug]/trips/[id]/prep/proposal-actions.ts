@@ -38,8 +38,7 @@ export type ConfirmProposalsResult =
   | { ok: false; reason: "invalid" };
 
 /**
- * **Every proposed unit on the Gear tab, confirmed in one tap** (UX audit
- * 2026-10-07, item 9).
+ * **Every proposed unit on the Gear tab, confirmed in one tap**.
  *
  * The client sends the picks the staffer was shown — what they confirmed is
  * what is reserved, never a fresh proposal computed behind their back — and
@@ -101,7 +100,7 @@ export async function confirmProposedGearUnits(input: {
           reservedUntil: window.until,
           // Held under the booking's lock to the write: a second tablet's
           // "Assign all" cannot give this diver a second unit of the kind
-          // (issue #2215). Its refusal is counted like any other.
+          //. Its refusal is counted like any other.
           screen: { proposed: true },
         });
         if (outcome.ok) assigned += 1;

@@ -18,10 +18,10 @@ import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 
-/** A row's "⋯" posts its message id, and Done/Reopen says which (issue #2233). */
+/** A row's "⋯" posts its message id, and Done/Reopen says which. */
 const messageForm = z.object({ messageId: z.string().default(""), done: z.string().optional() });
 
-/** "Mark running late for {trip}" posts the message and the seat the desk chose (issue #2551). */
+/** "Mark running late for {trip}" posts the message and the seat the desk chose. */
 const doneMessageForm = messageForm.extend({ receivedAt: z.iso.datetime() });
 
 const lateForm = z.object({
@@ -39,8 +39,8 @@ async function requireInboxActionContext() {
 }
 
 /**
- * **Delete a message from a sender nobody on the roster holds** (issue #1506;
- * ADR 20260907-two-way-inbox, decision 9 and its delete amendment).
+ * **Delete a message from a sender nobody on the roster holds** (ADR 20260907-two-way-inbox,
+ * decision 9 and its delete amendment).
  *
  * A row with `person_id` null has no record behind it, so it has no door and
  * no composer — and it counted against Today's `unanswered_messages` for as
@@ -51,7 +51,7 @@ async function requireInboxActionContext() {
  * read through `liveMessage`.
  *
  * **The gate is a live staff session and nothing more** — the surface's own
- * gate since the 2026-09-10 amendment (issues #1505/#1518), which deleted
+ * gate since the 2026-09-10 amendment, which deleted
  * `canPersonAnswerShopInbox` rather than relaxing it. `requireStaffSession`
  * re-reads the account's live roles on every request, so a demoted, disabled
  * or deleted staffer loses this on their next request rather than at their
@@ -117,8 +117,8 @@ export async function setInboxMessageDoneAction(formData: FormData): Promise<voi
 }
 
 /**
- * **Mark the sender running late, from what they wrote** (UX review
- * 2026-10-13, item 19). "Running about 15 min late, traffic on the causeway"
+ * **Mark the sender running late, from what they wrote**. "Running about 15 min late, traffic on
+ * the causeway"
  * sat in the Inbox while the manifest said nothing; this puts the same mark
  * the diver's own tap sets on the seat the row named, so the roster and the
  * manifest show it.

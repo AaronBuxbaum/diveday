@@ -323,7 +323,7 @@ async function persistCourseContent(input: {
   if (broken) redirect(`${base}?error=depth-placeholder&field=${broken[0]}`);
 
   // **The course page's one Save writes its forms and its Spanish too**
-  // (visual review 2026-10-24, A11). Both are asked here, before a single
+  //. Both are asked here, before a single
   // byte is written, so a refusal of either refuses the whole save while the
   // course is still as it was. The forms list is read only when the page
   // drew it (`formsSection`): a reader who was not shown the list has not
@@ -375,7 +375,7 @@ async function persistCourseContent(input: {
   // **Refused, and the page keeps what you typed.** Returning rather than
   // redirecting is the whole point: a redirect re-renders the form from the
   // database, which would throw away the very work this refusal exists to
-  // protect (issue #820). Nothing else has been written at this point — the
+  // protect. Nothing else has been written at this point — the
   // pricing update below and the photo cleanup both come after.
   if (!saved.ok && saved.reason === "conflict") {
     return { ok: false as const, reason: "conflict" as const };

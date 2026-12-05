@@ -84,12 +84,11 @@ export type BookSpotSectionContext = {
    * above is not what the card is charged: tax is exclusive, computed by Stripe
    * from an address this page does not have, and added on top. The one number a
    * booking page must not surprise anyone with is the one they commit to, so
-   * the page says so rather than quoting a total it cannot compute (issue
-   * #1019).
+   * the page says so rather than quoting a total it cannot compute.
    */
   taxEnabled?: boolean;
   /**
-   * How the shop takes money at the desk (fifth-loop ideas, item 21), said
+   * How the shop takes money at the desk, said
    * under "Due at the shop". Null says nothing.
    */
   deskPayment?: DeskPayment | null;
@@ -146,7 +145,7 @@ export type BookSpotSectionContext = {
   /**
    * Who this trip is for, already worded ("This trip is for divers with
    * …"), or null. The form's first line: one sentence, no box, read with the
-   * party-size control it governs rather than above the card (UX audit #25).
+   * party-size control it governs rather than above the card.
    */
   requirement?: string | null;
 };
@@ -168,7 +167,7 @@ export type BookSpotSectionContext = {
  *   (`TripTerms`) and the counter-payment reassurance sit below the action. The requirement note is the
  *   form's first line, one sentence with no box around it: a sunken box here
  *   was a box inside a box, and a line above the card floated free of the
- *   party-size control it governs (UX audit #25).
+ *   party-size control it governs.
  */
 export function BookSpotSection({ context }: { context: BookSpotSectionContext }) {
   const {

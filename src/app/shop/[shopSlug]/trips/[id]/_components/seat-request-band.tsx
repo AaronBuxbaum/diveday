@@ -108,7 +108,7 @@ export async function addBandFor(
 }
 
 /**
- * **The person a rebook link names, picked by id** (issue #3742). The no-show
+ * **The person a rebook link names, picked by id**. The no-show
  * and sailed rebook links carry `?person=<id>`, never a name to search, so two
  * divers who share a name are never left for the desk to choose between. The
  * name stays as the search text. What the staffer typed wins, and an id that

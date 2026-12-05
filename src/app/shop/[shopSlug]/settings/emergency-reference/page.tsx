@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Emergency reference — DiveDay" };
 
 /**
  * The numbers a crew dials during, and the plan, which ride on the boat
- * manifest offline (issue #688). Not gated on boat diving: a shore
+ * manifest offline. Not gated on boat diving: a shore
  * operation needs a chamber number as much as a boat does.
  *
  * A row on the settings hub until #1854: a form this long is a page wearing a

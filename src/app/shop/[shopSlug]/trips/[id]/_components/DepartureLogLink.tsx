@@ -7,8 +7,8 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
- * The departure log's door on the Details tab (ADR
- * 20260804-incident-export-owner-gate, amendment 2026-10-07). It reaches every
+ * The departure log's door on the Details tab (ADR 20260804-incident-export-owner-gate). It reaches
+ * every
  * departure, live or back, which is what the 2026-08-12 amendment asks for; the
  * Today card is a briefing and no longer carries it.
  *

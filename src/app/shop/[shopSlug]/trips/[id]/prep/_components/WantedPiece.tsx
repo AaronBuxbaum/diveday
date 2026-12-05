@@ -16,7 +16,7 @@ export function WantedPiece({
 }: {
   view: PrepView;
   bookingId: string;
-  /** The diver breathes enriched air (`nitroxTanksApproved`): designated regulators say so plainly (issue #2207). */
+  /** The diver breathes enriched air (`nitroxTanksApproved`): designated regulators say so plainly. */
   wantsNitrox?: boolean;
   item: WantedItem;
 }) {

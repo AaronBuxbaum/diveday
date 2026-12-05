@@ -52,7 +52,7 @@ export async function readManifestView({
   buddyError?: string;
   /** Set when several departures share one document (`src/lib/trips/element-id.ts`). */
   idPrefix?: string;
-  /** Only from "Print with medical alerts" (issue #2990), which recorded the print first. */
+  /** Only from "Print with medical alerts", which recorded the print first. */
   printedMedicalAlerts?: PrintedMedicalAlerts;
   locale: string;
   t: StaffTranslator;

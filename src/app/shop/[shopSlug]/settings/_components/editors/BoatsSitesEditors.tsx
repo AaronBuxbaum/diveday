@@ -31,7 +31,7 @@ import { ShoreAlertTickReset } from "../ShoreAlertTickReset";
 /*
  * **The emergency reference and the dock-day rhythm**, the two Boats & sites
  * editors that were rows on the settings hub and are pages of their own now
- * (`/settings/emergency-reference`, `/settings/dock-day`, #1854). The markup
+ * (`/settings/emergency-reference`, `/settings/dock-day`). The markup
  * is the rows' own, unchanged; only where it renders moved.
  */
 
@@ -92,7 +92,7 @@ const DOCK_DAY_FIELD_KEYS: Record<
 };
 
 /**
- * The numbers a crew dials during, and the plan (issue #688), with the shore
+ * The numbers a crew dials during, and the plan, with the shore
  * contact's alert address beside the free-text shore contact (H-20261014-stale-roll-call-recipients): the
  * consent box, drawn for the address on file (`shoreAlertConsentFor`), who
  * recorded it and when, and whether the address has confirmed itself yet.
@@ -365,7 +365,7 @@ export function EmergencyReferenceForm({
  * The six numbers of the dock day and the beats they produce beneath, with the
  * sites that override the shop-wide bottom time. Fields only: the dock-day
  * page wraps them, the crew minutes, the turnaround and the desk payment in
- * one form with one Save (visual review 2026-10-24, A01).
+ * one form with one Save.
  */
 export function DockDayFields({
   shop,
@@ -501,7 +501,8 @@ export function TurnaroundFields({ shop, t }: { shop: SettingsShop; t: StaffTran
 
 /**
  * **"Crew arrive N minutes before divers"** (ux-delight sheet 2026-10-22,
- * item 2; H-20261022-crew-arrive-before-divers): one number, saved with the dock day, empty for "crew come with the
+ * H-20261022-crew-arrive-before-divers): one number, saved with the dock day, empty for "crew come
+ * with the
  * divers". A crew member's own shift still wins (`crewCallAt`).
  */
 export function CrewLeadFields({ shop, t }: { shop: SettingsShop; t: StaffTranslator }) {

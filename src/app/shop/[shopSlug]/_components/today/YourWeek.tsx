@@ -23,7 +23,7 @@ const WEEK_DAYS = 7;
  * the Sunday-night question, answered without the owner's staffing page or
  * an iCalendar feed. Renders nothing for a reader rostered on nothing.
  *
- * **Any role with an assignment** (fourth review, item 14): an instructor
+ * **Any role with an assignment**: an instructor
  * rostered on Thursday's wreck charter never saw it, because the strip was the
  * boat lens's. Whoever holds the assignment reads it here, less what "Your
  * sessions" above already lists.

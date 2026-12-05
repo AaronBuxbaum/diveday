@@ -19,8 +19,8 @@ import { showMedicalAlertOnRecordAction, showMedicalAnswersAction } from "./acti
 export const instant = true;
 
 /**
- * **The signed release itself** — what "View signed record" opens (Aaron,
- * 2026-10-06: "you actually can't even view the signed record!"). The trip
+ * **The signed release itself** — what "View signed record" opens (2026-10-06: "you actually can't
+ * even view the signed record!"). The trip
  * roster's link used to land on the shop-wide signature log, a row of which
  * says a release exists and links back to the diver; nowhere in the product
  * could a staffer read what the diver had actually signed and answered.
@@ -30,7 +30,7 @@ export const instant = true;
  * member who reads that record. The questionnaire is not: an owner or
  * manager reads the physician's name and, by tapping "Show answers", every
  * answer (`canReadMedicalAnswers`, the same wall as the bulk export). The
- * tap's action puts who read them on the diver's trail (issue #2157), never
+ * tap's action puts who read them on the diver's trail, never
  * the render, which a prefetch or a reload would log for nobody. Everyone
  * else, and a manager before the tap, sees what the trip roster already
  * shows them, the prompts that flagged, which is what whoever records a
@@ -50,9 +50,9 @@ export default async function SignedWaiverPage({
   const t = staffTranslator(locale);
   // What this reader may read comes from live roles; never the full
   // questionnaire on render — an owner or manager reads it by tapping "Show
-  // answers", whose action records the read (issue #2157). The medical alert
+  // answers", whose action records the read. The medical alert
   // is owner and manager only here: this page has no departure whose crew the
-  // reader could be on (issue #2960).
+  // reader could be on.
   const record = await getSignedWaiverPage(db, shop.id, personId, recordId, session.user.personId);
   if (!record) notFound();
   const {
@@ -91,7 +91,7 @@ export default async function SignedWaiverPage({
         eyebrow={waiver.personName}
         title={t("waiversStaff.record.title")}
         actions={
-          // The release prints as its own sheet (issue #4142); this screen does not.
+          // The release prints as its own sheet; this screen does not.
           <Link
             href={shopPath(shopSlug, "divers", waiver.personId, "waivers", waiver.id, "print")}
             className={buttonClass({ variant: "secondary", size: "sm" })}
@@ -147,7 +147,7 @@ export default async function SignedWaiverPage({
                   {t("divers.waiver.openClearanceDocument")}
                 </a>
               ) : null}
-              {/* Never read as staff-sourced evidence (issue #2797). */}
+              {/* Never read as staff-sourced evidence. */}
               {waiver.medicalClearanceDocumentOnFile && waiver.medicalClearanceDocumentFromDiver ? (
                 <p className="mt-1 font-normal text-muted">
                   {t("divers.waiver.evaluationFromDiver")}

@@ -93,7 +93,7 @@ export function SectionNotice({
   );
 }
 
-/** The one state word, from `connectionState` (src/features/shop-setup/connections/rules.ts, issue #2741). */
+/** The one state word, from `connectionState` (src/features/shop-setup/connections/rules.ts). */
 export const CONNECTION_STATE_KEYS: Record<ConnectionState, StaffMessageKey> = {
   notConnected: "settings.main.connections.state.notConnected",
   connected: "settings.main.connections.state.connected",

@@ -58,7 +58,7 @@ const notices: Record<string, { tone: "success" | "danger" | "warning"; key: Sta
   invalid: { tone: "danger", key: "staffing.notice.invalid" },
   "not-authorized": { tone: "danger", key: "staffing.notice.notAuthorized" },
 
-  // The crew's own acts and the owner's answer (issue #1235). The refusal
+  // The crew's own acts and the owner's answer. The refusal
   // codes are the domain layer's own, in its casing — `noticeUrl` normalises
   // them to the kebab spelling this map holds.
   "away-saved": { tone: "success", key: "staffing.notice.awaySaved" },
@@ -155,7 +155,7 @@ export default async function StaffingPage({
   const createShift = createShiftAction.bind(null, weekStart);
   const deleteShift = deleteShiftAction.bind(null, weekStart);
   // Crew requests and availability, plus the manager's
-  // answer (issue #1235). Each carries the week so a save keeps the reader on
+  // answer. Each carries the week so a save keeps the reader on
   // the roster they were editing.
   const requestCrew = requestCrewAction.bind(null, weekStart);
   const decideRequest = decideCrewRequestAction.bind(null, weekStart);

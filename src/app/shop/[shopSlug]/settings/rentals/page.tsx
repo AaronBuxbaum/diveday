@@ -18,10 +18,10 @@ export const instant = true;
 export const metadata: Metadata = { title: "Rentals — DiveDay" };
 
 /**
- * **Rentals** (#2815): what the shop rents, what it charges, the terms a rental
+ * **Rentals**: what the shop rents, what it charges, the terms a rental
  * ticket prints and how often a customer's regulator is serviced, in one table
  * and one save. Unticked kinds drop off the kit form; a diver whose fit still
- * asks for one is counted under the table (issue #1792), never cleared.
+ * asks for one is counted under the table, never cleared.
  */
 export default async function RentalItemsSettingsPage({
   params,

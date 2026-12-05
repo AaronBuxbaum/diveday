@@ -21,7 +21,7 @@ import { safetyMonthTiles } from "./safety-month-tiles";
 
 /**
  * **The Safety report, read once** for the screen and for the sheet printed
- * from it (issue #2745): the month or year `?month=` / `?year=` names, the
+ * from it: the month or year `?month=` / `?year=` names, the
  * figures, the month's tiles and the lists behind them. The screen draws them
  * with its stepper; the sheet draws the same values with no control on it.
  */
@@ -55,7 +55,7 @@ export async function readSafetyReport({
   const parsed = parseMonthKey(month) ?? thisMonth;
   const current = clampMonth(compareMonths(parsed, thisMonth) > 0 ? thisMonth : parsed, floor);
   const isThisMonth = compareMonths(current, thisMonth) === 0;
-  // **The year the insurer renews on** (fifth loop, item 33): `?year=` reads
+  // **The year the insurer renews on**: `?year=` reads
   // the same figures over the whole year, one page for the broker instead of
   // twelve, floored at the shop's first year and never past this one.
   const year = safetyYear(yearParam, floor.year, thisMonth.year);
@@ -146,7 +146,7 @@ export async function readSafetyReport({
       detailTone: crew.attention ? "attention" : "quiet",
     },
     // **A boat nobody is recorded driving is a figure, not a silence**
-    // (fourth review, item 13): such a departure never reaches the crew check,
+    //: such a departure never reaches the crew check,
     // so the tile beside it read "0 of 0" for the emptiest record.
     // A month with no crew recorded anywhere is a shop that does not roster
     // crew here, not a fleet that sailed unmanned: one quiet line and no

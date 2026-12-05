@@ -11,7 +11,7 @@ import { formatMoneyCents } from "@/lib/time/format";
  * is a compile error here instead of a page rendering the raw value.
  *
  * It was `Record<string, …>` until `partly_refunded` arrived and this heading
- * read literally "partly_refunded" to the shop (issue #699) — the lookup falls
+ * read literally "partly_refunded" to the shop — the lookup falls
  * through to the enum value, which looks like data and reads like a bug. The
  * sibling map on the Orders index and `ORDER_STATUS_KEYS` in
  * `src/i18n/order-labels.ts` are the same shape for the same reason.
@@ -42,7 +42,7 @@ export const KIND_KEYS: Record<OrderLineItemKind, StaffMessageKey> = {
 /**
  * A line's kind where the reader types it as a plain string (the dispute
  * sheet's read): its own word when the enum has it, "Other" when not, never
- * the raw value (visual review 2026-10-24, A02).
+ * the raw value.
  */
 export function lineKindKey(kind: string): StaffMessageKey {
   return Object.hasOwn(KIND_KEYS, kind) ? KIND_KEYS[kind as OrderLineItemKind] : KIND_KEYS.other;
@@ -87,7 +87,7 @@ export const NOTICES: Record<
   // Another tap's claim is still with Stripe, or Stripe never answered this
   // one: either way the money may already be recorded, so not a failure.
   "payment-in-flight": { tone: "warning", key: "orders.detail.notice.paymentInFlight" },
-  // An Undo the hold outran (review of #3061, dde-a F1). Worded from the
+  // An Undo the hold outran (dde-a F1). Worded from the
   // order itself (`undoTooLateText`), never from the URL.
   "payment-undo-too-late": { tone: "warning", key: "orders.detail.notice.undoTooLate" },
 };

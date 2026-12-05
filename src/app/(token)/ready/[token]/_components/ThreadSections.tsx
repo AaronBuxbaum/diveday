@@ -59,12 +59,12 @@ export type ReadyThreadSectionsContext = {
   groupClaim?: { token: string } | null;
   /** "Everyone's set — see you at the dock." The rule is `partyIsAllSet`'s. */
   partyAllSet: boolean;
-  /** When to fly home, as a plan (fifth-loop ideas, item 18); null when nothing honest can be said. */
+  /** When to fly home, as a plan; null when nothing honest can be said. */
   flySafePlan: PlannedFlySafe | null;
 };
 
 /**
- * The nitrox depths to plan with (loop 5, row 9), read off the page's own data
+ * The nitrox depths to plan with, read off the page's own data
  * and never handed in: empty unless the diver asked for nitrox on this seat,
  * this seat can be given it (`nitroxAvailableOn`, the same answer as the
  * request box) and a verified card authorizes the fill (`nitroxPlanningLines`).
@@ -146,9 +146,9 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
             trip={fullTrip}
             locale={locale}
             // Where the day is planned to go, in the order it runs them. No
-            // source chip (visual review 2026-10-24, B21): the row says
+            // source chip: the row says
             // "Planned sites" in words. A site change is written to this
-            // diver's change ledger (issue #3060), so "What changed" below
+            // diver's change ledger, so "What changed" below
             // says when the list moved and who moved it.
             sites={siteNames}
             downloadHref={`${publicTripArrivalCardPath(fullShop.slug, fullTrip.id)}?booking=${encodeURIComponent(
@@ -226,7 +226,7 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
           />
         ) : null}
         {/* A course session's own afternoon, where a charter's dock-day
-                rhythm stands (issue #2795). */}
+                rhythm stands. */}
         {fullShop && fullTrip ? (
           <SessionDayPlan
             course={fullTrip.course}
@@ -237,7 +237,7 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
           />
         ) : null}
         {/* When to fly home, said before the dive rather than only on the
-                recap after it (fifth-loop ideas, item 18): a visitor books the
+                recap after it: a visitor books the
                 flight before the boat sails. A sentence, not a panel, like the
                 recap's: it informs and never gates. */}
         {flySafePlan ? (
@@ -249,7 +249,7 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
             })}
           </p>
         ) : null}
-        {/* The nitrox depths to plan with (loop 5, row 9), once a verified
+        {/* The nitrox depths to plan with, once a verified
                 card backs the request. A planning aid for the briefing and the
                 diver's own computer, never a fill: the tank is analyzed at the
                 dock, and that mix is the one dived. */}
@@ -273,7 +273,7 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
             </p>
           </section>
         ) : null}
-        {/* Where the day ends up (UX review 2026-10-10, item 35): the recap's
+        {/* Where the day ends up: the recap's
                 log entry is the keepsake this same link turns into once the
                 boat is home, and nothing on the page said so. One line and a
                 miniature of the card, drawn from what is already true. */}

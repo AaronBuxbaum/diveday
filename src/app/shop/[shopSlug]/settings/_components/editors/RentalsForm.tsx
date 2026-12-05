@@ -22,7 +22,7 @@ import { saveRentalsAction } from "../../rental-actions";
 import type { SettingsShop } from "../groups/kit";
 
 /**
- * **Everything about renting gear, in one table and one save** (#2815): which
+ * **Everything about renting gear, in one table and one save**: which
  * pieces the shop rents, what each costs, the terms a rental ticket prints and
  * how often a customer's regulator is serviced. They were two pages and four
  * rail rows, each saving a slice; a shop sets them in one sitting.
@@ -44,7 +44,7 @@ export function RentalsForm({
   locale: string;
   /**
    * Divers whose fit still asks for a piece this catalog no longer offers
-   * (`countFitsAskingForDroppedItems`, issue #1792). Said under the table so
+   * (`countFitsAskingForDroppedItems`). Said under the table so
    * the standing answers are visible; nothing here clears them. Silent at zero.
    */
   droppedFits?: number;

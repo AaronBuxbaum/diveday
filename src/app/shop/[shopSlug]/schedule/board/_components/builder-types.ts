@@ -161,17 +161,17 @@ export type BuilderCopy = {
   newDepartureTime: string;
   moving: string;
   moveIt: string;
-  /* ---- the move panel's impact preview (issue #1203, D43) ---- */
+  /* ---- the move panel's impact preview ---- */
   impactTitle: string;
   /**
-   * Named, one line per person — never a count (issue #1310). The clash takes
+   * Named, one line per person — never a count. The clash takes
    * `{name}` and `{departure}`; the blackout takes `{name}`. Neither needs a
    * plural pair, because each renders once per person.
    */
   impactCrewClash: string;
   impactCrewAway: string;
   /**
-   * A tight turnaround (issue #2141): advice, one line per near miss, under the
+   * A tight turnaround: advice, one line per near miss, under the
    * clash lines. The hull's takes `{boat}`, `{minutes}` and `{departure}`; the
    * crew member's takes `{name}` in place of `{boat}`. Minutes as "min", so no
    * plural pair.
@@ -221,9 +221,9 @@ export type BuilderCopy = {
   selfGuidedHint: string;
   daysLabel: string;
   daysDescription: string;
-  /** "Day {number}" over each later day's date box (third UX review, item 10). */
+  /** "Day {number}" over each later day's date box. */
   meetingDayLabel: string;
-  /** "Day {number} departs" / "returns": a later day's own hours (#2558). */
+  /** "Day {number} departs" / "returns": a later day's own hours. */
   meetingDayStartLabel: string;
   meetingDayEndLabel: string;
   payAtBookingLegend: string;

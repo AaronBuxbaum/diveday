@@ -42,7 +42,7 @@ function listOf(locale: string, items: readonly string[]): string {
  * **Close out**: each thing left, with the one door that closes it. Nothing
  * when none is. A roll-call row about a planned dive nobody began counting
  * also offers, to the departure's crew, to record that dive not made
- * (`notMadeOfferFor`, issue #4681), behind its own confirm.
+ * (`notMadeOfferFor`), behind its own confirm.
  */
 export function CloseOutCard({
   items,
@@ -237,8 +237,7 @@ export function IncidentsLine({
  * opening in place to its log once its count has begun; then the incident
  * reports, no-shows and turn-aways. A dive nobody counted says "Not counted",
  * one nobody logged "Not logged"; neither is guessed. Last, a short row for
- * what the crew saw and what was left aboard, each opening its record
- * (issue #4683).
+ * what the crew saw and what was left aboard, each opening its record.
  */
 export function WhatHappenedCard({
   standing,
@@ -285,8 +284,8 @@ export function WhatHappenedCard({
     ]
       .filter(Boolean)
       .join(" · ");
-    // Recorded not made (issue #4681): its own value, with who and when
-    // beneath (issue #4810), never as a count.
+    // Recorded not made: its own value, with who and when
+    // beneath, never as a count.
     const notMade = count ? null : (stop.notMade ?? null);
     const detail = [
       notMade

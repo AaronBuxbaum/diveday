@@ -2,7 +2,7 @@ import localFont from "next/font/local";
 import "./fallbacks.css";
 
 /**
- * **The app's typefaces, committed rather than fetched** (issue #2516).
+ * **The app's typefaces, committed rather than fetched**.
  *
  * They came through `next/font/google`, which downloads them on every
  * `next build`; twice in a week the download failed and the whole CI run went
@@ -326,7 +326,7 @@ const notoSymbolsMayanNumerals = localFont({
   adjustFontFallback: false,
 });
 
-// Product-only subset (#4410), generated from the original committed face with
+// Product-only subset, generated from the original committed face with
 // fontTools 4.68.0: pyftsubset input.woff2 --unicodes=U+2318,U+25BE,U+25C6,U+25C7,U+25CF,U+25D0,U+2605,U+2611,U+26A0,U+2713 --flavor=woff2 --no-recalc-timestamp
 // Keep fonts.test.ts coverage and the verified binary digest in sync.
 const notoSymbolsSymbols = localFont({

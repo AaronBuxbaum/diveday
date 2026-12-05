@@ -243,7 +243,7 @@ export function rowOutstanding(
     deskPrivateLines,
     textable,
   } = seat;
-  // This seat's training mark on a charter (issue #2275); none on a course session.
+  // This seat's training mark on a charter; none on a course session.
   const trainingMark = trainingMarks?.bySeat.get(booking.id) ?? null;
   // Only a seat in the water on a medical hold: a rider is never held on one.
   const snorkelerMedicalHold =
@@ -318,7 +318,6 @@ export function rowOutstanding(
               defaultOpen={namesakeRefused}
               // The fallback under the row's leading action reads in quiet
               // ink — a teal link out-shouted the bordered send pill above it
-              // (design review 2026-08-29).
               variant="ghost"
             />
           </>
@@ -385,7 +384,7 @@ export function rowOutstanding(
           {/* Every named problem carries its handle. The waiver, payment,
               and identity blockers already do — their controls are on this
               row — but a certification-family blocker's fix lives on the
-              diver's record (design review 2026-08-21).
+              diver's record.
 
               Its 44px box carries 12px nobody sees under the words, and the
               next line's `mt-3` stacked on it: 45px of air between two text
@@ -404,7 +403,7 @@ export function rowOutstanding(
       ) : null}
 
       {/* A course's student is its diver: a snorkeler or a rider on the
-          session is not certified, nudged or ticked off (issue #2226). */}
+          session is not certified, nudged or ticked off. */}
       {isDiver(booking.participantType) ? (
         <SeatCourseControls
           bookingId={booking.id}
@@ -471,7 +470,7 @@ export function rowOutstanding(
           the status and its label is the next action; a signed waiver has
           no control at all — its date line is reference, in the panel. */}
 
-      {/* A training dive on a charter (issue #2275): the mark, or the course
+      {/* A training dive on a charter: the mark, or the course
           seats it may name. Before the forms it brings with it. */}
       {trainingMark ? (
         <TrainingMarkControl

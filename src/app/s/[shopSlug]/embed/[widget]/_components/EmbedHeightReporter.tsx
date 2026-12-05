@@ -9,7 +9,7 @@ import { useEffect } from "react";
  * else; the loader believes it only from DiveDay's own origin.
  *
  * `empty` is a widget with nothing to show, which reports exactly 0 once and
- * stops; the loader folds a 0 away, credit and all (#2317). It cannot be
+ * stops; the loader folds a 0 away, credit and all. It cannot be
  * measured: an empty page inside a frame is still as tall as the frame,
  * because the root's scroll height never drops below the viewport.
  */

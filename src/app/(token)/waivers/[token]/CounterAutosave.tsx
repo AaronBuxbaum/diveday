@@ -11,8 +11,8 @@ type AutosaveOutcome = "saved" | "skipped" | "closed" | "rate";
 const SETTLE_MS = 2_000;
 
 /**
- * **A counter code's time left, and its draft saved on each step** (issue
- * #3985). A counter QR lasts half an hour from when it was shown, so a slow
+ * **A counter code's time left, and its draft saved on each step**. A counter QR lasts half an hour
+ * from when it was shown, so a slow
  * signer (a parent and a child, one phone) is told how long they have, and
  * every finished step is saved as they go, with no navigation: when focus
  * leaves a section, or a little after the last answer in it. A code that has
@@ -66,7 +66,7 @@ export function CounterAutosave({
     // A save's answer only counts while nothing newer has spoken for the form:
     // after a Sign (or once the form is gone), "closed" can mean the signer's own
     // signature closed the code, and reloading then threw them off the signed
-    // page (issue #4541).
+    // page.
     let generation = 0;
     const save = async () => {
       const asked = generation;
@@ -106,7 +106,7 @@ export function CounterAutosave({
     };
   }, [action]);
 
-  // A code that lasts the day says nothing until its last hour (#4064).
+  // A code that lasts the day says nothing until its last hour.
   const nearEnd = minutes === null ? msLeft <= HOUR_MS : minutes <= 60;
   const left = !nearEnd
     ? null

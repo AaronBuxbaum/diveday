@@ -22,8 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export const instant = true;
 
 /**
- * **Take this to your child's doctor**, from the parent's own link (issue
- * #2743): the waiver link's doctor's page for a child's release the parent
+ * **Take this to your child's doctor**, from the parent's own link: the waiver link's doctor's page
+ * for a child's release the parent
  * signed. Open only while the parent's signature has the release waiting on
  * a physician (`partySeatWaiverKey`'s `physician` door) and on the gate the
  * waiver link's page opens on (`getDoctorReferral`); anything else goes back

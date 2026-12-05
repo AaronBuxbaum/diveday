@@ -31,7 +31,7 @@ export type AgencyCheckCopy = {
    */
   link: string;
   /**
-   * The button's words for a nitrox or specialty card, by kind (issue #2592):
+   * The button's words for a nitrox or specialty card, by kind:
    * "Check Nitrox with SSI", so a diver's two cards at one agency do not wear
    * the same button. A level card keeps `check`.
    */

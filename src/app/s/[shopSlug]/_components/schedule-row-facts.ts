@@ -11,7 +11,7 @@ import { type TemperatureUnit, temperatureUnitFor } from "@/lib/sites/temperatur
  * One earned fact: a near departure’s crew reading, otherwise an eligible
  * recent sighting.
  *
- * `shown` counts the sighting sentences the rows above already carry (#4932).
+ * `shown` counts the sighting sentences the rows above already carry.
  * The same sentence down a list stops reading as news about a boat, so a row
  * takes the site’s first species no row above used; with none left it repeats
  * a sentence once and then says nothing, never inventing a fact.

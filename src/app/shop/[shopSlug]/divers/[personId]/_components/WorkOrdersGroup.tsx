@@ -27,8 +27,8 @@ import { ServiceReminderToggle } from "./ServiceReminderToggle";
  * shop has on record, or how many are on the bench — and behind it one card
  * of pieces, each with its own tickets beneath it.
  *
- * **One list, filed by piece** (Aaron, 2026-10-23: "very ugly and
- * confusing"). It was two loose lists under two small headings: the pieces in
+ * **One list, filed by piece** (2026-10-23: "very ugly and confusing"). It was two loose lists
+ * under two small headings: the pieces in
  * a two-column grid whose rules broke at the gutter, and every ticket in a
  * second list below with nothing saying which regulator "Inflator sticks
  * open" was about. Now a ticket sits under the piece it is for, in the same

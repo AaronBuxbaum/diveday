@@ -280,7 +280,7 @@ export async function clearNoCertificationAction(
 }
 
 /**
- * A staffer recording that they have seen this diver dive dry (issue #2136).
+ * A staffer recording that they have seen this diver dive dry.
  * Clears the roster's drysuit-card advisory and nothing else; it is not a card.
  * Staff-only: this record's actions are the only writer, and the writer itself
  * re-checks roles, the note and the diver (domain review A4, security X2).
@@ -456,7 +456,7 @@ export type MarkCertifiedResult =
       undo?: {
         certificationId: string;
         cardType: CardType;
-        /** The review this Undo reverses, as the ISO instant (issue #2612): a later review makes it stale. */
+        /** The review this Undo reverses, as the ISO instant: a later review makes it stale. */
         reviewedAt: string;
       };
     }

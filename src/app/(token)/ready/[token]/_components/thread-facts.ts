@@ -113,7 +113,7 @@ export function readyThreadFacts(data: ReadyPageData, tripOnRecord: boolean, loc
    * set on the trip and what the sites it visits impose
    * (`unionRequirements`, the same fold the readiness engine gates on).
    *
-   * Named on the certification step (issue 627) because "we still need your
+   * Named on the certification step because "we still need your
    * certification card" never said *which* card, and a diver holding Open Water
    * had no way to tell from this page whether the Advanced they don't have was
    * the thing standing between them and the boat. Null when the departure gates
@@ -220,7 +220,7 @@ export function readyStepLine(
   if (!step.item) return null;
   // The certification step names which rung, on every state including
   // "done" — a diver reading a settled step still wants to know what it
-  // settled against (issue 627).
+  // settled against.
   if (step.item.category === "certification" && requiredLevel) {
     // The detail and requirement are one paragraph. A settled fragment keeps
     // its period here because it separates the requirement sentence after it.

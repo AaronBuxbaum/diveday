@@ -19,7 +19,7 @@ type Shop = NonNullable<Awaited<ReturnType<typeof shopBySlugCached>>>;
 const joinFacts = (...parts: (string | null)[]) => parts.filter(Boolean).join(" · ");
 
 /**
- * **The shop's pick** (#4823): the one departure or course the shop chose to put first, a card
+ * **The shop's pick**: the one departure or course the shop chose to put first, a card
  * between the welcome and the schedule. It reads behind its own boundary, so a shop with no pick
  * costs the page nothing and one with a pick never holds the schedule up. Screen only.
  */

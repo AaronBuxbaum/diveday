@@ -162,8 +162,8 @@ const courseFormSchema = z.object({
   title: single(z.string().trim().min(2).max(COURSE_FORM_TITLE_MAX), ""),
   body: single(z.string().trim().min(COURSE_FORM_BODY_MIN).max(COURSE_FORM_BODY_MAX), ""),
   /**
-   * A medical statement: keeps blocking boarding whatever the switch says
-   * (#2337). The form posts a hidden `unmarked` beside its box, so a ticked box
+   * A medical statement: keeps blocking boarding whatever the switch says.
+   * The form posts a hidden `unmarked` beside its box, so a ticked box
    * reads `on`, an unticked one `unmarked`, and a post naming neither leaves
    * the mark as it is, never clearing it by omission.
    */

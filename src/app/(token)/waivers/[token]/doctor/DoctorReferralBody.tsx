@@ -24,12 +24,12 @@ const FORM = RSTC_QUESTIONNAIRE.published;
 const online = (chunks: ReactNode) => <span>{chunks}</span>;
 
 /**
- * **The doctor's page, whichever door opened it** (issue #2743): the waiver
+ * **The doctor's page, whichever door opened it**: the waiver
  * link's `/waivers/<token>/doctor` and the diver's thread's
  * `/ready/<token>/waiver/doctor` draw exactly this, each with its own actions
  * and its own way back.
  *
- * **Paper is its sheet** (issue #2745): Print, and the browser's own Print,
+ * **Paper is its sheet**: Print, and the browser's own Print,
  * put `DoctorReferralSheet` on paper and never this screen. The sheet is drawn
  * with the page and shown only to the printer, so a print that skips
  * `beforeprint` still prints the sheet, and the answers the diver unlocks

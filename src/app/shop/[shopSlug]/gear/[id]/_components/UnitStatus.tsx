@@ -10,9 +10,9 @@ import { deleteGearItemAction, setGearItemStatusAction } from "../actions";
 import { PullForServiceButton } from "./PullForServiceButton";
 
 /**
- * The first line of the unit's summary panel (visual review 2026-10-24, A19):
+ * The first line of the unit's summary panel:
  * its status, the bench note that put it there, and any concern a diver
- * raised returning it while it sat on the bench (#2540), which never
+ * raised returning it while it sat on the bench, which never
  * overwrites the technician's note.
  */
 export function UnitStatusLine({

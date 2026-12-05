@@ -12,8 +12,8 @@ import {
 } from "./departure-conflict-actions";
 
 /**
- * **What this departure is standing in that a person has to sort out** (issue
- * #4474): a diver the desk saw at the dock whose seat has not come back, and a
+ * **What this departure is standing in that a person has to sort out**: a diver the desk saw at the
+ * dock whose seat has not come back, and a
  * person here who is also on an overlapping departure with a seat on either
  * side. Both are read from committed rows on every render, so a move or a
  * schedule change can never leave this saying "all clear" when it is not.

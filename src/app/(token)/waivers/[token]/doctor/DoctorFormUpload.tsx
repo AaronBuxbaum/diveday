@@ -23,8 +23,8 @@ export type DoctorFormCopy = {
 };
 
 /**
- * **Send the signed doctor's form from the doctor's page** (issue #2797, ADR
- * 20261024-diver-sent-doctors-form). One file, a photo or a PDF; the action
+ * **Send the signed doctor's form from the doctor's page** (ADR 20261024-diver-sent-doctors-form).
+ * One file, a photo or a PDF; the action
  * stores it privately for the shop's staff and answers with an outcome only.
  * Once the shop has a form the section says so and offers nothing more, so a
  * forwarded copy of the link cannot replace it. This is the screen's; the

@@ -273,7 +273,7 @@ export function ImportPreview({
             // Quiet ink rather than `opacity-60`: dimming the whole row
             // dimmed its "skipped" chip with it, to 2.81:1 — a row you are
             // being asked to *check* rendered below the floor for reading
-            // it (issue #793). `text-muted` is the same signal at a ratio
+            // it. `text-muted` is the same signal at a ratio
             // the palette stands behind, and the chip keeps its own colour.
             <tr key={row.rowNumber} className={row.action === "skip" ? "text-muted" : ""}>
               <Td numeric muted>

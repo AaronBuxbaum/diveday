@@ -30,13 +30,13 @@ export function courseRosterActions(isCourseSession: boolean, shopSlug: string, 
     setCourseStepDoneAction: setCourseStepDoneAction.bind(null, shopSlug, tripId),
     setElearningCodeAction: setElearningCodeAction.bind(null, shopSlug, tripId),
     elearningCheckAction: elearningCheckAction.bind(null, shopSlug, tripId),
-    // A referral student and the papers the desk collects (loop 5, row 10).
+    // A referral student and the papers the desk collects.
     referralStudentAction: referralStudentAction.bind(null, shopSlug, tripId),
   };
 }
 
 /**
- * Mark and clear a training dive on a charter seat (issue #2275), bound only
+ * Mark and clear a training dive on a charter seat, bound only
  * where both can be used: a departure that is not itself a course session,
  * for a staffer who may configure trips (owner, manager, instructor). A
  * captain is offered neither (security review U7); each writer refuses one

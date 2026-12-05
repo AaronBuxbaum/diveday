@@ -27,7 +27,7 @@ import { yearReportCsv } from "./year-report-csv";
  * disabled, not at their next sign-in.
  *
  * One tidy table (`monthReportCsv`): the headline numbers, the money by line
- * (the page's own query, issue #2305) and the trip breakdown, one fact per
+ * (the page's own query) and the trip breakdown, one fact per
  * row under one header, through buildCsv (src/lib/records/export.ts) rather than a
  * second serializer. `?month=` is read directly, not re-clamped to
  * the shop's own earliest month the way the page's picker is: a hand-edited
@@ -52,9 +52,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ shop
   const search = new URL(request.url).searchParams;
   const yearParam = search.get("year");
   if (yearParam !== null) {
-    // The year as twelve month rows (fourth UX review, item 25). Parsed, never
+    // The year as twelve month rows. Parsed, never
     // trusted: four digits, no later than this year. The year is the shop's
-    // season, as on the page (issue #2657).
+    // season, as on the page.
     const seasonStart = { month: shop.seasonStartMonth, day: shop.seasonStartDay };
     const year = /^\d{4}$/.test(yearParam) ? Number(yearParam) : null;
     if (year === null || year > currentShopSeason(now, shop.timezone, seasonStart).year) {

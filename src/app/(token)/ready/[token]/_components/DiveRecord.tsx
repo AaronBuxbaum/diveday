@@ -21,7 +21,7 @@ import { SavePostcard } from "./SavePostcard";
  * and how many dive days this makes.
  *
  * **It prints what the shop wrote down, and nothing else.** A review caught
- * this printing three things nobody observed (2026-08-28), which matters more
+ * this printing three things nobody observed, which matters more
  * here than anywhere else on the surface: its sheet gives the same facts
  * (`RecordFacts`) a ruled Notes block and a signature rule, so what leaves
  * the printer is a logbook page a divemaster is being asked to
@@ -123,7 +123,7 @@ export function DiveRecord({
         <div className="flex min-w-0 items-center gap-4">
           {/* `data-postcard-mark` is `SavePostcard`'s reach into the live DOM:
               the export borrows this drawing rather than keeping a second copy
-              of the illustration hand (issue #1081). */}
+              of the illustration hand. */}
           <span data-postcard-mark className="contents">
             <SiteMark mark={siteMark} size="lg" ground="surface" />
           </span>
@@ -185,7 +185,7 @@ export function DiveRecord({
           }
         >
           <PrintRecordButton label={t("recap.printRecord")} />
-          {/* **The entry as a file** (loop 5, row 13): the same recorded facts,
+          {/* **The entry as a file**: the same recorded facts,
               for the logbook app a diver already keeps. Plain links to a route
               that answers with an attachment, so they work with no script. */}
           {logFilePath ? (

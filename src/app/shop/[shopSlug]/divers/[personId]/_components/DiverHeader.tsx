@@ -59,13 +59,13 @@ export function DiverHeader({
    */
   moment?: ReactNode;
   /**
-   * Who this person is to the shop (fifth-loop ideas, item 36): dive days since
+   * Who this person is to the shop: dive days since
    * when, last out, money kept (null unless the reader may see money) and the
    * friends they brought. `src/features/people/diver-standing.ts`.
    */
   standing: DiverStanding;
   locale: string;
-  /** Dives left on the packages this diver holds (fourth UX review, item 20); null when none. */
+  /** Dives left on the packages this diver holds; null when none. */
   packages?: { left: number; of: number } | null;
   /** The record's "⋯" (`DiverRecordMenu`): download and delete, beside the name; absent when neither is allowed. */
   menu?: ReactNode;

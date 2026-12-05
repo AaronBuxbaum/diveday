@@ -185,7 +185,7 @@ export async function AddDiverPanel({
   const dobMax = maxPlausibleBirthDate();
 
   // A wait-list entry is the one form that needs a way to reach the diver when
-  // the seat opens; every other add is a name at least (Aaron, 2026-11-05).
+  // the seat opens; every other add is a name at least.
   const emailRequired = isWaitlist;
 
   return (
@@ -234,7 +234,7 @@ export async function AddDiverPanel({
                           match, so the booking is told the name it matched on —
                           the prompt fires on an exact spelling too, and only the
                           comparison says whether the seat is
-                          identity-unconfirmed (issue #1556). The wait-list arm
+                          identity-unconfirmed. The wait-list arm
                           writes an entry, not a seat, and nobody boards from
                           one. */}
                       {isWaitlist ? null : (
@@ -300,7 +300,7 @@ export async function AddDiverPanel({
         emailLabel={t("divers.page.emailLabel")}
         phoneLabel={t("divers.page.phoneLabel")}
         // "Optional" is said once, by the lead line under the heading
-        // (visual review 2026-10-24, A18); a required field keeps its mark.
+        //; a required field keeps its mark.
         optionalHint=""
         defaultValues={{
           fullName: defaultName,
@@ -320,7 +320,7 @@ export async function AddDiverPanel({
         <input type="hidden" name="tripId" value={tripIdParam ?? ""} />
         <input type="hidden" name="waitlist" value={waitlistParam ?? ""} />
         <input type="hidden" name="request" value={requestParam ?? ""} />
-        {/* **The rest of a family** (fifth loop, item 9): on any add to a boat
+        {/* **The rest of a family**: on any add to a boat
               that is not a date request's seat. */}
         {party ? (
           <>

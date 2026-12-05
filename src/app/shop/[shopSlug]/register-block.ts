@@ -4,7 +4,7 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /**
- * **A register's write gate** (issue #2659, glossary "Register and setting"):
+ * **A register's write gate** (glossary "Register and setting"):
  * each register (boats, trip tags) passes its own live-roles check, so a
  * demoted staffer loses it on their next request rather than at next sign-in.
  * A refusal goes to Settings, where the not-authorized notice is read, the way

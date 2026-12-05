@@ -19,8 +19,8 @@ export function generateMetadata(props: {
 }
 
 /**
- * **The framed trip page** (K-382; ADR 20260726-schedule-embed, amendment
- * 2026-11-03). A shop's calendar rows and a departure's lightbox open this
+ * **The framed trip page** (K-382, ADR 20260726-schedule-embed). A shop's calendar rows and a
+ * departure's lightbox open this
  * path; it is framable because of where it is (`isEmbedRoute` in
  * `src/lib/public-site/embed-routes.ts`), and nothing in its query can make it otherwise.
  *

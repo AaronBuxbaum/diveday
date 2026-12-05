@@ -37,7 +37,7 @@ const registrationSchema = z.object({
   // land in `rental_fit_profiles` (`registerDiverAtShop`), and every later
   // reader of those columns caps at `RENTAL_FIT_TEXT_LIMITS.size` and re-posts
   // what is stored — so a wider bound here would store a size the diver's own
-  // gear form could not save back (issue #1754).
+  // gear form could not save back.
   wetsuitSize: blankAsAbsent(z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size)),
   bootSize: blankAsAbsent(z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size)),
   finSize: blankAsAbsent(z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size)),
@@ -46,7 +46,7 @@ const registrationSchema = z.object({
 export type { SelfRegistrationFormState };
 
 /**
- * **The counter's QR, submitted** (issue #1236).
+ * **The counter's QR, submitted**.
  *
  * `shopSlug` is bound server-side from the page's own URL param, never taken
  * from the form — the discipline every public write on this namespace uses.
@@ -84,7 +84,7 @@ export async function registerAtShopAction(
   // shop token on a request the IP bucket was going to refuse is what let one
   // address drain a counter's 120/hr allowance and leave a real walk-in
   // throttled — the exact denial the shop bucket exists to prevent
-  // (`security-reviewer`, #1236). Every other paired bucket in
+  //. Every other paired bucket in
   // `src/lib/platform/rate-limit.ts` goes this way round for the same reason.
   if (
     !(await checkRateLimit(rateLimitKey("self-register-ip", ip), RATE_LIMITS.selfRegisterByIp))
@@ -164,7 +164,7 @@ export async function registerAtShopAction(
   // still stands sends nothing at all. Left on the request path that gap is a
   // measurable person-enumeration oracle — the one thing this page is shaped to
   // deny — so both submissions return on the same work
-  // (`deliverSelfRegistrationWaiver`, `security-reviewer` #1236). A stalled or
+  // (`deliverSelfRegistrationWaiver`). A stalled or
   // failed send must never reach the visitor either; the shop sees the pending
   // release on its own surfaces. What happened is logged by code and shop id
   // only, never the address or number.

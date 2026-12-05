@@ -39,7 +39,7 @@ export function MoreWaysRows({
     dateRequestsEnabled: boolean;
     lastMinuteListEnabled: boolean;
     waitlistEnabled: boolean;
-    /** Private charters (loop 5, row 11), offered only at a shop that runs boats. */
+    /** Private charters, offered only at a shop that runs boats. */
     privateChartersEnabled: boolean;
     hasBoatDiving: boolean;
   };
@@ -62,11 +62,11 @@ export function MoreWaysRows({
             so the shop's email is only needed for the notification — which
             `submitInquiryAction` already skips when there is none.
             Guarding the form on it switched off the one conversion a shop
-            with nothing on the books can still make (issue #710).
+            with nothing on the books can still make.
 
             The footer four rows below already carries the shop's email and
             phone, so omitting them here prevents duplicate contact lines
-            on the same screen (issue #777). */}
+            on the same screen. */}
       {/* Not while the off-season card or the board's-end ask is up: the
             same composer is already open above, and two of them would render the same
             `#request-a-date` id twice (N-45). */}
@@ -88,14 +88,14 @@ export function MoreWaysRows({
             departure. It asks a diver to be told when a boat needs to fill
             seats at a discount, and points them at "that trip's own page"
             — on a shop with no boats it collects addresses it will never
-            mail, about trips that do not exist (issue #710).
+            mail, about trips that do not exist.
             `everHadDeparture`, not `hasUpcoming`: see above. */}
       {/* Nor for a shop that switched the list off. */}
       {everHadDeparture && lastMinuteListEnabled ? (
         <LastMinuteListForm shopSlug={shopSlug} waitlistOn={waitlistEnabled} />
       ) : null}
       {/* Same gate, same reason: a shop that has never had a departure
-            cannot have a real booking to recover (issue #723). */}
+            cannot have a real booking to recover. */}
       {everHadDeparture ? <FindMyBookingForm shopSlug={shopSlug} /> : null}
     </DisclosureRowList>
   );

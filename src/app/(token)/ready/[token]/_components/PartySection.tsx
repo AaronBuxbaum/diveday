@@ -12,7 +12,7 @@ import { PartyClaimPanel, type PartyClaimSeat } from "./PartyClaimPanel";
  * The party's section of the thread: the claim panel, its all-set line, and
  * the "Add a seat" door. The three are one section — the line is the panel's
  * close, 12px under it, not a section of its own, and the added seat joins the
- * panel above with its own claim link (UX review 2026-10-11, item 13).
+ * panel above with its own claim link.
  *
  * Nothing renders when there is no party and the booking may not lead a seat.
  */

@@ -151,7 +151,7 @@ function PendingCardFoot({
   };
   awaiting: boolean;
   /**
-   * The agency check, for a card the extension may check (issue #2592): the
+   * The agency check, for a card the extension may check: the
    * link becomes a button when the extension is here. Rendered for a settled
    * card too, so a check that just certified it keeps its Undo toast.
    */
@@ -410,7 +410,7 @@ export function CertificationsGroup({
 
   const onFile = cardsOnFile(diver, t, noCertificationDeclared);
   // A card the diver does not hold reads as one fact on the row, and the
-  // reasons wait behind the door (Aaron, 2026-10-23). The row stays in danger
+  // reasons wait behind the door. The row stays in danger
   // ink with the departure it keeps them off, so the block is never quieter;
   // only the paragraph explaining it moved.
   // A card the fact already names (an empty file's "None on file") keeps the

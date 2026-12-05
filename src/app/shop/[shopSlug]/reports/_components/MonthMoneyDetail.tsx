@@ -36,7 +36,7 @@ export function MonthDetailLines({
 }) {
   return (
     <>
-      {/* **A count, never the slugs** (issue #1294). This was a "Who sent
+      {/* **A count, never the slugs**. This was a "Who sent
           divers" ledger naming each partner; nothing anywhere can tell a
           hotel's slug from one an anonymous visitor invented by editing the
           storefront URL and booking a seat, because `partnerLinkUrl` writes
@@ -62,7 +62,7 @@ export function MonthDetailLines({
         </p>
       ) : null}
 
-      {/* Returning divers and package dives owed (owner decision 2026-10-09). */}
+      {/* Returning divers and package dives owed. */}
       {detail.divers.returning > 0 ? (
         <p className="mt-1 text-sm text-muted sm:text-end tabular-nums">
           {t("reports.returningDivers", {
@@ -84,7 +84,7 @@ export function MonthDetailLines({
 }
 
 /**
- * **Who brought the month's buddy seats** (fifth-loop ideas, item 41):
+ * **Who brought the month's buddy seats**:
  * "Priya Sharma brought 2 friends". The referring diver is the shop's own, so
  * unlike a partner slug the name is safe to show, and each name is the door to
  * their record, where the owner thanks them. Nothing in a month with none.
@@ -116,7 +116,7 @@ export function BuddyReferrerLines({
 }
 
 /**
- * **Where the money came from** (owner decision 2026-10-09). Plain text, one
+ * **Where the money came from**. Plain text, one
  * line per source, no bars: the figures are the facts, and a line that came
  * to nothing is left out rather than read as $0. Its basis is the day the
  * money was paid, not the departures the Revenue figure is anchored to, so it
@@ -160,8 +160,7 @@ export function MoneyByLine({
           </div>
         ))}
       </dl>
-      {/* **What left the money above** (UX review 2026-10-11, item 17; issue
-          #2466): refunds, what discount codes took off, and Stripe's fees.
+      {/* **What left the money above**: refunds, what discount codes took off, and Stripe's fees.
           They share this section's basis, the day the money was paid, which is
           why they sit here and not under the departure-basis Revenue figure.
           Each only when there is something to say; a month whose payouts never
@@ -197,7 +196,7 @@ export function MoneyByLine({
  * January read as a warning. No figure row either — five zeroes over an empty
  * ledger is a month described wrongly, not described quietly
  * (`monthHasActivity`). It can still have taken money, a package, a counter
- * sale, a gear-bench job, so the money by line still shows (issue #2305).
+ * sale, a gear-bench job, so the money by line still shows.
  */
 export function QuietMonth({
   title,
@@ -232,7 +231,7 @@ export function MonthFootnotes({
 }: {
   taxCents: number;
   /**
-   * Counter money in the month, tax included (issue #2674): a line under the
+   * Counter money in the month, tax included: a line under the
    * tax figure says so while it is above zero, since DiveDay holds no tax rate
    * to split it by.
    */

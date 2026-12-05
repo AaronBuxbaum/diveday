@@ -39,7 +39,7 @@ export type DoctorAnswersState =
 /**
  * The unlock itself, for a caller that has already spent its door's per-IP
  * bucket: the waiver link above, or the diver's thread
- * (`/ready/<token>/waiver/doctor`, issue #2743), which names the record from its
+ * (`/ready/<token>/waiver/doctor`), which names the record from its
  * own verified capability. Never called with a key a client could choose.
  */
 export async function revealDoctorAnswersFor(

@@ -11,12 +11,12 @@ export { aboardText, gearUnitHull } from "./AboardBoatField";
  * where a piece of safety kit lives aboard (`AboardBoatField`), then the one
  * fact of the unit's own kind.
  *
- * A regulator says whether the shop keeps it for enriched air (issue #2207).
+ * A regulator says whether the shop keeps it for enriched air.
  * The box is posted beside a hidden `off`, so an unticked box saves "no"
  * while a form that never drew it (any other kind) leaves the answer alone;
  * `editGearItem` clears it anyway once the unit is not a regulator.
  *
- * A wetsuit says its thickness in whole millimetres (issue #2206), which is
+ * A wetsuit says its thickness in whole millimetres, which is
  * what the Gear tab matches against the day's wetsuit. Blank is "not said".
  */
 export function KindFacts({

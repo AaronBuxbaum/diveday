@@ -279,8 +279,8 @@ export function SummaryPanel({
               every `not_boarded` result, and the glass is everyone still
               expected aboard. One expression serves both.
 
-              **And a seat the desk released is not a body to expect** (#1209,
-              dive-domain review 20260911). A diver marked not here has had
+              **And a seat the desk released is not a body to expect** (dive-domain review
+              * 20260911). A diver marked not here has had
               their seat put back on sale, quite possibly to somebody already
               standing at the rail, so counting them in the denominator asks
               the crew for a head that the shop has told is not coming. They

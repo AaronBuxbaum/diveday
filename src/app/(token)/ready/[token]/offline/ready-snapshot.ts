@@ -24,7 +24,7 @@ import {
 } from "@/lib/time/format";
 
 /**
- * **Everything the offline copy may say, and nothing else** (issue #3225).
+ * **Everything the offline copy may say, and nothing else**.
  * The route reads these fields off the verified booking one by one; there is
  * no page, no booking row and no token to serialize by accident. A field not
  * named here cannot reach a phone's Cache Storage.

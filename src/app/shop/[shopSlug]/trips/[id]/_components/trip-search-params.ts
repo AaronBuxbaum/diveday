@@ -28,13 +28,13 @@ export type TripPageSearchParams = {
   pass?: string;
   /** With `pass`: the pass is drawn for a receipt roll (58 or 80 mm thermal) rather than an A6 card. */
   receipt?: string;
-  /** `1`: the page is the departure's packet, the sheets a captain prints and carries (#2736). */
+  /** `1`: the page is the departure's packet, the sheets a captain prints and carries. */
   print?: string;
   /** `1`: the page is the departure's blow-out, the call-off confirmation or its record. */
   blowout?: string;
   /**
    * `1` opens the Trip page with the cursor in its add band: where every
-   * "Add a booking" door that knows the departure lands (#2737).
+   * "Add a booking" door that knows the departure lands.
    */
   add?: string;
   /**
@@ -51,13 +51,13 @@ export type TripPageSearchParams = {
   person?: string;
   /**
    * A refused Paid mark's status, amount (in cents) and method, so the sheet
-   * reopens holding them (issue #2607). Read through `readMarkRetry`, never raw.
+   * reopens holding them. Read through `readMarkRetry`, never raw.
    */
   markStatus?: string;
   markAmount?: string;
   markMethod?: string;
   /**
-   * A party payment waiting to be confirmed (issue #2605): the lead's seat, the
+   * A party payment waiting to be confirmed: the lead's seat, the
    * amount in cents and the method. The page works the split out again from the
    * database; none of these is shown as typed.
    */

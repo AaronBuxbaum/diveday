@@ -67,7 +67,7 @@ const BOAT_TARGET_CLASS = buttonClass({
 
 /**
  * The affirmative tap's circle, shared with the offline copy's roll call
- * (`src/components/RollCallMarkTap.tsx`, #1840), where its drawing and hit
+ * (`src/components/RollCallMarkTap.tsx`), where its drawing and hit
  * area are explained. One class, so the two manifests cannot drift apart on
  * the control a crew member learns at the rail.
  */
@@ -240,7 +240,7 @@ export const ROW_DISCLOSURE_PANEL_CLASS =
 
 /**
  * Which drawn mark a row wears — in `src/components/RollCallMarkTap.tsx` now,
- * because the offline copy derives it too (#1840). Re-exported here, where
+ * because the offline copy derives it too. Re-exported here, where
  * every roll-call consumer on this page already looks.
  */
 export { rollCallMarkState };
@@ -463,7 +463,7 @@ export function RollCallExceptionControl({
         }
         status={recordedNotBoarded ? "cleared" : "not_boarded"}
         // The undo names the mark on screen, carried from an earlier day or
-        // not, and lands only while that mark still stands (#3995).
+        // not, and lands only while that mark still stands.
         retracts={rollCall?.eventId}
         label={
           recordedNotBoarded

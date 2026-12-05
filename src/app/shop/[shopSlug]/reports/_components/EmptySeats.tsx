@@ -9,10 +9,10 @@ import { formatShortDate } from "@/lib/time/format";
 const LISTED = 8;
 
 /**
- * **Departures that left with empty seats** (issue #2424): the month's count
+ * **Departures that left with empty seats**: the month's count
  * and the seats that never sold, each emptiest departure linked to its own
  * page, where the Details tab says why. Reports is where an owner looks for a
- * pattern; the close-out no longer carries it (UX review 2026-10-10, item 31).
+ * pattern; the close-out no longer carries it.
  * A month where every boat filled, or none has sailed yet, renders nothing.
  */
 export function EmptySeats({

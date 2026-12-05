@@ -60,7 +60,7 @@ export async function cancelledNotice(
   });
   return (
     <>
-      {/* The seat is gone, so is the phone's saved copy of its page (#2979). */}
+      {/* The seat is gone, so is the phone's saved copy of its page. */}
       <ForgetReadyCopy failedText={t("ready.cancelledCopyForgetFailed")} />
       <EntryDone
         glyph="cancelled"

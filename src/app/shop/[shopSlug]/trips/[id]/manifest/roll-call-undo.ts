@@ -4,7 +4,7 @@ import type { RollCallResult } from "@/app/shop/[shopSlug]/trips/[id]/_component
 import { RETRACTION_SUPERSEDED } from "@/lib/boarding/roll-call";
 
 /**
- * The stored event a roll-call undo takes back (#3995): the row id the
+ * The stored event a roll-call undo takes back: the row id the
  * manifest rendered. The write applies the undo only while that event is still
  * the mark shown, so a double tap or a stale screen cannot take back another.
  */

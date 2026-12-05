@@ -36,11 +36,11 @@ import { loggableDives, waterStandingOf } from "./water-reading";
  * the counts have everyone back and how much is left; then what is left, each
  * with its door; what happened, one block whose dives open in place to their
  * logs, with the incident reports and a short row each for what was seen and
- * what was left aboard (issue #4683); the guests as listed; and, under More, what
+ * what was left aboard; the guests as listed; and, under More, what
  * was found aboard, the conservation record, the activity and the trip's links.
  * Roll call's door is the close-out row that needs it, or the header's link.
  * Crew on the departure may record a dive whose count never began as not made
- * from that row, and undo it from What happened (issue #4681).
+ * from that row, and undo it from What happened.
  *
  * A cancelled trip that never sailed has no dives: its close-out (people put
  * aboard at the dock come ashore through the dock count), what was collected,
@@ -73,9 +73,9 @@ export async function WrappedPhase({
       canViewShopReports(session.user.roles) ? getTripMoney(db, shop, tripId) : null,
       // This trip's own guests whose flying guidance needs a follow-up.
       listFlySafeFollowUps(db, { shopId: shop.id, tripId }),
-      // What was left aboard, for What happened's row (issue #4683).
+      // What was left aboard, for What happened's row.
       shop.lostFoundEnabled && !cancelled ? listTripLostItems(db, shop.id, tripId) : [],
-      // Dives crew recorded as not made (issue #4681), and whether this staffer may say so.
+      // Dives crew recorded as not made, and whether this staffer may say so.
       diveNotMadeStanding(db, shop.id, tripId),
       cancelled ? false : activeCrewOn(db, { shopId: shop.id, tripId, personId }),
     ]);

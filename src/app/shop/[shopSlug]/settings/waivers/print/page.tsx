@@ -20,13 +20,13 @@ export const metadata: Metadata = {
 };
 
 /**
- * **The current release, blank, for the counter** (issue #2972): what a shop
+ * **The current release, blank, for the counter**: what a shop
  * that keeps paper hands a diver, with the version on it so the paper can be
  * matched to the version recorded later (`recordInPersonWaiver`). Same gate as
  * the editor beside it: the release is owner and manager work. A shop with no
  * published release has nothing to print and is sent back to write one.
  *
- * One sheet of the shop's paper (issue #2745), run to as many pages as the
+ * One sheet of the shop's paper, run to as many pages as the
  * release takes; its door said Print, so the dialog opens on arrival.
  */
 export default async function BlankReleasePage({

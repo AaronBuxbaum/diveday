@@ -8,7 +8,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { weekdayNames } from "@/lib/time/format";
 
 /**
- * **The month's owner lines** (fifth loop, items 27 and 34): what the
+ * **The month's owner lines**: what the
  * weather called off, and how far ahead boats sell. Each
  * is a sentence under the figures it explains, and each says nothing when
  * there is nothing to say.
@@ -56,7 +56,7 @@ export function WeatherLine({
 }
 
 /**
- * **The seats the month lost** (loop 5, row 12; glossary "Late cancel"): "3
+ * **The seats the month lost** (glossary "Late cancel"): "3
  * no-shows and 2 late cancels." One sentence, each half left out when it is
  * zero, and nothing at all in a month with neither.
  */

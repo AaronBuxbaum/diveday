@@ -22,7 +22,7 @@ import { TripTerms } from "./TripTerms";
 import type { DiveBriefing, Shop, Trip, TripMeetingDay } from "./types";
 
 /**
- * **A departure on paper** (issue #2745): what the public trip page prints,
+ * **A departure on paper**: what the public trip page prints,
  * framed (`embed/trip/[id]`) or not. The page's screen never reaches a
  * printer: this sheet is drawn under it, shown only to the printer
  * (`data-paper-print-only`), and on paper a page holding a sheet is its

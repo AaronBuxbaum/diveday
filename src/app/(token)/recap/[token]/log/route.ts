@@ -13,7 +13,7 @@ import { clientIp } from "@/lib/platform/request-ip";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **The diver's log entry as a file** (loop 5, row 13): `?format=csv` or
+ * **The diver's log entry as a file**: `?format=csv` or
  * `?format=uddf`, for the departure this signed recap link belongs to.
  *
  * Authorized exactly as the recap page is: the token in the path is the whole

@@ -81,14 +81,13 @@ export type SeatSurface = {
    * The same seating, when the seat it made is **held** — `createBooking`
    * attached it to an existing person on something short of proof and stamped
    * `identityUnconfirmedAt`, so the boarding gate refuses it until a staffer
-   * confirms the identity (H-20260724-one-person-per-email, issue #1556).
+   * confirms the identity (H-20260724-one-person-per-email).
    *
    * Still a seating, so still a success code; what it adds is the fact
    * `seatedNotice` hid. Without it every door answered a plain "Added" and the
    * staffer met the hold on the next tap instead — a check-in refusal pointing
    * at a confirm control on the trip roster, which is three screens and a
-   * queue away from the counter that made the seat (`dive-domain-expert`,
-   * 2026-09-11).
+   * queue away from the counter that made the seat.
    *
    * Ranked **above** the waiver notice below when both apply: a held seat
    * withholds the matched person's particulars, the waiver control among them
@@ -104,8 +103,8 @@ export type SeatSurface = {
   seatedIdentityUnconfirmedNotice: string;
   /**
    * The same seating, when the departure has not sailed (or, at the counter,
-   * is on a later day) and the diver was sent the booking confirmation (`SeatDiverConfirmation`'s `sent`, fourth UX
-   * review item 3). "Diver added to the trip." left the staffer guessing
+   * is on a later day) and the diver was sent the booking confirmation (`SeatDiverConfirmation`'s
+   * `sent`). "Diver added to the trip." left the staffer guessing
    * whether a phone booker had been told anything; this says they were.
    */
   seatedConfirmationSentNotice: string;
@@ -169,7 +168,7 @@ export const SEAT_SURFACES: Record<SeatSurfaceId, SeatSurface> = {
    * add-diver form and the signed `?gate=` sentence both live.
    *
    * A name on its own is enough: email and phone are optional everywhere but
-   * the wait list (Aaron, 2026-11-05), `people.email` being nullable. A diver
+   * the wait list, `people.email` being nullable. A diver
    * who comes back is matched to their record by whatever the shop has.
    */
   departure: {

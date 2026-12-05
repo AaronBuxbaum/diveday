@@ -5,8 +5,8 @@ import { requireStaffSession } from "@/features/accounts/session";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
- * **`/shop`, the installed app's `start_url`** (src/app/manifest.ts; issue
- * #2342): a staffer lands on their own shop, anyone else on sign-in.
+ * **`/shop`, the installed app's `start_url`** (src/app/manifest.ts): a staffer lands on their own
+ * shop, anyone else on sign-in.
  *
  * The edge proxy (`src/proxy.ts`) is the fast path. It sends a visitor with no
  * session cookie to sign-in, and a staffer to their shop when its cookie cache

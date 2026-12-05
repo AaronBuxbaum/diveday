@@ -5,7 +5,7 @@ import { threadWaiverAwaitsPhysician } from "@/db/waivers/waivers";
 import type { DiverTranslator } from "@/i18n/messages";
 
 /**
- * **What your doctor needs**, back on the thread (issue #2743). A release
+ * **What your doctor needs**, back on the thread. A release
  * signed as the Sign step and referred to a physician has its receipt on this
  * link (`/ready/<token>/waiver`), where the physician instructions and the
  * doctor's page are. Drawn only while the Sign step reads `medical_review`,

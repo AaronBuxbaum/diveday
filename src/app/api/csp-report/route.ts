@@ -7,7 +7,7 @@ import { clientIp } from "@/lib/platform/request-ip";
 import { utf8ByteLength } from "@/lib/platform/text";
 
 /**
- * Where a browser posts what the Content-Security-Policy blocked (issue #718).
+ * Where a browser posts what the Content-Security-Policy blocked.
  * One line per violation, and the metric filter in `infra/lib/observability.ts`
  * counts and alarms on them.
  *

@@ -205,7 +205,7 @@ export default async function SettingsPage({
   // 20261007-subscription-billing). The page re-checks against live roles.
   const canViewBilling = !shop.isDemo && canManageBilling(session.user.roles);
   // The sender's state word, for the pill on its door; read only for the roles
-  // who see the door (issue #3661).
+  // who see the door.
   const whatsappState = canManageMessaging
     ? (await readShopConnections(db, session.user.shopId)).find((c) => c.provider === "whatsapp")
         ?.state

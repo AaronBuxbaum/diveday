@@ -3,7 +3,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type EmergencyTextFacts, emergencyTextBody, emergencyTextHref } from "./emergency-text";
 
 /**
- * "Draft a text" under an emergency contact on the person sheet (issue #4256):
+ * "Draft a text" under an emergency contact on the person sheet:
  * opens the phone's message app with the draft, and a person sends it. Draws
  * nothing for a number with no digits. Screen only.
  */

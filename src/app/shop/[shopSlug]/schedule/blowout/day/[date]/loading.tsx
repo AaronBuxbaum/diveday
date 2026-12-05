@@ -9,8 +9,7 @@ import { Bone, Pending } from "@/components/ui/pending";
  * card — the lead and the money note, the departures heading with its two
  * presets, three ticked rows at the 44px row floor, and the danger button.
  * Mirrors the page's `<main>`, a staff page at `reading` width, like the
- * single-trip blow-out beside it (visual review 2026-10-24, layer 7: the card
- * had sat left on a full-width page).
+ * single-trip blow-out beside it (layer 7: the card had sat left on a full-width page).
  */
 export default function DayBlowoutLoading() {
   return (

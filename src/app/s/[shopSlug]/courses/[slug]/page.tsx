@@ -135,7 +135,7 @@ export default async function CoursePage({
   const scheduled = await listUpcomingSessionsForCourse(db, shop.id, stored.id);
   // Who leads each date, named on its row in the same terms the session's own
   // page uses: only instructors who agreed to be named, and nobody away on its
-  // days (visual review 2026-10-24, B42).
+  // days.
   const crews = await Promise.all(
     scheduled.map((session) => diverCrewWithAway(db, shop.id, session, shop.timezone)),
   );
@@ -152,7 +152,7 @@ export default async function CoursePage({
   // row is resolved rather than the fields this page happens to render, so a
   // new prose field cannot quietly opt out (src/lib/training/courses.ts).
   // Open Water's own earlier wording first, which only its saved baseline can tell apart; then every
-  // template's Spanish twin for what the shop has not edited (issue #4915).
+  // template's Spanish twin for what the shop has not edited.
   const openWater =
     locale === "es-ES"
       ? withLocalizedOpenWaterTemplateCopy(stored, {
@@ -176,7 +176,7 @@ export default async function CoursePage({
   // Logistics only. The cert gate and the minimum age are admission facts and
   // belong to CourseAdmission, which is the one place a diver reads them. The
   // group size reads with how the course runs, so the header carries one
-  // number (visual review 2026-10-24, layer 7).
+  // number (layer 7).
   const facts = [
     course.durationText ? { label: t("course.duration"), value: course.durationText } : null,
   ].filter((fact) => fact !== null);
@@ -244,7 +244,7 @@ export default async function CoursePage({
 
   return (
     <main className={SHOP_MAIN_CLASS}>
-      {/* On paper the page is this sheet alone (#2745). */}
+      {/* On paper the page is this sheet alone. */}
       <CoursePaperSheet
         shop={shop}
         shopSlug={shopSlug}

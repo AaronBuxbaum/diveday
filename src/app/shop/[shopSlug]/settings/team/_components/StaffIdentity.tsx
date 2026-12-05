@@ -33,14 +33,14 @@ export function StaffIdentity({
         <p className="text-sm text-muted wrap-anywhere">{member.email}</p>
         <StaffYearLine year={year} t={t} />
         {/* What this person publishes to divers, when they have said yes on
-              their own staffing page (issue #1357). Read-only here: the switch
+              their own staffing page. Read-only here: the switch
               is theirs, and a shop that could edit it would be overriding
               somebody's consent from the other side. Nothing at all for
               somebody who declined — a row that said so would be a list of who
               declined, which is the boundary the feature rests on. */}
         {/* The stamp rides the name and only the name: a row with no name
               shows nothing at all, so a declined answer and a never-asked one
-              stay indistinguishable (issue #1357). */}
+              stay indistinguishable. */}
         {publicName(member) && member.crewPublicConsentAt ? (
           <p className="text-sm text-muted">
             {t("settings.team.publicNameSeen", {

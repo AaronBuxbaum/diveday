@@ -32,7 +32,7 @@ export function ShopfrontHero({
   headingLevel?: "h1" | "h2";
   /**
    * A plain title for the section in place of the name, for the story below a
-   * welcome that already says it (#4933).
+   * welcome that already says it.
    */
   sectionTitle?: string | null;
   /**

@@ -101,7 +101,7 @@ export async function resendReadyNoticeAction(formData: FormData) {
 }
 
 /**
- * **Send the bill.** Owner or manager work, with no step-up (#4063), exactly
+ * **Send the bill.** Owner or manager work, with no step-up, exactly
  * like raising an order from Orders (H-20260724-staff-role-reach, ADR 20260803-invoicing-role-gate):
  * this *is* raising an order, built from the ticket's lines rather than typed.
  */
@@ -182,10 +182,10 @@ export async function setCustomerGearRemindersAction(formData: FormData) {
 }
 
 /**
- * **Paid at pickup** (fourth UX review, item 19): the customer paid for the
+ * **Paid at pickup**: the customer paid for the
  * bench job in cash or on the shop's card machine. Any active staff member,
- * as any counter money is (ADR 20261009-counter-payments), with no step-up
- * (#4063); `recordWorkOrderCounterPayment` records it as the ticket's bill.
+ * as any counter money is (ADR 20261009-counter-payments), with no step-up;
+ * `recordWorkOrderCounterPayment` records it as the ticket's bill.
  */
 export async function recordBenchPaymentAction(formData: FormData) {
   const session = await requireBenchSession();

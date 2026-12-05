@@ -2,8 +2,7 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { scopedId } from "@/lib/trips/element-id";
 
 /**
- * **The plan** (issue #1184, delight report D24; ADR
- * 20260904-reef-all-the-way-down, slice 16d).
+ * **The plan** (ADR 20260904-reef-all-the-way-down, slice 16d).
  *
  * Rendered at the departure checkpoint only, where nothing else on the page
  * says what the boat is going out to do — after a dive the executed-dive log
@@ -21,7 +20,7 @@ import { scopedId } from "@/lib/trips/element-id";
  * **Never on paper.** The Boat tab prints its sheet (`BoatTabSheet`) and the
  * packet its own `PacketDives` list; neither draws this section.
  *
- * **No door to the dive log under it** (UX audit 2026-10-07, item 3). "Changed
+ * **No door to the dive log under it**. "Changed
  * the plan? Say why in the dive log after each dive." sat under the plan at the
  * dock, a sentence about work that happens after a dive, on the screen a crew
  * reads in motion. The log is where a change is recorded, and it is one tap
@@ -38,12 +37,11 @@ export function TripPlanSection({
   heading: string;
   /**
    * One line per planned dive, already worded — "Dive 1 · Molasses Reef" —
-   * and the site's last visit under it when a boat has been (fifth-loop
-   * ideas, item 6).
+   * and the site's last visit under it when a boat has been.
    */
   dives: readonly { diveNumber: number; line: string; lastTime?: string }[];
   /**
-   * **Where the boat meets** (UX review 2026-10-13, item 18), its word and the
+   * **Where the boat meets**, its word and the
    * place, already worded. First, because it is where the day starts: the
    * diver's `/ready` and every message say it, and the crew reading "The
    * meeting point moved." on the strip above had no staff page that did.

@@ -3,7 +3,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { RosterRecord } from "./roster-model";
 import type { RosterEntry } from "./types";
 
-/** The seats one after-dive count left out, on the record (issue #3895). */
+/** The seats one after-dive count left out, on the record. */
 export type NotCountedAfterDiveGroup = { dive: number; entries: RosterEntry[] };
 
 /**
@@ -17,16 +17,16 @@ export type NotCountedAfterDiveGroup = { dive: number; entries: RosterEntry[] };
  * - **Didn't sail**: only what somebody said: the crew's `not_boarded` at the
  *   dock, or a released seat (`no_show`) nobody counted aboard.
  * - **Joined at a dive site**: a dock `not_boarded`, then counted after a dive
- *   (a chase boat, #3823): not Sailed by the vessel, but dived (rung `out`).
+ *   (a chase boat): not Sailed by the vessel, but dived (rung `out`).
  * - **Not counted at the dock**: a seat nobody said anything about on a
  *   departure whose roll call was taken. Silence is not "didn't sail".
  * - **No roll call taken**: the same silence on a departure with no dock roll
  *   call at all, under a band that says so rather than a guess.
  * - **Not back aboard**: said missing at an after-dive checkpoint and not
  *   counted since. Ahead of every other group, and the departure stays open
- *   while one is here (`departureStage`, issue #2404).
+ *   while one is here (`departureStage`).
  * - **Not counted after dive N**: a seat that would read Sailed, but a started
- *   after-dive count never included it and no later count did (issue #3895).
+ *   after-dive count never included it and no later count did.
  *   Never moved into Not back aboard: nobody said they were missing.
  *
  * Nothing is still to clear, nothing is blocked, and no shared advisory is

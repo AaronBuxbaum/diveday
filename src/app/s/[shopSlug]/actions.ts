@@ -101,7 +101,7 @@ const findMyBookingSchema = z.object({ email: diverEmailSchema });
 export type FindMyBookingFormState = { success?: boolean };
 
 /**
- * "Can't find your link?" (issue #723) — the public way back into a booking
+ * "Can't find your link?" — the public way back into a booking
  * whose confirmation never arrived. Every diver surface past the moment of
  * booking is a bearer token from an email (`/ready/[token]`,
  * `/waivers/[token]`, `/recap/[token]`, `/claim/[token]`); this re-issues one.
@@ -114,8 +114,8 @@ export type FindMyBookingFormState = { success?: boolean };
  * account-enumeration oracle. A well-formed email does the identical fixed
  * work — resolve the shop, check the per-IP limiter, schedule `after()` —
  * whether it is throttled, matches, or does not, so a throttled request is
- * not measurably cheaper than an allowed one (`security-reviewer`, issue
- * #723). Only a malformed email short-circuits earlier, the same shape
+ * not measurably cheaper than an allowed one. Only a malformed email short-circuits earlier, the
+ * same shape
  * `requestPasswordReset` accepts: it costs no DB read either way, so it
  * leaks nothing about the database.
  *

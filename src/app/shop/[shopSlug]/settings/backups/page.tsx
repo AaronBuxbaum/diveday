@@ -29,7 +29,7 @@ export const metadata: Metadata = { title: "Backups — DiveDay" };
 // action's own `Notice` union plus `SaveBackupDestinationRefusal`, the
 // snake_case refusal the feature module answers with, which reaches here
 // normalised. Both halves of the drift are compile errors now — a code with no
-// tone, and a tone for a code nothing can emit (issue #1782).
+// tone, and a tone for a code nothing can emit.
 const NOTICE_TONE = {
   saved: "success",
   disconnected: "success",

@@ -36,8 +36,7 @@ export function DepartureLogHeader({
         )}
         {"\u00a0"}· {doc.meta.shopName}
       </p>
-      {/* **One paragraph about the document itself** (visual review
-            2026-10-24, B52): what it is, that it states facts and judges none,
+      {/* **One paragraph about the document itself**: what it is, that it states facts and judges none,
             who generated it and when, and the zone every time on it is in. It
             was four, with the disclaimer in bold, before the first fact. */}
       <p className="mt-3 max-w-prose text-sm text-muted">

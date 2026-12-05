@@ -41,7 +41,7 @@ export async function GET(request: Request) {
   if (!input) return new Response("Shop not found", { status: 404 });
 
   // The file hands out every release's medical answers at once, so each
-  // diver's trail says so first (issue #2618). Not swallowed: no line, no ZIP.
+  // diver's trail says so first. Not swallowed: no line, no ZIP.
   await recordMedicalAnswersExported(db, {
     shopId: session.user.shopId,
     actorPersonId: session.user.personId,

@@ -8,7 +8,7 @@ import { formatTime } from "@/lib/time/format";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -43,7 +43,7 @@ export function departureConditionReads({
     ({ diveSite }) =>
       diveSite && diveSite.forecastLatitude !== null && diveSite.forecastLongitude !== null,
   )?.diveSite;
-  // **Started, never awaited here** (code review 2026-10-10, item 1): the outlook and the tide
+  // **Started, never awaited here**: the outlook and the tide
   // each wait on a provider outside DiveDay, up to four seconds, so the conditions panel streams
   // them in behind its own `<Suspense>`. Neither rejects. Only the Details tab draws the panel.
   const automatedForecast = showDetails

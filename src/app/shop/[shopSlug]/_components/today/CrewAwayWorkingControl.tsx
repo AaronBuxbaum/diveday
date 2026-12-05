@@ -5,8 +5,8 @@ import type { TodayAction } from "@/features/day/today";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * **"Working it anyway"** on Today's `crew_away` row (issue #2678, decided by
- * Aaron 2026-10-17): the desk asked Marcus, and he is teaching Sunday all the
+ * **"Working it anyway"** on Today's `crew_away` row: the desk asked Marcus, and he is teaching
+ * Sunday all the
  * same. One tap per person the row names; it posts in place, the shape
  * `RentalFitKeepControl` set. The action re-proves that the person is on this
  * departure's crew, so the two ids are a request and never an authority.

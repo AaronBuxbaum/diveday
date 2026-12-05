@@ -67,7 +67,7 @@ export const metadata: Metadata = {
  * `src/lib/platform/capability-urls.ts`. Nothing is aspirational, and where a policy is
  * genuinely unsettled the page says *that* rather than inventing a number.
  *
- * The operator and Massachusetts governing law are confirmed on #4323 (Aaron, 2026-11-11).
+ * The operator and Massachusetts governing law are confirmed on #4323.
  * One policy remains deliberately unsettled:
  *
  *  - **No retention period for waivers and medical answers.** H-20260730-evidence-retention-period-deletion is open. The
@@ -79,7 +79,7 @@ export const metadata: Metadata = {
  * ## Reachable, not promoted
  *
  * `MarketingFooter` links here and to `/terms`, and is the only route to
- * either page from anywhere on the site (2026-09-10). Before that both were
+ * either page from anywhere on the site. Before that both were
  * reachable by typed URL alone, while the SES production-access case named
  * both by URL and told the reviewer this page states that AWS processes our
  * mail — a claim a reviewer checks by looking for the link.

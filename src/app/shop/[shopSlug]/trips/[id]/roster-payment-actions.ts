@@ -28,7 +28,7 @@ const paymentStatusSchema = z.enum(["unpaid", "deposit_paid", "paid", "waived", 
 /**
  * Whether a payment status *records* money or *decides about* it — a free seat
  * and a refund-without-a-refund are the write-off that `canRefund` gates
- * everywhere else (issue #714).
+ * everywhere else.
  *
  * An exhaustive `Record`, not a `Set`: a sixth status added to the column would
  * silently fall outside a set and be treated as ordinary counter work, which is
@@ -44,7 +44,7 @@ const PAYMENT_STATUS_CLASS: Record<PaymentStatus, "record" | "write_off"> = {
   // even though some is still held. Note it is absent from
   // `paymentStatusSchema` above on purpose: `partly_refunded` is only ever
   // reached by a recorded partial refund, never selected directly from the
-  // roster select (issue #699).
+  // roster select.
   partly_refunded: "write_off",
   refunded: "write_off",
 };
@@ -67,7 +67,6 @@ export async function markPaymentAction(shopSlug: string, tripId: string, formDa
   // `COLLECTED_PAYMENT_STATUSES` and silently reducing the shop's reported
   // revenue for the month. Both are the write-off that `canRefund` gates
   // everywhere else, and this action accepted the whole enum from the form
-  // (issue #714).
   //
   // **The gate is on the transition, not the destination.** Asking only "is
   // this staffer entering a write-off" left the way *out* of one wide open:
@@ -98,7 +97,6 @@ export async function markPaymentAction(shopSlug: string, tripId: string, formDa
   // status as an option, so on a part-refunded seat the unchanged submit
   // failed to parse, missed this branch, and dead-ended at `?notice=invalid`:
   // an unexplained refusal on a money row for a tap that changed nothing
-  // (issue #699 security review).
   const submitted = String(form.status ?? "");
   // Counter cash is still money the shop took in its own currency — stamping
   // this row `usd` by default told a Mexican shop's diver their balance was in
@@ -110,7 +108,7 @@ export async function markPaymentAction(shopSlug: string, tripId: string, formDa
   // showed on Reports. An amount that cannot be read is refused rather than
   // guessed, and a Paid mark with *no* money is the write-off below.
   // What a refusal below carries back, so the sheet reopens holding what the
-  // staffer typed (issue #2607).
+  // staffer typed.
   const { mark, retry } = readPaymentMarkForm(formData, submitted, currency);
   if (mark.kind === "invalid") {
     redirect(

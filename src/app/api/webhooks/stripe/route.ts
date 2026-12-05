@@ -210,7 +210,7 @@ export async function POST(request: Request) {
         // session before the money settles. Only Stripe saying paid clears the
         // booking payment gate (docs ADR 20260721-checkout-at-booking).
         if (session.success && stripeSessionIsSettled(session.data)) {
-          // A tip is a checkout too (issue #2718); `markCheckoutPaidBySessionId`
+          // A tip is a checkout too; `markCheckoutPaidBySessionId`
           // settles it without reaching the seat (ADR 20260726-post-trip-tipping).
           logOutcome(paidOutcome(await settleCheckoutPaid(db, session.data, event.account)));
         } else if (session.success) {
@@ -245,7 +245,7 @@ export async function POST(request: Request) {
           // money: `markCheckoutPaymentFailedBySessionId` only matches a
           // `pending` row and touches no `booking_payments` row at all, so a
           // redelivery, or a failure event racing a completion, is a no-op.
-          // A tip's failed payment closes it the same way (issue #2718).
+          // A tip's failed payment closes it the same way.
           const checkout = await markCheckoutPaymentFailedBySessionId(
             db,
             session.data.id,

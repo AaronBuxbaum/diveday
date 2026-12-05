@@ -25,7 +25,7 @@ import { EmailPreferenceSwitch } from "./EmailPreferenceSwitch";
 // `loading.tsx` boundary (ADR 20260804-instant-navigation).
 export const instant = true;
 
-/** Static English, like every other staff page's title (issue 1569). */
+/** Static English, like every other staff page's title. */
 export const metadata: Metadata = { title: "Email — DiveDay" };
 
 /**

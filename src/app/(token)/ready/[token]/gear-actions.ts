@@ -27,7 +27,7 @@ const fitSchema = z.object({
   smb: z.string().optional(),
   nitrox: z.string().optional(),
   // Optional, and deliberately not `.default("")` — the same rule the staff
-  // record's `profileSchema` keeps, for the same reason (issue #1062).
+  // record's `profileSchema` keeps, for the same reason.
   // `RentalFitForm` renders a size box only for an item
   // `offeredRentableItems(shop.rentalItems)` says the shop offers, so a shop
   // that does not rent drysuits posts no `drysuitSize` key at all, and a
@@ -62,7 +62,7 @@ export async function saveFitFromReady(token: string, formData: FormData) {
     // An item the shop's catalog has dropped renders no checkbox in
     // `RentalFitForm`, so it posts nothing and arrives here as `false`.
     // `recordRentalFit` re-derives the offered set and leaves those columns alone
-    // rather than reading the silence as "no" (issue #1755) — the same posture
+    // rather than reading the silence as "no" — the same posture
     // the nitrox request takes below, and the mirror of the absent-size rule.
     rentsBcd: said("bcd", parsed.data.bcd),
     rentsRegulator: said("regulator", parsed.data.regulator),
@@ -80,7 +80,7 @@ export async function saveFitFromReady(token: string, formData: FormData) {
     rentsSmb: said("smb", parsed.data.smb),
     bcdSize: parsed.data.bcdSize,
     wetsuitSize: parsed.data.wetsuitSize,
-    // On the drysuit grid, not the wetsuit's (issue 1414) — one size, and no boot
+    // On the drysuit grid, not the wetsuit's — one size, and no boot
     // size beside it: on most rental drysuits the boots are part of the suit.
     // A fleet whose suits take separate rock boots says so in the size itself,
     // which is why the staff-side box is free text (`src/lib/trips/dive-prep.ts`).

@@ -56,8 +56,8 @@ import {
 } from "./rental-form";
 
 /**
- * The counter-rental writes (ADR 20260815-minimal-gear-register, amended
- * 2026-10-08). Gear is any-staff work (H-20260724-initial-gear-policy-sizing), so renting a unit out is open to
+ * The counter-rental writes (ADR 20260815-minimal-gear-register). Gear is any-staff work
+ * (H-20260724-initial-gear-policy-sizing), so renting a unit out is open to
  * every staff member; sending the invoice beside it is billing, which stays
  * owner/manager work behind the same gates as the new-order form (H-20260724-staff-role-reach,
  * a connected Stripe account) — re-checked here, not trusted
@@ -153,7 +153,7 @@ export async function createCounterRentalAction(formData: FormData) {
   }
 
   // A tank's gas, as the staffer chose it. Unreadable is refused, never
-  // guessed; the writer decides whether it may go out (#2257).
+  // guessed; the writer decides whether it may go out.
   const tankFills: Record<string, number> = {};
   for (const unitId of units) {
     const fill = parseTankFill(String(fields[`${FILL_FIELD_PREFIX}${unitId}`] ?? ""));
@@ -404,7 +404,7 @@ export async function returnCounterRentalAction(formData: FormData) {
   const parsed = returnSchema.safeParse(Object.fromEntries(formData));
   const ticket = ticketLanding(session.user.shopSlug, parsed);
   if (!parsed.data) return;
-  // The units ticked "Pull for service" under a concern (issue #2345), read as
+  // The units ticked "Pull for service" under a concern, read as
   // the departure's return reads them: a repeated field, unit ids only. The
   // writer reaches only units this return closes, so a forged id pulls nothing.
   const pullGearItemIds = formData

@@ -9,7 +9,7 @@ import type { EveningReading } from "./DaySpine";
 import { DayTakings } from "./DayTakings";
 
 /**
- * **Tomorrow from tonight** (fifth-loop ideas, item 2): once today's boats are
+ * **Tomorrow from tonight**: once today's boats are
  * due back, or on a day with none (`loadOutDue`), what tomorrow needs from the
  * fill station and the gear room tonight, added across every departure, and
  * the printed day for tomorrow.

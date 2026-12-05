@@ -12,7 +12,7 @@ const RENEWAL_WINDOW_DAYS = 30;
  * captain's license. A card for one of these with nothing recorded says so,
  * and one with a credential that does not answer the role names the missing
  * kind (`rolesMissingCredential`), because absence is what the Safety tab
- * cannot judge (third review, item 2; issue #2548).
+ * cannot judge.
  */
 export const CREDENTIALED_ROLES: readonly Role[] = [
   "instructor",

@@ -66,7 +66,7 @@ function deskIsOpen(trip: { status: string; startsAt: Date }, now: Date): boolea
 }
 
 /**
- * **The desk, composed for the Trip page** (owner, 2026-10-05). The counter
+ * **The desk, composed for the Trip page**. The counter
  * used to be a tab of its own that listed the same divers as the roster, with
  * the same blockers and the same fixes; arrival is a state of the roster now,
  * and this is the part of the old counter that the roster does not already
@@ -80,7 +80,7 @@ function deskIsOpen(trip: { status: string; startsAt: Date }, now: Date): boolea
  *
  * Returns `null` outside the arrivals window (`deskIsOpen`).
  */
-/** Seats the desk already said are here, still waiting on the boat (issue #4474). */
+/** Seats the desk already said are here, still waiting on the boat. */
 async function observedSeatIds(db: AppDb, shopId: string, tripId: string): Promise<Set<string>> {
   const observations = await openBoardingObservationsByTrip(db, shopId, [tripId]);
   return new Set((observations.get(tripId) ?? []).map((row) => row.bookingId));
@@ -167,7 +167,7 @@ export async function buildArrivalDesk({
   // **"Not here" opens when the boat leaves without them**, and says something
   // different once it is gone. `markBookingNoShow` runs the same gate again
   // against locked rows, so this decides only whether the door is drawn and
-  // which script it carries (#1209).
+  // which script it carries.
   const noShowClaimFor = (row: CheckInQueueRow): NoShowClaim | null =>
     noShowGate({
       bookingStatus: row.bookingStatus,
@@ -181,7 +181,7 @@ export async function buildArrivalDesk({
 
   // One salvage read for every released seat, and none when the boat holds
   // none: the board is read once, and the days offered to each are the ones
-  // *that* diver could book (F1, layer 8; code review 2026-10-13, item 13).
+  // *that* diver could book (layer 8).
   const salvageFor = await noShowSalvage(db, {
     shopId,
     tripId,
@@ -277,7 +277,7 @@ export async function buildArrivalDesk({
       // desk with no phone, the moment just after their name is ticked. Never
       // a pass for a seat readiness refuses. Under the name, not beside
       // "Checked in": two controls in the row's end broke "Tom Okafor" over
-      // two lines at 390 (fourth review, item 48).
+      // two lines at 390.
       if (ready) {
         below.set(
           row.bookingId,
@@ -313,7 +313,7 @@ export async function buildArrivalDesk({
     }
     const claim = noShowClaimFor(row);
     if (claim) {
-      // **"Not here" on a blocked row too** (dive-domain review 2026-10-05):
+      // **"Not here" on a blocked row too**:
       // the diver who never signed is the commonest no-show, and a door that
       // opened only once the release was on file would invite somebody to
       // record a release for a person who is not there just to free the seat.
@@ -376,14 +376,14 @@ export async function buildArrivalDesk({
     );
   }
 
-  // **The welcome word, at the counter** (UX audit 2026-10-07, item 46): the
+  // **The welcome word, at the counter**: the
   // same consented cue the manifest wears under a name and Today's "Say hello"
   // row names, on the row the desk is looking at when the diver walks up.
   // `welcomeCueFor` answers nothing without the diver's own consent stamp, and
   // nothing an hour after the boat is home. What a diver said they came for
   // stays a count (D12): it names nobody, which is what lets it be asked.
   //
-  // Under a first-timer's cue, the dock line (UX review 2026-10-10, item 36):
+  // Under a first-timer's cue, the dock line:
   // the name to say and the card they hold. One certification read, and only
   // for the consented first-timers on this boat, which on most mornings is
   // nobody and no query.
@@ -438,7 +438,7 @@ export async function buildArrivalDesk({
     );
   }
 
-  // **Something of theirs is in lost and found** (fifth loop, item 7): the
+  // **Something of theirs is in lost and found**: the
   // crew wrote it down against their seat on an earlier boat, and today they
   // are at the counter. Last under the name: it is a hand-over, not a gate.
   const found = await openLostItemsByPerson(
@@ -497,7 +497,7 @@ export async function buildArrivalDesk({
  * predicate (`turnAwayOffer`, the gate `turnBookingAway` runs again under the
  * seat's lock), so the desk never draws a door the writer refuses: none on the
  * water, none on an arrived diver once the boat has sailed, and on a held seat
- * only the seat's own reasons (layer 3 review, 2026-10-16).
+ * only the seat's own reasons (layer 3 review).
  */
 function turnAwayAct({
   row,

@@ -100,7 +100,7 @@ export async function GET(
   const tripUrl = new URL(publicTripPath(shopSlug, id), publicAppUrl() ?? request.url).toString();
   const support = [shop.contactPhone, shop.contactEmail].filter(Boolean).join(" · ");
   // The "be at the dock by" line `/ready` gives, on the paper a diver has at
-  // the dock (issue #2034) — omitted, as there, for a diver being collected
+  // the dock — omitted, as there, for a diver being collected
   // from their hotel, and when the shop asks for no lead time.
   const pickupTime = await getBookingPickupTime(db, shop.id, capability.bookingId);
   const courseSession = trip.courseId !== null;

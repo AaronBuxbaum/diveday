@@ -7,7 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SettingsRow } from "./_components/SettingsRows";
 
 /**
- * **The QR a shop prints for its counter** (issue #1236).
+ * **The QR a shop prints for its counter**.
  *
  * The one thing standing between the register page existing and a shop
  * actually using it. Twelve of the 32 products surveyed on 2026-09-01 sell

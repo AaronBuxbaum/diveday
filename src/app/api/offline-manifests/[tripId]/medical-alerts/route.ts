@@ -12,7 +12,7 @@ const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 
 /**
  * **The medical alerts' words for one departure's offline copy** (H-20261023-medical-alert-for-the
- * amendment, issue #2960). The only way the words reach a device copy: a
+ * amendment). The only way the words reach a device copy: a
  * permitted reader (the owner, a manager, or crew a manager put on this
  * departure, `canPersonReadMedicalAlertOnTrip`) taps save-for-offline on the
  * departure's manifest, and the page puts what this answers onto the copy it

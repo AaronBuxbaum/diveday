@@ -160,7 +160,7 @@ export async function saveNitroxCertificationFromReady(token: string, formData: 
  * **"I'm not certified yet"**, said on the diver's own link (third UX review,
  * item 23).
  *
- * The sale never asks (Aaron, 2026-08-27), so this step is the first place a
+ * The sale never asks, so this step is the first place a
  * first-timer meets "Training agency / Level / Number" with nothing to pick.
  * This gives them an honest answer instead of a form they cannot fill.
  *

@@ -28,7 +28,7 @@ export function GearReturnPane({
   action: (formData: FormData) => Promise<void>;
   labels: {
     allGood: string;
-    /** Absent, the pane offers no fit answer: one unit off the boat (fifth-loop ideas, item 5). */
+    /** Absent, the pane offers no fit answer: one unit off the boat. */
     fitAdjusted?: string;
     serviceConcern: string;
     /** Closes an open concern, discarding its note and ticks. */

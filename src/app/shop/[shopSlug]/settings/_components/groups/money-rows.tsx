@@ -83,7 +83,7 @@ export function passThroughRow(view: SettingsView) {
 
 /**
  * **Buddy credit**, a Money row: the trip credit a diver earns once a friend
- * who booked on their Bring a buddy link has dived (issue #4260). Zero, the
+ * who booked on their Bring a buddy link has dived. Zero, the
  * default, gives none. The Features page's Bring a buddy row links here.
  */
 export function buddyCreditRow(view: SettingsView) {

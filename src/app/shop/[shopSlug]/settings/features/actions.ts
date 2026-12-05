@@ -14,8 +14,8 @@ import type { FeatureRowGate } from "./feature-rows";
 import { planFeatureSave } from "./save-plan";
 
 /**
- * **Saves the Features page, every switch at once** (issue #2814; one Save,
- * Aaron 2026-10-23). The page is shop settings, so a reader who may not manage
+ * **Saves the Features page, every switch at once** (one Save). The page is shop settings, so a
+ * reader who may not manage
  * them is refused whole. Past that, each row keeps its own gate, re-checked
  * here against live roles: a row is written only when the page drew it and the
  * reader passes its gate now, and every other column is left as it was

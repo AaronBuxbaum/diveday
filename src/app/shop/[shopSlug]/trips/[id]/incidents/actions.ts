@@ -151,7 +151,7 @@ export type MissingReportState = { message: string; tone?: "success" } | null;
  * to the manifest it came from.
  *
  * Under `useActionState`, so every way it can fail is a sentence beside the
- * button (domain review 2026-10-16): a thrown write used to swap the whole
+ * button: a thrown write used to swap the whole
  * manifest for the error page, in the minutes the crew most needs it. Only
  * the success navigates.
  */
@@ -215,11 +215,11 @@ function postedSubject(formData: FormData): MissingSubject | null {
 
 /**
  * **"Missing diver, alert owners now"** on a manifest row marked not back
- * aboard (issue #2694): tells the owners at once, apart from the report, and
+ * aboard: tells the owners at once, apart from the report, and
  * answers beside the button. It stays on the manifest, since the roll call is
  * still going; "Start a missing diver report" beside it opens the report the
  * tap started. It says the owners were alerted only when every owner's email
- * went (review 2026-10-17); otherwise it says to call them, and the next tap
+ * went; otherwise it says to call them, and the next tap
  * sends again.
  */
 export async function raiseMissingDiverAlertAction(
@@ -258,7 +258,7 @@ export async function raiseMissingDiverAlertAction(
 }
 
 /**
- * **Found from the roll-call row** (review 2026-10-17): for a diver or crew
+ * **Found from the roll-call row**: for a diver or crew
  * member marked back aboard whose owners were alerted, the same Found as the
  * report's, beside the row's roll-call control. Any of the departure's crew.
  */
@@ -307,7 +307,7 @@ export async function markMissingSubjectFoundAction(
 
 /**
  * **Found**: on a missing-diver report whose owners were alerted, one quiet
- * all-clear to the same owners (issue #2694). Refused while the roll call
+ * all-clear to the same owners. Refused while the roll call
  * still has the person not back aboard. A second tap changes nothing.
  */
 export async function markMissingDiverFoundAction(

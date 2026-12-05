@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **A signed release, printed** (issue #4142): one sheet of the shop's paper,
+ * **A signed release, printed**: one sheet of the shop's paper,
  * run to as many pages as the release takes, for a shop that hands an insurer
  * or a diver the release on paper. It reads what the record's screen reads
  * (`getSignedWaiverPage`), with the same walls, and its door said Print, so

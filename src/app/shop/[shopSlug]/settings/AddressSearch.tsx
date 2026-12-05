@@ -47,7 +47,7 @@ export type AddressSearchCopy = {
  * could walk through a good share of the hour. The budget running out is
  * indistinguishable, from the box, from the geocoder being down; both used to
  * read as "not available right now", which is how this was reported as simply
- * not working (2026-08-06 review). 400ms sits under the ~500ms where a
+ * not working. 400ms sits under the ~500ms where a
  * type-ahead starts to feel unresponsive, and roughly halves the spend.
  */
 const DEBOUNCE_MS = 400;
@@ -163,7 +163,7 @@ export function AddressSearch({
   // viewport for a mutation that fires a `submit` DOM event. Called straight
   // out of the click handler, as this was, a staffer who picks an address
   // two-thirds of the way down Settings and hits that branch is thrown back to
-  // the top of the page with nothing to restore them (issue #629).
+  // the top of the page with nothing to restore them.
   //
   // `useActionState` rather than `useFormStatus`: the pending flag is read here,
   // beside the three call sites that share this one form, instead of inside a

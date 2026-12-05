@@ -46,8 +46,8 @@ export function newerSaid(
 }
 
 /**
- * **When they last dived, and the place to say so** (Aaron, 2026-10-23; ADR
- * 20261023-last-known-dive). Shops ask this at the counter before anything
+ * **When they last dived, and the place to say so** (ADR 20261023-last-known-dive). Shops ask this
+ * at the counter before anything
  * else, so it is its own row in the file with the date on its face, one tap
  * from a date box.
  *

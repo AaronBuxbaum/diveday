@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **The counter card** (issue #1236), on paper: the sign a shop stands on its
+ * **The counter card**, on paper: the sign a shop stands on its
  * desk so a walk-in can register from their own phone while they queue.
  *
  * The code carries the shop's public register address and nothing else — the

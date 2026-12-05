@@ -219,7 +219,7 @@ export async function BillAndPickupCard({
                   </Link>
                 </p>
               ) : null}
-              {/* **Paid at pickup** (fourth UX review, item 19): cash or the
+              {/* **Paid at pickup**: cash or the
                 shop's card machine, recorded as the ticket's bill so it reads
                 Paid here and reaches Reports' Gear bench line. Any staff, with
                 or without Stripe; the line that stood here said "Collected at

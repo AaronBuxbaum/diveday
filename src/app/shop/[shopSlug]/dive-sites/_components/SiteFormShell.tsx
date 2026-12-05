@@ -8,8 +8,7 @@ import { SITE_FORM_REFUSAL_SECTION } from "./site-form-sections";
 
 /**
  * Every refusal the briefing's one Save can come back with: the briefing's own
- * rules, and the two its Spanish boxes add now that the same Save writes them
- * (visual review 2026-10-24, A11).
+ * rules, and the two its Spanish boxes add now that the same Save writes them.
  */
 export type SiteSaveRefusal = DiveSiteFormError | "spanishStale" | "spanishRefused";
 

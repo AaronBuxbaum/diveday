@@ -22,7 +22,7 @@ export const SET_PRICE_FIELD = "price-set";
 
 /**
  * A tank's recorded gas posts as `fill-<unit id>`: blank (not recorded), or an
- * oxygen percent from 21 (air) to 40, read by `parseTankFill` (issue #2257).
+ * oxygen percent from 21 (air) to 40, read by `parseTankFill`.
  */
 export const FILL_FIELD_PREFIX = "fill-";
 

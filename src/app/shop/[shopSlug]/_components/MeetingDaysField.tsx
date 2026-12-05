@@ -10,7 +10,7 @@ export type MeetingDaysCopy = {
   daysDescription?: string;
   /** "Day {number}", raw: filled here per later day. */
   dayLabel: string;
-  /** "Day {number} departs", raw: a later day's own start time (#2558). */
+  /** "Day {number} departs", raw: a later day's own start time. */
   dayStartLabel: string;
   /** "Day {number} returns", raw. */
   dayEndLabel: string;
@@ -49,7 +49,7 @@ function shifted(date: string, days: number): string {
 }
 
 /**
- * **How many days, and on which dates** (third UX review, item 10).
+ * **How many days, and on which dates**.
  *
  * The count is the box it always was; past one day, a date box per later day
  * appears, filled with the next consecutive dates. Change one to put a gap in
@@ -59,7 +59,7 @@ function shifted(date: string, days: number): string {
  * the way a board move does. The server re-checks the order and the span
  * (`meetingDaysFor`); this only fills the boxes.
  *
- * **Hours per day** (#2558). Each later day carries its own departs and
+ * **Hours per day**. Each later day carries its own departs and
  * returns boxes, showing the form's own until one is changed: a pool night
  * at 18:00 and an open-water Saturday at 08:00 are one course. A day that
  * follows day one's posts empty hours, so the server takes day one's as
@@ -68,8 +68,8 @@ function shifted(date: string, days: number): string {
  * `ForgivingInput`). The server re-checks each day's hours (`meetingDaysFor`).
  *
  * The date boxes are offered while a day may follow the one before it by more
- * than a day (`MAX_MEETING_DAY_GAP_DAYS`, the whole span since Today and the
- * roll call read a departure's meeting days, #2557).
+ * than a day (`MAX_MEETING_DAY_GAP_DAYS`, the whole span since Today and the roll call read a
+ * departure's meeting days).
  *
  * Shared by the board's add panel and the departure's edit form, and finds day
  * one through its own form's `date` input rather than a prop, so neither form

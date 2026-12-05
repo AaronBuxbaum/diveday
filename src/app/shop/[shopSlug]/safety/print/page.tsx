@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **The Safety record as a sheet** (issue #2745): the month, or the year the
+ * **The Safety record as a sheet**: the month, or the year the
  * insurer renews on, printed from the Safety screen's Print door for the
  * period that screen shows (`?month=` / `?year=`, the same grammar and the
  * same Reports gate). It reads what the screen reads (`readSafetyReport`) and

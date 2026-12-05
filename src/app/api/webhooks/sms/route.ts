@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     const outcome = await markPhoneRunningLate(db, {
       phone: reply.phone,
       now: new Date(message.Timestamp),
-      // The shop whose number was texted, or null on the shared sender (#2320).
+      // The shop whose number was texted, or null on the shared sender.
       shopId: await shopForSmsSender(db, reply.destinationNumber),
     });
     const answer = await answerLateByText(db, { phone: reply.phone, outcome });

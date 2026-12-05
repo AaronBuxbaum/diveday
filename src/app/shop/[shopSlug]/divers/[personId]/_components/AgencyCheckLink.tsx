@@ -36,7 +36,7 @@ export function AgencyCheckLink({
   t: StaffTranslator;
   check?: {
     certificationId: string;
-    /** A nitrox or specialty card (issue #2592), with its kind: it posts its table and words its button by kind. */
+    /** A nitrox or specialty card, with its kind: it posts its table and words its button by kind. */
     card?: { type: "nitrox" | "specialty"; kind: AgencyListedKind };
     awaiting: boolean;
     query: AgencyCheckQuery | null;

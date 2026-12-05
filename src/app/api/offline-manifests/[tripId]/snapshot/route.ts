@@ -25,7 +25,7 @@ const bodySchema = z.object({
 });
 
 /**
- * **A device saving the manifest page's rows** (issue #4391). The page reads
+ * **A device saving the manifest page's rows**. The page reads
  * its manifest on the pool and issues nothing; the copy a device saves needs a
  * snapshot id, the next server revision (so an older read never replaces a
  * newer copy) and the signed erasure epoch its queued notes are judged by.

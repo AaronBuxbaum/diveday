@@ -11,7 +11,7 @@ import { clearDrysuitExperienceAction, recordDrysuitExperienceAction } from "../
 import type { DiverProfile, Shop } from "./shared";
 
 /**
- * **A staffer's "seen diving dry"** (issue #2136), as one list item in the
+ * **A staffer's "seen diving dry"**, as one list item in the
  * certifications group. Deliberately not a `CardRow`: it is staff-observed, not
  * a card, and must never read as one. It quiets the roster's drysuit-card
  * advisory and nothing else.

@@ -63,8 +63,7 @@ export function CheckpointSwitch({
   return (
     <>
       <CheckpointGapGuard prompts={prompts} current={checkpoint}>
-        {/* The boat's one segmented control (`boat-segments.ts`, visual review
-          2026-10-24, B06): the stage strip above wears the identical track,
+        {/* The boat's one segmented control (`boat-segments.ts`): the stage strip above wears the identical track,
           segment and selected fill, so the two selectors at the rail read as
           one idiom. Below `sm` each segment shows its short word, a handle
           rather than a rename: `DiverRollCall`'s heading underneath spells the

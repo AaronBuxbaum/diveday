@@ -95,16 +95,15 @@ import { WeekHorizon } from "./WeekHorizon";
  * persisted reads behind it — and the spine below it is simply empty. The one
  * thing that changes for its sake is the queue's own "nothing is waiting on
  * you" state, which stands down: that is a claim about a roster this shop does
- * not have yet (issue #711). It never co-renders with the quiet-day
+ * not have yet. It never co-renders with the quiet-day
  * composition either, and that rule is `spineIsQuiet`'s to keep, not this
  * file's.
  *
  * **One coral element, ever.** This surface has four candidates and they are
  * resolved here, in one place, in one order: the recorded close (a panel, the
  * moment kept), then the evening's all-boats-home line, then the shop's first
- * booking ever, then the morning all-clear (drawn in success, not coral, since
- * UX review 2026-10-10 item 3, but still resolved here so two good-news lines
- * never stack). More than one can be true at once —
+ * booking ever, then the morning all-clear (drawn in success, not coral, but still resolved here so
+ * two good-news lines never stack). More than one can be true at once —
  * a day whose boats are all clear *and* all home; a first booking on Saturday
  * while today's empty boat comes home — and the ADR's coral table allows a
  * surface exactly one, so the later moment wins and, between two moments of the
@@ -123,7 +122,7 @@ type RowControls = {
   resendCopy: ResendConfirmationCopy;
   offerCopy: OfferSeatCopy;
   paymentCopy: PaymentActionCopy;
-  /** The signed-in staffer: the "working it" tap is never offered about them (#2678). */
+  /** The signed-in staffer: the "working it" tap is never offered about them. */
   readerPersonId?: string;
   t: StaffTranslator;
 };
@@ -322,10 +321,10 @@ function StationRow({
       align="end"
     />
   ) : action.kind === "crew_away" ? (
-    // **"Working it anyway"** (issue #2678), never about the reader.
+    // **"Working it anyway"**, never about the reader.
     crewAwayRowControl(action, controls.t, controls.readerPersonId)
   ) : action.rentalFit ? (
-    // **The one row whose fix is the tap itself** (issue #1174, D14): the size
+    // **The one row whose fix is the tap itself**: the size
     // is already known, so pointing at the diver's record to retype it would
     // be the surface asking a question it can answer.
     <RentalFitKeepControl
@@ -400,7 +399,7 @@ function DraftRows({ drafts, t }: { drafts: readonly SpineDraft[]; t: StaffTrans
 }
 
 /**
- * **The high-wind rows, streamed** (code review 2026-10-11, item 1). The
+ * **The high-wind rows, streamed**. The
  * forecast is the one read on this page that is not the database, so the queue
  * answers without it (`getTodayWork`'s `highWind`) and these rows arrive under
  * their own `<Suspense>` once the provider does — after the rows they rank
@@ -458,8 +457,7 @@ async function WindGate({
 }
 
 /**
- * **A claim a wind row would contradict waits for the wind** (code review
- * 2026-10-11, item 1, dive-domain review). "Today's boats are all clear" and
+ * **A claim a wind row would contradict waits for the wind**. "Today's boats are all clear" and
  * "nothing is waiting on you" are statements about every row, and the
  * high-wind rows stream in after the queue: painted first, either line could
  * stand above a 25 kt warning a second later. So each renders only once the
@@ -578,8 +576,8 @@ export type EveningReading = {
    * explicit that the document is offered on a boat that has not come home.
    */
   /**
-   * **What today made**, or null — the evening's one money reading (issue
-   * #1930). Null means either of the two things the page resolves and a spine
+   * **What today made**, or null — the evening's one money reading. Null means either of the two
+   * things the page resolves and a spine
    * must never ask about: the reader fails `canPersonViewShopReports`, or the
    * day took nothing at all. The third absence — a day still sailing — is the
    * `closing` condition this component already holds.
@@ -671,7 +669,7 @@ export type DaySpineContext = {
    * under the Needs you list, tomorrow's inside its disclosure. Omitted, none.
    */
   highWind?: Promise<readonly TodayAction[]>;
-  /** The page's `readNeedsYou`, which the date's sentence counted (UX review 2026-10-10, item 2). */
+  /** The page's `readNeedsYou`, which the date's sentence counted. */
   needsYou?: NeedsYouReading;
   /** The day sentence's blocked figure, for the all-clear line when `needsYou` is omitted. */
   blocked?: number;
@@ -756,7 +754,7 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
           sit the header's 32px under it like every first block. */}
       {allHomeLine && evening ? (
         <AllClearLine className={`rise-in tabular-nums${underHeader ? " -mt-4" : ""}`}>
-          {/* **Souls, not seats** (issue #1346). The one sentence in the
+          {/* **Souls, not seats**. The one sentence in the
               product about who came home used to leave the crew out of both
               numbers — and they are the people most reliably still in the
               water at the end of a day. */}
@@ -924,15 +922,15 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
       {/* The whole week is in order — the queue's own good-news moment, and the
           only thing that stands where the work would be. It never renders for
           a shop still in first-run: that shop has no roster to make a claim
-          about (issue #711), and its setup ledger leads the page. */}
+          about, and its setup ledger leads the page. */}
       {jobs === 0 && !closing && !firstRun ? (
         <UnlessWindy wind={highWind} show={(wind) => wind.length === 0}>
           <QueueEmpty t={t} shopSlug={shopSlug} />
         </UnlessWindy>
       ) : null}
 
-      {/* **What today made** (issue #1930), and what tomorrow needs from
-          tonight (fifth-loop ideas, item 2). Neither while a boat is out. */}
+      {/* **What today made**, and what tomorrow needs from
+          tonight. Neither while a boat is out. */}
       <EveningReadings
         evening={evening}
         currency={currency}

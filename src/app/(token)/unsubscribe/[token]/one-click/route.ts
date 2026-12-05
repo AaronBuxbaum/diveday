@@ -26,7 +26,7 @@ import { clientIp } from "@/lib/platform/request-ip";
  * server error (security review finding on this task).
  *
  * One route serves every token kind through `unsubscribeByToken`, the same
- * resolver the page and the confirm action use (issue #3659).
+ * resolver the page and the confirm action use.
  */
 export async function POST(
   request: Request,

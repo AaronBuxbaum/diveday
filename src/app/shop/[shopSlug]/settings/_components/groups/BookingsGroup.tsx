@@ -47,7 +47,7 @@ export function BookingsGroup({
           />
         ) : null}
 
-        {/* The counter's own door (issue #1236): a QR a shop prints and
+        {/* The counter's own door: a QR a shop prints and
             puts on the desk, so a walk-in who has booked nothing can put
             themselves on file before they reach the front of the queue.
             A row of this group rather than a bordered card standing above
@@ -128,7 +128,7 @@ export function BookingsGroup({
         </SettingsRow>
 
         {/* How the day on the dock runs: the arrival call and the minutes the
-          rest of the day is built from. A page of its own (#1854). */}
+          rest of the day is built from. A page of its own. */}
         <SettingsDoorRow
           href={`/shop/${shopSlug}/settings/dock-day`}
           heading={t("settings.main.dockCall.heading")}

@@ -10,8 +10,7 @@ import type { IncidentExportDocument, IncidentRollCallResult } from "@/lib/safet
 /**
  * **The crew at the departure** on the departure log: who crewed, their jobs
  * and buddy teams, and each checkpoint's roll call. `children` is what the
- * log prints under the table about the crew (who was away and said to be
- * working it anyway, #2678).
+ * log prints under the table about the crew (who was away and said to be working it anyway).
  */
 export function CrewAtDeparture({
   doc,

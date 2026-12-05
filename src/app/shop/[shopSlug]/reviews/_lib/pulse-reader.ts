@@ -5,8 +5,8 @@ import { listOpenRecapPulses } from "@/features/after-the-dive/recap";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
- * **Who on the crew may read the private pulses** (issue #1410, the reasoning
- * on `canReadPrivateRecapPulse` in src/lib/accounts/authz.ts). Checked live against the
+ * **Who on the crew may read the private pulses** (the reasoning on `canReadPrivateRecapPulse` in
+ * src/lib/accounts/authz.ts). Checked live against the
  * database rather than the JWT, so a demoted manager loses the panel
  * immediately. Awaited on its own, ahead of the page's parallel block, rather
  * than folded into it: folding it in would read a diver's private words for a

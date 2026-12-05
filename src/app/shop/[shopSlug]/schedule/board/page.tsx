@@ -47,7 +47,7 @@ import { builderNoticeFor, verifiedGearMoveNotice } from "./builder-notices";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -198,7 +198,7 @@ export default async function ScheduleBoardPage({
 
   // The date an add panel opens on when the URL names none. Read off
   // `upcomingScheduleRange` since the stream that used to supply the first row
-  // of a cursor page went (#1923): it is the same fact — the shop's next
+  // of a cursor page went: it is the same fact — the shop's next
   // departure — from the query that was already being made for it.
   const firstUpcomingDateIso = range.first
     ? toDateInputValue(utcToWallTime(range.first, tz))

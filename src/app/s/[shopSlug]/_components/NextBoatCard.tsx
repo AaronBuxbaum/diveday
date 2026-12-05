@@ -8,7 +8,7 @@ import type { DiverTranslator } from "@/i18n/messages";
 /**
  * **The next boat with space, as a bookable object** — ADR
  * 20260827-clearwater-surface-language, decision 8, renamed to what it has
- * always shown by ADR 20260904-reef-all-the-way-down (issue #1374). The
+ * always shown by ADR 20260904-reef-all-the-way-down. The
  * storefront's one card and its one primary action; everything else on the page
  * is type, hairlines and space.
  *
@@ -37,8 +37,8 @@ import type { DiverTranslator } from "@/i18n/messages";
  *   the page's *subject* instead, so the answer is to keep the week honest
  *   rather than to withhold the shopfront's lead.
  *
- * **The card follows the reader's filters on purpose** (issue #1391, the
- * owner's 2026-09-10 call). A reader of the `explicitMonth`/`after` suppression
+ * **The card follows the reader's filters on purpose** (the owner's 2026-09-10 call). A reader of
+ * the `explicitMonth`/`after` suppression
  * in `page.tsx` might read that as an oversight — if a bounded month kills the
  * card, why does a lens not? Because they are different acts. A month or a
  * stepped cursor is somebody *browsing a window*, and a card claiming the shop's

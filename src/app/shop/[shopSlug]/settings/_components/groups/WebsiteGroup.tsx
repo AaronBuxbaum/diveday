@@ -27,7 +27,7 @@ export function WebsiteGroup({ view }: { view: SettingsView }) {
     <SettingsGroup group={WEBSITE_GROUP} label={t(WEBSITE_GROUP.labelKey)}>
       <InsetGroup>
         {/* A form of a dozen fields, a logo, a cover and a preview: a page of
-            its own (#1854), as every editor longer than about three fields is. */}
+            its own, as every editor longer than about three fields is. */}
         <SettingsDoorRow
           href={`/shop/${shopSlug}/settings/profile`}
           heading={t("settings.main.profile.heading")}

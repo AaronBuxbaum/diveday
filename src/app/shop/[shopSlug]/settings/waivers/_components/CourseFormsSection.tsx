@@ -92,7 +92,7 @@ export function CourseFormsSection({
               open={notice?.form === form.id}
               className="group/form scroll-mt-24"
             >
-              {/* A grid, not a flex row (visual review 2026-10-24, A21): the
+              {/* A grid, not a flex row: the
                   title takes what is left and wraps inside its own column, so
                   a long one never pushes its row's version and date along. */}
               <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 py-2 sm:grid-cols-[auto_minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden">
@@ -245,7 +245,7 @@ function CourseFormFields({
         />
       </Field>
       <div className="flex flex-col gap-1">
-        {/* Posted beside the box, so an unticked box reads as "off" and a post without the field leaves the mark alone (#2337). */}
+        {/* Posted beside the box, so an unticked box reads as "off" and a post without the field leaves the mark alone. */}
         <input type="hidden" name="medicalScreening" value="unmarked" />
         <ChoiceRow
           type="checkbox"

@@ -39,7 +39,7 @@ export function ConditionsLine({
    * The outlook, or the provider call still on its way. A promise streams in
    * inside its own `<Suspense>`, holding the line the page already knows (the
    * crew's read, the languages aboard) until it answers, so a slow Open-Meteo
-   * never holds the booking form (code review 2026-10-10, item 1).
+   * never holds the booking form.
    */
   automatedForecast: AutomatedForecast | Promise<AutomatedForecast>;
 }) {
@@ -77,7 +77,7 @@ type ConditionsLineProps = {
    * about conditions.
    *
    * The disclosure decision this used to defer has since been made, and it was
-   * made as a *consent* rather than as a layout choice (issue #1181, D21):
+   * made as a *consent* rather than as a layout choice:
    * `TripCrewLine` above renders the crew who switched
    * `crew_public_consent_at` on for themselves, and nobody else. This line is
    * unchanged by it — a shop whose staff have consented to nothing still says
@@ -85,9 +85,9 @@ type ConditionsLineProps = {
    */
   crewLanguages: string | null;
   locale: string;
-  /** The reader's own units, added after the shop's when they differ (ideas item 22). */
+  /** The reader's own units, added after the shop's when they differ. */
   readerUnits?: ReaderUnits;
-  /** On paper the credit's link back is its address in words: nothing on a sheet taps (#2745). */
+  /** On paper the credit's link back is its address in words: nothing on a sheet taps. */
   paper?: boolean;
 };
 
@@ -201,7 +201,7 @@ function ConditionsLineView({
                 // `formatDateTimeTz`, not a bare `toLocaleString`: that one's
                 // default field set carries **seconds**, so this line read
                 // "Updated 8/22/2026, 10:33:06 AM EDT" to a diver deciding what
-                // to pack (issue #799).
+                // to pack.
                 when: formatDateTimeTz(trip.conditionsUpdatedAt, locale, shop.timezone),
               })
             : t("trip.forecastUpdateUnavailable")}

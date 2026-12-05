@@ -343,7 +343,7 @@ export function PackingSection({
   /**
    * This diver has a certification card on file. Read only on a course
    * session, where a student with none has no dives to log and is not told to
-   * bring a logbook (`packsLogbook`, issues #2795 and #4896).
+   * bring a logbook (`packsLogbook`).
    */
   holdsCertification: boolean;
   locale: string;

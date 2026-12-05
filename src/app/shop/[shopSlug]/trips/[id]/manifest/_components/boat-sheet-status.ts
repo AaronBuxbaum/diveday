@@ -8,7 +8,7 @@ import {
 } from "@/lib/boarding/manifests";
 
 /**
- * **What the Boat tab's sheet says that its rows cannot** (issue #4067): the
+ * **What the Boat tab's sheet says that its rows cannot**: the
  * screen's count panel and open-roll-call warning never print, so the sheet
  * states them itself, as lines above the roster. After a dive, how many are
  * back aboard; when the dive before is still open, the same line the screen

@@ -12,8 +12,7 @@ export type YourDayLinkState = {
 };
 
 /**
- * **Open one of the diver's other days** (#4059; ADR
- * 20261016-fresh-link-per-booking-row).
+ * **Open one of the diver's other days** (ADR 20261016-fresh-link-per-booking-row).
  *
  * Authorized like every action on this page: the verified readiness token
  * names one booking, and `openYourDay` accepts a target only from that
@@ -37,7 +36,7 @@ export async function openYourDayAction(
     };
   }
   // A held seat's link holder may not be the person the seat was matched to
-  // (#2082), and the link a booking or a claim redirects to proves only a
+  //, and the link a booking or a claim redirects to proves only a
   // typed name and address (security review r5-4, F1): neither reaches that
   // person's other days. The page draws no row for either; this is a hand-made post.
   if (context.data.identityHeld || !context.delivered) {

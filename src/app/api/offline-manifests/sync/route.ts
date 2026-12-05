@@ -80,8 +80,8 @@ const eventSchema = z
      * staff of this shop.
      *
      * Optional for retained queues. Without captured causal context or a named
-     * target, an after-dive retraction is refused as `retraction_superseded`
-     * (issue #3951). An opaque departure retraction proves no relation either:
+     * target, an after-dive retraction is refused as `retraction_superseded`.
+     * An opaque departure retraction proves no relation either:
      * the causal projection cannot invent its target or remove another
      * statement. Updated ordinary undo names a standing target; deliberate
      * reconciliation is a separate explicit intent.

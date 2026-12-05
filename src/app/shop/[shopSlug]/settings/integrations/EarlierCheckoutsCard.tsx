@@ -18,7 +18,7 @@ import { BACKFILL_PROVIDERS, backfillSince } from "./earlier-checkouts";
 type Row = { id: string; provider: string; status: string; settings: { eventTypes?: string[] } };
 
 /**
- * **"Send earlier checkouts"** (issue #2606, owner only): pick a connected
+ * **"Send earlier checkouts"** (owner only): pick a connected
  * provider and a start day, see how many checkouts, tips and refunds it has
  * never been handed, then confirm. The preview is a plain GET of this page
  * (`?backfill=<integration>&since=<day>`), so nothing is written until the

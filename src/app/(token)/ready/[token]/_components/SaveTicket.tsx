@@ -7,7 +7,7 @@ import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
 import { exportPostcard } from "./SavePostcard";
 
 /**
- * **Save the booked ticket as a picture** (issue #4386), through the same
+ * **Save the booked ticket as a picture**, through the same
  * export the recap's postcard uses (`exportPostcard`): the share sheet on a
  * phone, a PNG download elsewhere. The picture holds the worded facts and no
  * link: this page's URL can cancel the booking, so what a diver sends a buddy

@@ -27,7 +27,7 @@ export function ImportResult({
         <p className="font-medium">
           {/* Two counts, so two pairs and a template holding only their
                   order — see the same shape on the departure board's boarding
-                  line (issue #778). */}
+                  line. */}
           {fill(copy.result.summary, {
             addedPart: fill(
               pluralForm(state.summary.peopleCreated, {

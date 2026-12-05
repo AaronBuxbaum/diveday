@@ -5,7 +5,7 @@ import type { listTripLenses } from "@/features/trips/trip-lenses";
 import type { getTripOverview } from "@/features/trips/trip-overview";
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -82,7 +82,7 @@ export function assignedCrewNames(overview: TripOverview): string[] {
 /**
  * The crew's published read as the Conditions row's facts, in the shop's own
  * units: their sentence, the surface, the water and the visibility. The water
- * is half of what a diver dresses for (fourth review, item 54).
+ * is half of what a diver dresses for.
  */
 function crewConditionFacts(
   trip: {
@@ -405,9 +405,9 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
               manageShifts: shop.crewScheduleEnabled ? t("trips.crew.manageShifts") : null,
             }}
           />
-          {/* One step to another boat that day (issue #4474). */}
+          {/* One step to another boat that day. */}
           {crewMoveFormFor(context)}
-          {/* "No longer working it" (#2678, dock review S2). */}
+          {/* "No longer working it". */}
           <CrewAwayWorkingList
             shopSlug={shopSlug}
             tripId={tripId}

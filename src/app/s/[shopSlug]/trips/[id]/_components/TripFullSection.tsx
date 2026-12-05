@@ -45,13 +45,13 @@ export function TripFullSection({
   offerWaitlist?: boolean;
   /**
    * Who this trip is for, already worded ("This trip is for divers with
-   * …"), or null. One unboxed line inside the form it governs (UX audit #25).
+   * …"), or null. One unboxed line inside the form it governs.
    */
   requirement?: string | null;
   /** False when the page anchors the conditions and this section together. */
   withAnchor?: boolean;
   /**
-   * Up to two departures worth offering instead (issue #1166, D06), already
+   * Up to two departures worth offering instead, already
    * chosen by `similarDepartures` and dated in the shop's own zone. Empty
    * whenever nothing is genuinely similar, which is most of the time — the
    * boundary is "relevant alternatives or none", and the link to the whole
@@ -95,7 +95,7 @@ export function TripFullSection({
       className="scroll-mt-4 rounded-panel bg-surface-sunken p-5 sm:p-6"
     >
       {/* The panel leads with the fact, then the alternatives, then the
-          wait list (visual review 2026-10-24, B57). */}
+          wait list. */}
       <h2 className={SECTION_TITLE_CLASS}>{t("fullHeading")}</h2>
       {/* With no other boat to name and no list to join, the panel still
           leaves a way on rather than ending on its heading. */}
@@ -111,8 +111,7 @@ export function TripFullSection({
       ) : null}
       {/* **The shop's own better answer**, above the wait list rather than
           under it: a diver who would happily take Thursday should meet
-          Thursday before they queue for a seat that may never open (issue
-          #1166). Two at most, each saying why it is here — an unexplained list
+          Thursday before they queue for a seat that may never open. Two at most, each saying why it is here — an unexplained list
           of other boats is the schedule page with extra steps. */}
       {alternatives.length > 0 ? (
         <ul className="mt-4 flex flex-col gap-2">
@@ -155,14 +154,14 @@ export function TripFullSection({
             ) : null}
           </div>
           {/* A party waits together as one lead with a count, invited when that
-            many seats are free (fourth review, item 34). Up to the boat's own
+            many seats are free. Up to the boat's own
             seats: a party bigger than the boat is a charter, and the line
             under the count says to ask the shop. Nobody else's name is asked
             for a seat that may never open, nor the lead's "Under 18": nothing
             is signed until a seat is booked. */}
           {/* Name and email, and the party's count: no phone (and so no
               texting consent) and no certification question for a seat
-              that may never open (visual review 2026-10-24, B57). Booking
+              that may never open. Booking
               asks both when a seat does. */}
           {waitlistTooSmall ? (
             <p className="text-base text-muted">

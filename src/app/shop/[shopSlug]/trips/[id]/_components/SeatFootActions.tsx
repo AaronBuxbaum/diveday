@@ -35,8 +35,8 @@ export function SeatFootActions({
   /** Absent when the seat cannot move, or there is no other departure. */
   moveSeat?: SeatMove;
   /**
-   * On a course seat, the charter seats sold only on this course (issue
-   * #2058), said before Remove and in the move. Absent when there are none.
+   * On a course seat, the charter seats sold only on this course, said before Remove and in the
+   * move. Absent when there are none.
    */
   carriedChartersNote?: string;
   /** What Remove does with the seat's money (`removeConfirmText`). */

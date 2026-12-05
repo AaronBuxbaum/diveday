@@ -419,7 +419,7 @@ export async function addDepartureAction(shopSlug: string, formData: FormData) {
     lensId,
     alsoUsualStart,
   } = parsed.data;
-  // A charter request's departure is private, whatever the box said (loop 5, row 11).
+  // A charter request's departure is private, whatever the box said.
   const isPrivate = parsed.data.isPrivate || (await requestsAskForCharter(db, shop.id, formData));
   // **A rehearsal is one departure** (ADR 20261012-rehearsal-departures): a
   // series would re-mint practice days on the board every night. Refused
@@ -584,7 +584,7 @@ export async function addDepartureAction(shopSlug: string, formData: FormData) {
   }
 
   // Loop 5, row 5: a hull in the yard is refused in the write, under the
-  // window's lock, naming its first yard day (issues #4009, #4026).
+  // window's lock, naming its first yard day.
   const created = await createTripOrRefusal(db, { ...common, startsAt, endsAt, scheduleDays });
   if (!created) return await invalid();
   if ("refusal" in created) {
@@ -689,7 +689,7 @@ async function addPatternDeparture(
   if (also.lensId && !(await getTripLens(db, shop.id, also.lensId)))
     return { added: false, crewIncomplete: false };
   // Issue #3915: the second departure refuses a hull in the yard as the first
-  // does, in the write (#4009).
+  // does, in the write.
   const created = await createTripOrRefusal(db, {
     shopId: shop.id,
     title: also.title ?? fallback.title,

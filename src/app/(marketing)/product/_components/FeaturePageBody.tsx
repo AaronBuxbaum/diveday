@@ -62,7 +62,7 @@ function featureArmCopy(t: DiverTranslator, key: FeaturePageKey, offer: PlanTerm
  * is it for us", the inventory answers "does it do *all* of the thing" with a
  * competitor's page open beside it, and the questions answer the feature-specific objections, before the close asks for
  * anything. The close ends the argument, and the related pages come after it
- * for the reader who is not ready yet (conversion review, 2026-10-05). The
+ * for the reader who is not ready yet (conversion review). The
  * demo door sits at the top and again in the close, and both open the demo on
  * the screen this page is about (`FeaturePage.demo`); the note under the first
  * says which screen and as whom, because on four pages the drawing is the
@@ -151,7 +151,7 @@ export async function FeaturePageBody({
           `minmax(0, …)` tracks, not `1fr` alone: a bare `1fr` is `minmax(auto,
           1fr)`, so one row in a drawing that will not wrap (the Spanish roll
           call's two buttons) widened the whole column past a 390px phone and
-          left a 3px gutter (design review, 2026-10-05). `lg:pt-2.5` sets the
+          left a 3px gutter. `lg:pt-2.5` sets the
           breadcrumb on the same line as the panel's first line. */}
       <section className="border-b border-border">
         <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] gap-12 px-6 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start lg:gap-16 lg:py-20">
@@ -241,7 +241,7 @@ export async function FeaturePageBody({
 
       {/* Everything in it: the whole group from the capability index, the
           list a buyer reads against a competitor's feature page. The two
-          "What it doesn't do" rows that ended it were cut (Aaron, 2026-10-06):
+          "What it doesn't do" rows that ended it were cut:
           a sales page lists what a shop gets. Beside it, one quiet pricing link answers "is all of this extra?". */}
       <MarketingReveal>
         <section className="mx-auto w-full max-w-7xl px-6 py-16 lg:py-20">

@@ -11,7 +11,7 @@ import { nowDate } from "@/lib/time/clock";
 import { monthEndFiles } from "../month-end-files";
 
 /**
- * **"Download month-end files"** (fifth loop, item 35): the month's report,
+ * **"Download month-end files"**: the month's report,
  * orders and crew sheet as one zip, the three downloads a bookkeeper asks for
  * at month end.
  *

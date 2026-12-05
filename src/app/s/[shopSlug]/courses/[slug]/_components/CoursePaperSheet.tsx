@@ -51,7 +51,7 @@ function Heading({ children }: { children: ReactNode }) {
 }
 
 /**
- * **A course on paper** (issue #2745): what the public course page prints.
+ * **A course on paper**: what the public course page prints.
  * The page's screen (its photographs, jump links, booking buttons, the date
  * request form and the closed question disclosures) never reaches a printer;
  * this sheet is drawn under it from the same readers, so a diver who prints

@@ -93,7 +93,7 @@ export function DiverRowTrigger({
         <span data-person-row-flags="" className={flagLine}>
           {capsule}
           {typeBadge}
-          {/* **The diver wrote a medical alert for the crew** (issue #2960):
+          {/* **The diver wrote a medical alert for the crew**:
             the fact, on the row, for every staffer, outside the one-capsule
             chain like the badges beside it. Its words are one tap away in
             the sheet, for the readers allowed them. Never a gate. */}
@@ -102,7 +102,7 @@ export function DiverRowTrigger({
               {t("manifest.medicalAlertChip")}
             </Badge>
           ) : null}
-          {/* **The desk wrote this one off** (#1209). On the
+          {/* **The desk wrote this one off**. On the
             row and not in the sheet, unlike "Checked in":
             that one is routine and a tap away is fine, this
             is the reason a crew member should stop looking.
@@ -136,21 +136,21 @@ export function DiverRowTrigger({
  * The quiet lines under a diver's name: the welcome word, and the diver's own
  * "running late".
  *
- * **The welcome word** (issue #1182, delight report D22; ADR
- * 20260904-reef-all-the-way-down slice 16d): "First dive with us", "Back after
+ * **The welcome word** (ADR 20260904-reef-all-the-way-down slice 16d): "First dive with us", "Back
+ * after
  * 3 years". Muted text under the name, never a `Badge` and never inside the
  * roll-call circle — a badge is the profile decoration D22's boundary rules
  * out, and it would also take the row's one capsule away from an exception the
  * crew has to act on. It does not enter that priority chain at all, so a diver
  * with a cue and a birthday shows the birthday capsule *and* this line.
  *
- * **"Running late, said 7:42"** (#2319): the diver's word, on a dock row not
+ * **"Running late, said 7:42"**: the diver's word, on a dock row not
  * boarded yet (`runningLateOnManifest` decides), so the rail does not call
  * missing somebody who said they are on the way. The same quiet clothes and
  * for the same reason: it is context, never a roll-call result, and nothing
  * on this page counts it.
  *
- * **"Checked in at the desk"** (fourth review, item 15): the counter's word
+ * **"Checked in at the desk"**: the counter's word
  * on a dock row the crew has not called yet, so the gangway can tell the two
  * who are here from the eight still to come without opening eleven sheets.
  * The same quiet clothes: context, never a roll-call result, never a gate.

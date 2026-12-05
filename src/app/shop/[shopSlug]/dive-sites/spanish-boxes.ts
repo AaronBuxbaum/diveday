@@ -8,8 +8,8 @@ import {
 import { spanishFromName, spanishTextName } from "./spanish-box-names";
 
 /**
- * **The Spanish of a field, saved by the editor's one Save** (visual review
- * 2026-10-24, A11). The dive-site and course editors each carried a "Save
+ * **The Spanish of a field, saved by the editor's one Save**. The dive-site and course editors each
+ * carried a "Save
  * Spanish" form of their own below the save form, because forms cannot nest;
  * the boxes now sit inside the one form, under names of their own, and the
  * editor's action writes them with everything else.

@@ -51,7 +51,7 @@ export type SetupRequestFormWords = {
  * current tool are optional; an unanswered tool stays unanswered through
  * validation and storage.
  *
- * **"Which one?"** (2026-10-22) follows "A booking system" or "Dive-shop
+ * **"Which one?"** follows "A booking system" or "Dive-shop
  * software", and only those: the systems with a switching guide, and
  * "Another one". Optional, so a system with no guide never blocks a request.
  * A reader who came from a guide's door finds that system already answered
@@ -156,7 +156,7 @@ export function SetupRequestForm({
             className={controlClass}
           />
         </Field>
-        {/* Three boxes, any mix and none required (issue #4319): a shop with
+        {/* Three boxes, any mix and none required: a shop with
             no boat reads as welcome, and the reply asks about the rest. */}
         <Field label={words.runs} group>
           <div className={choiceGridClass}>

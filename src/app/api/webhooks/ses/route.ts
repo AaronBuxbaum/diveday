@@ -98,7 +98,7 @@ export async function POST(request: Request) {
     });
   }
   // A month-end send to the bookkeeper that bounced, or was delivered after
-  // one did (issue #2798). Matched by the message's shop tag and the address
+  // one did. Matched by the message's shop tag and the address
   // on file; the line carries the shop and the outcome, never the address.
   for (const outcome of sesBookkeeperOutcomesFromData(data, nowDate())) {
     const result = await recordBookkeeperDeliveryOutcome(db, {

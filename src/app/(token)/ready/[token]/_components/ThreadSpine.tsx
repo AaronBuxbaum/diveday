@@ -39,7 +39,7 @@ export const THREAD_STATUS_TEST_ID = "thread-status";
  * **The page's one status statement.** What is next, then how far along, and
  * nothing else on the page may say either.
  *
- * **The next step leads, as a heading** (UX review 2026-10-10, item 9). The
+ * **The next step leads, as a heading**. The
  * count used to lead as a large figure, so a diver who had just paid opened
  * the thread on a big "0" beside "of 4 done · Next: Sign": the first number
  * after paying read as a failing grade, and the one thing they could do was the
@@ -176,7 +176,7 @@ export function ThreadSpine({
   /**
    * The checklist's name, for a screen reader only: the step bodies hold H3s
    * ("Want a morning pickup?", "I could use a hand") that otherwise sat under
-   * the page's H1 with nothing between (fourth review, item 47). The status
+   * the page's H1 with nothing between. The status
    * line above already says it to a sighted reader.
    */
   heading?: string;

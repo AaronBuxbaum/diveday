@@ -285,8 +285,7 @@ export function ImportPhase({
       intro={t("switching.common.bringFileIntro")}
     >
       <StepList steps={steps} />
-      {/* The preview is drawn once on the site, on the hub (visual review
-          2026-10-24, B14); every guide links to it. */}
+      {/* The preview is drawn once on the site, on the hub; every guide links to it. */}
       <Link
         href="/switching#preview"
         className={buttonClass({

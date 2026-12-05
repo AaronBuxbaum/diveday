@@ -109,7 +109,7 @@ const executedDiveSchema = z.object({
   current: z.string().trim().max(120).optional(),
   // Bounded here, believed nowhere: `upsertExecutedDive` checks it against the
   // catalog *and* against the site's own field guide, since a constraint that
-  // lives in a `<select>` is a suggestion (issue #1190).
+  // lives in a `<select>` is a suggestion.
   observedSpeciesSlug: z.union([z.literal(""), z.string().trim().max(80)]).optional(),
   observedSpeciesEntries: z
     .array(z.object({ slug: z.string().max(80).nullable(), name: z.string().max(80).nullable() }))
@@ -117,7 +117,7 @@ const executedDiveSchema = z.object({
     .optional(),
   // Bounded here and refused again in the write: a note with no reason above it
   // is `upsertExecutedDive`'s own refusal, because the pairing is a domain rule
-  // and a `<select>` beside a `<textarea>` is a suggestion (issue #1184).
+  // and a `<select>` beside a `<textarea>` is a suggestion.
   planChangeReason: z.union([z.literal(""), z.enum(PLAN_CHANGE_REASONS)]).optional(),
   planChangeNote: z.string().trim().max(PLAN_CHANGE_NOTE_MAX).optional(),
 });
@@ -130,14 +130,14 @@ const executedDiveSchema = z.object({
  * nothing, was told nothing, and watched the form come back holding the last
  * saved row. The likeliest reading of that is "it saved" — and what is written
  * here is what `buildIncidentExport` later seals into a document an
- * investigator or a treating physician reads (issue #1018).
+ * investigator or a treating physician reads.
  */
 export type ExecutedDiveResult =
   | { status: "ok" }
   | { status: "error"; reason: ExecutedDiveRefusal | "invalid" | "invalid_time" | "wrong_dive" };
 
 /**
- * *Got it* — this staffer has read the catch-up strip (issues #1202, #1187).
+ * *Got it* — this staffer has read the catch-up strip.
  *
  * The whole act, and deliberately nothing more: it takes no form data, returns
  * nothing, and redirects nowhere. The strip is above the instrument on a
@@ -522,7 +522,7 @@ const noteSnagSchema = z.object({
 export type SnagResult = { ok: true } | { ok: false; reason: "error" | "note_invalid" } | null;
 
 /**
- * **Note a problem** against one checklist line (fifth-loop ideas, item 1):
+ * **Note a problem** against one checklist line:
  * written on this departure's boat for its next crew to read. Informs, never
  * gates, like the tap beside it.
  */
@@ -729,14 +729,14 @@ export async function formBuddyTeamAction(ctx: ManifestActionContext, formData: 
 }
 
 /**
- * **"Team up each party"** (fifth-loop ideas, item 50): one team per party of
+ * **"Team up each party"**: one team per party of
  * two or three divers not yet on a team, each through `formBuddyTeam`, and a
  * party nobody has said is adult only when its box was ticked. The panel comes
  * back open with the teams on it to check.
  */
 export async function teamUpPartiesAction(ctx: ManifestActionContext, formData: FormData) {
   const staff = await manifestStaff(ctx);
-  // Each ticked "18 or over" box names one party's exact seats (issue 2808);
+  // Each ticked "18 or over" box names one party's exact seats;
   // `formPartyTeams` matches them against its own plan, so a key naming
   // anything else teams nothing.
   const confirmedAdultParties = formData

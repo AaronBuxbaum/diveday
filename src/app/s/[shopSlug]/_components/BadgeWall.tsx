@@ -26,8 +26,8 @@ export function BadgeWall({
   t: DiverTranslator;
   className?: string;
   /**
-   * The most pills a phone shows before a quiet "N more" opens the rest
-   * (#4933). The welcome band sets it so its two doors stay on the first
+   * The most pills a phone shows before a quiet "N more" opens the rest.
+   * The welcome band sets it so its two doors stay on the first
    * screen; from `sm` up every pill shows as before. The year counts as a pill.
    */
   phoneLimit?: number;

@@ -48,7 +48,7 @@ export default async function ProfileSettingsPage({
       description={t("settings.main.profile.description")}
       banner={noticeFromParam(notice, profileNoticeMessages(t))}
       // The saved storefront opens in a new tab, so a draft in this form
-      // survives the look (visual review 2026-10-24, A30).
+      // survives the look.
       actions={
         <a
           href={publicSchedulePath(shop.slug)}

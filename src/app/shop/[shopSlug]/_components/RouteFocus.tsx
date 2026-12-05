@@ -46,7 +46,7 @@ function focusHeading(h1: HTMLElement): void {
 }
 
 /**
- * **Where focus goes after a staff route change** (#2638, decided 2026-10-16).
+ * **Where focus goes after a staff route change**.
  *
  * Following a link leaves focus on the anchor, and the client router keeps
  * the old route mounted but hidden, so Chromium answered a keyboard user's

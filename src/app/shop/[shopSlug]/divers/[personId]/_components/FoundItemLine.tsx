@@ -4,8 +4,8 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
- * Something the crew found against this diver's seat, still waiting (fifth
- * loop, item 7): said under the header so the desk hands it over on this
+ * Something the crew found against this diver's seat, still waiting: said under the header so the
+ * desk hands it over on this
  * visit. Nothing at all when nothing is waiting.
  */
 export function FoundItemLine({

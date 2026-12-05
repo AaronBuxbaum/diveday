@@ -16,7 +16,7 @@ import { MergePreview } from "./MergePreview";
 export const instant = true;
 
 /**
- * **Merge one diver record into another** (issue #1240): the side-by-side a
+ * **Merge one diver record into another**: the side-by-side a
  * staffer reads, and the choices they make, before two records become one.
  * `personId` is the record merged away and `survivorId` the record kept; the
  * preview's own "Keep … instead" swaps the two segments.
@@ -44,7 +44,7 @@ export default async function MergeDiverPage({
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
 
-  // A refused merge names the departure it collided on (issue #2333). The URL
+  // A refused merge names the departure it collided on. The URL
   // carries only its id; the words come from this shop's own trip row, so a
   // crafted link can name nothing the shop does not hold.
   const conflictTripId =

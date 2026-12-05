@@ -5,7 +5,7 @@ import { formatDateTimeTz } from "@/lib/time/format";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 
 /**
- * **What the shop sent this diver** (issue #3660): the confirmation, the
+ * **What the shop sent this diver**: the confirmation, the
  * reminders, the recap and the rest, one line each, with how it landed. The
  * thread above holds what they wrote and what staff typed back; this is the
  * rest of the conversation, so "did we tell them?" is answered on the record.

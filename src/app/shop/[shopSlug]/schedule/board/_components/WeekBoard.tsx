@@ -59,7 +59,7 @@ export type WeekDeparture = {
   unpriced: boolean;
   /**
    * A rehearsal departure (ADR 20261012-rehearsal-departures): it wears its
-   * own mark in the flag's slot and is never asked for a price (#2395).
+   * own mark in the flag's slot and is never asked for a price.
    */
   rehearsal: boolean;
   /**
@@ -73,7 +73,7 @@ export type WeekDeparture = {
   /** Dock sightings and people booked twice, for a person to sort out (`ConflictFlag`). */
   conflicts?: WeekConflictCounts | null;
   /**
-   * "Marcus Webb away Sat, Oct 17 – Sun, Oct 18" (fourth review, item 12):
+   * "Marcus Webb away Sat, Oct 17 – Sun, Oct 18":
    * rostered people who said they are away on a day this departure meets,
    * preformatted. Absent or null when nobody is.
    */
@@ -100,8 +100,8 @@ export type WeekEntry = WeekDeparture & {
   /** "Molasses Reef · Mantis II · $95", or "Sailed" for a boat already home. */
   meta: string;
   /**
-   * **Who is crewing this departure**, in the shop's own order — lead first
-   * (#1923). Empty means nobody is assigned, which is the gap the board
+   * **Who is crewing this departure**, in the shop's own order — lead first.
+   * Empty means nobody is assigned, which is the gap the board
    * exists to show and never the same thing as "the usual people".
    *
    * It is the whole assignment rather than a formatted sentence, because the
@@ -365,7 +365,7 @@ function PriceFlag({
 /**
  * The staff board as a **week** — seven columns, one per day, at `xl` (1280px)
  * and up only. Below that the vertical day stream renders instead, unchanged
- * (H-20260827-clearwater-week-board-roadmap, 2026-08-27).
+ * (H-20260827-clearwater-week-board-roadmap).
  *
  * **This component must not drift from ADR
  * 20260827-clearwater-surface-language, decision 5**, which is what it exists
@@ -538,7 +538,7 @@ function WeekBoat({
           </p>
           {meta ? <p className="mt-0.5 text-sm text-muted">{meta}</p> : null}
           {/* **The one line a departure prints about its people**, and only
-              when it is the exception (#1923, principle 9). It sheds the muted
+              when it is the exception (principle 9). It sheds the muted
               class where there *is* a habit — a line printed only when it
               differs should not read like the caption it replaced. "Nobody
               yet" is warning ink either way. */}
@@ -554,7 +554,7 @@ function WeekBoat({
               )}
             </p>
           ) : null}
-          {/* **Rostered and away** (fourth review, item 12), on boats and
+          {/* **Rostered and away**, on boats and
               course bars alike and whatever the usual crew: the staffing
               week's warning, said where the departure is planned. */}
           {departure.crewAway ? (
@@ -634,7 +634,7 @@ function WeekBoat({
  * stream owns the cursor paging that reaches past this week, and what happens
  * to a reader who was scrolling forward through departures is a product
  * question, not a layout one. Until then the two compositions stay as they
- * were, panels rendered once outside both (issue #1309).
+ * were, panels rendered once outside both.
  */
 export function WeekBoard({
   week,
@@ -679,7 +679,7 @@ export function WeekBoard({
   }
   // **The habit this week runs with**, voted on here rather than handed down,
   // so nothing can pass the grid a `usual` that disagrees with the rows it is
-  // about to draw (#1923; the rule is `src/lib/crew-and-boats/usual-crew.ts`). Boats only:
+  // about to draw (the rule is `src/lib/crew-and-boats/usual-crew.ts`). Boats only:
   // the vote is over departures that have a crew to assign, and a course bar
   // names its instructor in its own meta.
   const usualCrew = mostCommonCrew(
@@ -703,7 +703,7 @@ export function WeekBoard({
     // `data-week-board` is the copy-free hook a test asks "is the board
     // here?" with. The `aria-label` beside it is localised, so a Spanish run
     // cannot name the region — which is the same reason the day stream this
-    // replaced carried `data-day-stream` (#1923).
+    // replaced carried `data-day-stream`.
     <section data-week-board="" aria-label={week.ariaLabel}>
       {/* Paging is by week, so the control is a pair of steps and a way home
           — not a cursor. `WeekPager` (src/components/ui/week-pager.tsx) is

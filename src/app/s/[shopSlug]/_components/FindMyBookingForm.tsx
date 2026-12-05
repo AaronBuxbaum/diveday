@@ -13,7 +13,7 @@ import { type FindMyBookingFormState, requestFindMyBookingAction } from "../acti
 const INITIAL_STATE: FindMyBookingFormState = {};
 
 /**
- * "Can't find your link?" (issue #723) — the way back for a diver whose
+ * "Can't find your link?" — the way back for a diver whose
  * confirmation email went to spam, was mistyped, or was never read before
  * checking out of the hotel. One row of the schedule's group of asks
  * (`DisclosureRowList`), collapsed like its siblings: it exists for the diver

@@ -16,7 +16,7 @@ import { courseDaysForMeetings } from "@/lib/training/courses";
 import { buildReadySnapshot } from "./ready-snapshot";
 
 /**
- * **The copy of `/ready/<token>` a phone keeps for no signal** (issue #3225):
+ * **The copy of `/ready/<token>` a phone keeps for no signal**:
  * a JSON snapshot of one verified booking, fetched by the `/ready/` service
  * worker (`src/worker/ready-page-cache.ts`) each time the page is kept.
  *

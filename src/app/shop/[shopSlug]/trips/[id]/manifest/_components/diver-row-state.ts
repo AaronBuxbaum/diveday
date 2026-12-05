@@ -63,10 +63,10 @@ export function diverRowState(
     boardedEarlier: diver.boardedEarlier,
     notBackAboard: rowState.notBackAboard,
   });
-  // **"Running late, said 7:42"** (#2319): the diver's word, on a dock row
+  // **"Running late, said 7:42"**: the diver's word, on a dock row
   // not boarded yet. Context under the name, never a roll-call result.
   const lateAt = runningLateOnManifest({ checkpoint, ...diver, rollCallState: rc?.state });
-  // **The desk's check-in, on the dock row** (fourth review, item 15): "who
+  // **The desk's check-in, on the dock row**: "who
   // are we still waiting for?" is the gangway's question, and the desk has
   // already answered half of it. Departure only, and only until the crew says
   // something of its own: once a diver is boarded or left ashore the crew's
@@ -92,7 +92,7 @@ export function diverRowState(
   // the priority when a diver is several things at once, loudest first
   // — a team that did not come back after a dive outranks a desk
   // blocker outranks a split buddy team at the dock outranks a medical
-  // blocker a diver was boarded over (after a dive, #2380) outranks a medical
+  // blocker a diver was boarded over (after a dive) outranks a medical
   // warning outranks the crew's duty of care to a minor outranks
   // an advisory outranks a birthday. Everything not chosen here still
   // reaches paper, unconditionally. On screen the panel one tap away
@@ -103,7 +103,7 @@ export function diverRowState(
   //
   // **The medical warnings** (`medicalWarningChips`, strongest first):
   // a rider riding only under a "no" or an open referral (H-20261009-rider-snorkeler-medical), an
-  // earlier refusal (H-20261007-after-physician-says-no), a referral replaced (#1282). Each boards,
+  // earlier refusal (H-20261007-after-physician-says-no), a referral replaced. Each boards,
   // so none is a blocker, but the crew at the rail decides with it in
   // view. The capsule takes the first; paper prints the rest, and
   // every other fact the capsule did not take, never one twice.
@@ -138,7 +138,7 @@ export function diverRowState(
   // kind below is the capsule the row actually draws.
   const buddyAlerted = Boolean(diver.buddyAlert && diver.buddyTeam);
   const minorAge = Boolean(diver.minor && diver.age !== null && diver.age !== undefined);
-  // **One chain** (issue #2307): the kind is decided once, and the
+  // **One chain**: the kind is decided once, and the
   // capsule is drawn from the kind, so the screen and the printed block
   // below can never disagree about which fact the row already carries.
   const capsuleKind: DiverCapsuleKind | null =
@@ -161,7 +161,7 @@ export function diverRowState(
                     : diver.birthday
                       ? "birthday"
                       : null;
-  // **The hold the capsule did not take** (#2380 review): a split team
+  // **The hold the capsule did not take**: a split team
   // after a dive outranks it, `blockedAtDock` is quiet after a dive, and a
   // referred or refused record draws no waiver fact, so without this the
   // hold has no place on screen. The panel names it; the capsule never

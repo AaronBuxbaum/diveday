@@ -33,7 +33,7 @@ export function MoveSeatControl({
     cancel: string;
   };
   carriedChartersNote?: string;
-  /** Said on a party lead's form, which moves the whole party and posts `party=1` (#2556). */
+  /** Said on a party lead's form, which moves the whole party and posts `party=1`. */
   partyNote?: string;
   /** The seats that move together; a departure with fewer left cannot be chosen. */
   partySeats?: number;

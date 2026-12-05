@@ -10,7 +10,7 @@ import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
  * **The checkpoint this page opens on, and its manifest**: the one the URL
  * asked for, or the dock when it asked for none.
  *
- * Two other answers, and neither is the dock (#2508):
+ * Two other answers, and neither is the dock:
  *
  * - `{ stale: true }` for a `?checkpoint=` this departure's plan does not
  *   have. The page redirects to its canonical address rather than render the
@@ -35,7 +35,7 @@ export function openCheckpoint(
   const checkpoint: RollCallCheckpoint = checkpointManifest.checkpoint;
   // Held seats are settled once, here, so every reader on the page — the
   // not-back-aboard alarm, the buddy builder, both roll calls — sees the seat
-  // and never the matched person's particulars (issue #1690).
+  // and never the matched person's particulars.
   const manifest = {
     ...checkpointManifest,
     divers: checkpointManifest.divers.map(withholdHeldSeatParticulars),

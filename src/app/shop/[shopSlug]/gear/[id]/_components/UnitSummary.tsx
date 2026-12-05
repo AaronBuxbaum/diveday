@@ -17,7 +17,7 @@ import { KindFacts } from "./KindFacts";
 import { StatusControls, UnitStatusLine } from "./UnitStatus";
 
 /**
- * **One summary panel** (visual review 2026-10-24, A19): the status line, the
+ * **One summary panel**: the status line, the
  * record's facts as a list, and the acts that change the unit's standing.
  * Status and Details were two cards, and Details held nothing but its own
  * Edit door. "Edit details" is the page header's door now; the form opens

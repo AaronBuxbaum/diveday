@@ -59,7 +59,7 @@ const courseRosterForm = z.object({
 /**
  * The one path from "this shop's own instructor taught and ran this course"
  * to a level card (`cards`, kind = level) this shop's own booking gate will actually read
- * (issue #717) — a per-student tap on the course session's own roster,
+ * — a per-student tap on the course session's own roster,
  * never automatic. See `issueShopCertification`'s doc comment for why the
  * card lands `verified` immediately with no number yet.
  */
@@ -118,7 +118,7 @@ export async function certifyDiverFromRosterAction(
         : null;
   if (!level && !specialty && award !== "nitrox") redirect(back);
 
-  // **The student hears it** (third UX review, item 14): a new level card is
+  // **The student hears it**: a new level card is
   // the course's peak, and until now it was silent. Only a card this tap
   // wrote, so a repeat tap sends nothing; a specialty or nitrox card waits for
   // the physical card and is not news yet. Best-effort: the card stands
@@ -147,7 +147,7 @@ export async function certifyDiverFromRosterAction(
 }
 
 /**
- * **"Processed with PADI"** (fifth-loop ideas, item 46): tick a card this
+ * **"Processed with PADI"**: tick a card this
  * session issued as submitted to its agency, or take the tick back. Any live
  * staffer may, as with the materials tick; the stamp names who. Scoped to a
  * card this session issued, so a posted id from elsewhere changes nothing.
@@ -177,8 +177,7 @@ export async function markCardProcessedAction(
 }
 
 /**
- * **What this student does next, in the instructor's own words** (issues #1196
- * and #1205).
+ * **What this student does next, in the instructor's own words**.
  *
  * Beside the certify tap and under the same condition, because both are acts
  * of teaching a session. The refusals come from the writer rather than from

@@ -37,7 +37,7 @@ export const metadata: Metadata = { title: "Dock-day rhythm — DiveDay" };
  * beneath, with the sites whose own bottom time overrides the shop-wide one;
  * then the crew's lead time, the turnaround and how divers pay at the desk.
  *
- * **One form, one Save** (visual review 2026-10-24, A01; Aaron 2026-10-23):
+ * **One form, one Save**:
  * the four sections were four forms with four Saves. They are headed groups of
  * one form now, and the Save rides the bottom edge (`StickyFormActions`, as
  * Features does) with the outcome beside it (`saveDockDayAction`).
@@ -103,7 +103,7 @@ export default async function DockDaySettingsPage({
           </GroupLabel>
           <TurnaroundFields shop={shop} t={t} />
         </section>
-        {/* How divers pay at the desk (fifth-loop ideas, item 21): one sentence
+        {/* How divers pay at the desk: one sentence
             after every "due at the shop", so a visitor brings cash or a card. */}
         <section aria-labelledby="dock-day-desk" className="space-y-3">
           <GroupLabel as="h2" id="dock-day-desk">

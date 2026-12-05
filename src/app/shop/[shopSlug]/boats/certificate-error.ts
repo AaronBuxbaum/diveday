@@ -27,7 +27,7 @@ function count(raw: string | undefined): number | null {
 }
 
 /**
- * The departures' dates, as the redirect carried them (`2026-10-11,…`), joined
+ * The departures' dates, as the redirect carried them (…`), joined
  * in the shop's language — or null when the list is missing or not dates.
  */
 function datesList(raw: string | undefined, locale: string): string | null {

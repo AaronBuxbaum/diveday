@@ -17,7 +17,7 @@ import { sheetPrinted } from "../../../../print/_components/ShopSheet";
 /**
  * One diver's rental slip, the packing list printed for one booking (`?diver=<bookingId>`): what they have and when it is due back, for the
  * counter to print and hand over (ADR 20260815-minimal-gear-register), as one
- * sheet of the shop's paper (`RentalSlip`, issue #2745).
+ * sheet of the shop's paper (`RentalSlip`).
  *
  * The trip slip is read-only and carries no bill: a list of unit tags and one
  * date, then the shared foot (`RentalTicketReceipt`, which owns the terms,

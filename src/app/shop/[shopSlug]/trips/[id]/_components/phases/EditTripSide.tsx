@@ -118,8 +118,7 @@ export function CallOffCard({
       aria-label={t("trips.clock.edit.callOff")}
       className={`${CARD} scroll-mt-24`}
     >
-      {/* **One quiet door at rest** (design review of the final screens, finding
-          12): the weather call, the day's and cancelling are destructive, so
+      {/* **One quiet door at rest** (design review of the final screens): the weather call, the day's and cancelling are destructive, so
           they wait behind "Call it off…"; an answer arrives with it open. */}
       <AutoOpenDetails
         openOnHash="call-off"

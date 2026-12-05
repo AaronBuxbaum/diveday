@@ -4,7 +4,7 @@ import { getCourseBySlug } from "@/features/training/courses";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
 
 /**
- * **Where a course preview is minted**, and the only place it is (issue #1735).
+ * **Where a course preview is minted**, and the only place it is.
  *
  * A course the shop has hidden answers 404 at the edge now, because leaving
  * `is_active` to the page put a draft on 200 and a slug that never existed on

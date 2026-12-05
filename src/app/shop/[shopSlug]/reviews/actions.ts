@@ -45,7 +45,7 @@ import { nowDate } from "@/lib/time/clock";
 
 /**
  * One review's controls, as posted. Every field but the id is optional, and a
- * reason or note the form did not send reads as absent (issue #2233).
+ * reason or note the form did not send reads as absent.
  */
 const reviewRowForm = z.object({
   reviewId: z.string().default(""),
@@ -132,7 +132,7 @@ export async function reviewRowAction(
 
   if (form.intent === "crew-thanks") {
     // Pass the thanks a diver left a crew member on to them, or keep it back
-    // (loop 5, row 6; issue #4261). Nothing reaches the crew until passed.
+    //. Nothing reaches the crew until passed.
     // Owner or manager only, matching who may reply to reviews and read the thanks.
     if (
       !(await canPersonReplyToReviews(await getDb(), session.user.shopId, session.user.personId))
@@ -232,7 +232,7 @@ export async function publishReviewsAction(
 }
 
 /**
- * **A staffer says one private pulse is dealt with** (D40, issue #1200).
+ * **A staffer says one private pulse is dealt with**.
  *
  * The one act on this page that still redirects, and deliberately. Every other
  * control here settles in place because it moves a row between three long
@@ -245,7 +245,7 @@ export async function publishReviewsAction(
  * Shop comes from the session and is re-checked inside `markRecapPulseAddressed`,
  * so a form replayed against another shop's pulse id changes nothing (CR-007).
  *
- * **Owner/manager only** (issue #1410). A pulse is private diver-authored
+ * **Owner/manager only**. A pulse is private diver-authored
  * content; acting on one is part of reading it, so it takes the same gate the
  * panel does — `canReadPrivateRecapPulse`, whose own doc says why it is the
  * pulse's predicate and not the reports gate this used to borrow

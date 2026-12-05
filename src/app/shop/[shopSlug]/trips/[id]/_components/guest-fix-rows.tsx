@@ -110,7 +110,7 @@ type Seat = {
   reachable: boolean;
   /**
    * Where an unreachable guest signs instead: their party's queue, or their
-   * own one-seat counter queue (issue #3984). Null when a link reaches them
+   * own one-seat counter queue. Null when a link reaches them
    * or the seat waits on who it is.
    */
   counterHref: string | null;

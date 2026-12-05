@@ -40,7 +40,7 @@ export function RequestReferenceRow({
   /**
    * The day's one act, the same on every request it answers (visual review
    * A23), so a day reached only by second choices and flexible neighbours
-   * still has a door (layer 3 review, run B, item 1). Absent for a reader
+   * still has a door (layer 3 review, run B). Absent for a reader
    * the schedule builder refuses.
    */
   openDeparture?: { href: string; label: string };
@@ -51,8 +51,7 @@ export function RequestReferenceRow({
   return (
     <LedgerRow as="li">
       {/* One line from `sm`: the words, then the day's act at the end of the
-          same line; a phone wraps the act under them (visual review
-          2026-10-24, A23). */}
+          same line; a phone wraps the act under them. */}
       <div className="flex min-w-0 flex-col items-start gap-x-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <p className="min-w-0 text-sm text-muted">
           <span className="font-medium">{name}</span>

@@ -89,7 +89,7 @@ export function RegisterRentOutPanel(props: {
 
 /**
  * **Rent out** — lend units from the register to somebody who is not on a
- * boat (ADR 20260815-minimal-gear-register, amended 2026-10-08). The
+ * boat (ADR 20260815-minimal-gear-register). The
  * register's own panel, opened by `?add=rental`.
  *
  * Three steps in one panel, each a plain form whose answer rides in the URL:

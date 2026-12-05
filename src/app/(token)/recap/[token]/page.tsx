@@ -37,7 +37,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { token } = await params;
   const t = diverTranslator(await requestLocale());
-  // The link's epoch is read from the booking (issue #3982), so this is a
+  // The link's epoch is read from the booking, so this is a
   // request-time read.
   await connection();
   const bookingId = await openRecapLink(await getDb(), token);

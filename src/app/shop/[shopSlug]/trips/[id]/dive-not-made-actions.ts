@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * **"Dive N not made", and its undo** (issue #4681), from Wrapped up. The
+ * **"Dive N not made", and its undo**, from Wrapped up. The
  * safety contract lives in `recordDiveNotMade` (`src/db/trips/dive-not-made.ts`),
  * which re-checks every condition under the trip's lock; the shop and the
  * person come off the session, never the form. Each outcome lands back on

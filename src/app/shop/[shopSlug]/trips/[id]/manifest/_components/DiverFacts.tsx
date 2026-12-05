@@ -16,7 +16,7 @@ import type { EmergencyTextFacts } from "./emergency-text";
  * A blocker's sentence on this diver's row: the crew's (`crewBlockerText`).
  * A held seat says the desk must settle it, and that other holds may still
  * apply when withholding dropped any, without naming the matched person or
- * which hold it was (dive-domain review 2026-10-06). "Confirm who this is"
+ * which hold it was. "Confirm who this is"
  * stays on the Trip page, beside the control that does it.
  */
 export function diverBlockerText(
@@ -37,7 +37,7 @@ export function diverBlockerText(
  * nothing to print, and the printed manifest is the document a coastguard
  * reads, so it keeps every fact without asking paper to disclose.
  *
- * The one exception is a held seat (`identityWithheld`, issue #1690): the
+ * The one exception is a held seat (`identityWithheld`): the
  * facts on file belong to the matched person, not provably to whoever is
  * aboard, so paper says they wait for confirmation, exactly as the screen does.
  * A wrong next of kin on the coastguard's sheet is worse than none.
@@ -70,18 +70,18 @@ export function DiverFacts({
   columns: 1 | 2;
   /**
    * Where a medical-history warning links to the record it is about, on
-   * screen only: an unanswered referral (issue #2195) and an earlier refusal
-   * (issue #2348). Paper has nothing to tap. Absent, both are drawn unlinked.
+   * screen only: an unanswered referral and an earlier refusal.
+   * Paper has nothing to tap. Absent, both are drawn unlinked.
    */
   waiverHref?: (record: { personId: string; recordId: string }) => string;
   /**
-   * The emergency contact's own box, on screen (visual review 2026-10-24,
-   * B08): the card holds contact facts only, and every other fact sits
+   * The emergency contact's own box, on screen: the card holds contact facts only, and every other
+   * fact sits
    * beside it. Paper passes nothing.
    */
   contactClassName?: string;
   /**
-   * The departure's facts for "Draft a text" under the contact (issue #4256),
+   * The departure's facts for "Draft a text" under the contact,
    * on screen only. Never on a held seat: the draft would name a person the
    * desk has not confirmed is the one aboard.
    */
@@ -91,7 +91,7 @@ export function DiverFacts({
   // The pickup belongs to the booking, not to the matched person, so a held
   // seat keeps it.
   // The two warning days, in the shop's zone and with the year: the refusal by
-  // the physician's evaluation (dive-domain review of #2163).
+  // the physician's evaluation.
   const warningDays = medicalWarningDays(diver.medicalWaiver, timezone, diver.riderMedicalHold);
   // A rider boarding riding only under a medical hold (H-20261009-rider-snorkeler-medical): said in full on
   // screen and paper alike, with no medical mark to hang it on.
@@ -111,9 +111,9 @@ export function DiverFacts({
   if (diver.identityWithheld) {
     // Said, on screen and on paper alike, rather than "Not on file": a held
     // seat with no contact reads as a diver who has none, which is a wrong
-    // fact. The confirm control is ashore, on the Trip page (issue #1690).
+    // fact. The confirm control is ashore, on the Trip page.
     // The one contact a held seat carries is the one the desk recorded for
-    // the person on it (issue #2145), never the matched record's.
+    // the person on it, never the matched record's.
     return (
       <div className={`grid gap-2 text-base${columns === 2 ? " sm:grid-cols-2" : ""}`}>
         <p className="text-muted">{t("manifest.identityWithheldDetails")}</p>
@@ -209,7 +209,7 @@ export function DiverFacts({
           ))}
         </p>
       ) : null}
-      {/* A training dive (issue #2275): the course it counts toward, then
+      {/* A training dive: the course it counts toward, then
           the warnings — no instructor aboard, or a mark cleared with its
           course forms unsigned, naming who decided. */}
       {training.fact ? <p>{training.fact}</p> : null}
@@ -233,7 +233,7 @@ export function DiverFacts({
                   ? // The questionnaire referred this diver and a physician
                     // cleared them. A crew member reading the manifest at the
                     // rail is entitled to know that, rather than seeing it
-                    // spelled the same as a self-declaration (issue #1252).
+                    // spelled the same as a self-declaration.
                     t("manifest.medicalClearedByPhysician")
                   : t("manifest.medicalWaiverSigned")}
           </span>
@@ -249,7 +249,7 @@ export function DiverFacts({
             </span>
           ) : null}
           {/* An earlier release was refused by a physician, and this one
-              cleared the diver without a second physician (issue #2158). Not
+              cleared the diver without a second physician. Not
               a block; the crew at the rail decides with it in view. */}
           {diver.medicalWaiver.overriddenRefusal ? (
             <span className="mt-0.5 block font-medium text-warning-strong">
@@ -257,7 +257,7 @@ export function DiverFacts({
                 date: formatCalendarDate(warningDays.refusedOn ?? "", locale),
               })}
               {/* The refused record, one tap away, as the weaker referral
-                  warning below already is (issue #2348). */}
+                  warning below already is. */}
               {waiverHref ? (
                 <>
                   {" "}
@@ -273,14 +273,14 @@ export function DiverFacts({
           ) : null}
           {/* The signature standing here replaced a referral instead of
               answering it — nobody's fault, and not a block, but a crew member
-              at the rail is the person best placed to ask (issue #1282). */}
+              at the rail is the person best placed to ask. */}
           {diver.medicalWaiver.overriddenReferralAt ? (
             <span className="mt-0.5 block font-medium text-warning-strong">
               {t("manifest.medicalReferralUnresolved", {
                 date: formatCalendarDate(warningDays.referredOn ?? "", locale),
               })}
               {/* The override stands, and the warning links back to the
-                  referral (Aaron, 2026-10-09, issue #2195, amending H-20261007-after-physician-says-no). */}
+                  referral (amending H-20261007-after-physician-says-no). */}
               {waiverHref && diver.medicalWaiver.overriddenReferral ? (
                 <>
                   {" "}

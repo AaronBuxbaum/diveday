@@ -59,7 +59,7 @@ export type StageStripCopy = {
   };
   /**
    * The last after-dive count is still open (`homewardCheckpointGap`), so
-   * Home asks first and names the count (issue #3896). The crew's word stays
+   * Home asks first and names the count. The crew's word stays
    * final: the confirm records Home all the same.
    */
   homeConfirm?: { question: string; confirmLabel: string; backLabel: string };
@@ -88,8 +88,7 @@ export function StageStrip({
     // Paper says the stage in a word, on the Boat tab's sheet (`PrintedStage`).
     <section aria-label={copy.legend} className="mt-4">
       <h2 className={groupLabelClass()}>{copy.legend}</h2>
-      {/* **One row of five, the checkpoint switch's own control** (visual
-          review 2026-10-24, B06; `boat-segments.ts`). The words used to wrap
+      {/* **One row of five, the checkpoint switch's own control** (`boat-segments.ts`). The words used to wrap
           3 + 2 as outline buttons above a differently drawn Dock / Dive 1 /
           Dive 2 track: two selectors one above the other in two idioms. A
           phone takes the short word, and a row still too wide scrolls inside

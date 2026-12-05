@@ -36,7 +36,7 @@ export function DiverRowPrint({
   diver: TripManifest["divers"][number];
   /**
    * The diver's own words, only on a packet printed **with** the medical
-   * alerts (issue #2990), which recorded the print on their trail first.
+   * alerts, which recorded the print on their trail first.
    * Absent on every other print: the flag only.
    */
   printedAlert?: string;
@@ -76,9 +76,9 @@ export function DiverRowPrint({
           </Badge>
         )}
         {diver.checkedIn ? <Badge tone="neutral">{presenceText(t, "arrived")}</Badge> : null}
-        {/* The fact only (issue #2960) on the default print: the words stay
+        {/* The fact only on the default print: the words stay
           behind the tap and on the crew's offline copy. "Print with medical
-          alerts" puts them under the row instead (below, issue #2990). */}
+          alerts" puts them under the row instead (below). */}
         {diver.medicalAlert && !diver.identityWithheld && !printedAlert ? (
           // Two sentences, wider than a sheet's column: it wraps rather than clips.
           <span data-print-critical className="px-2 py-0.5">

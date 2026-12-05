@@ -131,7 +131,7 @@ export default async function PublicCoursesPage({
   const courseList = catalog.filter(
     (course) => !selectedAgency || course.agency.trim().toLowerCase() === selectedAgency,
   );
-  // When each course next runs, the shelf's own read (fourth review, item 33).
+  // When each course next runs, the shelf's own read.
   const nextStarts = await upcomingSessionsByCourse(
     db,
     shop.id,

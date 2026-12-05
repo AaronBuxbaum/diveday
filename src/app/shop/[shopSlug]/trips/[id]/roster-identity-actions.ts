@@ -88,7 +88,7 @@ export async function confirmDiverIdentityAction(
   if (form.applyPaidGear) {
     await applyPaidRentalKindsToFit(db, { shopId: s.user.shopId, bookingId });
   }
-  // A held seat was sent no release (issue #2125); now that the desk knows
+  // A held seat was sent no release; now that the desk knows
   // who it is, it goes out the way a join's does, unless their signature
   // already covers it, and the notice says where it got to.
   const release = await sendReleasesOnceIdentityKnown(db, s.user.shopId, [bookingId]);
@@ -116,7 +116,7 @@ export async function splitDiverIdentityAction(
   if (!uuidParam(bookingId)) redirect(back);
   const db = await getDb();
   await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
-  // Who the new diver is, beyond a name (issue #2081). The email is checked
+  // Who the new diver is, beyond a name. The email is checked
   // for shape here; whether another record holds it is the writer's call.
   const email = blankableDiverEmailSchema.safeParse(form.email.trim());
   const phone = diverPhoneSchema.safeParse(form.phone);
@@ -152,7 +152,7 @@ export async function splitDiverIdentityAction(
   // seat stopped being held.
   await applyPaidRentalKindsToFit(db, { shopId: s.user.shopId, bookingId });
   // Every seat that moved is its own diver's now, and was sent no release
-  // while it was held (issue #2125): each goes out the way a join's does.
+  // while it was held: each goes out the way a join's does.
   const release = await sendReleasesOnceIdentityKnown(db, s.user.shopId, split.seatIds);
   revalidateAndRedirect(
     back,
@@ -162,7 +162,7 @@ export async function splitDiverIdentityAction(
 
 /**
  * Staff answer "another diver on file" to a seat held because two divers share
- * its name (issue #2129): the seat moves to the namesake the staffer picked and
+ * its name: the seat moves to the namesake the staffer picked and
  * **stays held**, so "Same person" is still asked of the new match. The write,
  * its refusals and its trail are `repointHeldBooking`'s; no release goes out,
  * because nobody is confirmed yet.

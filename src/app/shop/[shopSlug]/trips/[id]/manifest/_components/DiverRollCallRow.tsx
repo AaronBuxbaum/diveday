@@ -210,7 +210,7 @@ export function DiverRollCallRow({
               />
             ) : (
               // No tap, but still what was recorded: aboard or
-              // ashore before the held ring (review of #1840). The ring only
+              // ashore before the held ring. The ring only
               // where the dock withheld the tap, never on a closed roll call
               // (dive-domain review D8).
               <RollCallMark

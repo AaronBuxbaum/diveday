@@ -33,7 +33,7 @@ import { PickField } from "./PickField";
 /**
  * **The storefront's profile and branding** — the editor that was the Website
  * group's first row on the settings hub and is a page of its own now
- * (`/settings/profile`, #1854). The markup is the row's own, unchanged; only
+ * (`/settings/profile`). The markup is the row's own, unchanged; only
  * where it renders moved.
  */
 export function ProfileForm({
@@ -170,7 +170,7 @@ export function ProfileForm({
         <Field
           label={t("settings.main.profile.brandColor")}
           // The shade the storefront uses, shown as a swatch rather than
-          // spelled as a hex code (visual review 2026-10-24, A30).
+          // spelled as a hex code.
           hint={
             brandTheme?.adjusted ? (
               <ShadeHint shade={brandTheme.primary}>

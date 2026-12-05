@@ -4,7 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * **Who a staffer said is working it anyway** (issue #2678), under the crew
+ * **Who a staffer said is working it anyway**, under the crew
  * panel, each with **"No longer working it"** (dock review S2): the way back
  * when the plan changes, so Today's row and the diver-side mark return.
  * Nothing renders when nobody was acknowledged. A Server Component, so it

@@ -8,7 +8,7 @@ import type { EditableCourse } from "./course-types";
 /**
  * The editor's at-a-glance, who-may-enrol and what-the-fee-covers sections,
  * one component each, because the page opens the first and closes the other
- * two (visual review 2026-10-24, A11).
+ * two.
  */
 export function CourseGlanceSection({
   course,

@@ -31,12 +31,12 @@ export type CrewSectionCopy = {
   /**
    * Pre-rendered, or null when every booked diver who signalled a language
    * preference is covered by the assigned crew's recorded languages — same
-   * tone and reasoning as `underTargetNote` (issue #708).
+   * tone and reasoning as `underTargetNote`.
    */
   languageGapNote: string | null;
   /**
    * Pre-rendered with the names in it, or null when no rostered professional's
-   * recorded rating lapses before this departure (issue #1853). It is why the
+   * recorded rating lapses before this departure. It is why the
    * gap above can fire on a crew list that names an instructor; said in the
    * section's ordinary ink because the gap itself already carries the warning.
    */
@@ -65,8 +65,8 @@ export type CrewSectionCopy = {
    */
   assignClash: string;
   /**
-   * `{departure}` — the other boat this person is on at the same hours (issue
-   * #1695). It sits in their own row, so it names the departure and not them.
+   * `{departure}` — the other boat this person is on at the same hours. It sits in their own row,
+   * so it names the departure and not them.
    */
   clash: string;
   onShift: string;

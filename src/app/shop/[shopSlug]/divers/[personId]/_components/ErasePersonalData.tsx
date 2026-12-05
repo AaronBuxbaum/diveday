@@ -65,7 +65,7 @@ export function ErasePersonalData({
         </p>
         {/* A grid, not `flex items-end`: the refused name renders under the
             box inside the `Field`, and `items-end` dropped the button to the
-            bottom of that line (issue #1985). The `Field` takes two rows of
+            bottom of that line. The `Field` takes two rows of
             its own (caption, then box with the refusal under it), and from
             `sm` the button stands in the box's row, aligned to its top, so it
             is level with the box in every state. On a phone it stacks under

@@ -26,7 +26,7 @@ const QUIET_TIPS = [
  * tomorrow sails, what it needs from tonight. A no-boat Monday before a full,
  * ready Tuesday is still the evening the fill station and the printed day are
  * for (dive-domain review FIX 2). The week after's boats with someone blocked
- * come first (issue #4257): that is real work a quiet day can start.
+ * come first: that is real work a quiet day can start.
  */
 export function QuietDay({
   shop,
@@ -95,7 +95,7 @@ export function QuietDay({
         </ul>
       ) : null}
       {loadOut ? <TomorrowFromTonight loadOut={loadOut} shopSlug={shopSlug} t={t} /> : null}
-      {/* After the work, never before it: one line for the dock, by the shop's own day (issue #4263). */}
+      {/* After the work, never before it: one line for the dock, by the shop's own day. */}
       <p className="text-sm text-muted">
         {t(
           QUIET_TIPS[quietDayTipIndex(calendarDateInTimezone(nowDate(), timeZone))] ??

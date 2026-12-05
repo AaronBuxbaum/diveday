@@ -40,9 +40,9 @@ export function tripPageNotices(
 /**
  * **What a refused or half-done Paid mark carries back to the roster.**
  *
- * A refused Paid mark reopens the seat's sheet holding what was typed (issue
- * #2607), and a previewed party payment shows the server's split before it is
- * taken (issue #2605). Both are read off the query string, each value
+ * A refused Paid mark reopens the seat's sheet holding what was typed, and a previewed party
+ * payment shows the server's split before it is
+ * taken. Both are read off the query string, each value
  * validated on its own, and the split is worked out again here from the
  * database, never read off the URL.
  */

@@ -40,7 +40,7 @@ export function CounterInstrument({
 }) {
   return (
     <div>
-      {/* Today's bar, at Today's 8px and full tints (#2100). */}
+      {/* Today's bar, at Today's 8px and full tints. */}
       <ReadinessBar ready={here} blocked={cantBoard} of={expected} />
       {/* Mounted whether or not the boat is clear, so the line can tell the tap
           that earned it from a page that simply loaded complete. */}

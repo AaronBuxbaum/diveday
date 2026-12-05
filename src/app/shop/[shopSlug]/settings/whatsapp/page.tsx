@@ -30,7 +30,7 @@ import { EmbeddedSignupButton } from "./EmbeddedSignupButton";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -49,7 +49,6 @@ export const metadata: Metadata = { title: "WhatsApp — DiveDay" };
 // action's own `Notice` union plus the snake_case refusals `src/db` answers
 // with, which reach here normalised. Both halves of the drift are compile
 // errors now — a code with no tone, and a tone for a code nothing can emit
-// (issue #1768).
 const NOTICE_TONE = {
   connected: "success",
   disconnected: "success",

@@ -18,8 +18,7 @@ const SAMPLE_MEETING_POINT = {
 
 /**
  * The shop's published phone and confirmed address, as a shop would have them
- * on file: what every shop email's sign-off reads (visual review 2026-10-24,
- * B31). Sample data, not copy.
+ * on file: what every shop email's sign-off reads. Sample data, not copy.
  */
 const SAMPLE_SENDER = { contactPhone: "+1 305 555 0142", contactEmail: "hello@bluemantis.example" };
 

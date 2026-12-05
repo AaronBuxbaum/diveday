@@ -96,7 +96,7 @@ export async function readyDeadLink({
     // seat is refunded stays a per-booking staff decision).
     if (data?.departureCancelled && !data.detail.cancelled) {
       const locale = await requestLocale(data.shop.defaultLocale);
-      // The move offer (UX sheet 2026-10-22, item 5) only on a link the strict
+      // The move offer only on a link the strict
       // stranded check accepts, the one the action itself opens with: a
       // revoked link still reads the card, and is offered nothing on it.
       const live = await verifyStrandedBookingCapability(db, { token });

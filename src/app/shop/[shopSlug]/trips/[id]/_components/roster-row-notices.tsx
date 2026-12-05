@@ -65,7 +65,7 @@ export function rowNotices(seat: RowNoticesInput) {
   );
 
   // **With the hold's reason in the open, its particulars wait behind the
-  // row** (issue #716; dive-domain review 2026-10-05; Aaron, 2026-10-06).
+  // row**.
   // The reason line says what a crew must read before the diver boards;
   // *which* questions were answered yes — health data about the person —
   // waits behind the row's mark, on the desk and off it alike.
@@ -84,8 +84,8 @@ export function rowNotices(seat: RowNoticesInput) {
     </>
   );
   /**
-   * **The row's lines of why** (owner, 2026-10-05: the Trip page read as a
-   * wall of open panels). Every sentence a seat with work left has to say —
+   * **The row's lines of why** (2026-10-05: the Trip page read as a wall of open panels). Every
+   * sentence a seat with work left has to say —
    * what stops them boarding, then what is worth a word before they do —
    * stands under the name as one plain line each, with no tinted box; the
    * fixes for them wait behind the row's own control. Danger for a blocker,
@@ -98,9 +98,9 @@ export function rowNotices(seat: RowNoticesInput) {
       ? diveRecencyText(t, booking.lastDivedBand)
       : null;
   /**
-   * **A medical hold is a reason line with its doors under it** (Aaron,
-   * 2026-10-06: "just having them in Blocked with a reason provided after
-   * the X is good enough. But we do need controls"). The tinted panel that
+   * **A medical hold is a reason line with its doors under it** (2026-10-06: "just having them in
+   * Blocked with a reason provided after the X is good enough. But we do need controls"). The
+   * tinted panel that
    * restated the hold under the reason line is gone; what it carried that the
    * line does not — the doors — sits under the line's words, and which
    * questions were answered yes waits behind the row's mark with the rest of
@@ -158,8 +158,8 @@ export function rowNotices(seat: RowNoticesInput) {
     : null;
   /**
    * **A clean release stood over a referral no physician answered, and the
-   * row says so the same way** (Aaron, 2026-10-09, issue #2195, amending
-   * H-20261007-after-physician-says-no): the override stands, and the warning links back to the referral.
+   * row says so the same way** (amending H-20261007-after-physician-says-no): the override stands,
+   * and the warning links back to the referral.
    * Never alongside the refusal line for one record (`overriddenReferral`
    * leaves refusals out), and withheld on a held seat for the same reason.
    */
@@ -167,7 +167,7 @@ export function rowNotices(seat: RowNoticesInput) {
     ? (readinessByBooking.get(booking.id)?.overriddenReferral ?? null)
     : null;
   // What withholding dropped is still said to exist, never which: the
-  // manifest's rule (dive-domain review 2026-10-06).
+  // manifest's rule.
   const moreHoldsBehindConfirmation =
     identityUnconfirmed &&
     readiness !== undefined &&
@@ -175,7 +175,7 @@ export function rowNotices(seat: RowNoticesInput) {
     heldSeatBlockers(readiness.blockers).length < readiness.blockers.length;
   return {
     emergencyContactBlock,
-    // A held seat's own contact (issue #2145): the person on the seat may not
+    // A held seat's own contact: the person on the seat may not
     // be the matched record's, so the desk writes theirs onto the booking.
     heldEmergencyContactBlock: identityUnconfirmed ? (
       <SeatEmergencyContact

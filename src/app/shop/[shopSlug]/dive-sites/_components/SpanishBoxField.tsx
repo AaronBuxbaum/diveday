@@ -15,7 +15,7 @@ export type SpanishBoxCopy = {
 
 /**
  * **The Spanish of one of the shop's own fields, as a field of the editor's
- * one form** (visual review 2026-10-24, A11). `TranslationEditor` is the same
+ * one form**. `TranslationEditor` is the same
  * box with a form and a Save of its own; inside an editor whose one Save
  * writes everything, the box is a field and the editor's action saves it
  * (`spanish-boxes.ts`).

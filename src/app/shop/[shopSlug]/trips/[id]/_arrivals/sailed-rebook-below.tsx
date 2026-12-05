@@ -9,7 +9,7 @@ import { sailedRebookCopy } from "./salvage-copy";
 
 /**
  * Each seat's rebooking line on a finished departure's record, keyed by
- * booking id (fifth-loop ideas, item 4); `sailedRebooking` decides who gets
+ * booking id; `sailedRebooking` decides who gets
  * one and when, and this only words it.
  */
 export async function sailedRebookBelow(input: {

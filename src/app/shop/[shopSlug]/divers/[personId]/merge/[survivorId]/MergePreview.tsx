@@ -170,7 +170,7 @@ function fieldDisplay(field: DiverMergeField, side: DiverMergeSide, value: strin
 /**
  * An email is one unbroken word, so its row takes the card's width: its label
  * on its own line under the name, then the two values, half the card each,
- * never a third (visual review 2026-10-24, layer 7).
+ * never a third (layer 7).
  */
 function FullWidthRows({
   label,
@@ -360,7 +360,7 @@ export function MergePreview({
     // Two live seats are resolved on the departure. A cancelled seat on the
     // kept record cannot be resolved any further, so that departure never asks
     // for it: keeping the other record leaves the cancelled seat behind
-    // (issue #2177), and the swap link below does exactly that.
+    //, and the swap link below does exactly that.
     const bothLive = preview.sharedDepartures.filter((departure) => !departure.keptSeatOver);
     const keptOver = preview.sharedDepartures.filter((departure) => departure.keptSeatOver);
     refusal = (

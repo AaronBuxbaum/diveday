@@ -7,7 +7,7 @@ import { readUndoOffer } from "@/features/platform/undo";
 import { takeBack } from "./undo-registry";
 
 /**
- * **The one Undo** (issue #2764): every land-then-undo toast posts here, with
+ * **The one Undo**: every land-then-undo toast posts here, with
  * the offer its removal landed with (`src/features/platform/undo.ts`) as hidden fields.
  *
  * The slug is bound by the page, so it is checked against the session first

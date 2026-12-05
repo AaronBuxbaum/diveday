@@ -17,7 +17,7 @@ import {
 } from "./month-grid";
 
 /**
- * **The month rail and the calendar behind one icon** (issue #4379). The list is the default; the
+ * **The month rail and the calendar behind one icon**. The list is the default; the
  * button is only the month glyph, named for a screen reader, and swaps the day strip for the grid.
  */
 export function MonthControls({

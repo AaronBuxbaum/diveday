@@ -15,7 +15,7 @@ import { LostItemsSection } from "./LostItemsSection";
  * and never on a cancelled departure (`dockRiderDoorOpen`). After it sails:
  * what the crew found aboard (J2). The two never show together, because the
  * one is over before the other begins. "Left aboard" waits for "Heading in"
- * (`leftAboardOpen`; fourth review, item 16): while the boat is still diving,
+ * (`leftAboardOpen`): while the boat is still diving,
  * a form for what was found after the trip is a question nobody can answer.
  */
 export function DockDesk({

@@ -148,7 +148,7 @@ export function ParticipantTermsSection({
 /**
  * The Details tab's "Snorkelers and riders" row (ADR 20261007-participant-types),
  * a course session's too: its students are divers, and a priced snorkeler or
- * rider seat sits beside them (issue #2226). Built here so
+ * rider seat sits beside them. Built here so
  * the route stays a list of rows; the editor is offered only to who may
  * configure the departure, and the action re-checks.
  */
@@ -162,7 +162,7 @@ export function participantTermsRows({
   tripDiveList,
 }: {
   trip: Trip;
-  /** The departure's dives; the sites they plan to visit carry the snorkel flag (#2214). */
+  /** The departure's dives; the sites they plan to visit carry the snorkel flag. */
   tripDiveList: readonly { diveSite: { snorkelSuitable: boolean | null } | null }[];
   shop: { currency: string };
   locale: string;
@@ -175,7 +175,7 @@ export function participantTermsRows({
   const status = noticeForForm(tripNotice, "participant-terms");
   const summary = participantTermsSummary(t, trip, currency, locale);
   // Snorkelers on, or able to book, a departure over sites the shop itself
-  // marked no good for snorkeling (issue #2214, domain review F8). A line on
+  // marked no good for snorkeling. A line on
   // the row, never a refusal: the captain picks the site on the day.
   const unsuitable = snorkelersOnUnsuitableSites({
     snorkelerSeatsOpen: trip.snorkelerPriceCents !== null,

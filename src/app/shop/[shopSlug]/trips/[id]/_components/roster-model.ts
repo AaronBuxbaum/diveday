@@ -80,14 +80,14 @@ export type RosterTrip = {
   cancellationDeadline: Date | null;
   /**
    * Whether this staffer may set `waived` or `refunded` — a decision about
-   * money rather than a record of it, gated by `canRefund` everywhere else
-   * (issue #714). Recording counter cash stays open to the whole crew.
+   * money rather than a record of it, gated by `canRefund` everywhere else.
+   * Recording counter cash stays open to the whole crew.
    */
   mayWriteOffPayment: boolean;
   /**
    * Whether this staffer may raise an invoice (`canPersonManageOrders`). The
    * per-seat "Create order" needs this *and* `paymentsConnected`: without it
-   * `orders?add=1` bounces the reader to the Orders index (issue #1925). Hiding
+   * `orders?add=1` bounces the reader to the Orders index. Hiding
    * the link is a courtesy; the route and its action refuse on their own.
    */
   canManageOrders: boolean;
@@ -95,8 +95,8 @@ export type RosterTrip = {
    * The shop's own rental catalog (`shops.rental_items`), so this ledger reads
    * a diver's fit the way the packing list does.
    *
-   * A stored `rents_*` flag outlives the shop dropping that item, deliberately
-   * (issue #1755), and the fit line marks such a piece as no longer rented.
+   * A stored `rents_*` flag outlives the shop dropping that item, deliberately,
+   * and the fit line marks such a piece as no longer rented.
    * Omitted, every piece reads as offered. The drysuit consequences (weight
    * check, fin sizing, the card advisory) do not read it: they follow
    * `dives_dry`, what the diver wears (H-20260916-rental-fit-describe-shop).
@@ -105,7 +105,7 @@ export type RosterTrip = {
   /** This seat's departure is a course with a minimum age, so a split must take a date of birth. */
   splitAsksDateOfBirth?: boolean;
   /**
-   * The rung this course issues (`courses.certifies_level`, issue #2059) —
+   * The rung this course issues (`courses.certifies_level`) —
    * where the "Certify diver" select opens, so the instructor confirms rather
    * than hunts. Still a choice per diver: a student who finished a different
    * rung, or a specialty, is one change of the select away.
@@ -146,7 +146,7 @@ export type RosterRows = {
   waiverByBooking: WaiverByBooking;
   /**
    * The seats a text can reach: a number on file, a shop that can text, and
-   * a number not on the STOP list (`textableSeats`, issue #4039).
+   * a number not on the STOP list (`textableSeats`).
    */
   textableBookings: ReadonlySet<string>;
   /** A seat's open help request, which the fix list says beside its other reasons. */
@@ -162,7 +162,7 @@ export type RosterRows = {
   courseNextStepByBooking?: Map<string, string>;
   /**
    * On a departure that is not a course session, each seat's training mark
-   * and the course seats a mark may name (`trainingMarksForRoster`, #2275).
+   * and the course seats a mark may name (`trainingMarksForRoster`).
    */
   trainingMarks?: {
     bySeat: ReadonlyMap<string, TrainingMarkRosterSeat>;
@@ -173,7 +173,7 @@ export type RosterRows = {
   elearningChecksOff?: boolean;
   /** Per diver, the cards the browser extension could check with their agencies (H-20261008-cert-check-extension). */
   agencyCheckCardsByPerson?: ReadonlyMap<string, readonly AgencyCheckableCard[]>;
-  /** Per student, the card this session issued and whether the agency has it yet (ideas item 46). */
+  /** Per student, the card this session issued and whether the agency has it yet. */
   issuedCardByPerson?: ReadonlyMap<string, IssuedCard>;
   /**
    * Who finished the course's materials, by person, across every departure of
@@ -188,21 +188,21 @@ export type RosterRows = {
   aboardAtSea?: ReadonlyMap<string, AboardHold>;
   /**
    * Per held seat held for the same-name reason, the shop's other live people
-   * with that name, by name only (`otherSameNamePeople`, issue #2129).
+   * with that name, by name only (`otherSameNamePeople`).
    */
   sameNamePeople?: ReadonlyMap<string, ReadonlyArray<SameNamePerson>>;
   /**
    * Per course seat, the charter seats its student was sold only on this
-   * course (`chartersRelyingOnCourseSeats`, issue #2058): named in the seat's
+   * course (`chartersRelyingOnCourseSeats`): named in the seat's
    * Remove confirm and its move.
    */
   dependentCharters?: ReadonlyMap<string, ReadonlyArray<{ title: string; startsAt: Date }>>;
   /**
    * Per held seat, the matched diver's last dive day at this shop, or null for
-   * none (issue #1789): the evidence line in the armed "Same person" confirm.
+   * none: the evidence line in the armed "Same person" confirm.
    */
   heldSeatLastDiveDay?: ReadonlyMap<string, Date | null>;
-  /** Per seat, the unspent package dives its diver could put toward this trip (issue #1697). */
+  /** Per seat, the unspent package dives its diver could put toward this trip. */
   packageDivesByBooking?: ReadonlyMap<string, number>;
   /** Per seat, the Paid mark's money and the seat's balance (`paymentMarkFactsForTrip`). */
   paymentMarksByBooking?: ReadonlyMap<string, PaymentMarkFacts>;
@@ -214,13 +214,13 @@ export type RosterRows = {
    * with its panel open on the way back.
    */
   keepOpenBookingId?: string;
-  /** The Paid mark that just bounced (issue #2607): reopens that seat's sheet holding what was typed. */
+  /** The Paid mark that just bounced: reopens that seat's sheet holding what was typed. */
   paymentMarkRetry?: { bookingId: string } & MarkRetry;
-  /** A party payment waiting on its confirm (issue #2605). */
+  /** A party payment waiting on its confirm. */
   partyPreview?: PartyPreview;
   /**
    * The seat whose paper release was just refused for a co-signer sharing the
-   * diver's name (issue #1573). That one row's form offers the staffer's
+   * diver's name. That one row's form offers the staffer's
    * namesake confirmation; every other minor's does not.
    */
   namesakeRefusedBookingId?: string;
@@ -235,8 +235,8 @@ export type RosterRows = {
 
 /** The server actions a row posts to. */
 /**
- * The server's own split of a party payment, shown before it is taken
- * (issue #2605). `amountCents` and `method` ride the confirm form; the
+ * The server's own split of a party payment, shown before it is taken.
+ * `amountCents` and `method` ride the confirm form; the
  * shares are for reading, and the confirm works them out again.
  */
 export type PartyPreview = {
@@ -256,7 +256,7 @@ export type RosterActions = {
   markPaymentAction: (formData: FormData) => void;
   /** "Mark the party paid", step one: the server works the split out and sends the page back to show it. */
   previewPartyPaymentAction: (formData: FormData) => void;
-  /** Step two: take the payment (issue #2605). */
+  /** Step two: take the payment. */
   markPartyPaidAction: (formData: FormData) => void;
   removeBookingAction: (formData: FormData) => void;
   /**
@@ -282,23 +282,23 @@ export type RosterActions = {
   saveEmergencyContactAction: (formData: FormData) => void;
   /**
    * The one path from "this shop taught and ran this course" to a
-   * certifications row (issue #717). Present only on a course session's own
+   * certifications row. Present only on a course session's own
    * roster — a fun dive has no completion to certify.
    */
   certifyDiverAction?: (formData: FormData) => void;
   /** Record a course form signed on paper (ADR 20261008-course-forms). */
   recordPaperCourseFormAction?: (formData: FormData) => void;
-  /** Mark a charter seat as a training dive, and clear it (issue #2275). */
+  /** Mark a charter seat as a training dive, and clear it. */
   markTrainingDiveAction?: (formData: FormData) => void;
   clearTrainingDiveAction?: (formData: FormData) => void;
   /**
-   * What this student does next, in the instructor's own words (issues #1196,
-   * #1205) — present under exactly the same condition as `certifyDiverAction`,
+   * What this student does next, in the instructor's own words — present under exactly the same
+   * condition as `certifyDiverAction`,
    * because both are acts of teaching a course session and a roster that
    * offered one without the other would be a roster that half-taught.
    */
   saveCourseNextStepAction?: (formData: FormData) => void;
-  /** Tick a card this session issued processed with its agency, or take it back (ideas item 46). */
+  /** Tick a card this session issued processed with its agency, or take it back. */
   markCardProcessedAction?: (formData: FormData) => void;
   /**
    * Tick a student's learning materials done, or take the tick back (ADR
@@ -356,7 +356,7 @@ export type SeatMove = {
   started: boolean;
   /**
    * On a party lead's row only: how many seats (the lead and its followers)
-   * move together (#2556). The form says so and posts `party=1`.
+   * move together. The form says so and posts `party=1`.
    */
   partySeats?: number;
 };
@@ -371,7 +371,7 @@ export type SeatMove = {
  */
 export function seatMoveForRow(
   booking: { status: string; turnedAwayAt: Date | null },
-  /** The desk has them seen on this departure: `moveBooking` refuses (#2702). */
+  /** The desk has them seen on this departure: `moveBooking` refuses. */
   checkedIn: boolean,
   moveSeat: SeatMove | undefined,
   /** The seats this one leads, itself included: more than one moves as a party. */
@@ -393,7 +393,7 @@ export function seatMoveForRow(
  *
  * The count is drawn here rather than by the page because whether the desk is
  * *finished* is this list's question: "Everyone's checked in" must never show
- * over a row still in "Still to clear" (dive-domain review 2026-10-05).
+ * over a row still in "Still to clear".
  */
 /** A rare desk act on one guest ("Not here", "Turn away"): its menu row and its confirm. */
 export type ArrivalAct = { key: string; label: string; sheet: ReactNode };
@@ -408,8 +408,8 @@ export type RosterArrival = {
 };
 
 /**
- * **A finished departure's Trip page is its record** (UX review 2026-10-10,
- * item 10): once the boat is home there is nothing to clear, check in or sell,
+ * **A finished departure's Trip page is its record**: once the boat is home there is nothing to
+ * clear, check in or sell,
  * so the list says who sailed and who did not, seat by seat, by the evening
  * count's own rule (`seatSailed`, src/features/bookings/seat-sailed.ts).
  */
@@ -430,38 +430,38 @@ export type RosterRecord = {
    * Seats the crew said did not come back aboard at an after-dive checkpoint
    * and nobody has counted since (`listUnaccountedForByTrip`). They sailed,
    * and a record that filed them under "Sailed" beside a diver still in the
-   * water would be the lie this group exists to refuse (issue #2404).
+   * water would be the lie this group exists to refuse.
    */
   unaccounted: ReadonlySet<string>;
   /**
    * Seats counted aboard while blocked, off the snapshot the count kept
-   * (`listCountedAboardBlockedByTrip`, issue #2414). A fact about the past in
+   * (`listCountedAboardBlockedByTrip`). A fact about the past in
    * danger text, never a control: nothing here asks for action.
    */
   countedAboardBlocked: ReadonlyMap<string, CountedAboardBlocked>;
   /**
    * Seats no started after-dive count included, mapped to the first such dive
-   * (`readDepartureStage`, issue #3895). Not missing: nobody said they were.
+   * (`readDepartureStage`). Not missing: nobody said they were.
    * Not Sailed either: the record says which count left them out.
    */
   notCountedAfterDive?: ReadonlyMap<string, number>;
   /**
    * Crew no started after-dive count included, by name and first such dive
-   * (`readDepartureStage`, dock review S1 of #3896): the Home count includes
+   * (`readDepartureStage`): the Home count includes
    * them, so the record names them too.
    */
   crewNotCountedAfterDive?: readonly { personId: string; name: string; dive: number }[];
   /**
    * How many the record named as not counted after a dive when the crew said
    * Home, the largest any Home on this departure stored
-   * (`trip_stage_events.not_counted`, issue #3896). A fact about that moment:
+   * (`trip_stage_events.not_counted`). A fact about that moment:
    * a count recorded since moves the names, never this.
    */
   homeNotCounted?: number;
   /**
    * Under a seat, what that diver could do next ("Booked Sat 11:30 AM", or an
-   * open day with Add them and Email them this date), keyed by booking id
-   * (fifth-loop ideas, item 4). Absent says nothing.
+   * open day with Add them and Email them this date), keyed by booking id.
+   * Absent says nothing.
    */
   below?: ReadonlyMap<string, ReactNode>;
 };
@@ -471,7 +471,7 @@ export type RosterSlots = {
   /**
    * **The desk, once arrivals open** (`_arrivals/arrival-desk.tsx`). The
    * Trip page and the old Check-in tab were one list drawn twice, with the
-   * same blockers and the same fixes on both (owner, 2026-10-05), so arrival is
+   * same blockers and the same fixes on both, so arrival is
    * now a state of this list rather than a tab of its own: a cleared seat's row
    * ends in its check-in tap, an arrived seat sinks into "Checked in", and a
    * released one into "Not here". Absent outside the arrivals window, and the
@@ -503,7 +503,7 @@ export const PAYMENT_STATUSES_ALL: readonly PaymentStatus[] = [
  * Recording money received or not yet received. Counter cash at the dock is
  * front-desk work and stays open to the whole crew; `waived` (a free seat) and
  * `refunded` (which reduces reported revenue without moving any money) are not
- * here (issue #714).
+ * here.
  */
 export const PAYMENT_STATUSES_RECORDING_ONLY: readonly PaymentStatus[] = [
   "unpaid",
@@ -512,7 +512,7 @@ export const PAYMENT_STATUSES_RECORDING_ONLY: readonly PaymentStatus[] = [
 ];
 
 /**
- * **The seat's waiver standing** (issue #3775): what readiness resolved for the
+ * **The seat's waiver standing**: what readiness resolved for the
  * seat (`ReadinessRow.seatWaiver`), or, for a row whose readiness read failed
  * closed, what the seat's one record says alone.
  */
@@ -576,7 +576,7 @@ const WAIVER_CONTROL_KEYS: Record<WaiverStanding, WaiverControlKeys> = {
   },
   // Signed and outlived, or signed by a minor alone: the way out is a fresh
   // link (a guardian's signature rides on the same one), the act the diver
-  // record draws (issue #3775).
+  // record draws.
   lapsed: {
     labelKey: "trips.roster.waiverLapsed",
     variant: "secondary",
@@ -589,7 +589,7 @@ const WAIVER_CONTROL_KEYS: Record<WaiverStanding, WaiverControlKeys> = {
     action: "send",
     confirm: false,
   },
-  // Changed after signing (issue #3885): held, and the way out is a fresh
+  // Changed after signing: held, and the way out is a fresh
   // signature, the same send the diver record offers.
   seal_failed: {
     labelKey: "waiversStaff.seatSealFailed",
@@ -605,7 +605,7 @@ const WAIVER_CONTROL_KEYS: Record<WaiverStanding, WaiverControlKeys> = {
   // Danger where the review above it is warning: a hold might still clear, and
   // this one will not. `action: null` for the same reason as `signed` —
   // there is no next tap here, and a refusal is the one waiver state where
-  // sending another link would be the wrong thing to offer (issue #1283).
+  // sending another link would be the wrong thing to offer.
   medical_not_cleared: {
     labelKey: "trips.roster.waiverMedicalNotCleared",
     action: null,
@@ -618,7 +618,7 @@ export type WaiverControls = Record<WaiverStanding, WaiverControl>;
 /**
  * Every waiver state's control, worded. On a rehearsal an open link was never
  * sent — every message about one is held, and its links are handed over in
- * person (ADR 20261012-rehearsal-departures) — so it says held (#2395).
+ * person (ADR 20261012-rehearsal-departures) — so it says held.
  */
 export function waiverControls(
   t: StaffTranslator,
@@ -703,7 +703,7 @@ export function groupRoster({
   // A depth advisory whose sentence renders identically for much of the boat
   // is one fact about the dive plan, not N facts about N divers (principle 9):
   // it renders once, under the group band, and each affected row wears a
-  // capsule. **Blockers never group this way** (Aaron, 2026-10-05): "1 blocker
+  // capsule. **Blockers never group this way**: "1 blocker
   // shared with other divers, listed above" told a staffer neither what was
   // wrong nor what to do, and a blocker is fixed diver by diver, so there is
   // no batched action a shared line could stand for. Each row says its own.
@@ -711,7 +711,7 @@ export function groupRoster({
   // The advisory is measured against the record the seat is attached to, so
   // on a held seat it is a fact about the matched person — `junior_age` says
   // they are a minor, `no_card` or a ceiling says what card they hold — and is
-  // withheld wherever it would show or count (security re-review, issue #1690).
+  // withheld wherever it would show or count.
   const seatDepthAdvisory = (booking: RosterEntry["booking"]) => {
     const row = readinessByBooking.get(booking.id);
     const held =
@@ -759,7 +759,7 @@ export function groupRoster({
       person.emergencyContactName && person.emergencyContactPhone,
     );
     // `partly_refunded` settles the row: a seat that paid in full and had part
-    // handed back owes nothing (CodeRabbit review on PR #949).
+    // handed back owes nothing.
     const paymentSettled =
       !requiresPayment ||
       paymentStatus === "paid" ||
@@ -779,8 +779,8 @@ export function groupRoster({
    * unanswered re-entry ask, a depth advisory particular to this diver, a long
    * gap since their last dive. Those are talked through with the diver at the
    * desk, so once they have checked in they no longer hold the row in "Still
-   * to clear" — a band that never empties trains a crew to stop reading it
-   * (dive-domain review 2026-10-05). Before arrival they still do.
+   * to clear" — a band that never empties trains a crew to stop reading it.
+   * Before arrival they still do.
    */
   const isSettled = (entry: RosterEntry): boolean => {
     const { booking } = entry;
@@ -796,7 +796,6 @@ export function groupRoster({
       (depthText === null || depthShared) &&
       // Currency informs, never gates (ADR 20260821-currency-is-what-catches-
       // people) — but a warning filed under "Ready" is a warning nobody reads
-      // (dive-domain review 2026-08-21).
       !(isDiver(booking.participantType) && diveRecencyIsNotable(booking.lastDivedBand))
     );
   };

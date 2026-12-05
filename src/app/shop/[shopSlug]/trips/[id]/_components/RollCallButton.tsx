@@ -57,7 +57,7 @@ export type RollCallButtonCopy = {
    */
   boatFull?: string;
   /**
-   * An undo whose mark changed before it landed (`superseded`, #3995): the
+   * An undo whose mark changed before it landed (`superseded`): the
    * row has refreshed to what stands, and nothing was taken back. Absent
    * falls back to `errorRefusal`.
    */
@@ -113,7 +113,7 @@ export function RollCallButton({
   /**
    * On an undo (`status="cleared"`): the stored event id of the mark on
    * screen, posted as `retractsEventId` so the server takes back that mark and
-   * no other (#3995). Ignored on every other status.
+   * no other. Ignored on every other status.
    */
   retracts?: string;
   /**
@@ -379,7 +379,7 @@ export function RollCallButton({
           aria-busy={isPending}
           // Spray and a wet palm land as several contacts at once; a press
           // made under more than one does not submit (roll-call-touch-guard),
-          // and says so on this control (issue #2328). Never retried.
+          // and says so on this control. Never retried.
           onClick={(event) => {
             if (!wasMultiTouch()) return;
             event.preventDefault();

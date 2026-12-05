@@ -115,7 +115,7 @@ export function GearAndSizes({
   const offers = new Set(offered.map((item) => item.kind));
   // The same catalog the size list below is built from: the summary at the top
   // of this group must not read a piece the shop dropped as one to hand over
-  // while the form under it offers no size for it (issue #1804).
+  // while the form under it offers no size for it.
   const line = rentalFitLine(profile ?? null, rentalItems);
   const statusText =
     line.state === "needs_staff_fit"
@@ -141,7 +141,7 @@ export function GearAndSizes({
       requires: ["wetsuit"],
     },
     // Free text, not the diver form's select: staff-side is where a size off
-    // the proposed drysuit grid gets recorded (issue 1414). The hint is the
+    // the proposed drysuit grid gets recorded. The hint is the
     // other half of that freedom. A drysuit renter gets no boots line at all,
     // because a rental drysuit usually has its boots vulcanised on
     // (`src/lib/trips/dive-prep.ts`); a fleet whose suits take separate rock boots
@@ -162,7 +162,7 @@ export function GearAndSizes({
     },
     // Free text too, and for a narrower reason than the drysuit's: a hood and
     // gloves both rack by size and thickness ("M, 5 mm", "L, 3 mm"), and no
-    // closed grid has an owner yet (H-20261007-hood-glove-sizes, issue #1816).
+    // closed grid has an owner yet (H-20261007-hood-glove-sizes).
     offers.has("hood") && {
       name: "hoodSize",
       label: t("divers.rentalFit.hoodSizeLabel"),
@@ -203,7 +203,7 @@ export function GearAndSizes({
 
   // The suit is its own question, one choice of four (H-20260916-rental-fit-describe-shop), so the wetsuit
   // and drysuit leave the ticks. The diver's stored choice stays on offer even
-  // after the shop drops that suit, so a save does not rewrite it (issue #1755).
+  // after the shop drops that suit, so a save does not rewrite it.
   // A diver with no fit on file starts where the ticks always started them:
   // on the shop's wetsuit when it rents one.
   const storedSuit = defaultSuitChoice(profile, rentalItems);
@@ -240,8 +240,7 @@ export function GearAndSizes({
       open={Boolean(status) || flagged || counterRentals.length > 0}
     >
       <InsetGroup>
-        {/* What this person has from the counter right now (ADR
-            20260815-minimal-gear-register, amended 2026-10-08): units that
+        {/* What this person has from the counter right now (ADR 20260815-minimal-gear-register): units that
             leave the building are the first thing a record should say. */}
         {counterRentals.length > 0 ? (
           <FactRow label={t("counterRentals.diver.rented")}>

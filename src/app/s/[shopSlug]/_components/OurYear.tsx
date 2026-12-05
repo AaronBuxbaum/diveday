@@ -11,8 +11,8 @@ import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-d
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **The year's counts, read at most once an hour per shop and day** (code
- * review 2026-10-13, item 12): a five-statement aggregate over the whole
+ * **The year's counts, read at most once an hour per shop and day**: a five-statement aggregate
+ * over the whole
  * year, for a sentence that changes once a day, used to run on every
  * anonymous view of the shopfront. The first cache under `/s`.
  *
@@ -22,8 +22,8 @@ import { nowDate } from "@/lib/time/clock";
  * The executor is not an argument (a cache key must serialize): the cached
  * scope opens the database itself.
  *
- * **Plain `"use cache"`, measured rather than switched** (code review
- * 2026-10-13b, item 19). It runs on Next's in-memory handler, which on
+ * **Plain `"use cache"`, measured rather than switched**. It runs on Next's in-memory handler,
+ * which on
  * serverless may not outlive one request. `"use cache: remote"` would not fix
  * that by itself: with no `cacheHandlers` in `next.config.ts`, Next backs
  * `remote` with the same in-memory LRU, and a platform handler, where one
@@ -42,7 +42,7 @@ async function publicShopYear(
   "use cache";
   cacheLife("hours");
   const now = nowDate();
-  // The shop's season, as on its own year page (issue #2657).
+  // The shop's season, as on its own year page.
   const year = await getShopYear(await getDb(), shopId, {
     timeZone,
     now,
@@ -106,7 +106,7 @@ export async function OurYearSection({
  * shop that plans no site still went to sea; "0 reefs and wrecks" would publish
  * a gap in its records as a fact about its year. One reads the same way: "45
  * boats out. 1 reef or wreck." under a schedule naming seven is a plan nobody
- * filled in, not a year spent on one reef (third UX review, item 29).
+ * filled in, not a year spent on one reef.
  */
 export function ourYearSentence(
   year: { siteCount: number; divers: number; boatsOut: number },

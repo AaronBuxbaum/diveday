@@ -12,8 +12,8 @@ import { Field, type TextareaRows, textareaClassFor } from "@/components/ui/form
  * unit lives on the client so both the select-on-focus and the copy button
  * actually work.
  *
- * **Copy is a button in the box's top-right corner** (visual review
- * 2026-10-24, A45): a bare word on the line under the box read as text, not
+ * **Copy is a button in the box's top-right corner**: a bare word on the line under the box read as
+ * text, not
  * an act. The box keeps room at its end for it, so the code never runs under.
  */
 export function SnippetField({

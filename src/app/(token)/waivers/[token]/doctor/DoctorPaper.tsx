@@ -17,7 +17,7 @@ type Revealed = {
 const RevealedContext = createContext<Revealed | null>(null);
 
 /**
- * **What the doctor's sheet may print** (issue #2745): the answers the diver
+ * **What the doctor's sheet may print**: the answers the diver
  * unlocked in this tab, and nothing else.
  *
  * The server never renders an answer (security review of layer r5-3, F1), so

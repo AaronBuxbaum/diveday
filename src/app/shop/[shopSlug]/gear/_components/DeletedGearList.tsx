@@ -15,7 +15,7 @@ import { restoreGearItemAction } from "../actions";
  * (ADR 20260827-the-shops-shelves).
  *
  * The row is a door to the unit's own record, which reads as a read-only
- * history while the unit is deleted (issue #614) — so "when was this last
+ * history while the unit is deleted — so "when was this last
  * serviced" no longer costs a restore-and-delete round trip.
  */
 export function DeletedList({

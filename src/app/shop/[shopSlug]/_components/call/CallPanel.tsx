@@ -63,7 +63,7 @@ export type CallPanelSearch = {
 };
 
 /**
- * **"Add a booking" when no departure is known** (#2737): the shop home's
+ * **"Add a booking" when no departure is known**: the shop home's
  * panel, opened by `?call=1` (`callPanelHref`). A door that knows the boat
  * opens that departure's add band instead (`/trips/<id>?add=1`).
  *
@@ -111,7 +111,7 @@ export async function CallPanel({
   // empty window says where the next open seat is, rather than leaving the
   // staffer to step through empty days to find it; nothing open anywhere
   // ahead is the board's empty state below. The date requests are read for
-  // whoever can open this page (issue #1679), scoped to `shop.id`, so a
+  // whoever can open this page, scoped to `shop.id`, so a
   // `?request=` id cannot reach another tenant.
   const {
     tripPage,

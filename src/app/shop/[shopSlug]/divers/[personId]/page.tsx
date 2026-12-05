@@ -34,7 +34,7 @@ import { deletePersonAction } from "./record-actions";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -45,8 +45,8 @@ export const metadata: Metadata = { title: "Diver — DiveDay" };
 
 /**
  * **The diver record, which answers one question**: can this diver dive with
- * us, and what's the story so far? (ADR 20260827-people-not-lists, decision 1,
- * closing issue #780; the language is 20260827-clearwater-surface-language.)
+ * us, and what's the story so far? (ADR 20260827-people-not-lists, closing issue #780, the language
+ * is 20260827-clearwater-surface-language.)
  *
  * The composition, top to bottom, and each part is load-bearing:
  *
@@ -97,7 +97,7 @@ export default async function DiverDetailPage({
     /** Which card a box-level refusal is about — see `DiverNotice.cardId`. */
     card?: string;
     edit?: string;
-    /** The deleted diver note's id, carried by its Undo offer (never its text, #3701). */
+    /** The deleted diver note's id, carried by its Undo offer (never its text). */
     undoNote?: string;
     /** Which page of the Activity group is being read, independent of the booking picker. */
     activity?: string;

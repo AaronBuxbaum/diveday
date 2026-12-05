@@ -163,7 +163,7 @@ export function SafetyLists({
         ))}
       </ListCard>
 
-      {/* Each row opens the departure's crew (fourth review, item 13). */}
+      {/* Each row opens the departure's crew. */}
       <ListCard
         paper={paper}
         id={SAFETY_LIST_IDS.noCrew}

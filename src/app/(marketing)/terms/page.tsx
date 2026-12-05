@@ -46,8 +46,8 @@ export const metadata: Metadata = {
  * (FU-20260812-no-privacy-or-terms-page).
  *
  * Written under the same two constraints as its sibling, for the same reasons:
- * **the operating company is named once, in the contact section** (Aaron,
- * 2026-11-11; `src/features/public-site/company-identity.ts`), with Massachusetts law as confirmed on #4323.
+ * **the operating company is named once, in the contact section**
+ * (`src/features/public-site/company-identity.ts`), with Massachusetts law as confirmed on #4323.
  * Every promise is one the
  * product already keeps. That second rule is why the "what we do not promise"
  * section exists and says there is no uptime guarantee — printing an SLA
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
  * `/pricing`; this page points there instead. A terms page quoting a stale
  * figure is a worse problem than a terms page that does not quote one.
  *
- * The percent plan's clause (#2947, ADR 20261022-pricing-ab-test) does quote
+ * The percent plan's clause (ADR 20261022-pricing-ab-test) does quote
  * the public rate when one is configured. Other percentage agreements keep
  * their agreed rates rather than inheriting a later public offer.
  * It also covers a shop’s agreed percentage deal when the public offer is monthly-only.

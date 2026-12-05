@@ -84,7 +84,7 @@ export function levelCardCheck(
 }
 
 /**
- * A nitrox or specialty card's check (issue #2592): the lookup, or null for a
+ * A nitrox or specialty card's check: the lookup, or null for a
  * card that is confirmed through a card sighting instead (a diver's own tick,
  * a card the shop issued, a listed card with no number), where the page does
  * not stand in for the card in a staffer's hand. The same rule the action

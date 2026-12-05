@@ -25,7 +25,7 @@ const newDiverContextForm = z.object({
   tripId: z.string().optional(),
   waitlist: z.string().optional(),
   // The date request a booking door was opened from; carried back so the seat
-  // that answers it can close it (third UX review, item 13).
+  // that answers it can close it.
   request: z.string().optional(),
   force: z.string().optional(),
 });
@@ -74,7 +74,7 @@ export async function createDiverFormAction(formData: FormData) {
     redirect(buildNewDiverUrl(search));
   }
 
-  // **A family or group** (fifth loop, item 9): party rows, or a first person
+  // **A family or group**: party rows, or a first person
   // ticked "Under 18" or settled on the party's on-file prompt, send the whole
   // form to the party seating, which runs its own on-file check over every
   // name. A malformed party goes there too, to be refused rather than trimmed.

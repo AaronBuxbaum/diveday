@@ -55,7 +55,7 @@ export async function addInternalNoteAction(shopSlug: string, tripId: string, fo
  * this lands immediately instead of holding for a blocking confirm. The delete
  * is soft, and only the note's id rides along in the redirect so the toast on
  * the next render can offer a one-tap restore: never its words, which a typed
- * URL could otherwise choose (issue #3701).
+ * URL could otherwise choose.
  */
 export async function deleteInternalNoteAction(
   shopSlug: string,

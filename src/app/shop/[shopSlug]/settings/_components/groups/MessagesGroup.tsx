@@ -24,7 +24,7 @@ import {
  * divers write to (and replies are routed to), the desk's hours, reviews, the
  * review link and the shop's own WhatsApp sender. A staffer's own Monday email
  * and after-hours ping are about the staffer, not the shop, so they live in the
- * My account menu (issue #2813).
+ * My account menu.
  */
 export function MessagesGroup({
   view,
@@ -33,7 +33,7 @@ export function MessagesGroup({
 }: {
   view: SettingsView;
   canManageMessaging: boolean;
-  /** The sender's connection state, for the pill on its door (issue #3661). */
+  /** The sender's connection state, for the pill on its door. */
   whatsappState?: ConnectionState;
 }) {
   const { shop, shopSlug, t, locale, banner, activeSection, notSet } = view;
@@ -51,7 +51,7 @@ export function MessagesGroup({
   const contactText = <FactLine facts={[shop.contactEmail, shop.contactPhone]} empty={notSet} />;
   // An address the shop has not yet confirmed is the one exceptional state on
   // this row: until the link sent there is opened, diver replies are not
-  // routed to it (issue #1288). Confirmed is the quiet default and says nothing.
+  // routed to it. Confirmed is the quiet default and says nothing.
   const contactUnconfirmed = Boolean(shop.contactEmail && !shop.contactEmailConfirmedAt);
   const contactValue = contactUnconfirmed ? (
     <>

@@ -12,8 +12,8 @@ import { PrintedStage } from "./PrintedStage";
 import type { manifestRollCallProps } from "./roll-call-props";
 
 /**
- * **The manifest as the trip packet's paper** (visual review 2026-10-24, B03,
- * B55; issue #2745). The packet's manifest sheet renders this from the same
+ * **The manifest as the trip packet's paper**. The packet's manifest sheet renders this from the
+ * same
  * view the Boat tab reads (`readManifestView`): what the printed sheet has always carried, in the
  * same order — the souls on board, the boat's safety notices, the boat
  * check's printed list, the roll call's printed rows, what was found

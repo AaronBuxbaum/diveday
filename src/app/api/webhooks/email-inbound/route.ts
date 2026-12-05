@@ -167,7 +167,7 @@ export async function POST(request: Request) {
     // actually filed from a sender whose domain checks passed (a spoofed burst
     // to the reply-to address must not page the owner) and that SES did not
     // flag as spam, and never able to fail this webhook. After the response
-    // (#2311): a slow mail provider must not hold SNS's request open and
+    //: a slow mail provider must not hold SNS's request open and
     // earn a retry of a message that is already filed.
     if (senderAuthenticated && !notification.spamFlagged) {
       const receivedAt = notification.receivedAt;

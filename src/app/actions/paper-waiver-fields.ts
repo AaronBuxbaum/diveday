@@ -55,7 +55,7 @@ export function paperWaiverAttestation(formData: FormData): {
  *
  * `guardianNamesakeAttested` is the staffer's own assertion that this parent
  * and this diver really do share a name on their IDs and that they watched
- * both of them sign (issue #1573). Read here because both surfaces submit
+ * both of them sign. Read here because both surfaces submit
  * it; honoured by the writer only when the two names actually match, and never
  * offered on the online path at all.
  */
@@ -76,7 +76,7 @@ export function paperGuardianFrom(
 
 /**
  * The same three fields read back **as the staffer typed them**, for a refusal
- * to hand to the form it came from (issue #1674, `src/lib/waivers/paper-waiver-form.ts`).
+ * to hand to the form it came from (`src/lib/waivers/paper-waiver-form.ts`).
  *
  * Separate from `paperGuardianFrom` above and not folded into it: that one
  * answers "is there a guardian section here at all" and returns `undefined`

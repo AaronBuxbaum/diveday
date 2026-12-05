@@ -46,7 +46,7 @@ const KIND_WORD: Record<DiverStatusKind, StaffMessageKey> = {
 
 /**
  * A row's words: its sentence, then any more blockers of the same family on
- * that departure (issue #2073), each a sentence of its own.
+ * that departure, each a sentence of its own.
  */
 export function statusRowText(t: StaffTranslator, row: DiverStatusRow): string {
   const first =

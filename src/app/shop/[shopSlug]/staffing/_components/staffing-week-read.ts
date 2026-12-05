@@ -17,7 +17,7 @@ type ShopSurface = Awaited<ReturnType<typeof requireShopSurface>>;
 /**
  * **The crew week, read once for both of its faces**: the Crew screen
  * (`staffing/page.tsx`) and the rota sheet printed from it
- * (`staffing/print/page.tsx`, issue #2745). A sheet reads what its page reads,
+ * (`staffing/print/page.tsx`). A sheet reads what its page reads,
  * so the paper on the noticeboard cannot drift from the week a manager just
  * reviewed.
  *
@@ -89,7 +89,7 @@ export async function readStaffingWeek({
     // instructors would rebuild the "only the owner writes here" shape this
     // slice exists to open (ADR 20260902-crew-requests-and-blackouts).
     // `holdsInstructorRole` off the signed claims rather than a live read: it
-    // decides one advisory line and nothing else (#1339), and the write it
+    // decides one advisory line and nothing else, and the write it
     // sits beside is gated where it always was.
     viewer: {
       personId: session.user.personId,

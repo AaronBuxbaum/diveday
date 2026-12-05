@@ -40,7 +40,7 @@ const TITLE_LINES = [
  *   - the doors, `mt-6`: a 48px demo button and a 44px setup link on one wrapping row;
  *   - the demo note (`mt-3`): 20px lines, two on a phone and one from `sm`;
  *   - the diver's line (`mt-6`): one 20px line, "Booked a dive? Find your
- *     booking" (fourth review, item 50), only while `HOME_DIVER_DOOR` is on;
+ *     booking", only while `HOME_DIVER_DOOR` is on;
  *   - the boat: a trip header, a 3:2 illustration, and a dockside card check.
  *
  * **The first step is drawn at its height**, the same way: the band's title

@@ -3,8 +3,8 @@ import { buttonClass } from "@/components/ui/button";
 import type { DiverTranslator } from "@/i18n/messages";
 
 /**
- * One departure as a card. A full boat has no Book button (visual review
- * 2026-10-24, B32): the muted "Full" says so, and when the shop keeps a wait
+ * One departure as a card. A full boat has no Book button: the muted "Full" says so, and when the
+ * shop keeps a wait
  * list one link goes to it on the trip page, whose wait-list form carries the
  * same `#book` anchor.
  */

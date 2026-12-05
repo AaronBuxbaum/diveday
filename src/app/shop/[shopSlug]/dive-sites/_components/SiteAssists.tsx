@@ -88,8 +88,8 @@ export function SpanishBox({
 }
 
 /**
- * The briefing's Spanish, as fields of the one briefing form (visual review
- * 2026-10-24, A11): the save that writes the English writes them too.
+ * The briefing's Spanish, as fields of the one briefing form: the save that writes the English
+ * writes them too.
  */
 export function siteSpanishFields(shopSlug: string, assists: SiteAssists, t: StaffTranslator) {
   if (!assists.description && !assists.marineLife) return null;

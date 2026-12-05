@@ -76,7 +76,7 @@ export function TripHeader({
    * already names the shop, so a brand block *and* a shop-name eyebrow under
    * it named the shop three times in 150px, with the tagline floating between
    * them and a fourth element — a hand-rolled "← All trips" link — as the way
-   * up (2026-08-28 diver-views review, finding 8). There the eyebrow is now
+   * up. There the eyebrow is now
    * the one way back (principle 10's single grammar for up) and the brand
    * block stands down. Inside the frame there is no chrome above, which is
    * the one place the brand block earns its keep.
@@ -84,7 +84,7 @@ export function TripHeader({
   embed: boolean;
   /**
    * A repeating departure's run, already worded: "Runs every Saturday · next
-   * Sat, Oct 24" (fourth review, item 35), so a regular sees the habit under
+   * Sat, Oct 24", so a regular sees the habit under
    * the date. Null for a one-off, or a run with no later date.
    */
   runLine?: string | null;

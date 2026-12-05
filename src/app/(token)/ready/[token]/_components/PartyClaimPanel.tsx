@@ -74,8 +74,8 @@ export function PartyClaimPanel({
    */
   signWaiverAction?: (formData: FormData) => Promise<void>;
   /**
-   * Bound to the page's token where the lead may pay for a seat they added
-   * (issue #2474); null draws no pay form. It takes `seatBookingId`.
+   * Bound to the page's token where the lead may pay for a seat they added;
+   * null draws no pay form. It takes `seatBookingId`.
    */
   payAction?: ((formData: FormData) => Promise<void>) | null;
 }) {

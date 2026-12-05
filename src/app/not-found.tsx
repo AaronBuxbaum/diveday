@@ -167,7 +167,7 @@ function DiveDayNotFound({ locale, isShell }: { locale: Locale; isShell?: boolea
 /**
  * The staff refusal: the same heading as DiveDay's, in the staff bundle, one
  * door to Today, and the ⌘K search under it, so a dead link is a door rather
- * than a dead end (UX review 2026-10-10, item 38). No sentence under the
+ * than a dead end. No sentence under the
  * heading: "check the address" is advice for someone who typed a URL, and a
  * staffer arrives here by a link.
  *

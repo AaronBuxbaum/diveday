@@ -42,7 +42,7 @@ export function SiteForecastFields({
   // slack (ADR 20260907's 2026-09-07 amendment), so the hour is the second
   // error stacked on the first.
   //
-  // **And it can be answered** (issue #1731). A genuinely remote site has no
+  // **And it can be answered**. A genuinely remote site has no
   // nearer station to pick — Flower Garden Banks reads Galveston at about 190
   // km and is right — so without an answer that shop reads the prompt on every
   // visit forever, and a warning that is always wrong is one a crew learns to

@@ -85,12 +85,12 @@ export const GET = cronRoute({
     // storefront had already stopped reading it.
     const reopensCleared = await isolated("reopens", failed, 0, () => clearPassedReopensOn(db));
     // Interests nobody invited on a series date that sailed roll onto the run's
-    // next date (third UX review, item 12).
+    // next date.
     const waitlist = await isolated("waitlist", failed, { rolled: 0, invited: 0 }, () =>
       rollSailedSeriesInterests(db),
     );
     // A dive package bought on the public pages and left unpaid past its
-    // window is voided at Stripe and on the order (issue #2304).
+    // window is voided at Stripe and on the order.
     const staleInvoices = await isolated(
       "stale_package_invoices",
       failed,
@@ -123,7 +123,7 @@ export const GET = cronRoute({
       // Never silently capped: a pass that hit `SERIES_SWEEP_LIMIT` says how
       // many runs it left for tomorrow.
       seriesDeferred: summary.deferred,
-      // Dates a hull in the yard kept off the board (issue #3948): left off
+      // Dates a hull in the yard kept off the board: left off
       // rather than closed, so they read again nightly.
       yardDatesLeftOff: summary.yardDatesLeftOff,
       rehearsalsCleared,

@@ -7,9 +7,9 @@ import type { DateRequestOutcome } from "@/lib/bookings/date-requests";
 import { formatShortDate } from "@/lib/time/format";
 
 /**
- * **A request the shop has closed** (third UX review, item 13): who asked, what
+ * **A request the shop has closed**: who asked, what
  * for, and how it was closed, one quiet line under "Done". Booked, replied to
- * from here (issue #2555) or marked done, the interest no longer counts in its
+ * from here or marked done, the interest no longer counts in its
  * day's groups and divers; Reopen puts it back if the tick was a mistake.
  */
 export function RequestDoneRow({

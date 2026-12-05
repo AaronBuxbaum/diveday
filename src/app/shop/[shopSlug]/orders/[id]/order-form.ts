@@ -4,7 +4,7 @@ import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * Every money control on an order posts the order id; the refund adds what to
- * send back. Read through one parser (issue #2233), kept beside the route so
+ * send back. Read through one parser, kept beside the route so
  * the route file stays its length.
  */
 const orderForm = z.object({

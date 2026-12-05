@@ -28,7 +28,7 @@ import { RosterOrderLine, rosterHref } from "./_components/RosterOrderLine";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -194,7 +194,7 @@ export default async function DiversPage({
     if (fact.kind === "imported") return t("divers.list.importedOnly");
     // Where the record came from, dated: "signed up at the counter" this
     // morning is the person standing there, and in March is a returning diver
-    // the shop has still never seated (issue #1236).
+    // the shop has still never seated.
     if (fact.kind === "selfRegistered") {
       return t("divers.list.selfRegistered", {
         date: formatShortDate(fact.at, locale, shop.timezone),

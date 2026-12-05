@@ -5,7 +5,7 @@ import { formatDateTimeTz } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
- * **The head of a sheet printed with the medical alerts** (issue #2990): once,
+ * **The head of a sheet printed with the medical alerts**: once,
  * above the rows that carry the words. What the words are and are not; which
  * rows carry one, by the number the roster prints and the name, so the crew
  * finds row 06 without paging a full boat (domain reviews 1 N3, 2 S4); who

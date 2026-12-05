@@ -23,8 +23,8 @@ import {
 } from "./action-helpers";
 
 /**
- * **A party lead signs a child's release on their own link** (issue #2743,
- * H-20261014-parent-signs-minor-release). The lead's readiness link is the
+ * **A party lead signs a child's release on their own link**
+ * (H-20261014-parent-signs-minor-release). The lead's readiness link is the
  * whole authority, checked on every act by `contextFor` and
  * `refuseWhileHeld`; the seat id in the URL only says which of the lead's
  * seats, and `partySeatWaiverKey` re-reads that the panel's door on it is
@@ -52,7 +52,7 @@ async function seatKey(token: string, seatBookingId: unknown) {
 /**
  * The signing door: only while a parent's signature is owed (`sign`), and
  * only on the release the page drew, so a signature lands on the words read
- * (records review of #2743, F1).
+ * (records review of #2743).
  */
 async function signDoor(
   token: string,

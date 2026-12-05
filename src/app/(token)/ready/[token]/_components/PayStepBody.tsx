@@ -11,7 +11,7 @@ import type { packageDiveBreakdown } from "./pay-step-lines";
 /**
  * The Pay step's body: the balance a deposit leaves, the pay button when the
  * booking is payable, the trip's terms beside the money, and the package
- * dives broken down behind a closed disclosure (issue #4309). The page renders
+ * dives broken down behind a closed disclosure. The page renders
  * it only when there is one of those to show.
  */
 export function PayStepBody({
@@ -67,7 +67,7 @@ export function PayStepBody({
 }
 
 /**
- * The held package dives, one row per cover and end date (issue #4309). On a
+ * The held package dives, one row per cover and end date. On a
  * settled Pay step it is the whole body, and opening the step is already the
  * diver asking for it; beside a pay button or a balance it stays shut behind
  * its own disclosure, so the money keeps the step.

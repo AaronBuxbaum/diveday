@@ -3,8 +3,8 @@ import { EditorSection } from "@/components/editor/EditorSection";
 import { DisclosureRow } from "@/components/ui/disclosure";
 
 /**
- * **A long-form editor's two kinds of section** (visual review 2026-10-24,
- * A11), shared by the dive-site and course editors: the few a page is edited
+ * **A long-form editor's two kinds of section**, shared by the dive-site and course editors: the
+ * few a page is edited
  * for stand open on hairlines, and every other one is closed behind a
  * disclosure that carries its name alone. Both keep the section's id on the
  * element that holds its controls, which is what the unsaved-changes sentence

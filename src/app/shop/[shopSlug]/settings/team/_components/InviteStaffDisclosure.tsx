@@ -52,7 +52,7 @@ function RoleCheckboxes({
 }
 
 /**
- * **Inviting is a button under the team** (fifth-loop ideas, item 58): the
+ * **Inviting is a button under the team**: the
  * page used to open on a blank invite form above the people it was about. The
  * form opens in place under the button, and opens itself when the invite just
  * failed or a link points at `#invite` (the roster's empty state).

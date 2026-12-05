@@ -25,7 +25,7 @@ const CHIP_WARN = `${CHIP} bg-warning-tint text-warning-strong`;
 const CHIP_PLAIN = `${CHIP} border border-border text-muted`;
 
 /**
- * **One list instead of three tools** (marketing concept 04, 2026-11-16). The
+ * **One list instead of three tools** (marketing concept 04). The
  * patchwork a shop runs today (a booking calendar, a waiver app, a clipboard)
  * drawn beside the one list that replaces it, a table of who enters each
  * record once, and the honest edge: what DiveDay does not replace. The sample
@@ -107,7 +107,7 @@ export function OneListBand({ t }: { t: DiverTranslator }) {
           <p className={`mt-3 ${SECTION_TITLE_CLASS} text-balance`}>{t(k("whereTitle"))}</p>
         </div>
         {/* A phone reads each row as a card: three columns at 390 clipped the
-            third off the edge (phone polish, 2026-11-20). */}
+            third off the edge (phone polish). */}
         <ul className="mt-6 space-y-3 sm:hidden">
           {WHERE_ROWS.map((row) => (
             <li key={row} className="rounded-xl border border-border bg-background p-4">

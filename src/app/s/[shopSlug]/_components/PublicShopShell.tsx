@@ -88,7 +88,7 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
   const isEmbed = (await headers()).get(EMBED_REQUEST_HEADER) === "1";
   const db = await getDb();
   // Memoized for this render, so the footer and the brand below share this one
-  // row rather than each sending the same `where slug = $1` (issue #1737).
+  // row rather than each sending the same `where slug = $1`.
   const shop = await shopBySlugCached(shopSlug);
   const locale = await requestLocale(shop?.defaultLocale);
   const t = diverTranslator(locale);
@@ -100,7 +100,7 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
   // this component: an embed is framed by the shop's own site, which has already
   // told the visitor whose page they are on (ADR 20260726-schedule-embed).
   //
-  // **One wave after the shop row** (code review 2026-10-11, item 25), as
+  // **One wave after the shop row**, as
   // `ShopChrome` reads the staff shell: the fallback, the demo roles, the two
   // nav probes and the session each need only the shop, so none waits on
   // another; the live staff check rides its session read. They used to be five
@@ -127,7 +127,7 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
     // is the page divers buy from, and staff need to be able to look at it. A
     // slim bar says "you work here" and points back at the operations board,
     // so nobody is stranded on a diver surface with no staff chrome (task
-    // 153). Live-checked (issue #966): it discloses nothing sensitive, but
+    // 153). Live-checked: it discloses nothing sensitive, but
     // the same stale-JWT gap the other public surfaces had is worth closing
     // uniformly.
     auth().then(async (session) => ({
@@ -302,7 +302,7 @@ export async function PublicShopFooterSection({
   const shop = await shopBySlugCached(shopSlug);
   if (!shop) return null;
   // "We speak …" — every language any active staff member has recorded
-  // (issue #708), named in each language's own endonym (not the reader's
+  //, named in each language's own endonym (not the reader's
   // locale) so a diver who reads none of the site's two languages still
   // recognises their own among the badges. Nothing when nobody has recorded
   // one — additive, never a placeholder for an empty shop. Read beside the

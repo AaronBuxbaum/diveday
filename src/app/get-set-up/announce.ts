@@ -60,7 +60,7 @@ export async function announceSetupRequest(request: SetupRequest): Promise<void>
       source: request.source,
       requestLocale: request.locale,
       ...(link ? { setupUrl: link.url, setupUrlExpiresAt: link.expiresAt } : {}),
-      // No Reply-To (issue 2834): the address was typed into a public form and
+      // No Reply-To: the address was typed into a public form and
       // nothing has proved who owns it, and this mail carries a setup link. The
       // founder writes to it from the body, a new mail without the link.
     });

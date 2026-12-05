@@ -42,7 +42,7 @@ export async function readyAfterStateProps(
   },
 ): Promise<AfterStateProps> {
   const { token, ...rest } = input;
-  // At the booking's current recap epoch (issue #3982), so the doors open.
+  // At the booking's current recap epoch, so the doors open.
   const recapToken = await recapTokenFor(input.db, input.bookingId);
   if (!recapToken) throw new Error("readyAfterStateProps: the booking has no recap link");
   return buildAfterStateProps({

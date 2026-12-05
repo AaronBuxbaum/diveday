@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **DiveDay's door for a diver** (fourth review, item 50). Every shop footer
+ * **DiveDay's door for a diver**. Every shop footer
  * says "Bookings by DiveDay" and links home, so a diver who lost their link
  * and searches for DiveDay lands on a page for shop owners. The home page's
  * one quiet line brings them here: the listed shops, each leading to that

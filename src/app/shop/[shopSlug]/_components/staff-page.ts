@@ -9,7 +9,7 @@
  *
  * Staff pages used to spell their own `<main>`, at five widths (`2xl` to
  * `6xl`), so moving between tabs at 1280 moved the heading's left edge and
- * the header actions' right edge every time (visual review 2026-10-24, A04).
+ * the header actions' right edge every time.
  * There is no third value and no per-page exception: a page that "needs"
  * `4xl` or `5xl` is `full`. A `max-w-*` inside a page bounds a paragraph's
  * measure, never the page; `scripts/check-staff-widths.mjs` (in

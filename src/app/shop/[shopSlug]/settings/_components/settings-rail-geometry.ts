@@ -47,7 +47,7 @@ export const SETTINGS_RAIL_LABEL_CLASS = "mb-2";
  * stuck label fills (`.settings-rail-label > span`, globals.css). Filled
  * always, not only when the scroll-state query says the label is stuck:
  * where that query is missing or late, a stuck label's words printed over
- * the row beneath them (visual review 2026-10-24, A45). On the rail's own
+ * the row beneath them. On the rail's own
  * ground (`bg-background` on the frame) the fill shows only over a row.
  */
 export const SETTINGS_RAIL_LABEL_WORDS_CLASS = "block bg-background! px-3 py-1";

@@ -49,7 +49,7 @@ export function CourseSchedule({
    * The shop's group-size line ("Maximum 8 students per instructor"). It sits
    * with how the course runs, not in the hero, so the header carries one
    * number and the session row's seat count is the only capacity there
-   * (visual review 2026-10-24, layer 7).
+   * (layer 7).
    */
   groupSize?: string | null;
   /** The negotiated request locale — a clock time reads "14:00" or "2:00 PM" by it, never by the server's. */
@@ -172,7 +172,7 @@ export function CourseGallery({
   return (
     <section className="mt-12">
       <h2 className="sr-only">{t("course.galleryHeading", { course: title })}</h2>
-      {/* One scroll-snap row (visual review 2026-10-24, B34): on a phone the
+      {/* One scroll-snap row: on a phone the
           tiles run past the edge and the row's own padding lets the last one
           come fully into view; three fit a desktop row. A caption shows only
           when the photo's record has one. */}
@@ -209,7 +209,7 @@ export function CourseFaqs({ faqs, t }: { faqs: CourseFaq[]; t: DiverTranslator 
       {/* Quiet disclosures on hairlines — a question list is a list, not a
           stack of cards; the borders that survive are the ones that separate.
           The chevron is the diver pages' one disclosure face, turning over
-          open (visual review 2026-10-24, B35); it was a "+" that turned to
+          open; it was a "+" that turned to
           an "×", which read as "add" and "remove". */}
       <div className="mt-4 divide-y divide-border border-y border-border">
         {faqs.map((faq) => (

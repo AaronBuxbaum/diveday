@@ -172,7 +172,7 @@ export async function DepartureLogPage({
             <li key={diver.bookingId} className="break-inside-avoid px-5 py-3">
               <p className="font-semibold">{diver.fullName}</p>
               {/* A held seat's release and cards would be the matched
-                  person's (issue #2128): one sentence, never "not sent" or
+                  person's: one sentence, never "not sent" or
                   "no cards", which would be wrong facts on this document. */}
               {diver.identityWithheld || !diver.waiver ? (
                 <p className="mt-1 text-sm text-muted">{t("incidentExport.identityWithheld")}</p>

@@ -146,7 +146,7 @@ export function AddDiverSection({
     ...fromRequest,
   });
   // A door for someone new that carries the request says so, as a pick does:
-  // its label and its payload agree (round-2 domain review, finding 1).
+  // its label and its payload agree (round-2 domain review).
   const forRequest = Boolean(request);
   const bookLabel = forRequest
     ? t("trips.addDiver.addForRequest")
@@ -184,7 +184,7 @@ export function AddDiverSection({
           {request ? (
             <p className="text-sm text-muted">{t("trips.addDiver.fullRequestStaysOpen")}</p>
           ) : null}
-          {/* A full boat leads with the shop's people too (Aaron, 2026-10-23):
+          {/* A full boat leads with the shop's people too:
               a returning diver is picked onto who's waiting, never typed
               again, and "Add diver" stays the door for someone new. */}
           <PersonSearchForm

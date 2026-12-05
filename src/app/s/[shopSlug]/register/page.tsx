@@ -38,8 +38,7 @@ export async function generateMetadata({
 }
 
 /**
- * **The counter's door: a diver goes on file before any booking exists**
- * (issue #1236).
+ * **The counter's door: a diver goes on file before any booking exists**.
  *
  * Twelve of the 32 products surveyed on 2026-09-01 sell QR or tablet self
  * check-in, and DiveDay's waiver only ever arrived on a link a staffer issued —

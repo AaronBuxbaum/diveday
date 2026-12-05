@@ -12,8 +12,7 @@ import { bounceTarget, contextFor } from "./action-helpers";
  *
  * The verified readiness token names the booking, and a held seat shares
  * nothing (its holder may not be the person whose name the photo would carry).
- * Any other readiness link shares, the one a booking redirects to included
- * (#4059).
+ * Any other readiness link shares, the one a booking redirects to included.
  * The upload itself is the recap's own (`uploadRecapPhotos`), bound to a recap
  * token minted for that booking, so it lands where every recap action lands:
  * on `/recap/<token>`, which renders this same surface. The forwardable recap
@@ -23,7 +22,7 @@ export async function uploadRecapPhotoFromReadyAction(token: string, formData: F
   const context = await contextFor(token);
   if (!context.ok) redirect(bounceTarget(token, context.reason));
   if (context.data.identityHeld) redirect(bounceTarget(token, "invalid"));
-  // At the booking's current recap epoch (issue #3982).
+  // At the booking's current recap epoch.
   const recapToken = await recapTokenFor(await getDb(), context.bookingId);
   if (!recapToken) redirect(bounceTarget(token, "invalid"));
   await uploadRecapPhotos(recapToken, formData, {

@@ -112,7 +112,7 @@ export default async function IncidentReportPage({
       />
       {/* Opened from the manifest's "Start a missing diver report": the roll
           call is still running, so the way back to it is the first thing
-          under the title (domain review 2026-10-16). */}
+          under the title. */}
       {backToManifest ? (
         <Link href={backToManifest} className={buttonClass({ variant: "secondary" })}>
           {t("incidents.missingDiver.backToManifest")}

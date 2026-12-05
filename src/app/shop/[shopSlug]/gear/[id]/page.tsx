@@ -119,7 +119,7 @@ export default async function GearUnitPage({
   /**
    * A deleted unit keeps this record — the service history is the reason the
    * row survives the delete, and reaching it used to mean restoring the unit
-   * onto the live register to read it (issue #614). Read-only, without
+   * onto the live register to read it. Read-only, without
    * exception: every writer in `src/db/gear/gear.ts` refuses a deleted row, so a
    * rendered form would be a control that cannot work.
    */
@@ -155,7 +155,7 @@ export default async function GearUnitPage({
 
   // Safety kit names its hull ("the AED on Mantis I"): part of what it *is*.
   // The rest of the record is the summary panel's list, so the masthead does
-  // not say it twice (visual review 2026-10-24, A19).
+  // not say it twice.
   const identity = [gearItemKindLabel(t, item.kind), aboardText(hull, t)]
     .filter(Boolean)
     .join(" · ");
@@ -370,7 +370,7 @@ export default async function GearUnitPage({
                       until: formatCalendarDate(reservation.reservedUntil, locale),
                     })}
                   </p>
-                  {/* **How it came home** (issue #1186, D26), which is the whole
+                  {/* **How it came home**, which is the whole
                       reason the counter is asked. `return_note` has been
                       written since the register shipped and read by nothing at
                       all — the detail was there and invisible.

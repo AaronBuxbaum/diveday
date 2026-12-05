@@ -237,7 +237,7 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
         {/* `?session=ended`: requireStaffSession() (src/features/accounts/session.ts)
             forced this sign-out because a live database check found the
             account disabled, deleted, or demoted off every staff role since
-            its token was minted (issue #701) — worth saying, since the
+            its token was minted — worth saying, since the
             visitor did nothing wrong on this device. */}
         {!error && session === "ended" ? (
           <SignInStatus>

@@ -35,13 +35,13 @@ import { FormattedWords } from "./FormattedWords";
  *
  * One safety sentence stays on the card, because it is not a job anybody taps
  * here and describes a checkpoint: a full boat whose **crew** roll call is
- * still open (issue #789). A blocked diver who is **already aboard** (issue
- * #791) used to be a second one; it is a `blocked_aboard` row in Needs you
+ * still open. A blocked diver who is **already aboard** used to be a second one; it is a
+ * `blocked_aboard` row in Needs you
  * now, because that diver already had a row there with the fix on it, and the
  * card's sentence told the same person a second way. The departure log's door
  * is not here: a live card is the day's briefing, and the log is offered on
  * the departure's Details tab and on the settled card once it is back (ADR
- * 20260804-incident-export-owner-gate, amendment 2026-10-07).
+ * 20260804-incident-export-owner-gate).
  *
  * A Server Component, so it takes the translator rather than a copy object.
  */
@@ -88,9 +88,9 @@ export function DayStation({
     : "";
   const blocked = Math.min(station.blocked, station.booked);
   const ready = station.booked - blocked;
-  // The seats on sale, not the stated number (H-20261009-certificate-caps-seats, #2388).
+  // The seats on sale, not the stated number (H-20261009-certificate-caps-seats).
   const open = Math.max(0, station.sellableCapacity - station.booked);
-  // **A boat that is home has no boarding left to read** (Aaron, 2026-11-22): the bar, "N of M
+  // **A boat that is home has no boarding left to read**: the bar, "N of M
   // ready", "blocked" and "seats open" are pre-departure facts; the settled card says who went.
   const home = stage?.stage === "home";
   const meta = [
@@ -218,7 +218,7 @@ export function DayStation({
       {/* What the divers said they came for is the briefing's colour, not the
           day's work: a desktop line, never a phone's third row of grey. */}
       {intentLine ? <p className="mt-1 text-sm text-muted max-sm:hidden">{intentLine}</p> : null}
-      {/* **Who to say hello to** (fifth loop, item 10): a line on the card at
+      {/* **Who to say hello to**: a line on the card at
           both widths, never a Needs you row, because a greeting has no done
           state. The roster and manifest carry the same cue on the diver's row. */}
       {hello ? (
@@ -234,7 +234,7 @@ export function DayStation({
       {/* **The readiness bar.** Ready, then blocked, then the open seats, as
           one bar the boat's capacity wide; the words under it are the
           accessible reading, so the bar itself is decoration. The arrival
-          desk draws the same bar (`ReadinessBar`, #2100). A boat that is home
+          desk draws the same bar (`ReadinessBar`). A boat that is home
           draws neither: they are boarding facts. */}
       {home ? null : (
         <>
@@ -260,7 +260,7 @@ export function DayStation({
         </>
       )}
 
-      {/* **Home said with people unaccounted for** (#4885): the tap is never refused, so the card
+      {/* **Home said with people unaccounted for**: the tap is never refused, so the card
           says so in the manifest strip's words rather than look as settled as a counted boat. */}
       {home && stage?.notCounted ? (
         <p className="mt-3 text-sm font-medium text-warning">
@@ -274,7 +274,7 @@ export function DayStation({
         </p>
       ) : null}
 
-      {/* **The crew's door to the roll call** (UX review 2026-10-13, item 17).
+      {/* **The crew's door to the roll call**.
           The title goes to Divers, the desk's tab; a captain at the rail wants
           the manifest, which was the title, then the Boat tab, then a scroll.
           Only on a card the reader crews: for everyone else Divers is right. */}

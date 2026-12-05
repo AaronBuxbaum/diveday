@@ -202,7 +202,7 @@ export function ReviewRowActions({
   canStandout: boolean;
   /**
    * The review carries a thanks to a crew member, with staff's ruling on it
-   * (null while it waits; loop 5, row 6; issue #4261); null without one.
+   * (null while it waits); null without one.
    */
   crewThanks: { ruling: CrewThanksRuling | null } | null;
   reasons: readonly { value: string; label: string }[];
@@ -246,8 +246,7 @@ export function ReviewRowActions({
           </form>
         ) : null}
         {crewThanks && crewThanks.ruling === null ? (
-          /* A waiting thanks reaches the crew only through this tap (issue
-             #4261), so passing it on stands beside Publish, not in the menu. */
+          /* A waiting thanks reaches the crew only through this tap, so passing it on stands beside Publish, not in the menu. */
           <ThanksRulingForm reviewId={reviewId} ruling="passed" action={formAction}>
             <SubmitButton pendingLabel={copy.saving} className={REVIEW_SECONDARY_ACTION_CLASS}>
               {copy.passThanks}

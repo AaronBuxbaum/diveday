@@ -101,7 +101,7 @@ export function RequestLedgerRow({
 }: {
   request: DateInterestRow;
   /**
-   * The reply form (issue #2555), when a reply can go from DiveDay: the request
+   * The reply form, when a reply can go from DiveDay: the request
    * left an email, or a number that reads as a phone. Absent, the row keeps
    * only its `mailto:`/`tel:` link in the menu, which stays either way.
    */
@@ -123,7 +123,7 @@ export function RequestLedgerRow({
   shopSlug: string;
   /** Names the reply's subject line, so the diver knows who is writing. */
   shopName: string;
-  /** Closes the interest (third UX review, item 13); posts `requestId` and `outcome`. */
+  /** Closes the interest; posts `requestId` and `outcome`. */
   markDoneAction: (formData: FormData) => void;
   t: StaffTranslator;
 }) {
@@ -142,7 +142,7 @@ export function RequestLedgerRow({
     ? t(EXPERIENCE_KEYS[request.experienceLevel])
     : null;
   const facts = [
-    // A private charter asks for the boat, not a seat (loop 5, row 11).
+    // A private charter asks for the boat, not a seat.
     request.charter ? { text: t("requests.charter"), whole: true } : null,
     request.charterQuoteCents !== null && request.charterQuoteCurrency
       ? {
@@ -157,7 +157,7 @@ export function RequestLedgerRow({
         }
       : null,
     // A reply that was claimed and never settled: the request reads replied, and
-    // nothing says the diver may not have it (issue #3892).
+    // nothing says the diver may not have it.
     request.replyUnsettled ? { text: t("requests.replyUnsettled"), whole: false } : null,
     request.partySize
       ? { text: t("requests.divers", { count: request.partySize }), whole: true }
@@ -172,7 +172,7 @@ export function RequestLedgerRow({
     },
   ].filter((fact): fact is { text: string; whole: boolean; desktop?: boolean } => fact !== null);
 
-  // **The way back to whoever asked** (third UX review, item 13): an email
+  // **The way back to whoever asked**: an email
   // with the shop named in the subject, or the number they left when there is
   // no address. The inbox composer answers a diver's own message, and an interest
   // has none yet, so the door is the channel the diver gave.

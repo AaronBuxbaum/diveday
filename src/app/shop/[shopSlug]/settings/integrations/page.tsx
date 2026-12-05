@@ -106,7 +106,7 @@ export default async function IntegrationsSettingsPage({
       : banner;
 
   // A card only for what this build can connect, or what is already
-  // connected (visual review 2026-10-24, A20); the rest is one line at the foot.
+  // connected; the rest is one line at the foot.
   const showShopify = Boolean(shopify) || shopifyConfigured;
   const showQuickbooks = Boolean(quickbooks) || quickbooksConfigured;
   const showZapier = Boolean(zapier) || zapierConfigured;

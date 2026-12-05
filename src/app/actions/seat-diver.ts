@@ -62,7 +62,7 @@ const existingDiverSchema = z.object({
   personId: single(z.uuid()),
   /**
    * Present only on the candidate forms of the "is this the same diver?"
-   * prompt (issue #1556). A literal rather than a boolean because a form field
+   * prompt. A literal rather than a boolean because a form field
    * is a string and absence is the ordinary case: every other door submits
    * nothing here, and nothing must read as "this was a real pick".
    */
@@ -255,10 +255,9 @@ async function seat(
   //
   // A **held seat** first: `createBooking` attached this booking to an existing
   // person on something short of proof, so the boarding gate refuses it until
-  // someone confirms the identity (H-20260724-one-person-per-email, issue #1556). "Added" hid that, and
+  // someone confirms the identity (H-20260724-one-person-per-email). "Added" hid that, and
   // the staffer met it on the next tap — `checkInBooking` refusing `not_ready`
   // with the diver at the counter and the confirm control on the trip roster
-  // (`dive-domain-expert`, 2026-09-11).
   //
   // Then a waiver that was issued but never mailed — no address on file, no
   // provider, a bounced test recipient — which leaves work at the desk, so the
@@ -313,7 +312,7 @@ export async function seatExistingDiverAction(
     landing,
     // A tap on the name prompt carries the name it was guessing from through to
     // the booking, which is what decides whether the seat may quietly inherit
-    // this person's certifications and waiver (issue #1556). A missing query
+    // this person's certifications and waiver. A missing query
     // stays an empty string rather than dropping the field: it reads as
     // disagreement there, and the blocker is the safe side of this.
     {
@@ -387,7 +386,7 @@ export async function seatNewDiverAction(doorId: SeatDoorId, shopSlug: string, f
 }
 
 /**
- * **A family or group, seated in one pass** (fifth loop, item 9): the form's
+ * **A family or group, seated in one pass**: the form's
  * own fields are the first person and each party row one more, booked
  * together on the departure or not at all (`seatParty`). Each row says what
  * that person is coming as, and an "Under 18" (the first person's too) may
@@ -395,8 +394,8 @@ export async function seatNewDiverAction(doorId: SeatDoorId, shopSlug: string, f
  *
  * **Nobody here is seated on a guess.** A name that reads like somebody on
  * file brings the form back naming that row (`onFile-<row>`), and the page
- * lists its candidates the way the single add's prompt does (H-20260724-one-person-per-email, issue
- * #1556). The staffer then settles each such row on its own: "Use the record
+ * lists its candidates the way the single add's prompt does (H-20260724-one-person-per-email). The
+ * staffer then settles each such row on its own: "Use the record
  * on file" (that record's id) or "New person". A row settled either way is not
  * asked about again; one still unsettled is.
  */

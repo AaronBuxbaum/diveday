@@ -9,7 +9,7 @@ import { PhysicianDoor } from "./PhysicianDoor";
 /**
  * **The thread's sign step: the release's act, and the course forms' door.**
  *
- * **The release signs here, on this link** (issue #2743): `openWaiverFromReady`
+ * **The release signs here, on this link**: `openWaiverFromReady`
  * keeps the seat's release while it can still be signed, or starts a fresh one,
  * and opens it at `/ready/<token>/waiver`. No second link is handed over. A
  * lapsed release needs the same act as a pending one, so the only difference
@@ -23,8 +23,8 @@ import { PhysicianDoor } from "./PhysicianDoor";
  * step rather than only its headline: a course form owed beside an unsigned
  * release must not hide the release's button (ADR 20261008-course-forms).
  *
- * **The forms door opens on what is owed, not only on what blocks** (issue
- * #2266). With `COURSE_FORMS_BLOCK_BOARDING` at warn-only, readiness never
+ * **The forms door opens on what is owed, not only on what blocks**. With
+ * `COURSE_FORMS_BLOCK_BOARDING` at warn-only, readiness never
  * raises `course_form_unsigned`, and the door drawn only from that blocker
  * left the send's direct link as the one way in. `courseFormsOwed` is the
  * enrollment's own outstanding list, read whatever the switch says.

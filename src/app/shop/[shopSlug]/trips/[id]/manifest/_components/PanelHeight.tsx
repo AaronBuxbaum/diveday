@@ -85,7 +85,7 @@ export function PanelHeight({
       ref={ref}
       aria-labelledby={labelledBy}
       className={className}
-      // The touch cue's line sits just under this card (issue #2328):
+      // The touch cue's line sits just under this card:
       // `ROLL_CALL_PANEL_ATTRIBUTE`, which `PanelHeight.test.tsx` ties to this.
       data-roll-call-panel=""
     >

@@ -25,7 +25,7 @@ export async function persistCheckoutGear(
     selections: ReadonlyArray<{ rentedKinds: RentableItemKind[]; wantsNitrox: boolean }>;
     /**
      * The form asked about rental gear. False on a course session whose fee
-     * includes the gear (issue #2795): not asked, so not answered, and no fit
+     * includes the gear: not asked, so not answered, and no fit
      * is written that `/ready` would then read as "rents nothing".
      */
     rentsAtCheckout: boolean;
@@ -41,7 +41,7 @@ export async function persistCheckoutGear(
           // The paid gear stands on the booking itself (`paid_rental_kinds`),
           // where prep racks it, and on the diver's fit. A public seat is
           // never held: a different name on a known address is its own record
-          // (Aaron 2026-11-06), so the fit written is the booker's.
+          //, so the fit written is the booker's.
           await recordPaidRentalKinds(dbi, {
             shopId: input.shopId,
             bookingId,

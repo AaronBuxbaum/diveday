@@ -38,8 +38,8 @@ import type { BrandDisplayFontCode } from "@/lib/shop-setup/brand";
  * move it sit above the sheet (`screen`), outside the frame like the doors,
  * so the sheet under them is still the page that comes out of the printer.
  *
- * **Every document the app prints is this page around `PaperSheet`s**
- * (issue #2745): the passes, the counter card, and the trip, day and
+ * **Every document the app prints is this page around `PaperSheet`s**:
+ * the passes, the counter card, and the trip, day and
  * medical-alerts packets, the departure log and the crew rota, the rental
  * tickets, the claim tag, the dispute sheet and the blank release. One paper
  * face, on `--sheet-*`.

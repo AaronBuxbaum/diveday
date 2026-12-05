@@ -73,7 +73,7 @@ export function CourseHero({
   });
   return (
     // Facts lead the reading order; the retained photo supports them at a
-    // width its source can supply (public visual audit P1, issue #3140).
+    // width its source can supply (public visual audit P1).
     <SectionCard as="div" padding="none" className="overflow-hidden">
       <div className={course.heroImageUrl ? "md:grid md:grid-cols-2 md:items-start" : undefined}>
         <div className="min-w-0 p-6 sm:p-8">
@@ -85,7 +85,7 @@ export function CourseHero({
               // in tracking-wide caps was the loudest line on the card while
               // changing no reader's decision — a newcomer learns what PADI is
               // from the shop, not from a certification body's full name
-              // (2026-08-28 diver-views design review). `courses.agency` is free
+              //. `courses.agency` is free
               // text a shop types, so uppercase is a rendering, never a gate.
               agency: course.agency.toUpperCase(),
             })}
@@ -184,8 +184,8 @@ export function CourseAdmission({
   minimumAge: number | null;
   shopNote: string | null;
   /**
-   * The waiver's medical questions, read-only, before the diver pays (issue
-   * #4329): a doctor's sign-off takes days a holiday booking may not have.
+   * The waiver's medical questions, read-only, before the diver pays: a doctor's sign-off takes
+   * days a holiday booking may not have.
    * Left out on paper, where a link goes nowhere.
    */
   medicalQuestionsHref?: string;

@@ -199,7 +199,7 @@ export function agencyCheckForm(
 ): FormData {
   const formData = new FormData();
   formData.set("certificationId", certificationId);
-  // Which table the card is in; absent for a level card (issue #2592).
+  // Which table the card is in; absent for a level card.
   if (options.cardType) formData.set("cardType", options.cardType);
   formData.set("pageText", pageText);
   if (options.refreshLater) formData.set("refresh", "later");

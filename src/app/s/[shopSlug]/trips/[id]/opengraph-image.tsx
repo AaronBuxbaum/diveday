@@ -14,7 +14,7 @@ import { seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
 // i18n-exempt-file: link-preview card rendered for crawlers with no visitor
 // locale context, the same carve-out as the root `opengraph-image.tsx`. The
 // seats line is the one string read from the diver bundle, in the shop's own
-// locale (issue #4605).
+// locale.
 /**
  * The unfurl card for one departure's public trip page. A diver sharing a
  * trip link deserves better than the generic DiveDay card the root
@@ -76,10 +76,10 @@ export default async function TripOpenGraphImage({
     perDiverPriceCents !== null ? formatMoneyCents(perDiverPriceCents, currency, locale) : null;
   // Honest availability only — a held or sold-out trip shows nothing here
   // rather than a stale seat count (mirrors `tripJsonLd`'s SoldOut handling).
-  // Seats on sale under the boat's certificate (#2321).
+  // Seats on sale under the boat's certificate.
   const remaining = trip.conditionsHold ? 0 : spotsRemaining(seatsOnSale(trip));
 
-  // **The shop's card, not ours** (issue #810). The wordmark used to be the
+  // **The shop's card, not ours**. The wordmark used to be the
   // largest, topmost element and the footer spliced the shop's own scarcity
   // line onto DiveDay's tagline with a middot — "3 spots left · A calmer way
   // to run a dive day" reads as one claim about the same thing. The shop leads

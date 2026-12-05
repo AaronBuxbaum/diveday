@@ -9,7 +9,7 @@ import { PrintedBoatPaper } from "./PrintedBoatProcedure";
 type PaperProps = ComponentProps<typeof ManifestPaper>;
 
 /**
- * **The Boat tab's sheet, composed from the page's own view** (issue #2745):
+ * **The Boat tab's sheet, composed from the page's own view**:
  * the packet's manifest paper for the checkpoint on screen, and after a dive
  * that dive's logged line. The roll call's rows repeat under the screen, so
  * every id moves to `${tripId}-sheet`: the skip link, the count panel's links

@@ -50,7 +50,7 @@ import { announceReady } from "./_lib/announce-ready";
  */
 
 // Copied because `GEAR_KIND_ORDER` is `as const`, which is what makes a gear
-// kind with no position a compile error (issue #1799); zod wants a mutable
+// kind with no position a compile error; zod wants a mutable
 // tuple.
 const kindValues = [...GEAR_KIND_ORDER] as [GearItemKind, ...GearItemKind[]];
 
@@ -152,7 +152,6 @@ export async function createWorkOrderAction(formData: FormData) {
   if (!parsed.success) {
     // Named for its box where one is to blame, and back on the same subject,
     // so the refusal lands beside the field with the paragraph still typed
-    // (fifth loop, item 14).
     const field = parsed.error.issues[0]?.path[0];
     const code =
       field === "promisedOn"

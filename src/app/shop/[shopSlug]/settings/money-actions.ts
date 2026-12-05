@@ -44,7 +44,7 @@ export const savePassThroughFeeAction = defineAction({
 
 /**
  * Saves the trip credit a diver earns once a friend who booked on their
- * Bring a buddy link has dived (issue #4260). Blank is zero, which gives none.
+ * Bring a buddy link has dived. Blank is zero, which gives none.
  */
 export const saveBuddyCreditAction = defineAction({
   gate: [PAYMENT_SETTINGS_GATE],

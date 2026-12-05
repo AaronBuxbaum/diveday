@@ -26,7 +26,7 @@ import { requireTripConfig } from "./trip-config";
 const requirementsSchema = z.object({
   requiresWaiver: z.string().optional(),
   // The requirable set, not the ladder: Divemaster and Instructor are working
-  // ratings and a departure may not demand one of a paying diver (issue #630).
+  // ratings and a departure may not demand one of a paying diver.
   // Read off `REQUIRABLE_CERTIFICATION_LEVELS` rather than respelled, so the
   // picker and the parse can never disagree about what a shop may ask for.
   minimumCertificationLevel: z.preprocess(
@@ -51,7 +51,7 @@ const requirementSwitchesForm = z.object({
   requiresNitrox: checkbox(),
   requiresPayment: checkbox(),
   // "Keep this level, even for marked training dives", shown only while the
-  // level is still the default (issue #3911).
+  // level is still the default.
   keepLevelAsChosen: checkbox(),
 });
 
@@ -97,7 +97,7 @@ export async function saveRequirementsAction(shopSlug: string, tripId: string, f
   if (!specialties) redirect(noticeUrl(back, "invalid", { form: "requirements" }));
   // A payment gate on an unpriced departure blocks every diver who books it,
   // forever, and nothing ever asks them for money — so this one combination is
-  // refused rather than saved and explained afterwards (issue #692).
+  // refused rather than saved and explained afterwards.
   if (paymentGateIsUnclearable(switches.requiresPayment, trip?.priceCents ?? null)) {
     redirect(noticeUrl(back, "requirements-need-price", { form: "requirements" }));
   }
@@ -137,7 +137,7 @@ export async function saveRequirementsAction(shopSlug: string, tripId: string, f
   // was affected. Those two are the toggles most likely to block a whole
   // roster at once, because certification varies diver by diver while "has
   // anyone paid yet" is usually uniform: the notice was quietest exactly where
-  // it had the most to say (issue #693).
+  // it had the most to say.
   //
   // The difference, rather than the total, is what makes the sentence true —
   // it says these divers "no longer meet" the requirements, and a departure

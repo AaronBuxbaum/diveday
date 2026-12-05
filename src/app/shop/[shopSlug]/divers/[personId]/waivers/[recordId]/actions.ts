@@ -13,7 +13,7 @@ export type ShowMedicalAnswersResult =
   | { ok: false };
 
 /**
- * **"Show answers" on a signed release** (Aaron, 2026-10-13, issue #2157).
+ * **"Show answers" on a signed release**.
  *
  * The full questionnaire leaves the server only here, and only after a line naming who read them is on the diver's trail
  * (`medical_answers_read`), as opening the physician's evaluation writes one
@@ -66,7 +66,7 @@ export async function showMedicalAnswersAction(
 export type ShowMedicalAlertResult = { ok: true; text: string } | { ok: false };
 
 /**
- * **"Show the alert" on a signed release** (issue #2960): the diver's medical
+ * **"Show the alert" on a signed release**: the diver's medical
  * alert for the crew, read on purpose, the way "Show answers" reads the
  * questionnaire above. Owner and manager only here (`canReadMedicalAlert`
  * with no departure in hand); the crew read it on their own departure's

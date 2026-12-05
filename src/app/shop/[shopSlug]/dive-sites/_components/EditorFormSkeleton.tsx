@@ -1,8 +1,8 @@
 import { sectionCardClass } from "@/components/ui/card";
 
 /**
- * The long-form editors' body while they load (visual review 2026-10-24,
- * A11): the sections that open, each a label over two fields on a hairline,
+ * The long-form editors' body while they load: the sections that open, each a label over two fields
+ * on a hairline,
  * then the closed ones as rows of one card, then the sticky Save. Shared by
  * the dive-site and course editors, whose loaded pages draw the same shape,
  * so the streamed form lands where the bars stood.

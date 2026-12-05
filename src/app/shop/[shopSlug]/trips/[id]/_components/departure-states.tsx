@@ -50,7 +50,8 @@ export async function departureStateOf(
  * The tab title: the departure's, or its state's. The blow-out's title says
  * whether it was called off, so it is read only behind `requireShopSurface`: a
  * title read before the tenant gate would tell a stranger whether a guessed
- * departure was called off (issue 1569). The paper pass is never indexed. The packet's title is a fixed English one, as the route's was.
+ * departure was called off. The paper pass is never indexed. The packet's title is a fixed English
+ * one, as the route's was.
  */
 export async function departureMetadata({
   params,

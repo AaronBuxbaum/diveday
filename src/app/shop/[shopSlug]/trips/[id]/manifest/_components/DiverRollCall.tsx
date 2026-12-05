@@ -97,7 +97,7 @@ export function DiverRollCall({
         )}
         t={t}
       />
-      {/* Only on a packet printed with the medical alerts (issue #2990). */}
+      {/* Only on a packet printed with the medical alerts. */}
       {context.paper &&
       context.printedMedicalAlerts &&
       context.printedMedicalAlerts.texts.size > 0 ? (
@@ -109,7 +109,7 @@ export function DiverRollCall({
           t={t}
         />
       ) : null}
-      {/* **A flex column, and no `divide-y`** (decision 4, issue #1054).
+      {/* **A flex column, and no `divide-y`**.
           A diver recorded not back aboard is pulled to the top *on screen* with
           `order-first`, because that row is where a crew member taps to record
           her back and it is otherwise three or four screens below the alarm.
@@ -148,7 +148,7 @@ export function DiverRollCall({
           />
         ))}
       </ul>
-      {/* The words for a press the touch guard refused, crew rows included (issue #2328). */}
+      {/* The words for a press the touch guard refused, crew rows included. */}
       {context.paper ? null : <RollCallTouchCue message={t("manifest.touchRefused")} />}
     </section>
   );

@@ -54,11 +54,11 @@ export function TripPitch({
   /** The shop's zone, for the date on the log entry's miniature. */
   timeZone: string;
   /**
-   * **Where the day ends up** (UX review 2026-10-10, item 35): the recap's log
+   * **Where the day ends up**: the recap's log
    * entry, which a booked diver's link turns into once the boat is home. One
    * line and a miniature at the end of the door's body, so the page's bound
-   * above the form is unchanged (ADR 20260904-reef-all-the-way-down,
-   * decision 1; moved here from `TripDayPlan` by issue #2430). Absent on a day
+   * above the form is unchanged (ADR 20260904-reef-all-the-way-down, moved here from `TripDayPlan`
+   * by issue #2430). Absent on a day
    * that has already sailed.
    */
   logEntry?: { startsAt: Date; isCourse: boolean };
@@ -84,7 +84,7 @@ export function TripPitch({
   return (
     <section>
       {/* 1 — the fact line. */}
-      {/* A plain line, never a chip (visual review 2026-10-24, B41), and
+      {/* A plain line, never a chip, and
           only for the day that asks something of a diver: "Welcoming dive"
           stood alone over the faces and said nothing a reader acts on. Each
           site keeps its own word behind the door. */}
@@ -114,7 +114,7 @@ export function TripPitch({
           summaryVariant="row"
           // The diver pages' one disclosure face: the chevron that turns
           // open, as the course FAQ, the schedule's filters and "Other ways
-          // we can help" wear (visual review 2026-10-24, B35).
+          // we can help" wear.
           caret="down"
           label={t("trip.pitchDoor")}
           // What the door *holds*, not what the grid skipped. The artboard's

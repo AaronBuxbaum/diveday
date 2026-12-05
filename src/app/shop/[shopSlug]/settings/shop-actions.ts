@@ -146,7 +146,7 @@ export const saveUnitsAction = defineAction({
 
     // One transaction: the unit and the prose it carries land together or not
     // at all, so a failed conversion leaves the shop on its old unit and a retry
-    // still has a switch to make (issue #2683).
+    // still has a switch to make.
     const sites = await db.transaction(async (tx) => {
       const before = await lockShopDepthUnit(tx, shopId);
       await setShopDepthUnit(tx, shopId, depthUnit.data);
@@ -160,7 +160,7 @@ export const saveUnitsAction = defineAction({
     }
     // Saving this form *is* the confirmation the setup checklist asks for, even
     // when nothing changed — the step is "look at these", and a shop that opened
-    // the row and agreed with the derived values has looked (issue #712).
+    // the row and agreed with the derived values has looked.
     await markShopUnitsConfirmed(db, shopId);
     if (sites.leftAlone > 0) {
       return land(settings, "units-saved-sites-left", {
@@ -183,7 +183,7 @@ export const saveUnitsAction = defineAction({
  * course pages rather than publishing a blank contact.
  */
 /**
- * Sends the shop its confirmation link (issue #1288). Minting supersedes any
+ * Sends the shop its confirmation link. Minting supersedes any
  * outstanding link; the email goes to the front-desk address and nowhere else,
  * so opening it is the proof. Degrades like every send: with SES unconfigured
  * the notification resolves `not_configured` and the row simply stays
@@ -198,7 +198,7 @@ async function sendContactEmailConfirmation(shop: {
 }): Promise<boolean> {
   const origin = publicAppUrl();
   if (!origin) return false;
-  // Per shop and per recipient (security review finding on #1296): the form
+  // Per shop and per recipient: the form
   // takes any address and a demo owner login is one click away, so without
   // these a resend loop is a branded-mail relay to a victim's inbox. A refused
   // send leaves the address saved and unconfirmed; the resend control is
@@ -446,7 +446,7 @@ export async function suggestAddressAction(query: string): Promise<AddressLookup
   // Its own answer, not `failed`: the hour's billed-request budget being spent
   // is a temporary, self-healing state, and reporting it as the same dead-end
   // sentence a broken geocoder shows is what made a resting lookup read as one
-  // that simply does not work (2026-08-06 review).
+  // that simply does not work.
   if (!allowed.allowed) return { status: "rate_limited" };
 
   const config = addressLookupConfigFromEnvironment();

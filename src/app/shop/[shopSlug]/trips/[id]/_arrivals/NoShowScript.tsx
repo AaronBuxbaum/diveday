@@ -24,7 +24,7 @@ export type NoShowScriptCopy = {
   confirmAriaLabel: string;
   /**
    * What this script says when the send did not go through. A failed release
-   * used to replace the whole counter with the error boundary (issue #1788):
+   * used to replace the whole counter with the error boundary:
    * the script is reached at the desk with the diver's seat in the balance, and
    * the queue behind it is the last thing a staffer can afford to lose.
    */
@@ -87,8 +87,8 @@ export type NoShowSalvageCopy = {
     href: string;
     label: string;
     /**
-     * The same day, sent to the diver instead of seated by the desk (UX review
-     * 2026-10-11, item 14): the departure the button invites them to, and the
+     * The same day, sent to the diver instead of seated by the desk: the departure the button
+     * invites them to, and the
      * button's name for a screen reader, which names the diver and the day.
      */
     offer?: { tripId: string; ariaLabel: string };

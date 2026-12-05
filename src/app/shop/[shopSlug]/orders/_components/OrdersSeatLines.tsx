@@ -4,7 +4,7 @@ import { countShopOrders, type ShopOrderFilter } from "@/db/money/orders";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * **What a departure's order list leaves out, and where it is** (issue #2550).
+ * **What a departure's order list leaves out, and where it is**.
  * The trip pulse counts open orders on seats still on the boat, so the list it
  * opens reads the live seats too. An order left on a canceled seat may still
  * need a refund or a void, so it is never dropped: the live view carries one

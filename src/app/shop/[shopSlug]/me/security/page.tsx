@@ -49,7 +49,7 @@ import {
 export const instant = true;
 
 /**
- * Static, like every other page under `/shop/**` (issue 1569).
+ * Static, like every other page under `/shop/**`.
  *
  * This was the tree's one staff `generateMetadata`, and it resolved the shop
  * **by the URL slug** to negotiate a locale for the title — a read of a tenant
@@ -185,7 +185,7 @@ export default async function SecurityPage({
       <FlashParams params={["notice"]} />
       <ShopPageHeader
         title={t("settings.security.title")}
-        // **The account's other two pages** (visual review 2026-10-24, A42):
+        // **The account's other two pages**:
         // the identity menu's one "Account settings" row lands here, so the
         // reader's calendar feed and email are a tap away from it.
         meta={

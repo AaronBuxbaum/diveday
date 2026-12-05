@@ -72,7 +72,7 @@ export function backTo(base: string, notice: string, form?: string, card?: strin
  * stranger's typing becomes `verified` — the state readiness,
  * `decideTripAdmission`, every course prerequisite, the depth advisory and the
  * nitrox fill gate all read — and `createCertification` mints that state
- * outright. A revoked account could do both (`security-reviewer`, 2026-08-15).
+ * outright. A revoked account could do both.
  * One helper rather than a copy per action, so the next card action added here
  * cannot quietly ship without it.
  */

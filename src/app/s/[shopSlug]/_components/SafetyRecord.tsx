@@ -27,7 +27,7 @@ async function publicSafetyRecord(
 }
 
 /**
- * **The safety record on the shopfront** (issue #4255): four counts and the
+ * **The safety record on the shopfront**: four counts and the
  * days they cover, only while the owner has turned it on
  * (`shops.safety_record_enabled`, off for a new shop) and only once a
  * departure has run. A shop with no history shows nothing, never zeros.

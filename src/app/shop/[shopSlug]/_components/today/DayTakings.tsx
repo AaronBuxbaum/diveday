@@ -7,8 +7,8 @@ import { formatTime } from "@/lib/time/format";
 
 /**
  * **What today made** — the evening's one money reading, above the closing
- * block (issue #1930; ADR 20260919-one-idea, decision I · Tide: "a boat is a
- * moment on the day … and money is what the day made").
+ * block (ADR 20260919-one-idea, decision I · Tide: "a boat is a moment on the day … and money is
+ * what the day made").
  *
  * **A reading, not an act, and that is why it sits here.** `ClosingBlock`'s
  * charter is two things and nothing else — the leftovers, each with its own
@@ -92,10 +92,10 @@ export function DayTakings({
               })}
         </p>
       ) : null}
-      {/* **Which boat the tips came off** (UX review 2026-10-11, item 18): a
+      {/* **Which boat the tips came off**: a
           diver tips "the crew", and this is where the crew of each boat can
           see it. Two or more boats list each; with one, the sentence above
-          names it (issue #2469). */}
+          names it. */}
       {takings.boatTips.length > 1 ? (
         <ul className="mt-1 text-sm text-muted tabular-nums">
           {takings.boatTips.map((boat) => (

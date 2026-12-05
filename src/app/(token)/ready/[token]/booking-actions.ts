@@ -50,7 +50,7 @@ export async function payFromReady(token: string) {
   if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
   // The page draws no pay step on a held seat, and this refuses the hand-made
   // post: the address on the record may be the matched person's, not the
-  // booker's, and Stripe would be handed it as the customer (issue #2125).
+  // booker's, and Stripe would be handed it as the customer.
   refuseWhileHeld(token, ctx.data);
   const origin = publicAppUrl();
   if (!ctx.data.canPay || !origin || !ctx.data.person.email) {
@@ -123,7 +123,7 @@ export async function askToMoveAction(token: string, formData: FormData) {
   });
   if (outcome.status === "not_found") redirect(`${base(token)}?error=move-ask`);
   if (outcome.status === "already") revalidateAndRedirect(base(token), `${base(token)}#move-ask`);
-  // Within a day of the boat, owners and managers are emailed too (#2667);
+  // Within a day of the boat, owners and managers are emailed too;
   // farther out the Inbox row is enough. Never throws.
   await alertStaffToMoveAsk(ctx.db, {
     shopId: ctx.data.shop.id,
@@ -134,8 +134,8 @@ export async function askToMoveAction(token: string, formData: FormData) {
 }
 
 /**
- * **"Ask to move to Thu 12:00" from a called-off departure's card** (UX sheet
- * 2026-10-22, item 5; H-20261022-called-off-boat-offers). The same Inbox ask as `askToMoveAction`, filed
+ * **"Ask to move to Thu 12:00" from a called-off departure's card**
+ * (H-20261022-called-off-boat-offers). The same Inbox ask as `askToMoveAction`, filed
  * against the stranded seat with the offered boat written into its note; the
  * desk confirms it with its ordinary move, so nothing moves or is charged
  * here.
@@ -191,7 +191,7 @@ export async function askToMoveFromCancelledAction(token: string, formData: Form
 }
 
 /**
- * **A party lead pays for one seat they added** (issue #2474). The seat's id
+ * **A party lead pays for one seat they added**. The seat's id
  * arrives in the form, so it is the db function that decides whether it is
  * this lead's, unclaimed, unpaid and on this departure; here only the page's
  * own gate (`canPayPartySeats`) and a per-IP bucket come first. Every refusal
@@ -299,8 +299,7 @@ export async function cancelMyBookingAction(token: string) {
  * already on the booking, and only an outcome code comes back to the page — so
  * a leaked stale URL can trigger a delivery to its owner and nothing more. The
  * rules live with `planReadinessLinkRescue`; this is the two rate-limit nets
- * around it, and it is the waiver page's action with the nouns changed (issue
- * #850).
+ * around it, and it is the waiver page's action with the nouns changed.
  */
 const RESCUE_PARAM: Record<ReadinessLinkRescue, string> = {
   sent: "ok",
@@ -329,7 +328,7 @@ export async function emailFreshReadinessLinkAction(token: string) {
   // before deciding meant a leaked dead URL could burn it on answers that sent
   // nothing — five taps at a booking holding a live link returned
   // `current_link_live` five times and left the real diver rate-limited for the
-  // hour (`security-reviewer`, issue #850).
+  // hour.
   const plan = await planReadinessLinkRescue(db, token);
   if (!plan.ok) redirect(`${base(token)}?sent=${RESCUE_PARAM[plan.reason]}`);
 
@@ -349,7 +348,7 @@ export async function emailFreshReadinessLinkAction(token: string) {
 }
 
 /**
- * **"Add a seat"** (UX review 2026-10-11, item 13): bring a friend on the
+ * **"Add a seat"**: bring a friend on the
  * booking this page belongs to. Authorized by the verified readiness token
  * like every action here; `addPartySeat` re-checks the trip's capacity and
  * admission inside its own transaction, so this route only maps its answer to

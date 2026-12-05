@@ -40,7 +40,7 @@ export type DiverRollCallContext = {
   todayTrailByBooking?: ReadonlyMap<string, readonly PersonTrailEntry[]>;
   rollCallAction: RollCallAction;
   /**
-   * The departure is cancelled and nobody was counted before it was (#2285):
+   * The departure is cancelled and nobody was counted before it was:
    * every roll-call write is refused, so no row or sheet draws a roll-call
    * control. What is recorded still reads.
    */
@@ -48,7 +48,7 @@ export type DiverRollCallContext = {
   addPrivateNoteAction: PrivateNoteAction;
   /**
    * The dive this checkpoint follows, each seat's participation note on it and
-   * the write (issue #4307). Absent at the dock and on paper's caller side.
+   * the write. Absent at the dock and on paper's caller side.
    */
   diveParticipation?: {
     diveNumber: number;
@@ -71,20 +71,20 @@ export type DiverRollCallContext = {
   rollCallButtonCopy: (bookingId: string) => RollCallButtonCopy;
   buddyTeamLabel: (teams: ReadonlyArray<ManifestBuddyTeam>) => string | null;
   /**
-   * One seat's "Show the alert" (issue #2960), bound only for a reader allowed
+   * One seat's "Show the alert", bound only for a reader allowed
    * the medical alerts' words on this departure. Absent, a flagged row still
    * wears its chip and says who can read it.
    */
   showMedicalAlert?: (bookingId: string) => () => Promise<MedicalAlertResult>;
   /**
-   * One seat's "Emergency: show the alert" (issue #2990), bound only for a
+   * One seat's "Emergency: show the alert", bound only for a
    * staffer the crew rule refuses, until the days of the trip end. The
    * action re-checks and records every confirm.
    */
   emergencyShowMedicalAlert?: (bookingId: string) => () => Promise<MedicalAlertResult>;
   /**
-   * The words a packet printed **with** the medical alerts carries (issue
-   * #2990), by booking id, and who printed them when. Only the "Print with
+   * The words a packet printed **with** the medical alerts carries, by booking id, and who printed
+   * them when. Only the "Print with
    * medical alerts" route sets it, through a key no URL can carry
    * (`TripPacket`); absent on the screen and on every other print.
    */
@@ -97,7 +97,7 @@ export type DiverRollCallContext = {
   paper?: boolean;
   /**
    * The departure's facts for "Draft a text" under each emergency contact on
-   * the person sheet (issue #4256). Absent on paper.
+   * the person sheet. Absent on paper.
    */
   emergencyText?: EmergencyTextFacts;
   t: StaffTranslator;

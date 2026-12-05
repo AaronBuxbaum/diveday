@@ -94,7 +94,7 @@ export function RecoveryGroups({
                     // the name's `RowLink` overlay positions against its
                     // `relative`: the name is the row's one door, and it was a
                     // 17–37px target (K-322). `clip={false}` keeps that overlay
-                    // row-wide (a clipping cell bounds it to itself, #1989), and
+                    // row-wide (a clipping cell bounds it to itself), and
                     // `break-words` wraps the name the dropped clip no longer cuts.
                     <Tr key={diver.id}>
                       <Td clip={false} align="baseline" className="break-words text-base">

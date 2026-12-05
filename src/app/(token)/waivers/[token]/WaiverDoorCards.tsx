@@ -86,15 +86,15 @@ export function ExpiredLink({
 /**
  * The card for a waiver link that resolves no record at all, so names no shop
  * and offers DiveDay's own door (`ExpiredLinkCard`'s shopless branch) rather
- * than ending on a sentence with nothing to tap (UX review 2026-10-10, item 11).
+ * than ending on a sentence with nothing to tap.
  */
 export function UnavailableWaiverLink({ t }: { t: DiverTranslator }) {
   return <DeadLink t={t} />;
 }
 
 /**
- * A Sign through a link whose release another door signed first (issue
- * #4044): what was entered was not saved. It names the shop to tell, and
+ * A Sign through a link whose release another door signed first: what was entered was not saved. It
+ * names the shop to tell, and
  * nothing of the signed release.
  */
 export function SignedElsewhereCard({
@@ -116,8 +116,8 @@ export function SignedElsewhereCard({
 }
 
 /**
- * A minor's release on a door the desk never vouched a guardian for (issue
- * #4003): said instead of a form that Sign would refuse.
+ * A minor's release on a door the desk never vouched a guardian for: said instead of a form that
+ * Sign would refuse.
  */
 export function GuardianAtCounterCard({ t }: { t: DiverTranslator }) {
   return (

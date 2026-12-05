@@ -63,7 +63,7 @@ export type DetailsSectionContext = {
   dayCount: number;
   /** One date per later day when the days are not consecutive; empty otherwise. */
   laterDates: string[];
-  /** Each later day's own hours as stored (#2558), one pair per later day. */
+  /** Each later day's own hours as stored, one pair per later day. */
   laterHours: MeetingDayHours[];
   /** The shop's live fleet, for the hull select. Empty means no boat rows yet. */
   boats: { id: string; name: string; capacity: number }[];
@@ -72,7 +72,7 @@ export type DetailsSectionContext = {
   hasBoatDiving: boolean;
   hasShoreDiving: boolean;
   hasPoolDiving: boolean;
-  /** The shop's rental catalog: renting wetsuits makes the day's thickness worth asking (#2206). */
+  /** The shop's rental catalog: renting wetsuits makes the day's thickness worth asking. */
   rentalItems: readonly string[];
   locale: string;
   /** The shop's currency — what the numbers in these price boxes mean. */
@@ -80,8 +80,8 @@ export type DetailsSectionContext = {
   /** Claude's Draft button for the description, inside this form; absent while dark. */
   descriptionAssist?: ReactNode;
   /**
-   * Divers the night-before email told a fly-safe wait, not yet corrected
-   * (#2927): said beside the decompression box, which corrects them.
+   * Divers the night-before email told a fly-safe wait, not yet corrected:
+   * said beside the decompression box, which corrects them.
    */
   flySafeTold?: number;
 };
@@ -537,7 +537,7 @@ function departureModes(
 }
 
 /**
- * The wetsuit the boat is running today (issue #2206): what the Gear tab
+ * The wetsuit the boat is running today: what the Gear tab
  * matches a wetsuit's thickness against. Blank proposes no wetsuit at all, and
  * a staffer picks one as before. Shown only where the shop rents wetsuits.
  */
@@ -680,7 +680,7 @@ function PayAtBookingFields({
  */
 
 /**
- * H-20260916-may-diveday-assert-about (issue #1555): DAN gives no preflight figure for a dive that took
+ * H-20260916-may-diveday-assert-about: DAN gives no preflight figure for a dive that took
  * stops, so a departure marked here gets no flying sentence on the recap.
  * Nothing else reads it.
  */
@@ -704,7 +704,7 @@ export function DecompressionField({
       >
         {t("trips.details.exceedsNoDecoHint")}
       </ChoiceRow>
-      {/* Divers already holding a fly-safe figure this box makes wrong (#2927). */}
+      {/* Divers already holding a fly-safe figure this box makes wrong. */}
       {flySafeTold > 0 ? (
         <p className="mt-2 text-sm font-medium text-warning-strong">
           {t("trips.details.exceedsNoDecoTold", { count: flySafeTold })}
@@ -732,7 +732,7 @@ function AboardFields({
   );
 }
 
-/** Lunch served aboard (fifth-loop ideas, item 56): asks each diver's dietary note. */
+/** Lunch served aboard: asks each diver's dietary note. */
 function LunchAboardField({ t, checked }: { t: StaffTranslator; checked: boolean }) {
   return (
     <Field label={t("trips.details.lunchAboardLabel")} htmlFor="trip-details-lunch-aboard">

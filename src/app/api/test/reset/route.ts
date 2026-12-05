@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   clearNavigationGates();
   const startedAt = performance.now();
   // The clock is a fact the reset restores, ahead of the rows: a test that moved
-  // it (the `clock` fixture) must not hand the next test a later day (#2761).
+  // it (the `clock` fixture) must not hand the next test a later day.
   restoreBootClock();
   // Cached reads of a shop's rows (the shopfront's month sightings) are read
   // afresh after the rows come back, not served from an earlier test's view.
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
   const resetAt = performance.now();
   // Clear any disposable demo shops earlier tests minted via "Try the live
   // demo", so they don't accumulate and bloat the shared test database. Its
-  // foreign-key checks run by set, not per row (#4763).
+  // foreign-key checks run by set, not per row.
   const purged = await purgeMintedDemoShopsWithoutTriggers(db);
   const purgedAt = performance.now();
   await reclaimDeadTuples(db, vacuumTables(reset?.wrote ?? null, purged));
@@ -104,7 +104,7 @@ function vacuumTables(replayed: string[] | null, purged: DemoPurge): string[] | 
  * else ever refreshes the statistics of a table a reset just deleted and
  * re-inserted. Planned on stale ones, the Orders ledger's union (`pagedOrdersByDay`)
  * went from ~40ms to ~1.4s per render, every render of the Orders index, which
- * is also where every add-panel refusal lands (#2737): four landings of that
+ * is also where every add-panel refusal lands: four landings of that
  * were most of a 15s test budget. Real Postgres autoanalyzes; this keeps the
  * e2e database planning the way production does, for ~100ms a reset.
  *
@@ -182,7 +182,7 @@ function vacuumTables(replayed: string[] | null, purged: DemoPurge): string[] | 
  *
  * Unowned onboarding specs owe **slugs unique per run**. The onboardForm
  * fixture instead tears down exactly its own signup, allowing stable visual
- * slugs to repeat (#3641). Without that ownership, a fixed slug collides when
+ * slugs to repeat. Without that ownership, a fixed slug collides when
  * the same database sees the spec twice — a local rerun against a
  * `reuseExistingServer` fleet, for one. `demo.spec.ts` and `nitrox.spec.ts`
  * were both fixed slugs until 2026-08-15; both carry `Date.now()` + pid now.
@@ -201,7 +201,7 @@ async function reclaimDeadTuples(
     // alone cost a fraction of the whole database (catalogs and the
     // snapshot's own copies included) on the same loaded box. A purge of
     // minted shops adds the tables it deleted from, which skipped ~200ms of
-    // catalog vacuuming per reset after a minting test (#4763). The few rows a
+    // catalog vacuuming per reset after a minting test. The few rows a
     // spec wrote elsewhere wait for the next whole vacuum, which a real reset
     // or a purge that fell back to its triggers still runs.
     await db.execute(

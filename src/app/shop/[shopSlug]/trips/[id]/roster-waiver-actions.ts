@@ -18,12 +18,12 @@ import { PAPER_WAIVER_IDLE, type PaperWaiverFormState } from "@/lib/waivers/pape
 import { isRosterBooking, requireRosterBooking, tripPath } from "./roster-booking";
 
 /**
- * **"Send a new waiver" on a seat a physician refused** (Aaron, 2026-10-06).
+ * **"Send a new waiver" on a seat a physician refused**.
  * Retires the refusal from this seat (`retireMedicalRefusal`), when the seat
  * holds it, and emails the diver a fresh release in the same tap. The refusal
  * keeps the seat blocked until that release is signed, so nothing here lets
  * anybody board. A clean new release boards them, with a warning on the row
- * that links back to the refusal (Aaron, 2026-10-07, issue #2158).
+ * that links back to the refusal.
  *
  * Owner or manager, refused on the live roles before anything is written. A
  * diver with no email on file still gets the seat freed for a new release, and
@@ -89,7 +89,7 @@ export async function sendNewWaiverAction(shopSlug: string, tripId: string, form
  * becomes "Signed on paper · <date>", and the blocker above it clears. Same
  * rule the counter queue already states in its own `noticeCopy` table.
  *
- * **A refusal no longer navigates either** (issue #1674). It used to redirect
+ * **A refusal no longer navigates either**. It used to redirect
  * with a `?notice=`, which remounted the form's uncontrolled inputs empty and
  * left the staffer retyping the medical tick, the co-signer's name and the
  * relationship before they could correct the one thing the notice named. It

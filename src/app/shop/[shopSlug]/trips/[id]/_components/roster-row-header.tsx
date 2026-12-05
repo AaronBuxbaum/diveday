@@ -158,7 +158,7 @@ export function rowHeader(seat: RowHeaderInput, { omitName = false }: { omitName
       </Badge>
     ) : null,
     // A note nobody knows exists was never written: the one-line row still
-    // says there are notes to read (dive-domain review, 2026-08-21).
+    // says there are notes to read.
     !holdOpen && notes.length > 0 ? (
       <span key="notes" className="text-sm text-muted">
         {t("trips.roster.noteCount", { count: notes.length })}

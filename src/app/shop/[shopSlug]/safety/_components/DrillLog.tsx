@@ -25,7 +25,7 @@ const DRILL_ICONS = {
 } as const;
 
 /**
- * **The drill log** (loop 5, row 2): one line per kind of drill saying how
+ * **The drill log**: one line per kind of drill saying how
  * long ago the shop last held it, the drills held in the month being read,
  * and the form to log one. On the printed sheet (`paper`) it is the lines and
  * the month's drills, with no form and no control.

@@ -39,9 +39,9 @@ export function manifestRollCallProps({
   actions: ManifestActions;
   copies: ReturnType<typeof rollCallCopies>;
   buddyTeamLabel: DiverRollCallContext["buddyTeamLabel"];
-  /** The shop's name, for the drafted emergency text (issue #4256). */
+  /** The shop's name, for the drafted emergency text. */
   shopName: string;
-  /** The newest participation note per seat and dive (issue #4307). */
+  /** The newest participation note per seat and dive. */
   diveParticipation: ReadonlyMap<string, ReadonlyMap<number, DiveParticipation>>;
   t: DiverRollCallContext["t"];
 }): { divers: DiverRollCallContext; crew: CrewRollCallProps } {

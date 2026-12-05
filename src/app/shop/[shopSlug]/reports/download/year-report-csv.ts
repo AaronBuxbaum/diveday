@@ -13,7 +13,7 @@ const HEADER = [
 ];
 
 /**
- * **The year as twelve month rows** (fourth UX review, item 25): the tax-year
+ * **The year as twelve month rows**: the tax-year
  * total an owner used to build by paging ten months and adding. One row per
  * month begun, each over the departures that left before the file was cut,
  * then a Total row that adds the money and the seats and recomputes the fill

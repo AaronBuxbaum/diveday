@@ -36,7 +36,7 @@ import { settingsShortcutsFor } from "../settings/settings-groups";
 /**
  * **Everything above a staff page that has to be asked of this request** — the
  * session, the shop row, the negotiated locale, the demo roles, the tenant
- * gate, the nav and its badge (issue #1446).
+ * gate, the nav and its badge.
  *
  * It lives here rather than in `layout.tsx` for one reason: a layout wraps its
  * page, so no `<Suspense>` boundary can be placed between the two. Every await
@@ -177,14 +177,14 @@ const loadShopChrome = cache(async (shopSlug: string) => {
           label: staffT("shared.shopNavLinks.badgeBlocked", { count: total }),
         }))
       : undefined;
-  // Courses and Gear stand in the nav by Features switch (desk-ops-02, #5069); only a shop that
+  // Courses and Gear stand in the nav by Features switch (desk-ops-02); only a shop that
   // switched the bench off is asked whether it keeps a fleet, from the facts Today shares
   // (`shopRenderFacts`).
   const [todays, facts] =
     showNav && shop && clock
       ? await Promise.all([
           // Today's boats: the boarding door below, and ⌘K's "Today" group
-          // before anything is typed (fifth loop, item 13), from one read.
+          // before anything is typed, from one read.
           todaysDepartures(db, shop.id, clock),
           shop.workOrdersEnabled ? null : shopRenderFacts(db, shop.id),
         ])
@@ -399,7 +399,7 @@ export function ShopSidebarSkeleton() {
  * where a reserved band is simply the page starting where it will stay.
  *
  * **Marked `data-suspense-placeholder`**, which `capture()` in
- * `e2e/visual-harness.ts` waits to see gone (issue #2514). The band stands above
+ * `e2e/visual-harness.ts` waits to see gone. The band stands above
  * `<main>`, where the wait for the page's own skeleton cannot see it, so a
  * shot could fire while it stood: `today-empty` at 390 came back on one run
  * with a blank band for the header and no tab bar, 62px shorter for the tab

@@ -335,8 +335,8 @@ const GRID_CLASS = "grid grid-cols-[9rem_repeat(7,minmax(0,1fr))]";
 
 /** Shared grid classes keep the live week aligned with its loading skeleton. */
 /**
- * The grid's name cell: the person, their roles, and their week in one figure
- * (fifth-loop ideas, item 52), the last only when they work at all.
+ * The grid's name cell: the person, their roles, and their week in one figure,
+ * the last only when they work at all.
  */
 export function PersonFace({
   person,
@@ -399,7 +399,7 @@ export function StaffingWeek({
   timeZone: string;
   shopSlug: string;
   canManage: boolean;
-  /** Whether this reader may answer a crew member's request (issue #1235). */
+  /** Whether this reader may answer a crew member's request. */
   canDecide: boolean;
   deleteShiftAction: (formData: FormData) => void;
   requestAction: (formData: FormData) => void;

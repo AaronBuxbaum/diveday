@@ -138,7 +138,7 @@ export async function submitInquiryAction(
     dateFlexible,
     partySize: divers,
     message,
-    // A private charter (loop 5, row 11): only off the shopfront's own form,
+    // A private charter: only off the shopfront's own form,
     // at a shop that runs boats and keeps charters on. Anything else is an
     // ordinary request, whatever the form carried.
     charter: charter && !course && !activity && shop.privateChartersEnabled && shop.hasBoatDiving,
@@ -147,7 +147,7 @@ export async function submitInquiryAction(
   // Best-effort: a stalled or failed send must never risk timing out the
   // response the diver is waiting on for their submitted state (the same
   // deferral onboardAction uses for its own founder/welcome sends).
-  // **Only to a mailbox the shop has proved it reads** (issue #1288). This send
+  // **Only to a mailbox the shop has proved it reads**. This send
   // carries the diver's name, address, phone, experience and free text, so an
   // unverified address here is worse than the `Reply-To` that ticket was about:
   // a reply-to only leaks when a diver hits reply, this pushes the record
@@ -180,7 +180,7 @@ export async function submitInquiryAction(
     });
   }
 
-  // **The diver hears it arrived** (third UX review, item 13). "We'll be in
+  // **The diver hears it arrived**. "We'll be in
   // touch" used to be the whole of it, and the only message DiveDay sent went
   // to the shop. Only to an address the diver gave, and carrying nothing they
   // typed (`interestReceivedAckEmail`); best-effort, after the response,

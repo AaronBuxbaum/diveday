@@ -11,7 +11,7 @@ import type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-catego
 import { noticeFromParam } from "@/lib/platform/staff-notices";
 
 /**
- * **The other door** — delight report D40 (issue #1200), slice 16i of ADR
+ * **The other door** — delight report D40, slice 16i of ADR
  * 20260904-reef-all-the-way-down.
  *
  * The review above this asks a diver to say something in public. A diver whose

@@ -7,7 +7,7 @@ import { shopMonthBounds } from "@/lib/time/zoned";
 import { ordersCsv } from "./orders-csv";
 
 /**
- * **One month's orders as a file** (fifth loop, item 35): the Orders CSV,
+ * **One month's orders as a file**: the Orders CSV,
  * cut to the orders and online seat payments of one shop-local month, the
  * second of the month-end files the bookkeeper's email attaches. The same
  * readers and the same serializer as the Orders door, under a filter that is

@@ -5,7 +5,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { SERVICE_WINDOW_REASON_MAX } from "@/lib/trips/service-window";
 
 /**
- * **A site closed for a while** (loop 5, row 5): two days and a reason. While
+ * **A site closed for a while**: two days and a reason. While
  * the window covers the shop's today, divers no longer find the site's public
  * page, and the board warns about a departure planned there. Clearing both
  * days opens it again. Nothing moves on the departures themselves.

@@ -12,8 +12,8 @@ import {
 } from "@/lib/gear/rentals";
 
 /**
- * **The first question of the gear step: is the diver bringing their own gear?** (Aaron,
- * 2026-11-11, #4337.) The default stays "I need everything", which is right for a diver who needs
+ * **The first question of the gear step: is the diver bringing their own gear?** The default stays
+ * "I need everything", which is right for a diver who needs
  * gear. The other two answers are one tap for a diver who owns it, so finishing the row never
  * means unticking seven things. A course with gear in its fee is not asked: its ticks already
  * start from the fee.

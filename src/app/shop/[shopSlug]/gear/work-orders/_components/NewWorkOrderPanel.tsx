@@ -81,7 +81,7 @@ export async function NewWorkOrderPanel({
 
   const notice = noticeFromParam(search.notice, NEW_ORDER_NOTICES);
   const noticeKey = notice?.messageKey;
-  // A refusal says itself beside the box it is about (fifth loop, item 14);
+  // A refusal says itself beside the box it is about;
   // the foot keeps the ones no single box owns.
   const fieldError = (field: NewOrderNoticeField) =>
     notice?.field === field && noticeKey ? t(noticeKey) : undefined;

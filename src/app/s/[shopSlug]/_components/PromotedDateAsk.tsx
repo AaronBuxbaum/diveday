@@ -11,7 +11,7 @@ import { runCadenceWords } from "./run-cadence";
 /**
  * Whether the viewed month is at or past the end of what the board holds, so
  * the open-ended runs say they keep going. Any month from the last one with a
- * date on it onwards (review 3a, 2026-10-12): a reader who jumps past the
+ * date on it onwards (review 3a): a reader who jumps past the
  * horizon is the one most owed the sentence. The default, uncursored view says
  * it only once its own list has nothing further to page to.
  */
@@ -41,8 +41,7 @@ export function seriesHorizonLines(
 }
 
 /**
- * **The ask, promoted** (N-45), and **the board's end** (UX review
- * 2026-10-11, item 11).
+ * **The ask, promoted** (N-45), and **the board's end**.
  *
  * On a quiet board the date request is the page's one primary and its whole
  * job, so it stands as its own section with the form already open rather than
@@ -79,7 +78,7 @@ export function PromotedDateAsk({
   quiet: boolean;
   /**
    * The shop's own switches: date requests at all, and a private charter on
-   * the form only for a shop that dives from a boat (loop 5, row 11).
+   * the form only for a shop that dives from a boat.
    */
   switches: {
     dateRequestsEnabled: boolean;

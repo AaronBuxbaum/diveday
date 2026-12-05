@@ -49,8 +49,8 @@ function mostFrequentRecorder(entries: readonly RollCallTimelineEntry[]): string
 }
 
 /**
- * **The roll-call timeline, grouped for reading and nothing else** (visual
- * review 2026-10-24, B05). The data is the append-only list it always was;
+ * **The roll-call timeline, grouped for reading and nothing else**. The data is the append-only
+ * list it always was;
  * this only decides where a heading goes.
  *
  * A group is a run of consecutive roll-call marks at one checkpoint, in the

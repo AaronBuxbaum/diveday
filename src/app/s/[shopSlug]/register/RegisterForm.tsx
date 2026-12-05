@@ -22,7 +22,7 @@ import {
 import styles from "./RegisterForm.module.css";
 
 /**
- * **The counter's QR, as a form** (issue #1236).
+ * **The counter's QR, as a form**.
  *
  * A diver who has not booked anything types their name in, and the shop has a
  * person, a self-declared card and a set of sizes before they walk through the
@@ -119,7 +119,7 @@ export function RegisterForm({
           label={t("register.phoneLabel")}
           htmlFor="phone"
           // Shown once the field holds a number, the moment the words start
-          // to apply (visual review 2026-10-24, B22). Always in the server
+          // to apply. Always in the server
           // HTML, hidden by CSS while the box is empty, so a no-JS submit
           // still carried them (H-20260724-channel-sends-booking-waiver). The words never change.
           description={<SmsConsentNote t={t} />}

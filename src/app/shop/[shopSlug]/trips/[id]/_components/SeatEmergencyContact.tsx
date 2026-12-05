@@ -12,7 +12,7 @@ import { GuestFact } from "./GuestFact";
  * the open when the seat has none (that is work), behind the disclosure when
  * it does (that is reference).
  *
- * On a **held seat** (`held`, issue #2145) the contact is the seat's own
+ * On a **held seat** (`held`) the contact is the seat's own
  * (`bookings.held_emergency_contact_*`), never the matched record's: the same
  * form writes it onto the booking (`recordBookingEmergencyContact`), and the
  * manifest shows it in place of the withheld one.

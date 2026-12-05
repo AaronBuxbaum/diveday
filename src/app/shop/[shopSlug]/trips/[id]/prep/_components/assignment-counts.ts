@@ -1,6 +1,6 @@
 /**
- * **One reader for the Gear tab's numbers** (visual review 2026-10-24, A10 and
- * B54): the summary line and "Assign all {n} proposed units" read their counts
+ * **One reader for the Gear tab's numbers**: the summary line and "Assign all {n} proposed units"
+ * read their counts
  * here, from the same rows and the same picks, so the two can never say two
  * different things about one departure.
  *
@@ -10,7 +10,7 @@
  * - `proposed`: of those, the ones DiveDay can propose a free unit for; the
  *   button assigns exactly these, and the rest stay for a person to pick.
  * - `diversWaiting`: divers with at least one piece still missing — the one
- *   count the summary leads with (visual review 2026-10-24, A10 / B54).
+ *   count the summary leads with.
  */
 export type AssignmentCounts = {
   assigned: number;

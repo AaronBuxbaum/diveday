@@ -15,7 +15,7 @@ import {
  * It used to draw four stacked cards, which is what the page looked like when
  * the briefing was a stack of bordered fieldsets. The page is a long-form
  * editor now — open sections on hairlines and the rest closed as rows of one
- * card (visual review 2026-10-24, A11) — so the skeleton is its twin, and the
+ * card — so the skeleton is its twin, and the
  * streamed form lands where the bars stood.
  */
 export default function DiveSiteLoading() {

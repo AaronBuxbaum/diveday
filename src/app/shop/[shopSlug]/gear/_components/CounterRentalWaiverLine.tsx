@@ -11,11 +11,11 @@ import { medicalWarningDays, type ShopWaiverStanding } from "@/lib/waivers/waive
 import { WaiverSendControl } from "../../_components/today/WaiverSendControl";
 
 /**
- * **The person's waiver, informing only** (issue #2261, H-20261008-counter-rental-waiver-informs): a counter
+ * **The person's waiver, informing only** (H-20261008-counter-rental-waiver-informs): a counter
  * rental never waits on it, so this is a line and a way to send the link,
  * never a gate. One component for the two places a counter says it: the
  * rental ticket, and the new-rental form while the person is still at the
- * counter choosing gear (issue #2346).
+ * counter choosing gear.
  *
  * - **Not signed, lapsed, or a minor alone**: "Waiver: <standing>" and the
  *   link to send, a `counter` send, so the held send refreshes the page the
@@ -23,7 +23,7 @@ import { WaiverSendControl } from "../../_components/today/WaiverSendControl";
  * - **A medical hold or a physician's "not cleared"**: the readiness
  *   sentence in full, with no link, since another link fixes nothing.
  * - **Current, standing over a physician's earlier "not cleared" or an open
- *   referral** (H-20261007-after-physician-says-no as amended, issues #2158, #2195): the manifest's warning
+ *   referral** (H-20261007-after-physician-says-no as amended): the manifest's warning
  *   and a link to the record, as the diver record, the roster and the live
  *   manifest say it.
  * - **Current and clean, or not read**: nothing.

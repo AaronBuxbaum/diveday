@@ -54,7 +54,7 @@ const unitFormSchema = unitIdSchema.extend({
   // Same cap as the register's add form, and for the same reason rather than by
   // coincidence: `keepRentalFitAction` copies this value straight into
   // `rental_fit_profiles`, so the fit forms' own bound is the one that governs
-  // it (issue #1754).
+  // it.
   size: single(z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size)),
   serialNumber: single(z.string().trim().max(80)),
   brandModel: single(z.string().trim().max(120)),

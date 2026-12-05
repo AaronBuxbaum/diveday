@@ -29,8 +29,7 @@ import { CONNECTION_STATE_KEYS, DATA_GROUP, SettingsGroup, type SettingsView } f
  * **Keyed by the enum**, so a tenth member cannot arrive without a word. Open
  * keys are not hypothetical here: `src/i18n/today-labels.ts`'s
  * `MEDIA_DELETION_KIND_KEYS` shipped seven rows against nine reachable kinds
- * and put a raw `shop_logo` on the Today queue until it was closed the same way
- * (issue #1798).
+ * and put a raw `shop_logo` on the Today queue until it was closed the same way.
  *
  * **The nine words exist twice on purpose**, here and as
  * `today.opsAlert.mediaKind.*`. Two areas, two bundles, one file per area — the
@@ -67,7 +66,7 @@ const PROCESSOR_ERASURE_TARGET_KEYS: Record<ProcessorErasureTarget, StaffMessage
     "settings.main.dataJobs.erasureTarget.stripe_checkout_session_snapshot",
 };
 
-/** The one step each kind of row still needs, said on the row (desk review of #1721, F5). */
+/** The one step each kind of row still needs, said on the row (desk review of #1721). */
 const PROCESSOR_ERASURE_TODO_KEYS: Record<ProcessorErasureTarget, StaffMessageKey> = {
   stripe_customer: "settings.main.dataJobs.processorErasures.todo.stripe_customer",
   stripe_invoice_snapshot: "settings.main.dataJobs.processorErasures.todo.stripe_invoice_snapshot",
@@ -76,7 +75,7 @@ const PROCESSOR_ERASURE_TODO_KEYS: Record<ProcessorErasureTarget, StaffMessageKe
 };
 
 /**
- * Why an erasure is still owed, in shop words (issue #1865). The row's
+ * Why an erasure is still owed, in shop words. The row's
  * `last_error` is Stripe's own English and stays in the ledger; the panel
  * reads its class (`erasureFailureOf`), keyed so a new class fails typecheck.
  */
@@ -215,7 +214,7 @@ export async function DataGroup({
       itself gets "Retry" (the nightly tick also retries it), while an
       invoice snapshot has no API behind it at all and can only be closed by
       an owner attesting they filed Stripe's data-deletion request. Each row
-      says its own one step (desk review of #1721, F5). The panel shows the
+      says its own one step (desk review of #1721). The panel shows the
       `cus_…`/`in_…` handle and nothing else — the diver's identity is exactly
       what erasure already removed here.
     */}
@@ -288,7 +287,7 @@ export async function DataGroup({
         </section>
       ) : null}
 
-      {/* Every connection, one state word each (issue #2741). Read-only for
+      {/* Every connection, one state word each. Read-only for
           now: each connection is still changed on its own page, and this list
           comes first so those pages can fold into it one at a time. */}
       <InsetGroup

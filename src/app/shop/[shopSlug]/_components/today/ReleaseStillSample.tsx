@@ -6,8 +6,8 @@ import { canManageWaiverTemplates, type Role } from "@/lib/accounts/authz";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
- * **"Read your release", standing on Today until the shop does** (fourth UX
- * review, item 21). The checklist above goes the moment a first departure is
+ * **"Read your release", standing on Today until the shop does**. The checklist above goes the
+ * moment a first departure is
  * saved, and an owner who adds a boat first never saw its release step again
  * while divers kept signing DiveDay's sample. So that one step stays, as a
  * door like the checklist's own rows, for as long as the live release is the

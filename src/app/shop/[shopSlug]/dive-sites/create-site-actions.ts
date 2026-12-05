@@ -66,7 +66,7 @@ export async function createDiveSiteAction(
     minDepth: _minDepth,
     maxDepth: _maxDepth,
     expectedBottomTime: _expectedBottomTime,
-    // The note and its author are one value on the row (issue #1204).
+    // The note and its author are one value on the row.
     planningNote: planningNoteWords,
     ...siteFields
   } = parsed.fields;

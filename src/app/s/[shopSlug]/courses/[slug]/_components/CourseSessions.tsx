@@ -23,7 +23,7 @@ export type CourseSession = {
   instructors?: readonly string[];
 };
 
-/** Instructor and site text stay within the row's single link (visual review 2026-10-24, B42). */
+/** Instructor and site text stay within the row's single link. */
 export function sessionLead(
   session: CourseSession,
   locale: string,
@@ -159,7 +159,7 @@ export function CourseSessions({
                     const facts = sessionFacts(session, timezone, locale, t);
                     const lead = sessionLead(session, locale, t);
                     const full = isFull(session);
-                    // The whole date row is one link (visual review 2026-10-24, B42).
+                    // The whole date row is one link.
                     return (
                       <li key={session.id}>
                         <Link

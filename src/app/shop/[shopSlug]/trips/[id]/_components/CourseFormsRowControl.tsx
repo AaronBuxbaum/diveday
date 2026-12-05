@@ -38,7 +38,7 @@ export function CourseFormsRowControl({
   /**
    * Forms do not block: say what is owed, since no blocker line will. A form
    * marked medical screening still blocks, so its own blocker line speaks and
-   * it is left out of this one (#2337).
+   * it is left out of this one.
    */
   warnOnly: boolean;
   /** The release is signed, so the row's waiver send is not drawn and this one is. */

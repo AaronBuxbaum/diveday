@@ -123,13 +123,13 @@ function switches(shop: Shop, row: FeatureRow, t: StaffTranslator) {
 }
 
 /**
- * **Features** — every on/off switch a shop owns, in one list (issue #2814).
+ * **Features** — every on/off switch a shop owns, in one list.
  * Nine switches were drawn in seven places; each is a row here, under a small
  * group heading, with its own gate (`feature-rows.ts`), a sentence and a switch, and a row that has value
  * settings of its own links to them once it is on. Off hides the feature and
  * deletes nothing it wrote (`shop-features.ts`).
  *
- * **One form, one Save** (Aaron 2026-10-23): a staffer flips what they want
+ * **One form, one Save**: a staffer flips what they want
  * and saves once. Each drawn row posts its id in `rows`, so the save writes
  * those rows and leaves every row this reader was not shown as it was. The
  * list is taller than a screen, so Save rides the bottom edge
@@ -174,8 +174,7 @@ export default async function FeaturesPage({
               <GroupLabel as="h2" id={`features-${group}`}>
                 {t(`settings.features.groups.${group}`)}
               </GroupLabel>
-              {/* Plain rows on hairlines, no card (visual review 2026-10-24,
-                  A24): a switch, its label and one line of what it turns on. */}
+              {/* Plain rows on hairlines, no card: a switch, its label and one line of what it turns on. */}
               <ul className="divide-y divide-border border-y border-border">
                 {rows.map((row) => (
                   <Fragment key={row.id}>

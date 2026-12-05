@@ -87,7 +87,7 @@ export function PacketSheet({
 export type PacketSheets = (lead?: ReactNode) => ReactNode;
 
 /**
- * **One departure as two sheets** (issue #2745): the dive plan with the
+ * **One departure as two sheets**: the dive plan with the
  * manifest under it, for the boat, and the morning packing list, for the gear
  * room.
  *
@@ -288,7 +288,7 @@ async function composeTripPacket({
  * the identity moved under the reads (`changed`), or nothing when the
  * departure is gone (`missing`). Only a `stable` packet carries the departure's
  * facts, which is what "Print with medical alerts" asks before it writes the
- * trail (issue #3727).
+ * trail.
  */
 export type TripPacketResult =
   | { status: "missing" }

@@ -14,7 +14,7 @@ import type { GapWords, StaffingWeekWords } from "./staffing-week-types";
 import { windowOnThisDay } from "./window-on-this-day";
 
 /**
- * **The crew week on paper** (issue #2745): the rota a shop pins to its
+ * **The crew week on paper**: the rota a shop pins to its
  * noticeboard, read from the same week the Crew screen draws
  * (`readStaffingWeek`) and rendered as facts only. No Assign, no Remove, no
  * Approve: nothing on it is a control, because nothing interactive is

@@ -35,7 +35,7 @@ import { canonicalAgency } from "@/lib/training/courses";
  * Badge (decision 3 — a badge marks the exception, never the expected). The
  * row is the door to the course's editor, whole, with its trailing chevron and
  * nothing else in it. Schedule and Hide/Show used to ride there; both moved to
- * the course's own page (visual review 2026-10-24, A39), because a rare act
+ * the course's own page, because a rare act
  * standing on every row of a list that exists to be read is a toolbar, not an
  * affordance (principles §8, §10).
  */

@@ -16,7 +16,7 @@ import type { ActionGate } from "@/features/platform/server-action";
  * the section ids by its `SECTION_IDS` — a new action needs a row in both.
  *
  * **Some editors answer on a page of their own**, not in a hub row: boats,
- * trip tags, dive packages, and (#1854) what the shop rents, its rental
+ * trip tags, dive packages, and what the shop rents, its rental
  * prices, the emergency reference, the dock-day rhythm and the shop profile.
  * Their actions land on that page and carry no `?saved=` — there is no row to
  * reopen, and the page's own banner renders the code (`./sub-page-notices.ts`).

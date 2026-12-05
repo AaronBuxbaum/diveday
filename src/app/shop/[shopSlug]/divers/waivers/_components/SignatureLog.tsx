@@ -85,8 +85,8 @@ function IntegrityBadge({ entry, t }: { entry: SignedWaiverEntry; t: StaffTransl
 }
 
 /**
- * **Where a medical hold stands, from its status** (dive-domain-expert review
- * of #2579). The hold is `medical_review`, never the stored answers: a paper or
+ * **Where a medical hold stands, from its status**. The hold is `medical_review`, never the stored
+ * answers: a paper or
  * status-only hold has none and still refuses boarding. A clearance leaves the
  * status where it was (`isCleanCompletion`), so the stamps say which of the
  * three it is, and a cleared diver is never called waiting.
@@ -198,7 +198,7 @@ function SignatureRow({
             global ring sits 2-5px outside the box, and the pinned bar sits
             2-4px outside it, so a keyboard reaching the pinned record painted
             the ring over the one mark that says which record the link
-            resolved (dive-domain-expert review, 2026-09-25).
+            resolved.
 
             51px (`min-h-12.75`) under the row's 1px rule is a `LedgerRow`'s
             52: its `min-h-13` sits on the element carrying its rule. The old

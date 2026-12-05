@@ -214,7 +214,7 @@ function SiteRow({
         <p className="font-medium break-words">{site.name}</p>
         <p className="mt-0.5 text-sm break-words text-muted">{meta.join(" · ")}</p>
         {/* What the shop wants to remember about running this site, while it
-            is still recent enough to plan against (issue #1204). A site with
+            is still recent enough to plan against. A site with
             no note, or one that has aged past the window, shows nothing —
             the note is still on the row and still on its own editor. */}
         {planningNoteIsFresh(site.planningNoteAt) && site.planningNote ? (

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { forgetThisReadyPage } from "@/lib/boarding/ready-offline";
 
 /**
- * **The cancelled card forgets the phone's saved copy** (issue #2979). The
+ * **The cancelled card forgets the phone's saved copy**. The
  * worker forgets it on a `?cancelled=` navigation, but a self-cancel's
  * redirect reaches a hydrated page without one, so the card asks the worker
  * itself, and drops the copy directly when no worker confirms. Silent on

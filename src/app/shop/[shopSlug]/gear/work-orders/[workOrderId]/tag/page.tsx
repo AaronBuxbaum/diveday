@@ -33,7 +33,7 @@ export const metadata: Metadata = { title: "Claim tag — DiveDay" };
  * page is a list of pieces, one sentence and one date, under the ticket's
  * number, with the shop's phone at the foot for the call that asks after it.
  *
- * One sheet of the shop's paper (issue #2745), the same on screen as on paper:
+ * One sheet of the shop's paper, the same on screen as on paper:
  * the way back and Print sit above it, and `AutoPrint` opens the dialog,
  * because the ticket's door said "Print claim tag".
  */

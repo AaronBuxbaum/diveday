@@ -9,7 +9,7 @@ import type { PaymentStatusControlCopy } from "./PaymentStatusControl";
 import type { PartyPreview } from "./roster-model";
 
 /**
- * **Mark the party paid** (issue #2605): one cash payment for a whole party,
+ * **Mark the party paid**: one cash payment for a whole party,
  * on the lead's seat, instead of one mark per seat with the split done by hand.
  *
  * Two steps, both answered by the server. The first form sends the amount and

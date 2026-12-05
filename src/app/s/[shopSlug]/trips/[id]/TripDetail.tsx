@@ -156,7 +156,7 @@ export async function TripDetailPage({
   // What this visitor's device asked for, falling back to the shop's own
   // default — DiveDay never asks (docs ADR 20260729-diver-copy-localization).
   const locale = await requestLocale(shop.defaultLocale);
-  // The units this visitor thinks in, after the shop's (fifth-loop ideas, item 22).
+  // The units this visitor thinks in, after the shop's.
   const readerUnits = await requestReaderUnits(locale);
   // Every list price on this page is in the shop's own currency — a Cozumel
   // shop quotes pesos. Amounts a diver has already *paid* keep the currency
@@ -221,7 +221,7 @@ export async function TripDetailPage({
   const diveBriefings = dayBriefings(tripDives, briefing.extras, t);
   // The dock-day rhythm's full run stays on the thread the diver reaches after
   // booking (ADR 20260827-the-divers-thread, decision 2); "The day" carries its
-  // two ends in one line (fifth-loop ideas, item 19).
+  // two ends in one line.
   const perDiverPriceCents = perDiverBookingPriceCents(trip, trip.course);
   const { stripeAccount, payAtBooking, offerCodeField } = payment;
   // The money lines the form's one block states, resolved here so the deposit
@@ -310,7 +310,7 @@ export async function TripDetailPage({
             : "mx-auto w-full max-w-xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:max-w-5xl"
         }
       >
-        {/* On paper the page is this sheet alone, framed or not (#2745). */}
+        {/* On paper the page is this sheet alone, framed or not. */}
         <TripPaperSheet
           shop={shop}
           trip={trip}
@@ -337,7 +337,7 @@ export async function TripDetailPage({
             this grid as `contents`; its last row is `1fr`, so a form taller
             than the reading stretches that row rather than the gaps between
             sections. A phone reads the compact itinerary before the booking fields;
-            supporting wildlife and site prose stay below (public audit P2, #3140). */}
+            supporting wildlife and site prose stay below (public audit P2). */}
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:grid-rows-[auto_repeat(5,auto)_1fr] lg:gap-x-12 lg:gap-y-10">
           <TripHero
             shop={shop}

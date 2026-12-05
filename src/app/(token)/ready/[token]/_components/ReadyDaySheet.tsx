@@ -23,7 +23,7 @@ function Fact({ label, value }: { label: string; value: string | null }) {
 }
 
 /**
- * **The diver's day on paper** (issue #2745): what the readiness thread
+ * **The diver's day on paper**: what the readiness thread
  * prints, before the dive. The thread's screen never reaches a printer: this
  * sheet is drawn under it, shown only to the printer (`data-paper-print-only`),
  * and on paper a page holding a sheet is its sheets (`globals.css`). So Ctrl+P

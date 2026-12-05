@@ -79,12 +79,12 @@ export function closed(
     endsAt: hoursFromNow(-3),
     booked,
     // Nobody was marked absent, so the boat carried its whole roster — a case
-    // about a no-show sets `sailed` lower (issue #1689).
+    // about a no-show sets `sailed` lower.
     sailed: booked,
     capacity: 12,
     plannedDives: 2,
     // Two crew, both counted back at the closing checkpoint — the shape a
-    // settled departure has once the day's counting is done (issue #1346).
+    // settled departure has once the day's counting is done.
     crew: [{ rollCall: { state: "boarded" } }, { rollCall: { state: "boarded" } }],
     planChanges: [],
     status: "all_home",

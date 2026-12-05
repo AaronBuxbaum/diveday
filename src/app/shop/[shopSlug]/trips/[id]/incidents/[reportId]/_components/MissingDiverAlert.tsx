@@ -7,7 +7,7 @@ import { formatDateTimeTz } from "@/lib/time/format";
 
 /**
  * **Who was told, and "Found"** on a missing-diver report whose owners were
- * alerted (issue #2694): when the alert went, and, once the diver is found,
+ * alerted: when the alert went, and, once the diver is found,
  * when and by whom. "Found" sends the same owners one quiet all-clear; it
  * stands on a draft too, since the alert can go before the report is written.
  */

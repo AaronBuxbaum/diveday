@@ -7,7 +7,7 @@ import { utcToWallTime } from "@/lib/time/zoned";
 export type { CrewYear };
 
 /**
- * **Each teammate's year so far** (fifth loop, item 32): the cards they
+ * **Each teammate's year so far**: the cards they
  * issued and the days they went to sea, read once for the whole roster
  * (`crewYearFacts`), in the shop's own calendar year.
  */

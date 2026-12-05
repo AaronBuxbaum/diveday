@@ -44,7 +44,7 @@ const CERT_ENTRY_CODES = new Set<ReadinessBlockerCode>([
 ]);
 
 /**
- * Where "I'm not certified yet" is offered (third UX review, item 23): the
+ * Where "I'm not certified yet" is offered: the
  * shop holds nothing for the diver, so a first-timer is looking at agency,
  * level and number with nothing to pick. Never on `insufficient`, where a card
  * is on file and the statement would be refused (`card_on_file`).
@@ -102,8 +102,8 @@ function CertificationDisclosure({
   optionalLabel?: string;
   /**
    * The step's own card: at rest its summary is the step's one action, a
-   * filled primary like "Sign your waiver" and "Save rental fit" (visual
-   * review 2026-10-24, B26). Open, the summary steps out of sight, its words
+   * filled primary like "Sign your waiver" and "Save rental fit". Open, the summary steps out of
+   * sight, its words
    * head the form, and the form's save is the primary; the summary stays the
    * focused control, so a keyboard can still close it.
    */
@@ -267,7 +267,7 @@ export function CertificationEntries({
  *
  * Before this, the checklist named "we still need your certification card" and
  * offered no way to answer it, so the card arrived as a photo in a reply-to
- * email or not until the dock (2026-08-06 review).
+ * email or not until the dock.
  */
 function CertificationEntry({
   token,
@@ -372,9 +372,9 @@ function CardAtCheckInEntry({ token, t }: { token: string; t: DiverTranslator })
 }
 
 /**
- * **The honest answer for a diver with no card** (third UX review, item 23).
+ * **The honest answer for a diver with no card**.
  *
- * The sale does not ask for a rung (Aaron, 2026-08-27), so a first-timer meets
+ * The sale does not ask for a rung, so a first-timer meets
  * agency, level and number here with nothing to pick. One tap records their
  * word (`declareNoCertificationFromReady`); the step then says the crew will
  * get in touch before the day, and Today names the reason. It clears nothing.

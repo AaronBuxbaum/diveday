@@ -29,7 +29,7 @@ export type PartyCopy = {
 };
 
 /**
- * **The rest of a walk-in family, on the same form** (fifth loop, item 9).
+ * **The rest of a walk-in family, on the same form**.
  * The form's own fields are the first person; each "Add another person" row
  * is one more, with their own optional email and phone (so their ready link
  * reaches them, not only the first person), what they are coming as and the

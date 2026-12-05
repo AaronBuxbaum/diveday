@@ -7,8 +7,8 @@ import type { IncidentLogReport } from "@/lib/safety/incident-export";
 import { formatDateTimeTz } from "@/lib/time/format";
 
 /**
- * **The departure's incident reports, at the end of its log** (safety sheet
- * 2026-10-15, item 5). A list and a link, never a report's contents: kind,
+ * **The departure's incident reports, at the end of its log**. A list and a link, never a report's
+ * contents: kind,
  * severity, when it was filed and by whom, and how many later notes it has.
  * An unfiled draft says so and who started it, because a log handed to an
  * insurer that is silent about a report the shop holds reads as no report.

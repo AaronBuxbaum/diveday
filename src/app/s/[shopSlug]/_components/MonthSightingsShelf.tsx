@@ -41,8 +41,8 @@ export function MonthSightingsSection({
 }
 
 /**
- * **The month's sightings, read at most once an hour per shop and month**
- * (performance audit 2026-11-11, item 4): three statements over every season
+ * **The month's sightings, read at most once an hour per shop and month**:
+ * three statements over every season
  * the shop has logged, for a shelf whose answer turns over once a month, used
  * to run on every anonymous view of the shopfront. Cached the way "Our year"
  * is (`publicShopYear` in `OurYear.tsx`): keyed on the shop, its zone and the

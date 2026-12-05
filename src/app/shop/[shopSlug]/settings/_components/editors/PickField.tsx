@@ -7,7 +7,7 @@ import { formatShortDate } from "@/lib/time/format";
 import type { SettingsShop } from "../groups/kit";
 
 /**
- * **The shop's pick** (#4823): the one departure or course it features above its schedule. The
+ * **The shop's pick**: the one departure or course it features above its schedule. The
  * choices are read here, behind the form's boundary, so the rest of the profile never waits on
  * them. A pick that has lapsed is not among the options, so the field reads "None" until the shop
  * chooses again.

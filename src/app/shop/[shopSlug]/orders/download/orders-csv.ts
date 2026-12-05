@@ -4,7 +4,7 @@ import { minorToMajor } from "@/lib/money/money";
 import { buildCsv, type CsvValue, exportDateStamp } from "@/lib/records/export";
 
 /**
- * **What a bookkeeper asks for** (third UX review, item 34): one row per order
+ * **What a bookkeeper asks for**: one row per order
  * line, with the order it belongs to, the day it was raised in the shop's own
  * zone, the diver, the departure, and the money as plain numbers in the
  * order's currency, so a spreadsheet sums them as they come.
@@ -15,7 +15,7 @@ import { buildCsv, type CsvValue, exportDateStamp } from "@/lib/records/export";
  * `trip_fee`): a file that is filtered and pivoted reads better on a word that
  * never changes than on one that follows the reader's language.
  *
- * **"Paid on" and "Method"** (fourth UX review, item 28): a bookkeeper matches
+ * **"Paid on" and "Method"**: a bookkeeper matches
  * a deposit by the day the money arrived and how it came, and "Raised" is
  * neither. A Stripe invoice and a seat paid online both say `stripe`.
  *

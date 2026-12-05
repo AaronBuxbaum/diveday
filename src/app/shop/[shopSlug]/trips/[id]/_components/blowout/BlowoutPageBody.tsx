@@ -80,7 +80,7 @@ export async function BlowoutPageBody({
       // name ("Weather blow-out", above an `<h1>` already reading "Call a
       // blow-out?") and put the only link back to the trip in the actions slot
       // as a secondary button, where it competed with the one act on the page
-      // (principle 10, issue #823).
+      // (principle 10).
       eyebrow={t("trips.surfaces.trip")}
       returnTo={shopPath(shopSlug, "trips", tripId)}
       title={t(blowoutTitleKey(blowout))}

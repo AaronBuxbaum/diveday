@@ -6,7 +6,7 @@ import { AFTER_STATE_TEST_IDS } from "./after-state-test-ids";
 
 /**
  * **What the shop wrote down about the day** — the dive record's facts, one
- * list for the card on screen and for its sheet on paper (issue #2745), so the
+ * list for the card on screen and for its sheet on paper, so the
  * paper can never say something the screen does not.
  *
  * `paper` drops the one row that is the keepsake's and not the logbook's: what
@@ -88,7 +88,7 @@ export function RecordFacts({
         //
         // Which names these are depends on `diveRecord`: normally the day's
         // published plan, and where a divemaster wrote down a different site
-        // the record instead, with the plan kept below (issue #1191). The
+        // the record instead, with the plan kept below. The
         // label is honest either way — on a day that went to plan the two
         // lists are the same list.
         <Fact
@@ -125,7 +125,7 @@ export function RecordFacts({
           </span>
         </Fact>
       ) : null}
-      {/* **Only when a crew member wrote it down** (issue #1190, D30). The
+      {/* **Only when a crew member wrote it down**. The
           field guide further down this page says what the reef *may* show
           you and is the shop's standing claim about a place; this line is
           somebody saying they saw it, on this day. Nothing here is derived

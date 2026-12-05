@@ -69,7 +69,7 @@ export async function savePersonAction(shopSlug: string, personId: string, formD
     personId,
     ...fields,
     // "They're 18 or older" is this staffer's word, filed with them; it is
-    // what lets a stored date of birth be emptied (issue #2167).
+    // what lets a stored date of birth be emptied.
     adultAttestedByPersonId: adultAttested ? staff.user.personId : undefined,
   });
   // A record this staffer reached but cannot write is either removed since
@@ -99,7 +99,7 @@ const replyForm = z.object({ messageId: text(), body: text(), assistDraft: text(
  * 20260907-two-way-inbox).
  *
  * **Every live staff role may send as the shop.** Decided by the product owner
- * on 2026-09-10 as an amendment to H-20260724-staff-role-reach (issues #1505/#1518); the argument is
+ * on 2026-09-10 as an amendment to H-20260724-staff-role-reach; the argument is
  * decision 9 of that ADR, and the owner's call is H-20260724-staff-role-reach in
  * `docs/product/human-decisions/README.md`. What it means here is that the argument
  * which opened the inbox to reading extends to writing — there is no narrower

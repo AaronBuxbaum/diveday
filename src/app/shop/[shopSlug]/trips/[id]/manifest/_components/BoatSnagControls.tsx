@@ -87,7 +87,7 @@ export function SnagAnswer({
 }
 
 /**
- * **Note a problem**, once for the whole list (visual review 2026-10-24, B07):
+ * **Note a problem**, once for the whole list:
  * a fold with an item picker ("Which item?"), one box ("What's wrong?") and a
  * save. One action at the foot rather than one under every line, so the list
  * reads as a list. Closed at rest; a saved note appears under the line it

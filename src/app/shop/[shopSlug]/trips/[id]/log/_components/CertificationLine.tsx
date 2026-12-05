@@ -44,7 +44,7 @@ export function CertificationLine({
   // **A number the shop holds never breaks.** "PADI-12-3456" wrapped at its
   // hyphens on a phone, on the document an investigator reads a number aloud
   // from, so it is set whole in a `whitespace-nowrap` span — the rule the
-  // emergency phone takes on the roster (issue #1035). Never non-breaking
+  // emergency phone takes on the roster. Never non-breaking
   // hyphens instead: a number copied off this page has to match the card.
   // The no-number phrase is words, and wraps like them. Which of the two a
   // card gets is decided exactly as before the number had a span of its own:

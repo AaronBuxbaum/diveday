@@ -37,7 +37,7 @@ import {
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * The fields read before the schema is (issue #2233): the setup link, judged
+ * The fields read before the schema is: the setup link, judged
  * by its shape, the two first-day fields, judged by `parseFirstDayFields`, and
  * the ones a bounce echoes. `unknown`, because each of those judges takes
  * whatever a crafted post put in the box and is the one place that decides;

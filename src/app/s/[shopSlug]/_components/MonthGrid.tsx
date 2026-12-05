@@ -3,7 +3,7 @@ import type { MonthGridCell } from "./month-grid";
 import { dayAnchorId } from "./WeekLedger";
 
 /**
- * **The month as a calendar** (issue #4379): each day says how many boats have room, a full day
+ * **The month as a calendar**: each day says how many boats have room, a full day
  * says Full, a day with no boat is blank. A day with boats links to its anchor in the list below.
  *
  * Plain fragment links, so it works before hydration. A labeled region, not a `<nav>`, for the

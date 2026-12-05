@@ -38,7 +38,7 @@ async function packagesOff(db: AppDb, shopId: string): Promise<boolean> {
  * package is what the shop charges, and `canManagePaymentSettings`'s own
  * docstring names pricing as what it gates.
  *
- * Packages are a section of Promos (visual review 2026-10-24, A26): every
+ * Packages are a section of Promos: every
  * answer lands on that section.
  */
 export const createDivePackageAction = defineAction({
@@ -80,7 +80,6 @@ export const deleteDivePackageAction = defineAction({
     // `uuidParam`, like `deleteBoatAction`: a malformed id reaches
     // `eq(divePackages.id, $1)` against a uuid column, Postgres raises 22P02,
     // and the owner gets an unhandled 500 where a refusal belongs
-    // (`security-reviewer`, issue #706).
     const packageId = uuidParam(form.packageId);
     if (!packageId) return land(section, "package-invalid");
     // Deliberately the same notice whether or not a row matched: a cross-tenant

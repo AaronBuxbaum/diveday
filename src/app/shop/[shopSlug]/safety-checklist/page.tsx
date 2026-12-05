@@ -64,7 +64,7 @@ export default async function SafetyChecklistPage({
 }) {
   const { shopSlug } = await params;
   const { notice } = await searchParams;
-  // The checklist's own gate (issue #2659): owner and manager, as Settings was.
+  // The checklist's own gate: owner and manager, as Settings was.
   const { db, shop } = await requireShopSurface(shopSlug, {
     allow: canPersonManageSafetyChecklist,
     refusal: { notice: "settings-not-authorized" },

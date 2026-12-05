@@ -124,8 +124,8 @@ export default async function ReadyTokenPage({
   }
 
   /**
-   * **The booked card in the first paint** (UX review 2026-10-10, items 7 and
-   * 34). Straight after a booking POST the diver used to land on this route's
+   * **The booked card in the first paint**. Straight after a booking POST the diver used to land on
+   * this route's
    * whole-page skeleton until the full loader had read the departure's entire
    * readiness roster, at the one moment they were waiting to be told it
    * worked. The card needs one row: `getBookedCard` reads it, the card paints,
@@ -216,8 +216,7 @@ async function DiverReadinessPage({
   /**
    * The shop's own published identity, in the shape the terminal notices below
    * hand to `ExpiredLinkCard`. A live token has already resolved the shop, and
-   * a diver holding a phone on a day that went wrong needs somebody to ask
-   * (issue #801).
+   * a diver holding a phone on a day that went wrong needs somebody to ask.
    */
   const { contactEmail, contactPhone } = shop;
   const shopContact = { name: detail.shop.name, contactEmail, contactPhone };

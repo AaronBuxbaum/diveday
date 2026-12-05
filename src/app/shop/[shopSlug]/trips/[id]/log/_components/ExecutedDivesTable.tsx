@@ -6,7 +6,7 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { formatDateTimeTz, formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 
 /**
- * **A dive's water times as one fact** (fourth review, item 17). Printed as
+ * **A dive's water times as one fact**. Printed as
  * two full date-times, a same-day dive wrapped onto four lines on paper
  * ("Oct 14, / 5:50 AM EDT – / Oct 14, / 6:30 AM EDT"). A dive in and out on
  * one shop-local day says the day once and the times as a range; one that
@@ -97,10 +97,10 @@ function executedDiveFields(
 /**
  * The departure log's executed dive records, one per dive the crew logged.
  *
- * **One table, at the sheet's width** (issue #2745). The log is a sheet of
+ * **One table, at the sheet's width**. The log is a sheet of
  * paper on every screen, so a phone scrolls the sheet sideways rather than
  * reflowing it, and the table never meets the 390px that once truncated its
- * headers (visual review 2026-10-24, B04).
+ * headers.
  */
 export function ExecutedDivesTable({
   dives,

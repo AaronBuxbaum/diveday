@@ -16,7 +16,7 @@ const diveParticipationSchema = z.object({
 });
 
 /**
- * One seat's note on the dive this checkpoint follows (issue #4307): dived,
+ * One seat's note on the dive this checkpoint follows: dived,
  * sat out, or unknown again. Writes nothing to the roll call and moves no
  * count; the write re-proves the staffer, the departure, the dive and the seat
  * against the session's shop. No redirect: the sheet settles in place.

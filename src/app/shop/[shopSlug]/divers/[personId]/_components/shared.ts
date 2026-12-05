@@ -84,7 +84,7 @@ export const PAYMENT_STATUS_TONES: Record<PaymentStatus, BadgeTone> = {
   waived: "neutral",
   // Warning, like `refunded` and like the order half of the same question:
   // money went back out, and how much is left does not change what a staffer
-  // reconciling the day needs to notice (issue #699).
+  // reconciling the day needs to notice.
   partly_refunded: "warning",
   refunded: "warning",
 };

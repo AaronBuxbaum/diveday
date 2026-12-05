@@ -10,7 +10,7 @@ import type { TripDetailsResult } from "@/lib/trips/trip-details";
 const boardPath = (shopSlug: string) => shopPath(shopSlug, "schedule", "board");
 
 /**
- * **Carry the wait list on add** (#2559). The add panel opened from a full
+ * **Carry the wait list on add**. The add panel opened from a full
  * departure's demand banner carries that departure's id (`carryFrom`); once the
  * new departure exists, every interest still waiting on the source is copied to
  * it and the staffer lands on it with the `waitlist-carried` notice, so adding

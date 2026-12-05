@@ -69,7 +69,7 @@ export type AgencyCheckResult =
       verdict: "level_unconfirmed" | "limited_card" | "junior_under_15";
       evidence: string;
       /**
-       * Set when the card checked is a nitrox or specialty card (issue #2592):
+       * Set when the card checked is a nitrox or specialty card:
        * "not at this level" is then "not this certification".
        */
       listedCard?: true;
@@ -124,7 +124,7 @@ export async function agencyCheckAction(
   if (!certificationId) return { ok: false, reason: "invalid" };
   const shopId = staff.user.shopId;
   // The table the card is in: the level ladder unless the form names a nitrox
-  // or specialty card (issue #2592). Anything else is a hand-built post.
+  // or specialty card. Anything else is a hand-built post.
   const checkedKind = z
     .enum(["level", "nitrox", "specialty"])
     .safeParse(fields.cardType ?? "level");
@@ -233,7 +233,7 @@ export async function agencyCheckAction(
 }
 
 /**
- * **The agency check of one nitrox or specialty card** (issue #2592): the
+ * **The agency check of one nitrox or specialty card**: the
  * level check's rule on the other two card tables. The card and diver are read
  * again from the database (`listedCardForAgencyCheck`), the page is judged by
  * the closed per-agency wording for this kind (`judgeAgencyListedCard`), and

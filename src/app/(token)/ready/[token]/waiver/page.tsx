@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const instant = true;
 
 /**
- * **The release, signed as the thread's Sign step** (issue #2743).
+ * **The release, signed as the thread's Sign step**.
  *
  * The diver's readiness link opens it, and nothing else: the record is the
  * seat's own (`threadWaiverKey`), resolved from the verified capability on
@@ -75,7 +75,7 @@ export default async function ThreadWaiverPage({
 
   if (state.state === "completed") {
     // A Sign here that found the release signed through another door first
-    // (issue #4044) is told its answers were not saved, on the seat's own
+    // is told its answers were not saved, on the seat's own
     // receipt; otherwise a signed release has nothing more to show here.
     const notSaved = error === "signed";
     const held = isUnresolvedMedicalHold(state.record);
@@ -102,7 +102,7 @@ export default async function ThreadWaiverPage({
   return waiverSigningForm({
     db,
     record: state.record,
-    // The thread's own draft, never one a counter code or a mailed link saved (issue #4130).
+    // The thread's own draft, never one a counter code or a mailed link saved.
     draft: state.draft,
     shop,
     locale,

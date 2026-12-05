@@ -54,8 +54,8 @@ export type FeatureSavePlan =
   | { kind: "write"; switches: FeaturesPageWrite };
 
 /**
- * **What one Save of the Features page writes** (issue #2814, Aaron
- * 2026-10-23). The page posts every row it drew in `rows`; a row it did not
+ * **What one Save of the Features page writes**. The page posts every row it drew in `rows`; a row
+ * it did not
  * draw is absent from the post, and an absent checkbox only means "off" for a
  * row that was drawn. So a row is written only when the post lists it **and**
  * the reader passes its gate today; every other column is left exactly as it

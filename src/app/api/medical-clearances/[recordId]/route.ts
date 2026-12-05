@@ -15,8 +15,7 @@ import {
 } from "../document-response";
 
 /**
- * **The physician's evaluation, handed back to the shop that stored it**
- * (issue #1283).
+ * **The physician's evaluation, handed back to the shop that stored it**.
  *
  * #1252 shipped the write before the read, which was the right order — a read
  * path needs a permission gate and an IAM grant that did not exist. But the

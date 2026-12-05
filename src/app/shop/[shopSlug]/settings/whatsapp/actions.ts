@@ -48,7 +48,7 @@ import { nowDate } from "@/lib/time/clock";
  *
  * Exported so `page.tsx` can type its tone map `Record<NoticeCodeOf<Notice |
  * WhatsAppConnectRefusal>, NoticeTone>`: a member added here with no tone entry
- * there used to render no banner at all, silently and green (issue #1768).
+ * there used to render no banner at all, silently and green.
  */
 export type Notice =
   | "connected"
@@ -149,8 +149,8 @@ export async function completeWhatsAppSignupAction(formData: FormData): Promise<
 
   // Exchange and confirm the number is in the WABA first, then claim the shop,
   // the WABA and the number, then register: the one order in which a junk code
-  // learns nothing about other shops (#1766) and no Connect that will be
-  // refused ever mints a PIN (#1769). The order and the
+  // learns nothing about other shops and no Connect that will be
+  // refused ever mints a PIN. The order and the
   // locks live in `completeWhatsAppSignup`; this action only words the outcome.
   const outcome = await completeWhatsAppSignup(
     db,

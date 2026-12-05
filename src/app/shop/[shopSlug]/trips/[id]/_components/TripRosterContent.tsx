@@ -63,14 +63,14 @@ export type TripRosterActions = {
   createDirectTripInvitationAction: FormAction;
   invitePastDiverAction: FormAction;
   /** A reducer, not a plain `FormAction`: a refused paper release answers in
-   * the form with the typed values rather than redirecting (issue #1674). */
+   * the form with the typed values rather than redirecting. */
   markRosterWaiverInPersonAction: PaperWaiverAction;
   markPaymentAction: FormAction;
   previewPartyPaymentAction: FormAction;
   markPartyPaidAction: FormAction;
   removeBookingAction: FormAction;
   moveSeat?: SeatMove;
-  /** The demand banner's "Carry the wait list" (third UX review, item 12). */
+  /** The demand banner's "Carry the wait list". */
   carryWaitlistAction?: FormAction;
   setParticipantTypeAction: FormAction;
   confirmDiverIdentityAction: FormAction;
@@ -115,18 +115,18 @@ export type TripRosterContentContext = {
   offersHotelPickup: boolean;
   tripNotice?: FormNotice;
   pageNotice?: FormNotice & { moveRefusalOrigin?: string };
-  /** The deleted booking note's id, for its Undo (never its text, #3701). */
+  /** The deleted booking note's id, for its Undo (never its text). */
   noteDeleted?: { noteId: string };
   confirmName?: string;
   confirmEmail?: string;
   confirmPhone?: string;
   undoBookingId?: string;
   keepOpenBookingId?: string;
-  /** A refused Paid mark, to reopen the sheet holding what was typed (issue #2607). */
+  /** A refused Paid mark, to reopen the sheet holding what was typed. */
   paymentMarkRetry?: { bookingId: string } & MarkRetry;
-  /** A party payment waiting on its confirm (issue #2605). */
+  /** A party payment waiting on its confirm. */
   partyPreview?: PartyPreview;
-  /** The seat whose paper release was refused for a namesake co-signer (#1573). */
+  /** The seat whose paper release was refused for a namesake co-signer. */
   namesakeRefusedBookingId?: string;
   /** The seat whose change into diving the card check just refused. */
   participantTypeCertBookingId?: string;
@@ -164,7 +164,7 @@ export type TripRosterContentContext = {
   /**
    * `acceptsNewDivers`, read by the page against its clock: false on a
    * departure that has sailed, is held or is cancelled, and then no add or
-   * invite control is drawn at all (owner, 2026-10-06).
+   * invite control is drawn at all.
    */
   acceptsDivers: boolean;
   /** Where "Add a guest" goes (`?add=1#add-a-booking` on the shown phase). */
@@ -338,7 +338,7 @@ export function TripRosterContent({ context }: { context: TripRosterContentConte
         // A course form signed on paper (ADR 20261008-course-forms). Bound
         // here rather than on the page: only a seat that owes a form draws it.
         recordPaperCourseFormAction: recordPaperCourseFormAction.bind(null, shopSlug, trip.id),
-        // A training dive on a charter (issue #2275). Never on a finished
+        // A training dive on a charter. Never on a finished
         // departure: its ledger is the record.
         markTrainingDiveAction: record ? undefined : actions.markTrainingDiveAction,
         clearTrainingDiveAction: record ? undefined : actions.clearTrainingDiveAction,
@@ -404,7 +404,7 @@ export function TripRosterContent({ context }: { context: TripRosterContentConte
           </p>
           <Link
             // `carryFrom` makes the add itself carry this departure's wait
-            // list (#2559); the course rides along because a wait list only
+            // list; the course rides along because a wait list only
             // carries to a departure of the same course.
             href={`${shopPath(shopSlug, "schedule", "board")}?${new URLSearchParams({
               add: "1",
@@ -509,7 +509,7 @@ function FillingCard({
   const addHref =
     acceptsDivers && (addOpen || offer.length > 0) ? (context.addGuestHref ?? null) : null;
   const carry =
-    // **One waiting diver is worth carrying too** (fourth review, item 31).
+    // **One waiting diver is worth carrying too**.
     // The demand banner carries the list instead, except sold elsewhere,
     // where no banner is drawn and the carry stays here.
     (!demand || elsewhere) &&
@@ -662,12 +662,12 @@ function AddDiverGroup({ context }: { context: TripRosterContentContext }) {
 }
 
 /**
- * **Promote and Activity, on Details** (owner, 2026-10-05). Both used to close
+ * **Promote and Activity, on Details**. Both used to close
  * the Trip page, under the roster. Neither is about the people coming: one
  * sells the departure's empty seats to people who are not on it, the other is
  * the departure's audit trail. Details is the tab about the departure itself,
  * beside its booking link and its public page. "More for this departure" sits
- * between them, the same kind of row (owner, 2026-10-06).
+ * between them, the same kind of row.
  */
 export function TripPromoteAndActivity({
   guests,

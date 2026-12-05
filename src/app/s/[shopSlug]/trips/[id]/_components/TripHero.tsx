@@ -42,7 +42,7 @@ export function TripHero({
   shopSlug: string;
   coverPhoto: string | null;
   minimumSeats: MinimumSeatsState;
-  /** The run this departure is one of (fourth review, item 35), or null. */
+  /** The run this departure is one of, or null. */
   run?: PublicRun | null;
   t: DiverTranslator;
 }) {
@@ -57,8 +57,7 @@ export function TripHero({
   return (
     <div>
       {/* No standalone "← All trips" link: the header's own eyebrow is the
-              way up outside the frame (2026-08-28 diver-views review, finding
-              8 — see TripHeader). */}
+              way up outside the frame (finding 8 — see TripHeader). */}
       <TripHeader
         shop={shop}
         trip={trip}
@@ -141,7 +140,7 @@ export async function TripBoatPhoto({
           photos={[{ src: boat.photoUrl, alt: boat.name }]}
           words={lightboxWords(t)}
           // Twice the 96px box, so a phone at 2x and a desktop at 1x both get a frame with pixels to
-          // spare; at `96px` the srcset's smallest candidates were stretched and the boat blurred (#4931).
+          // spare; at `96px` the srcset's smallest candidates were stretched and the boat blurred.
           sizes="192px"
           thumbClassName="size-24 rounded-lg"
         />

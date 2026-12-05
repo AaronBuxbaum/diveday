@@ -247,7 +247,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     paymentMarkRetry,
   );
   // Party payment is offered on the lead while two or more seats owe and
-  // none was paid online; the server refuses those payments too (#2605).
+  // none was paid online; the server refuses those payments too.
   const partySeats = rows.roster.filter(
     (entry) => entry.booking.id === booking.id || entry.booking.partyLeadBookingId === booking.id,
   );
@@ -301,10 +301,10 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     Boolean(booking.identityUnconfirmedAt) ||
     Boolean(readiness?.blockers.some((blocker) => blocker.code === "identity_unconfirmed"));
   /**
-   * **The flag gates disclosure as well as boarding** (security review
-   * 2026-09-11). This seat attached itself to an existing person on a guess
-   * — a name tapped off the counter's trigram prompt (H-20260724-one-person-per-email,
-   * issue #1556) — and everything the roster knows
+   * **The flag gates disclosure as well as boarding**. This seat attached itself to an existing
+   * person on a guess
+   * — a name tapped off the counter's trigram prompt (H-20260724-one-person-per-email) — and
+   * everything the roster knows
    * about that person is then a fact about *somebody*, not provably about
    * whoever is standing at the counter. Until a staffer confirms it, one
    * mis-tap would otherwise print a real diver's flagged medical answers,
@@ -334,14 +334,14 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   // every diver who has never been asked (H-20260730-minimum-age-gate-data).
   const dateOfBirth = person.dateOfBirth;
   // With no date, the age the booker typed beside "Under 18" stands in, so the
-  // crew reads "Minor · age 12" before the dock (issue #4897).
+  // crew reads "Minor · age 12" before the dock.
   const age = !showsPersonDetail
     ? null
     : dateOfBirth
       ? ageOnDate(dateOfBirth, tripDate)
       : (booking.declaredAge ?? null);
   // The booker's "Under 18" on this seat stands in for a date the shop does
-  // not hold, for the badge and the co-signature alike (decision 2026-10-13).
+  // not hold, for the badge and the co-signature alike.
   const minorDeclared = Boolean(booking.minorDeclaredAt);
   const minor =
     showsPersonDetail && (dateOfBirth ? isMinorOnDate(dateOfBirth, tripDate) : minorDeclared);
@@ -382,7 +382,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   // A finished departure's rebooking line, or the day before a cleared seat's paper pass.
   const arrivalBelow =
     arrival?.below.get(booking.id) ?? recordBelow?.get(booking.id) ?? readyBelow?.get(booking.id);
-  // The charter seats sold only on this course seat (issue #2058), said in
+  // The charter seats sold only on this course seat, said in
   // its Remove confirm and its move: those seats stay booked, and still need
   // the card to board.
   const carried = dependentCharters?.get(booking.id) ?? [];

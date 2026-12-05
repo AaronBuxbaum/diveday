@@ -33,7 +33,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ shop
   const now = nowDate();
   // `?year=` prints a past year the page's year switch opened (fifth loop,
   // item 25); four digits and no later than this year, or this year. The year
-  // is the shop's season, as on the page (issue #2657).
+  // is the shop's season, as on the page.
   const search = new URL(request.url).searchParams;
   const asked = search.get("year");
   const monthParam = search.get("month");

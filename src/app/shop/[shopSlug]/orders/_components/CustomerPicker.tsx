@@ -49,7 +49,7 @@ function writeKeptCustomer(key: string, customer: OrderableCustomer | null) {
 const SEARCH_PAUSE_MS = 200;
 
 /**
- * **Who the order is for, found by typing** (issue #4601). Both order forms
+ * **Who the order is for, found by typing**. Both order forms
  * used to list every live person in the shop in one `<select>`, which for a
  * shop with years of divers is thousands of options in the page. Now the box
  * asks the server for a few matches by name, email or phone as the staffer

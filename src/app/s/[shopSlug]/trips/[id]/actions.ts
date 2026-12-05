@@ -182,7 +182,7 @@ export async function bookSpot(
     groupHold && tripForGear ? groupHoldDeadline(nowDate(), tripForGear.startsAt) : null;
   const offersGearAtCheckout =
     !groupHold && payAtBookingForGear && hasAnyRentalPricing(shopNow.rentalPricing);
-  // Nothing to rent on a course whose fee includes the gear (issue #2795): the
+  // Nothing to rent on a course whose fee includes the gear: the
   // form offers no box there, so a `gear-N-*` arriving anyway is hand-built and
   // buys nothing, and the student's fit is left for `/ready` to ask.
   const offeredGearItems = checkoutRentableItems(shopNow.rentalItems, tripForGear?.course);
@@ -245,7 +245,7 @@ export async function bookSpot(
   // a partner it has no relationship with — and hand it, by name, a commercial
   // fact about a competitor. `partnerFromReferralCookie` refuses anything not
   // minted on this shop's own storefront, and the refusal books exactly as an
-  // unreferred visit does (security review of issue #1285, finding 1).
+  // unreferred visit does.
   //
   // **Every seat of a party carries it**, the organizer's included. One person
   // booking four seats through a hotel's link is four divers that hotel sent,

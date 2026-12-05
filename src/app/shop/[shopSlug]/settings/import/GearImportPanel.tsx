@@ -8,8 +8,8 @@ import { existingImportCopy } from "./existing-import-copy";
 /**
  * Import's "Gear history" tab: bulk CSV import for the fleet and its dated
  * service records. It had a Settings page of its own beside the contacts
- * importer until the three importers became one page with a tab each (Aaron,
- * 2026-10-03). Gated owner/manager by the page, and again in the action.
+ * importer until the three importers became one page with a tab each. Gated owner/manager by the
+ * page, and again in the action.
  */
 export function GearImportPanel({ t }: { t: StaffTranslator }) {
   return (

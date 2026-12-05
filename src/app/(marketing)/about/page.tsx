@@ -133,7 +133,7 @@ async function AboutBody({ locale }: { locale: DiverLocale }) {
       </section>
 
       {/* Who is behind it comes straight after why. This band is the one place
-          the page speaks in the founder's first person (Aaron, 2026-11-14):
+          the page speaks in the founder's first person:
           his own years on software that must never lose a person, and why
           that makes him trust a roll call by name. */}
       <section className="border-b border-border bg-surface">
@@ -162,7 +162,7 @@ async function AboutBody({ locale }: { locale: DiverLocale }) {
                 })}
               </p>
               {/* The band is in the first person and signed by the one person
-                  the page names (Aaron, 2026-11-11; #4316). */}
+                  the page names. */}
               <p className="pt-2">
                 <span className="sr-only">{FOUNDER_NAME}</span>
                 <FounderSignature className="h-auto w-64 text-foreground sm:w-72" />

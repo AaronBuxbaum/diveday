@@ -135,7 +135,7 @@ export async function POST(request: Request) {
       }
       // The desk's after-hours ping (src/features/messages/desk-pings.ts): only for a message
       // actually filed, never able to fail this webhook, and after the
-      // response (#2311), so a slow mail provider cannot hold Meta's request
+      // response, so a slow mail provider cannot hold Meta's request
       // open and earn a retry.
       const receivedAt = message.receivedAt;
       after(() => pingDeskAfterHoursSafely(db, { shopId, receivedAt }));
@@ -155,7 +155,7 @@ export async function POST(request: Request) {
     // tenant is genuinely unknowable (src/db/messages/notifications/), and wrong here
     // where it is merely missing: one shop's delivery status would land on
     // another's row. Fail closed, the same way the inbound-message loop above
-    // does (security review, 2026-09-12).
+    // does.
     const shopId = await shopFor(event);
     if (!shopId) {
       log("whatsapp_webhook.unknown_tenant", "warn", {

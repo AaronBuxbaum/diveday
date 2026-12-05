@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **The crew week as a sheet** (issue #2745): the rota a shop pins to its
+ * **The crew week as a sheet**: the rota a shop pins to its
  * noticeboard, printed from the Crew screen's Print door for the week that
  * screen shows (`?week=`, the same grammar). It reads what the screen reads
  * (`readStaffingWeek`) and is one `PaperSheet` behind `SheetDocument`, as

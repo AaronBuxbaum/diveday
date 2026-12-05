@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 
 /**
- * **A terminal card never nests inside the booked shell** (#2429). Every
+ * **A terminal card never nests inside the booked shell**. Every
  * terminal card of the readiness page (unavailable, cancelled, the after-dive
  * states) renders its own `<main>` and frame; under the booked header that
  * would stack two mains, "You've got a seat" above "Your booking was

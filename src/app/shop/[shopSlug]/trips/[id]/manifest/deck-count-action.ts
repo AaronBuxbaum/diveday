@@ -11,7 +11,7 @@ import type { ManifestActionContext } from "./actions";
 export type DeckCountResult = { ok: true } | { ok: false; reason: "invalid" | "error" } | null;
 
 /**
- * **The count on deck** (issue #4248): the heads the captain counted at this
+ * **The count on deck**: the heads the captain counted at this
  * checkpoint, crew included. Recorded and compared, never a gate: it closes,
  * opens and blocks nothing, and the per-person roll call stays the head count.
  * The write re-proves the staffer, the departure and the checkpoint.

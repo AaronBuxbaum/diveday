@@ -103,7 +103,7 @@ export function PrepBody({
    */
   cancelled?: boolean;
   /**
-   * **A boat at sea packs nothing more** (fourth review, item 16). Once it
+   * **A boat at sea packs nothing more**. Once it
    * has left the dock (`departureSailed`), "6 people missing rental sizes",
    * "12 pieces still to pick" and "Assign all" are instructions for a
    * morning that is over. The tanks, the kit list and every unit already on a
@@ -111,7 +111,7 @@ export function PrepBody({
    */
   sailed?: boolean;
   /**
-   * **The boat is home** (fifth-loop ideas, item 5): the list leads with
+   * **The boat is home**: the list leads with
    * `backFromBoat`, every unit still out, one answer per unit, and the
    * per-diver hand-over and set return below give way to it, so a unit has one
    * way home. Its notice banner moves up with it.

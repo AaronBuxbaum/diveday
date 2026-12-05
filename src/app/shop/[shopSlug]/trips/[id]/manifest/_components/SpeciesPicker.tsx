@@ -15,7 +15,7 @@ const MOST = 30;
 const same = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
 
 /**
- * **What the boat saw, picked by tapping** (owner, 2026-11-25). The animals
+ * **What the boat saw, picked by tapping**. The animals
  * this site is known for are already on screen as chips: a tap says "seen", a
  * second tap takes it back. Anything else goes in the one search box, whose
  * matches are added the moment one is tapped; a name the catalog does not

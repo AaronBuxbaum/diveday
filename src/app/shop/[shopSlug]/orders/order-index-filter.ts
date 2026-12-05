@@ -36,7 +36,7 @@ function dayBoundary(
 }
 
 /**
- * Shared page/export URL filtering (UX review 3, item 34). Malformed UUIDs
+ * Shared page/export URL filtering. Malformed UUIDs
  * are ignored before querying. `all` and `recent` override date bounds;
  * `custom` applies them. Without a recognized range, bounds select `custom`,
  * otherwise the bounded recent window applies. Empty custom bounds impose no

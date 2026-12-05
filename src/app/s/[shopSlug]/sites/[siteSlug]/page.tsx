@@ -50,7 +50,7 @@ export const instant = true;
  *
  * Memoized for the render: `generateMetadata` and the page body below both
  * need the same shop and the same site, and they used to read each of them
- * twice (issue #1737). `cache()` here is request-scoped, so a site the shop
+ * twice. `cache()` here is request-scoped, so a site the shop
  * renames is renamed on the next load.
  */
 const resolveSite = cache(async (shopSlug: string, siteSlug: string) => {
@@ -60,7 +60,7 @@ const resolveSite = cache(async (shopSlug: string, siteSlug: string) => {
   const shop = await shopBySlugCached(shopSlug);
   if (!shop) return null;
   const site = await getDiveSiteBySlug(db, shop.id, slug);
-  // A site the shop closed for today has no public page (loop 5, row 5),
+  // A site the shop closed for today has no public page,
   // read on the shop's own day; the staff library keeps it.
   if (
     !site ||
@@ -154,7 +154,7 @@ export default async function DiveSitePage({
   // The recorded range in the shop's unit, the same line the departure page's
   // day rows print, so the two surfaces never name different depths for one
   // reef. The shop's note stands in only where no depth is recorded. The
-  // reader's unit follows the shop's when it differs (fifth-loop ideas, item 22).
+  // reader's unit follows the shop's when it differs.
   const readerDepth = (await requestReaderUnits(locale)).depth;
   const depth = diveSiteDepthText(t, site, shop.depthUnit, readerDepth);
   const difficulty = site.difficultyLevel ? diveSiteDifficultyLabel(site.difficultyLevel, t) : null;
@@ -208,8 +208,7 @@ export default async function DiveSitePage({
           is empty on purpose: the `<h1>` two lines above says which reef this
           is, and an alt text repeating it makes a screen reader say the name
           twice for a picture that carries no other fact. */}
-      {/* A lone second photo joins the cover in one strip (visual review
-          2026-10-24, B50); it stood alone under the cover, a third of the
+      {/* A lone second photo joins the cover in one strip; it stood alone under the cover, a third of the
           width, with nothing beside it. */}
       {cover && gallery.length === 1 ? (
         <div className="grid gap-3 sm:grid-cols-3">

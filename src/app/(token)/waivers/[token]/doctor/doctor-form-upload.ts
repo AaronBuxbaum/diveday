@@ -5,8 +5,8 @@ import {
 } from "@/lib/platform/storage/limits";
 
 /**
- * What the doctor's page takes as a signed form, by the browser's claim
- * (issue #2797): a photo or a PDF, not empty, at most `MAX_IMAGE_BYTES`.
+ * What the doctor's page takes as a signed form, by the browser's claim:
+ * a photo or a PDF, not empty, at most `MAX_IMAGE_BYTES`.
  * A cheap first refusal before any decode; the bytes are proven again by
  * `storeMedicalClearanceDocument`, which never trusts this type.
  */

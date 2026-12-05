@@ -40,7 +40,7 @@ const emergencyForm = z
 
 /**
  * **The numbers a crew dials during** — chamber, dive-accident hotline,
- * coastguard, vessel, shore contact and the shop's own plan (issue #688).
+ * coastguard, vessel, shore contact and the shop's own plan.
  *
  * Free text throughout, and DiveDay validates only that a line has something to
  * dial. The nearest chamber differs by dock and the hotline differs by country,
@@ -53,7 +53,7 @@ const emergencyForm = z
  * (`shoreAlertConsentFor`; a changed address never inherits the old tick).
  * Either refusal saves nothing, so the reference and the address never
  * half-land. A new or changed address is sent a link to confirm it
- * (`sendShoreAlertConfirmation`; alerts go from the save, #4060); a demo shop sends nothing.
+ * (`sendShoreAlertConfirmation`, alerts go from the save); a demo shop sends nothing.
  */
 export const saveEmergencyReferenceAction = defineAction({
   gate: [SETTINGS_GATE],
@@ -150,7 +150,7 @@ async function confirmationNotice(
 /**
  * Mints a confirmation link for the shop's shore address and sends it there,
  * and nowhere else (H-20261014-stale-roll-call-recipients security review). Rate-limited per shop, and per
- * recipient in the front desk confirmation's own bucket (issue #1288), so one
+ * recipient in the front desk confirmation's own bucket, so one
  * inbox has one hourly allowance whichever link the shop sends it (security
  * re-review #4): without them a save-and-resend loop is a branded-mail relay
  * to anybody's inbox. A refused or failed send leaves the address saved and

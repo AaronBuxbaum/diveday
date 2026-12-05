@@ -11,8 +11,8 @@ import { DepartureDayNav, DepartureDaySteps } from "./DepartureDayNav";
 import { DeparturePicker, type DeparturePickerDay } from "./DeparturePicker";
 
 /**
- * **The departures in the picker's window, and the ways to another window**
- * (UX audit 2026-10-07, item 19): the day control, the days themselves or the
+ * **The departures in the picker's window, and the ways to another window**:
+ * the day control, the days themselves or the
  * next open seat when the window holds none, and Earlier / Later days under
  * the list.
  *

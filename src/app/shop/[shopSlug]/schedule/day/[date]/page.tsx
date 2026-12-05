@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **A past day, read-only** (issue #2662): "how did Saturday go". The day's
+ * **A past day, read-only**: "how did Saturday go". The day's
  * departures as the home's evening closed them — the same `getDayCloseout`
  * over that date, the same settled stations — and nothing to do on any of
  * them: no recap editor, no takings, no tomorrow. Under Schedule, beside the

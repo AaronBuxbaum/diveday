@@ -28,7 +28,7 @@ export function PaperRule({ children }: { children: ReactNode }) {
 }
 
 /**
- * **A diver page on paper** (issue #2745): the public trip, course and
+ * **A diver page on paper**: the public trip, course and
  * schedule pages, framed or not, each print one sheet in the shop's paper and
  * never their screen. The sheet is drawn under the screen and shown only to
  * the printer (`data-paper-print-only`); on paper a page holding a sheet is

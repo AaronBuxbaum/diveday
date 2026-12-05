@@ -40,7 +40,7 @@ type Row = CourseFaq & { key: number };
  * caption explaining it was longer than most of the answers, and a shop that
  * forgot the blank line silently published one enormous question — `parseFaqs`
  * dropped the pair whose answer came out empty, with nothing on screen to say
- * so (issue #815). Its two neighbours in this form already had real editors,
+ * so. Its two neighbours in this form already had real editors,
  * and so did the whole dive-site form; this was the last hand-encoded format.
  *
  * State lives here and serializes to one hidden JSON field on every change —

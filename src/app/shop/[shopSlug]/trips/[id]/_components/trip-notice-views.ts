@@ -27,7 +27,7 @@ export const EDIT_TRIP_FORMS: ReadonlySet<string> = new Set([
 
 /**
  * **Edit trip is its own view** (`?view=edit`), and a save on it lands back on
- * it. `?add=1` wins over `?view=edit`: the add band is with the guests (#2737).
+ * it. `?add=1` wins over `?view=edit`: the add band is with the guests.
  */
 export function showsEditTrip(
   view: string | undefined,

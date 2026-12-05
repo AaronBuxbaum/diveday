@@ -84,7 +84,7 @@ const detailsSchema = z.object({
   endTime: z.string(),
   capacity: z.coerce.number().int().min(1).max(60),
   plannedDives: z.coerce.number().int().min(1).max(MAX_COURSE_DIVES),
-  // **The departure's own three**, editable since 2026-08-22 (issue #681).
+  // **The departure's own three**, editable since 2026-08-22.
   // They were writable only at creation, which made the commonest real edit —
   // "the boat that was going to run this is in for service" — impossible, with
   // no delete-and-recreate available because `deleteTrip` refuses a departure
@@ -101,15 +101,15 @@ const detailsSchema = z.object({
   isPrivate: z.preprocess((value) => value === "on", z.boolean()),
   // The shop's own divemaster target stops applying to this departure. Nothing
   // else moves: an agency training ratio still refuses a seat, and readiness,
-  // admission and capacity never see this (issue #973).
+  // admission and capacity never see this.
   selfGuided: z.preprocess((value) => value === "on", z.boolean()),
   // The dives went past no-decompression limits: the recap then says nothing
-  // about flying (H-20260916-may-diveday-assert-about, issue #1555). Nothing else reads it.
+  // about flying (H-20260916-may-diveday-assert-about). Nothing else reads it.
   exceedsNoDecoLimits: z.preprocess((value) => value === "on", z.boolean()),
   // Lunch is served aboard: the Day-of form then asks each diver for a lunch
-  // preference, and Prep and the paper day say it (fifth-loop ideas, item 56).
+  // preference, and Prep and the paper day say it.
   lunchAboard: z.preprocess((value) => value === "on", z.boolean()),
-  // The wetsuit the boat is running today (issue #2206): whole millimetres,
+  // The wetsuit the boat is running today: whole millimetres,
   // or "" for not said. Only on the form of a shop that rents wetsuits, so
   // absent leaves the departure's answer alone.
   wetsuitThicknessMm: z
@@ -377,7 +377,7 @@ async function saveDepartureDetails(
     redirect(noticeUrl(back, "invalid", { form: section ?? "details" }));
   }
   // Read for one rule only: clearing the price off a departure that demands
-  // payment leaves a gate nobody can clear (issue #692). This form has no
+  // payment leaves a gate nobody can clear. This form has no
   // payment toggle, so the stored row is the only place to learn it — the same
   // reason the hull above is read rather than trusted from the submit.
   const gate = await getTripRequirements(dbi, s.user.shopId, tripId);
@@ -390,7 +390,7 @@ async function saveDepartureDetails(
   // item 10); empty is the consecutive run.
   const laterDates = z.array(z.string()).safeParse(formData.getAll("meetingDate"));
   if (!laterDates.success) redirect(noticeUrl(back, "invalid", { form: section ?? "details" }));
-  // Each later day's own hours (#2558); none is day one's on every day.
+  // Each later day's own hours; none is day one's on every day.
   const laterHours = laterHoursFromForm(
     formData.getAll("meetingStart"),
     formData.getAll("meetingEnd"),
@@ -423,7 +423,7 @@ async function saveDepartureDetails(
       // And its certificate (H-20261009-certificate-caps-seats): no seat above it is sold.
       boatCertifiedPassengers: nextBoat?.certifiedPassengers ?? null,
       // Its yard window is asked in the write, under the window's lock, of the
-      // days the departure will really hold (`updateTripRecord`, #4009).
+      // days the departure will really hold (`updateTripRecord`).
       diveMode: patchDiveMode,
       boatId: nextBoatId,
       requiresPayment: gate?.requiresPayment ?? false,
@@ -495,10 +495,10 @@ async function saveDepartureDetails(
       url: previousArrivalPhotoUrl,
     });
   }
-  // **A retime tells the divers** (ux review 2026-10-11, item 1), the same
+  // **A retime tells the divers**, the same
   // held send the board's move takes, and says where too when the meeting
   // point moved in the same save. A save that moved only the meeting point
-  // holds the same notice, about the place alone (#2443): otherwise the
+  // holds the same notice, about the place alone: otherwise the
   // divers turn up at the old dock.
   const placeMoved =
     (!section || section === "meeting") &&
@@ -523,7 +523,7 @@ async function saveDepartureDetails(
           actorPersonId: s.user.personId,
         })
       : null;
-  // The save sent any fly-safe corrections it owed (#2927, `editTrip`); one
+  // The save sent any fly-safe corrections it owed (`editTrip`); one
   // that reached nobody, or threw, is said here, never as a failed save.
   const flySafe = outcome.flySafe;
   const savedNotice =
@@ -613,7 +613,7 @@ function redirectUpdateRefusal(
   // already booked"), which is why this is a ladder over a plain table lookup
   // — but the code itself comes from one.
   if (outcome.reason === "boat_out_of_service") {
-    // The first yard day, which need not be the day it leaves (#4026).
+    // The first yard day, which need not be the day it leaves.
     redirect(
       noticeUrl(back, "boat-out-of-service", { on: outcome.on, form: section ?? "details" }),
     );
@@ -692,7 +692,7 @@ export async function reinstateTripAction(shopSlug: string, tripId: string) {
   // ordinary cancellation had no minimum to clear, so this is the same
   // statement either way rather than a branch.
   const outcome = await reinstateTrip(await getDb(), s.user.shopId, tripId);
-  // Its hull went to the yard meanwhile (issue #4027): the notice names the
+  // Its hull went to the yard meanwhile: the notice names the
   // day, so the desk moves the departure or swaps the boat first.
   if (!outcome.ok && outcome.reason === "boat_out_of_service") {
     redirect(noticeUrl(back, "reinstate-boat-out-of-service", { on: outcome.on }));

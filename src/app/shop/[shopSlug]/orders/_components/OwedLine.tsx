@@ -8,7 +8,7 @@ import { FACT_SEPARATOR } from "./notice-rows";
 
 /**
  * **"Owed: $1,283 on 6 open orders, the oldest from Sep 18 · $95 on 1 seat
- * that sailed unpaid"** (fourth UX review, item 23). Filtered to Open, the
+ * that sailed unpaid"**. Filtered to Open, the
  * ledger listed six amounts and no total, and seats owing money with no order
  * behind them were on no money page at all. One quiet line answers "what are
  * we owed", and its orders half opens the Open filter across all dates.

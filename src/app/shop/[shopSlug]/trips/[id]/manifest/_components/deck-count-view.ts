@@ -7,7 +7,7 @@ import {
 } from "@/lib/boarding/manifests";
 
 /**
- * **The count on deck beside the screen's** (issue #4248): the newest count
+ * **The count on deck beside the screen's**: the newest count
  * entered at this checkpoint against everyone the roll call marked aboard
  * there, divers and crew, each physical person once (`physicalPeople`). Null
  * comparison when nobody entered a count, which says nothing.

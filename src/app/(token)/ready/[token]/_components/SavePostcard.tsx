@@ -13,7 +13,7 @@ import {
 
 /**
  * **The line a diver writes for themselves, and the picture it goes on** —
- * D33 (issue #1193) and issue #1081, slice 16i of ADR
+ * D33 and issue #1081, slice 16i of ADR
  * 20260904-reef-all-the-way-down.
  *
  * These are one component because they are one piece of state. The line is
@@ -50,7 +50,7 @@ import {
  * owner; changing it is one line here and no change at all in
  * `src/lib/after-the-dive/postcard-image.ts`, which decides no colours.
  *
- * **Two ways off the page, and the phone gets the better one** (issue #1407).
+ * **Two ways off the page, and the phone gets the better one**.
  * Where the browser will take a file — `navigator.canShare({ files })`, the
  * feature test, never a user-agent sniff — the card goes straight into the
  * share sheet, which is where a diver sharing their day was heading anyway.
@@ -189,7 +189,7 @@ export function SavePostcard({
 /**
  * **Draw a card and get it off the page**: the share sheet where the browser
  * takes a file, a PNG download everywhere else. The recap's record and the
- * booked ticket (issue #4386) both leave through here, so the two keepsakes
+ * booked ticket both leave through here, so the two keepsakes
  * share one export and one set of tests. `borrowMark` lifts the record's site
  * drawing off the page; the ticket has none to lift. Throws when nothing
  * reached the diver, which the caller reports.

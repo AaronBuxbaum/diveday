@@ -1,7 +1,7 @@
 /**
  * **Whether the dock-rider form shows** (D6): at the departure checkpoint
  * only, until the clock or the crew says the boat has left, and never on a
- * cancelled departure (#2394), where the server would only refuse the seat
+ * cancelled departure, where the server would only refuse the seat
  * after the captain had filled the form in.
  */
 export function dockRiderDoorOpen({

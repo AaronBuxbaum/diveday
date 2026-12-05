@@ -21,8 +21,8 @@ const partyPaymentForm = z.object({ bookingId: text(), amount: sentText(), metho
 const partyPaidForm = z.object({ expectedOwed: text() });
 
 /**
- * What the party-payment form says, read once for the preview and the confirm
- * (issue #2605). The amount is read the way the Paid mark reads it, but a
+ * What the party-payment form says, read once for the preview and the confirm.
+ * The amount is read the way the Paid mark reads it, but a
  * blank one is refused: a party mark with no money would be the write-off
  * (`markNeedsWriteOffRight`), which this never does.
  */
@@ -69,7 +69,7 @@ function partyRefusalUrl(
 }
 
 /**
- * **Step one of "Mark the party paid"** (issue #2605): work out how the
+ * **Step one of "Mark the party paid"**: work out how the
  * payment would divide and send the staffer back to the roster to read it.
  * Nothing is written. The split shown is the server's own, and the confirm
  * below works it out again from the database rather than trusting this one.
@@ -99,7 +99,7 @@ export async function previewPartyPaymentAction(
 }
 
 /**
- * **Step two: take the payment** (issue #2605). One transaction pays the lead's
+ * **Step two: take the payment**. One transaction pays the lead's
  * seat and each seat of the party in turn, each its balance owed first and
  * never more; no seat is written off, so recording money is all the right it
  * asks, the same as a single Paid mark. Each seat gets its own line in the

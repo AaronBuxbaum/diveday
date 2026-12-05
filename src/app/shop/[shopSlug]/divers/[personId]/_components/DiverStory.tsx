@@ -123,7 +123,7 @@ type StoryEntry = {
  * `allow` gate bounces to the Orders index with `notice=not-authorized` — so
  * unasked, the foot offers a captain an act they cannot perform and answers by
  * taking the person off the screen. The route guard is the boundary and stays;
- * this is the surface agreeing with it (issue #1920).
+ * this is the surface agreeing with it.
  *
  * **A union rather than two booleans, so that no caller can state something
  * false.** A reading that offers nothing has no opinion on who may raise an
@@ -203,7 +203,7 @@ export function DiverStory({
         <BookingStoryRow
           key={`booking:${booking.id}`}
           t={t}
-          // "Today" and "Tomorrow" as the Inbox says them (fourth review, item 45).
+          // "Today" and "Tomorrow" as the Inbox says them.
           date={
             formatNearDay(trip.startsAt, now, locale, shop.timezone) ??
             formatShortDate(trip.startsAt, locale, shop.timezone)

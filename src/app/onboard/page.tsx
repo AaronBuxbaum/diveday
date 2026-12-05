@@ -207,7 +207,7 @@ export default async function OnboardPage({
                 // time the field is announced — and on the caption row it
                 // pushed the label five lines tall, leaving a ~100px hole above
                 // "Shop name" beside it and floating the required `*` at the
-                // end of a paragraph (issue #784).
+                // end of a paragraph.
                 //
                 // The description is now the storefront URL the box produces,
                 // written live as the owner types, and `SuggestShopLink` mounts

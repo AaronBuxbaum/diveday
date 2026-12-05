@@ -57,7 +57,7 @@ const STEP_KEYS = [
 ] as const;
 
 /**
- * **The page the cold email links to** (2026-11-25). The email reached one
+ * **The page the cold email links to**. The email reached one
  * person about one morning, so this page continues it rather than selling the
  * product: the offer (one Saturday trip, set up by Aaron from the shop's
  * passenger list, with its booking tool left alone), the two screens no other

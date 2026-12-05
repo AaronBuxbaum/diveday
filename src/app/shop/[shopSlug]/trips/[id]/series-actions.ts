@@ -238,7 +238,8 @@ export async function updateSeriesCadenceAction(
  * longer fires on off the public schedule. Cancels, never deletes, so each one
  * is reinstatable from its own trip page. Each goes through the blow-out
  * cascade like the run-wide cancel: its divers are told and, for a caller with
- * the refund right, refunded (issue #2453, H-20261013-cancelling-a-run-refunds, H-20261013-call-off-queues-refunds).
+ * the refund right, refunded (H-20261013-cancelling-a-run-refunds,
+ * H-20261013-call-off-queues-refunds).
  */
 export async function cancelOffCadenceSeriesAction(
   shopSlug: string,

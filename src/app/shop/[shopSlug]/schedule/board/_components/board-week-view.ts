@@ -5,7 +5,7 @@ import { maxConcurrentTrips, overlappingBoatIds } from "@/features/crew-and-boat
 import type { LastYearWeek, WeekConflicts, WeekCrew } from "@/features/trips/schedule-board-page";
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -104,14 +104,14 @@ export function boatWarningFor(
 }
 
 /**
- * **A hull in the yard, a site closed, on one day** (loop 5, row 5). The
+ * **A hull in the yard, a site closed, on one day**. The
  * builder refuses a new departure on a hull in the yard; this is the board
  * saying so about a departure already planned, and about one going to a site
  * the shop has closed. It warns and changes nothing: the departure, its seats
  * and its readiness are untouched. Asked with the column's shop-local day.
  *
- * The hull is asked of every day a departure holds it (issue #4025, glossary
- * "Holds the hull"): a liveaboard's middle day, a course bar's later meeting
+ * The hull is asked of every day a departure holds it (glossary "Holds the hull"): a liveaboard's
+ * middle day, a course bar's later meeting
  * day, the morning a night dive comes back. A window set after the departure
  * was booked has no refusal, so this is the one thing the desk sees.
  */
@@ -196,11 +196,11 @@ export function boardWeekView({
   weekRows: Awaited<ReturnType<typeof weekBoard>>;
   weekAsks: Awaited<ReturnType<typeof listOpenDateInterestsForDates>>;
   openRollCalls: Awaited<ReturnType<typeof openAfterDiveRollCalls>>;
-  /** Dock observations and double bookings per departure (issue #4474). */
+  /** Dock observations and double bookings per departure. */
   weekConflicts?: WeekConflicts;
   crewByTrip: WeekCrew;
   boatMap: Map<string, string>;
-  /** Each live hull's out-of-service window (loop 5, row 5), by id. */
+  /** Each live hull's out-of-service window, by id. */
   yardWindows?: ReadonlyMap<string, ServiceWindow>;
   shop: { hasBoatDiving: boolean; crewScheduleEnabled: boolean };
   boatCount: number;
@@ -209,7 +209,7 @@ export function boardWeekView({
   locale: string;
   tz: string;
   st: StaffTranslator;
-  /** The same week a year before (fifth loop, item 30). */
+  /** The same week a year before. */
   lastYear?: LastYearWeek;
 }): BuilderWeek | null {
   // ---- The week, for `xl` and up (ADR 20260827-clearwater-surface-language,
@@ -218,7 +218,7 @@ export function boardWeekView({
   // time, and the grid is a Client Component that may format neither.
   const boardPath = `/shop/${shopSlug}/schedule/board`;
   const weekDayIsos = weekDates(weekStartIso);
-  // **Scanned, not ledgered** (issue #769): a price read down a column of
+  // **Scanned, not ledgered**: a price read down a column of
   // seven is a figure to compare, not a line to reconcile, so "$95" rather
   // than "$95.00" — in the narrowest column the app has.
   const weekMoney = (cents: number | null) =>
@@ -226,7 +226,7 @@ export function boardWeekView({
   // Every departure that came home with its head count still open, whatever
   // page the *stream* is on. The week has no cursor (DOM-H3).
   // One badge per departure. A course that meets on several days has one gap
-  // list per meeting day, newest day first (#2557): the newest day keeps the
+  // list per meeting day, newest day first: the newest day keeps the
   // badge, and an earlier day's row stays on Today in its own right.
   const weekRollCalls = new Map<string, { diveNumber: number; uncounted: number }>();
   const badgeDay = new Map<string, number>();
@@ -277,7 +277,7 @@ export function boardWeekView({
           status: entry.status,
           sailedLabel: st("schedule.week.sailed"),
           siteName: entry.diveSiteName,
-          // **Which hull, or why there isn't one** (#1923). The day stream
+          // **Which hull, or why there isn't one**. The day stream
           // that used to carry this is gone, and a scheduling surface may not
           // quietly stop saying what a departure is on. A shore or pool
           // session names itself in the hull's place: the absence is the fact,
@@ -315,7 +315,7 @@ export function boardWeekView({
         // a block of days to warn about.
         dayCount: 1,
         status: entry.status,
-        // A rehearsal is unpriced by design and says so instead (#2395).
+        // A rehearsal is unpriced by design and says so instead.
         unpriced: entry.priceCents === null && !entry.isRehearsal && !weekAllUnpriced,
         rehearsal: entry.isRehearsal,
         // The same shape the stream's controls use, so "Move X, Mon Jul 20
@@ -474,7 +474,7 @@ export function boardWeekView({
             ...weekViewSpans.map((span) => span.seats),
           ]),
         }),
-        // **Last year beside this year** (fifth loop, item 30): quiet until
+        // **Last year beside this year**: quiet until
         // the shop sailed that week a year ago.
         lastYearTally:
           lastYear && lastYear.total > 0
@@ -510,7 +510,7 @@ export function boardWeekView({
 }
 
 /**
- * **"Marcus Webb away Sat, Oct 17 – Sun, Oct 18"** (fourth review, item 12):
+ * **"Marcus Webb away Sat, Oct 17 – Sun, Oct 18"**:
  * the rostered people who said they are away on a day this departure meets,
  * each with those days. Null when nobody is. Said whether or not the crew is
  * the week's usual one, because the usual crew being away is exactly the case
