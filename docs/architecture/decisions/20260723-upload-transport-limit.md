@@ -63,7 +63,7 @@ publicly reachable callback URL to function. It was set aside for now rather tha
   need (one 5 MB file, ~6 MB would suffice) — capping the gallery batch at 2 rather than 3+ was
   chosen specifically to keep that shared ceiling as low as the multi-file UX can reasonably bear,
   minimizing (not eliminating) the exposure CR-013 is the ticket actually responsible for closing.
-- **`src/lib/platform/image-limits.ts` holds** and holds the constraints (`ALLOWED_IMAGE_CONTENT_TYPES`,
+- **`src/lib/platform/image-limits.ts`** holds the constraints (`ALLOWED_IMAGE_CONTENT_TYPES`,
   `MAX_IMAGE_BYTES`, `MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION`) that both server validation
   (`src/lib/platform/storage/index.ts`) and client-side pre-checks need, with no server-only imports — so a
   "use client" component can import it without pulling in code that reads `process.env` for the Blob
