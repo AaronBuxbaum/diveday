@@ -316,9 +316,8 @@ async function shopFillSettings(
 
 /**
  * **Each tank's O2 cleaning on the day it was filled**: read from the cleanings done on or before
- * that day, so a
- * cleaning that lapses later in the rental, or one recorded after the fill,
- * never changes what the fill went in with.
+ * that day, so a cleaning that lapses later in the rental, or one recorded after the fill, never
+ * changes what the fill went in with.
  */
 async function tankO2CleanOnFillDay(
   db: DbExecutor,
