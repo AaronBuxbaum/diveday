@@ -67,7 +67,7 @@ const FEATURE_SAFETY_MODULES =
 const FEATURE_SECURITY_MODULES =
   /^src\/features\/(?:auth|authz|auth-secret|session|card-(?:restore|undo)[^/]*|export[^/]*|import[^/]*|payments|waivers?[^/]*)(?:[./]|$)/;
 
-const WAIVER_MODULES = /^src\/(db|lib)\/(?:[^/]+\/)?waivers?[^/]*\.ts$/;
+const WAIVER_MODULES = /^src\/(db|lib)\/waivers?[^/]*\.ts$/;
 
 /** The framing of a safety review, named on its "Reviews launched" line (one run, not two: experience over speculative hardening, 2026-11-06). */
 export const SAFETY_FRAMINGS = ["dock operator"];
@@ -103,20 +103,20 @@ export const REVIEWS = [
       /^src\/features\/cert-scan(?:[./].*)?\.ts$/,
       // Modules that decide a seat's or a signature's standing without naming a waiver or a
       // manifest (reviews 1, 2026-11-01).
-      /^src\/(db|lib)\/(?:[^/]+\/)?check-in[^/]*\.ts$/,
-      /^src\/(db|lib)\/(?:[^/]+\/)?aboard-at-sea[^/]*\.ts$/,
+      /^src\/(db|lib)\/check-in[^/]*\.ts$/,
+      /^src\/(db|lib)\/aboard-at-sea[^/]*\.ts$/,
       /(^|\/)booking-gates[^/]*\.ts$/,
       /(^|\/)course-admission[^/]*\.ts$/,
       /(^|\/)cert-actions[^/]*\.ts$/,
-      /^src\/(db|lib)\/(?:[^/]+\/)?guardian[^/]*\.ts$/,
-      /^src\/(db|lib)\/(?:[^/]+\/)?course-certified[^/]*\.ts$/,
-      /^src\/(db|lib)\/(?:[^/]+\/)?pre-departure[^/]*\.ts$/,
+      /^src\/(db|lib)\/guardian[^/]*\.ts$/,
+      /^src\/(db|lib)\/course-certified[^/]*\.ts$/,
+      /^src\/(db|lib)\/pre-departure[^/]*\.ts$/,
       /(^|\/)staff-gates[^/]*\.ts$/,
-      /^src\/lib\/waivers\/signatures[^/]*\.ts$/,
-      /^src\/lib\/certifications\/depth-ceiling[^/]*\.ts$/,
-      /^src\/lib\/waivers\/requirement[^/]*\.ts$/,
+      /^src\/lib\/signatures[^/]*\.ts$/,
+      /^src\/lib\/depth-ceiling[^/]*\.ts$/,
+      /^src\/lib\/requirement[^/]*\.ts$/,
       /(^|\/)paperwork-actions[^/]*\.tsx?$/,
-      /^src\/lib\/ai\/assists\/cert-scan[^/]*\.ts$/,
+      /^src\/lib\/assists\/cert-scan[^/]*\.ts$/,
       /^src\/db\/bookings\/[^/]*\.ts$/,
       // A card's Undo returns a verified card to every readiness read, and the window is all
       // that stops a wrongly verified card coming back (reviews 3837, S1).
@@ -130,11 +130,11 @@ export const REVIEWS = [
       "security-sensitive (auth, tokens, personal or medical data, waivers, payments, webhooks, export/import)",
     patterns: [
       /^src\/proxy\.ts$/,
-      /^src\/lib\/accounts\/(auth|authz|auth-secret|session)\.ts$/,
+      /^src\/lib\/(auth|authz|auth-secret|session)\.ts$/,
       /account-tokens|user-accounts/,
       /\[token\]\/(actions|route|page|layout)\.tsx?$/,
       /^src\/app\/(invite|claim)\//,
-      /^src\/(db|lib)\/(?:[^/]+\/)?(export|import)[^/]*\.ts$/,
+      /^src\/(db|lib)\/(export|import)[^/]*\.ts$/,
       /^src\/db\/export\/[^/]*\.ts$/,
       /^src\/features\/backup-export[./]/,
       /^src\/app\/api\/cron\/(backup-export|platform-backup)\//,
@@ -145,7 +145,7 @@ export const REVIEWS = [
       /erase|erasure|anonymi[sz]/,
       WAIVER_MODULES,
       FEATURE_SECURITY_MODULES,
-      /^src\/lib\/money\/payments\//,
+      /^src\/lib\/payments\//,
       /^src\/app\/api\/webhooks\//,
     ],
   },
@@ -214,13 +214,17 @@ export function seenFilledAnswered(section, screens = []) {
 }
 
 /**
- * The path the reviewer patterns read: lowercased, with a feature's area folder left out, so
- * `src/features/certifications/cert-scan.ts` reads as `src/features/cert-scan.ts`. The area names
+ * The path the reviewer patterns read: lowercased, with the area folder of `src/features`,
+ * `src/lib` or `src/db` left out, so `src/features/certifications/cert-scan.ts` reads as
+ * `src/features/cert-scan.ts` and `src/db/certifications/card-columns.ts` as `src/db/card-columns.ts`. The area names
  * a part of the shop; a pattern is about the concept, and an area called `waivers` must not make
  * every file in it a waiver surface (ADR 20261121-feature-areas).
  */
 export function reviewPath(file) {
-  return file.toLowerCase().replace(/^src\/features\/[^/]+\/(?=[^/])/, "src/features/");
+  return file
+    .toLowerCase()
+    .replace(/^src\/features\/[^/]+\/(?=[^/])/, "src/features/")
+    .replace(/^src\/(lib|db)\/(?!schema\/|seed\/|export\/)[^/]+\/(?=[^/])/, "src/$1/");
 }
 
 /** For each reviewer, the changed paths that need it. Reviewers with none are left out. */

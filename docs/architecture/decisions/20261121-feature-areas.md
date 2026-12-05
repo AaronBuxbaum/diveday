@@ -7,10 +7,9 @@
 
 ## Context
 
-The concept-leaves move left `src/features/` as 376 folders in one flat list. 293 held one real
-file wrapped in a pass-through `index.ts`, and 308 READMEs were the same paragraph. Nothing said
-which concepts belong together, and plumbing (`net`, `sentry-dsn`, `e2e-port`) sat beside
-`seat-diver` and `today`. An agent looking for "everything about gear" guessed from names.
+The concept-leaves move left `src/features/` as 376 folders in one flat list, most a single file
+behind a pass-through `index.ts`. Nothing said which concepts belong together, and an agent looking
+for gear guessed from names.
 
 ## Decision
 
@@ -41,7 +40,6 @@ loose under `src/features`, and the doors. The 2026-11-08 ratchets carry over by
   doubles the files and says nothing.
 - **An index per area** — rejected; a barrel over unrelated concepts hides which one a caller needs
   and puts every concept's server code behind one import.
-- **Group `src/lib` the same way now** — deferred until this shape proves itself.
 
 ## Consequences
 
@@ -51,3 +49,9 @@ folder with an index. Choosing an area is a judgement call; a concept moves by `
 import rewrite, with no compatibility path. Revisit if an area passes about forty concepts (split
 it) or if areas start importing each other's internals to share logic (push that down into
 `src/lib`).
+
+## Amendment 2026-12-05
+
+`src/lib` and `src/db` group into the same areas (plus `time` and `platform`); `src/db/client.ts`,
+`schema/`, `seed/` and `export/` stay at the root. An area folder there has no index; a folder
+with one is a module behind rule 5's door. Reviewer patterns read a path without its area folder.

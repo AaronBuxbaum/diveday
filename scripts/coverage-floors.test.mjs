@@ -99,9 +99,11 @@ describe("coverage-floors", () => {
     delete current["src/db/money/checkouts/start.ts"];
     const { failures } = compareFloors(floors, current);
     expect(failures).toHaveLength(3);
-    expect(failures.join("\n")).toMatch(/src\/lib\/waivers\.ts: branch coverage 89\.99%/);
-    expect(failures.join("\n")).toMatch(/src\/db\/checkouts\/start\.ts: no coverage recorded/);
-    expect(failures.join("\n")).toMatch(/src\/db\/refunds\/external\.ts: no floor yet/);
+    expect(failures.join("\n")).toMatch(/src\/lib\/waivers\/waivers\.ts: branch coverage 89\.99%/);
+    expect(failures.join("\n")).toMatch(
+      /src\/db\/money\/checkouts\/start\.ts: no coverage recorded/,
+    );
+    expect(failures.join("\n")).toMatch(/src\/db\/money\/refunds\/external\.ts: no floor yet/);
   });
 
   it("leaves note keys alone", () => {

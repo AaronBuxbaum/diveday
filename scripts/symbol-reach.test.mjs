@@ -102,7 +102,7 @@ describe("reading a module", () => {
 
 describe("what an edit reaches, by name", () => {
   const tree = {
-    "src/lib/platform/text.ts": "export function slugify(s) {\n  return s;\n}",
+    "src/lib/text.ts": "export function slugify(s) {\n  return s;\n}",
     "src/lib/lib.ts": LIB,
     "src/app/gear/page.tsx": lines(
       'import { gearTitle } from "@/lib/lib";',
@@ -133,8 +133,8 @@ describe("what an edit reaches, by name", () => {
   });
 
   it("follows a changed import to the code that reads it, across modules", () => {
-    expect(Object.keys(reach(tree, { "src/lib/platform/text.ts": [2] }))).toEqual([
-      "src/lib/platform/text.ts",
+    expect(Object.keys(reach(tree, { "src/lib/text.ts": [2] }))).toEqual([
+      "src/lib/text.ts",
       "src/lib/lib.ts",
       "src/app/gear/page.tsx",
     ]);
@@ -174,7 +174,7 @@ describe("what an edit reaches, by name", () => {
       "src/lib/index.ts",
       "src/app/gear/page.tsx",
     ]);
-    expect(Object.keys(reach(barrel, { "src/lib/platform/text.ts": [2] }))).toContain(
+    expect(Object.keys(reach(barrel, { "src/lib/text.ts": [2] }))).toContain(
       "src/app/slug/page.tsx",
     );
   });
@@ -207,9 +207,7 @@ describe("what an edit reaches, by name", () => {
         "}",
       ),
     };
-    expect(reach(dynamic, { "src/lib/platform/text.ts": [2] })["src/lib/lazy.ts"]).toEqual([
-      "load",
-    ]);
+    expect(reach(dynamic, { "src/lib/text.ts": [2] })["src/lib/lazy.ts"]).toEqual(["load"]);
   });
 
   it("reads a whole module as changed when told so", () => {

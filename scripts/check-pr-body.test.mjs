@@ -135,7 +135,7 @@ describe("which reviewer a diff needs", () => {
     git("init", "-q", "-b", "main");
     git("config", "user.email", "t@example.com");
     git("config", "user.name", "t");
-    mkdirSync(path.join(dir, "src/lib"), { recursive: true });
+    mkdirSync(path.join(dir, "src/lib/boarding"), { recursive: true });
     writeFileSync(
       path.join(dir, "src/lib/boarding/manifests.ts"),
       "export const a = 1;\n".repeat(20),

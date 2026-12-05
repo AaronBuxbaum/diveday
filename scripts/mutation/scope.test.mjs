@@ -48,7 +48,7 @@ describe("classifyScope", () => {
   it("filters a changed-path list", () => {
     expect(
       scopeFiles(["docs/x.md", "src/lib/boarding/readiness.ts", "src/lib/money/money.ts"]),
-    ).toEqual(["src/lib/money/money.ts", "src/lib/boarding/readiness.ts"]);
+    ).toEqual(["src/lib/boarding/readiness.ts", "src/lib/money/money.ts"]);
   });
 });
 
@@ -59,10 +59,10 @@ describe("test selection", () => {
     expect(runtimeSpecifiers(source)).toEqual(["@/lib/b", "./c", "../d", "./e"]);
   });
   it("resolves the alias and relative paths with or without an extension", () => {
-    expect(resolveSpecifier(ROOT, "src/lib/x.test.ts", "@/lib/boarding/readiness")).toBe(
+    expect(resolveSpecifier(ROOT, "src/lib/boarding/x.test.ts", "@/lib/boarding/readiness")).toBe(
       "src/lib/boarding/readiness.ts",
     );
-    expect(resolveSpecifier(ROOT, "src/lib/x.test.ts", "./readiness.ts")).toBe(
+    expect(resolveSpecifier(ROOT, "src/lib/boarding/x.test.ts", "./readiness.ts")).toBe(
       "src/lib/boarding/readiness.ts",
     );
     expect(resolveSpecifier(ROOT, "src/lib/x.test.ts", "vitest")).toBeNull();
@@ -89,7 +89,7 @@ describe("test selection", () => {
     expect(hub.length).toBeLessThanOrEqual(HUB_TEST_LIMIT);
     expect(hub).toContain("src/db/bookings/bookings.test.ts");
     expect(hub).toContain("src/db/bookings/bookings-capacity.test.ts");
-    expect(hub.every((file) => /^src\/db\/bookings[.-]/.test(file))).toBe(true);
+    expect(hub.every((file) => /^src\/db\/bookings\/bookings[.-]/.test(file))).toBe(true);
     // Under the limit nothing is narrowed: an importer in another folder still runs.
     const ordinary = select("src/lib/bookings/trip-admission.ts").files;
     expect(ordinary.length).toBeLessThanOrEqual(HUB_TEST_LIMIT);

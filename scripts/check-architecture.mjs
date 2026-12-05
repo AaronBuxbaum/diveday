@@ -39,13 +39,13 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *      (`reminder-text.ts`, `staff-push.ts`, `reply-keyword-text.ts`, …), which
  *      the db sender calls with a locale and the facts. Today's queue still
  *      words its rows and is banked until the Today move (issue #2756).
- *    - Anything outside `src/db` → `@/db/trips-*`. The trips modules are
+ *    - Anything outside `src/db` → `@/db/trips/trips-*`. The trips modules are
  *      reached through the `@/db/trips/trips` barrel (AGENTS.md route map), so a
  *      sibling can be split or merged without a repo-wide edit. A trip page's
  *      surface reader (`trip-overview.ts`, …) is not a trips sibling and is
- *      imported by name. They stay flat beside the rest of `src/db` because
- *      about a hundred db modules read `trips-live` and `trips-queries` by file,
- *      which a folder's door (rule 5) would refuse. The seed scenarios are a
+ *      imported by name. The trips area folder has no index because about a
+ *      hundred db modules read `trips-live` and `trips-queries` by file, which a
+ *      folder's door (rule 5) would refuse. The seed scenarios are a
  *      folder, `src/db/seed/`, and rule 5 keeps them behind its index.
  *    - `src/lib` and `src/db` → `src/i18n` *value* imports (issue #2772). Words are chosen
  *      in a renderer: the page, the message (`src/lib/messages/notifications/**`) and the file.
@@ -234,7 +234,7 @@ export const seams = [
     roots: ["src/app", "src/components", "src/features", "src/lib", "src/worker", "src/i18n"],
     refuses: (target) =>
       target !== null &&
-      path.dirname(target) === "src/db" &&
+      path.dirname(target) === "src/db/trips" &&
       !/\.test-support$/.test(target) &&
       /^trips-/.test(path.basename(target)),
     typeOnlyAllowed: false,

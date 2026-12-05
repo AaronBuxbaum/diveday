@@ -312,7 +312,7 @@ describe("production module-index wiring", () => {
     try {
       const changedSource = 'export function gearTitle() { return "new gear"; }\n';
       mkdirSync(path.join(root, "src/app/shop/[shopSlug]/gear"), { recursive: true });
-      mkdirSync(path.join(root, "src/lib"), { recursive: true });
+      mkdirSync(path.join(root, "src/lib/gear"), { recursive: true });
       writeFileSync(
         path.join(root, "src/app/shop/[shopSlug]/gear/page.tsx"),
         [

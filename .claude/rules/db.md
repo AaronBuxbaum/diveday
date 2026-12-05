@@ -38,10 +38,10 @@ barrels, bookings, seating, retention, integrations). What they do not say:
 
 ## Two kinds of module
 
-- **A table module** (`src/db/<table>.ts`) holds a table's rows and the transitions on them, named
+- **A table module** (`src/db/<area>/<table>.ts`; the areas are the feature areas, ADR 20261121-feature-areas) holds a table's rows and the transitions on them, named
   by the transition (`record`, `mark`, `issue`, `claim`, `release`, `consume`, `restore`,
   `cancel`, `edit`), never `update` or `save` (`check-architecture.mjs` rule 7).
-- **A surface reader** (`src/db/<surface>.ts`, e.g. `recap.ts`; Today's are in `src/features/day/today`) answers one page's
+- **A surface reader** (`src/db/<area>/<surface>.ts`; Today's are in `src/features/day/today`) answers one page's
   question in one call. Every staff `page.tsx` reads through `requireShopSurface` plus exactly one
   `@/db/*` module, its reader; permissions and constants the page needs come back from it
   (`check-architecture.mjs` rule 6). The trip page's readers (`trip-page.ts`, over `trip-overview.ts` and

@@ -296,9 +296,9 @@ describe("a real-Postgres suite", () => {
        * See postgresTestDb.
        */
     `;
-    expect(
-      findMisplacedRealServerSuites("src/db/bookings/seat-locks.test.ts", comment),
-    ).toEqual([]);
+    expect(findMisplacedRealServerSuites("src/db/bookings/seat-locks.test.ts", comment)).toEqual(
+      [],
+    );
   });
 });
 

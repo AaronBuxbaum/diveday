@@ -197,7 +197,7 @@ describe("an index is a door", () => {
       "src/lib/other.ts": 'import type { P } from "@/db/schema/people";\n',
       "src/db/seed/index.ts": 'export { bringHome } from "./boat-at-sea";\n',
       "src/db/seed/boat-at-sea.ts": "export const bringHome = 1;\n",
-      "src/db/demo/demo-refresh.ts": 'import { bringHome } from "./seed/boat-at-sea";\n',
+      "src/db/demo-refresh.ts": 'import { bringHome } from "./seed/boat-at-sea";\n',
       "src/features/day/README.md": "# day\n",
       "src/features/day/tick.ts": 'import { bringHome } from "@/db/seed";\n',
     });
@@ -206,7 +206,7 @@ describe("an index is a door", () => {
         'src/app/page.tsx: imports @/lib/platform/storage/limits \u2014 src/lib/platform/storage is a module, reach it through "@/lib/platform/storage"',
       ),
       expect.stringContaining(
-        'src/db/demo/demo-refresh.ts: imports ./seed/boat-at-sea \u2014 src/db/seed is a module, reach it through "@/db/seed"',
+        'src/db/demo-refresh.ts: imports ./seed/boat-at-sea \u2014 src/db/seed is a module, reach it through "@/db/seed"',
       ),
       expect.stringContaining("src/lib/other.ts: imports @/db/schema/people"),
     ]);
@@ -278,13 +278,13 @@ describe("feature areas and concept doors", () => {
       ...area,
       "src/lib/time/clock.ts": "export const now = 1;\n",
       "src/features/crew-and-boats/calendar-sync/feed.ts":
-        'import { now } from "../../../lib/clock";\n',
+        'import { now } from "../../../lib/time/clock";\n',
       "src/features/crew-and-boats/calendar-sync/feed.test.ts":
         'import { boats } from "../boats";\n',
     });
     expect(flat(await collectViolations(root))).toEqual([
       'src/features/crew-and-boats/calendar-sync/feed.test.ts: imports ../boats — a relative path that leaves its concept folder; name it "@/features/crew-and-boats/boats"',
-      'src/features/crew-and-boats/calendar-sync/feed.ts: imports ../../../lib/clock — a relative path that leaves its concept folder; name it "@/lib/time/clock"',
+      'src/features/crew-and-boats/calendar-sync/feed.ts: imports ../../../lib/time/clock — a relative path that leaves its concept folder; name it "@/lib/time/clock"',
     ]);
   });
 
@@ -603,11 +603,14 @@ describe("ruleSplit", () => {
 
   it("splits the banked violations by rule, largest first, with the modules reached past", () => {
     const violations = new Map([
-      ["src/a.ts", [door("src/a.ts", "lib/notifications"), door("src/a.ts", "lib/storage")]],
+      [
+        "src/a.ts",
+        [door("src/a.ts", "lib/messages/notifications"), door("src/a.ts", "lib/platform/storage")],
+      ],
       [
         "src/b.ts",
         [
-          door("src/b.ts", "lib/notifications"),
+          door("src/b.ts", "lib/messages/notifications"),
           "src/b.ts: value-imports @/db/client — src/lib is the framework-free domain layer",
         ],
       ],
