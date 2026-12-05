@@ -16,7 +16,7 @@ import { filesUnder } from "./files-under.mjs";
  *   executing a query is deprecated and will be removed in pg@9.
  *
  * This has reached production twice. Issue #517 found it in
- * `src/db/trips-schedule.ts`; it came back on 2026-08-14 in the counter
+ * `src/db/trips/trips-schedule.ts`; it came back on 2026-08-14 in the counter
  * check-in, where `checkInBooking` → `getBookingReadiness(tx)` →
  * `listTripReadiness(tx)` ran a six-query `Promise.all` that had been written
  * for the pool. Both times the only symptom was a warning in a log nobody

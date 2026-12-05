@@ -26,7 +26,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { courseCodesByBooking } from "@/db/training/course-codes";
-import { getTripWithBookedOnce, listTripDives } from "@/db/trips";
+import { getTripWithBookedOnce, listTripDives } from "@/db/trips/trips";
 import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "@/db/waivers/waivers";
 import {
   type CarriedPreparation,
@@ -533,7 +533,7 @@ export type ReadyPageData = {
    * The two are genuinely different facts and the page needs both. A blow-out
    * cancels the trip and deliberately leaves every booking `booked`, because
    * whether each seat is refunded stays a per-booking staff decision
-   * (src/db/blowouts/) — so `detail.cancelled` is false for every diver a
+   * (src/db/trips/blowouts/) — so `detail.cancelled` is false for every diver a
    * cancellation stranded, and a page reading only that told them to pack.
    */
   departureCancelled: boolean;

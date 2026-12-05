@@ -2,7 +2,7 @@ import { AutoOpenDetails } from "@/components/AutoOpenDetails";
 import { sendHoldCopy } from "@/components/send-hold-copy";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { getDb } from "@/db/client";
-import { lastDayStartsAt, listDepartureNotes } from "@/db/departure-notes";
+import { lastDayStartsAt, listDepartureNotes } from "@/db/trips/departure-notes";
 import { fill } from "@/i18n/fill";
 import { sayWords, sendLimitWords } from "@/i18n/shared-sentences";
 import { staffTranslator } from "@/i18n/staff-messages";

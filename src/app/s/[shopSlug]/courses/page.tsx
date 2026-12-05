@@ -11,7 +11,7 @@ import { GroupLabel } from "@/components/ui/group-label";
 import { ledgerRowRoomClass } from "@/components/ui/ledger";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import { getDb } from "@/db/client";
-import { upcomingSessionsByCourse } from "@/db/trips";
+import { upcomingSessionsByCourse } from "@/db/trips/trips";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { withLocalizedTemplateCopy } from "@/features/training/course-template-localization";
 import { activeCourseAgencies, courseDoors, listActiveCourses } from "@/features/training/courses";

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { PublicCrewMember } from "@/db/trips";
+import type { PublicCrewMember } from "@/db/trips/trips";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { pitchHasDoor, pitchOpensOnDoor, TripPitch } from "./TripPitch";
 import type { DiveBriefing } from "./types";

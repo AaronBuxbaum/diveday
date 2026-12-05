@@ -4,7 +4,7 @@ import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boatSnags, boats, people, preDepartureChecklistItems, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { isStaff } from "@/lib/accounts/authz";
 import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import { nowDate } from "@/lib/time/clock";

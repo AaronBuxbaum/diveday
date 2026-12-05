@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
 import { shops } from "@/db/schema";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

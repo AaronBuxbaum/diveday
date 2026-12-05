@@ -18,7 +18,7 @@ import type { DbExecutor } from "@/db/client";
  * deprecated"). The parallelism was never real; only the warning was.
  *
  * So a reader shared between a page render and a transaction cannot simply
- * choose. `src/db/trips-schedule.ts` met this first (issue #517) and went
+ * choose. `src/db/trips/trips-schedule.ts` met this first (issue #517) and went
  * sequential, which was right there because it only ever runs in a transaction.
  * `listTripsReadiness` is the other shape: the roster, the manifest and Today
  * all call it on the pool, where the fan-out is worth having, and

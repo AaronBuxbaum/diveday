@@ -10,7 +10,7 @@ import {
   type SpecialtyCertification,
   trips,
 } from "@/db/schema/index";
-import { livePerson } from "@/db/trips";
+import { livePerson } from "@/db/trips/trips";
 import { DAY_MS } from "@/lib/time/clock";
 
 /**

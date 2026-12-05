@@ -1,5 +1,5 @@
 import { GroupLabel } from "@/components/ui/group-label";
-import type { PublicCrewMember } from "@/db/trips";
+import type { PublicCrewMember } from "@/db/trips/trips";
 import { languageNameIn } from "@/i18n/language-labels";
 import { diverTranslator } from "@/i18n/messages";
 import { cachedListFormat } from "@/lib/time/intl-cache";

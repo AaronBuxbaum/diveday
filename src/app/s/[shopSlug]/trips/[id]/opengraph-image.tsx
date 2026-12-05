@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { CARD_STYLE, OG_CACHE, OG_COLORS, OG_WORDMARK, ogCredit, ogFooter } from "@/app/_og/card";
 import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { getTripWithBooked } from "@/db/trips";
+import { getTripWithBooked } from "@/db/trips/trips";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 import { diverTranslator } from "@/i18n/messages";
 import { toShopCurrency } from "@/lib/money/money";

@@ -291,7 +291,7 @@ export function ageClaims(issues, facts, now) {
 /**
  * Which claims overlap a set of paths — the question a session actually asks
  * before starting ("is anyone in the files I am about to edit?"). Prefix
- * matching on path segments, so `src/db` covers `src/db/trips.ts` and a
+ * matching on path segments, so `src/db` covers `src/db/trips/trips.ts` and a
  * coincidental `src/dbx` is not a hit.
  */
 export function claimsTouching(entries, paths) {

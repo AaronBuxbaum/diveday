@@ -2,7 +2,7 @@ import { and, eq, gt, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, shops, trips } from "@/db/schema";
-import { getTripCrewAssignments, listStaff } from "@/db/trips";
+import { getTripCrewAssignments, listStaff } from "@/db/trips/trips";
 import { getReadyPageData } from "@/features/boarding/ready";
 import {
   assignHelpRequestHelper,

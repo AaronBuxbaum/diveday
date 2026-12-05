@@ -2,7 +2,7 @@ import { and, eq, gte } from "drizzle-orm";
 import { recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import { bookings, cards, people, trips } from "@/db/schema/index";
-import { seatHeld } from "@/db/trips-queries";
+import { seatHeld } from "@/db/trips/trips-queries";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { HOUR_MS } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";

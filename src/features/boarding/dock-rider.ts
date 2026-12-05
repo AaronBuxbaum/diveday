@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { bookings, people } from "@/db/schema/index";
-import { seatNotCancelled } from "@/db/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import {
   type SeatDiverRefusal,
   type SeatDiverWaiver,

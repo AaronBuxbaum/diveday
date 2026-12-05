@@ -6,7 +6,7 @@ import { formatCalendarDate, isValidCalendarDate } from "@/lib/time/calendar-dat
 /**
  * What the board says after a builder action, keyed by the `outcome.reason`
  * code the mutation returns (see `moveTrip`/`duplicateTrip`/`deleteTrip` in
- * src/db/trips.ts). Every outcome gets a sentence — including the refusals,
+ * src/db/trips/trips.ts). Every outcome gets a sentence — including the refusals,
  * which are the interesting ones: a departure that won't move or won't delete
  * is protecting a roster or a head count, and the staff member needs to know
  * which, not just that nothing happened. The message itself is a lookup into

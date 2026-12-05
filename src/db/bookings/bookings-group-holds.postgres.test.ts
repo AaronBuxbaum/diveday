@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { bookings, shops, trips } from "@/db/schema";
-import { seatHeld } from "@/db/trips-queries";
+import { seatHeld } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { createBooking, createBookingParty, expireGroupHolds } from "./bookings";

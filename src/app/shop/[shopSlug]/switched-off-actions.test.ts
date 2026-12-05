@@ -14,7 +14,7 @@ import {
   workOrders,
 } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { recordLostItem } from "@/features/day/lost-items/store";
 import type { ShopFeature } from "@/lib/shop-setup/shop-features";
 import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-setup/shop-features";

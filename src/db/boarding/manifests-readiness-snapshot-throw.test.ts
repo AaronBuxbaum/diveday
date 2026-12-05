@@ -2,8 +2,8 @@ import { desc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { rollCallEvents } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { recordRollCall } from "./manifests";
 

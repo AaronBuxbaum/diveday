@@ -5,7 +5,7 @@ import type { StaffMember } from "@/features/accounts/staff-accounts";
  *
  * **Both conditions, because this row makes a claim about a page it is not**
  * (issue #1357, tightened by a security pass on the commit that added it).
- * `tripPublicCrew` (`src/db/trips-record.ts`) requires the consent stamp, a
+ * `tripPublicCrew` (`src/db/trips/trips-record.ts`) requires the consent stamp, a
  * live person **and an `active` account** — so a divemaster who consented and
  * was later disabled vanishes from every public page while their roster row
  * went on saying "Divers see “Mar”". Disabling deliberately leaves the consent

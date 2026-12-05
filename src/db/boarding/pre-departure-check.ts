@@ -4,7 +4,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { people, preDepartureCheckEvents, preDepartureChecklistItems, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import { offlineEventInstant, offlineEventOutOfBounds } from "@/lib/boarding/offline-events";
 import {

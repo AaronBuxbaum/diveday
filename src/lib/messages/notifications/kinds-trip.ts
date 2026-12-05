@@ -76,7 +76,7 @@ export const tripReminder24hSchema = z.object({
  * the recipient received. `previousStartsAt` equal to `startsAt` is a notice
  * that only the meeting point moved (#2443): the subject names the place.
  * Addressed to the address on the
- * booking's own person record and nobody else (`src/db/trip-rescheduled.ts`).
+ * booking's own person record and nobody else (`src/db/trips/trip-rescheduled.ts`).
  *
  * `revision` is the trip's `revision` after the move, and keys the send: a
  * departure moved twice is news twice, and a retry of one move is one email.

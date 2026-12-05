@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { lostItems } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { recordLostItem, tellLostItemOwner } from "@/features/day/lost-items/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

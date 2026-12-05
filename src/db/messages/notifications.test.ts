@@ -12,7 +12,7 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type {
   Notification,
   NotificationDelivery,

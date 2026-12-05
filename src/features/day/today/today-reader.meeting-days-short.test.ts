@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { shops, tripScheduleDays, trips } from "@/db/schema";
-import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
+import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";

@@ -8,7 +8,7 @@ import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
 import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
 import { rollCallEvents, tripScheduleDays, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import {
   canonicalRollCallEvidenceId,
   foldRollCallEvidence,

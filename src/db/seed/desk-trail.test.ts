@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { listBookingNotes, listTripActivity } from "@/db/platform/operations";
 import { internalNotes } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { isActivityCode } from "@/lib/records/activity";
 import { seededShopContext } from "@/test/db";
 

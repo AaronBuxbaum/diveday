@@ -9,8 +9,8 @@ import {
   waiverDrafts,
   waiverRecords,
 } from "@/db/schema/index";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { claimCounterLink, waiverLinkDoor } from "@/db/waivers/waivers-completion";
 import { recordMedicalEvaluation as recordMedicalEvaluationInShop } from "@/db/waivers/waivers-medical";
 import { openWaiverInThread } from "@/db/waivers/waivers-requests";

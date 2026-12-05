@@ -5,7 +5,7 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { bookings, shops, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { getWaiverForToken, threadWaiverKey } from "@/db/waivers/waivers-completion";
 import { type DoctorReferral, getDoctorReferral } from "@/db/waivers/waivers-medical";
 import { openWaiverInThread } from "@/db/waivers/waivers-requests";

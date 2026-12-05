@@ -4,10 +4,10 @@ import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordin
 import { bookingAddress } from "@/db/bookings/booking-address";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
-import { diveDay, numberedDiveDay } from "@/db/dive-days";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { diveDay, numberedDiveDay } from "@/db/trips/dive-days";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
 import type { DiverLocale } from "@/i18n/settings";
 import { RECAP_TOKEN_MAX_AGE_MS } from "@/lib/after-the-dive/recap-links";
@@ -51,7 +51,7 @@ const NONE: YourDays = { upcoming: [], past: [] };
 /**
  * The person behind `bookingId`, and every other day they hold with this shop:
  * upcoming seats still ahead of the departure buffer, and past dive days (the
- * one dive-day rule, `src/db/dive-days.ts`) newest first.
+ * one dive-day rule, `src/db/trips/dive-days.ts`) newest first.
  *
  * Empty for a booking that is not in this shop, a person who has been erased
  * or has no email on file (a row would promise a send that cannot happen).

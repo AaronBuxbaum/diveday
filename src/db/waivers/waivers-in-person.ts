@@ -8,7 +8,7 @@ import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import { peopleMinorDeclared } from "@/db/bookings/minor-declared";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, people, trips, waiverRecords } from "@/db/schema";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import {
   type GuardianRelationship,

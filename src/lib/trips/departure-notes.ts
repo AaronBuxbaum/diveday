@@ -9,7 +9,7 @@ import { hasSailed } from "./trips";
  * what stands between a rogue staff login and the divers is the eight-second
  * Undo and the activity row, and the cap of three notes. The rules here are
  * the whole check; the send
- * (`src/db/departure-notes.ts`) runs them at the hold and again when the hold
+ * (`src/db/trips/departure-notes.ts`) runs them at the hold and again when the hold
  * drains, so a departure cancelled during the eight seconds is not messaged.
  */
 

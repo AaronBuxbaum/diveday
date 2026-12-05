@@ -4,8 +4,8 @@ import type { DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import { bookings, people, shops } from "@/db/schema";
-import { lockTripRevisionNotificationFence } from "@/db/trip-revision-notification-fence";
-import { livePerson } from "@/db/trips-live";
+import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
+import { livePerson } from "@/db/trips/trips-live";
 import {
   currentSendActor,
   scopedSendActor,

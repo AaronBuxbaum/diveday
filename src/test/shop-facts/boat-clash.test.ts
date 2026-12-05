@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { trips } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";

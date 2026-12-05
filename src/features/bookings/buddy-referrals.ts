@@ -2,7 +2,7 @@ import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { bookingReferrals, bookings, people, shops, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { bookingIdFromBuddyReferral } from "@/features/bookings/buddy-tokens";
 
 /**

@@ -74,8 +74,8 @@ const { getShopStripeAccount, setShopStripeAccountStatus, upsertShopStripeAccoun
   "@/db/money/stripe-accounts"
 );
 const { startTipCheckout } = await import("@/db/money/tips");
-const { editTrip } = await import("@/db/trips");
-const { upcomingTripsWithCounts } = await import("@/db/trips-queries.test-support");
+const { editTrip } = await import("@/db/trips/trips");
+const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
 const { POST } = await import("./route");
 
 type Db = AppDb;

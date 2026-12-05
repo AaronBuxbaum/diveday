@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings as bookingsTable, people, trips as tripsTable } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";

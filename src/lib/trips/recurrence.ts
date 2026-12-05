@@ -48,7 +48,7 @@ export const MAX_INTERVAL_WEEKS = 8;
 /**
  * How far ahead a series is put on the board. Not a limit on the series — an
  * open-ended one has no total — but the width of the materialized window that
- * the horizon roll keeps full (`rollSeriesForward` in `src/db/trips-series.ts`).
+ * the horizon roll keeps full (`rollSeriesForward` in `src/db/trips/trips-series.ts`).
  *
  * 120 days is chosen against what a diver can act on: the public schedule and
  * the booking page show real, bookable departures, and a shop that takes

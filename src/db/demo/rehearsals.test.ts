@@ -15,7 +15,7 @@ import {
   trips,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

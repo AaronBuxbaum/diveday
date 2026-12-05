@@ -17,7 +17,6 @@ import {
 } from "@/db/people/person-columns";
 import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
-import { reconcileRecoveryActivityIdentity } from "@/db/recovery-activities-merge";
 import {
   activityEvents,
   bookingCapabilities,
@@ -33,8 +32,9 @@ import {
 } from "@/db/schema";
 import { refileCourseFormRecords } from "@/db/training/course-forms";
 import { forgetTrainingPlanPeople } from "@/db/training/training-plan-privacy";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { reconcileRecoveryActivityIdentity } from "@/db/trips/recovery-activities-merge";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { refileWaiverRecords, setAsideImportedOverHold } from "@/db/waivers/waiver-refile";
 import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
 import {

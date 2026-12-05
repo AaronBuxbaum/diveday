@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { boats } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { editTripSection, getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { editTripSection, getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
   buildOfflineManifestCopies,
   readOfflineManifestRosterWithWindows,

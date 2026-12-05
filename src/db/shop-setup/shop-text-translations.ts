@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { courses, diveSites, shopTextTranslations, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import {
   isTranslatable,
   sourceDigest,

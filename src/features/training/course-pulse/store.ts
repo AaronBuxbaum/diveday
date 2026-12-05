@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { bookings, people, shops, tripAssignments, trips } from "@/db/schema/index";
-import { livePerson, liveTrip } from "@/db/trips";
+import { livePerson, liveTrip } from "@/db/trips/trips";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 import { loadTripSharedReads, type TripSharedReads } from "@/features/trips/trip-shared-reads";
 import { seatName } from "@/lib/bookings/held-seat";

@@ -36,7 +36,7 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
   (ADR 20260813-dive-site-difficulty-is-a-code). `siteFit()` believes a chosen level outright and
   only falls back to its keyword sniff when there is none.
 - **Recurrence**: `src/lib/trips/recurrence.ts` is a pure `seriesOccurrenceDates`; materialization lives in
-  `src/db/trips-series.ts` (see the db rules).
+  `src/db/trips/trips-series.ts` (see the db rules).
 - **Retention windows**: `src/features/records/retention/rules.ts` — `RETENTION_DAYS` is the one table a human edits.
 - **Course content**: shapes and parsers in `src/lib/training/courses.ts`. A depth in course prose is a
   **marker**, not words: `{depth18}` reads "18 meters" or "60 feet" by the shop's `depth_unit`,
@@ -76,7 +76,7 @@ inside that direction are enforced too (ratcheted in `scripts/ratchets.json`): `
 *types* from `drizzle-orm` (its query half is the `src/db` twin), `src/db` takes no translator value
 from `@/i18n/messages` or `@/i18n/staff-messages` (it returns codes and data; the files that still
 compose a sentence, mostly outbound messages, are banked until the sentence has a home), and
-everything outside `src/db` reaches the trips modules through the `@/db/trips` barrel. A general one: a directory
+everything outside `src/db` reaches the trips modules through the `@/db/trips/trips` barrel. A general one: a directory
 directly under `src/lib` or `src/db` that holds an `index.ts` is a module, and outside it only the
 index is importable (issue #2754). Test files and the e2e fixture
 routes under `src/app/api/test/` are exempt. Inside `src/db`, a module imports the `trips-*` sibling

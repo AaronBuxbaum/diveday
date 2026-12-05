@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBooking } from "@/db/bookings/bookings";
 import { bookingCapabilities, bookings, people, waiverRecords } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { deliverWaiverBatch, issueAndDeliverWaiver } from "./waiver-issue";
 import { getWaiverForToken, issueWaiverRequest } from "./waivers";

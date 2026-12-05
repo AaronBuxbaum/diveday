@@ -11,7 +11,7 @@ import {
   userAccounts,
   waiverRecords,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import {
   type DepartureRollCallEvent,
   type ReachedMilestones,

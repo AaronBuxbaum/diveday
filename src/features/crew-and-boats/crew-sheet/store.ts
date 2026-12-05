@@ -8,7 +8,7 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import type { MonthRef } from "@/lib/time/calendar";
 import { shopMonthBounds } from "@/lib/time/zoned";
 import type { CrewSheetAssignment, CrewSheetTripTips } from "./rules";

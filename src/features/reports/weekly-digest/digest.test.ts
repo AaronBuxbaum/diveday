@@ -13,7 +13,7 @@ import {
   userAccounts,
   weeklyDigestSends,
 } from "@/db/schema";
-import { createTrip, listStaff, setTripCrew } from "@/db/trips";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import * as todayReader from "@/features/day/today";
 import { readOwed } from "@/features/money/owed";

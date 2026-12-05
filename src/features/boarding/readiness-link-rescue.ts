@@ -8,7 +8,7 @@ import {
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
-import { seatNotCancelled } from "@/db/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import type { DiverLocale } from "@/i18n/settings";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 import {

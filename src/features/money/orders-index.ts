@@ -5,7 +5,7 @@ import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accou
 import { getShopPersonName } from "@/db/people/people";
 import { readUnfinished } from "@/db/platform/unfinished";
 import { orderStatus } from "@/db/schema/index";
-import { getShopTripTitle } from "@/db/trips";
+import { getShopTripTitle } from "@/db/trips/trips";
 import { listPaidAfterCloseCheckouts } from "@/features/money/checkouts-paid-after-close";
 import { latestShopPayouts } from "@/features/money/payouts";
 import { recordedPurchaseDay } from "@/features/money/recorded-purchases";

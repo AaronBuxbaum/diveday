@@ -18,7 +18,7 @@ import {
   reinstateTrip,
   rollSeriesForward,
   setTripStatus,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";
 import { seatsOpen } from "@/features/bookings/availability/rules";
 import { publicAvailabilityTrips } from "@/features/bookings/availability/store";

@@ -4,7 +4,7 @@ import {
 } from "@/db/bookings/interest-dates";
 import type { AppDb } from "@/db/client";
 import { PAGE_SIZE } from "@/db/platform/paging";
-import { offsetUpcomingTripsWithCounts } from "@/db/trips";
+import { offsetUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { readFormDraft } from "@/features/platform/form-drafts";
 import { FLEXIBLE_WINDOW_DAYS } from "@/lib/bookings/date-requests";
 import {

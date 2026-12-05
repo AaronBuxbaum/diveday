@@ -224,7 +224,7 @@ export type WeekPanel =
  * **Move / copy / remove, dropped from the "⋯" itself.** A course bar wears
  * the same one as a boat: the bar replaces the entries for the days it owns,
  * so without it a multi-day course could not be moved at all. A boat already
- * home is refused all three by `src/db/trips-schedule.ts`, so it is offered
+ * home is refused all three by `src/db/trips/trips-schedule.ts`, so it is offered
  * none.
  *
  * **The list opens under the button that opened it.** It used to render as a

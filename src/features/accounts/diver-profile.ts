@@ -5,7 +5,7 @@ import { readCertificationEvidence } from "@/db/certifications/certification-evi
 import type { AppDb, DbExecutor } from "@/db/client";
 import { storedPhone } from "@/db/people/person-phone";
 import { bookings, people, trips } from "@/db/schema";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { recordPersonEmergencyContact } from "@/db/waivers/waivers";
 import { readTripCredit } from "@/features/money/trip-credit";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";

@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, notExists } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { incidentReports, shops, tripSightings, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import {
   RECAP_LINE_FEATURE,
   type RecapLog,

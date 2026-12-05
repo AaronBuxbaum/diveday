@@ -11,8 +11,8 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { createTrip, setTripStatus } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip, setTripStatus } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { sendFindMyBookingLinks } from "./find-my-booking";

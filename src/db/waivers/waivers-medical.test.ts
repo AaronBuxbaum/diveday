@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness, listTripReadiness } from "@/db/boarding/readiness";
 import { bookings, people, personRoles, shops, userAccounts, waiverRecords } from "@/db/schema";
-import { createTrip, listStaff } from "@/db/trips";
+import { createTrip, listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";

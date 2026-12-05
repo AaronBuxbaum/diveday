@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
-import type { BlowoutDiverState } from "@/db/blowouts";
+import type { BlowoutDiverState } from "@/db/trips/blowouts";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz } from "@/lib/time/format";

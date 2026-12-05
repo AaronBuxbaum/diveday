@@ -1,6 +1,6 @@
 import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { seededShopContext } from "@/test/db";
 
 const RAE = { fullName: "Rae Recap", email: "recap-rae@example.com" };

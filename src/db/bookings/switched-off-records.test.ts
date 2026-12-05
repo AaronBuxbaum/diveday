@@ -24,8 +24,8 @@ import {
   undoDiveSiteTemplateUpdate,
 } from "@/db/sites/dive-sites";
 import { MARINE_LIFE_CATALOG } from "@/db/sites/marine-life-catalog";
-import { createTrip, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
   addCrewRecapPhoto,
   addRecapPhoto,

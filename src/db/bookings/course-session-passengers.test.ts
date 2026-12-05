@@ -11,7 +11,7 @@ import type { AppDb } from "@/db/client";
 import { tripRatioGapNeedsInstructor } from "@/db/crew-and-boats/crew-requests";
 import { bookings, courses, people, shops, trips } from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
-import { createTrip, listStaff, setTripCrew, setTripParticipantTerms } from "@/db/trips";
+import { createTrip, listStaff, setTripCrew, setTripParticipantTerms } from "@/db/trips/trips";
 import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";
 import { getTripOverview } from "@/features/trips/trip-overview";
 import type { ParticipantType } from "@/lib/bookings/participant-types";

@@ -19,8 +19,8 @@ import {
   tripAssignments,
   tripReviews,
 } from "@/db/schema";
-import { getTripRoster, listStaff, setTripStatus } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff, setTripStatus } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { submitTripReview } from "@/features/after-the-dive/reviews/store";
 import { shopClock } from "@/features/day/shop-clock";
 import { recordStripeDispute } from "@/features/money/payment-disputes";

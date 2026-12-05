@@ -32,8 +32,8 @@ const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"
 );
 const { trips } = await import("@/db/schema");
-const { listStaff, setTripCrew } = await import("@/db/trips");
-const { upcomingTripsWithCounts } = await import("@/db/trips-queries.test-support");
+const { listStaff, setTripCrew } = await import("@/db/trips/trips");
+const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
 
 const nora = { fullName: "Nora Quinn", email: "nora@example.com" };
 const priya = { fullName: "Priya Shah", email: "priya@example.com" };

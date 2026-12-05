@@ -1,7 +1,11 @@
 import { and, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { boats, diveSites, executedDives, trips } from "@/db/schema";
-import { livePublicTripForShop, notRehearsal, pagedUpcomingTripsWithCounts } from "@/db/trips";
+import {
+  livePublicTripForShop,
+  notRehearsal,
+  pagedUpcomingTripsWithCounts,
+} from "@/db/trips/trips";
 import { observedWords } from "@/features/sites/site-history";
 import { shiftInstantByCalendarDays, shopDayBounds } from "@/lib/time/zoned";
 import { type MorningReportDay, morningReportDays } from "./rules";

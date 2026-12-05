@@ -24,8 +24,8 @@ import {
   tripAssignments,
   trips,
 } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { authSecret } from "@/lib/accounts/auth-secret";
 import { canManageWaiverTemplates, isStaff } from "@/lib/accounts/authz";
 import {

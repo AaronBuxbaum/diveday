@@ -3,7 +3,7 @@ import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { personThread } from "@/db/messages/inbound-messages";
 import { inboundMessages, shops } from "@/db/schema/index";
-import { offsetUpcomingTripsWithCounts } from "@/db/trips";
+import { offsetUpcomingTripsWithCounts } from "@/db/trips/trips";
 import {
   type AssistOptions,
   assistsAvailable,

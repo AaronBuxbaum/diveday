@@ -5,8 +5,8 @@ import { recordCrewRollCall } from "@/db/boarding/manifests";
 import { people, personRoles, rollCallEvents, tripAssignments } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 

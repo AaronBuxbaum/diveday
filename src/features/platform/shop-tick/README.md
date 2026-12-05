@@ -25,7 +25,7 @@ Module shape: [20260730-feature-module-contracts](../../../../docs/architecture/
 - The scans' reads and sends, which stay in `src/db/`: `src/features/messages/reminders.ts`, `src/features/after-the-dive/recap/store.ts`,
   `src/db/crew-and-boats/crew-notices.ts`, `src/features/boarding/roll-call-alerts/store.ts`, `src/db/boarding/missing-diver-alerts.ts`,
   `src/features/messages/desk-pings.ts`, `src/features/bookings/seat-sold-alerts.ts`, `src/features/day/how-it-went/email.ts`, `src/db/messages/held-sends.ts`,
-  `src/features/gear/work-order-follow-up/store.ts`, `src/db/boarding/boarding-observations.ts`, `src/db/money/package-gifts.ts`, `src/features/money/trip-credit/buddy-credit.ts`, `src/db/trips-minimum.ts` and `src/db/seed/boat-at-sea.ts`.
+  `src/features/gear/work-order-follow-up/store.ts`, `src/db/boarding/boarding-observations.ts`, `src/db/money/package-gifts.ts`, `src/features/money/trip-credit/buddy-credit.ts`, `src/db/trips/trips-minimum.ts` and `src/db/seed/boat-at-sea.ts`.
 - The cron frame (the bearer gate, the Sentry monitor, the 503), which is `cronRoute`
   (`src/features/platform/cron-route.ts`), and the schedule, `SHOP_TICK_CRONTAB` (`src/lib/time/cron-schedule.ts`).
 - Platform cadences that are not about a shop's day: retention, backups, integrations, the daily

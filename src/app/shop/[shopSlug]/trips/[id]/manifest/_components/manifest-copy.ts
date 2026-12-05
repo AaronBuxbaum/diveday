@@ -1,5 +1,5 @@
 import type { OfflineManifestManagerCopy } from "@/components/OfflineManifestManager";
-import type { TripCatchUp } from "@/db/trip-read-marks";
+import type { TripCatchUp } from "@/db/trips/trip-read-marks";
 import { catchUpSentences } from "@/i18n/activity-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { groupCatchUp } from "@/lib/day/catch-up";

@@ -6,7 +6,7 @@ import {
   listDiveSiteCreatures,
   listUpcomingTripsForSite,
 } from "@/db/sites/dive-sites";
-import { listTripDives } from "@/db/trips";
+import { listTripDives } from "@/db/trips/trips";
 
 /**
  * The dive site page's question in one call: the site, its upcoming

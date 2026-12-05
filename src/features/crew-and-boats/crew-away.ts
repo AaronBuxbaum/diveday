@@ -6,7 +6,7 @@ import {
 } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { listCrewAvailabilityBlocks } from "@/db/crew-and-boats/crew-requests";
 import { people, tripAssignments, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { tripMeetings } from "@/features/crew-and-boats/staffing";
 import type { TripMeeting } from "@/features/crew-and-boats/staffing-week";
 import { type AvailabilityBlock, overlappingBlocks } from "@/lib/crew-and-boats/crew-requests";

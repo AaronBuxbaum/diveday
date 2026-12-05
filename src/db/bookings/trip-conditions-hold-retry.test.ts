@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { drainNotificationRetries, sendNotification } from "@/db/messages/notifications";
 import { bookings, notificationSendQueue, people, personRoles, trips } from "@/db/schema";
-import { createTrip, listTripDiverContacts } from "@/db/trips";
+import { createTrip, listTripDiverContacts } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";

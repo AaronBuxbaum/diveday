@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import { bookings, type PersonOrigin, people, personRoles, shops } from "@/db/schema";
-import { livePerson } from "@/db/trips-live";
+import { livePerson } from "@/db/trips/trips-live";
 import { type DiverLocale, isDiverLocale } from "@/i18n/settings";
 import { personNamesMatch } from "@/lib/people/person-name";
 import { log } from "@/lib/platform/log";

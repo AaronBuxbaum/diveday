@@ -30,9 +30,9 @@ import {
   requiredCourseFormsForTrips,
 } from "@/db/training/course-forms";
 import { type MarkedSeat, resolveTrainingMarks } from "@/db/training/training-mark-resolve";
-import { tripDetailsAreEditable } from "@/db/trip-editability";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { tripDetailsAreEditable } from "@/db/trips/trip-editability";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   getCurrentWaiverGeneration,
   listSignedWaiversByPerson,

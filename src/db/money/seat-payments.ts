@@ -35,8 +35,8 @@ import {
   people,
   trips,
 } from "@/db/schema";
-import { notRehearsal } from "@/db/trips-live";
-import { seatHeld } from "@/db/trips-queries";
+import { notRehearsal } from "@/db/trips/trips-live";
+import { seatHeld } from "@/db/trips/trips-queries";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import { fareCheckout } from "./checkout-purpose";
 import type { ShopOrderFilter } from "./orders";

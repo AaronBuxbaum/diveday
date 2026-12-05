@@ -36,7 +36,7 @@ vi.mock("@/features/after-the-dive/reviews/store", () => ({
 vi.mock("@/features/crew-and-boats/boats/store", () => ({
   listBoats: vi.fn(async () => []),
 }));
-vi.mock("@/db/trips", () => ({
+vi.mock("@/db/trips/trips", () => ({
   getTripWithBooked: vi.fn(async () => null),
   pagedUpcomingTripsWithCounts: vi.fn(async () => ({ trips: [] })),
 }));
@@ -323,7 +323,7 @@ describe("the departure card", () => {
     waitlistEnabled: boolean,
     changes: Partial<ReturnType<typeof trip>> = {},
   ) {
-    const { getTripWithBooked } = await import("@/db/trips");
+    const { getTripWithBooked } = await import("@/db/trips/trips");
     vi.mocked(getTripWithBooked).mockResolvedValueOnce({ ...trip(booked), ...changes } as never);
     vi.mocked(shopBySlugCached).mockResolvedValueOnce({ ...shopRow, waitlistEnabled } as never);
     render(
@@ -361,7 +361,7 @@ describe("the departure card", () => {
   it.each([null, { ...trip(4), isPrivate: true }])(
     "refuses missing/deleted and private departures",
     async (row) => {
-      const { getTripWithBooked } = await import("@/db/trips");
+      const { getTripWithBooked } = await import("@/db/trips/trips");
       vi.mocked(getTripWithBooked).mockResolvedValueOnce(row as never);
       await expect(
         EmbedWidgetPage({

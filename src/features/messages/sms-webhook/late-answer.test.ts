@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
 import { people } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { markPhoneRunningLate } from "@/features/boarding/running-late";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeSms } from "@/test/fakes";

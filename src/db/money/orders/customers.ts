@@ -3,7 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
 import type { Order } from "@/db/schema";
 import { bookings, courses, orders, people, trips } from "@/db/schema";
-import { livePerson } from "@/db/trips-live";
+import { livePerson } from "@/db/trips/trips-live";
 
 /** Every person at the shop, for the new-order customer picker. */
 /** Someone an order or a recorded purchase may name as its customer. */

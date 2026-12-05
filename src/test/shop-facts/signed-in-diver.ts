@@ -6,7 +6,7 @@ import type { AppDb } from "@/db/client";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { createPerson } from "@/db/people/people";
 import { shops } from "@/db/schema/index";
-import { createTrip, listStaff } from "@/db/trips";
+import { createTrip, listStaff } from "@/db/trips/trips";
 import { grantTripCredit } from "@/features/money/trip-credit";
 import { HOUR_MS } from "@/lib/time/clock";
 

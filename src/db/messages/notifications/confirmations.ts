@@ -6,7 +6,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { settledPartyPayment } from "@/db/money/checkouts";
 import { bookingPayments, bookings, courses, people, shops, trips } from "@/db/schema";
 import { codeForConfirmation } from "@/db/training/course-codes";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   readinessLinkPath,
   readinessWaiverLinkPath,

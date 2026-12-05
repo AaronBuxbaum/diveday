@@ -1,7 +1,7 @@
 import { and, count, eq, gt, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookingCheckouts, bookings, deals, paymentOperationIntents, trips } from "@/db/schema";
-import { seatHeld } from "@/db/trips-queries";
+import { seatHeld } from "@/db/trips/trips-queries";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 
 /**

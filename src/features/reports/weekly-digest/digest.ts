@@ -23,7 +23,7 @@ import {
   trips,
   weeklyDigestSends,
 } from "@/db/schema";
-import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
+import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import { readReviewsAwaitingModeration } from "@/features/after-the-dive/reviews";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";

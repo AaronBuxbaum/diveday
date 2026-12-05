@@ -13,7 +13,7 @@ import {
   tripStageEvents,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { nowDate } from "@/lib/time/clock";
 import {
   shiftInstantByWallTimeDelta,

@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { recordCancelByText } from "@/db/messages/inbound-messages";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { bookings, people, shops, trips } from "@/db/schema";
-import { liveTrip, notRehearsal, seatHeld } from "@/db/trips";
+import { liveTrip, notRehearsal, seatHeld } from "@/db/trips/trips";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 import {
   type NotificationProvider,

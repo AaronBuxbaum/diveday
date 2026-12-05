@@ -5,7 +5,7 @@ import { addPartySeat } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { activityEvents, collectionEntries, shops } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { shopClock } from "@/features/day/shop-clock";
 import { closePricingMonth } from "@/features/money/pricing-volume";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";

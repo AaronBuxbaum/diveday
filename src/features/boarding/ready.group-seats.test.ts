@@ -4,7 +4,7 @@ import { addPartySeat, cancelBooking, createBooking } from "@/db/bookings/bookin
 import { setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { bookings } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getReadyPageData } from "./ready";

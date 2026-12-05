@@ -2,8 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bookings, people, tripScheduleDays, trips } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff } from "@/db/trips";
-import { livePerson } from "@/db/trips-live";
+import { listStaff } from "@/db/trips/trips";
+import { livePerson } from "@/db/trips/trips-live";
 import { departureCounts } from "@/features/trips/departure-counts";
 import { fileScopedShopContext } from "@/test/db";
 import {

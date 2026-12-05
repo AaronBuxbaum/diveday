@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { editTrip } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { editTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { CheckoutSessionSnapshot } from "@/lib/money/payments/checkout";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";

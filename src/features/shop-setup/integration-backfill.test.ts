@@ -12,8 +12,8 @@ import {
   trips,
 } from "@/db/schema/index";
 import { enqueueCheckoutIntegrationEvent } from "@/db/shop-setup/integration-events";
-import { editTrip } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { editTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";

@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { tripAssignments, trips } from "@/db/schema/index";
-import { moveTrip } from "@/db/trips";
+import { moveTrip } from "@/db/trips/trips";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
 

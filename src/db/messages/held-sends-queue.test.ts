@@ -19,8 +19,8 @@ import { drainNotificationRetries } from "./notifications";
  * replaced by a counter, so "twice" is a number, not a guess.
  */
 const sendDepartureNote = vi.hoisted(() => vi.fn());
-vi.mock("@/db/departure-notes", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/departure-notes")>()),
+vi.mock("@/db/trips/departure-notes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/db/trips/departure-notes")>()),
   sendDepartureNote,
 }));
 

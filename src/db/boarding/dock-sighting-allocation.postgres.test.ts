@@ -6,9 +6,9 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { activityEvents, boardingObservations, bookings, people, trips } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { createTrip, getTripRoster, listStaff } from "@/db/trips";
-import { heldSeatCounts } from "@/db/trips-queries";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
+import { heldSeatCounts } from "@/db/trips/trips-queries";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { HOUR_MS, MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import {

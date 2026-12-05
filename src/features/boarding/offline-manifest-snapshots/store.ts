@@ -12,7 +12,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import {
   offlineRollCallWitnessEnabled,

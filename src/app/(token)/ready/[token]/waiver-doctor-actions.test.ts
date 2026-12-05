@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { people, waiverRecords } from "@/db/schema";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { completeWaiver } from "@/db/waivers/waivers-completion";
 import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
 import { issueWaiverRequest } from "@/db/waivers/waivers-requests";

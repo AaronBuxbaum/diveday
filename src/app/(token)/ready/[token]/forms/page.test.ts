@@ -14,7 +14,7 @@ import {
   recordCourseFormVersion,
   setCourseFormRequirements,
 } from "@/db/training/course-forms";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 

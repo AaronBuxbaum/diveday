@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { createGearItem, deleteGearItem, reserveGearUnit } from "@/db/gear/gear";
 import { paymentEntries } from "@/db/money/payments";
 import { bookingPaymentEvents, gearReservations, orders, people, shops } from "@/db/schema/index";
-import { createTrip } from "@/db/trips-create";
+import { createTrip } from "@/db/trips/trips-create";
 import { createCounterRental, linkCounterRentalOrder } from "@/features/gear/gear-counter-rentals";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";

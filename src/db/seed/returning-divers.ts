@@ -11,7 +11,7 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { DAY_MS } from "@/lib/time/clock";

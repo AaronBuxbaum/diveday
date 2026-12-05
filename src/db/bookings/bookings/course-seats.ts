@@ -6,7 +6,7 @@ import { queryAll } from "@/db/platform/query-helpers";
 import { cards, courses, people, personRoles, shops, tripAssignments, trips } from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { markableTrainingDives, trainingDiveReachOn } from "@/db/training/training-mark-resolve";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import type { BookingActor } from "@/lib/bookings/booking-gates";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";

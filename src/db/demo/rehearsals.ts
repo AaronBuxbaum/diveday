@@ -14,8 +14,8 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { REHEARSAL_KEPT_DAYS, rehearsalMayClear } from "@/lib/demo/rehearsal-clearing";
 import type { RehearsalIds } from "@/lib/demo/rehearsal-export";
 import type { Notification, NotificationDelivery } from "@/lib/messages/notifications";

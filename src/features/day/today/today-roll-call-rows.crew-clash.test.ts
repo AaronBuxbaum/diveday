@@ -8,7 +8,7 @@ import {
   trips as tripsTable,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createTrip, listStaff, moveTrip, setTripCrew, setTripStatus } from "@/db/trips";
+import { createTrip, listStaff, moveTrip, setTripCrew, setTripStatus } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";

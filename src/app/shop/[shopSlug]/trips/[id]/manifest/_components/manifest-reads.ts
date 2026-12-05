@@ -14,8 +14,8 @@ import { listBookingNotes, listDiverNotesForTrip } from "@/db/platform/operation
 import { departureBoatSafetyFor, departureKitRecord } from "@/db/safety/boat-safety";
 import { mayStartTripIncidentReport, openMissingAlerts } from "@/db/safety/incident-reports";
 import { listDiveSiteNames, listSiteFieldGuides } from "@/db/sites/dive-sites";
-import { listCatchUpSince } from "@/db/trip-read-marks";
-import { getTripMeetingPointFields, listTripDives } from "@/db/trips";
+import { listCatchUpSince } from "@/db/trips/trip-read-marks";
+import { getTripMeetingPointFields, listTripDives } from "@/db/trips/trips";
 import { diveParticipationForTrip } from "@/features/after-the-dive/dive-participation";
 import { latestDeckCounts } from "@/features/boarding/deck-counts";
 import { readOfflineManifestRosterWithWindows } from "@/features/boarding/offline-manifest-snapshots";

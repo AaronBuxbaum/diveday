@@ -8,8 +8,8 @@ import {
   startIncidentReport,
 } from "@/db/safety/incident-reports";
 import { incidentReports, personRoles, shops, trips, userAccounts } from "@/db/schema";
-import { listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import type { IncidentDraftFields } from "@/lib/safety/incident-reports";
 import { nowDate } from "@/lib/time/clock";

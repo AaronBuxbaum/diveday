@@ -7,7 +7,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 vi.mock("@/db/bookings/bookings", () => ({ expireGroupHolds: vi.fn() }));
 vi.mock("@/db/seed/boat-at-sea", () => ({ bringDemoBoatsAtSeaHome: vi.fn() }));
-vi.mock("@/db/trips", () => ({
+vi.mock("@/db/trips/trips", () => ({
   cancelDeparturesBelowMinimum: vi.fn(),
   listMinimumNotMetRecipients: vi.fn(),
 }));
@@ -43,7 +43,7 @@ vi.mock("@sentry/nextjs", () => ({
 const { expireGroupHolds } = await import("@/db/bookings/bookings");
 const { getDb } = await import("@/db/client");
 const { bringDemoBoatsAtSeaHome } = await import("@/db/seed/boat-at-sea");
-const { cancelDeparturesBelowMinimum } = await import("@/db/trips");
+const { cancelDeparturesBelowMinimum } = await import("@/db/trips/trips");
 const { sendDueReminders } = await import("@/features/messages/reminders");
 const { sendDueCheckoutRecoveries } = await import("@/features/money/checkout-recovery/store");
 const { drainNotificationRetries } = await import("@/db/messages/notifications");

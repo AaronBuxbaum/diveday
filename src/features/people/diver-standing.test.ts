@@ -11,7 +11,7 @@ const base = {
 
 /**
  * `numberedDiveDay` is the database's own answer (`numberedDiveDay()` in
- * src/db/dive-days.ts, selected beside the seat): false for a cancelled seat, a
+ * src/db/trips/dive-days.ts, selected beside the seat): false for a cancelled seat, a
  * no-show, a ride-along, a held seat or a departure nobody dived.
  */
 function seat(id: string, startsAt: string, status = "booked") {

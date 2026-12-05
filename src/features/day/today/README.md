@@ -43,7 +43,7 @@ Everything importable from outside is re-exported by `./index.ts`. Deep imports 
 
 ## May import
 
-`@/lib/**`, `@/db/**` (the trips modules through `@/db/trips`), and other feature modules'
+`@/lib/**`, `@/db/**` (the trips modules through `@/db/trips/trips`), and other feature modules'
 `index.ts`. Never `@/app/**`. Nothing in `src/db`, `src/lib`, `src/i18n` or another feature's
 internals may import Today; the weekly digest (`src/features/reports/weekly-digest`) reads it through this
 index.

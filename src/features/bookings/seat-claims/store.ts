@@ -30,7 +30,7 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema/index";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
 import { confirmClaimedSeat } from "@/db/waivers/waiver-issue";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";

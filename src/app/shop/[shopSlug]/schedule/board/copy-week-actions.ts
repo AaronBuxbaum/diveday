@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { canPersonConfigureTrips } from "@/db/accounts/authz";
 import { recordShopActivity } from "@/db/day/shop-activity";
-import { copyWeekFromYearBefore } from "@/db/trips";
+import { copyWeekFromYearBefore } from "@/db/trips/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { trackEvent } from "@/lib/platform/analytics";

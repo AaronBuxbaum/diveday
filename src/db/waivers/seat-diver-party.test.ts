@@ -12,7 +12,7 @@ import {
   tripRequirements,
   trips as tripsTable,
 } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { seatParty } from "@/features/bookings/seat-diver";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

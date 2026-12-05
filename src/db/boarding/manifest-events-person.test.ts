@@ -7,7 +7,7 @@ import {
   unreviewNitroxCertification,
 } from "@/db/gear/nitrox";
 import { bookings, cards } from "@/db/schema";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { recordInPersonWaiver } from "@/db/waivers/waivers-in-person";
 import { undoAgencyCheck } from "@/features/certifications/agency-check";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";

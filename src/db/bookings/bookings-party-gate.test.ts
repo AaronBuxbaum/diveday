@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, trips } from "@/db/schema";
-import { createTrip, listStaff, setTripCrew } from "@/db/trips";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

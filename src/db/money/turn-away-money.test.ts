@@ -11,8 +11,8 @@ import {
   personRoles,
   trips,
 } from "@/db/schema";
-import { editTrip, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { editTrip, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { markBookingNoShow } from "@/features/boarding/no-show";
 import { turnBookingAway } from "@/features/boarding/turn-away";
 import { sendDueReminders } from "@/features/messages/reminders";

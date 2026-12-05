@@ -1,4 +1,4 @@
-import type { TripBlowoutRecord } from "@/db/blowouts";
+import type { TripBlowoutRecord } from "@/db/trips/blowouts";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 
 /**

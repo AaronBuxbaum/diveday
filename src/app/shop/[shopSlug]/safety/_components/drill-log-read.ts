@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { lastSafetyDrills, listSafetyDrills } from "@/features/safety/safety-drills";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import {

@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, people, trips } from "@/db/schema/index";
-import { heldSeatCounts, seatNotCancelled, setTripParticipantTerms } from "@/db/trips";
+import { heldSeatCounts, seatNotCancelled, setTripParticipantTerms } from "@/db/trips/trips";
 import { seatDiver } from "@/features/bookings/seat-diver";
 import { REEF_TRIP_TITLE } from "./reef-trip-title";
 

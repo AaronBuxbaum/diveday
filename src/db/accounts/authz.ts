@@ -2,7 +2,7 @@ import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { cache } from "react";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, shops, tripAssignments, trips, userAccounts } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips-live";
+import { livePerson, liveTrip } from "@/db/trips/trips-live";
 import {
   canAddDiver,
   canBackfillIntegrations,

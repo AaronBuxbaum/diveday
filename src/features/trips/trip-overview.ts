@@ -1,6 +1,5 @@
 import { canPersonConfigureTrips } from "@/db/accounts/authz";
 import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
-import { tripBlowoutCause } from "@/db/blowouts";
 import { openBoardingObservationsByTrip } from "@/db/boarding/boarding-observations";
 import {
   getTripRequirements,
@@ -13,6 +12,7 @@ import { listCrewAvailabilityBlocks } from "@/db/crew-and-boats/crew-requests";
 import { personClashesByTrip } from "@/db/people/person-clashes";
 import { flySafeToldUncorrected } from "@/db/safety/fly-safe-correction";
 import { listDiveSites } from "@/db/sites/dive-sites";
+import { tripBlowoutCause } from "@/db/trips/blowouts";
 import {
   boatClashes,
   bookedDiverLanguages,
@@ -25,7 +25,7 @@ import {
   listStaff,
   listTripDives,
   listTripScheduleDays,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import { type BoatWork, boatWorkFor, readBoatWork } from "@/features/crew-and-boats/boat-work";
 import { crewLanguageBriefings } from "@/features/crew-and-boats/crew-languages";
 import { shopCrewTarget } from "@/features/crew-and-boats/crew-schedule";

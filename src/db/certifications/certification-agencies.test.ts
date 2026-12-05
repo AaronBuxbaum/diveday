@@ -9,8 +9,8 @@ import {
 } from "@/db/boarding/readiness";
 import { createNitroxCertification } from "@/db/gear/nitrox";
 import { type CertificationAgency, cards, certificationAgency } from "@/db/schema";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 
 // One seeded database for the file and a rolled-back transaction per test

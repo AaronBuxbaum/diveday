@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { readTripBlowout } from "@/db/blowouts";
+import { readTripBlowout } from "@/db/trips/blowouts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { waitForNavigationGate } from "@/features/platform/e2e-test-routes";
 import { requestLocale } from "@/i18n/request";

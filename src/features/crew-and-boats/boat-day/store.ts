@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { boats, people, tripAssignments, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { shopDaysBounds } from "@/lib/time/zoned";
 import { type DayCollision, dayCollisions } from "./rules";
 

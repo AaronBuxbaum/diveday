@@ -26,7 +26,7 @@ import {
 } from "@/db/schema";
 import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { seatHeld } from "@/db/trips-queries";
+import { seatHeld } from "@/db/trips/trips-queries";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { seedArrivals } from "./arrivals";
 import { seedDepartureBoatSafetySnapshot } from "./boat-safety-snapshot";

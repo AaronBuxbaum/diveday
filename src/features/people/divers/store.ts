@@ -23,7 +23,6 @@ import { alias } from "drizzle-orm/pg-core";
 import { revokePersonCapabilities } from "@/db/accounts/capabilities";
 import { listAfterDiveRollCallByTrip, listDepartureRollCallByTrip } from "@/db/boarding/manifests";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { diveDay, numberedDiveDay } from "@/db/dive-days";
 import { listOrdersForPerson } from "@/db/money/orders";
 import { listPersonBookingPayments } from "@/db/money/payments";
 import { contactReplaced, revokeLinksSentToOldContact } from "@/db/people/contact-change";
@@ -46,7 +45,8 @@ import {
   tripReviews,
   trips,
 } from "@/db/schema/index";
-import { livePerson, seatNotCancelled } from "@/db/trips";
+import { diveDay, numberedDiveDay } from "@/db/trips/dive-days";
+import { livePerson, seatNotCancelled } from "@/db/trips/trips";
 import { personSealFailed } from "@/db/waivers/waiver-seal-checks";
 import {
   earlierReferralForOpenHold,
@@ -1289,7 +1289,7 @@ export async function lastDiveDaysHere(
         eq(bookings.shopId, shopId),
         eq(trips.shopId, shopId),
         inArray(bookings.personId, [...personIds]),
-        // The one dive-day rule (`src/db/dive-days.ts`), shared with the
+        // The one dive-day rule (`src/db/trips/dive-days.ts`), shared with the
         // recap's count and the fly-safe advisory.
         diveDay(),
         lt(trips.startsAt, now),

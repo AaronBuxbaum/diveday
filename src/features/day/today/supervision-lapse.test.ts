@@ -11,7 +11,7 @@ import {
   tripAssignments,
 } from "@/db/schema";
 import { courseCrewCountsByTrip } from "@/db/training/course-crew-counts";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { getStaffingView } from "@/features/crew-and-boats/staffing/store";
 import { shopClock } from "@/features/day/shop-clock";
 import { getTripOverview } from "@/features/trips/trip-overview";

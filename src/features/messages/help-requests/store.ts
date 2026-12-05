@@ -12,7 +12,7 @@ import {
   tripHelpRequests,
   trips,
 } from "@/db/schema/index";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { pingCrewAboutDiver } from "@/features/boarding/diver-pings";
 import { lockHelpRequestDeparture } from "@/features/messages/help-request-lock";
 import { isStaff, STAFF_ROLES } from "@/lib/accounts/authz";

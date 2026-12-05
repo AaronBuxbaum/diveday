@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { shops } from "@/db/schema";
-import { pagedUpcomingTripsWithCounts, upcomingSessionsByCourse } from "@/db/trips";
+import { pagedUpcomingTripsWithCounts, upcomingSessionsByCourse } from "@/db/trips/trips";
 import { getShelfCourse, listActiveCourses } from "@/features/training/courses";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { seatsOnSale } from "@/lib/trips/trips";

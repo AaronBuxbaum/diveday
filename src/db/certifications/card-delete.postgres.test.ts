@@ -5,7 +5,7 @@ import { cancelBooking, createBooking, restoreBooking } from "@/db/bookings/book
 import { bookings, cards, courses, people } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { createTrip, listStaff, setTripCrew } from "@/db/trips";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 

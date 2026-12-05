@@ -18,8 +18,8 @@ import {
   trips,
 } from "@/db/schema/index";
 import { setShopDockDayRhythm } from "@/db/shop-setup/shops";
-import { editTrip, listStaff, moveTrip } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { editTrip, listStaff, moveTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { recordCourseMaterialsDone } from "@/features/training/course-materials";
 import { DEFAULT_DOCK_DAY_RHYTHM } from "@/lib/sites/diver-planning";

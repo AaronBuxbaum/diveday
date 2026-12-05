@@ -6,7 +6,7 @@ import type { AppDb } from "@/db/client";
 import { getBookingPayment } from "@/db/money/payments";
 import { createPerson } from "@/db/people/people";
 import { bookings, shops } from "@/db/schema";
-import { createTrip } from "@/db/trips-create";
+import { createTrip } from "@/db/trips/trips-create";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 

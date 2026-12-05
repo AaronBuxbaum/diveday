@@ -13,8 +13,8 @@ import {
 } from "@/db/schema/index";
 import { setShopTimezone } from "@/db/shop-setup/shops";
 import { setShopFeature, setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
-import { editTrip } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { editTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { fileScopedShopContext } from "@/test/db";

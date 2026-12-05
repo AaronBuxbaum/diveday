@@ -5,7 +5,7 @@ import { startBookingCheckout } from "@/db/money/checkouts";
 import { setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { bookings, paymentOperationIntents, people, shops } from "@/db/schema";
-import { createTrip, getTripWithBooked } from "@/db/trips";
+import { createTrip, getTripWithBooked } from "@/db/trips/trips";
 import { claimPartySeat, issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";

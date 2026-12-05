@@ -12,7 +12,7 @@ import {
   rentalFitProfiles,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import type { GearItemKind } from "@/lib/gear/gear";
 import {
   SIZED_RENTAL_FIT_COLUMN,

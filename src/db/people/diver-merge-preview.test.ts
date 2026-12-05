@@ -19,7 +19,7 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { guardianSignatureMissing } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";

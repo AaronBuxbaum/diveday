@@ -9,7 +9,7 @@ import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { Order, OrderCollection } from "@/db/schema";
 import { activityEvents, orderLineItems, orders, people, shops } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
-import { livePerson } from "@/db/trips-live";
+import { livePerson } from "@/db/trips/trips-live";
 import { isStaff } from "@/lib/accounts/authz";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";

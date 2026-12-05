@@ -2,9 +2,9 @@ import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { bookings, people, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
-import { legWindow, windowsOverlap } from "@/db/trips-clashes";
-import { liveTrip } from "@/db/trips-live";
-import { seatHeld } from "@/db/trips-queries";
+import { legWindow, windowsOverlap } from "@/db/trips/trips-clashes";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatHeld } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
 
@@ -14,7 +14,7 @@ export type PersonPresence = "crew" | "diver";
 /**
  * One person on this departure and on another whose hours overlap it, in at
  * least one role that is a seat (issue #4474). Crew on two boats is
- * `crewClashes`' (src/db/trips-crew.ts), refused at the write and reported
+ * `crewClashes`' (src/db/trips/trips-crew.ts), refused at the write and reported
  * there; this is the rest: a divemaster booked as a diver on the other boat,
  * or one diver holding seats on two boats at once.
  */

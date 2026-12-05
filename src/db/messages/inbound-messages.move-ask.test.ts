@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, ne, notExists } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, inboundMessages, people, shops, trips } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips-live";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import { MOVE_ASK_NOTE_MAX_LENGTH } from "@/lib/messages/inbox";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {

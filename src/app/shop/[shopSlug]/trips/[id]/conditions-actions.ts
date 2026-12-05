@@ -9,7 +9,7 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { holdSend } from "@/db/messages/held-sends";
 import { getShopById } from "@/db/shop-setup/shops";
-import { editTripConditions } from "@/db/trips";
+import { editTripConditions } from "@/db/trips/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { noticeUrl } from "@/lib/platform/staff-notices";

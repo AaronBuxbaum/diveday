@@ -8,12 +8,12 @@ import {
 } from "@/db/bookings/booking-capabilities";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { diveDay } from "@/db/dive-days";
 import { authorizesNitroxFill } from "@/db/gear/nitrox";
 import { getRentalFit } from "@/db/gear/rental-fit";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { bookings, cards, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { diveDay } from "@/db/trips/dive-days";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
 import {
   getCurrentWaiverGeneration,

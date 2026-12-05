@@ -2,7 +2,7 @@ import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bookingCapabilities, bookings, people, trips } from "@/db/schema";
 import { createCourseForm, setCourseFormRequirements } from "@/db/training/course-forms";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";

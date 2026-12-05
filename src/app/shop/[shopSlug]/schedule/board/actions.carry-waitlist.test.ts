@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { interests, trips } from "@/db/schema";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { createDiver } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
 import { addCalendarDays, utcToWallTime } from "@/lib/time/zoned";

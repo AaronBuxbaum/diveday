@@ -5,8 +5,8 @@ import {
   upsertTripRequirements,
 } from "@/db/boarding/readiness";
 import { type DiveSpecialty, diveSites } from "@/db/schema/index";
-import { getTripRoster, listStaff, listTripDives } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff, listTripDives } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { fileScopedShopContext } from "@/test/db";
 
 /**

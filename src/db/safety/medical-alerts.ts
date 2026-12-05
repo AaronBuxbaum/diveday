@@ -26,7 +26,7 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { activityEvents, bookings, people, trips, waiverRecords } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips-live";
+import { livePerson, liveTrip } from "@/db/trips/trips-live";
 import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";
 import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 

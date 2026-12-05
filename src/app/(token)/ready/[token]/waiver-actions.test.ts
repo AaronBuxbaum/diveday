@@ -5,7 +5,7 @@ import { mintCapability } from "@/db/accounts/capabilities";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { bookingCapabilities, bookings, people, waiverRecords } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { diverTranslator } from "@/i18n/messages";
 import {
   emptyMedicalAnswers,

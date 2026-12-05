@@ -1,8 +1,8 @@
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, courses, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { seatHeld } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatHeld } from "@/db/trips/trips-queries";
 import type { CourseSeatInTraining } from "@/lib/training/in-training";
 
 /**

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { bookingCapabilities, waiverRecords } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { diverTranslator } from "@/i18n/messages";
 import { medicalQuestionField, questionnaireForJurisdiction } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";

@@ -20,7 +20,7 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { liveTrip, seatHeld } from "@/db/trips";
+import { liveTrip, seatHeld } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import {
   type NotificationDelivery,

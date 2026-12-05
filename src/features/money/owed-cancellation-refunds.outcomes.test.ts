@@ -5,8 +5,8 @@ import type { AppDb } from "@/db/client";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import type { CancellationRefundOutcome, ShopCancellationRefundOutcome } from "@/db/money/refunds";
 import { bookings } from "@/db/schema";
-import { listStaff } from "@/db/trips-crew";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listStaff } from "@/db/trips/trips-crew";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 
 /**

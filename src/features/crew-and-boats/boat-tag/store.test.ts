@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { tripScheduleDays, tripStageEvents } from "@/db/schema";
-import { listStaff } from "@/db/trips";
-import { createTrip } from "@/db/trips-create";
+import { listStaff } from "@/db/trips/trips";
+import { createTrip } from "@/db/trips/trips-create";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";

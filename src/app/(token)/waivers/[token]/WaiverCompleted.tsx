@@ -4,7 +4,7 @@ import { EarnedMoment } from "@/components/EarnedMoment";
 import { ErrorToast } from "@/components/Toast";
 import { THREAD_MEASURE_CLASS } from "@/components/thread/ThreadShell";
 import { buttonClass } from "@/components/ui/button";
-import type { TripSitePeek } from "@/db/trips";
+import type { TripSitePeek } from "@/db/trips/trips";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import type { CompletedMedicalState } from "./completed-medical-state";

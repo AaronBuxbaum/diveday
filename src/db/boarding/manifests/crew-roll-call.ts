@@ -25,8 +25,8 @@ import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
 import { bookings, people, personRoles, rollCallEvents, tripAssignments, trips } from "@/db/schema";
 import { invalidateTrainingPlansForCrewChange } from "@/db/training/training-plan-crew";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import {
   isRollCallCheckpoint,

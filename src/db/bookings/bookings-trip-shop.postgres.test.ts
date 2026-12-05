@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { sqlStateOf } from "@/db/platform/query-helpers";
 import { bookings, people, shops, trips } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { createBooking } from "./bookings";

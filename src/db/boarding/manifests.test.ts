@@ -13,8 +13,8 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createTrip, getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { checkInBooking, undoCheckInBooking } from "@/features/boarding/check-in/store";
 import { markBookingNoShow } from "@/features/boarding/no-show";

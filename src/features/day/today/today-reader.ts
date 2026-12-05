@@ -28,7 +28,7 @@ import { todayBoatSafety } from "@/db/safety/boat-safety";
 import { listUnfiledIncidentDrafts } from "@/db/safety/incident-reports";
 import { shops, tripAssignments, trips } from "@/db/schema";
 import { courseCrewCountsByTrip } from "@/db/training/course-crew-counts";
-import { countShopTrips, listStaff, liveTrip } from "@/db/trips";
+import { countShopTrips, listStaff, liveTrip } from "@/db/trips/trips";
 import { readReviewsAwaitingModeration } from "@/features/after-the-dive/reviews";
 import { type HorizonReadinessEvidence, inHorizonReadiness } from "@/features/boarding/blockers";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";

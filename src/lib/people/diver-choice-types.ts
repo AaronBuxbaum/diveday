@@ -38,7 +38,7 @@ export type SimilarDiver = {
    * The most recent departure this diver was actually on, or null when this
    * shop has no dive day on file for them.
    *
-   * **A dive day is `diveDay()`** (`src/db/dive-days.ts`, issue #1694): a
+   * **A dive day is `diveDay()`** (`src/db/trips/dive-days.ts`, issue #1694): a
    * booking that is neither cancelled nor `no_show`, on a live departure the
    * shop still says ran or the crew logged a dive on, that has already left.
    * The recap's count reads the same predicate, so this prompt never names a

@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, people, shops, trips } from "@/db/schema/index";
-import { createTrip, listStaff, setTripCrew, setTripStatus } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip, listStaff, setTripCrew, setTripStatus } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { searchShop } from "@/features/platform/search";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

@@ -19,7 +19,7 @@ import {
   undoHeldSend,
 } from "@/db/messages/held-sends";
 import { getShopById } from "@/db/shop-setup/shops";
-import { holdRescheduleNotice } from "@/db/trip-rescheduled";
+import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   formValue,

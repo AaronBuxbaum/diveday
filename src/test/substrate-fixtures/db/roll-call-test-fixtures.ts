@@ -7,8 +7,8 @@ import {
 } from "@/db/schema/index";
 import { seedArrivals } from "@/db/seed/arrivals";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff } from "@/db/trips";
-import { livePerson } from "@/db/trips-live";
+import { listStaff } from "@/db/trips/trips";
+import { livePerson } from "@/db/trips/trips-live";
 import { nowMs } from "@/lib/time/clock";
 import type { fileScopedShopContext } from "@/test/db";
 

@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { bookings, people, personRoles, userAccounts, waiverRecords } from "@/db/schema";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import {

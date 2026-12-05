@@ -1,5 +1,5 @@
 import { arrivalCardFacts, arrivalDockCallLine } from "@/components/arrival-card-facts";
-import type { TripChangeEvent } from "@/db/trip-change-events";
+import type { TripChangeEvent } from "@/db/trips/trip-change-events";
 import {
   arrivalCardDocument,
   escapeHtml,

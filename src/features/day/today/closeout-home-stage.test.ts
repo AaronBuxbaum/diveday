@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { trips as tripsTable } from "@/db/schema";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { recordTripStage } from "@/features/trips/trip-stages";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { courses } from "@/db/schema";
-import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips";
+import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips/trips";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { cancelBooking, createBooking, restoreBooking } from "./bookings";

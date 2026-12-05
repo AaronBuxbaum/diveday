@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { gearItems, gearReservations, people } from "@/db/schema/index";
-import { livePerson } from "@/db/trips-live";
+import { livePerson } from "@/db/trips/trips-live";
 import { createCounterRental } from "@/features/gear/gear-counter-rentals";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";

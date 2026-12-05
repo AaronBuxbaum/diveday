@@ -4,7 +4,7 @@ import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { bookings, people, rentalFitProfiles } from "@/db/schema";
 import { setShopRentalItems } from "@/db/shop-setup/shops.test-support";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { NOTHING_RENTED, RENTABLE_ITEMS, rentalFitCompleteness } from "@/lib/gear/rentals";
 import { nowDate } from "@/lib/time/clock";
 import { rentalFitLine } from "@/lib/trips/dive-prep";

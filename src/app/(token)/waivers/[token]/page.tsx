@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { DeadLink } from "@/components/DeadLink";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
-import { getTripDiveSitesPeek } from "@/db/trips";
+import { getTripDiveSitesPeek } from "@/db/trips/trips";
 import { getBookingTripId } from "@/db/waivers/waiver-signing";
 import {
   closedCounterCode,

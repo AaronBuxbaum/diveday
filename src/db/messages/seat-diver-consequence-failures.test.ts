@@ -54,7 +54,7 @@ vi.mock("@/db/waivers/waiver-issue", async (importOriginal) => {
 });
 
 import { activityEvents, bookings, people, personRoles, waiverRecords } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { seatDiver } from "@/features/bookings/seat-diver";
 
 /** The same two seeded departures `bookings.test.ts` works against. */

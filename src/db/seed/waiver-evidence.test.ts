@@ -2,7 +2,7 @@ import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
 import { shops, trips, waiverRecords } from "@/db/schema";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { recheckWaiverSeals } from "@/db/waivers/waiver-seal-checks";
 import { listWaiverIntegrityAudit } from "@/db/waivers/waivers";
 import { DAY_MS, nowDate, nowMs } from "@/lib/time/clock";

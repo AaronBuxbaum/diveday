@@ -3,7 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { deliverSeatOffer, invitableSeats } from "@/db/bookings/interest-offers";
 import type { AppDb } from "@/db/client";
 import { bookings, interests, shops, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
+import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { hasSailed } from "@/lib/trips/trips";

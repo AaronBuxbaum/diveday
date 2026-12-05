@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { orders } from "@/db/schema";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { nowDate } from "@/lib/time/clock";

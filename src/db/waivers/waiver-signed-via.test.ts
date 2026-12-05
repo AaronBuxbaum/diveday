@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { people, personRoles, waiverRecords } from "@/db/schema";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";

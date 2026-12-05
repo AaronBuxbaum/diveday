@@ -10,7 +10,7 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { livePerson, liveTrip, notRehearsal } from "@/db/trips-live";
+import { livePerson, liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { manifestChangedPush, type StaffPushWords } from "@/lib/messages/notifications";
 import { recipientLocale } from "@/lib/messages/notifications/kind-fields";

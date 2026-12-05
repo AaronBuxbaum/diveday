@@ -199,7 +199,7 @@ describe("the glossary's dive-day entry", () => {
       expect(text, `the dive-day entry does not name ${reader}`).toContain(reader);
     }
     expect(text).toContain("diveDay()");
-    expect(text).toContain("src/db/dive-days.ts");
+    expect(text).toContain("src/db/trips/dive-days.ts");
     expect(text).toContain("#1694");
     // The roll-call escape is the fly-safe reader's alone, and deliberate.
     expect(text).toContain("#1836");

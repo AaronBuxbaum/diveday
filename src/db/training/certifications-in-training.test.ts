@@ -9,7 +9,7 @@ import {
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { cards, type certificationLevel, courses, tripAssignments, trips } from "@/db/schema";
-import { createTrip, listStaff } from "@/db/trips";
+import { createTrip, listStaff } from "@/db/trips/trips";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { listCourseSeatsInTraining } from "./certifications-in-training";

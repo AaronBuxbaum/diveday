@@ -3,7 +3,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, people, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
 import { HOUR_MS } from "@/lib/time/clock";
 import { type CheckInQueueRow, hasArrivals, listCheckInQueue } from "./store";

@@ -92,7 +92,7 @@ export const lostItems = pgTable(
 /**
  * **A note to everyone on a departure** ("Marina lot closed, park at the
  * Elks"): the record that it went, written once the held send leaves
- * (`src/db/departure-notes.ts`). An Undo inside the hold writes nothing here.
+ * (`src/db/trips/departure-notes.ts`). An Undo inside the hold writes nothing here.
  *
  * The body is the staffer's own words, checked before it is held
  * (`departureNoteProblem`, `src/lib/trips/departure-notes.ts`): one line, short, and

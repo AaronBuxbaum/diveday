@@ -12,7 +12,7 @@ import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certif
 import type { DbExecutor } from "@/db/client";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import { bookings, capabilities, people, trips, waiverRecords } from "@/db/schema";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import { type GuardianSigner, guardianSignatureMissing } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";

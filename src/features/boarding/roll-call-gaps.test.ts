@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
-import { recordDiveNotMade, undoDiveNotMade } from "@/db/dive-not-made";
 import { tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { recordDiveNotMade, undoDiveNotMade } from "@/db/trips/dive-not-made";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";

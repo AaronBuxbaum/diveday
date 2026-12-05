@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { pagedUpcomingTripsWithCounts } from "@/db/trips";
+import { pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { listActiveCourses } from "@/features/training/courses";
 
 export { canPersonManageShopSettings } from "@/db/accounts/authz";

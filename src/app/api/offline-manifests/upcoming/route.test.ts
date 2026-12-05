@@ -12,7 +12,7 @@ import {
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
-import { createTrip, listTripIdsInOfflineManifestWindow } from "@/db/trips";
+import { createTrip, listTripIdsInOfflineManifestWindow } from "@/db/trips/trips";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";
 import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";

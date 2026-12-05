@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { reserveGearUnit } from "@/db/gear/gear";
 import { getShopById } from "@/db/shop-setup/shops";
-import { getTripWithBooked } from "@/db/trips";
+import { getTripWithBooked } from "@/db/trips/trips";
 import { requireStaffSession } from "@/features/accounts/session";
 import { screenGearPicks } from "@/features/trips/trip-prep";
 import { tripReservationWindow } from "@/lib/gear/gear";

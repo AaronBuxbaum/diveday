@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { countShopTrips } from "@/db/trips";
+import { countShopTrips } from "@/db/trips/trips";
 import { carryInterests } from "@/features/bookings/interest-roll";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";

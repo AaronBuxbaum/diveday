@@ -5,7 +5,7 @@ import { notificationProviderForDb, sendNotification } from "@/db/messages/notif
 import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { bookings, type LostItem, lostItems, people, shops, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import {
   type CourtesyProvider,
   lostItemText,

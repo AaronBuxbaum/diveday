@@ -20,7 +20,7 @@ vi.mock("@/features/crew-and-boats/staffing/store", () => ({
     pendingTimeOff: [],
   })),
 }));
-vi.mock("@/db/trips", () => ({ listStaff: duplicateStaffRead }));
+vi.mock("@/db/trips/trips", () => ({ listStaff: duplicateStaffRead }));
 vi.mock("@/db/crew-and-boats/crew-requests", () => ({
   listCrewAssignmentRequests: vi.fn(async () => []),
   readStaffingWeekAway: awayRead,

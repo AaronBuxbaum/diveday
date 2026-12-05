@@ -4,9 +4,9 @@ import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/ch
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
-import { editTrip } from "@/db/trips";
-import { listStaff } from "@/db/trips-crew";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { editTrip } from "@/db/trips/trips";
+import { listStaff } from "@/db/trips/trips-crew";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/money/payments/checkout";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

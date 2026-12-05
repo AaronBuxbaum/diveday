@@ -13,7 +13,7 @@ import {
   upsertShopStripeAccount,
 } from "@/db/money/stripe-accounts";
 import { bookings, orderLineItems, orders, people, personRoles, shops } from "@/db/schema/index";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { CheckoutProvider, InvoicingProvider } from "@/features/money/payments/index";
 import { createDiver } from "@/features/people/divers/store";
 import { holdNonDemoFixture } from "@/features/platform/e2e-test-routes/rules";

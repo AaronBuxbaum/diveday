@@ -15,7 +15,7 @@ import {
   tripRequirements,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { closePricingMonth } from "@/features/money/pricing-volume";
 import { heldAfterDepositReceipt } from "@/lib/money/payment-marks";
 import { addMonths } from "@/lib/time/calendar";

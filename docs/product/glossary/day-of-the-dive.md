@@ -17,7 +17,7 @@
   was another). A count or a log of the dive outranks it. It is never a count or a completed dive,
   and nothing that decides an uncounted person, a missing diver, or someone not recorded back
   reads it. An undo appends a second word; both stay on the departure's trail
-  (`src/db/dive-not-made.ts`).
+  (`src/db/trips/dive-not-made.ts`).
 
 - **Blow-out** — the captain's call that weather or sea state makes a departure un-runnable: the
   trip is cancelled by the shop, not the diver. Distinct from a **conditions hold** (below), which
@@ -140,7 +140,7 @@
   note names the day still to come rather than day one (H-20261025-departure-note-limits, #2393). Sent as a
   **held send** with the same eight-second Undo every held send has; the checks run at the hold
   and again when it drains. Recorded in `departure_notes` and on the activity trail
-  (`src/lib/trips/departure-notes.ts`, `src/db/departure-notes.ts`).
+  (`src/lib/trips/departure-notes.ts`, `src/db/trips/departure-notes.ts`).
 - **Lost item** — something the crew found aboard after a departure, written down under Wrapped
   up's More ("Blue mask, seat 4"), optionally tied to the seat it was found at, and so to that
   diver. One tap tells the diver by their usual channel, once. It is **open** until it goes home

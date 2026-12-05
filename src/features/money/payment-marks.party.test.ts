@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { addPartySeat, createBooking } from "@/db/bookings/bookings";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { bookings, trips } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { markPartyPaid, previewPartyPayment } from "./payment-marks";
 

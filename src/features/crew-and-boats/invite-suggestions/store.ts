@@ -30,8 +30,8 @@ import {
   waiverRecords,
 } from "@/db/schema/index";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
-import { tripPrimarySiteId, tripVisitsSite } from "@/db/trip-primary-site";
-import { livePerson, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
+import { tripPrimarySiteId, tripVisitsSite } from "@/db/trips/trip-primary-site";
+import { livePerson, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
 import { decideTripAdmission, type TripAdmissionEvidence } from "@/lib/bookings/trip-admission";

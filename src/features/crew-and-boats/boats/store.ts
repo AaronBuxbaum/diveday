@@ -3,7 +3,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { queueMediaDeletion, retryMediaDeletion } from "@/db/platform/media-deletions";
 import { boats, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { tripHasStandingSailedRollCall } from "@/features/boarding/standing-sailed-roll-call";
 import {
   type BoatPaperRecord,

@@ -13,7 +13,7 @@ import {
   tripReviews,
   trips,
 } from "@/db/schema";
-import { livePerson } from "@/db/trips-live";
+import { livePerson } from "@/db/trips/trips-live";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { log } from "@/lib/platform/log";
 import { isUuid } from "@/lib/platform/uuid";

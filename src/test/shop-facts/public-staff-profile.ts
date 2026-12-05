@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { courses, people, tripAssignments, trips, userAccounts } from "@/db/schema";
-import { livePublicTripForShop, notRehearsal } from "@/db/trips";
+import { livePublicTripForShop, notRehearsal } from "@/db/trips/trips";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
 import { writeOwnStaffProfile } from "@/features/public-site/public-staff-profiles";
 import type { FactContext } from "./index";

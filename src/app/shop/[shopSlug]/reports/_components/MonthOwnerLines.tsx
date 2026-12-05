@@ -1,6 +1,6 @@
 import { GroupLabel } from "@/components/ui/group-label";
-import { type WeatherCalls, weatherCallsInWindow } from "@/db/blowouts";
 import type { DbExecutor } from "@/db/client";
+import { type WeatherCalls, weatherCallsInWindow } from "@/db/trips/blowouts";
 import { type SeatsGivenUp, seatsGivenUpInWindow } from "@/features/bookings/seats-given-up";
 import { leadTimeLines, wholePercent } from "@/features/reports/lead-time";
 import { bookingLeadTimes } from "@/features/reports/reporting";

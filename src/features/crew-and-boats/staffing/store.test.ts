@@ -10,8 +10,8 @@ import {
   staffShifts,
   tripAssignments,
 } from "@/db/schema/index";
-import { createTrip, listStaff, setTripCrew } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { DAY_MS, HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createStaffShift, crewShiftCoverage, getStaffingView, tripMeetings } from "./store";

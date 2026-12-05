@@ -12,7 +12,7 @@ import {
   tripAssignments,
   trips,
 } from "@/db/schema";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

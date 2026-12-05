@@ -13,8 +13,8 @@ import {
   shops,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { GearServiceClock, GearServiceKind } from "@/lib/gear/gear";
 import { trimmedOrNull } from "@/lib/platform/text";
 import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";

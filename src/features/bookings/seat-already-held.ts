@@ -3,7 +3,7 @@ import { bookingRecipient } from "@/db/bookings/booking-address";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { bookings, people, shops, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
 import type { DiverLocale } from "@/i18n/settings";
 import { type NotificationProvider, recipientLocale } from "@/lib/messages/notifications/index";

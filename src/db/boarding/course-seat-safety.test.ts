@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cards, courses, diveSites, tripDives, tripRequirements } from "@/db/schema";
-import { changeTripCrew } from "@/db/trips-crew";
+import { changeTripCrew } from "@/db/trips/trips-crew";
 import { fileScopedShopContext } from "@/test/db";
 import { charterContext } from "@/test/training-mark-context";
 import { createCertification, getBookingReadiness, reviewCertification } from "./readiness";

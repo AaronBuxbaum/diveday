@@ -30,8 +30,8 @@ import {
   trips,
 } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
-import { liveTrip } from "@/db/trips-live";
-import { seatHeld } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatHeld } from "@/db/trips/trips-queries";
 import { groupHoldCheckoutDeadline } from "@/lib/bookings/group-holds";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { checkoutCharge, seatCheckoutCharge } from "@/lib/money/deposits";

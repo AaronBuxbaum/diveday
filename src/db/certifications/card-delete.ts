@@ -2,7 +2,7 @@ import { and, asc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb } from "@/db/client";
 import { bookings, cards, people, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { nowDate } from "@/lib/time/clock";
 
 /**

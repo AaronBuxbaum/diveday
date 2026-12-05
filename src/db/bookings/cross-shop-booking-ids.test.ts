@@ -7,7 +7,7 @@ import {
   correctFlySafeForTripChange,
 } from "@/db/safety/fly-safe-correction";
 import { bookingCapabilities, bookings } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { insertShop } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import {

@@ -2,14 +2,18 @@
 
 /**
  * **"Dive N not made", and its undo** (issue #4681), from Wrapped up. The
- * safety contract lives in `recordDiveNotMade` (`src/db/dive-not-made.ts`),
+ * safety contract lives in `recordDiveNotMade` (`src/db/trips/dive-not-made.ts`),
  * which re-checks every condition under the trip's lock; the shop and the
  * person come off the session, never the form. Each outcome lands back on
  * Wrapped up with its notice.
  */
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
-import { type DiveNotMadeOutcome, recordDiveNotMade, undoDiveNotMade } from "@/db/dive-not-made";
+import {
+  type DiveNotMadeOutcome,
+  recordDiveNotMade,
+  undoDiveNotMade,
+} from "@/db/trips/dive-not-made";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";

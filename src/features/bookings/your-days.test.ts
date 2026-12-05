@@ -7,7 +7,7 @@ import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { bookings, people, priorVisits } from "@/db/schema/index";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { latestDiveDayBooking, listYourDays, openYourDay } from "./your-days";
 

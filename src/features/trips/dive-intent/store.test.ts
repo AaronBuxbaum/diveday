@@ -2,7 +2,7 @@ import { and, eq, isNotNull, notInArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, people, shops, trips } from "@/db/schema/index";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { diveIntentTally } from "@/lib/trips/dive-intent.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { diveIntentTallyForTrip, diveIntentTallyForTrips } from "./store";

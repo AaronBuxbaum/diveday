@@ -3,8 +3,8 @@ import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { people, personRoles, shops, staffShifts, tripAssignments } from "@/db/schema";
-import { createTrip } from "@/db/trips-create";
-import { changeTripCrewOutcome } from "@/db/trips-crew";
+import { createTrip } from "@/db/trips/trips-create";
+import { changeTripCrewOutcome } from "@/db/trips/trips-crew";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 

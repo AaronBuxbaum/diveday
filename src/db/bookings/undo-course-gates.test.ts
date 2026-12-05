@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { deleteCertification } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { activityEvents, bookings, cards, courses, people, tripAssignments } from "@/db/schema";
-import { createTrip, listStaff, setTripCrew } from "@/db/trips";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";
 import { restoreCard } from "@/features/certifications/card-restore";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";

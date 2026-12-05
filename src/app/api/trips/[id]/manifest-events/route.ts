@@ -5,7 +5,7 @@ import {
   subscribeManifestEvents,
 } from "@/db/boarding/manifest-events";
 import { getDb } from "@/db/client";
-import { getTripWithBooked } from "@/db/trips";
+import { getTripWithBooked } from "@/db/trips/trips";
 import { auth } from "@/lib/accounts/auth";
 import { isStaff } from "@/lib/accounts/authz";
 import { log } from "@/lib/platform/log";

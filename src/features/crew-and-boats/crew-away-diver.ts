@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { type PublicCrewMember, tripPublicCrew } from "@/db/trips";
+import { type PublicCrewMember, tripPublicCrew } from "@/db/trips/trips";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 

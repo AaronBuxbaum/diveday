@@ -25,7 +25,7 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 
 /**

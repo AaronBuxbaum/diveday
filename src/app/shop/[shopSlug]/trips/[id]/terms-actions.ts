@@ -10,7 +10,7 @@ import { z } from "zod";
 import { listTripReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { getDb } from "@/db/client";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
-import { getTripWithBooked, setTripParticipantTerms } from "@/db/trips";
+import { getTripWithBooked, setTripParticipantTerms } from "@/db/trips/trips";
 import { checkbox, formValue, readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { readRequiredSpecialties } from "@/features/waivers/requirement-form";

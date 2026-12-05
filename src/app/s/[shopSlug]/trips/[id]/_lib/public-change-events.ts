@@ -1,4 +1,4 @@
-import type { TripChangeEvent } from "@/db/trip-change-events";
+import type { TripChangeEvent } from "@/db/trips/trip-change-events";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

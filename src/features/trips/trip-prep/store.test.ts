@@ -15,8 +15,8 @@ import {
   rentalFitProfiles,
   shops,
 } from "@/db/schema/index";
-import { listStaff, setTripCrew } from "@/db/trips-crew";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listStaff, setTripCrew } from "@/db/trips/trips-crew";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { proposalKey } from "@/features/gear/gear-proposals";
 import { tripReservationWindow } from "@/lib/gear/gear";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

@@ -10,7 +10,7 @@ import {
 } from "@/db/schema";
 import { setShopCurrency } from "@/db/shop-setup/shops";
 import { setShopFeature } from "@/db/shop-setup/shops.test-support";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeCheckout, recordingCheckout } from "@/test/fakes";

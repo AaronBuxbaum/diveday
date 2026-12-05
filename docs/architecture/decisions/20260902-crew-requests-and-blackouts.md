@@ -70,7 +70,7 @@ line ADR 20260804-buddy-teams draws for the split-team alert and ADR 20260806 dr
 ### 3. Approving runs `changeTripCrew`, and writes no assignment of its own
 
 `decideCrewAssignmentRequest` stamps the decision and hands its caller the trip and the person. The
-assignment itself goes through `changeTripCrew` (`src/db/trips-crew.ts`), where the agency training
+assignment itself goes through `changeTripCrew` (`src/db/trips/trips-crew.ts`), where the agency training
 ratio, the course rules and the roll-call-history guard already live.
 
 If the decision wrote a `trip_assignments` row directly it would be a **second, weaker path onto a

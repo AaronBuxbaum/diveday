@@ -22,7 +22,7 @@ import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { Order, OrderLineItemKind, OrderStatus } from "@/db/schema";
 import { bookings, orderLineItemKind, orderLineItems, orders, people, trips } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
-import { livePerson, notRehearsal } from "@/db/trips-live";
+import { livePerson, notRehearsal } from "@/db/trips/trips-live";
 import { majorToMinor } from "@/lib/money/money";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
 import {

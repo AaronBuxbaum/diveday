@@ -10,8 +10,8 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";

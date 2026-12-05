@@ -13,7 +13,7 @@ import {
   editSeriesCadence,
   setSeriesRepeat,
   setSeriesStandingCrew,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import { checkbox, formValue, readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { log } from "@/lib/platform/log";

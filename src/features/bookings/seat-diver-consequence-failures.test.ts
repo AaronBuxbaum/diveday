@@ -50,7 +50,7 @@ vi.mock("@/lib/platform/log", async (importOriginal) => {
 });
 
 import { people, personRoles } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { seatDiver } from "./seat-diver";
 
 const ctx = fileScopedShopContext({ realShop: true });

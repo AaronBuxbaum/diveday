@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { activityEvents, bookings, people, reviewReplies } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { MAX_REVIEW_REPLY_LENGTH } from "@/lib/after-the-dive/reviews";
 import { fileScopedShopContext } from "@/test/db";

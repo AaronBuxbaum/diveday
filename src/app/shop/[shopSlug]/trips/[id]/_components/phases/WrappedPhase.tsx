@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { activeCrewOn, diveNotMadeStanding } from "@/db/dive-not-made";
 import { listTripUnitsToCheckIn } from "@/db/gear/gear";
 import { listFlySafeFollowUps } from "@/db/safety/fly-safe-correction";
 import { listTripIncidentReports } from "@/db/safety/incident-reports";
+import { activeCrewOn, diveNotMadeStanding } from "@/db/trips/dive-not-made";
 import { listTripLostItems } from "@/features/day/lost-items";
 import { getTripMoney } from "@/features/money/trip-money";
 import type { TripGuests } from "@/features/trips/trip-guests";

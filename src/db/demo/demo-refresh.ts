@@ -13,9 +13,9 @@ import {
   syncDemoShopPackingCopy,
   syncDemoShopWelcome,
 } from "@/db/seed";
-import { lockTripRevisionNotificationFence } from "@/db/trip-revision-notification-fence";
-import { upcomingScheduleRange } from "@/db/trips";
-import { liveTrip } from "@/db/trips-live";
+import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
+import { upcomingScheduleRange } from "@/db/trips/trips";
+import { liveTrip } from "@/db/trips/trips-live";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { isDemoShopWithDemoOwnerOrCaptainAccount } from "./demo-account-guard";

@@ -15,7 +15,7 @@ import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { bookings, people, recapPhotos, shops, tripRecapPhotos, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { isStaff } from "@/lib/accounts/authz";
 import { firstNameOf } from "@/lib/people/person-name";
 import { nowDate } from "@/lib/time/clock";

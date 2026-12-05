@@ -6,7 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { ShopReviews } from "@/components/ShopReviews";
 import { PAGE_TITLE_CLASS, SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { type AppDb, getDb } from "@/db/client";
-import { listRunningPublicSeries, type pagedUpcomingTripsWithCounts } from "@/db/trips";
+import { listRunningPublicSeries, type pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { listPublishedShopReviews } from "@/features/after-the-dive/reviews";
 import { connectionForRoute } from "@/features/platform/render-connection";
 import { shopBySlugCached } from "@/features/platform/shops-cached";

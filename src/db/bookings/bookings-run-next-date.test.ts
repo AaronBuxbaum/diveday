@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cards, diveSites, tripDives } from "@/db/schema";
-import { createTrip } from "@/db/trips";
-import { createTripSeries } from "@/db/trips-series";
+import { createTrip } from "@/db/trips/trips";
+import { createTripSeries } from "@/db/trips/trips-series";
 import { createDiver } from "@/features/people/divers/store";
 import { similarDepartures } from "@/lib/bookings/similar-departures";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";

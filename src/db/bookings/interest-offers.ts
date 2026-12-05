@@ -37,9 +37,14 @@ import {
   trips,
 } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
-import { livePerson, liveTrip } from "@/db/trips-live";
-import { heldSeatCounts, seatHeld, seatNotCancelled, sellableCapacity } from "@/db/trips-queries";
-import { getTripWithBooked } from "@/db/trips-record";
+import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import {
+  heldSeatCounts,
+  seatHeld,
+  seatNotCancelled,
+  sellableCapacity,
+} from "@/db/trips/trips-queries";
+import { getTripWithBooked } from "@/db/trips/trips-record";
 import { hasVerifiedCertificationAtLeast } from "@/lib/boarding/readiness";
 import { offerMailClass } from "@/lib/bookings/interests";
 import { diverSeatLimit, seatRefusal } from "@/lib/bookings/participant-types";

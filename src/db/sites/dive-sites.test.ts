@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, diveSites, globalDiveSites, globalDiveSiteVersions } from "@/db/schema";
-import { listStaff } from "@/db/trips";
-import { getTripWithBooked } from "@/db/trips-record";
+import { listStaff } from "@/db/trips/trips";
+import { getTripWithBooked } from "@/db/trips/trips-record";
 import { DIVE_SITE_DIFFICULTIES, SITE_LIBRARY_GROUPS } from "@/lib/sites/dive-site-difficulty";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import {

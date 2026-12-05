@@ -27,7 +27,7 @@ const { sendNotification } = await import("@/db/messages/notifications");
 const { offerSeats } = await import("./interest-offers");
 const { listDateInterestsInReach } = await import("./interest-dates");
 const { interests } = await import("@/db/schema");
-const { upcomingTripsWithCounts } = await import("@/db/trips-queries.test-support");
+const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
 
 async function context() {
   const { db, shop } = ctx;

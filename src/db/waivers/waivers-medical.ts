@@ -18,8 +18,8 @@ import {
   type WaiverRecord,
   waiverRecords,
 } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips-live";
-import { seatHeld, seatNotCancelled } from "@/db/trips-queries";
+import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import { seatHeld, seatNotCancelled } from "@/db/trips/trips-queries";
 import { canRetireMedicalRefusal } from "@/lib/accounts/authz";
 import { guardianSignatureRequired } from "@/lib/people/guardian";
 import { isUuid } from "@/lib/platform/uuid";

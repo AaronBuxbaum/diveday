@@ -5,7 +5,7 @@ import { getShopCurrency, getShopTaxEnabled } from "@/db/money/stripe-accounts";
 import type { BookingCheckout } from "@/db/schema";
 import { bookingCheckoutBookings, bookingCheckouts, bookings, courses, trips } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { checkoutCharge, seatCheckoutCharge } from "@/lib/money/deposits";
 import { parsePassThroughFee, passThroughTotalCents } from "@/lib/money/pass-through-fee";

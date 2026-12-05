@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { pendingHeldSend } from "@/db/messages/held-sends";
-import { heldRescheduleIsPlaceOnly } from "@/db/trip-rescheduled";
+import { heldRescheduleIsPlaceOnly } from "@/db/trips/trip-rescheduled";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { nowMs } from "@/lib/time/clock";
 import { RescheduleHold, type RescheduleNoticeSnapshot } from "./RescheduleHold";

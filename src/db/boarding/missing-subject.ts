@@ -7,7 +7,7 @@ import {
   rollCallEvents,
   tripAssignments,
 } from "@/db/schema";
-import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trip-meeting-windows";
+import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import {
   backAboardNow,
   notBackAboardSince,

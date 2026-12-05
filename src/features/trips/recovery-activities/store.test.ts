@@ -3,7 +3,6 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
 import { createPerson } from "@/db/people/people";
-import { publicRecoveryActivity, readRecoveryActivities } from "@/db/recovery-activities";
 import {
   bookingPayments,
   bookings,
@@ -16,6 +15,7 @@ import {
   shops,
   trips,
 } from "@/db/schema";
+import { publicRecoveryActivity, readRecoveryActivities } from "@/db/trips/recovery-activities";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";

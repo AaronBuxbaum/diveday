@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { canPersonRefund } from "@/db/accounts/authz";
-import { callTripBlowout, resumeTripBlowout, tripBlowoutCause } from "@/db/blowouts";
 import { getDb } from "@/db/client";
 import { refundBookingsForShopCancelledTrip } from "@/db/money/refunds";
 import { recordTripActivity } from "@/db/platform/operations";
-import { getTripWithBooked } from "@/db/trips";
+import { callTripBlowout, resumeTripBlowout, tripBlowoutCause } from "@/db/trips/blowouts";
+import { getTripWithBooked } from "@/db/trips/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { recordRecoveryFollowUp } from "@/features/trips/disruption-recovery";
 import {

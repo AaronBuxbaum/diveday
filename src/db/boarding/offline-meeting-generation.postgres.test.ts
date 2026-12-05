@@ -13,8 +13,8 @@ import {
 import { seedDemo } from "@/db/seed";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { editTripSection, getTripRoster, listStaff, moveTrip } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { editTripSection, getTripRoster, listStaff, moveTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
 import { nextOfflineManifestSnapshotWithWindows } from "@/features/boarding/offline-manifest-snapshots/store";
 import { getDayCloseout } from "@/features/day/today/closeout-reader";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { seededShopContext } from "@/test/db";
 
 /**

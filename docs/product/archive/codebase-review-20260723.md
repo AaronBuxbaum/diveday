@@ -167,7 +167,7 @@ not an estimate.
 - **Why PR review should have caught it:** `updateTrip` can lower capacity below active bookings and
   can reduce planned dives after later roll-call checkpoints exist. The staff action ignores the
   update result and redirects with `notice=saved`.
-- **Owned paths:** `src/db/trips.ts`, trip edit action/page, trip and roll-call tests.
+- **Owned paths:** `src/db/trips/trips.ts`, trip edit action/page, trip and roll-call tests.
 - **Acceptance criteria:**
   - a transaction locks the trip and rejects capacity below the active booking count;
   - planned dives cannot be reduced below existing operational history, or historical checkpoints
@@ -185,7 +185,7 @@ not an estimate.
   supplied shop but does not prove the trip does. It deletes assignments by `tripId` alone.
   Several child tables and read helpers rely on a parent join rather than carrying or requiring
   `shop_id`, contrary to the repository tenant-row invariant.
-- **Owned paths:** `src/db/trips.ts`, `src/features/reports/reporting/store.ts`, trip-assignment/dive schema and tests,
+- **Owned paths:** `src/db/trips/trips.ts`, `src/features/reports/reporting/store.ts`, trip-assignment/dive schema and tests,
   relevant actions, migration, architecture documentation if the tenant-row rule is refined.
 - **Acceptance criteria:**
   - every trip-child read/write proves the parent trip belongs to the session shop in the same

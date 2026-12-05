@@ -7,7 +7,7 @@ import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { lockTripCreditPerson, tripCreditBalance } from "@/db/money/trip-credit-ledger";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { bookingCapabilities, bookings, shops, tripCreditEntries, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { isStaff } from "@/lib/accounts/authz";
 import { seatCheckoutCharge } from "@/lib/money/deposits";
 import {

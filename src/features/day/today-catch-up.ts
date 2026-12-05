@@ -9,8 +9,8 @@ import {
   tripHelpRequests,
   trips,
 } from "@/db/schema/index";
-import { asCatchUpEvents, deskLine, rosterStillSaysIt } from "@/db/trip-read-marks";
-import { liveTrip } from "@/db/trips";
+import { asCatchUpEvents, deskLine, rosterStillSaysIt } from "@/db/trips/trip-read-marks";
+import { liveTrip } from "@/db/trips/trips";
 import type { CatchUpEvent } from "@/lib/day/catch-up";
 import { shopDayBounds } from "@/lib/time/zoned";
 

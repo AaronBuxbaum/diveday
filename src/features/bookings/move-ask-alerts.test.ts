@@ -11,7 +11,7 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips-live";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

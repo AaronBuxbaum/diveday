@@ -498,7 +498,7 @@ export const trips = pgTable(
      * Set, they are a **published promise**: the booking page states the
      * minimum and the exact moment the answer arrives, and a weekly sweep
      * cancels the departure at that moment if it is still short
-     * (src/lib/trips/minimum-seats.ts, src/db/trips-minimum.ts). A null
+     * (src/lib/trips/minimum-seats.ts, src/db/trips/trips-minimum.ts). A null
      * `minimum_decision_hours` beside a set minimum reads as the default
      * window rather than as "no deadline", so a shop can name a minimum
      * without having to have an opinion about the window.
@@ -636,7 +636,7 @@ export const trips = pgTable(
     offlineMeetingGeneration: integer("offline_meeting_generation").notNull().default(0),
     /**
      * **The start the booked divers last heard, while it differs from
-     * `starts_at`** (ux review 2026-10-11, item 1; `src/db/trip-rescheduled.ts`).
+     * `starts_at`** (ux review 2026-10-11, item 1; `src/db/trips/trip-rescheduled.ts`).
      *
      * Null means the divers know the current time. A move with seats on it
      * fills it with the pre-move start unless it is already set (a second move

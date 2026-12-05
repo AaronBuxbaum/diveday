@@ -4,7 +4,7 @@ import { createBookingParty, expireGroupHolds } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { setBookingPayment } from "@/db/money/payments";
 import { bookings } from "@/db/schema";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 
 /** Real party/payment transitions, with an explicitly due hold for the expired capture. */

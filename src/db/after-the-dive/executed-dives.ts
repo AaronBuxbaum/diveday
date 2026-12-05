@@ -7,7 +7,6 @@ import {
   seatMarks,
 } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { deskCountsDiveDay, seatCanBeDiveDay } from "@/db/dive-days";
 import { recordDeskLine } from "@/db/platform/operations";
 import {
   bookings,
@@ -19,7 +18,8 @@ import {
   trips,
 } from "@/db/schema";
 import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
-import { liveTrip } from "@/db/trips-live";
+import { deskCountsDiveDay, seatCanBeDiveDay } from "@/db/trips/dive-days";
+import { liveTrip } from "@/db/trips/trips-live";
 import { standingResultMeansSailed } from "@/lib/boarding/roll-call";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
@@ -137,7 +137,7 @@ export async function listExecutedDives(db: DbExecutor, shopId: string, tripId: 
  * diver the single-day figure, which is the failure this reader exists to
  * prevent.
  *
- * The dive-day rule itself is shared (`src/db/dive-days.ts`, issue #1694):
+ * The dive-day rule itself is shared (`src/db/trips/dive-days.ts`, issue #1694):
  * this reader calls its two halves apart so the roll call can outrank the
  * desk's, and that escape is the only way it may disagree with the others.
  * It deliberately makes the opposite trade from the counter's identity prompt
@@ -210,7 +210,7 @@ export async function diveDaysBefore(
         eq(trips.shopId, shopId),
         inArray(bookings.personId, [...personIds]),
         // The half of the one dive-day rule nothing outranks
-        // (`src/db/dive-days.ts`, issue #1694): a `no_show` is never a dive
+        // (`src/db/trips/dive-days.ts`, issue #1694): a `no_show` is never a dive
         // day, the roll call included, and a deleted departure is not a day.
         // `cancelled` is the opposite case and is *not* filtered here. A
         // cancellation is a re-papering of the sale — it can land days later,

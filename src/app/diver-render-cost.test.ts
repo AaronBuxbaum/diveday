@@ -13,8 +13,8 @@ import {
 import type { AppDb } from "@/db/client";
 import { bookings, trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { createTripSeries, listRunningPublicSeries } from "@/db/trips";
-import { liveTrip } from "@/db/trips-live";
+import { createTripSeries, listRunningPublicSeries } from "@/db/trips/trips";
+import { liveTrip } from "@/db/trips/trips-live";
 import { getRecapPageState } from "@/features/after-the-dive/recap/store";
 import { buildAfterStateProps } from "@/features/after-the-dive/recap-after-state";
 import { getReadyPageHead } from "@/features/boarding/ready-head";

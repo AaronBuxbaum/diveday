@@ -20,7 +20,7 @@ import { recordPreDepartureCheck } from "@/db/boarding/pre-departure-check";
 import { getDb } from "@/db/client";
 import { addInternalNote } from "@/db/platform/operations";
 import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
-import { markTripCaughtUp } from "@/db/trip-read-marks";
+import { markTripCaughtUp } from "@/db/trips/trip-read-marks";
 import { requireShopSurface } from "@/features/accounts/session";
 import { answerSnag, noteSnag } from "@/features/crew-and-boats/boat-snags";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

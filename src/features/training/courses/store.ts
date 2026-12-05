@@ -26,7 +26,7 @@ import {
   attachStandardCourseForms,
   courseFormsAwaitingTextByCourse,
 } from "@/db/training/course-forms";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { type RentableItemKind, toIncludedRentalKinds } from "@/lib/gear/rentals";
 import { containsPattern } from "@/lib/platform/like-pattern";

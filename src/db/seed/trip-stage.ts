@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, lte } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { people, tripAssignments, tripDives, tripStageEvents, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import type { TripStage } from "@/lib/trips/trip-stages";

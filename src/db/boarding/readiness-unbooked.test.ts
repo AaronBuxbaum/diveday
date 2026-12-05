@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { createPerson } from "@/db/people/people";
 import { bookings, courses, tripAssignments } from "@/db/schema";
-import { createTrip, listStaff } from "@/db/trips";
+import { createTrip, listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { issueShopNitroxCertification } from "./readiness";

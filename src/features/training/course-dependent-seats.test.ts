@@ -5,7 +5,7 @@ import { upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { bookings, cards, courses, people, tripAssignments } from "@/db/schema/index";
-import { createTrip, listStaff } from "@/db/trips";
+import { createTrip, listStaff } from "@/db/trips/trips";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { chartersRelyingOnCourseSeats } from "./course-dependent-seats";

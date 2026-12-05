@@ -4,7 +4,7 @@ import { and, eq, getTableColumns, isNull } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookingCapabilities, bookings, people, shops, trips } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { capabilityExpiryFor } from "@/lib/bookings/booking-capabilities";
 import {
   bookingLinkKeyring,

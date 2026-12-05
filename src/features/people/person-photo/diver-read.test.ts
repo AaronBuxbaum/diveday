@@ -7,7 +7,7 @@ import {
 } from "@/db/bookings/booking-capabilities";
 import { createBooking } from "@/db/bookings/bookings";
 import { bookings, people } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getDiverPhotoForCapability } from "./diver-read";

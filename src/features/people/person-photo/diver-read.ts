@@ -2,7 +2,7 @@ import { and, eq, isNull, ne } from "drizzle-orm";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { DbExecutor } from "@/db/client";
 import { bookings, people, trips } from "@/db/schema";
-import { seatNotCancelled } from "@/db/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { privatePersonPhotoId } from "@/lib/people/person-photo";
 
 /** A delivered readiness link can read only its live person's current private image. */

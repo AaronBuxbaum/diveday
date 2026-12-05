@@ -16,7 +16,7 @@ import {
   canPersonCallDayBlowout,
   type DayBlowoutDepartureRow,
   getDayBlowoutPage,
-} from "@/db/blowouts";
+} from "@/db/trips/blowouts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";

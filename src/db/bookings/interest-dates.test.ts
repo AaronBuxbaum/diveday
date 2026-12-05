@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { interests, people, shops, trips } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createDiver } from "@/features/people/divers/store";
 import { getCourseBySlug } from "@/features/training/courses/store";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";

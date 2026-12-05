@@ -44,8 +44,8 @@ import {
   userAccounts,
 } from "@/db/schema";
 import { listDiveSites } from "@/db/sites/dive-sites";
-import { liveTrip, notRehearsal } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { OFFLINE_EVENT_SKEW_MS } from "@/lib/boarding/offline-events";
 import { seatName } from "@/lib/bookings/held-seat";

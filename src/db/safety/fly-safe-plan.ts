@@ -1,10 +1,10 @@
 import { and, asc, eq, gt } from "drizzle-orm";
 import { diveDaysBefore } from "@/db/after-the-dive/executed-dives";
 import type { DbExecutor } from "@/db/client";
-import { diveDay } from "@/db/dive-days";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { diveDay } from "@/db/trips/dive-days";
+import { liveTrip } from "@/db/trips/trips-live";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import {
   DEFAULT_FLY_SAFE_HOURS,
@@ -88,7 +88,7 @@ async function gatherPlannedFlySafe(
             eq(bookings.personId, personId),
             eq(bookings.participantType, "diver"),
             gt(trips.startsAt, trip.startsAt),
-            // The one dive-day rule (`src/db/dive-days.ts`): a live seat, not
+            // The one dive-day rule (`src/db/trips/dive-days.ts`): a live seat, not
             // cancelled or a no-show, on a live departure still scheduled.
             diveDay(),
           ),

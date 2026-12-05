@@ -17,7 +17,7 @@ import {
   people,
   shops,
 } from "@/db/schema";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   type CardUnreviewRefusal,
   cardUndoRefusal,

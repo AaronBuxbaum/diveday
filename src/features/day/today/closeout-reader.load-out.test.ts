@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { trips } from "@/db/schema";
-import { listShopDayDepartures } from "@/db/trips";
+import { listShopDayDepartures } from "@/db/trips/trips";
 import { getTripPrep } from "@/features/trips/trip-prep/store";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

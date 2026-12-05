@@ -30,8 +30,8 @@ import { LEAD_INSTRUCTOR_NAME, RELIEF_INSTRUCTOR_NAME, staffDefs } from "@/db/se
 import { DEMO_SHOP_TIMEZONE } from "@/db/seed/clock";
 import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { upcomingScheduleRange } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingScheduleRange } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";

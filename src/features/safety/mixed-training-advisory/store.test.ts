@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { bookings, courses, tripAssignments, tripScheduleDays, trips } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createTrip, editTrip, listStaff, setTripCrew } from "@/db/trips";
+import { createTrip, editTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { mixedTrainingAdvisories } from "./store";

@@ -2,7 +2,7 @@ import { and, asc, countDistinct, eq, gte, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, people, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal, seatHeld } from "@/db/trips";
+import { liveTrip, notRehearsal, seatHeld } from "@/db/trips/trips";
 
 import { shopDayBounds } from "@/lib/time/zoned";
 

@@ -211,7 +211,7 @@ export function wallTimeDeltaMs(from: WallTime, to: WallTime): number {
  * calendar date without drifting the hour across a DST transition, and any
  * sub-day remainder — a genuine time-of-day change, e.g. a trip moved to a
  * new start *time* — shifts the hour/minute exactly as requested. This is
- * what lets `moveTrip`/`duplicateTrip` (`src/db/trips.ts`) keep a departure's
+ * what lets `moveTrip`/`duplicateTrip` (`src/db/trips/trips.ts`) keep a departure's
  * duration intact when its start time also changes, while a multi-day
  * course's later days, which only ever carry the whole-day part of the
  * delta, keep their own published wall-clock hour across a DST transition.

@@ -23,7 +23,7 @@ import {
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import {
   physicianReferrals,
   recentlyInvitedPeople,

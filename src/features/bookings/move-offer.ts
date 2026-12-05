@@ -10,7 +10,7 @@ import {
   seatHeld,
   sellableCapacity,
   tripSellableSeatsSql,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import { seatListPriceCents } from "@/lib/money/deposits";
 import { courseSeatCapacity, courseSession } from "@/lib/training/course-ratios";

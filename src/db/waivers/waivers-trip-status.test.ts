@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bookings, people } from "@/db/schema";
-import { createTrip, getTripRoster } from "@/db/trips";
+import { createTrip, getTripRoster } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { listTripWaiverStatuses } from "./waivers-trip-status";
 

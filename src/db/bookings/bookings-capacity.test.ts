@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips";
+import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { fileScopedShopContext } from "@/test/db";
 import { createBooking } from "./bookings";

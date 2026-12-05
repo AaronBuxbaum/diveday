@@ -418,7 +418,7 @@ behind the grid.
 **Interfaces.**
 
 ```ts
-// src/db/trips-schedule.ts (via the trips barrel)
+// src/db/trips/trips-schedule.ts (via the trips barrel)
 export type WeekBoardEntry = {
   tripId: string; title: string; startsAt: Date; endsAt: Date;
   booked: number; capacity: number; priceCents: number | null;

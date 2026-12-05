@@ -7,7 +7,7 @@ import type { AppDb } from "@/db/client";
 import { notificationHeldBeforeSend } from "@/db/messages/send-holds";
 import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-correction";
 import { notificationSendQueue, shops, trips, waiverRecords } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import {
   type Notification,
   type NotificationDelivery,

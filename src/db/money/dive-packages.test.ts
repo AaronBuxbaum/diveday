@@ -17,8 +17,8 @@ import {
   shops,
   trips as tripsTable,
 } from "@/db/schema";
-import { listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   consumeEntitlementForBooking,

@@ -3,7 +3,7 @@ import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb } from "@/db/client";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import { activityEvents, cards, people } from "@/db/schema/index";
-import { livePerson } from "@/db/trips";
+import { livePerson } from "@/db/trips/trips";
 import {
   type CardUndoRefusal,
   cardUndoCutoff,

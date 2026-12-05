@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, people } from "@/db/schema/index";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { openOwnTrip, readDiverProfile } from "./diver-profile";

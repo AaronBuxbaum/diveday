@@ -1,4 +1,4 @@
-import type { DepartureCallTexter } from "@/db/departure-call-texts";
+import type { DepartureCallTexter } from "@/db/trips/departure-call-texts";
 import type { Notification } from "@/lib/messages/notifications/kinds";
 import type { HandFill, Perspective } from "./plan";
 
@@ -72,5 +72,5 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     "messages/notifications/delivery.ts:sendAndRecordNotification",
     (perspective) => [confirmation(perspective)],
   ],
-  ["blowout-texts.ts:textBlowoutSeat", blowoutSeat],
+  ["trips/blowout-texts.ts:textBlowoutSeat", blowoutSeat],
 ]);

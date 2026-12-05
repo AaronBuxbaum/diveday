@@ -47,7 +47,7 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
   (`/trips/[id]?add=1`) when the boat is known, else the shop home's panel (`/shop/[slug]?call=1`),
   whose picker leads to that band; there is no `/new` route for it (#2737).
 - **The schedule builder**: `src/app/shop/[shopSlug]/schedule/board/_components/ScheduleBuilder.tsx`
-  + `schedule/board/actions.ts`; mutations in `src/db/trips-schedule.ts`. The add panel is the
+  + `schedule/board/actions.ts`; mutations in `src/db/trips/trips-schedule.ts`. The add panel is the
   **one place a trip is created**; the retired `/shop/[shopSlug]/trips/new` URL has no
   compatibility route (H-20260815-no-legacy; ADR 20260806-one-trip-create-form).
 - **Schedule is one place with two views** (ADR 20261001-logbook): Week (`schedule/board`, the

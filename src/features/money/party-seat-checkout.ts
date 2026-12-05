@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { type StartCheckoutOutcome, startBookingCheckout } from "@/db/money/checkouts";
 import { bookings } from "@/db/schema/index";
-import { seatNotCancelled } from "@/db/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 
 type StartCheckoutInput = Parameters<typeof startBookingCheckout>[1];
 type StartCheckoutProvider = Parameters<typeof startBookingCheckout>[2];

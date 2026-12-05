@@ -10,9 +10,9 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema";
-import { crewClashes, setTripCrew } from "@/db/trips-crew";
-import { listUpcomingSessionsForCourse } from "@/db/trips-queries";
-import { tripPublicCrew } from "@/db/trips-record";
+import { crewClashes, setTripCrew } from "@/db/trips/trips-crew";
+import { listUpcomingSessionsForCourse } from "@/db/trips/trips-queries";
+import { tripPublicCrew } from "@/db/trips/trips-record";
 import { diverCrewWithAway } from "@/features/crew-and-boats/crew-away-diver";
 import { inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { utcToWallTime } from "@/lib/time/zoned";

@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, people, priorVisits, trips } from "@/db/schema";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { fileScopedShopContext } from "@/test/db";
 import { setWelcomeConsent, welcomeCueInputsByBooking } from "./welcome-cues";

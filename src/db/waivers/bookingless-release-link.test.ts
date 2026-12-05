@@ -10,8 +10,8 @@ import {
   waiverDrafts,
   waiverRecords,
 } from "@/db/schema";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import type { CourtesyProviders } from "@/lib/messages/notifications/courtesy";

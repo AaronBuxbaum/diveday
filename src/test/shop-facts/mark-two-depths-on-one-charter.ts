@@ -3,7 +3,7 @@ import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { bookings, courses } from "@/db/schema/index";
 import { markTrainingDive } from "@/db/training/training-marks";
-import { createTrip, listStaff } from "@/db/trips";
+import { createTrip, listStaff } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 
 /**

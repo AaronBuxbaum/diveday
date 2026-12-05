@@ -14,9 +14,9 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { getTripRoster, listStaff } from "@/db/trips";
-import { seatHeld } from "@/db/trips-queries";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { seatHeld } from "@/db/trips/trips-queries";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { turnAwayReasons } from "@/lib/boarding/turn-away";
 import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/time/clock";

@@ -10,7 +10,7 @@ import {
   personRoles,
   userAccounts,
 } from "@/db/schema";
-import { livePerson } from "@/db/trips";
+import { livePerson } from "@/db/trips/trips";
 import { canExportShopData, isStaff } from "@/lib/accounts/authz";
 import {
   type ComputerLogbookProvider,

@@ -27,8 +27,8 @@ import {
   waiverRecords,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { getTripRoster, listStaff, setTripStatus } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff, setTripStatus } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver } from "@/db/waivers/waivers";
 import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { diverTranslator } from "@/i18n/messages";
@@ -94,7 +94,7 @@ describe("getReadyPageData", () => {
 
   it("reports a canceled departure separately from a canceled booking", async () => {
     // A blow-out cancels the trip and deliberately leaves every booking active
-    // — refunds stay a per-booking staff decision (src/db/blowouts/) — so
+    // — refunds stay a per-booking staff decision (src/db/trips/blowouts/) — so
     // `detail.cancelled` is false for every diver it stranded. Reading only
     // that flag is what let the diver's own page hand them a packing list
     // before the boat was due back, and "Welcome back" with a dive record and

@@ -4,7 +4,7 @@ import { personNameMatch } from "@/db/people/person-search";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import type { OrderStatus } from "@/db/schema";
 import { bookings, orderLineItems, orders, people, trips } from "@/db/schema";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { containsPattern } from "@/lib/platform/like-pattern";
 
 export type ShopOrderFilter = {

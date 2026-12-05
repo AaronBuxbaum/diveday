@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, tripAssignments, trips } from "@/db/schema/index";
-import { seatNotCancelled } from "@/db/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 
 /**

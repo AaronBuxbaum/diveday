@@ -9,8 +9,8 @@ import {
 } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, rollCallEvents, tripAssignments } from "@/db/schema";
-import { currentMeetingDayMarks, rollCallDayIndex } from "@/db/trip-meeting-windows";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { currentMeetingDayMarks, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   type RollCallCheckpoint,
   rollCallCheckpointOrdinal,

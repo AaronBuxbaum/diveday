@@ -28,8 +28,8 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema";
-import { getTripRoster, listStaff, setTripParticipantTerms } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff, setTripParticipantTerms } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issueWaiverRequest } from "@/db/waivers/waivers";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { serializeManifests } from "@/lib/boarding/offline-manifests";

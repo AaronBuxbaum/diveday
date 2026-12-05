@@ -1,4 +1,4 @@
-import type { NonBoatOfferOption } from "@/db/blowout-alternatives";
+import type { NonBoatOfferOption } from "@/db/trips/blowout-alternatives";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatDateTimeTz } from "@/lib/time/format";
 import type { NonBoatPickerCopy, NonBoatPickerOption } from "./NonBoatAlternativesPicker";

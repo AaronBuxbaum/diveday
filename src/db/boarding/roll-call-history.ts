@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { rollCallEvents } from "@/db/schema";
-import { rollCallDayIndex } from "@/db/trip-meeting-windows";
+import { rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import {
   canonicalRollCallEvidenceId,
   foldRollCallEvidence,

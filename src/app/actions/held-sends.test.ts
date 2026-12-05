@@ -23,8 +23,8 @@ const { getDb } = await import("@/db/client");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { revalidatePath } = await import("next/cache");
 const { holdSendAction, releaseHeldSendAction, undoHeldSendAction } = await import("./held-sends");
-const { holdRescheduleNotice } = await import("@/db/trip-rescheduled");
-const { moveTrip } = await import("@/db/trips");
+const { holdRescheduleNotice } = await import("@/db/trips/trip-rescheduled");
+const { moveTrip } = await import("@/db/trips/trips");
 
 async function context() {
   const { db, shop } = fileCtx;

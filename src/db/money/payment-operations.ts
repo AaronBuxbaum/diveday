@@ -2,7 +2,7 @@ import { and, eq, gt, inArray, isNotNull, isNull, like, lt, or, type SQL } from 
 import type { AppDb, DbExecutor } from "@/db/client";
 import type { PaymentOperationIntent, PaymentOperationKind } from "@/db/schema";
 import { bookings, paymentOperationIntents } from "@/db/schema";
-import { seatHeld } from "@/db/trips-queries";
+import { seatHeld } from "@/db/trips/trips-queries";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
 

@@ -15,7 +15,7 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { createTrip, heldSeatCounts, setTripStatus } from "@/db/trips";
+import { createTrip, heldSeatCounts, setTripStatus } from "@/db/trips/trips";
 import { completeWaiver } from "@/db/waivers/waivers";
 import { recordTripStage } from "@/features/trips/trip-stages";
 import { nowDate } from "@/lib/time/clock";

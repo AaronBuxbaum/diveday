@@ -10,8 +10,8 @@ import {
   tripReviews,
   trips,
 } from "@/db/schema";
-import { editTrip, getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { editTrip, getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { ACTIVITY_REDACTED } from "@/lib/records/activity";
 import { nowDate } from "@/lib/time/clock";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
-import { getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { turnBookingAway } from "@/features/boarding/turn-away";
 import { shopClock } from "@/features/day/shop-clock";

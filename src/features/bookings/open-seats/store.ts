@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, inArray, lt, max, notInArray, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
+import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import { tripIdsNeverSentLastMinuteDeal } from "@/features/money/trip-promos";
 
 import { HOUR_MS, nowDate } from "@/lib/time/clock";

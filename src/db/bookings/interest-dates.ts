@@ -3,13 +3,13 @@ import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { type OffsetPage, offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { bookings, courses, interestReplies, interests, people, shops, trips } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips-live";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import {
   liveBookingJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
-} from "@/db/trips-queries";
+} from "@/db/trips/trips-queries";
 import {
   type DateRequestMatch,
   type DateRequestOutcome,

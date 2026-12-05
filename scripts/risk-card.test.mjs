@@ -44,7 +44,7 @@ describe("risk card reading", () => {
       "+++ b/src/db/money/refunds.ts",
       "-  .where(and(eq(refunds.shopId, shopId), eq(refunds.id, id)))",
       "+  .where(eq(refunds.id, id))",
-      "+++ b/src/db/trips.ts",
+      "+++ b/src/db/trips/trips.ts",
       "-  .where(eq(trips.shopId, shopId))",
       "+  .where(eq(trips.shop_id, shopId))",
       "+++ b/src/db/money/refunds.test.ts",
@@ -307,13 +307,13 @@ describe("risk card verdict", () => {
       migrations: [
         { path: "drizzle/20261122000000_x/migration.sql", removes: ["removes a column"] },
       ],
-      shopLosses: [{ file: "src/db/trips.ts", lost: 2 }],
+      shopLosses: [{ file: "src/db/trips/trips.ts", lost: 2 }],
       mutation: drills(),
       referee: referee(),
     });
     expect(card.verdict).toBe("eyes");
     expect(card.markdown).toContain("removes a column");
-    expect(card.markdown).toContain("`src/db/trips.ts`");
+    expect(card.markdown).toContain("`src/db/trips/trips.ts`");
   });
 
   it("carries what the referee guard found into the verdict", () => {

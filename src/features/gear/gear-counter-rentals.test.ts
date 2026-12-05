@@ -17,7 +17,7 @@ import {
   setGearItemStatus,
 } from "@/db/gear/gear";
 import { gearItems, gearReservations, orders } from "@/db/schema/index";
-import { createTrip } from "@/db/trips-create";
+import { createTrip } from "@/db/trips/trips-create";
 import { deleteDiver } from "@/features/people/divers/store";
 import { advanceClock } from "@/test/clock";
 import {

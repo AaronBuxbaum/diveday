@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { notificationSendQueue, trips } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
 import { fileScopedShopContext } from "@/test/db";

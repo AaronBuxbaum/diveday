@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import { requestCrewAssignment } from "@/db/crew-and-boats/crew-requests";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { bookings, people, personRoles, tripAssignments, trips } from "@/db/schema/index";
-import { seatNotCancelled } from "@/db/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { seatDiver } from "@/features/bookings/seat-diver";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { courseRatioCapacity, INTRO_COURSE_RATIO } from "@/lib/training/course-ratios";

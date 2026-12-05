@@ -282,7 +282,7 @@ describe("ScheduleBuilder week board", () => {
     );
 
     expect(within(grid()).getByText("Sailed")).toBeTruthy();
-    // Every one of the three is refused by src/db/trips-schedule.ts for a
+    // Every one of the three is refused by src/db/trips/trips-schedule.ts for a
     // departure that has already sailed, so none of them is offered.
     expect(
       within(grid()).queryByRole("button", { name: /^Move, copy, or remove Benwood/ }),
@@ -503,7 +503,7 @@ describe("ScheduleBuilder week board", () => {
   });
 
   it("offers a course already finished no move, copy or remove", () => {
-    // Same refusal as a boat already home: src/db/trips-schedule.ts declines
+    // Same refusal as a boat already home: src/db/trips/trips-schedule.ts declines
     // all three, so the bar is offered none of them.
     board(week({ spans: [weekSpan({ tripId: "course-1", status: "sailed" })] }));
 

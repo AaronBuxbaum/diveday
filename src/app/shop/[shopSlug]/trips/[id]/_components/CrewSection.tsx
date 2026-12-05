@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_BOX, INSET_NOTE_CLASS } from "@/components/ui/card";
 import { controlClass, FormStatus } from "@/components/ui/form";
-import type { TripCrewChange } from "@/db/trips";
+import type { TripCrewChange } from "@/db/trips/trips";
 import { fill } from "@/i18n/fill";
 import { TRIP_CREW_ROLES, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { StaffList } from "./types";
@@ -53,7 +53,7 @@ export type CrewSectionCopy = {
   /**
    * The one refusal with a reason worth reading: the person just picked is
    * already crewing another departure at these hours, so `changeTripCrew`
-   * turned the assignment down (`crew_clash`, src/db/trips-crew.ts). `{name}`
+   * turned the assignment down (`crew_clash`, src/db/trips/trips-crew.ts). `{name}`
    * — the panel knows who was picked; it does not know which other boat,
    * because the write reports the impossibility rather than its counterpart.
    *
@@ -113,7 +113,7 @@ export function CrewSection({
   awayPersonIds?: readonly string[];
   /**
    * Assigned people also scheduled on another overlapping departure
-   * (`crewClashes`, `src/db/trips-crew.ts`). Show each conflict and the other
+   * (`crewClashes`, `src/db/trips/trips-crew.ts`). Show each conflict and the other
    * departure as information, not an extra gate; the owner remains responsible
    * for crew assignment.
    */
@@ -124,7 +124,7 @@ export function CrewSection({
   shopSlug: string;
   /**
    * `refusal` is the reason the write gives when it turned the change down
-   * (`TripCrewOutcome`, src/db/trips-crew.ts). Optional, so an action that has
+   * (`TripCrewOutcome`, src/db/trips/trips-crew.ts). Optional, so an action that has
    * nothing to say still satisfies this and reaches `assignFailed` — the
    * sentence every other `false` has always had.
    */

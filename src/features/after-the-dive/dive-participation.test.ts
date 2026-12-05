@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { bookings, diveParticipationNotes, rollCallEvents, shops } from "@/db/schema";
-import { listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import {
   diveParticipationForTrip,

@@ -19,9 +19,9 @@ import {
 import {
   type SendRescheduleNoticesOptions,
   sendMissedRescheduleNotice,
-} from "@/db/trip-rescheduled";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+} from "@/db/trips/trip-rescheduled";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
 import {

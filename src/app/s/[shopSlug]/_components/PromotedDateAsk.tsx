@@ -1,7 +1,7 @@
 import { submitInquiryAction } from "@/app/actions/inquiry";
 import { DateRequestForm } from "@/components/DateRequestForm";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { RunningPublicSeries } from "@/db/trips";
+import type { RunningPublicSeries } from "@/db/trips/trips";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { dateRequestCopy } from "@/i18n/date-request-copy";
 import type { DiverTranslator } from "@/i18n/messages";

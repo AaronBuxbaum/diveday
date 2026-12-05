@@ -46,8 +46,8 @@ const { bookings, dateRequestOfferBookings, interests, people, shops, deals, tri
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"
 );
-const { createTrip } = await import("@/db/trips");
-const { upcomingTripsWithCounts } = await import("@/db/trips-queries.test-support");
+const { createTrip } = await import("@/db/trips/trips");
+const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
 
 const ana = { fullName: "Ana Reyes", email: "ana@example.com" };
 const openWater = { level: "open_water" as const, noCertification: false, nitrox: false };

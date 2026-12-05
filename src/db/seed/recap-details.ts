@@ -11,7 +11,7 @@ import {
   tripRecapPhotos,
   trips,
 } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips-live";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

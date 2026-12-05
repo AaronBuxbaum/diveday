@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats";
 import { MIN_TRIP_DAYS } from "@/lib/trips/trip-days";
 import { type TripDetailsShop, tripDetailsPatch } from "@/lib/trips/trip-details";
@@ -11,7 +11,7 @@ import { FIRST_BOAT_CAPACITY, firstDepartureDay, firstDepartureEndTime } from ".
  * shop, the owner and the account exist.
  *
  * **It creates the departure through the schedule's own door.** `createTrip`
- * (`@/db/trips`) is what the schedule builder calls, and `tripDetailsPatch` is
+ * (`@/db/trips/trips`) is what the schedule builder calls, and `tripDetailsPatch` is
  * the same validator that builder's action runs — the boat's capacity ceiling,
  * the wall-clock-to-instant conversion in the shop's zone, the end-before-start
  * refusal. A second, softer create path here would produce a departure the rest

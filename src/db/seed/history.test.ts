@@ -12,7 +12,7 @@ import {
   tripRequirements,
   trips as tripsTable,
 } from "@/db/schema";
-import { tripPrimarySiteId } from "@/db/trip-primary-site";
+import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
 import { getMonthlyReport, getShopYear } from "@/features/reports/reporting/store";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
@@ -297,7 +297,7 @@ describe("seeded history crew", () => {
     );
     expect(current.crewCredentialStates.every(({ credentialed }) => credentialed)).toBe(true);
 
-    const { crewBusyElsewhere } = await import("@/db/trips-crew");
+    const { crewBusyElsewhere } = await import("@/db/trips/trips-crew");
     const extras = await db
       .select({
         tripId: tripsTable.id,

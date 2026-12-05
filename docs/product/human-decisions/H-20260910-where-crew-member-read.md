@@ -5,7 +5,7 @@
 
 ## Decision or approval needed
 
-**Where does a crew member read their own fly-safe answer — the day close-out, their own staff record, or nowhere?** The answer in `src/lib/safety/fly-safe.ts` reaches a person through a **booking**: `getRecapPageData` resolves it from a booking id and `sendRecaps` sends it to booking rows. Crew are not bookings — they are `trip_assignments` rows, read through `src/db/trips-crew.ts` — so a divemaster never receives one at all. Raised by a `dive-domain-expert` review on PR #1552 as an adjacent gap and filed as issue #1557.
+**Where does a crew member read their own fly-safe answer — the day close-out, their own staff record, or nowhere?** The answer in `src/lib/safety/fly-safe.ts` reaches a person through a **booking**: `getRecapPageData` resolves it from a booking id and `sendRecaps` sends it to booking rows. Crew are not bookings — they are `trip_assignments` rows, read through `src/db/trips/trips-crew.ts` — so a divemaster never receives one at all. Raised by a `dive-domain-expert` review on PR #1552 as an adjacent gap and filed as issue #1557.
 
 ## Minimum outcome to record
 

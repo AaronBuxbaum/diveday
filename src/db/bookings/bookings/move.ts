@@ -25,7 +25,7 @@ import {
   tripHelpRequests,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import {
   heldSeatCounts,
   liveBookingJoin,
@@ -34,7 +34,7 @@ import {
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
-} from "@/db/trips-queries";
+} from "@/db/trips/trips-queries";
 import { hasArrived } from "@/lib/boarding/presence";
 import { participantTypeRefusal } from "@/lib/bookings/booking-gates";
 import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";

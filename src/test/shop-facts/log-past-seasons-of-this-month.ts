@@ -1,7 +1,7 @@
 import { and, count, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { diveSites, tripSightings, trips } from "@/db/schema/index";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
 

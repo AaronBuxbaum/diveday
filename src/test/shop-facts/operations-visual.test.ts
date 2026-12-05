@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import { getTripBlowout } from "@/db/blowouts";
 import { getBookingPayment } from "@/db/money/payments";
 import { createPerson } from "@/db/people/people";
-import { readRecoveryActivities } from "@/db/recovery-activities";
+import { getTripBlowout } from "@/db/trips/blowouts";
+import { readRecoveryActivities } from "@/db/trips/recovery-activities";
 import { recordedPurchaseDay } from "@/features/money/recorded-purchases";
 import { readTripCredit, tripCreditBookingOptions } from "@/features/money/trip-credit";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

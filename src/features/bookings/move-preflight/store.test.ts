@@ -12,8 +12,8 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { createTrip, getTripRoster, listStaff, moveTrip, setTripCrew } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip, getTripRoster, listStaff, moveTrip, setTripCrew } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { fileScopedShopContext } from "@/test/db";
 import { DELIVERY_KIND_CLASSIFICATION, getMovePreflight } from "./store";

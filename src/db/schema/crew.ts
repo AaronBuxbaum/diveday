@@ -475,7 +475,7 @@ export const crewNoticeOutcome = pgEnum("crew_notice_outcome", [
  *
  * One row per real change to somebody's place on a departure, written in the
  * same transaction as the change itself by the one write path that makes it
- * (`setTripCrew` / `changeTripCrewOutcome` in src/db/trips-crew.ts, and
+ * (`setTripCrew` / `changeTripCrewOutcome` in src/db/trips/trips-crew.ts, and
  * `decideCrewAssignmentRequest` for an answer to an ask). Never written for the
  * staffer who made the change about their own act.
  *

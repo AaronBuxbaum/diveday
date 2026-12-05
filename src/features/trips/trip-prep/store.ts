@@ -11,8 +11,8 @@ import {
 import { listTripUnitsToCheckIn } from "@/db/gear/gear-returns";
 import { listTripPrepDivers } from "@/db/gear/rental-fit";
 import { mayStartTripIncidentReport } from "@/db/safety/incident-reports";
-import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
-import { getTripCrewAssignments, getTripWithBooked, listStaff } from "@/db/trips";
+import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
+import { getTripCrewAssignments, getTripWithBooked, listStaff } from "@/db/trips/trips";
 import { getBoatById } from "@/features/crew-and-boats/boats";
 import { counterRentalsHeldDuring } from "@/features/gear/gear-counter-rentals";
 import { proposalKey, proposeRentalUnits } from "@/features/gear/gear-proposals";

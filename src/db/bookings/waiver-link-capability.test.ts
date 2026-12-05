@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { issueCapability, mintCapability, verifyCapability } from "@/db/accounts/capabilities";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { bookings, capabilities, people, personRoles, shops, waiverRecords } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
   type CounterWaiverKey,
   claimCounterLink,

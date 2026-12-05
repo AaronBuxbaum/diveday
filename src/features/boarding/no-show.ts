@@ -16,8 +16,8 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
 import { activityEvents, bookings, people, trips } from "@/db/schema/index";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";
-import { tripPrimarySiteId } from "@/db/trip-primary-site";
-import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips";
+import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
+import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
 
 import { isStaff } from "@/lib/accounts/authz";
 import type { BoardingObservationConflict } from "@/lib/boarding/boarding-observations";

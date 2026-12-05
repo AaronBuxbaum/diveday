@@ -2,7 +2,7 @@ import { and, count, eq, gt, inArray, isNull, lte, notExists, sql } from "drizzl
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { activityEvents, bookings, people, shops, trips, userAccounts } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import { staffLogins } from "@/features/messages/desk-pings";
 import {
   type NotificationProvider,

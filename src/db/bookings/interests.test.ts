@@ -2,8 +2,14 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listCertificationSummaries } from "@/db/certifications/self-declared-cards";
 import { bookings, courses, interests, people, personRoles, shops } from "@/db/schema";
-import { createTrip, getTripRoster, getTripWithBooked, listStaff, setTripCrew } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import {
+  createTrip,
+  getTripRoster,
+  getTripWithBooked,
+  listStaff,
+  setTripCrew,
+} from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createBooking } from "./bookings";

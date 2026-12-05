@@ -146,7 +146,7 @@
   "src/db/schema/erasure.ts": 100,
   "src/db/schema/offline-manifests.ts": 100,
   "src/db/schema/waivers.ts": 100,
-  "src/db/trips-manifest.ts": 100,
+  "src/db/trips/trips-manifest.ts": 100,
   "src/db/waivers/waiver-drafts.ts": 100,
   "src/db/waivers/waiver-issue.ts": 83.94,
   "src/db/waivers/waiver-record-columns.ts": 100,

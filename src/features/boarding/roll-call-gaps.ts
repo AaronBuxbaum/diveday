@@ -18,7 +18,6 @@ import {
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
 import { asCrewMark, asSeatMark, crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
-import { standingNotMadeDivesOf } from "@/db/dive-not-made";
 import {
   bookings,
   courses,
@@ -27,8 +26,9 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema/index";
-import { rollCallDayIndex } from "@/db/trip-meeting-windows";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { standingNotMadeDivesOf } from "@/db/trips/dive-not-made";
+import { rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import {
   isTurnedAwayOffBoat,
   isTurnedAwaySeat,
@@ -276,7 +276,7 @@ export type OpenRollCall = {
  * required, so the scan stays bounded by the boats asked about.
  *
  * **A dive the crew recorded not made** (issue #4809, the contract in
- * `src/db/dive-not-made.ts`) closes that dive's after-dive count, diver and
+ * `src/db/trips/dive-not-made.ts`) closes that dive's after-dive count, diver and
  * crew, on the meeting day it was recorded for, the way it closes the dive's
  * item on Wrapped up. Only while nobody has a result at that checkpoint that
  * day (or one whose day is unknown) and nobody logged the dive: a count or a

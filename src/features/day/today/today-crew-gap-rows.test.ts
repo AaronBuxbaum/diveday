@@ -7,8 +7,8 @@ import {
   tripAssignments,
   trips as tripsTable,
 } from "@/db/schema";
-import { createTrip, listStaff, setTripCrew } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getStaffingView } from "@/features/crew-and-boats/staffing/store";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";

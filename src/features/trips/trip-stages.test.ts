@@ -14,7 +14,7 @@ import {
   userAccounts,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { diveSiteSlugFrom } from "@/lib/sites/dive-site-slug";
 import { fileScopedShopContext } from "@/test/db";
 import { latestTripStage, latestTripStagesByTrip, recordTripStage } from "./trip-stages";

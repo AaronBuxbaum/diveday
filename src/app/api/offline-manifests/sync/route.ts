@@ -8,7 +8,7 @@ import {
 import { recordPreDepartureCheck } from "@/db/boarding/pre-departure-check";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
-import { offlineSyncTripsBelongToShop } from "@/db/trips";
+import { offlineSyncTripsBelongToShop } from "@/db/trips/trips";
 import { checkInBooking, undoCheckInBooking } from "@/features/boarding/check-in";
 import {
   buildOfflineManifestCopies,

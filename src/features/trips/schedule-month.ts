@@ -7,7 +7,7 @@ import {
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import { shiftWeek, weekDates, weekStartOf } from "@/lib/crew-and-boats/week-board";
 import { sellableSeats } from "@/lib/safety/boat-safety";
 import { isoDate, type MonthRef } from "@/lib/time/calendar";

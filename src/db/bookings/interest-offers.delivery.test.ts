@@ -33,7 +33,7 @@ const { listBookableDivers } = await import("@/features/people/divers/store");
 const { capabilities, notificationSendQueue, interests, people } = await import("@/db/schema");
 const { deliverSeatOffer } = await import("./interest-offers");
 const { ensureDepartureInterest } = await import("./interests");
-const { upcomingTripsWithCounts } = await import("@/db/trips-queries.test-support");
+const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
 
 async function context(base: { db: typeof fileCtx.db; shop: typeof fileCtx.shop } = fileCtx) {
   const { db, shop } = base;

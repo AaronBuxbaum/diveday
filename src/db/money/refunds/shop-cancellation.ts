@@ -12,7 +12,7 @@ import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accou
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
 import { bookingPaymentEvents, bookings } from "@/db/schema";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { claimBookingRefund, countCheckoutRefund } from "./cancellation";

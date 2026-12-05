@@ -10,8 +10,8 @@ import {
   shops,
   trips,
 } from "@/db/schema";
-import { editTripSection, getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { editTripSection, getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { DiveDaySession } from "@/lib/accounts/auth";

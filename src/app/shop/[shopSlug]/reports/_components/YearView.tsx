@@ -2,8 +2,8 @@ import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
 import { PeriodNav } from "@/components/PeriodNav";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { buttonClass } from "@/components/ui/button";
-import { weatherCallsInWindow } from "@/db/blowouts";
 import type { DbExecutor } from "@/db/client";
+import { weatherCallsInWindow } from "@/db/trips/blowouts";
 import { readOwnerStats } from "@/features/reports/owner-stats";
 import { counterTaxIncluded } from "@/features/reports/report-lines";
 import {

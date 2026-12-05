@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courses, trips as tripsTable } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { fileScopedShopContext } from "@/test/db";

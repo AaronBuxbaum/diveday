@@ -31,13 +31,13 @@ import {
   trips,
 } from "@/db/schema";
 import { forgetTranslationsOf } from "@/db/shop-setup/shop-text-translations";
-import { liveTrip, notRehearsal } from "@/db/trips-live";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import {
   liveBookingJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
-} from "@/db/trips-queries";
+} from "@/db/trips/trips-queries";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import { sellableSeats } from "@/lib/safety/boat-safety";

@@ -23,7 +23,7 @@ vi.mock("@/db/shop-setup/shops", () => ({
     dockCallMinutes: 30,
   }),
 }));
-vi.mock("@/db/trips", () => ({
+vi.mock("@/db/trips/trips", () => ({
   getTripWithBooked: async () => ({
     id: tripId,
     status: "scheduled",

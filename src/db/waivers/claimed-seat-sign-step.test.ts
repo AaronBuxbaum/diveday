@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as readinessDb from "@/db/boarding/readiness";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { bookings, waiverRecords } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
   claimPartySeat,
   claimPartySeatRecord,

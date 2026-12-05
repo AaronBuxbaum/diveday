@@ -9,7 +9,7 @@ import {
   sendFlySafeCorrections,
 } from "@/db/safety/fly-safe-correction";
 import { bookings, notificationSendQueue, people, trips as tripRows } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification } from "@/lib/messages/notifications";
 import { sealSecret, secretKeyFromEnvironment } from "@/lib/platform/secret-box";
 import { HOUR_MS } from "@/lib/time/clock";

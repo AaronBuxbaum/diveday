@@ -1,6 +1,6 @@
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { TripCrewChange } from "@/db/trips";
+import type { TripCrewChange } from "@/db/trips/trips";
 import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { StaffList } from "./types";
 

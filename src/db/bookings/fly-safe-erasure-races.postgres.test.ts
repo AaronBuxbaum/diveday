@@ -9,7 +9,7 @@ import {
 import { bookings, notificationSendQueue, people, personRoles, trips } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { NotificationProvider } from "@/lib/messages/notifications";

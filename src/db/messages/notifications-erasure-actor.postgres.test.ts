@@ -9,7 +9,7 @@ const { auth } = await import("@/lib/accounts/auth");
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { createBooking } from "@/db/bookings/bookings";
 import { bookings, shops } from "@/db/schema";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import {
   currentSendActor,

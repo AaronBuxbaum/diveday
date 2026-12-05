@@ -22,7 +22,7 @@ import {
   waiverDeliveries,
   waiverRecords,
 } from "@/db/schema";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   ACTIONABLE_PROVIDER_STATUSES,
   type ProviderEmailStatus,

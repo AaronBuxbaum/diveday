@@ -1,4 +1,4 @@
-import type { TripDiveDraft } from "@/db/trips";
+import type { TripDiveDraft } from "@/db/trips/trips";
 import { DOCK_DAY_LIMITS } from "@/lib/sites/diver-planning";
 
 /**

@@ -2,7 +2,7 @@ import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import { executedDives, tripSightings, trips } from "@/db/schema/index";
-import { livePublicTripForShop, notRehearsal } from "@/db/trips";
+import { livePublicTripForShop, notRehearsal } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
 import { type MonthSightings, type MonthSpeciesTally, rankMonthSightings } from "./rules";

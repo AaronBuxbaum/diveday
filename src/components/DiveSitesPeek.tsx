@@ -2,7 +2,7 @@ import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { SectionCard } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { TripSitePeek } from "@/db/trips";
+import type { TripSitePeek } from "@/db/trips/trips";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import { diveSiteDepthText } from "@/i18n/unit-labels";

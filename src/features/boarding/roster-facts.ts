@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, orders, people, priorVisits, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { sharedInHorizonReadiness } from "@/features/boarding/blockers";
 import { type AboardBlockerKind, aboardBlockerKind } from "@/lib/boarding/readiness";
 import { nowDate } from "@/lib/time/clock";

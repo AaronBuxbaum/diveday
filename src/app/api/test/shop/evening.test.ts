@@ -5,7 +5,7 @@ import { listFitAdjustedReturns } from "@/db/gear/gear";
 import { bookings, rollCallEvents, type Shop, trips } from "@/db/schema";
 import { AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE } from "@/db/seed/boat-at-sea";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { assembleEveningClose, getDayCloseout } from "@/features/day/today";
 import { nowDate } from "@/lib/time/clock";

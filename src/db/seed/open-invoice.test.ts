@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
 import { countOpenTripOrders } from "@/db/money/orders";
 import { orders } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
 import { seededShopContext } from "@/test/db";
 import { OPEN_INVOICE_DESCRIPTION } from "./open-invoice";

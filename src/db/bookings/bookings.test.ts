@@ -31,8 +31,8 @@ import {
   reinstateTrip,
   setTripCrew,
   setTripStatus,
-} from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+} from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issueWaiverRequest } from "@/db/waivers/waivers";
 import { createDiver } from "@/features/people/divers/store";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
@@ -391,7 +391,7 @@ describe("createBooking (in-memory PGlite)", () => {
     const unknown = await bookVisitor(db, shop.id, "00000000-0000-4000-8000-000000000000");
     expect(unknown).toEqual({ ok: false, reason: "trip_unavailable" });
 
-    const { setTripStatus } = await import("@/db/trips");
+    const { setTripStatus } = await import("@/db/trips/trips");
     await setTripStatus(db, shop.id, open.id, "cancelled");
     const onCancelled = await bookVisitor(db, shop.id, open.id);
     expect(onCancelled).toEqual({ ok: false, reason: "trip_unavailable" });
@@ -3443,7 +3443,7 @@ describe("createBookingParty declaration writes", () => {
 });
 
 /**
- * **What holds a seat** — `seatHeld` (`src/db/trips-queries.ts`), the predicate
+ * **What holds a seat** — `seatHeld` (`src/db/trips/trips-queries.ts`), the predicate
  * issue #1209 made necessary.
  *
  * Before it, every capacity count in the app asked "is this booking not

@@ -24,8 +24,8 @@ import {
   trips,
   workOrders,
 } from "@/db/schema/index";
-import { tripPrimarySiteId } from "@/db/trip-primary-site";
-import { liveTrip } from "@/db/trips";
+import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
+import { liveTrip } from "@/db/trips/trips";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import type { RecentRef } from "@/lib/platform/recent-refs";

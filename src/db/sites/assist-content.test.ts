@@ -16,7 +16,7 @@ import {
   recordTranslation,
   translatedOr,
 } from "@/db/shop-setup/shop-text-translations";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import {
   autoFillRecapLine,
   draftRecapLine,

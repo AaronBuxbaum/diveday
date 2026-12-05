@@ -7,7 +7,7 @@ import {
   getTripCrewIds,
   listStaff,
   setTripCrew,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
@@ -84,7 +84,7 @@ it("does not require shifts when the shop explicitly disables shift scheduling",
 
 it("does not auto-seat standing crew until every meeting has shift coverage", async () => {
   const { db, shop, personId, trip } = await fixture();
-  const { seatStandingCrew } = await import("@/db/trips-crew");
+  const { seatStandingCrew } = await import("@/db/trips/trips-crew");
   const days = [
     { startsAt: trip.startsAt, endsAt: trip.endsAt },
     { startsAt: new Date("2031-06-02T12:00:00Z"), endsAt: new Date("2031-06-02T16:00:00Z") },

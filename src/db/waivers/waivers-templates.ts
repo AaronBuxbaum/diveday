@@ -28,8 +28,8 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { operationalWindow } from "@/lib/day/operational-window";
 import { nowDate } from "@/lib/time/clock";
 import {

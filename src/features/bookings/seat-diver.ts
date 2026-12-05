@@ -20,8 +20,8 @@ import {
   type FlySafeCorrectionOutcome,
 } from "@/db/safety/fly-safe-correction";
 import { people, trips } from "@/db/schema/index";
-import { type SendRescheduleNoticesOptions, sendSeatMoveNotice } from "@/db/trip-rescheduled";
-import { liveTrip } from "@/db/trips";
+import { type SendRescheduleNoticesOptions, sendSeatMoveNotice } from "@/db/trips/trip-rescheduled";
+import { liveTrip } from "@/db/trips/trips";
 import {
   type IssueAndDeliverWaiverResult,
   issueWaiverOnJoin,

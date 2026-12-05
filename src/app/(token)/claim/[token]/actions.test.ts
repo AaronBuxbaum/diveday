@@ -64,7 +64,7 @@ const { verifyBookingCapability } = await import("@/db/bookings/booking-capabili
 const { bookings, people, waiverRecords } = await import("@/db/schema");
 const { nowDate } = await import("@/lib/time/clock");
 const { issuePartySeatClaims } = await import("@/features/bookings/seat-claims/store");
-const { upcomingTripsWithCounts } = await import("@/db/trips-queries.test-support");
+const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
 const { claimSeatAction } = await import("./actions");
 
 async function party() {

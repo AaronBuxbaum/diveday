@@ -316,7 +316,7 @@ export type ManifestDiverInput = {
    *
    * They stay on the manifest, and that part was already right: the roster
    * reads every non-cancelled booking on purpose (`seatHeld`,
-   * src/db/trips-queries.ts), because a diver marked absent is still the
+   * src/db/trips/trips-queries.ts), because a diver marked absent is still the
    * crew's to account for. What they must not do is read as a diver who is
    * merely late. Until the counter could write this status no such row
    * existed, so the manifest carried one booking signal — {@link checkedIn} —

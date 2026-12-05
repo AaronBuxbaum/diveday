@@ -1,4 +1,4 @@
-import type { upcomingSessionsByCourse } from "@/db/trips";
+import type { upcomingSessionsByCourse } from "@/db/trips/trips";
 import { type listShelfCourses, SHELF_COURSE_COUNT } from "@/features/training/courses";
 import type { listTripLenses } from "@/features/trips/trip-lenses";
 import type { DiverTranslator } from "@/i18n/messages";

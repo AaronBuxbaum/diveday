@@ -6,8 +6,8 @@ import {
   recordPaperCourseForm,
   requiredCourseFormsForTrips,
 } from "@/db/training/course-forms";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { withinDeskHours } from "./clock";
 import { signedAtFor } from "./waiver-evidence";

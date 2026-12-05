@@ -23,7 +23,7 @@ import {
 } from "@/db/schema/index";
 import { bringDemoBoatsAtSeaHome } from "@/db/seed/boat-at-sea";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff, liveTrip, seatNotCancelled } from "@/db/trips";
+import { listStaff, liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { recordTripStage } from "@/features/trips/trip-stages";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { tripReservationWindow } from "@/lib/gear/gear";

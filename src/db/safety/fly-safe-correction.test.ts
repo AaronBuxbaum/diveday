@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { drainNotificationRetries, sendNotification } from "@/db/messages/notifications";
 import { bookings, notificationSendQueue, people, trips as tripRows } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { sendDueReminders } from "@/features/messages/reminders";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";

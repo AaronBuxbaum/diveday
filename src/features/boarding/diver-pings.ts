@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { pushTripAlert } from "@/db/messages/push-subscriptions";
 import { bookings, people, shops, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { diverPingPush } from "@/lib/messages/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
 

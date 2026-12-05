@@ -3,7 +3,7 @@ import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { getTripManifests, listUnaccountedForByTrip } from "@/db/boarding/manifests";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { diveSites, people, tripDives, tripStageEvents, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { isStaff } from "@/lib/accounts/authz";
 import {
@@ -170,7 +170,7 @@ export async function latestTripStage(
     // visitor on the storefront, and `tripDiveSiteSummaries` beside it already
     // joins this way. Relying on `validateDiveSites` two modules away is the
     // shape that put another shop's vessel name on the board once already
-    // (`trips.boat_id`, src/db/trips-create.ts) — so the crew name gets the
+    // (`trips.boat_id`, src/db/trips/trips-create.ts) — so the crew name gets the
     // same predicate rather than an argument about which writer could ever
     // mis-tenant `recorded_by_person_id`.
     .leftJoin(
@@ -213,7 +213,7 @@ export async function latestTripStagesByTrip(
     // visitor on the storefront, and `tripDiveSiteSummaries` beside it already
     // joins this way. Relying on `validateDiveSites` two modules away is the
     // shape that put another shop's vessel name on the board once already
-    // (`trips.boat_id`, src/db/trips-create.ts) — so the crew name gets the
+    // (`trips.boat_id`, src/db/trips/trips-create.ts) — so the crew name gets the
     // same predicate rather than an argument about which writer could ever
     // mis-tenant `recorded_by_person_id`.
     .leftJoin(

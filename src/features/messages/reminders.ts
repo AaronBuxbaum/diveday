@@ -22,7 +22,7 @@ import {
 import { readReminderFlySafeHours } from "@/db/safety/fly-safe-plan";
 import type { TripRequirement } from "@/db/schema/index";
 import { bookings, courses, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
-import { notRehearsal, seatHeld } from "@/db/trips";
+import { notRehearsal, seatHeld } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import { type ReminderLink, ReminderLinks } from "@/features/messages/reminder-links";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";

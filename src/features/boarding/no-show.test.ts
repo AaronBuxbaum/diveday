@@ -24,9 +24,9 @@ import {
   tripRequirements,
   trips,
 } from "@/db/schema/index";
-import { createTrip, getTripRoster, listStaff, setTripCrew, setTripStatus } from "@/db/trips";
-import { seatHeld } from "@/db/trips-queries";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip, getTripRoster, listStaff, setTripCrew, setTripStatus } from "@/db/trips/trips";
+import { seatHeld } from "@/db/trips/trips-queries";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";

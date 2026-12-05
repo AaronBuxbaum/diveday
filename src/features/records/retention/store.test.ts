@@ -12,8 +12,8 @@ import {
   tripReadMarks,
   userAccounts,
 } from "@/db/schema/index";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { pendingProofRetentionFixtures } from "@/test/retention-pending-sign-in";
 import { setupRequestForRetention } from "@/test/retention-setup-request";

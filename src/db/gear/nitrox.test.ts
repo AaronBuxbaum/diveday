@@ -4,7 +4,7 @@ import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { bookings, cards, people } from "@/db/schema";
 import { setShopRentalItems } from "@/db/shop-setup/shops.test-support";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { restoreCard } from "@/features/certifications/card-restore";
 import { getTripPrep } from "@/features/trips/trip-prep/store";
 import { fileScopedShopContext } from "@/test/db";

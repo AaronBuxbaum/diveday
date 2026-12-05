@@ -10,8 +10,8 @@ import {
   tripAssignments,
   trips,
 } from "@/db/schema";
-import { crewBusyElsewhere } from "@/db/trips-crew";
-import { liveTrip } from "@/db/trips-live";
+import { crewBusyElsewhere } from "@/db/trips/trips-crew";
+import { liveTrip } from "@/db/trips/trips-live";
 import { rollCallCheckpoints } from "@/lib/boarding/manifests";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

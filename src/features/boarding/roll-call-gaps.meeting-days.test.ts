@@ -10,8 +10,8 @@ import {
   trips,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff } from "@/db/trips";
-import { livePerson } from "@/db/trips-live";
+import { listStaff } from "@/db/trips/trips";
+import { livePerson } from "@/db/trips/trips-live";
 import { fileScopedShopContext } from "@/test/db";
 import { listRollCallGaps, oneRowPerHalf } from "./roll-call-gaps";
 

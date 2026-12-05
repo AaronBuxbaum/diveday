@@ -1,7 +1,7 @@
 import { and, count, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, dateRequestOfferBookings, interests } from "@/db/schema";
-import { seatHeld } from "@/db/trips-queries";
+import { seatHeld } from "@/db/trips/trips-queries";
 
 export type DateRequestBookingRefusal =
   | "date_request_offer_unavailable"

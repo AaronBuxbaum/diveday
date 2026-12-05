@@ -24,7 +24,7 @@ vi.mock("@/app/actions/inquiry", () => ({
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/training/courses/store", () => ({ getCourseBySlug: vi.fn() }));
 vi.mock("@/features/platform/shops-cached", () => ({ shopBySlugCached: vi.fn() }));
-vi.mock("@/db/trips", () => ({ listUpcomingSessionsForCourse: vi.fn() }));
+vi.mock("@/db/trips/trips", () => ({ listUpcomingSessionsForCourse: vi.fn() }));
 vi.mock("@/features/crew-and-boats/crew-away-diver", () => ({
   diverCrewWithAway: vi.fn(async () => []),
 }));
@@ -45,7 +45,7 @@ vi.mock("@/i18n/request", () => ({
 const { submitInquiryAction } = await import("@/app/actions/inquiry");
 const { getCourseBySlug } = await import("@/features/training/courses/store");
 const { shopBySlugCached } = await import("@/features/platform/shops-cached");
-const { listUpcomingSessionsForCourse } = await import("@/db/trips");
+const { listUpcomingSessionsForCourse } = await import("@/db/trips/trips");
 const { assignedPublicStaffProfiles } = await import(
   "@/features/public-site/public-staff-profiles"
 );

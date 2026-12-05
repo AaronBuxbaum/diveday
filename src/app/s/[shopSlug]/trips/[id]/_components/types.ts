@@ -1,7 +1,7 @@
 import type { getBookingReadiness, getTripRequirements } from "@/db/boarding/readiness";
 import type { getBookingForTrip } from "@/db/bookings/bookings";
 import type { DiverRentalFit } from "@/db/gear/rental-fit";
-import type { getTripWithBooked, listTripDives, listTripScheduleDays } from "@/db/trips";
+import type { getTripWithBooked, listTripDives, listTripScheduleDays } from "@/db/trips/trips";
 import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { MarineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverMessageKey } from "@/i18n/messages";

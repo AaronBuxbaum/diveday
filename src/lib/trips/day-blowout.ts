@@ -10,7 +10,7 @@ import { addCalendarDays, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned"
  * offered the second as an alternative. The day call is the same blow-out,
  * once per departure, chosen together: this module decides which departures
  * of a day can be called and which a preset picks; `callDayBlowout` in
- * `src/db/blowouts/` calls them.
+ * `src/db/trips/blowouts/` calls them.
  *
  * Framework-free and clock-free: the caller passes `now` and the shop's zone.
  */

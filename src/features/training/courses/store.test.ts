@@ -26,8 +26,8 @@ import {
   listUpcomingSessionsForCourse,
   nextSessionStartByCourse,
   setTripCrew,
-} from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+} from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { canonicalAgency } from "@/lib/training/courses";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";

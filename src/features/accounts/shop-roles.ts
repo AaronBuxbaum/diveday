@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles } from "@/db/schema/index";
-import { livePerson } from "@/db/trips";
+import { livePerson } from "@/db/trips/trips";
 
 /**
  * Every role at least one of this shop's people holds, deduplicated. The demo

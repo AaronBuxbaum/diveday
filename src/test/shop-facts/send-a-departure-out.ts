@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
 import { trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { MINUTE_MS } from "@/lib/time/clock";
 import { FactRefused } from "./refusal";
 

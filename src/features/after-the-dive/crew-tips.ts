@@ -11,7 +11,7 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { splitTipsEqually } from "@/features/crew-and-boats/crew-sheet";
 
 /**

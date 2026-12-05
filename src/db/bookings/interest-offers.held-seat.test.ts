@@ -22,7 +22,7 @@ const { bookings, interests, people, trips } = await import("@/db/schema");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"
 );
-const { upcomingTripsWithCounts } = await import("@/db/trips-queries.test-support");
+const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
 const ana = { fullName: "Ana Reyes", email: "ana@example.com" };
 const openWater = { level: "open_water" as const, noCertification: false, nitrox: false };
 

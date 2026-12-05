@@ -45,8 +45,8 @@ import {
   stripeRefundFailures,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { CancelledBy, OwedAfterCancelReason } from "@/lib/money/owed-after-cancel";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import {

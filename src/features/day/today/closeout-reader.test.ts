@@ -14,7 +14,7 @@ import {
 } from "@/db/schema";
 import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { addCrewRecapPhoto } from "@/features/after-the-dive/recap/recap-photos.store";
 import { markBookingNoShow } from "@/features/boarding/no-show";
 import { getTripOpenSeatsDebrief } from "@/features/bookings/open-seats/store";

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { getTripCrewAssignments, setTripCrew } from "@/db/trips";
+import { getTripCrewAssignments, setTripCrew } from "@/db/trips/trips";
 
 /** The board's "Copy" form: which departure, the new day and time, and whether its crew comes. */
 export const duplicateSchema = z.object({

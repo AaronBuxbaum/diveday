@@ -3,7 +3,6 @@ import { alias } from "drizzle-orm/pg-core";
 import { isNewerMark } from "@/db/boarding/roll-call-order";
 import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { numberedDiveDay } from "@/db/dive-days";
 import { lockTripCreditPerson, tripCreditBalance } from "@/db/money/trip-credit-ledger";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import {
@@ -15,7 +14,8 @@ import {
   tripCreditEntries,
   trips,
 } from "@/db/schema";
-import { notRehearsal, seatHeld } from "@/db/trips";
+import { numberedDiveDay } from "@/db/trips/dive-days";
+import { notRehearsal, seatHeld } from "@/db/trips/trips";
 import { buddyCreditEntryId, validTripCreditAmount } from "@/lib/money/trip-credit";
 import { rungOffsetMs } from "@/lib/trips/departure-clock";
 
@@ -31,7 +31,7 @@ type Candidate = { shopId: string; buddyBookingId: string; referrerPersonId: str
  * 20261125-buddy-referral-trip-credit): the referrals whose referrer is owed
  * the shop's buddy credit.
  *
- * "Dived" is the shared dive-day rule (`numberedDiveDay`, `src/db/dive-days.ts`)
+ * "Dived" is the shared dive-day rule (`numberedDiveDay`, `src/db/trips/dive-days.ts`)
  * narrowed by everything a credit should not survive: the seat is still held
  * (`no_show` and cancelled earn nothing), the departure is scheduled, real and
  * an hour past its return, and no standing departure roll call says the seat

@@ -103,13 +103,13 @@ optional picker.
 (`ScheduleBuilder.tsx`), Today's by-departure headers (`BlockerGroups.tsx`), calendar-feed event
 titles (`src/features/crew-and-boats/calendar-sync`), offline-manifest header (`src/lib/boarding/offline-manifests.ts`),
 trips CSV export column (`src/db/export/index.ts` — added here, *before* the read-API ADR freezes the
-export schema). Soft same-boat overlap warning on add/move/copy (`src/db/trips-schedule.ts`
+export schema). Soft same-boat overlap warning on add/move/copy (`src/db/trips/trips-schedule.ts`
 returns a warning code; the board renders it) — warning, never refusal, because deliberate
 double-scheduling is real practice. Seeded demo boats land as a new `seed-boats.ts` scenario
 module; board/Today baselines move and the PR says why.
 
 **Slice 3 — buyout = withdrawn from sale.** `trips.visibility`: a `private` trip disappears from
-the public schedule (`upcomingTripsWithCounts` and friends in `src/db/trips-queries.ts`),
+the public schedule (`upcomingTripsWithCounts` and friends in `src/db/trips/trips-queries.ts`),
 structured data (`src/lib/public-site/structured-data.ts`), waitlist promotion (`src/db/waitlist.ts`), and
 last-minute rails (`src/db/last-minute-list.ts`, `trip-promos.ts`); its booking page stays
 reachable by direct link so the organizer fills the roster through the existing party-booking and

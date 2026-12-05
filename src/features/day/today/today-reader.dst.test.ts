@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { shops, trips } from "@/db/schema";
-import { listShopDayDepartures } from "@/db/trips-queries";
+import { listShopDayDepartures } from "@/db/trips/trips-queries";
 import { shopClock } from "@/features/day/shop-clock";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

@@ -10,8 +10,8 @@ import {
   shops,
   waiverRecords,
 } from "@/db/schema/index";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { refileWaiverRecords } from "@/db/waivers/waiver-refile";
 import {
   completeWaiver,

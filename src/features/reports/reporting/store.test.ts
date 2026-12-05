@@ -17,7 +17,7 @@ import {
   userAccounts,
   waiverRecords,
 } from "@/db/schema/index";
-import { deleteTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips";
+import { deleteTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips/trips";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import type { Role } from "@/lib/accounts/authz";
 import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "@/lib/time/zoned";

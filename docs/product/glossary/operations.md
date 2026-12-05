@@ -212,7 +212,7 @@
   sailed boat: while the boat is still there it is about the seat, and once the boat has gone it is
   about the day, and the disclosure's words change to match (`noShowClaim`). **It removes nobody
   from the manifest.** The roster keeps every non-cancelled booking (`getTripRoster`,
-  `src/db/trips-manifest.ts`), because a diver the desk wrote off is still a name the crew must
+  `src/db/trips/trips-manifest.ts`), because a diver the desk wrote off is still a name the crew must
   account for at roll call; the row wears a mark of its own so it cannot read as somebody merely
   late, and it stays in the expected head count until somebody at the boat speaks for them. **The
   evening's souls count is the one place it does subtract, because that line asks a different
@@ -364,7 +364,7 @@
   `crew_away_acknowledgements.csv` keep the trail.
 - **Boat clash** — one hull on two departures whose windows **overlap** (H-20260916-may-one-hull-carry: one hull, one
   departure at a time). Same half-open predicate as the **Crew clash** below
-  (`src/db/trips-clashes.ts`), so a hull that ties up at 12:00 and takes the 12:00 out is the plan
+  (`src/db/trips/trips-clashes.ts`), so a hull that ties up at 12:00 and takes the 12:00 out is the plan
   rather than a defect, and a departure with no boat clashes with nothing. A shop wanting a course
   group and a fun-dive group on one charter models it as one departure with two groups. Said on the
   Move panel before a move lands one (`boatMoveClashes`), and on both departures' pages while it
@@ -569,7 +569,7 @@
   is the existing booking/payment path, not a separate split-payment or charter concept.
 - **Seat held** — the booking status that counts against a departure's capacity: `booked`, checked
   in or not, and nothing else (`seatIsHeld`, `src/lib/boarding/no-show.ts`,
-  spelled once as a `where` clause in `seatHeld`, `src/db/trips-queries.ts`). `cancelled` never held
+  spelled once as a `where` clause in `seatHeld`, `src/db/trips/trips-queries.ts`). `cancelled` never held
   a seat, and `no_show` stopped holding one when the counter gained the power to release it (**seat
   release**). Every seat *count* reads that one predicate — the booking transaction, the restore,
   the walk-in picker, the departure's own record and its capacity floor, the wait-list join, the
@@ -879,7 +879,7 @@
   people — a head count is the practice that leaves people behind, which is why no DiveDay surface
   asks for one. The number printed beside each name is a line number and never an identity; see
   **roll-call order**.
-- **Roll-call order** — the order the manifest lists divers in: **oldest seat first, then the diver's name, then the booking id** (`getTripRoster`, `src/db/trips-manifest.ts`). The screen, the departure log and the saved dock copy all read that one query, so the three can never disagree about who sits where in the list. The **number beside each name is a line number, not the diver's number**: it is that row's position in today's list, so it shifts when a seat is cancelled, when a released seat is resold to somebody else, and when a name is corrected inside a group of seats sold in the same instant. It exists so a person can keep their place down a wet list, and for nothing else — **the roll is still called by name** (see **Manifest**), and no note, message, export or radio call ever refers to a diver as a number. A shop wanting a number a diver keeps for the day (a tank station, a group) does not have one: that is a stored fact about a person on a departure, not a position in a list. The order is stable against a re-read and against a fresh seed of the same data; it is not stable against the roster's own contents changing (issue #1720). The rename case is the owner's accepted cost, not an open question: the name stays the tie-break and no monotonic seat number is added (H-20260916-tiebreaker-user-visible-list, issue #1759).
+- **Roll-call order** — the order the manifest lists divers in: **oldest seat first, then the diver's name, then the booking id** (`getTripRoster`, `src/db/trips/trips-manifest.ts`). The screen, the departure log and the saved dock copy all read that one query, so the three can never disagree about who sits where in the list. The **number beside each name is a line number, not the diver's number**: it is that row's position in today's list, so it shifts when a seat is cancelled, when a released seat is resold to somebody else, and when a name is corrected inside a group of seats sold in the same instant. It exists so a person can keep their place down a wet list, and for nothing else — **the roll is still called by name** (see **Manifest**), and no note, message, export or radio call ever refers to a diver as a number. A shop wanting a number a diver keeps for the day (a tank station, a group) does not have one: that is a stored fact about a person on a departure, not a position in a list. The order is stable against a re-read and against a fresh seed of the same data; it is not stable against the roster's own contents changing (issue #1720). The rename case is the owner's accepted cost, not an open question: the name stays the tie-break and no monotonic seat number is added (H-20260916-tiebreaker-user-visible-list, issue #1759).
 - **Meeting point** — where a diver goes for one departure: the trip's own label and address
   (`trips.meeting_point_label`, `trips.meeting_point_address`, free text and never geocoded, since
   "the gravel lot past the ranger station" is exactly what it exists to name), or the shop's own
@@ -2084,7 +2084,7 @@
   departure into buckets, so a late booking gets only the accurate reminder, never a stale one. An
   external scheduler drives an idempotent cron endpoint; the app holds no timer. See
   [20260721-scheduled-reminder-cadence](../../architecture/decisions/20260721-scheduled-reminder-cadence.md).
-- **Reschedule notice** — the message sent to booked seats when a staffer moves a departure, on the board (Move) or by changing the start on the trip page. Notification kind `trip_rescheduled`: it gives the current date and time, the meeting point when it moved in the same save, and the diver's own trip-prep link. Delivery history is not tracked per seat, so it does not state a prior time or claim that the recipient already knows the current one. A save that moves only the meeting point says where to meet and gives the current schedule (#2443), by the diver's usual channel (email with a courtesy text, or the text alone for a phone-only diver). The move *holds* it as a **held send** (a held row of `notification_send_queue`, the eight seconds and Undo every staff send takes, ADR 20260906-before-you-ask); a second move inside the hold folds into the first, and a move back to the recorded time sends nothing unless the meeting point moved. A move also re-arms the seat's trip reminders for the new date (#2444). Addressed only to each seat's own person record (a `booked` seat, checked in or not, never a seat whose identity is still held), read off the trip when the hold drains. Rule in `src/lib/messages/held-sends.ts`, the send in `src/db/trip-rescheduled.ts`.
+- **Reschedule notice** — the message sent to booked seats when a staffer moves a departure, on the board (Move) or by changing the start on the trip page. Notification kind `trip_rescheduled`: it gives the current date and time, the meeting point when it moved in the same save, and the diver's own trip-prep link. Delivery history is not tracked per seat, so it does not state a prior time or claim that the recipient already knows the current one. A save that moves only the meeting point says where to meet and gives the current schedule (#2443), by the diver's usual channel (email with a courtesy text, or the text alone for a phone-only diver). The move *holds* it as a **held send** (a held row of `notification_send_queue`, the eight seconds and Undo every staff send takes, ADR 20260906-before-you-ask); a second move inside the hold folds into the first, and a move back to the recorded time sends nothing unless the meeting point moved. A move also re-arms the seat's trip reminders for the new date (#2444). Addressed only to each seat's own person record (a `booked` seat, checked in or not, never a seat whose identity is still held), read off the trip when the hold drains. Rule in `src/lib/messages/held-sends.ts`, the send in `src/db/trips/trip-rescheduled.ts`.
 - **Seat move** — a staffer moving one booked seat to another departure from its roster row ("Move to another departure"). The same booking row changes trip, so its order, payment, waiver, `/ready` link and notes go with it; nothing is charged or refunded, and a paid seat that now lists higher is said back as owed. What was said about the old day (the conditions briefing, the "Anything changed?" answer, a pickup time, running late) is cleared, and a standing **Ask to move** is answered, so the new date's page may be asked about afresh. The new seat is measured as a new staff seat (capacity, divers-only limit, course ratio, a course's card and age on the new session's date, and the certification gate, which refuses), only between departures of the same kind, and never for a seat at roll call, on a buddy team or leading a party. The diver gets a **reschedule notice** worded for a seat ("we moved your seat to…"), sent at once rather than held. `moveBooking` in `src/db/bookings/bookings/`, consequences in `moveSeat` (`src/features/bookings/seat-diver.ts`); see [20261013-staff-move-a-seat](../../architecture/decisions/20261013-staff-move-a-seat.md).
 - **Inbox seat** (the seat an Inbox message is about) — the open seats a staff Inbox row names for a diver's message. Inside the **running late** window it is the one seat about to sail, and only there may the row offer "Mark running late". Outside it, every seat the sender held when they wrote (booked, on a scheduled departure that has not sailed), soonest first; with more than one, each is named and each gets its own "Move" naming its departure, because only the desk can tell which seat the words are about. A seat booked after the message, a canceled seat and a stranger's message name nothing. Naming a seat opens its roster row; nothing on the Inbox moves a seat (**seat move** does). `inboxSeats` in `src/features/messages/inbox-seats.ts`.
 - **Night-before brief** — the 24-hour reminder's text: the crew's plain-language conditions, a
@@ -2175,7 +2175,7 @@
   the only writer of that status, it is one staffer's deliberate tap on one seat, and check-in
   refuses anything but a `booked` seat — so the sighting is always the older statement, and the
   escape only ever let 06:40 beat 07:15. **The rule is one predicate**, `diveDay()` in
-  `src/db/dive-days.ts` (issue #1694, ruled H-20260916-may-diveday-assert-about), and every reader applies it; the recap's own count
+  `src/db/trips/dive-days.ts` (issue #1694, ruled H-20260916-may-diveday-assert-about), and every reader applies it; the recap's own count
   (`getRecapPageData`, `src/features/after-the-dive/recap/store.ts`), the counter's name-match prompt
   (`SimilarDiver.lastDiveDayAt`, `src/features/people/divers/store.ts`) call `diveDay()` whole, and the fly-safe
   reader (`peopleWhoDivedBefore`, `src/db/after-the-dive/executed-dives.ts`) calls its halves apart. **A cancelled departure the crew logged a
@@ -2211,7 +2211,7 @@
   Divers." on the diver's booked moment, and only on a link mailed to the contact on file, never a
   booking redirect. One number for every reader: the distinct days in the shop's zone, merged
   across the diver's own diver seats that are not held (`numberedDiveDay` in
-  `src/db/dive-days.ts`) and imported visits (`mergeShopHistory`), up to and including this
+  `src/db/trips/dive-days.ts`) and imported visits (`mergeShopHistory`), up to and including this
   departure's own local day (`diveDayOrdinal` in `src/lib/people/prior-visits.ts`), so an afternoon boat
   after a morning one is the same day, two future boats on different dates are two different
   counts, and a day they rode along or snorkeled is not counted. The recap's ordinal and the rows
@@ -2367,7 +2367,7 @@
   manifest roster, and since the counter could release a seat the two have drifted further apart
   than a filter. The manifest still lists every non-cancelled booking, no-shows included, because a
   name the desk wrote off is a name the crew must account for at roll call (`getTripRoster`,
-  `src/db/trips-manifest.ts`) — but the seat behind that name may since have been sold to somebody
+  `src/db/trips/trips-manifest.ts`) — but the seat behind that name may since have been sold to somebody
   else, so one departure can carry two names for one seat and count it once. Fill rate is a
   commercial measure of seats that earned; the manifest is a head count of who may come aboard,
   which is why carrying more bodies than seats is something it *says* (`summary.overCapacity`)
@@ -2444,7 +2444,7 @@
 - **Ask to move** — a diver's request, from their own `/ready`, that the shop move their seat to another date ([H-20261014-ask-to-move](../human-decisions/H-20261014-ask-to-move.md)). Offered on a paid seat the diver may still release where cancelling would return nothing right away: past the free-cancellation window, or on a trip with none. It is a request, not a move: it files one Inbox row per booking and departure on the `page` channel, naming the booking (`inbound_messages.booking_id`, `recordMoveAsk` in `src/db/messages/inbound-messages.ts`), and the page then says it was asked while that row stands. Staff decide, and a move is a **seat move**, which answers the ask; one staff answered or deleted no longer stands, and asking again files it anew.
 - **Reply notes** — what AI should know when it drafts a reply to a diver, in the shop's own words: where to park, which wetsuits it rents, what to bring. One box under the AI switch in Settings → Features ("Notes for AI"), drawn only while the shop's AI suggestions are lit, and an owner or manager changes it with the page’s one Save (Aaron, 2026-10-23; it began at the foot of the Inbox); and the `inbox-draft` assist reads it beside the schedule, prices and desk hours, so a time or price written there is one a draft may quote. Never a diver's details. Column `shops.reply_notes`, read by `replyFacts` (`src/features/ai/inbox-assists.ts`).
 - **Weather day** — on Reports, a shop-local day with at least one departure the weather called
-  off and that stayed called off (`weatherCallsInWindow`, `src/db/blowouts/reads.ts`; fifth loop, item
+  off and that stayed called off (`weatherCallsInWindow`, `src/db/trips/blowouts/reads.ts`; fifth loop, item
   27). A departure reinstated after the call and sailed is not counted (dive-domain review F2). One
   afternoon boat called while three others ran still makes it a day, so the words are "days with a
   weather call", never "days lost" (N4). "Moved to another date" counts a diver from a called-off

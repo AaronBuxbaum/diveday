@@ -1,7 +1,7 @@
 import { createCertification, reviewCertification } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { createPerson } from "@/db/people/people";
-import { createTrip, listStaff } from "@/db/trips";
+import { createTrip, listStaff } from "@/db/trips/trips";
 import { seatDiver } from "@/features/bookings/seat-diver";
 import { HOUR_MS } from "@/lib/time/clock";
 

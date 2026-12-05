@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, courses, people, shops, trips } from "@/db/schema/index";
-import { liveTrip, seatHeld } from "@/db/trips";
+import { liveTrip, seatHeld } from "@/db/trips/trips";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 
 import { agencyCheckOffered } from "@/lib/certifications/agency-check";

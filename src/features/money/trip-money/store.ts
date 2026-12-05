@@ -19,7 +19,7 @@ import {
   orderLineItems,
   orders,
 } from "@/db/schema/index";
-import { seatNotCancelled } from "@/db/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { paymentMarkFactsForTrip } from "@/features/money/payment-marks";
 import { netOfRefund, type TripMoney, tallyTripMoney } from "./rules";
 

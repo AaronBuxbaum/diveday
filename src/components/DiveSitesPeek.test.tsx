@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { TripSitePeek } from "@/db/trips";
+import type { TripSitePeek } from "@/db/trips/trips";
 import { diverTranslator } from "@/i18n/messages";
 import { DiveSitesPeek } from "./DiveSitesPeek";
 

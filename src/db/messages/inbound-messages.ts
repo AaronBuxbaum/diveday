@@ -13,7 +13,7 @@ import {
   staffReplies,
   trips,
 } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips-live";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import {
   type InboundChannel,
   MOVE_ASK_NOTE_MAX_LENGTH,

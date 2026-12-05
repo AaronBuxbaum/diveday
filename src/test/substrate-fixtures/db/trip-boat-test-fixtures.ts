@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 
 export async function boatTripFixture(db: AppDb, shop: { id: string }) {

@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
 import type { AppDb } from "@/db/client";
 import { people, personRoles, shops, tripAssignments, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import {
   countBothClaims,
   groupCrewAssignments,
@@ -57,7 +57,7 @@ export async function courseCrewCountsByTrip(
     // `trip_assignments` carries no shop_id of its own; proving the trip
     // itself belongs to shopId (not just the assigned person) is what closes
     // the cross-tenant read this table's shape allows (CR-007 review
-    // finding — mirrors getTripCrewIds's already-fixed join, src/db/trips.ts).
+    // finding — mirrors getTripCrewIds's already-fixed join, src/db/trips/trips.ts).
     // Every current caller already pre-filters tripIds to this shop, but the
     // helper itself shouldn't depend on that discipline.
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))

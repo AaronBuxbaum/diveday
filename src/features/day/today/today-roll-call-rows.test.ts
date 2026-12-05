@@ -5,7 +5,7 @@ import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { cancelBooking } from "@/db/bookings/bookings";
 import { rollCallEvents as rollCallEventsTable, tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowMs } from "@/lib/time/clock";

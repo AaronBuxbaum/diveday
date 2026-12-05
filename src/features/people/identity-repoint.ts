@@ -15,7 +15,7 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema/index";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
 import { nowDate } from "@/lib/time/clock";

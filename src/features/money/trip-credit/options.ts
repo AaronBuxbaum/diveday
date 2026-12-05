@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, isNull, not, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookingPayments, bookings, shops, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { seatCheckoutCharge } from "@/lib/money/deposits";
 import { nowDate } from "@/lib/time/clock";
 import { unsupportedTripCreditSource } from "./sources";

@@ -47,7 +47,7 @@ export type MinimumSeatsState =
   | { kind: "short"; minimum: number; shortfall: number; decidesAt: Date }
   /**
    * Short, and the deadline has passed: this departure is owed a cancellation.
-   * The sweep (`src/db/trips-minimum.ts`) is what actually cancels it, so a
+   * The sweep (`src/db/trips/trips-minimum.ts`) is what actually cancels it, so a
    * surface rendering this state is showing a trip the next pass will take
    * off the board — which is exactly what staff need to see in the window
    * where they can still ring around and save it.

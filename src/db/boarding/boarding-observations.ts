@@ -12,8 +12,8 @@ import {
   people,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { heldSeatCounts, sellableCapacity } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { heldSeatCounts, sellableCapacity } from "@/db/trips/trips-queries";
 import { isStaff } from "@/lib/accounts/authz";
 import {
   type BoardingObservationConflict,

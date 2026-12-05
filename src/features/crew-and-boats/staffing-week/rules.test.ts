@@ -828,7 +828,7 @@ describe("staffGapForCourseGap", () => {
  * both boats as if it were a shift pattern.
  *
  * The rule is the **window**, never the day, and it is the same half-open
- * predicate the roster refuses on (`src/db/trips-crew.ts`): a morning boat plus
+ * predicate the roster refuses on (`src/db/trips/trips-crew.ts`): a morning boat plus
  * an afternoon boat is an ordinary double shift, and a warning that is
  * routinely wrong is one a crew learns to click past (#757, #1203).
  */

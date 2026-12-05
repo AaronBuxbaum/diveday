@@ -13,7 +13,7 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { markPersonRunningLate } from "@/features/boarding/running-late";
 import {
   type CancellationRefundSeen,

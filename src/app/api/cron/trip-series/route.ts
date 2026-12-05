@@ -1,7 +1,7 @@
 import { getDb } from "@/db/client";
 import { clearFinishedRehearsals } from "@/db/demo/rehearsals";
 import { clearPassedReopensOn } from "@/db/shop-setup/shops";
-import { rollAllSeriesForward } from "@/db/trips";
+import { rollAllSeriesForward } from "@/db/trips/trips";
 import { rollSailedSeriesInterests } from "@/features/bookings/interest-roll";
 import { voidStalePublicPackageInvoices } from "@/features/money/stale-package-invoices";
 import { cronRoute } from "@/features/platform/cron-route";

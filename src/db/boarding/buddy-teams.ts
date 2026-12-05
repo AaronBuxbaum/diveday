@@ -16,8 +16,8 @@ import {
   tripAssignments,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   type PartyDeparture,
   type PartyLeftReason,

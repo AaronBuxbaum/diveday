@@ -89,7 +89,7 @@ loses the lead entirely.
 1. **[M] Make course sessions on the schedule link to their course page.** In
    `src/app/shop/[shopSlug]/schedule/page.tsx`, the "Course session · {title}" line renders as
    plain text. Wrap the course title in a `Link` to `/shop/[shopSlug]/courses/[slug]` (the slug
-   is available on the trip's course relation; check `src/db/trips.ts` for the query shape). Keep
+   is available on the trip's course relation; check `src/db/trips/trips.ts` for the query shape). Keep
    the existing visual style, add a hover/focus underline. Verify: from the public schedule,
    signed out, you can tap through to the course page. Add a line to the e2e schedule spec.
    **Done — this PR.**
@@ -217,7 +217,7 @@ soften it. If the trip is full, the sticky mobile CTA disappears entirely instea
    **Done — this PR.** `PublicShopChrome.tsx` (new), mounted from the shop layout.
 10. **[M] Synchronize calendar and list.** In `schedule/page.tsx`, pass the selected month into
     the trip-list query so the list follows the calendar, or scroll-link the list to the chosen
-    day. Read `src/db/trips.ts` for the paged query; add a unit test for the month-filtered
+    day. Read `src/db/trips/trips.ts` for the paged query; add a unit test for the month-filtered
     variant. This is the single most confusing behavior on the page.
     **Done** — the core month-bound fix already shipped in an earlier commit this session
     (`5c82a84`, predates this PR's doc tracking); this PR builds further schedule fixes on top.
@@ -252,7 +252,7 @@ soften it. If the trip is full, the sticky mobile CTA disappears entirely instea
     **Done — this PR.**
 17. **[M] Add "previous page" to schedule pagination**, or replace jump-to-start with true
     bidirectional keyset paging in `schedule/page.tsx` (`pagedUpcomingTripsWithCounts` in
-    `src/db/trips.ts` needs a backward cursor).
+    `src/db/trips/trips.ts` needs a backward cursor).
     **Done — this PR.** `src/lib/schedule-pagination.ts` (new) implements the backward cursor.
 18. **[S] Show a running party total.** In `BookingSections.tsx`, when party size > 1 render
     "3 divers × $120 = $360" above the submit button. Locale-aware formatting.

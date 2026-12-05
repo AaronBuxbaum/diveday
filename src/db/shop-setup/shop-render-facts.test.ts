@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { countGearItems } from "@/db/gear/gear";
 import { orders, people, shops } from "@/db/schema";
-import { countShopTrips } from "@/db/trips";
+import { countShopTrips } from "@/db/trips/trips";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { shopRenderFacts } from "./shop-render-facts";
 

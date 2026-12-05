@@ -42,7 +42,7 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import { buddyReferredSeatsForWindow } from "@/features/bookings/buddy-referrals";
 import type { ShopYearDay, ShopYearInput } from "@/features/reports/shop-year";
 import { canViewShopReports } from "@/lib/accounts/authz";
@@ -446,7 +446,7 @@ export async function getMonthlyReport(
   // `invoiceRevenue`, `invoiceBookingAmounts`, `tipTotals`) join on this alone.
   // That is not a gap, and adding `liveTrip()` to them would filter against a
   // state the product cannot produce: every one of them reaches `trips`
-  // *through* `bookings`, and `deleteTrip` (src/db/trips-schedule.ts) refuses
+  // *through* `bookings`, and `deleteTrip` (src/db/trips/trips-schedule.ts) refuses
   // with `has_roster` any departure that has ever held a booking, cancelled
   // ones included, under a row lock. So a deleted departure has no payment, no
   // checkout, no invoice and no tip, and the month's revenue and its seats

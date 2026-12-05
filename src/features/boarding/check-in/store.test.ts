@@ -14,8 +14,8 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema/index";
-import { getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { displayStoredPhone } from "@/lib/people/forgiving-fields";

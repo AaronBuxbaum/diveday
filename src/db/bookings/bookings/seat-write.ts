@@ -13,8 +13,8 @@ import type { CreatePersonInput } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { bookings, people, personRoles, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { heldSeatCounts, sellableCapacity } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { heldSeatCounts, sellableCapacity } from "@/db/trips/trips-queries";
 import { rowCanBeReactivated } from "@/lib/boarding/no-show";
 import {
   bookingIdentityColumns,

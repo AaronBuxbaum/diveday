@@ -7,7 +7,7 @@ import { type AppDb, getDb } from "@/db/client";
 import { recordShopActivity } from "@/db/day/shop-activity";
 import { getShopById } from "@/db/shop-setup/shops";
 import { getDiveSite, listDiveSites } from "@/db/sites/dive-sites";
-import { holdRescheduleNotice } from "@/db/trip-rescheduled";
+import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import {
   createTripOrRefusal,
   createTripSeriesOrRefusal,
@@ -17,7 +17,7 @@ import {
   listStaff,
   moveTrip,
   setTripCrew,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
 import type { MovePreflight } from "@/features/bookings/move-preflight";
 import { getMovePreflight } from "@/features/bookings/move-preflight";

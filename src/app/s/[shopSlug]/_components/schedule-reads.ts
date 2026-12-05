@@ -6,7 +6,7 @@ import {
   tripDiveSiteSummaries,
   upcomingScheduleRange,
   upcomingSessionsByCourse,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import { getShopReviewAggregate } from "@/features/after-the-dive/reviews";
 import { listBoats } from "@/features/crew-and-boats/boats";
 import { siteSightings } from "@/features/sites/trip-sightings";

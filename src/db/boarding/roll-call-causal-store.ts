@@ -8,8 +8,8 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema";
-import { rollCallDayIndex } from "@/db/trip-meeting-windows";
-import { liveTrip } from "@/db/trips-live";
+import { rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
+import { liveTrip } from "@/db/trips/trips-live";
 import {
   effectiveRollCallKey,
   foldEffectiveRollCallEvidence,

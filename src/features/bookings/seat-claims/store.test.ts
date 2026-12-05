@@ -21,8 +21,8 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema/index";
-import { createTrip, listStaff, setTripCrew } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getWaiverSignerOnFile } from "@/db/waivers/waiver-signing";
 import { issueWaiverRequest, recordWaiverTemplate } from "@/db/waivers/waivers";
 import { getWaiverForToken } from "@/db/waivers/waivers-completion";

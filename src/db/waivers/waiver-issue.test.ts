@@ -26,8 +26,8 @@ import {
   setCourseFormRequirements,
 } from "@/db/training/course-forms";
 import { signCourseForm } from "@/db/training/course-forms.test-support";
-import { listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getDiverProfile } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";

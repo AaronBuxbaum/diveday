@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
 import { trips } from "@/db/schema/index";
-import { createTrip, liveTrip } from "@/db/trips";
+import { createTrip, liveTrip } from "@/db/trips/trips";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 import { FactRefused } from "./refusal";

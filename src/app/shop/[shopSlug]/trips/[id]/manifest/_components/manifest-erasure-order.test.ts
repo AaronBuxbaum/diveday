@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
-import { getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
   signRosterConfirmation,
   verifyRosterConfirmation,

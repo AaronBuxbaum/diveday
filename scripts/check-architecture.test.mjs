@@ -169,16 +169,16 @@ describe("the seams", () => {
 
   it("sends everything outside src/db through the trips barrel", async () => {
     const root = await fixture({
-      "src/app/trip/page.tsx": 'import { getTripRecord } from "@/db/trips-record";\n',
-      "src/components/Roster.tsx": 'import type { TripRoster } from "@/db/trips-manifest";\n',
-      "src/app/trip/ok.tsx": 'import { getTripRecord } from "@/db/trips";\n',
+      "src/app/trip/page.tsx": 'import { getTripRecord } from "@/db/trips/trips-record";\n',
+      "src/components/Roster.tsx": 'import type { TripRoster } from "@/db/trips/trips-manifest";\n',
+      "src/app/trip/ok.tsx": 'import { getTripRecord } from "@/db/trips/trips";\n',
       "src/app/trip/reader.tsx": 'import { getTripOverview } from "@/db/trip-overview";\n',
       "src/db/today.ts": 'import { listStaff } from "./trips-crew";\n',
       "src/app/trip/other.tsx": 'import { x } from "@/db/trip-promos";\n',
     });
     expect(flat(await collectViolations(root)).sort()).toEqual([
-      expect.stringContaining("src/app/trip/page.tsx: imports @/db/trips-record"),
-      expect.stringContaining("src/components/Roster.tsx: imports @/db/trips-manifest"),
+      expect.stringContaining("src/app/trip/page.tsx: imports @/db/trips/trips-record"),
+      expect.stringContaining("src/components/Roster.tsx: imports @/db/trips/trips-manifest"),
     ]);
   });
 });

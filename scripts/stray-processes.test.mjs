@@ -268,7 +268,7 @@ describe("diagnoseCommand", () => {
     expect(diagnoseCommand("curl -s https://api.github.com/user")).toBeUndefined();
     expect(diagnoseCommand("curl -s https://api.github.com/rate_limit")).toBeUndefined();
     expect(diagnoseCommand("git ls-remote origin HEAD")).toBeUndefined();
-    expect(diagnoseCommand("pnpm test src/db/trips.test.ts")).toBeUndefined();
+    expect(diagnoseCommand("pnpm test src/db/trips/trips.test.ts")).toBeUndefined();
   });
 });
 

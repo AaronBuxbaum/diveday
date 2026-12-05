@@ -6,7 +6,7 @@ import { ReviewLedger } from "@/components/ShopReviews";
 import { StarRating } from "@/components/StarRating";
 import { buttonClass } from "@/components/ui/button";
 import { getDb } from "@/db/client";
-import { getTripWithBooked, pagedUpcomingTripsWithCounts } from "@/db/trips";
+import { getTripWithBooked, pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import {
   getShopReviewAggregate,
   listPublishedShopReviewsPage,

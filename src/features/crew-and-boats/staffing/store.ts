@@ -24,7 +24,7 @@ import {
   liveTrip,
   type StaffPerson,
   seatNotCancelled,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import {
   crewGapFor,
   type StaffGapCode,
@@ -91,7 +91,7 @@ export type StaffingCrewGaps = {
  * instructor busy on Thursday and free for the two days they are teaching.
  * The meeting windows are `trip_schedule_days`, the same rows the schedule
  * board's week reads for exactly this reason (`weekBoard`,
- * src/db/trips-queries.ts).
+ * src/db/trips/trips-queries.ts).
  */
 export type StaffCrewingTrip = {
   tripId: string;
@@ -242,7 +242,7 @@ export async function getStaffingView(
       // places between loads with nothing underneath them changing.
       //
       // **Title before id**, as the schedule board's keyset page now orders
-      // too (`src/db/trips-queries.ts`, issue #2175). `trips.id` is
+      // too (`src/db/trips/trips-queries.ts`, issue #2175). `trips.id` is
       // `defaultRandom()`, so an id tiebreak is
       // stable within one database and *random across reseeds* — which is
       // exactly the shape the `staffing-week-crew-clash` capture was showing:
@@ -314,7 +314,7 @@ export async function getStaffingView(
   // When each departure actually meets. `trips.starts_at`/`ends_at` bound the
   // whole run, so a three-day course is one 57-hour window and nothing else
   // here can tell which days of it a person is committed to — the same reason
-  // `weekBoard` joins these rows (src/db/trips-queries.ts). A departure with no
+  // `weekBoard` joins these rows (src/db/trips/trips-queries.ts). A departure with no
   // rows at all meets once, on its own window, which is every ordinary boat.
   const meetingsByTrip = await tripMeetings(db, shopId, [...tripMap.keys()]);
   const meetingsFor = (trip: typeof trips.$inferSelect): TripMeeting[] =>

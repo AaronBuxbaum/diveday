@@ -10,7 +10,7 @@ import {
   teachesSessionAsRostered,
   trustedCrewOfTrips,
 } from "@/db/training/training-mark-resolve";
-import { livePerson, liveTrip } from "@/db/trips";
+import { livePerson, liveTrip } from "@/db/trips/trips";
 import { canConfigureTrips } from "@/lib/accounts/authz";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";

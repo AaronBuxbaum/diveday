@@ -1,5 +1,5 @@
 import type { listedDepartureSummaries } from "@/app/s/[shopSlug]/_components/schedule-reads";
-import type { pagedUpcomingTripsWithCounts } from "@/db/trips";
+import type { pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { offSeason } from "@/features/trips/off-season";
 import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";

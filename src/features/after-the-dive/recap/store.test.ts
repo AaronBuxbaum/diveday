@@ -21,8 +21,8 @@ import {
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { setShopCurrency, setShopReviewUrl } from "@/db/shop-setup/shops";
-import { createTrip, getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { recordCourseNextStep } from "@/features/training/course-next-step";
 import { toDiverLocale } from "@/i18n/settings";
@@ -218,7 +218,7 @@ describe("getRecapPageData", () => {
     // and nobody then marked `no_show` is still `booked`, so the day counts.
     // Only the fly-safe reader consults the roll call, and only to *add* a
     // day a later desk word struck. If this should change, it changes in
-    // `src/db/dive-days.ts` for every reader at once, and this test with it.
+    // `src/db/trips/dive-days.ts` for every reader at once, and this test with it.
     const { db, shop, reef, bookingId } = await recapContext();
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("no staff");

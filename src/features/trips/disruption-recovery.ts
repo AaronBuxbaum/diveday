@@ -10,7 +10,7 @@ import {
   tripBlowouts,
   trips,
 } from "@/db/schema";
-import { seatHeld } from "@/db/trips";
+import { seatHeld } from "@/db/trips/trips";
 import { isStaff } from "@/lib/accounts/authz";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";

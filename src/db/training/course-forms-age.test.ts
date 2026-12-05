@@ -11,7 +11,7 @@ import {
   people,
   trips,
 } from "@/db/schema";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import {
   getCourseBySlug,
   getCourseTemplateUpdate,

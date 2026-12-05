@@ -20,7 +20,7 @@ import {
   priorVisits,
   trips,
 } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
 import { ARRIVAL_RETRACTION_SUPERSEDED } from "@/lib/boarding/arrival";
 import {

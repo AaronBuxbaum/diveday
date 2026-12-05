@@ -27,7 +27,7 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { getCourseFormsForBooking } from "@/db/training/course-forms";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   courseFormsLinkPath,
   readinessWaiverLinkPath,

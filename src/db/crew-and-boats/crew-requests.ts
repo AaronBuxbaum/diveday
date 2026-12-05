@@ -13,8 +13,8 @@ import {
   trips,
 } from "@/db/schema";
 import { courseCrewCountsByTrip } from "@/db/training/course-crew-counts";
-import { liveTrip } from "@/db/trips-live";
-import { bookedDiversCount, seatNotCancelled } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { bookedDiversCount, seatNotCancelled } from "@/db/trips/trips-queries";
 import { canManageStaffAccounts, canReadCrewAwayNote, STAFF_ROLES } from "@/lib/accounts/authz";
 import {
   type AvailabilityBlock,

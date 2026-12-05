@@ -20,7 +20,7 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { setTripStatus } from "@/db/trips";
+import { setTripStatus } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";

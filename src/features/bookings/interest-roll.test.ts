@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { courses, interests, shops, trips } from "@/db/schema/index";
-import { createTrip, createTripSeries } from "@/db/trips";
+import { createTrip, createTripSeries } from "@/db/trips/trips";
 import { createDiver } from "@/features/people/divers/store";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";

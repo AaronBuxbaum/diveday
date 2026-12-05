@@ -11,7 +11,7 @@ import {
   mergeDiverRecords,
 } from "@/db/people/diver-merge";
 import { getMergedIntoPersonId } from "@/db/people/people";
-import { countCrewDeparturesNotHome } from "@/db/trips";
+import { countCrewDeparturesNotHome } from "@/db/trips/trips";
 import { deleteDiver, getDiverProfile } from "@/features/people/divers";
 import { formValue, readForm, text, trimmedText } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

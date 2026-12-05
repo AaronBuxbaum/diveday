@@ -18,9 +18,9 @@ import {
   tripRequirements,
   trips,
 } from "@/db/schema";
-import { listCatchUpSince, markTripCaughtUp } from "@/db/trip-read-marks";
-import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listCatchUpSince, markTripCaughtUp } from "@/db/trips/trip-read-marks";
+import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { moveSeat } from "@/features/bookings/seat-diver";
 import { initializeTodayCatchUp, readTodayCatchUp } from "@/features/day/today-catch-up";
 import { tripRescheduledEmail } from "@/lib/messages/notifications/trip-emails";

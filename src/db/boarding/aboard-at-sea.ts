@@ -1,12 +1,12 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, rollCallEvents, tripAssignments, tripStageEvents, trips } from "@/db/schema";
-import { tripHasFinalHome } from "@/db/trip-editability";
-import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trip-meeting-windows";
-import { lockTripRevisionNotificationFence } from "@/db/trip-revision-notification-fence";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
-import { setTripStatus } from "@/db/trips-record";
+import { tripHasFinalHome } from "@/db/trips/trip-editability";
+import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
+import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { setTripStatus } from "@/db/trips/trips-record";
 import { nowDate } from "@/lib/time/clock";
 import { departureUnderway } from "@/lib/trips/day-blowout";
 import { hasSailed } from "@/lib/trips/trips";

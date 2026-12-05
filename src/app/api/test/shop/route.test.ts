@@ -7,7 +7,7 @@ import { getGearItemDetail } from "@/db/gear/gear-register";
 import { listUnfinished } from "@/db/platform/unfinished";
 import { boats, bookings, people, shops, trips } from "@/db/schema";
 import { resetDemoSchedule } from "@/db/seed";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { getShopDayDepartures } from "@/features/day/today";
 import { listGearRentals } from "@/features/gear/gear-rentals/store";

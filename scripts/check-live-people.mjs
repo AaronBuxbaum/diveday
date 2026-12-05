@@ -12,7 +12,7 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  * the `diver` role, so a removed person can still hold a staff role. A read
  * that forgets the filter does not throw: the 2026-10-11 review found the
  * staff list behind every crew picker, the crew-change eligibility read and
- * sign-in all admitting a removed person. `livePerson()` (src/db/trips-live.ts)
+ * sign-in all admitting a removed person. `livePerson()` (src/db/trips/trips-live.ts)
  * is the predicate, the `liveTrip()` of this table.
  *
  * ## What is guarded
@@ -194,7 +194,7 @@ async function main() {
       `Reads of \`people\` that would include a removed person:\n${failures.map((item) => `- ${item}`).join("\n")}`,
     );
     console.error(
-      "Add `livePerson()` (src/db/trips-live.ts) to the query's where clause, or `isNull(people.deletedAt)` under src/lib. Removing a diver sets `people.deleted_at` and leaves the row, and a removed staff member who also dives still holds a staff role. A read that genuinely means removed people too (a by-id read that already proved the person, a name for an activity line, the export bundle) says `diveday:allow-deleted-people: <why>` in a comment inside the query.",
+      "Add `livePerson()` (src/db/trips/trips-live.ts) to the query's where clause, or `isNull(people.deletedAt)` under src/lib. Removing a diver sets `people.deleted_at` and leaves the row, and a removed staff member who also dives still holds a staff role. A read that genuinely means removed people too (a by-id read that already proved the person, a name for an activity line, the export bundle) says `diveday:allow-deleted-people: <why>` in a comment inside the query.",
     );
     process.exit(1);
   }

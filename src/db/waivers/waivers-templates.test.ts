@@ -9,8 +9,8 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
-import { createTrip, listStaff } from "@/db/trips";
-import { setTripCrew } from "@/db/trips-crew";
+import { createTrip, listStaff } from "@/db/trips/trips";
+import { setTripCrew } from "@/db/trips/trips-crew";
 import { operationalWindow } from "@/lib/day/operational-window";
 import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { DEFAULT_WAIVER_TITLE, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";

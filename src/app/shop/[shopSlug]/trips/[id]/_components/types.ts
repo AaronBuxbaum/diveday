@@ -5,7 +5,7 @@ import type {
 } from "@/db/boarding/readiness";
 import type { DepartureInterestRow } from "@/db/bookings/interests";
 import type { listDiveSites } from "@/db/sites/dive-sites";
-import type { getTripRoster, getTripWithBooked, listStaff, listTripDives } from "@/db/trips";
+import type { getTripRoster, getTripWithBooked, listStaff, listTripDives } from "@/db/trips/trips";
 import type { listTripWaiverStatuses } from "@/db/waivers/waivers";
 import type { RentalFit } from "@/lib/trips/dive-prep";
 

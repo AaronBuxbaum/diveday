@@ -34,7 +34,7 @@ import {
   tripReviews,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { crewThanksChoice, isCrewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
 import {
   type CrewThanksRuling,

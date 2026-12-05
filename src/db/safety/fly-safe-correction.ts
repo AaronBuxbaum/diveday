@@ -6,8 +6,8 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
 import { isTransactionExecutor, queryAll } from "@/db/platform/query-helpers";
 import { bookings, notificationSendQueue, people, shops, trips } from "@/db/schema";
-import { livePerson, liveTrip, notRehearsal } from "@/db/trips-live";
-import { seatHeld } from "@/db/trips-queries";
+import { livePerson, liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { seatHeld } from "@/db/trips/trips-queries";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import {
   type Notification,

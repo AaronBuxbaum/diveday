@@ -3,12 +3,12 @@
 import { z } from "zod";
 import type { HeldTicket } from "@/components/SendHold";
 import { getDb } from "@/db/client";
+import { holdSend } from "@/db/messages/held-sends";
 import {
   checkDepartureNote,
   type DepartureNoteRefusal,
   departureNoteAudience,
-} from "@/db/departure-notes";
-import { holdSend } from "@/db/messages/held-sends";
+} from "@/db/trips/departure-notes";
 import { requireStaffSession } from "@/features/accounts/session";
 import { readForm, text } from "@/features/platform/form-parse";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";

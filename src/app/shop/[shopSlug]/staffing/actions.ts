@@ -14,7 +14,7 @@ import {
   tripRatioGapNeedsInstructor,
 } from "@/db/crew-and-boats/crew-requests";
 import { getShopById } from "@/db/shop-setup/shops";
-import { changeTripCrew } from "@/db/trips";
+import { changeTripCrew } from "@/db/trips/trips";
 import { requireStaffSession } from "@/features/accounts/session";
 import { createStaffShift, deleteStaffShift } from "@/features/crew-and-boats/staffing";
 import { readForm, text } from "@/features/platform/form-parse";

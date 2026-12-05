@@ -8,7 +8,7 @@ import {
   FieldGrid,
 } from "@/components/ui/form";
 import { ITEM_TITLE_CLASS, SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { getBlowoutPage } from "@/db/blowouts";
+import type { getBlowoutPage } from "@/db/trips/blowouts";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { mailtoHref, telHref } from "@/lib/messages/contact-links";
 import { publicAppUrl } from "@/lib/messages/notifications";

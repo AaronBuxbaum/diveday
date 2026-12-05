@@ -3,7 +3,7 @@ import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { bookings, trips } from "@/db/schema/index";
 import { getCourseFormsForBooking, lockCourseFormSeatRows } from "@/db/training/course-forms";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
 

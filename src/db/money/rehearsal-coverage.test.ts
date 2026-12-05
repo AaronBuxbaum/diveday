@@ -20,8 +20,8 @@ import {
   trips,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createTrip, editTrip, pagedUpcomingTripsWithCounts } from "@/db/trips";
-import { tripExistsForShop } from "@/db/trips-record";
+import { createTrip, editTrip, pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
+import { tripExistsForShop } from "@/db/trips/trips-record";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -118,17 +118,17 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "a rehearsal is private by constraint, so every public listing that hides private departures hides it",
   },
   {
-    file: "src/db/trips-create.ts",
+    file: "src/db/trips/trips-create.ts",
     holds: "input.isRehearsal",
     why: "created private, unpriced and outside any series",
   },
   {
-    file: "src/db/trips-record.ts",
+    file: "src/db/trips/trips-record.ts",
     holds: "unlessRehearsal(",
     why: "an edit can never price a rehearsal or make it public",
   },
   {
-    file: "src/db/trips-record.ts",
+    file: "src/db/trips/trips-record.ts",
     holds: "liveTrip(), notRehearsal()",
     why: "`tripExistsForShop`: the edge refuses a rehearsal's public URL",
   },
@@ -311,10 +311,10 @@ const SENDERS: Record<string, string> = {
     "a reply answers a date request, which names no departure, so no rehearsal reaches it",
   "src/db/bookings/bookings/interest-offers.ts":
     "`offerSeats` offers nobody on a rehearsal, deal or not; the email is also held at the chokepoint",
-  "src/db/blowouts/call.ts": HELD_AT_CHOKEPOINT,
-  "src/db/departure-call-texts.ts":
+  "src/db/trips/blowouts/call.ts": HELD_AT_CHOKEPOINT,
+  "src/db/trips/departure-call-texts.ts":
     "the texter of a rehearsal departure texts nobody (`isRehearsalTrip`)",
-  "src/db/conditions-notices.ts":
+  "src/db/trips/conditions-notices.ts":
     "emails through the chokepoint; texts through the departure-call texter, which holds a rehearsal",
   "src/features/platform/shop-tick/minimum-seats.ts":
     "emails through the chokepoint; texts through the departure-call texter, which holds a rehearsal",
@@ -334,7 +334,7 @@ const SENDERS: Record<string, string> = {
   "src/app/s/[shopSlug]/trips/[id]/actions.ts":
     "the public trip page, which a rehearsal never reaches",
   "src/app/s/[shopSlug]/trips/[id]/send-join-mail.ts": HELD_AT_CHOKEPOINT,
-  "src/db/departure-notes.ts": "its departure read carries `notRehearsal()`, so no note goes",
+  "src/db/trips/departure-notes.ts": "its departure read carries `notRehearsal()`, so no note goes",
   "src/features/bookings/move-ask-alerts.ts":
     "its ask read carries `notRehearsal()`, so a practice run's ask emails nobody",
   "src/features/day/how-it-went/email.ts":
@@ -343,7 +343,7 @@ const SENDERS: Record<string, string> = {
     "its sales read carries `notRehearsal()`, so a practice run's seats email nobody",
   "src/features/day/lost-items/store.ts":
     "its tell reads the departure with `notRehearsal()`, so nobody is told",
-  "src/db/trip-rescheduled.ts":
+  "src/db/trips/trip-rescheduled.ts":
     "its hold and its send read the departure with `notRehearsal()`, so no email or text",
   "src/features/training/course-certified.ts":
     "its departure read carries `notRehearsal()`, so a practice run certifies nobody and tells nobody",

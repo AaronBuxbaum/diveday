@@ -4,7 +4,7 @@ import { getBookingForTrip } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { codeForConfirmation } from "@/db/training/course-codes";
-import { getTripWithBooked } from "@/db/trips";
+import { getTripWithBooked } from "@/db/trips/trips";
 import {
   issueWaiverOnJoin,
   type JoinSignStep,

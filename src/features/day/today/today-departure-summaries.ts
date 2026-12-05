@@ -23,8 +23,8 @@ import {
   meetingWindowsByTrip,
   rollCallCurrentDayIndex,
   rollCallDayIndex,
-} from "@/db/trip-meeting-windows";
-import { boatClashesByTrip, crewClashesByTrip, liveTrip, seatNotCancelled } from "@/db/trips";
+} from "@/db/trips/trip-meeting-windows";
+import { boatClashesByTrip, crewClashesByTrip, liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import type { HorizonReadinessEvidence } from "@/features/boarding/blockers";
 import { diveIntentTallyForTrips } from "@/features/trips/dive-intent";
 import { plannedSitesByTrip } from "@/features/trips/trip-planned-sites";
@@ -598,7 +598,7 @@ export async function departureCardFacts(
           // morning should not have to wonder what changed. `personId` breaks
           // a tie between two people with the same name, so the order is total
           // rather than merely usually-stable. Matches `listTripCrew`
-          // (src/db/trips-crew.ts), which already sorted by name.
+          // (src/db/trips/trips-crew.ts), which already sorted by name.
           .orderBy(asc(people.fullName), asc(people.id))
       : [],
     plannedSitesByTrip(db, tripIds),

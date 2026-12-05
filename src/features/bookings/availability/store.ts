@@ -1,6 +1,6 @@
 import { tripRequirementSummaries } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { pagedUpcomingTripsWithCounts, tripDiveSiteSummaries } from "@/db/trips";
+import { pagedUpcomingTripsWithCounts, tripDiveSiteSummaries } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { type AvailabilityTripInput, availabilityWindow } from "./rules";
 

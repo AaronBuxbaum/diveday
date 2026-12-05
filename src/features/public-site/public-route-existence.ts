@@ -22,7 +22,7 @@
 import type { AppDb } from "@/db/client";
 import { shopIdBySlug } from "@/db/shop-setup/shops";
 import { getDiveSiteBySlug } from "@/db/sites/dive-sites";
-import { tripExistsForShop } from "@/db/trips";
+import { tripExistsForShop } from "@/db/trips/trips";
 import type { PublicRouteQuery } from "@/features/public-site/public-route-shape";
 import { getCourseBySlug } from "@/features/training/courses";
 import { TtlLru } from "@/lib/platform/ttl-lru";

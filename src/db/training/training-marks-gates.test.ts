@@ -17,8 +17,8 @@ import {
   tripAssignments,
   trips,
 } from "@/db/schema";
-import { changeTripCrew } from "@/db/trips-crew";
-import { moveTrip } from "@/db/trips-schedule";
+import { changeTripCrew } from "@/db/trips/trips-crew";
+import { moveTrip } from "@/db/trips/trips-schedule";
 import { fileScopedShopContext } from "@/test/db";
 import {
   charterContext as charterContextFor,

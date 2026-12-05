@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { activityEvents, shops } from "@/db/schema/index";
 import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { CAPABILITY_POLICY } from "@/lib/accounts/capabilities";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { ACTIVITY_CODE_KINDS } from "@/lib/shop-setup/shop-activity";

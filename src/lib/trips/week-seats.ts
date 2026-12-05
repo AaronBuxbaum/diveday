@@ -49,7 +49,7 @@ export function isSoldOut({ booked, capacity }: SeatCount): boolean {
  * compare. The week is a period, not a forecast.
  *
  * A multi-day course counts once. That is the caller's to honour, and it comes
- * free from `weekBoard` (`src/db/trips-queries.ts`), which renders a span
+ * free from `weekBoard` (`src/db/trips/trips-queries.ts`), which renders a span
  * *instead of* the day cells it covers rather than as well as them.
  */
 export function weekSeatTally(entries: Iterable<SeatCount>): { taken: number; total: number } {

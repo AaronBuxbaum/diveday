@@ -2,7 +2,7 @@ import { and, asc, count, eq, gt, lte } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, shops, trips } from "@/db/schema/index";
-import { tripPrimarySiteId } from "@/db/trip-primary-site";
+import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
 import {
   liveBookingJoin,
   liveTrip,
@@ -10,7 +10,7 @@ import {
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 
 import { sellableSeats } from "@/lib/safety/boat-safety";
 import {

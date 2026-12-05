@@ -11,7 +11,7 @@ import {
   tripReviews,
   trips,
 } from "@/db/schema";
-import { seatHeld } from "@/db/trips-queries";
+import { seatHeld } from "@/db/trips/trips-queries";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 

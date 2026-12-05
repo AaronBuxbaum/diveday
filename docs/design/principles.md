@@ -372,7 +372,7 @@ to implement":
 - **Removing a trip from the schedule board** (the builder's "remove", for a departure nobody has
   touched yet — distinct from cancelling one with a roster) stays a confirm. It deliberately hard-
   deletes across several related tables rather than leaving a cancelled ghost behind ("clutter, not
-  history" — `src/db/trips.ts`); reconstructing that from an undo-toast payload would just
+  history" — `src/db/trips/trips.ts`); reconstructing that from an undo-toast payload would just
   reintroduce the ghost-row problem it was built to avoid.
 - **Removing a recap photo** stays a confirm. The delete queues the stored image for deletion in
   the same step; a true undo would mean holding that deletion back until the undo window passes,

@@ -10,7 +10,7 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema/index";
-import { setTripCrew } from "@/db/trips";
+import { setTripCrew } from "@/db/trips/trips";
 import { removeStaffMember } from "@/features/accounts/staff-accounts";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";

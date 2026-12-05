@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { acknowledgeCrewAway } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { recordCrewAvailabilityBlock } from "@/db/crew-and-boats/crew-requests";
-import { createTrip, listStaff, setTripCrew } from "@/db/trips";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

@@ -1,7 +1,7 @@
 import { offerSeats } from "@/db/bookings/interest-offers";
 import { listAnytimeInterestsCovering } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
-import { getTripWithBooked } from "@/db/trips-record";
+import { getTripWithBooked } from "@/db/trips/trips-record";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import type { PromotionProvider } from "@/lib/money/payments/promotions";
 

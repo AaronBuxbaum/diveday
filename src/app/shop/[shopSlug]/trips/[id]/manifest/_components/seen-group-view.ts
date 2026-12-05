@@ -1,4 +1,4 @@
-import type { listTripDives } from "@/db/trips";
+import type { listTripDives } from "@/db/trips/trips";
 import type { listShopPickedSpecies, listTripSightings } from "@/features/sites/trip-sightings";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";

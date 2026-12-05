@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { recordCrewAvailabilityBlock } from "@/db/crew-and-boats/crew-requests";
-import { createTrip, listStaff, setTripCrew } from "@/db/trips";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { crewAwayByTrip } from "./crew-away";
 

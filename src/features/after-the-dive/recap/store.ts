@@ -9,14 +9,14 @@ import {
 import { bookingAddress } from "@/db/bookings/booking-address";
 import { levelCardLevel } from "@/db/certifications/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { numberedDiveDay } from "@/db/dive-days";
 import { refreshCheckoutFromStripe } from "@/db/money/checkouts";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { getLatestTipForBooking } from "@/db/money/tips";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, cards, people, priorVisits, shops, trips } from "@/db/schema/index";
 import { listSiteFieldGuides } from "@/db/sites/dive-sites";
-import { getTripWithBooked, listTripDives, liveTrip, tripCrewByTrip } from "@/db/trips";
+import { numberedDiveDay } from "@/db/trips/dive-days";
+import { getTripWithBooked, listTripDives, liveTrip, tripCrewByTrip } from "@/db/trips/trips";
 import { crewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
 import { satOutDives } from "@/features/after-the-dive/dive-participation";
 import { compareDiveRecord } from "@/features/after-the-dive/dive-record";
@@ -461,7 +461,7 @@ export async function bookingsWaitingOnAMissingPerson(
  * existed. A **cancelled departure** is the third, and it is the one nothing
  * downstream catches: `callTripBlowout` sets `trips.status = 'cancelled'` and
  * deliberately leaves every booking active, because whether each seat is
- * refunded stays a per-booking staff decision (src/db/blowouts/), and
+ * refunded stays a per-booking staff decision (src/db/trips/blowouts/), and
  * `getTripWithBooked` filters `liveTrip()` — the soft-delete predicate — not
  * the status. So on the afternoon a captain called it off, the divers who
  * drove to the dock and were sent home still held an active booking on an
@@ -546,7 +546,7 @@ async function loadRecapPageData(
         and(
           eq(bookings.shopId, row.shopId),
           eq(bookings.personId, row.personId),
-          // **The one dive-day rule** (`src/db/dive-days.ts`, issue #1694),
+          // **The one dive-day rule** (`src/db/trips/dive-days.ts`, issue #1694),
           // on diver seats that are not held (`numberedDiveDay`), the days the
           // milestone and "Your days" count too. A blown-out departure is not
           // a dive day unless the crew logged a dive on it (H-20260916-may-diveday-assert-about): a

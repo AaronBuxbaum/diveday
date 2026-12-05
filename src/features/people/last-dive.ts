@@ -1,9 +1,9 @@
 import { and, eq, isNull, lt, max, ne } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { numberedDiveDay } from "@/db/dive-days";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
-import { livePerson } from "@/db/trips";
+import { numberedDiveDay } from "@/db/trips/dive-days";
+import { livePerson } from "@/db/trips/trips";
 import { priorVisitStanding } from "@/lib/people/prior-visits";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 

@@ -4,7 +4,7 @@ import { getTripManifest } from "@/db/boarding/manifests";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { bookings, people, trips, waiverRecords } from "@/db/schema";
 import { clearTrainingDive } from "@/db/training/training-marks";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { isMinorOnDate } from "@/lib/people/age";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

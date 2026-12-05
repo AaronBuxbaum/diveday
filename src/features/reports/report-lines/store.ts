@@ -30,7 +30,7 @@ import {
   trips,
   workOrderBills,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import { type BuddyReferrer, buddyReferrersForWindow } from "@/features/bookings/buddy-referrals";
 import { listShopPayoutsArriving, type ShopPayout } from "@/features/money/payouts";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

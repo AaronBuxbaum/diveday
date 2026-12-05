@@ -1,6 +1,5 @@
 import { and, asc, eq, gt, gte, isNotNull, lt, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { weatherCallsInWindow } from "@/db/blowouts";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { listTripReadiness } from "@/db/boarding/readiness";
 import { diverPackageBalance } from "@/db/money/dive-packages";
@@ -16,7 +15,8 @@ import {
   tripBlowouts,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { weatherCallsInWindow } from "@/db/trips/blowouts";
+import { liveTrip } from "@/db/trips/trips-live";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { openLostItemsByPerson } from "@/features/day/lost-items/store";
 import { moneyByBoat, moneyByKind } from "@/features/money/departure-money";

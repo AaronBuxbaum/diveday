@@ -31,8 +31,8 @@ import {
   todayReadMarks,
   userAccounts,
 } from "@/db/schema";
-import { listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getCurrentWaiverTemplate, recordWaiverTemplate } from "@/db/waivers/waivers";
 import { inviteStaffMember } from "@/features/accounts/staff-accounts";
 import {

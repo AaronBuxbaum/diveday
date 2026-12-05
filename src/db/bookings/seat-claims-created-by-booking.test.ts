@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { bookings, people, personRoles } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issuePartySeatClaims, openMinorSeatWaiver } from "@/features/bookings/seat-claims/store";
 import { fileScopedShopContext } from "@/test/db";
 import { createBookingParty } from "./bookings";

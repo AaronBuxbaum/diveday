@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, max } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { people, safetyDrillParticipants, safetyDrills, shops } from "@/db/schema/index";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { canPersonViewShopReports } from "@/features/reports/reporting";
 import {
   DRILL_BACKDATE_MONTHS,

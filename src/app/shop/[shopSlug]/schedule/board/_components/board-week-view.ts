@@ -1,5 +1,5 @@
 import type { listOpenDateInterestsForDates } from "@/db/bookings/interest-dates";
-import type { weekBoard } from "@/db/trips";
+import type { weekBoard } from "@/db/trips/trips";
 import type { openAfterDiveRollCalls } from "@/features/boarding/roll-call-gaps";
 import { maxConcurrentTrips, overlappingBoatIds } from "@/features/crew-and-boats/boats";
 import type { LastYearWeek, WeekConflicts, WeekCrew } from "@/features/trips/schedule-board-page";

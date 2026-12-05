@@ -5,8 +5,8 @@ import {
   upsertTripRequirements,
 } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getReadyPageData } from "./ready";

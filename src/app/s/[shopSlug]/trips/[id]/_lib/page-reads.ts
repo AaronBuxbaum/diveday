@@ -13,14 +13,14 @@ import { getLatestCheckoutForBooking } from "@/db/money/checkouts";
 import { tripMayTakeACode } from "@/db/money/shop-promos";
 import { withTranslatedFields } from "@/db/shop-setup/shop-text-translations";
 import { listDiveSiteBriefingExtras } from "@/db/sites/dive-sites";
-import { listTripChangeEvents } from "@/db/trip-change-events";
+import { listTripChangeEvents } from "@/db/trips/trip-change-events";
 import {
   getTripWithBooked,
   listTripDives,
   listTripScheduleDays,
   pagedUpcomingTripsWithCounts,
   tripCrewSpokenLanguages,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import { isLiveShopStaff } from "@/features/accounts/session";
 import { getShopReviewAggregate, listSiteReviews } from "@/features/after-the-dive/reviews";
 import { readKnownDiver } from "@/features/bookings/booking-handoff";

@@ -10,7 +10,7 @@ import {
   tripSightings,
   trips,
 } from "@/db/schema/index";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { MIN_MONTH_TRIPS } from "./rules";

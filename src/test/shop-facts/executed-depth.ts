@@ -4,7 +4,7 @@ import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import type { AppDb } from "@/db/client";
 import { shops, trips } from "@/db/schema/index";
 import { DEMO_TODAY_TRIP_TITLE } from "@/db/seed/trips";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { FactRefused } from "./refusal";
 
 export const executedDepthArgs = z.object({

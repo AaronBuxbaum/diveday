@@ -1,8 +1,8 @@
 import { and, asc, eq, gte, inArray, min, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, trips, type WaiverRecord, waiverRecords, waiverTemplates } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { nowMs } from "@/lib/time/clock";
 import {
   computeWaiverIntegrityHash,

@@ -3,7 +3,7 @@ import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { activityEvents, cards, people, rentalFitProfiles } from "@/db/schema/index";
-import { livePerson } from "@/db/trips";
+import { livePerson } from "@/db/trips/trips";
 import {
   canClearDrysuitExperience,
   canRecordDrysuitExperience,

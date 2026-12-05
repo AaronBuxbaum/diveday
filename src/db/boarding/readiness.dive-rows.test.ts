@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { DiveSpecialty } from "@/db/schema";
 import { cards, diveSites, shops, tripDives } from "@/db/schema";
-import { getTripRoster } from "@/db/trips";
+import { getTripRoster } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
 import {

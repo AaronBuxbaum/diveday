@@ -20,10 +20,10 @@ vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "203.0.113.9
 vi.mock("@/db/shop-setup/shops", () => ({
   getShopBySlug: async () => ({ packingList: ["Reef-safe sunscreen"], briefingMinutes: 15 }),
 }));
-vi.mock("@/db/trips", () => ({
+vi.mock("@/db/trips/trips", () => ({
   listTripDives: async () => [{ diveSite: { name: "Palancar Reef" } }],
 }));
-vi.mock("@/db/trip-change-events", () => ({ listTripChangeEvents: async () => [] }));
+vi.mock("@/db/trips/trip-change-events", () => ({ listTripChangeEvents: async () => [] }));
 vi.mock("@/db/safety/fly-safe-plan", () => ({ readPlannedFlySafe: async () => null }));
 vi.mock("@/lib/boarding/readiness-summary", () => ({
   buildDiverChecklist: () => [

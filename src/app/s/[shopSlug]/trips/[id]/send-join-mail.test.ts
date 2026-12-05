@@ -7,8 +7,8 @@ import {
 } from "@/db/bookings/booking-capabilities";
 import { createBooking, getBookingForTrip } from "@/db/bookings/bookings";
 import { bookings, waiverRecords } from "@/db/schema";
-import { getTripWithBooked } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripWithBooked } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { threadWaiverKey } from "@/db/waivers/waivers";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

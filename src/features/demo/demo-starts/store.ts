@@ -1,7 +1,7 @@
 import { and, asc, eq, exists, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { people, shops, tripAssignments, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 
 /** One upcoming demo departure; a captain only lands on a boat they crew. */

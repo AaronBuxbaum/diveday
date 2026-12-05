@@ -26,9 +26,9 @@ vi.mock("./manifest-events", async (importOriginal) => {
 const { publishManifestEvent } = await import("./manifest-events");
 const { seatDiver } = await import("@/features/bookings/seat-diver");
 const { cancelBooking } = await import("@/db/bookings/bookings");
-const { setTripCrew } = await import("@/db/trips-crew");
-const { callTripBlowout } = await import("@/db/blowouts");
-const { upcomingTripsWithCounts } = await import("@/db/trips-queries.test-support");
+const { setTripCrew } = await import("@/db/trips/trips-crew");
+const { callTripBlowout } = await import("@/db/trips/blowouts");
+const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
 
 async function context() {
   const { db, shop } = ctx;

@@ -2,8 +2,8 @@ import { and, eq } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { crewWithScheduledShifts } from "@/db/crew-and-boats/crew-shift-scheduling";
 import { boats, diveSites, shops, tripAssignments, tripSeriesCrew, trips } from "@/db/schema";
-import { createTripSeries, deleteTrip } from "@/db/trips";
-import { crewBusyElsewhere } from "@/db/trips-crew";
+import { createTripSeries, deleteTrip } from "@/db/trips/trips";
+import { crewBusyElsewhere } from "@/db/trips/trips-crew";
 import {
   type CalendarDate,
   calendarDateInTimezone,

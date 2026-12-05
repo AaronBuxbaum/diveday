@@ -9,8 +9,8 @@ import {
 import { listTripsReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { boats, people, shops, tripAssignments, trips } from "@/db/schema";
-import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trip-meeting-windows";
-import { liveTrip, notRehearsal } from "@/db/trips";
+import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trips/trip-meeting-windows";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
 import { isTurnedAwaySeat } from "@/lib/boarding/manifests";
 import { firstNameOf } from "@/lib/people/person-name";

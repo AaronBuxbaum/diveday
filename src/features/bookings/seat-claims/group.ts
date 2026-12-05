@@ -5,7 +5,7 @@ import {
 } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { bookings, people, shops, trips } from "@/db/schema";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { issuePartySeatClaims } from "./store";
 

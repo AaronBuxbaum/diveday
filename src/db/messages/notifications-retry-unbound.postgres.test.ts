@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { notificationSendQueue } from "@/db/schema";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { pruneExpiredRecords } from "@/features/records/retention/store";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";

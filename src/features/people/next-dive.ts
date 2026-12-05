@@ -4,7 +4,7 @@ import { readCertificationEvidence } from "@/db/certifications/certification-evi
 import type { AppDb } from "@/db/client";
 import { bookings, trips as tripTable } from "@/db/schema/index";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
-import { liveTrip, pagedUpcomingTripsWithCounts, seatNotCancelled } from "@/db/trips";
+import { liveTrip, pagedUpcomingTripsWithCounts, seatNotCancelled } from "@/db/trips/trips";
 import { getTripLens } from "@/features/trips/trip-lenses";
 import { decideTripAdmission } from "@/lib/bookings/trip-admission";
 import type { NextDiveCandidate, NextDivePick } from "@/lib/people/next-dive";

@@ -10,7 +10,7 @@ import {
  * The rule that decides what a diver reads on a public page (issue #1351).
  *
  * Worth stating twice — here on the pure function and again in
- * `src/db/crew-public-consent.test.ts` against the real reader — because these
+ * `src/db/trips/crew-public-consent.test.ts` against the real reader — because these
  * two answer different questions. This one is about the string; that one is
  * about whether the string is what actually publishes.
  */

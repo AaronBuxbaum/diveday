@@ -2,8 +2,8 @@ import { and, asc, count, desc, eq, inArray, isNotNull, isNull, notInArray, or }
 import type { AppDb, DbExecutor } from "@/db/client";
 import { writeTargetPersonId } from "@/db/people/people";
 import { activityEvents, bookings, internalNotes, people, trips } from "@/db/schema";
-import { startReadMark } from "@/db/trip-read-marks";
-import { livePerson, liveTrip } from "@/db/trips-live";
+import { startReadMark } from "@/db/trips/trip-read-marks";
+import { livePerson, liveTrip } from "@/db/trips/trips-live";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import { seatName } from "@/lib/bookings/held-seat";
 import { isUuid } from "@/lib/platform/uuid";

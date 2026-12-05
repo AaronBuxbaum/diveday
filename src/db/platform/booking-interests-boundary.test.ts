@@ -25,7 +25,7 @@ const BOOKING_PATH = [
     .map((name) => `src/db/bookings/bookings/${name}`),
   "src/features/bookings/seat-diver.ts",
   "src/db/bookings/bookings/seat-locks.ts",
-  "src/db/trips-queries.ts",
+  "src/db/trips/trips-queries.ts",
   "src/db/boarding/readiness.ts",
   "src/lib/bookings/trip-admission.ts",
   "src/lib/boarding/readiness.ts",

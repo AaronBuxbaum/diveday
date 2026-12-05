@@ -4,7 +4,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { pushTripAlert } from "@/db/messages/push-subscriptions";
 import { shops, tripScheduleDays, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import { listRollCallGaps, type OpenRollCall } from "@/features/boarding/roll-call-gaps";
 import { issueShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
 import {

@@ -3,7 +3,7 @@ import { expect, it, onTestFinished, vi } from "vitest";
 import { tripScheduleDays } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { createTrip, editTrip, listStaff, moveTrip } from "@/db/trips";
+import { createTrip, editTrip, listStaff, moveTrip } from "@/db/trips/trips";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { buildOfflineManifestCopies } from "./payload";
 import { nextOfflineManifestSnapshotRevision } from "./store";

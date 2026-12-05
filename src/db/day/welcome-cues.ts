@@ -1,10 +1,10 @@
 import { and, eq, inArray, isNotNull, lt, max, ne, notInArray, type SQL, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { numberedDiveDay } from "@/db/dive-days";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, people, priorVisits, shops, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { numberedDiveDay } from "@/db/trips/dive-days";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { WelcomeHello } from "@/lib/day/welcome-cue";
 import { diveDayOrdinal } from "@/lib/people/prior-visits";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

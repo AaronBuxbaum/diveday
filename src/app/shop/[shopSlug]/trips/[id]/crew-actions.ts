@@ -7,7 +7,7 @@ import { withdrawCrewAwayAcknowledgement } from "@/db/crew-and-boats/crew-away-a
 import { getShopPersonName } from "@/db/people/people";
 import { personClashesAfterMove } from "@/db/people/person-clashes";
 import { recordTripActivity } from "@/db/platform/operations";
-import { changeTripCrewOutcome, moveTripCrewMember, type TripCrewChange } from "@/db/trips";
+import { changeTripCrewOutcome, moveTripCrewMember, type TripCrewChange } from "@/db/trips/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";

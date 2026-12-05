@@ -2,7 +2,14 @@ import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { loadShopExportBundleInput } from "@/db/export";
 import { crewAvailabilityBlocks, crewAwayAcknowledgements } from "@/db/schema";
-import { changeTripCrew, createTrip, editTrip, listStaff, moveTrip, setTripCrew } from "@/db/trips";
+import {
+  changeTripCrew,
+  createTrip,
+  editTrip,
+  listStaff,
+  moveTrip,
+  setTripCrew,
+} from "@/db/trips/trips";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";

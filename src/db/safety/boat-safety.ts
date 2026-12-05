@@ -7,7 +7,7 @@ import type { DbExecutor } from "@/db/client";
 import { latestServiceClocks } from "@/db/gear/gear";
 import { queryAll } from "@/db/platform/query-helpers";
 import { boats, departureBoatSafetySnapshots, gearItems, shops, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import type { GearItemKind } from "@/lib/gear/gear";
 import { log } from "@/lib/platform/log";
 import {

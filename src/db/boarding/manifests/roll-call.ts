@@ -27,8 +27,8 @@ import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
 import { bookings, rollCallEvents, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { heldSeatCounts, seatNotCancelled, sellableCapacity } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { heldSeatCounts, seatNotCancelled, sellableCapacity } from "@/db/trips/trips-queries";
 import {
   isRollCallCheckpoint,
   isTurnedAwaySeat,

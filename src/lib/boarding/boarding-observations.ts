@@ -49,7 +49,7 @@ export const BOARDING_OBSERVATION_CONFLICTS = [
 /**
  * The conflicts that still want **this** departure's seat: no room, or an
  * instructor gate a staffer can clear. While one stands the seat keeps
- * counting as held (`seatAwaitedAtDock`, src/db/trips-queries.ts), so it is
+ * counting as held (`seatAwaitedAtDock`, src/db/trips/trips-queries.ts), so it is
  * the next seat to open. The others hold nothing: the boat is called off or
  * gone, the diver is ashore or elsewhere, or no seat that opens would clear it
  * (a missing course card, an age under the course's).

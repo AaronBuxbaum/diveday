@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness, listTripReadiness } from "@/db/boarding/readiness";
 import { waiverRecords } from "@/db/schema";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,

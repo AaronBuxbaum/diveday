@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { listTripsReadiness } from "@/db/boarding/readiness";
 import { pagedOrdersByDay } from "@/db/money/orders";
 import { bookings, people, personRoles, shops, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { getDiverRecord } from "@/features/people/diver-record";
 import { getTripDetails, getTripManifest } from "@/features/trips/trip-page";
 import { nowDate } from "@/lib/time/clock";

@@ -14,7 +14,7 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { lockTripRevisionNotificationFence } from "@/db/trip-revision-notification-fence";
+import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
 import { isStaff } from "@/lib/accounts/authz";
 import { allocatePrivatePersonPhoto, uploadPrivatePersonPhoto } from "@/lib/platform/storage";
 

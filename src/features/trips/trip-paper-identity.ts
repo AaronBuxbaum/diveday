@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { boats, shops, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 
 /** Row versions detect edits even when an identity changes A → B → A. */
 export async function readTripPaperIdentity(db: DbExecutor, shopId: string, tripId: string) {

@@ -7,7 +7,12 @@ import {
 import type { AppDb } from "@/db/client";
 import { personClashesByTrip } from "@/db/people/person-clashes";
 import { listDiveSites } from "@/db/sites/dive-sites";
-import { departuresWeekBefore, tripCrewByTrip, upcomingScheduleRange, weekBoard } from "@/db/trips";
+import {
+  departuresWeekBefore,
+  tripCrewByTrip,
+  upcomingScheduleRange,
+  weekBoard,
+} from "@/db/trips/trips";
 import { openAfterDiveRollCalls } from "@/features/boarding/roll-call-gaps";
 import { listBoatsForHistory } from "@/features/crew-and-boats/boats";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";

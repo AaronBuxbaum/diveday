@@ -9,7 +9,7 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema/index";
-import { liveTrip, seatHeld } from "@/db/trips";
+import { liveTrip, seatHeld } from "@/db/trips/trips";
 import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { courseRatioKind } from "@/lib/training/course-ratios";
 import { mixedTrainingCandidates, type TrainingSession } from "./rules";

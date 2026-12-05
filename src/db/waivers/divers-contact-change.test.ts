@@ -7,7 +7,7 @@ import {
 import { createBooking } from "@/db/bookings/bookings";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { waiverRecords } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createDiver, editDiver } from "@/features/people/divers/store";
 import type { Notification } from "@/lib/messages/notifications";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";

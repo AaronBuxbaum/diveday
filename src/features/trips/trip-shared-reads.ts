@@ -5,7 +5,7 @@ import {
 } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { listTripPrepDivers } from "@/db/gear/rental-fit";
-import { getTripWithBooked } from "@/db/trips";
+import { getTripWithBooked } from "@/db/trips/trips";
 
 /**
  * **The five reads the trip page's Overview and Guests both need**, read once

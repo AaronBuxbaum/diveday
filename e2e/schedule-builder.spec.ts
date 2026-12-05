@@ -236,7 +236,7 @@ test.describe("schedule builder", () => {
    * for every booked seat; the board says how many it is telling, with Undo,
    * and after Undo it says the divers still have the old time and offers to
    * tell them. Undone before it drains, so nothing is sent from here; the send
-   * itself is `src/db/trip-rescheduled.test.ts`.
+   * itself is `src/db/trips/trip-rescheduled.test.ts`.
    */
   test("moving a booked departure holds a notice to its divers, with Undo", async ({ page }) => {
     test.setTimeout(30_000);

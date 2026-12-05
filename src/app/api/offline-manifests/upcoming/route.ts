@@ -2,7 +2,7 @@ import {
   authorizeOfflineManifestStaff,
   OFFLINE_MANIFEST_NO_STORE,
 } from "@/app/api/offline-manifests/staff-context";
-import { listTripIdsInOfflineManifestWindow } from "@/db/trips";
+import { listTripIdsInOfflineManifestWindow } from "@/db/trips/trips";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
 import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
 import { withE2EApiTiming } from "@/lib/platform/observability/query-timing";

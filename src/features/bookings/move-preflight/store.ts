@@ -13,7 +13,7 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema/index";
-import { tripHasFinalHome } from "@/db/trip-editability";
+import { tripHasFinalHome } from "@/db/trips/trip-editability";
 import {
   boatMoveClashes,
   countRollCallEvidence,
@@ -24,7 +24,7 @@ import {
   liveTrip,
   proposedDepartureWindows,
   seatNotCancelled,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 
 import {
   composeMovePreflight,
@@ -320,7 +320,7 @@ export const DELIVERY_KIND_CLASSIFICATION = {
 /**
  * Seats that have already been sent this departure's date — the number a move
  * now writes to: since ux review 2026-10-11 (item 1) the move holds a
- * reschedule notice for every booked seat (`src/db/trip-rescheduled.ts`), and
+ * reschedule notice for every booked seat (`src/db/trips/trip-rescheduled.ts`), and
  * the panel says so before the staffer presses Move.
  *
  * `countDistinct` on the booking, because `notification_deliveries` holds one

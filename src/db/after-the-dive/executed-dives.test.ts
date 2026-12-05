@@ -20,7 +20,7 @@ import {
   trips,
 } from "@/db/schema";
 import { MARINE_LIFE_CATALOG } from "@/db/sites/marine-life-catalog";
-import { createTrip, listStaff } from "@/db/trips";
+import { createTrip, listStaff } from "@/db/trips/trips";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { checkInBooking } from "@/features/boarding/check-in/store";
 import { markBookingNoShow } from "@/features/boarding/no-show";

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { TripChangeEvent } from "@/db/trip-change-events";
+import type { TripChangeEvent } from "@/db/trips/trip-change-events";
 import { TripChangeLedger } from "./TripChangeLedger";
 
 /**

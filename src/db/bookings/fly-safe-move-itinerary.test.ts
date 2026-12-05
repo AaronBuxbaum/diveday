@@ -6,7 +6,7 @@ import {
   sendFlySafeCorrections,
 } from "@/db/safety/fly-safe-correction";
 import { bookings, notificationSendQueue, trips } from "@/db/schema";
-import { createTrip, listStaff } from "@/db/trips";
+import { createTrip, listStaff } from "@/db/trips/trips";
 import { moveSeat } from "@/features/bookings/seat-diver";
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

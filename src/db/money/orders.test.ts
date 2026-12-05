@@ -14,8 +14,8 @@ import {
 } from "@/db/schema";
 import { setShopCurrency } from "@/db/shop-setup/shops";
 import { setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
-import { editTrip, getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { editTrip, getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { editCourse } from "@/features/training/courses/store";
 import type {

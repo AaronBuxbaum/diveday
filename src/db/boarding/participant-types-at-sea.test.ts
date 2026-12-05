@@ -11,8 +11,8 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema";
-import { getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issueWaiverRequest } from "@/db/waivers/waivers";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { catchUpKind } from "@/lib/records/activity";

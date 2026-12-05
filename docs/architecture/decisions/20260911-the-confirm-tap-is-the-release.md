@@ -30,7 +30,7 @@ refused.
 sweep, and no `seat_released_at` column.
 
 1. **The seat boundary is a status set, named once.** `SEAT_HELD_STATUSES` (`src/lib/boarding/no-show.ts`) is
-   `booked` and `checked_in`; `seatHeld` (`src/db/trips-queries.ts`) is its single spelling as a
+   `booked` and `checked_in`; `seatHeld` (`src/db/trips/trips-queries.ts`) is its single spelling as a
    `where` clause. `cancelled` never held a seat and `no_show` no longer does, so the boat reads one
    seat lighter the instant the mark commits and the next diver claims it through `bookSpot`'s
    ordinary capacity transaction. No new write path, no reservation, no hold.

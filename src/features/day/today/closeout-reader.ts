@@ -17,8 +17,8 @@ import {
   trips,
 } from "@/db/schema";
 import { AT_SEA_DUSK_TITLE, DEMO_SHOP_TIMEZONE, demoFinishedDuskDeparture } from "@/db/seed";
-import { meetingWindowsByTrip, rollCallDayIndex } from "@/db/trip-meeting-windows";
-import { listShopDayDepartures, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
+import { meetingWindowsByTrip, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
+import { listShopDayDepartures, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import {
   listCrewRecapPhotosForTrips,
   listRecapPhotosForTrips,

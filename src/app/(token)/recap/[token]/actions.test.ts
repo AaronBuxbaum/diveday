@@ -359,7 +359,7 @@ describe("uploadRecapPhotoAction and the share tick", () => {
  * **The sharer takes a photo back** (issue #2806). The booking comes from the
  * signed token and only the photo id from the form, so a crafted post can name
  * any photo and still clears only one this booking uploaded (the writer's own
- * `booking_id` match, pinned in `src/db/recap-shared-photos.test.ts`).
+ * `booking_id` match, pinned in `src/db/trips/recap-shared-photos.test.ts`).
  */
 describe("unshareRecapPhotoAction", () => {
   const PHOTO_ID = "5b1d7e2a-aaaa-4bbb-8ccc-dddddddddddd";

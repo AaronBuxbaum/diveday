@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { offlineManifestSnapshotRevisions, shops, trips } from "@/db/schema";
-import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
+import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import { nextOfflineManifestSnapshotRevision } from "@/features/boarding/offline-manifest-snapshots";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";

@@ -4,7 +4,7 @@ import { createBookingParty } from "@/db/bookings/bookings";
 import { bookings, people, trips } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fakeEmail } from "@/test/fakes";

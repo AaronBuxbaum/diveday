@@ -16,7 +16,7 @@ the one write path rather than on each surface.
 
 Crew changes reach the database through three functions, and every surface calls one of them:
 
-- `setTripCrew` (src/db/trips-crew.ts): a whole-crew replacement, used by the schedule builder for a
+- `setTripCrew` (src/db/trips/trips-crew.ts): a whole-crew replacement, used by the schedule builder for a
   new departure, a repeating series and the pattern's second boat.
 - `changeTripCrewOutcome` / `changeTripCrew`: one person on or off, used by the departure's Crew panel,
   Today and an approved request.

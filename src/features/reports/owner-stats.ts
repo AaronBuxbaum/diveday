@@ -10,7 +10,7 @@ import {
   lt,
   sql,
 } from "drizzle-orm";
-import { liveTrip, notRehearsal } from "@/db/trips";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 
 export { canPersonViewShopReports } from "@/features/reports/reporting";
 

@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { rollCallDeckCounts, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { isRollCallCheckpoint, type RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { DECK_COUNT_MAX } from "./rules";
 

@@ -9,7 +9,6 @@ import {
   clearCompletedDemoPhotoObligations,
   DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED,
 } from "@/db/demo/private-photo-demo-guard";
-import { deleteHeldSendsAndDeskRows } from "@/db/departure-notes";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import {
   accountSecurity,
@@ -146,6 +145,7 @@ import {
   workOrderLines,
   workOrders,
 } from "@/db/schema";
+import { deleteHeldSendsAndDeskRows } from "@/db/trips/departure-notes";
 import { log } from "@/lib/platform/log";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 

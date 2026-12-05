@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookingCheckoutBookings, bookingCheckouts, bookings, trips } from "@/db/schema/index";
-import { seatNotCancelled } from "@/db/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 
 /**
  * A diver paid on a checkout DiveDay had already closed (issue #2335): the

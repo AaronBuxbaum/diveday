@@ -16,7 +16,7 @@ import {
   eventIsSubscribed,
   tipPaidKey,
 } from "@/db/shop-setup/integration-events";
-import { notRehearsal } from "@/db/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 
 /**

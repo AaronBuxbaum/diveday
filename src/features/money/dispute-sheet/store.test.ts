@@ -16,8 +16,8 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema/index";
-import { getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { checkInBooking, undoCheckInBooking } from "@/features/boarding/check-in/store";
 import { nowDate } from "@/lib/time/clock";

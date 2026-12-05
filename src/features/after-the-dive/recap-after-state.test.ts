@@ -12,8 +12,8 @@ import {
   shops,
   tripSightings,
 } from "@/db/schema";
-import { createTrip } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/record.test-support";
 import { diverTranslator } from "@/i18n/messages";
 import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";

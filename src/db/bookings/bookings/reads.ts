@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, people } from "@/db/schema";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 
 /** The departure one of this shop's bookings sits on, or null when it is not the shop's. */
 export async function getShopBookingTripId(

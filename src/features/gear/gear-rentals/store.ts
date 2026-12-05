@@ -13,7 +13,7 @@ import {
   people,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { counterRentalWaiverStandings } from "@/features/gear/gear-counter-rentals";
 import {
   type CounterRentalWaiverStanding,

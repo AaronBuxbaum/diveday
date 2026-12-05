@@ -17,8 +17,8 @@ import { getDb } from "@/db/client";
 import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { getShopById } from "@/db/shop-setup/shops";
-import { tripDetailsAreEditable } from "@/db/trip-editability";
-import { holdRescheduleNotice } from "@/db/trip-rescheduled";
+import { tripDetailsAreEditable } from "@/db/trips/trip-editability";
+import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import {
   editTrip,
   editTripSection,
@@ -27,7 +27,7 @@ import {
   reinstateTrip,
   type TripPatch,
   type UpdateTripOutcome,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { getBoatById } from "@/features/crew-and-boats/boats";
 import { checkbox, formValue, readForm } from "@/features/platform/form-parse";

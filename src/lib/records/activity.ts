@@ -485,7 +485,7 @@ type ActivityParamShapes = {
    * person did it, so the line has no actor (`activity_events.actor_person_id`
    * is null and `system_reason` says why) and `reason` is that same code, for
    * the sentence. Written beside the crew notice and the divers' mail by the
-   * rule that made the call (`src/db/trips-minimum.ts`).
+   * rule that made the call (`src/db/trips/trips-minimum.ts`).
    */
   departure_called_off_automatically: { reason: SystemReason };
   /**

@@ -2,8 +2,8 @@ import { and, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { enrollmentMinorDeclaredSeats, peopleMinorDeclared } from "@/db/bookings/minor-declared";
 import type { DbExecutor } from "@/db/client";
 import { bookings, people, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 
 /**

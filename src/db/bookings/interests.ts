@@ -20,8 +20,13 @@ import {
   shops,
   trips,
 } from "@/db/schema";
-import { livePerson, liveTrip, notRehearsal } from "@/db/trips-live";
-import { heldSeatCounts, seatHeld, seatNotCancelled, sellableCapacity } from "@/db/trips-queries";
+import { livePerson, liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import {
+  heldSeatCounts,
+  seatHeld,
+  seatNotCancelled,
+  sellableCapacity,
+} from "@/db/trips/trips-queries";
 import { rowCanBeReactivated } from "@/lib/boarding/no-show";
 import type { DateRequestOutcome } from "@/lib/bookings/date-requests";
 import {

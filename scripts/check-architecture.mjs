@@ -40,7 +40,7 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *      the db sender calls with a locale and the facts. Today's queue still
  *      words its rows and is banked until the Today move (issue #2756).
  *    - Anything outside `src/db` → `@/db/trips-*`. The trips modules are
- *      reached through the `@/db/trips` barrel (AGENTS.md route map), so a
+ *      reached through the `@/db/trips/trips` barrel (AGENTS.md route map), so a
  *      sibling can be split or merged without a repo-wide edit. A trip page's
  *      surface reader (`trip-overview.ts`, …) is not a trips sibling and is
  *      imported by name. They stay flat beside the rest of `src/db` because
@@ -239,7 +239,7 @@ export const seams = [
       /^trips-/.test(path.basename(target)),
     typeOnlyAllowed: false,
     message: (file, specifier) =>
-      `${file}: imports ${specifier} — reach the trips modules through the "@/db/trips" barrel`,
+      `${file}: imports ${specifier} — reach the trips modules through the "@/db/trips/trips" barrel`,
   },
 ];
 

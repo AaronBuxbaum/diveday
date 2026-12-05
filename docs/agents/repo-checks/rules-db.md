@@ -8,8 +8,8 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
   files, three over the Read guard's 900 lines). Locate a table with Grep and read the range.
 - **Client / test db factory**: `src/db/client.ts` (`getDb()`, `createTestDb()`).
 - **Queries and seed data**: `src/db/shop-setup/shops.ts`, plus two barrels over sibling modules —
-  `src/db/trips.ts` re-exports `trips-create/-series/-record/-schedule/-crew/-roster.ts`, and
-  the `src/db/seed/` folder's `index.ts` orchestrates the scenarios beside it. Import `@/db/trips`
+  `src/db/trips/trips.ts` re-exports `trips-create/-series/-record/-schedule/-crew/-roster.ts`, and
+  the `src/db/seed/` folder's `index.ts` orchestrates the scenarios beside it. Import `@/db/trips/trips`
   or `@/db/seed`; edit the sibling.
 - **Demo/seed data**: a new `src/db/seed/<scenario>.ts` plus one line in `src/db/seed/index.ts`'s
   orchestrator — never wedge rows into an existing scenario, which is how that file became the
@@ -24,7 +24,7 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
   one table a human edits; the values are HD-11's call), `src/features/records/retention/store.ts` runs the bounded
   prune, `src/app/api/cron/retention/` is the weekly surface. The `stripe_webhook_events` window is
   asserted against Stripe's retry horizon, not merely commented.
-- **Recurring trips**: materialization in `src/db/trips-series.ts`, cadence math in
+- **Recurring trips**: materialization in `src/db/trips/trips-series.ts`, cadence math in
   `src/lib/trips/recurrence.ts`. A run has **no limit** (`trip_series.ends_on` null keeps going into a
   rolling `SERIES_HORIZON_DAYS` window). Every instance is an ordinary independent `trips` row — a
   deleted one leaves a `trip_series_skips` row so the roll never puts it back, and a moved one keeps
@@ -123,10 +123,10 @@ pointed at*: H-20260730-evidence-retention-period-deletion's bounded retention p
 teardown. This does **not** touch the rule above it: "There is no legacy" governs the *tree*; this
 one governs *rows at runtime*.
 
-`deleteTrip` (`src/db/trips-schedule.ts`) stamps `trips.deleted_at` and leaves all five child tables
+`deleteTrip` (`src/db/trips/trips-schedule.ts`) stamps `trips.deleted_at` and leaves all five child tables
 attached, and `scripts/check-live-trips.mjs` (in `pnpm check:repo`) fails the build on any read of
 `trips`, or any join from a surviving child table, that neither carries `liveTrip()`
-(`src/db/trips-live.ts`) nor says `diveday:allow-deleted-trips: <why>`. That gate exists because the
+(`src/db/trips/trips-live.ts`) nor says `diveday:allow-deleted-trips: <why>`. That gate exists because the
 failure is silent and public: an unfiltered read shows an anonymous visitor a departure the shop
 took off the board. `deleted_at` is the only spelling in the tree, internal names included.
 

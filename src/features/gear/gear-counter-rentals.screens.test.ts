@@ -11,7 +11,7 @@ import {
   personRoles,
   userAccounts,
 } from "@/db/schema/index";
-import { createTrip } from "@/db/trips-create";
+import { createTrip } from "@/db/trips/trips-create";
 import {
   completeWaiver,
   issueWaiverRequest,

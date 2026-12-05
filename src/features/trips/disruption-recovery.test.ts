@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { callTripBlowout, getTripBlowout } from "@/db/blowouts";
 import { createBooking } from "@/db/bookings/bookings";
 import { createPerson } from "@/db/people/people";
 import {
@@ -12,7 +11,8 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { createTrip } from "@/db/trips";
+import { callTripBlowout, getTripBlowout } from "@/db/trips/blowouts";
+import { createTrip } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

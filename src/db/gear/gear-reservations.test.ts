@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { bookings, gearReservations, trips } from "@/db/schema";
-import { moveTrip, setTripStatus } from "@/db/trips";
+import { moveTrip, setTripStatus } from "@/db/trips/trips";
 import { tripReservationWindow } from "@/lib/gear/gear";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";

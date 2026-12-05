@@ -5,7 +5,7 @@ import { createBooking } from "@/db/bookings/bookings";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import { createPerson } from "@/db/people/people";
 import { bookings, cards, courses, people, tripAssignments, trips } from "@/db/schema/index";
-import { createTrip, listStaff } from "@/db/trips";
+import { createTrip, listStaff } from "@/db/trips/trips";
 import { createTripLens } from "@/features/trips/trip-lenses";
 import { fileScopedShopContext } from "@/test/db";
 import { bookedDepartures, nextDiveForBooking } from "./next-dive";
@@ -189,7 +189,7 @@ describe("nextDiveForBooking", () => {
     });
     expect(openWater?.tripId).toBe(anyone.id);
     // The level it states is the shallow reef's own — every charter created
-    // through `createTrip` starts at Open Water (src/db/trips-create.ts) — and
+    // through `createTrip` starts at Open Water (src/db/trips/trips-create.ts) — and
     // this diver holds it, which is why the card may say so.
     expect(openWater?.levelCovered).toBe("open_water");
 

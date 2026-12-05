@@ -15,7 +15,7 @@ const edge = vi.hoisted(() => ({
 // query authorization and action gates retain their real database tests.
 vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
 vi.mock("@/db/messages/held-sends", () => ({ pendingHeldSend: edge.row }));
-vi.mock("@/db/trip-rescheduled", () => ({ heldRescheduleIsPlaceOnly: async () => false }));
+vi.mock("@/db/trips/trip-rescheduled", () => ({ heldRescheduleIsPlaceOnly: async () => false }));
 vi.mock("@/app/actions/held-sends", () => ({
   holdSendAction: edge.hold,
   undoHeldSendAction: edge.undo,

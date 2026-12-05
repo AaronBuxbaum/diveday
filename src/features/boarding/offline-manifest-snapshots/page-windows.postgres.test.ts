@@ -4,7 +4,7 @@ import { getTripManifests } from "@/db/boarding/manifests";
 import { bookings, offlineManifestSnapshotRevisions, people } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { createTrip, editTrip } from "@/db/trips";
+import { createTrip, editTrip } from "@/db/trips/trips";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import {
   issueOfflineManifestSnapshotAtSchedule,

@@ -21,9 +21,9 @@ import {
   trips,
 } from "@/db/schema";
 import { dropTrainingMarkWithin } from "@/db/training/training-marks";
-import { rollCallDayIndex } from "@/db/trip-meeting-windows";
-import { liveTrip } from "@/db/trips-live";
-import { heldSeatCounts } from "@/db/trips-queries";
+import { rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
+import { liveTrip } from "@/db/trips/trips-live";
+import { heldSeatCounts } from "@/db/trips/trips-queries";
 import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
 import { participantTypeRefusal } from "@/lib/bookings/booking-gates";
 import {

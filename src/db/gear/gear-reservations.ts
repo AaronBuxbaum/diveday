@@ -8,7 +8,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDeskLine } from "@/db/platform/operations";
 import { violatesExclusionConstraint } from "@/db/platform/query-helpers";
 import { bookings, type GearReservation, gearItems, gearReservations } from "@/db/schema";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   type GearItemKind,
   type GearReturnOutcome,

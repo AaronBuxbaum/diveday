@@ -8,7 +8,7 @@ import {
   shopDayTripsWithCounts,
   tripCrewByTrip,
   tripSellableSeatsSql,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import type { PaletteAnswerFacts, PaletteNaming } from "./rules";

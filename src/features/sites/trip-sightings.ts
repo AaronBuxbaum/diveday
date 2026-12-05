@@ -11,7 +11,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
-import { livePublicTripForShop, liveTrip, notRehearsal } from "@/db/trips";
+import { livePublicTripForShop, liveTrip, notRehearsal } from "@/db/trips/trips";
 import {
   rankSiteSightings,
   type SiteSightings,

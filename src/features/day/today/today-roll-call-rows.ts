@@ -1,4 +1,4 @@
-import type { BoatClash, CrewClash } from "@/db/trips";
+import type { BoatClash, CrewClash } from "@/db/trips/trips";
 import { urgencyFor } from "@/features/day/today-urgency";
 import {
   boatClashDetailText,

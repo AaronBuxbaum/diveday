@@ -34,7 +34,7 @@ import { hasSailed } from "@/lib/trips/trips";
  * diver is not coming, so the seat is the shop's to sell. Arrival is not a
  * seat word (issue #2702): a diver the desk has seen still holds the same
  * `booked` seat, and the sighting is the arrival trail's. Every capacity count
- * in SQL reads `seatHeld` (src/db/trips-queries.ts) rather than spelling the
+ * in SQL reads `seatHeld` (src/db/trips/trips-queries.ts) rather than spelling the
  * status again, because a missed call site reads on a shop's screen as a boat
  * saying "Full" over a seat that is actually free — or, the other way round,
  * as an oversell.

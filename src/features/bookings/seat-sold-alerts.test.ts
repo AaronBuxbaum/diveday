@@ -2,7 +2,7 @@ import { and, eq, max } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { activityEvents, bookings, people, shops } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { staffLogins } from "@/features/messages/desk-pings";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { nowDate, nowMs } from "@/lib/time/clock";

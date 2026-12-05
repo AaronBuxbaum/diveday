@@ -8,7 +8,7 @@ import {
   TripSiteNotes,
 } from "@/components/SiteBriefing";
 import { LedgerGroup } from "@/components/ui/ledger";
-import type { PublicCrewMember } from "@/db/trips";
+import type { PublicCrewMember } from "@/db/trips/trips";
 import { diverTranslator } from "@/i18n/messages";
 import type { PublicStaffProfile } from "@/lib/public-site/public-staff-profile";
 import { siteFit } from "@/lib/sites/diver-planning";

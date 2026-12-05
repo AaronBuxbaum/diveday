@@ -6,7 +6,7 @@ import { createBooking } from "@/db/bookings/bookings";
 import { applyProviderEmailEvent } from "@/db/messages/notification-deliveries";
 import { recordNotificationDelivery } from "@/db/messages/notifications";
 import { bookings, tripRequirements, waiverDeliveries, waiverRecords } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

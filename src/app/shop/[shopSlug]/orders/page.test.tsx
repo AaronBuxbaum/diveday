@@ -20,7 +20,7 @@ import {
   trips,
 } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { setTripStatus } from "@/db/trips";
+import { setTripStatus } from "@/db/trips/trips";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";

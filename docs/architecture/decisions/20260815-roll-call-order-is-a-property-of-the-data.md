@@ -109,7 +109,7 @@ guarded on one side only), `src/features/safety/incident-export.ts` (twice — t
 footer carries a SHA-256 over the printed facts, so a tie can print two orders and two hashes for
 one unchanged record), and `src/db/export/index.ts`, which tie-breaks on `id` — `defaultRandom()`, so the
 shop's own CSV of the safety trail is arbitrarily ordered on any tie. `maxRecordedDiveNumber`
-(`src/lib/boarding/manifests.ts`, called from `src/db/trips-record.ts`) is in the same entry.
+(`src/lib/boarding/manifests.ts`, called from `src/db/trips/trips-record.ts`) is in the same entry.
 
 Revisit (2) only if `bigserial`'s sequence becomes a write-contention point on a shop's busiest
 boat, which at DiveDay's scale it will not.

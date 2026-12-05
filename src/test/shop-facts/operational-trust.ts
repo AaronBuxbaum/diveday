@@ -18,7 +18,7 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema/index";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";

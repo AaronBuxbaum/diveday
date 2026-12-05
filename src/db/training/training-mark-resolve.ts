@@ -15,9 +15,9 @@ import {
   tripDives,
   trips,
 } from "@/db/schema";
-import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trip-meeting-windows";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
+import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { groupCrewAssignments } from "@/lib/crew-and-boats/crew-roles";
 import { trainingCourseRatioRule } from "@/lib/training/course-ratios";

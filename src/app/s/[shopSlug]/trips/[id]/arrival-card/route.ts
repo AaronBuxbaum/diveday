@@ -4,7 +4,7 @@ import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { getBookingPickupTime } from "@/db/bookings/bookings";
 import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { getTripWithBooked, listTripScheduleDays } from "@/db/trips";
+import { getTripWithBooked, listTripScheduleDays } from "@/db/trips/trips";
 import { arrivalCardDocument, escapeHtml } from "@/features/boarding/arrival-card-document";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";

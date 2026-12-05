@@ -358,7 +358,7 @@ export const diveNotMadeWord = pgEnum("dive_not_made_word", ["not_made", "undone
  * contract Aaron accepted 2026-11-19), append-only like the stage ledger
  * beside it. Any active crew member on the departure writes it, once the boat
  * has left and before anybody began that dive's count (`recordDiveNotMade`,
- * `src/db/dive-not-made.ts`); a mistake is corrected by an `undone` row, and
+ * `src/db/trips/dive-not-made.ts`); a mistake is corrected by an `undone` row, and
  * both stay. The newest word per dive of the meeting day stands: on a
  * departure that meets on several days (a liveaboard, a course's weekends),
  * day one's dive 2 is not day two's, exactly as roll call keeps them apart.
@@ -446,7 +446,7 @@ export const formDrafts = pgTable(
  * nothing at all to them instead of replaying the morning.
  *
  * `last_seen_seq` is a position in `activity_events.seq` (issue #2701): the
- * strip is the desk-flagged lines after it (`src/db/trip-read-marks.ts`).
+ * strip is the desk-flagged lines after it (`src/db/trips/trip-read-marks.ts`).
  *
  * Mutable latest state, not a trail, so it has no `seq` and no history. It is
  * pruned on `last_seen_at` after the same 30 days the desk lines are: a mark

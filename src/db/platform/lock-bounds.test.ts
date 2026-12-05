@@ -7,7 +7,7 @@ import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb } from "@/db/client";
 import { lockSeatsInOrder } from "@/db/money/checkouts";
 import { setBookingPayment } from "@/db/money/payments";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import * as bounds from "./lock-bounds";

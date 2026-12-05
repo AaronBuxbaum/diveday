@@ -273,7 +273,7 @@ export type CrewClash = { tripId: string; title: string };
  * Every other departure this person crews whose hours overlap `window`.
  *
  * **The window, not the day**, and the same half-open predicate
- * `setTripCrew` refuses on (`src/db/trips-crew.ts`): a morning two-tank and an
+ * `setTripCrew` refuses on (`src/db/trips/trips-crew.ts`): a morning two-tank and an
  * afternoon single are an ordinary double shift for a divemaster, and calling
  * that a clash is the saturation failure #757 and #1203 already paid for once.
  * A departure that ties up exactly as the next one sails is not a clash either.
@@ -343,7 +343,7 @@ export function clashingDepartures(
  * `clashes` are the other departures this same person crews at these very
  * hours (issue #1695) — a state `setTripCrew` refuses to write and three doors
  * manufacture anyway, of which `moveTrip` is only the loudest (they are named
- * on `crewClashes`, src/db/trips-crew.ts). Until now nothing said so outside
+ * on `crewClashes`, src/db/trips/trips-crew.ts). Until now nothing said so outside
  * the Move panel that made it. Informs, never gates, for the reason #1345
  * settled: the owner assigns crew. Empty for every honest chip, and empty
  * again once the meeting is home.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cards, interests, people, tripHelpRequests, tripRequirements } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { getTripGuests } from "./store";
 

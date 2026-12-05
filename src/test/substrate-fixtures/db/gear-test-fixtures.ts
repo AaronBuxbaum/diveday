@@ -5,7 +5,7 @@ import type { AppDb } from "@/db/client";
 import { createGearItem } from "@/db/gear/gear-items";
 import { checkOutGearReservation, reserveGearUnit } from "@/db/gear/gear-reservations";
 import { gearReservations, people, shops } from "@/db/schema/index";
-import { createTrip } from "@/db/trips-create";
+import { createTrip } from "@/db/trips/trips-create";
 
 /**
  * **What the gear register's tests share** — a departure with a booked diver,

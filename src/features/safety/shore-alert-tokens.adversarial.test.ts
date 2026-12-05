@@ -4,7 +4,7 @@ import { issueAccountToken } from "@/db/accounts/account-tokens";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { userAccounts } from "@/db/schema/index";
 import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { issueShopContactEmailConfirmation } from "@/features/shop-setup/shop-contact-email";
 import { fileScopedShopContext } from "@/test/db";
 import {

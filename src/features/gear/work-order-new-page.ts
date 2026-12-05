@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import {
   listBenchUnits,
   listCustomerGearItems,

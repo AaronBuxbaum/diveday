@@ -55,7 +55,7 @@ import {
   waiverDeliveries,
   waiverRecords,
 } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { seatDiver, seatParty } from "./seat-diver";
 
 /** The seeded open departure `seat-diver.test.ts` works against, and a staff actor. */

@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { getTripWithBooked, listTripScheduleDays } from "@/db/trips";
+import { getTripWithBooked, listTripScheduleDays } from "@/db/trips/trips";
 import { withLocalizedTemplateCopy } from "@/features/training/course-template-localization";
 import { courseCalendarFile, tripCalendarFile } from "@/features/trips/trip-calendar";
 import { requestTranslator } from "@/i18n/request";

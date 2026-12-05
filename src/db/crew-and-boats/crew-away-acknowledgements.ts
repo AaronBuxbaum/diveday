@@ -10,7 +10,7 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { overlappingBlocks } from "@/lib/crew-and-boats/crew-requests";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

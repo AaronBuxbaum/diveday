@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
-import { getTripDiveSitesPeek } from "@/db/trips";
+import { getTripDiveSitesPeek } from "@/db/trips/trips";
 import { getBookingTripId } from "@/db/waivers/waiver-signing";
 import { doctorPageOpen, getWaiverForToken, threadWaiverKey } from "@/db/waivers/waivers";
 import { diverTranslator } from "@/i18n/messages";

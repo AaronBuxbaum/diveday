@@ -1,7 +1,7 @@
 import { upsertTripRequirements } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { diveSites, shops } from "@/db/schema";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
 import { LISTED_SHOP_SLUGS } from "./identifiers";

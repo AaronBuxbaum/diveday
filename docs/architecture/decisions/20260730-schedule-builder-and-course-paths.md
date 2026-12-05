@@ -37,7 +37,7 @@ prices, and the roster all stay on the trip's own page, one click away on the ti
 stays for a priced trip or a repeating series. This surface answers *when is it and how many seats*
 and nothing else.
 
-Three rules on the mutations, all enforced in `src/db/trips.ts` under a row lock rather than in the
+Three rules on the mutations, all enforced in `src/db/trips/trips.ts` under a row lock rather than in the
 UI:
 
 - **A move slides the whole shape.** Only the start moves; the end and every `trip_schedule_days`
