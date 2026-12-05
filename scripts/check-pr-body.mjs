@@ -120,6 +120,8 @@ export const REVIEWS = [
       // that stops a wrongly verified card coming back (reviews 3837, S1).
       /(^|\/)card-(restore|undo)[^/]*\.ts$/,
       /(^|\/)undo-inverses\.ts$/,
+      // A medical-screening course form blocks boarding until it is signed (#5169).
+      /^src\/(db|lib)\/course-form[^/]*\.ts$/,
     ],
   },
   {
