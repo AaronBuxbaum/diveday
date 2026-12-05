@@ -1134,7 +1134,6 @@
           "src/db/safety/incident-reports.test.ts": "966 -> 967",
           "src/db/money/orders.test.ts": "3174 -> 3175",
           "src/features/money/checkout-recovery/store.test.ts": "0 -> 901",
-          "src/features/records/retention/store.test.ts": "1024 -> 1025",
           "src/features/after-the-dive/reviews/store.test.ts": "997 -> 998",
           "src/features/bookings/seat-claims/store.test.ts": "1524 -> 1525",
           "src/features/crew-and-boats/staffing/store.test.ts": "939 -> 940"
@@ -1194,8 +1193,7 @@
           "src/features/boarding/roll-call-gaps.ts": "1065 -> 1072",
           "src/features/gear/work-order-follow-up/store.ts": "976 -> 980",
           "src/features/records/import/store.ts": "1055 -> 1058",
-          "src/i18n/today-labels.ts": "1348 -> 1353",
-          "src/lib/boarding/readiness.test.ts": "1555 -> 1558"
+          "src/i18n/today-labels.ts": "1348 -> 1353"
         }
       },
       {
@@ -1331,7 +1329,7 @@
     "src/features/records/anonymize.ts": 3262,
     "src/features/records/import/store.test.ts": 1074,
     "src/features/records/import/store.ts": 1058,
-    "src/features/records/retention/store.test.ts": 1025,
+    "src/features/records/retention/store.test.ts": 1023,
     "src/features/reports/reporting/store.test.ts": 1379,
     "src/features/reports/reporting/store.ts": 1499,
     "src/features/training/courses/store.test.ts": 1676,
@@ -1343,7 +1341,7 @@
     "src/lib/boarding/offline-manifest-store.ts": 1607,
     "src/lib/boarding/offline-manifests.test.ts": 2075,
     "src/lib/boarding/offline-manifests.ts": 1923,
-    "src/lib/boarding/readiness.test.ts": 1558,
+    "src/lib/boarding/readiness.test.ts": 1557,
     "src/lib/boarding/readiness.ts": 1244,
     "src/lib/certifications/agency-check.test.ts": 925,
     "src/lib/messages/notifications/email.test.ts": 1095,
