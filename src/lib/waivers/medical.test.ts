@@ -22,6 +22,18 @@ describe("medical questionnaires", () => {
     expect(questionnaireForJurisdiction("uk")).toBe(RSTC_QUESTIONNAIRE);
   });
 
+  it("numbers each box's items 1 to n in the order the form prints them", () => {
+    const bySection = new Map<string, string[]>();
+    for (const question of RSTC_QUESTIONNAIRE.questions) {
+      if (!question.id.startsWith("box_")) continue;
+      bySection.set(question.section, [...(bySection.get(question.section) ?? []), question.id]);
+    }
+    expect(bySection.size).toBeGreaterThan(0);
+    for (const [section, ids] of bySection) {
+      expect(ids, section).toEqual(ids.map((_, index) => `${section}_${index + 1}`));
+    }
+  });
+
   it("matches the 2026 PDF version and exposes the conditional boxes", () => {
     expect(RSTC_QUESTIONNAIRE.version).toBe(3);
     expect(RSTC_QUESTIONNAIRE.questions).toHaveLength(44);
