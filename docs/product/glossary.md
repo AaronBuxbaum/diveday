@@ -110,6 +110,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 
 [glossary/day-of-the-dive.md](glossary/day-of-the-dive.md)
 
+- Area
 - Arrival card
 - Back from the boat
 - Blow-out
@@ -137,6 +138,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Saved trip-prep copy
 - Snag
 - Staff note
+- The water today
 - Today shop-day catch-up
 
 ## Modeling notes

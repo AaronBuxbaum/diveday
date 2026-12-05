@@ -8,6 +8,7 @@
  * coverage test must learn every dynamic public route.
  */
 
+import { waterArea } from "@/features/public-site/water-areas";
 import { uuidParam } from "@/lib/platform/uuid";
 import { EMBED_TRIP_SEGMENT, isEmbedSegment } from "@/lib/public-site/embed-routes";
 import { getFeaturePage } from "@/lib/public-site/feature-pages";
@@ -73,6 +74,7 @@ function closedListShape(namespace: string, rest: string[]): PublicRouteShape | 
   if (STATIC_SIBLINGS.has(`${namespace}/${candidate}`)) return null;
   if (namespace === "switching") return getMigrationGuide(candidate) ? null : ABSENT;
   if (namespace === "product") return getFeaturePage(candidate) ? null : ABSENT;
+  if (namespace === "water") return waterArea(candidate) ? null : ABSENT;
   return null;
 }
 

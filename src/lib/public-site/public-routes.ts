@@ -242,3 +242,11 @@ export function publicGroupRequestPath(
 export function publicRecoveryActivityRequestPath(shopSlug: string, activityId: string): string {
   return `${publicSchedulePath(shopSlug)}?${new URLSearchParams({ recoveryActivity: activityId })}#classroom-request`;
 }
+
+/** The water today's list of areas. DiveDay's own page, outside any shop. */
+export const WATER_INDEX_PATH = "/water";
+
+/** One area's page of the water today. */
+export function waterAreaPath(areaSlug: string): string {
+  return `${WATER_INDEX_PATH}/${areaSlug}`;
+}
