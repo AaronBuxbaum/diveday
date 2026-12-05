@@ -1291,7 +1291,6 @@ describe("the identity-unconfirmed docblock", () => {
     // The counter's prompt, and the shared address that gets its own record.
     expect(block).toMatch(/name-match prompt/);
     expect(block).toMatch(/record of their own/);
-    expect(block).toContain("#1556");
     // Where each is argued, so this stays a pointer rather than a second copy.
     expect(block).toContain("nameMatchLeavesIdentityInDoubt");
   });

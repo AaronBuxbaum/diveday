@@ -11,7 +11,7 @@ const fitFile = () => ({
   bytes: new Uint8Array(
     readFileSync(
       new URL(
-        "@/lib/after-the-dive/computer-import/fixtures/garmin-connect-summary-first.fit",
+        "../../../lib/after-the-dive/computer-import/fixtures/garmin-connect-summary-first.fit",
         import.meta.url,
       ),
     ),
