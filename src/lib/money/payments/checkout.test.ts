@@ -353,6 +353,50 @@ describe("stripe checkout provider", () => {
     expect(result.status === "ok" && result.session.amountTotalCents).toBeNull();
   });
 
+  // The schema asks for a non-empty id, not a Stripe-shaped one: the floor is
+  // one character, bare or expanded.
+  it.each([
+    ["bare", "p", "u"],
+    ["expanded", { id: "p" }, { id: "u" }],
+  ])("reads one-character %s ids", async (_shape, paymentIntent, customer) => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      ok({
+        id: "c",
+        status: "complete",
+        payment_status: "paid",
+        amount_total: 36_000,
+        payment_intent: paymentIntent,
+        customer,
+      }),
+    );
+    const provider = providerWith({ STRIPE_SECRET_KEY: "sk_test" }, fetchImpl);
+    expect(await provider.retrieveCheckoutSession("acct_123", "c")).toMatchObject({
+      status: "ok",
+      session: { stripeSessionId: "c", stripeCustomerId: "u" },
+    });
+  });
+
+  // With no amount to convert nothing downstream reads the currency, so the
+  // schema alone refuses a code that is not three letters.
+  it.each(["", "us", "usdx"])(
+    "fails a session whose currency %j is not three letters",
+    async (currency) => {
+      const fetchImpl = vi.fn().mockResolvedValue(
+        ok({
+          id: "cs_1",
+          status: "open",
+          payment_status: "unpaid",
+          amount_total: null,
+          currency,
+        }),
+      );
+      const provider = providerWith({ STRIPE_SECRET_KEY: "sk_test" }, fetchImpl);
+      expect(await provider.retrieveCheckoutSession("acct_123", "cs_1")).toEqual({
+        status: "failed",
+      });
+    },
+  );
+
   it("is not_configured to refund without a Stripe key", async () => {
     const provider = providerWith({}, vi.fn());
     expect(await provider.refundCheckoutSession("acct_123", "cs_1", "intent-9", 5_000)).toEqual({

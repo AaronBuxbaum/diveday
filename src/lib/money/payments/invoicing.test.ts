@@ -381,6 +381,55 @@ describe("stripe invoicing provider", () => {
     expect(fetchImpl.mock.calls[1][1].body).toContain("payment_intent=pi_legacy");
   });
 
+  // The schemas ask for a non-empty id, not a Stripe-shaped one: the floor is
+  // one character, on the invoice, its payment intent bare or expanded, and the refund.
+  it.each([
+    ["bare", "p"],
+    ["expanded", { id: "p" }],
+  ])("refunds with one-character ids and a %s payment intent", async (_shape, paymentIntent) => {
+    const fetchImpl = sequencedFetch([
+      ok({ id: "i", status: "paid", total: 22_000, payment_intent: paymentIntent }),
+      ok({ id: "r" }),
+    ]);
+    const provider = providerWith({ STRIPE_SECRET_KEY: "sk_test" }, fetchImpl);
+    expect(await provider.refundInvoice("acct_123", "i", "intent-14")).toEqual({
+      status: "refunded",
+      refundId: "r",
+    });
+    expect(fetchImpl.mock.calls[1][1].body).toContain("payment_intent=p");
+  });
+
+  // A full refund converts no amount, so the schema alone refuses a currency
+  // that is not three letters, before any money moves.
+  it.each(["", "us", "usdx"])(
+    "refuses an invoice whose currency %j is not three letters",
+    async (currency) => {
+      const fetchImpl = sequencedFetch([
+        ok({ id: "in_1", status: "paid", total: 22_000, currency, payment_intent: "pi_1" }),
+        ok({ id: "re_1" }),
+      ]);
+      const provider = providerWith({ STRIPE_SECRET_KEY: "sk_test" }, fetchImpl);
+      expect(await provider.refundInvoice("acct_123", "in_1", "intent-15")).toEqual({
+        status: "failed",
+      });
+      expect(fetchImpl.mock.calls).toHaveLength(1);
+    },
+  );
+
+  it.each(["", "us", "usdx"])(
+    "fails a refund answer whose currency %j is not three letters",
+    async (currency) => {
+      const fetchImpl = sequencedFetch([
+        ok({ id: "in_1", status: "paid", total: 22_000, payment_intent: "pi_1" }),
+        ok({ id: "re_1", currency }),
+      ]);
+      const provider = providerWith({ STRIPE_SECRET_KEY: "sk_test" }, fetchImpl);
+      expect(await provider.refundInvoice("acct_123", "in_1", "intent-16")).toEqual({
+        status: "failed",
+      });
+    },
+  );
+
   it("reports not_refundable only when the invoice genuinely carries no payment", async () => {
     const fetchImpl = sequencedFetch([
       ok({ id: "in_1", status: "open", total: 22_000, payments: { data: [] } }),
